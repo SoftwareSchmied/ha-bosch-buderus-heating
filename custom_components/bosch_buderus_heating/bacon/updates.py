@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any
+from typing import Any, Final
 
 from .models import BaconError, Device, Shadow, shadow
 
@@ -40,20 +40,49 @@ def expire_values(
             device.sensor.pop(key, None)
             device.sensor_fields_received_at.pop(key)
     if device.state is not None:
+        # X97: the state is copied only when a field actually expired.
+        expired = [
+            key
+            for key, received in device.state_fields_received_at.items()
+            if now - received > state_max_age
+        ]
+        if not expired:
+            return
         reported = dict(device.state.reported)
-        for key, received in tuple(device.state_fields_received_at.items()):
-            if now - received > state_max_age:
-                reported.pop(key, None)
-                device.state_fields_received_at.pop(key)
+        for key in expired:
+            reported.pop(key, None)
+            device.state_fields_received_at.pop(key)
         device.state = replace(device.state, reported=reported)
 
 
+# The sample time is seconds since 1970; a smaller number carries no age.
+_MIN_EPOCH: Final = 10**9
+
+
+def sample_is_stale(timestamp: int, wall_now: float, max_age: float) -> bool:
+    """Whether a sample's own time lies further back than ``max_age``."""
+    return timestamp >= _MIN_EPOCH and wall_now - timestamp > max_age
+
+
 def ingest_sensor(
-    device: Device, payload: dict[str, Any], generation: int, now: float
+    device: Device,
+    payload: dict[str, Any],
+    generation: int,
+    now: float,
+    *,
+    wall_now: float | None = None,
+    max_age: float = 3600,
 ) -> bool:
-    """Return whether the envelope carried a new, previously unseen sample."""
+    """Return whether the envelope carried a new, previously unseen sample.
+
+    With ``wall_now`` a sample older than ``max_age`` is dropped: after a
+    restart the cloud may still deliver a sample from days ago, and it must not
+    show as a current measurement.
+    """
     sample = sensor_sample(payload)
     if sample is None or sample["timestamp"] <= device.sensor_timestamp:
+        return False
+    if wall_now is not None and sample_is_stale(sample["timestamp"], wall_now, max_age):
         return False
     if device.sensor_generation != generation:
         device.sensor = {}
@@ -127,6 +156,7 @@ def ingest_state(
     if not same_generation:
         device.state_fields_received_at.clear()
         device.state_fields_version.clear()
+        device.state_fields_pushed.clear()
     if not full and incoming.version <= device.state_snapshot_version:
         return None
     if not full:
@@ -157,6 +187,8 @@ def ingest_state(
         }
         device.state_fields_received_at.update(fresh)
         device.state_fields_version.update(dict.fromkeys(fresh, incoming.version))
+        if not full:
+            device.state_fields_pushed.update(dict.fromkeys(fresh, incoming.version))
         if fresh:
             device.state_generation = generation
             device.state_received_at = now

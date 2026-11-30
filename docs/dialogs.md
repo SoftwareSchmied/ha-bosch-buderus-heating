@@ -43,6 +43,14 @@ its number only appears when it has no name or another program has the same
 one. Devices of the second cloud service (for example a water softener) are
 still listed by their identifier.
 
+When the second cloud service does not answer (an outage, no answer in time or
+a requested pause), the device search and **Connect cloud access** still list
+the heating systems, as the first setup does: the dialog says that the other
+devices could not be queried, offers no change of them, and keeps the devices
+of that service that are selected now. Its pause never pauses the heating
+cloud. Only when there is no heating system to list does the dialog end with
+the reason (a requested pause is named as such).
+
 ## Signing in again
 
 **Configure → Connections → cloud access → Sign in again** opens the same
@@ -67,7 +75,7 @@ access only. Its address is preselected in the local setup of the new entry,
 also when other gateways are announced; any other address can still be chosen.
 
 The local setup asks to confirm a certificate once per port. The second page,
-for the data port after the sign-in, has its own title. Not ticking the box
+for the data port after the sign-in, has its own title. Leaving the switch off
 shows a note instead of the same page again; nothing is sent. The last page
 saves with **OK**; to keep nothing, close the dialog.
 
@@ -77,14 +85,20 @@ While the cloud is running, this option decides whether existing sensors use
 the local value of a reading that both accesses provide under the same
 documented resource. Without the cloud (switched off, sign-in required,
 paused, limited or unreachable), local values are always used. The option is
-on by default for new setups with cloud and local access.
+on by default for new setups with cloud and local access, and for a system
+with an iCom access as long as no choice is saved; on an iCom access, changes
+then go through the local access first, except holiday periods, time
+programs, the gateway clock and the holiday of a heating circuit on a CAN bus,
+which stay with the cloud.
 
 When enabled, the local value is used as long as it is current. If the local
 value is outdated or missing, the current cloud value is used; if both are
 outdated, the sensor becomes unavailable. Energy, start and operating-time
 counters use the local value too, but only change their source when every
 shown count is at least the last shown count, so a source change never makes
-them count backwards. Adjustable settings keep using the cloud. See
+them count backwards. Adjustable settings keep showing the cloud value while
+the cloud answers; on an iCom access, changes go through the local access
+first, as described above ([writing](icom-local-access.md#writing)). See
 [source selection](source-selection.md).
 
 ## Local polling
@@ -102,11 +116,26 @@ least as often as in the cloud. See [local polling](local-polling.md).
 **Standard** reads current heating operating values every minute, settings
 and energy values every 5 minutes and slower information every 15 minutes.
 **Cloud-friendly** doubles these intervals. Active faults are checked every
-minute in both profiles. The profile applies to the heating and wallbox
+minute with **Standard** and every two minutes with **Cloud-friendly**; a
+maintenance or information message alone keeps the 5 minutes. The profile applies to the heating and wallbox
 polling of the selected cloud access; additional cloud devices report changes
 as messages. Sign-in, device checks and the confirmation after a change can
 add requests outside this schedule. If a polling cycle takes longer than its
 interval, the next one starts later.
+
+## System components
+
+**Configure → System components** lists the components the systems of the
+entry report, by their device name: the product name where the system
+reports one, else the name of the place with the component name. The menu
+offers the step once a system has reported its component list, or while the
+setting is on. The list follows the language of the Home Assistant server.
+**Show components as devices** (off by default) adds one device per
+component below the gateway's device; it holds no entities and the entry is
+not reloaded. Switching it off removes these devices again; the outcome page
+names how many. See
+[System components](system-components.md#component-devices-optional) and
+[device presentation](device-presentation.md).
 
 ## Wallbox
 
@@ -123,4 +152,6 @@ discovery. Use it after a firmware update or when circuits, hot water
 systems, heat sources or gateways have changed. **Standard** reads current
 operating values every minute; **Cloud-friendly** reads them every two
 minutes and all other changing values less often. Changing the app brand
-requires a new SingleKey ID sign-in. See [reconfiguration](reconfiguration.md).
+requires a new SingleKey ID sign-in. An entry in the current format changes
+these settings under **Connections** and searches again with **Search the
+system again**. See [reconfiguration](reconfiguration.md).

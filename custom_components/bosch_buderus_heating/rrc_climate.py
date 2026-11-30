@@ -15,7 +15,8 @@ communication error, or in standby, takes no change of the mode or the
 target; the active away mode locks the target (ZONE-02, ZONE-05). In these
 states, with an open window and with a boost, the target shown is the
 controller's active setpoint (ZONE-08). All of these locks are expected,
-untested.
+untested. With a zone or communication error the room temperature is
+unknown (F-08).
 """
 
 from __future__ import annotations
@@ -44,6 +45,8 @@ from .coordinator import (
 from .derived_activity import plant_defrosting
 from .device import device_info_for_resource, grouped_entity_name
 from .ha_compat import temperature_members, temperature_unit
+from .numbers import finite_number as _number
+from .numbers import snap_to_grid
 from .pointt import Resource
 from .writes import (
     RRC_OPERATION_MODE_POLICY,
@@ -74,6 +77,9 @@ LEAVES: Final = (
 # The system and list readings the locks and the shown target depend on.
 CONTEXT_PATHS: Final = (rrc_contract_zone.ZONE_LIST, rrc_contract_zone.AWAY_ENABLED)
 _ACTIONS: Final = {"heat_request": HVACAction.HEATING, "idle": HVACAction.IDLE}
+# X96: warnings under which the zone goes on heating; its action comes from
+# the valve opening or the setpoint against the room temperature.
+_WARNINGS: Final = frozenset({"low_battery", "comm_warning"})
 # A special function of the zone after which the active setpoint is shown.
 _FOLLOWS_ACTIVE: Final = frozenset(
     {
@@ -138,6 +144,18 @@ def zone_lock_now(
     )
 
 
+def zone_unreachable_now(
+    coordinator: BoschBuderusDataUpdateCoordinator, root: str
+) -> bool:
+    """F-08: the zone reports a zone or communication error in its current
+    status reading (``rrc_contract_zone.zone_unreachable``)."""
+    path = f"{root}/{rrc_contract_zone.STATUS}"
+    status = zone_reading(coordinator, path)
+    return rrc_contract_zone.zone_unreachable(
+        root, {path: status} if status is not None else {}
+    )
+
+
 def refuse_locked(
     coordinator: BoschBuderusDataUpdateCoordinator, root: str, *, setpoint: bool
 ) -> None:
@@ -155,12 +173,6 @@ def away_guard(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[Resource
     written; a change on the controller refuses the write."""
     away = zone_reading(coordinator, rrc_contract_zone.AWAY_ENABLED, strict=True)
     return (away,) if away is not None else ()
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 @temperature_members
@@ -203,6 +215,8 @@ class RrcZoneClimate(
             *(f"{root}/{leaf}" for leaf in LEAVES),
             *CONTEXT_PATHS,
         )
+        # X96: the last action a heat request or idle status showed.
+        self._last_action: HVACAction | None = None
 
     # ---------------------------------------------------------- readings
     def _reading(self, leaf: str, *, strict: bool = False) -> Resource | None:
@@ -220,6 +234,28 @@ class RrcZoneClimate(
     def _mode(self, *, strict: bool = False) -> Resource | None:
         resource = self._scalar(MODE, strict=strict)
         return resource if resource is not None and resource.value in MODES else None
+
+    def _shown_mode(self) -> Resource | None:
+        """The mode reading as shown: a known mode, or a text the zone reports
+        that is not known here (it shows no mode and offers no change)."""
+        if (mode := self._mode()) is not None:
+            return mode
+        resource = self._reading(MODE)
+        if (
+            resource is None
+            or resource.metadata.resource_type != "stringValue"
+            or resource.has_values
+            or resource.references
+            or not isinstance(resource.value, str)
+            or not resource.value.strip()
+            or not (
+                rrc.available(resource)
+                or rrc.mode_locked(resource)
+                or rrc.mode_unused(resource)
+            )
+        ):
+            return None
+        return resource
 
     def _value(self, leaf: str) -> float | None:
         resource = self._scalar(leaf)
@@ -293,7 +329,8 @@ class RrcZoneClimate(
         of 0 clears it, so its lower limit is the manual setpoint's minimum.
         """
         mode = self._mode(strict=strict)
-        if mode is None:
+        if mode is None or rrc.mode_unused(mode):
+            # A mode the zone does not use now takes no target here.
             return None
         leaf = MANUAL if mode.value == "manual" else OVERRIDE
         resource = self._scalar(leaf, strict=strict)
@@ -327,19 +364,25 @@ class RrcZoneClimate(
     # ------------------------------------------------------ entity state
     @property
     def available(self) -> bool:
-        # ZONE-07: the room temperature may be unknown (``used`` false).
-        return self._mode() is not None
+        # ZONE-07: the room temperature may be unknown (``used`` false). A
+        # mode that is not known keeps the zone shown, without a mode.
+        return self._shown_mode() is not None
 
     @property
     def hvac_mode(self) -> HVACMode | None:
-        mode = self._mode()
-        return MODES[str(mode.value)] if self.available and mode else None
+        mode = self._shown_mode()
+        if mode is None:
+            return None
+        return MODES.get(str(mode.value).strip().lower())
 
     @property
     def hvac_modes(self) -> list[HVACMode]:
         mode = self._mode()
         if not self.available or mode is None:
             return []
+        if rrc.mode_unused(mode):
+            # Shown only: the zone does not use its mode now.
+            return [MODES[str(mode.value)]]
         # P03: the TC100.2 advertises no options; the fallback is manual and
         # clock. P04: a locked mode keeps its modes shown; writing is refused.
         offered = [raw for raw in rrc.allowed_values(mode) if raw in MODES]
@@ -355,14 +398,35 @@ class RrcZoneClimate(
             return HVACAction.OFF
         status = self._detail(rrc_contract_zone.STATUS)
         action = _ACTIONS.get(status) if isinstance(status, str) else None
+        if action is not None:
+            self._last_action = action
+        elif status in _WARNINGS:
+            action = self._warning_action()
         if action is HVACAction.HEATING and plant_defrosting(self.coordinator):
             # Only on a plant whose heat pump reports a defrost.
             return HVACAction.DEFROSTING
         return action
 
+    def _warning_action(self) -> HVACAction | None:
+        """X96: with a low battery or a communication warning the zone keeps
+        heating: an open valve, else an active setpoint above the room
+        temperature, means heating; without either reading the last action
+        a status showed stays."""
+        valve = self._detail(rrc_contract_zone.VALVE_POSITION)
+        if isinstance(valve, float):
+            return HVACAction.HEATING if valve > 0 else HVACAction.IDLE
+        target, actual = self._value(ACTIVE), self._value(ACTUAL)
+        if target is not None and actual is not None:
+            return HVACAction.HEATING if target > actual else HVACAction.IDLE
+        return self._last_action
+
     @property
     def native_current_temperature(self) -> float | None:
-        return self._value(ACTUAL) if self.available else None
+        if not self.available or zone_unreachable_now(self.coordinator, self.root):
+            # F-08: unknown while the zone reports a zone or communication
+            # error, rather than a possibly outdated room temperature.
+            return None
+        return self._value(ACTUAL)
 
     @property
     def native_target_temperature(self) -> float | None:
@@ -474,6 +538,10 @@ class RrcZoneClimate(
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
         mode = self._mode(strict=True)
+        if mode is not None and rrc.mode_unused(mode):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="control_unused"
+            )
         if mode is None or hvac_mode not in self.hvac_modes:
             raise _invalid()
         raw = next(raw for raw, mapped in MODES.items() if mapped == hvac_mode)
@@ -524,7 +592,8 @@ class RrcZoneClimate(
             # C31: a converted value (70 °F) never lies on the controller's
             # grid; use the nearest grid value from the path's minimum.
             base = resource.metadata.minimum or 0.0
-            raw = round(base + round((raw - base) / step) * step, 4)
+            # X59: a maximum off the grid keeps a value within the limits.
+            raw = snap_to_grid(raw, base, step, minimum=minimum, maximum=maximum)
         if not minimum - 1e-7 <= raw <= maximum + 1e-7:
             # Never clear a temporary setpoint through a target of 0.
             raise _invalid()

@@ -6,8 +6,7 @@ the zone's heating circuit reports the cooling season (``currentSuWiMode``
 ``cooling``). ``off`` is off, ``manual`` is heat (cool on the cooling side)
 with ``manualRoomSetpoint`` as its target, and ``auto`` follows the zone's
 program; a target set in ``auto`` is a temporary setpoint until the next
-switch point, and the clear button ends it (the value -1, as the
-manufacturer's app writes it).
+switch point, and the clear button ends it (the value -1).
 
 The zone's heating circuit comes from its radio devices (``zoneId`` and
 ``assignedHC``); when they name none, an installation with exactly one
@@ -81,7 +80,9 @@ from .heating_climate import (
     temporary_setpoint,
     valid_resource,
 )
+from .humidity_reading import plausible_humidity
 from .i18n import localize
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource, WriteValidationError
 from .unit_contracts import TEMPERATURE_UNITS
@@ -99,6 +100,8 @@ from .zone_write_stats import counted_write, zone_write_stats
 
 HEAT_SIDE: Final = "heating"
 COOL_SIDE: Final = "cooling"
+# The side shown while it is not known now; nothing is changed then.
+UNKNOWN_SIDE: Final = "unknown"
 _ROOT = re.compile(r"^(/zones/zone([0-9]+))/heating/operationMode$")
 _TEMPORARY = re.compile(r"^(/zones/zone[0-9]+)/heating/temporaryRoomSetpoint$")
 _MODES: Final = {
@@ -106,6 +109,8 @@ _MODES: Final = {
     COOL_SIDE: {"off": HVACMode.OFF, "manual": HVACMode.COOL, "auto": HVACMode.AUTO},
 }
 _READ_ONLY_CONTROL_TYPES: Final = frozenset({"constants"})
+_SEASON = re.compile(r"^/heatingCircuits/hc[0-9]+/currentSuWiMode$")
+GLOBAL_SEASON: Final = "/system/globalSeasonOptimizer/currentMode"
 _ZONE_ID = re.compile(r"^(/devices/[^/]+)/zoneId$")
 _CIRCUIT_VALUE = re.compile(r"^(?:hc)?([0-9]+)$", re.IGNORECASE)
 _CIRCUIT_MODE = re.compile(r"^(/heatingCircuits/hc[0-9]+)/operationMode$")
@@ -124,6 +129,24 @@ ACTIVE_SETPOINT: Final = "currentRoomSetpoint"
 ROOM_TEMPERATURE: Final = "averageCurrentTemperature"
 ROOM_HUMIDITY: Final = "averageActualHumidity"
 CHILD_LOCK: Final = "childLock"
+
+
+def _season_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:
+    """The season readings of every circuit, for a zone without a circuit."""
+    circuits = sorted(
+        {
+            match.group(1)
+            for path in coordinator.data or {}
+            if (match := _CIRCUIT_MODE.fullmatch(path)) is not None
+        }
+    )
+    return tuple(f"{circuit}/currentSuWiMode" for circuit in circuits)
+
+
+def _read_only_type(value: object) -> bool:
+    """A control type without control; a value of another shape (a list, an
+    object) names none."""
+    return isinstance(value, str) and value in _READ_ONLY_CONTROL_TYPES
 
 
 def zone_number(root: str) -> int | None:
@@ -180,6 +203,10 @@ def track_zone_climates(
 ) -> None:
     """One climate per zone with a valid heating mode, also when found later."""
     seen: set[str] = set()
+    # X105: the zone of each path, worked out once, and one zone climate per
+    # zone that is not shown yet, asked again on every pass.
+    roots: dict[str, str | None] = {}
+    waiting: dict[str, ZoneClimate] = {}
 
     @callback
     def discover() -> None:
@@ -187,10 +214,19 @@ def track_zone_climates(
             return
         additions = []
         for path in coordinator.data or {}:
-            match = _ROOT.fullmatch(path)
-            if match is None or match.group(1) in seen:
+            if path not in roots:
+                match = _ROOT.fullmatch(path)
+                roots[path] = match.group(1) if match is not None else None
+            root = roots[path]
+            if root is None or root in seen:
                 continue
-            entity = ZoneClimate(coordinator, match.group(1))
+            if (probe := waiting.get(root)) is None:
+                entity = waiting[root] = ZoneClimate(coordinator, root)
+            elif probe.available or path in coordinator.stored_resources():
+                # Shown now: added as built now, as on its first pass.
+                entity = ZoneClimate(coordinator, root)
+            else:
+                continue
             if not entity.available:
                 if path not in coordinator.stored_resources():
                     continue
@@ -199,7 +235,8 @@ def track_zone_climates(
                 with coordinator.stored_as_fresh():
                     if not entity.available:
                         continue
-            seen.add(match.group(1))
+            seen.add(root)
+            waiting.pop(root, None)
             additions.append(entity)
         if additions:
             add_entities(additions)
@@ -256,6 +293,7 @@ class ZoneClimate(
             f"{root}/{ROOM_HUMIDITY}",
             *(circuit_input_paths(coordinator, circuit) if circuit else ()),
             *((f"{circuit}/controlType",) if circuit else ()),
+            *(() if circuit else _season_paths(coordinator)),
         )
 
     # Readings -----------------------------------------------------------
@@ -278,7 +316,7 @@ class ZoneClimate(
         """
         circuit = self._circuit()
         if circuit is None:
-            return HEAT_SIDE
+            return None if self._cooling_possible(strict=strict) else HEAT_SIDE
         path = f"{circuit}/currentSuWiMode"
         if path not in (self.coordinator.data or {}):
             return HEAT_SIDE
@@ -286,6 +324,32 @@ class ZoneClimate(
         if season is None or not isinstance(season.value, str):
             return None
         return COOL_SIDE if season.value == "cooling" else HEAT_SIDE
+
+    def _cooling_possible(self, *, strict: bool) -> bool:
+        """Whether the plant may be cooling while the zone has no circuit.
+
+        Without a circuit the season of the zone is unknown. A circuit (or
+        the global season) that reports cooling, or a season reading that is
+        not valid now, could be the zone's: its heating setpoint would not
+        be the one in use, so the side stays unknown and nothing is sent.
+        """
+        data = self.coordinator.data or {}
+        paths = [path for path in data if _SEASON.fullmatch(path)]
+        for path in paths:
+            season = self._reading(path, strict=strict)
+            if (
+                season is None
+                or not isinstance(season.value, str)
+                or season.value == COOL_SIDE
+            ):
+                return True
+        if GLOBAL_SEASON in data:
+            season = self._reading(GLOBAL_SEASON, strict=strict)
+            if season is None or (
+                isinstance(season.value, str) and "cool" in season.value.lower()
+            ):
+                return True
+        return False
 
     def _mode(self, side: str, *, strict: bool = False) -> Resource | None:
         """A valid mode reading of the side, writable or not."""
@@ -307,11 +371,50 @@ class ZoneClimate(
         )
 
     def _shown(self) -> tuple[str, Resource] | None:
+        """The side and its valid mode reading: what a change starts from."""
         side = self._side()
         if side is None:
             return None
         mode = self._mode(side)
         return (side, mode) if mode is not None else None
+
+    def _shown_mode(self, side: str) -> Resource | None:
+        """A side's mode reading as shown: any text of a valid reading, also
+        one that is not advertised or not known (it shows no mode)."""
+        resource = self._reading(f"{self.root}/{side}/operationMode", strict=False)
+        if (
+            resource is None
+            or resource.has_values
+            or not isinstance(resource.value, str)
+            or not resource.value.strip()
+        ):
+            return None
+        return resource
+
+    def _display(self) -> tuple[str, Resource | None] | None:
+        """The side as shown and its mode reading; ``None``: unavailable.
+
+        A zone stays shown while its mode or its room temperature can be read.
+        A side that is not known now (a season reading that is not valid, or a
+        possibly cooling plant without the zone's circuit) shows the heating
+        side's mode as ``unknown``; a cooling side without a mode reading
+        shows none. Changes are then locked (``_shown``, ``_command``).
+        """
+        side = self._side()
+        mode = self._shown_mode(side or HEAT_SIDE)
+        if mode is None and self.native_current_temperature is None:
+            return None
+        return (side or UNKNOWN_SIDE, mode)
+
+    def _display_mode(self) -> HVACMode | None:
+        display = self._display()
+        if display is None:
+            return None
+        side, mode = display
+        if mode is None:
+            return None
+        value = str(mode.value).strip().lower()
+        return _MODES[side if side in _MODES else HEAT_SIDE].get(value)
 
     def _read_only_control(self, *, strict: bool = False) -> bool:
         """The circuit reports ``constants``; a stale reading keeps the lock."""
@@ -321,18 +424,14 @@ class ZoneClimate(
         path = f"{circuit}/controlType"
         resource = self._reading(path, strict=strict)
         if resource is not None:
-            return resource.value in _READ_ONLY_CONTROL_TYPES
+            return _read_only_type(resource.value)
         snapshot = (self.coordinator.data or {}).get(path)
         last = (
             snapshot.resource
             if snapshot is not None
             else self.coordinator.resources.get(path)
         )
-        return (
-            last is not None
-            and last.has_value
-            and last.value in (_READ_ONLY_CONTROL_TYPES)
-        )
+        return last is not None and last.has_value and _read_only_type(last.value)
 
     def _guards(self) -> tuple[Resource, ...] | None:
         """The circuit's season and control type, read again before a write;
@@ -388,13 +487,13 @@ class ZoneClimate(
 
     @property
     def available(self) -> bool:
-        return self._shown() is not None
+        return self._display() is not None
 
     @property
     def hvac_mode(self) -> HVACMode | None:
         shown = self._shown()
         if shown is None:
-            return None
+            return self._display_mode()
         side, mode = shown
         return _MODES[side].get(str(mode.value))
 
@@ -402,7 +501,9 @@ class ZoneClimate(
     def hvac_modes(self) -> list[HVACMode]:
         shown = self._shown()
         if shown is None:
-            return []
+            # Only shown: the current mode, if known, and no change.
+            current = self._display_mode()
+            return [current] if current is not None else []
         side, mode = shown
         if not self._writable(mode) or self._read_only_control():
             current = _MODES[side].get(str(mode.value))
@@ -422,10 +523,7 @@ class ZoneClimate(
         if (
             resource is None
             or resource.metadata.unit != "%"
-            or isinstance(resource.value, bool)
-            or not isinstance(resource.value, int | float)
-            or not math.isfinite(resource.value)
-            or not 0 <= resource.value <= 100
+            or not plausible_humidity(resource.value)
         ):
             return None
         return float(resource.value)
@@ -439,7 +537,10 @@ class ZoneClimate(
     def native_target_temperature(self) -> float | None:
         shown = self._shown()
         if shown is None:
-            return None
+            # Only shown: the zone's active setpoint, none while it is off.
+            if self._display() is None or self._display_mode() == HVACMode.OFF:
+                return None
+            return self._active_setpoint()
         side, mode = shown
         if mode.value == "manual":
             return temperature(self._manual(side))
@@ -537,12 +638,14 @@ class ZoneClimate(
 
     def _action(self) -> tuple[HVACAction | None, tuple[str, ...]]:
         """The calculated action and the readings it combines."""
-        shown = self._shown()
-        if shown is None:
+        display = self._display()
+        if display is None:
             return None, ()
-        _, mode = shown
+        _, mode = display
+        if mode is None:
+            return None, ()
         mode_path = mode.path
-        if mode.value == "off":
+        if str(mode.value).strip().lower() == "off":
             return HVACAction.OFF, (mode_path,)
         circuit = self._circuit()
         if circuit is None:
@@ -567,14 +670,18 @@ class ZoneClimate(
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         attributes: dict[str, Any] = {}
-        shown = self._shown()
-        if shown is None:
+        display = self._display()
+        if display is None:
             return attributes
-        side, mode = shown
+        side, mode = display
+        shown = self._shown()
         attributes["zone_side"] = side
-        if (
+        if shown is None:
+            # Only shown: why no change is offered now.
+            attributes["write_lock"] = "season" if side == UNKNOWN_SIDE else "mode"
+        if not self.supported_features & Feature.TARGET_TEMPERATURE and (
             self.hvac_mode == HVACMode.AUTO
-            and not self.supported_features & Feature.TARGET_TEMPERATURE
+            or (shown is None and self.native_target_temperature is not None)
         ):
             # The program's target, shown without a temperature command.
             attributes[ATTR_TEMPERATURE] = display_temp(
@@ -588,8 +695,8 @@ class ZoneClimate(
             attributes["active_setpoint"] = display_temp(
                 self.hass, active, temperature_unit(self), self.precision
             )
-        temporary = self._temporary(side)
-        if temporary is not None:
+        temporary = self._temporary(side) if side in _MODES else None
+        if temporary is not None and mode is not None:
             attributes["temporary_override"] = mode.value == "auto" and temporary.active
         lock = self._reading(f"{self.root}/{CHILD_LOCK}", strict=False)
         if lock is not None and lock.value in ("on", "off"):
@@ -749,7 +856,14 @@ class ZoneClimate(
             step = assess_control(manual, context_of(self.coordinator)).ui_step
             base = manual.metadata.minimum or 0.0
             if step is not None and step > 0:
-                raw = round(base + round((raw - base) / step) * step, 4)
+                # X59: a maximum off the grid keeps a value within the limits.
+                raw = snap_to_grid(
+                    raw,
+                    base,
+                    step,
+                    minimum=manual.metadata.minimum,
+                    maximum=manual.metadata.maximum,
+                )
         try:
             # The rules of the write itself, before a mode is sent for it.
             validate_control_value(manual, raw, context_of(self.coordinator))
@@ -961,7 +1075,9 @@ def zone_climate_diagnostics(
         read_only = climate._read_only_control()
         temporary = climate._temporary(side) if side is not None else None
         reason = (
-            "season_unknown"
+            "circuit_unknown_cooling"
+            if side is None and climate._circuit() is None
+            else "season_unknown"
             if side is None
             else "mode_invalid"
             if mode is None

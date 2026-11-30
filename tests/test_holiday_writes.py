@@ -283,14 +283,21 @@ async def test_interruption_after_sending_cannot_repeat_creation(error):
     client.create_holiday_period.assert_awaited_once()
 
 
-@pytest.mark.parametrize("last", ["malformed", "timeout", "empty", "ambiguous"])
+@pytest.mark.parametrize(
+    "last", ["malformed", "timeout", "empty", "ambiguous", "unreadable"]
+)
 async def test_failed_confirmation_only_exposes_a_valid_unambiguous_period(last):
     desired = replace(_values(), end_date="2030-08-09T00:00:00")
     shortened = replace(desired, end_date="2030-08-08T23:45:00")
     actual = _resource(7, shortened)
     empty = Resource(path=HOLIDAY_LIST_PATH, has_values=True)
     response = {
+        # P08.4: a row without its own ID makes the list unusable.
         "malformed": Resource(
+            path=HOLIDAY_LIST_PATH, value=[{"startDate": "bad"}], has_value=True
+        ),
+        # A row that keeps its ID but cannot be read is no period.
+        "unreadable": Resource(
             path=HOLIDAY_LIST_PATH, value=[{"id": 7}], has_value=True
         ),
         "timeout": RequestTimeout(),
@@ -472,6 +479,217 @@ async def test_delete_requires_a_complete_valid_list(payload: dict) -> None:
         )
     client.delete_holiday_period.assert_awaited_once()
     assert client.get_resource.await_count == 3
+
+
+def _with_unreadable(*rows: dict) -> Resource:
+    """P08.4: a list with readable rows and one row 9 whose dates are bad."""
+    return Resource(
+        path=HOLIDAY_LIST_PATH,
+        value=[*rows, {"id": 9, "startDate": "bad", "endDate": "bad", "name": "x"}],
+        has_value=True,
+    )
+
+
+async def test_an_unreadable_row_does_not_block_the_other_holidays() -> None:
+    values = _values()
+    created = replace(
+        values, start_date="2030-09-01T08:00:00", end_date="2030-09-08T18:00:00"
+    )
+    row7 = {"id": 7, **values.as_payload()}
+    before = _with_unreadable(row7)
+    client = AsyncMock()
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    resources = {HOLIDAY_LIST_PATH: before}
+    # Create: a new ID that no row had before.
+    after_create = _with_unreadable(row7, {"id": 10, **created.as_payload()})
+    client.get_resource.side_effect = [before, after_create]
+    assert (
+        await service.async_create(
+            "gateway-one", resources, created, fallback_timezone=UTC
+        )
+        is after_create
+    )
+    # Update row 7.
+    changed = replace(values, fix_temperature=18.0)
+    after_update = _with_unreadable({"id": 7, **changed.as_payload()})
+    client.get_resource.side_effect = [before, after_update]
+    assert (
+        await service.async_update(
+            "gateway-one", resources, 7, changed, fallback_timezone=UTC, expected=values
+        )
+        is after_update
+    )
+    # Delete row 7; row 9 stays as it is.
+    after_delete = _with_unreadable()
+    client.get_resource.side_effect = [before, after_delete]
+    assert (
+        await service.async_delete(
+            "gateway-one", resources, 7, fallback_timezone=UTC, expected=values
+        )
+        is after_delete
+    )
+    client.create_holiday_period.assert_awaited_once()
+    client.update_holiday_period.assert_awaited_once()
+    client.delete_holiday_period.assert_awaited_once_with("gateway-one", 7)
+    # The unreadable row is no holiday of the calendar and cannot be edited.
+    state = parse_holiday_state(resources, fallback_timezone=UTC)
+    assert [period.identifier for period in state.periods] == ["7"]
+    assert state.invalid_period_count == 1
+
+
+async def test_a_creation_under_the_id_of_an_unreadable_row_is_not_confirmed() -> None:
+    """P08.4: row 9 existed before, unreadable; a matching row 9 afterwards
+    is not taken as the new holiday."""
+    values = _values()
+    before = _with_unreadable()
+    after = Resource(
+        path=HOLIDAY_LIST_PATH, value=[{"id": 9, **values.as_payload()}], has_value=True
+    )
+    client = AsyncMock()
+    client.get_resource.side_effect = [before, after, after, after]
+    with pytest.raises(HolidayWriteNotConfirmed):
+        await HolidayWriteService(client, sleep=AsyncMock()).async_create(
+            "gateway-one", {}, values, fallback_timezone=UTC
+        )
+    client.create_holiday_period.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [{"startDate": "bad"}],  # no ID
+        [{"id": "seven", "startDate": "bad"}],  # no numeric ID
+        [{"id": 9, "startDate": "bad"}, {"id": 9, "startDate": "bad"}],  # twice
+        ["not a row"],
+    ],
+)
+@pytest.mark.parametrize("operation", ["create", "update", "delete"])
+async def test_rows_without_their_own_id_still_block_changes(
+    rows: list, operation: str
+) -> None:
+    values = _values()
+    live = Resource(
+        path=HOLIDAY_LIST_PATH,
+        value=[{"id": 7, **values.as_payload()}, *rows],
+        has_value=True,
+    )
+    client = AsyncMock()
+    client.get_resource.return_value = live
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    resources = {HOLIDAY_LIST_PATH: _resource(7, values)}
+    with pytest.raises(WriteValidationError, match="incomplete"):
+        if operation == "create":
+            await service.async_create(
+                "gateway-one",
+                resources,
+                replace(
+                    values,
+                    start_date="2030-09-01T08:00:00",
+                    end_date="2030-09-08T18:00:00",
+                ),
+                fallback_timezone=UTC,
+            )
+        elif operation == "update":
+            await service.async_update(
+                "gateway-one",
+                resources,
+                7,
+                replace(values, fix_temperature=18.0),
+                fallback_timezone=UTC,
+            )
+        else:
+            await service.async_delete(
+                "gateway-one", resources, 7, fallback_timezone=UTC, expected=values
+            )
+    client.create_holiday_period.assert_not_awaited()
+    client.update_holiday_period.assert_not_awaited()
+    client.delete_holiday_period.assert_not_awaited()
+
+
+def _limit(count: int) -> dict[str, Resource]:
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_ACTIVE_MODES_PATH,
+    )
+    from custom_components.bosch_buderus_heating.pointt import ResourceMetadata
+
+    return {
+        HOLIDAY_ACTIVE_MODES_PATH: Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH,
+            values=("",),
+            has_values=True,
+            metadata=ResourceMetadata(
+                resource_type="arrayData",
+                allowed_values=("", *(f"hm{n}" for n in range(1, count + 1))),
+            ),
+        )
+    }
+
+
+def _rows(count: int, *, unreadable: int = 0) -> Resource:
+    rows = [
+        {
+            "id": n,
+            **replace(
+                _values(),
+                start_date=f"2031-01-{n:02d}T08:00:00",
+                end_date=f"2031-02-{n:02d}T08:00:00",
+            ).as_payload(),
+        }
+        for n in range(1, count + 1)
+    ]
+    rows += [{"id": 100 + n, "startDate": "bad"} for n in range(unreadable)]
+    return Resource(path=HOLIDAY_LIST_PATH, value=rows, has_value=True)
+
+
+@pytest.mark.parametrize(
+    "stored,unreadable,limit,sent",
+    [
+        (8, 0, 8, False),  # K40: 8 places, 8 holidays
+        (7, 1, 8, False),  # an unreadable row takes a place too
+        (7, 0, 8, True),
+        (8, 0, None, True),  # unknown limit: the gateway decides
+    ],
+)
+async def test_a_full_holiday_list_is_refused_before_sending(
+    stored: int, unreadable: int, limit: int | None, sent: bool
+) -> None:
+    from custom_components.bosch_buderus_heating.holiday_writes import (
+        HolidayLimitReached,
+    )
+
+    values = replace(_values(), start_date="2030-08-01T08:00:00")
+    before = _rows(stored, unreadable=unreadable)
+    after = Resource(
+        path=HOLIDAY_LIST_PATH,
+        value=[*before.value, {"id": 50, **values.as_payload()}],
+        has_value=True,
+    )
+    client = AsyncMock()
+    client.get_resource.side_effect = [before, after]
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    resources = _limit(limit) if limit is not None else {}
+    if sent:
+        assert (
+            await service.async_create(
+                "gateway-one", resources, values, fallback_timezone=UTC
+            )
+            is after
+        )
+        client.create_holiday_period.assert_awaited_once()
+    else:
+        with pytest.raises(HolidayLimitReached) as refused:
+            await service.async_create(
+                "gateway-one", resources, values, fallback_timezone=UTC
+            )
+        assert refused.value.limit == limit
+        assert refused.value.translation_key == "holiday_limit_reached"
+        client.create_holiday_period.assert_not_awaited()
+        # Nothing pending: a later attempt with a free place is sent.
+        client.get_resource.side_effect = [_rows(stored - 1), after]
+        await service.async_create(
+            "gateway-one", resources, values, fallback_timezone=UTC
+        )
+        client.create_holiday_period.assert_awaited_once()
 
 
 async def test_confirmed_delete_checks_live_details_and_keeps_other_holidays() -> None:
@@ -917,6 +1135,44 @@ def test_all_day_only_gateway_rejects_non_midnight_datetime() -> None:
         )
 
 
+def test_a_date_mode_taken_from_the_first_holiday_writes_dates_alone() -> None:
+    """P08.7: both modes offered and the first holiday a date alone."""
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_CONFIGURATION_PATH,
+        parse_holiday_write_configuration,
+    )
+
+    resources = {
+        HOLIDAY_LIST_PATH: Resource(
+            path=HOLIDAY_LIST_PATH,
+            value=[{"id": 1, "startDate": "2030-07-01", "endDate": "2030-07-03"}],
+            has_value=True,
+        ),
+        HOLIDAY_CONFIGURATION_PATH: Resource(
+            path=HOLIDAY_CONFIGURATION_PATH,
+            value={
+                "date": {"allowedValues": ["date", "dateTime"]},
+                "assignedTo": {"allowedValues": ["hc1"]},
+            },
+            has_value=True,
+        ),
+    }
+    configuration = parse_holiday_write_configuration(resources)
+    assert configuration.date_time_mode == "date"
+    with pytest.raises(WriteValidationError, match="all-day"):
+        create_holiday_values(
+            datetime(2030, 8, 1, 8, tzinfo=UTC),
+            datetime(2030, 8, 2, 8, tzinfo=UTC),
+            "Holiday",
+            configuration,
+            UTC,
+        )
+    values = create_holiday_values(
+        date(2030, 8, 1), date(2030, 8, 3), "", configuration, UTC
+    )
+    assert (values.start_date, values.end_date) == ("2030-08-01", "2030-08-02")
+
+
 @pytest.mark.parametrize(
     ("start", "end", "start_offset", "end_offset"),
     [
@@ -1241,9 +1497,127 @@ def test_update_rejects_incomplete_period_and_unsupported_rename() -> None:
             ascii_configuration,
             UTC,
         )
+    # P08.3: clearing the name needs no storage; it asks for the default.
+    for configuration in (
+        ascii_configuration,
+        replace(_configuration(), name_codec=None),
+    ):
+        cleared = update_holiday_values(
+            period, period.start, period.end, "  ", configuration, UTC
+        )
+        assert cleared.name is None
 
 
-@pytest.mark.parametrize("summary", ["", "x" * 81, "bad\x00name"])
+@pytest.mark.parametrize("summary", ["", " ", "\t "])
+def test_an_empty_holiday_name_asks_for_the_default_name(summary: str) -> None:
+    created = create_holiday_values(
+        date(2030, 8, 1), date(2030, 8, 2), summary, _configuration(), UTC
+    )
+    assert created.name is None and created.as_payload()["name"] is None
+    period = HolidayPeriod(
+        start=datetime(2030, 8, 1, 8, tzinfo=UTC),
+        end=datetime(2030, 8, 8, 18, tzinfo=UTC),
+        identifier="7",
+        name="Test",
+        write_values=_values(),
+    )
+    updated = update_holiday_values(
+        period, period.start, period.end, summary, _configuration(), UTC
+    )
+    assert updated.name is None and updated.as_payload()["name"] is None
+    # A name that is only kept is never sent as null.
+    kept = update_holiday_values(
+        period,
+        period.start,
+        period.end,
+        summary,
+        _configuration(),
+        UTC,
+        change_name=False,
+    )
+    assert kept.name == "VGVzdA=="
+
+
+@pytest.mark.parametrize("stored", [None, "", "missing"])
+@pytest.mark.parametrize("operation", ["create", "update"])
+async def test_a_default_name_is_confirmed_when_read_back_empty(
+    stored: str | None, operation: str
+) -> None:
+    """P08.3: null, an empty text or no name at all confirm the default
+    name; one POST or PUT, never repeated."""
+    values = replace(_values(), name=None)
+    readback = {"id": 8 if operation == "create" else 7, **values.as_payload()}
+    if stored == "missing":
+        del readback["name"]
+    else:
+        readback["name"] = stored
+    final = Resource(path=HOLIDAY_LIST_PATH, value=[readback], has_value=True)
+    client = AsyncMock()
+    previous = _resource(7, _values())
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    if operation == "create":
+        client.get_resource.side_effect = [
+            Resource(path=HOLIDAY_LIST_PATH, has_values=True),
+            final,
+        ]
+        result = await service.async_create(
+            "gateway-one", {}, values, fallback_timezone=UTC
+        )
+        assert client.create_holiday_period.await_args.args[1]["name"] is None
+        client.create_holiday_period.assert_awaited_once()
+    else:
+        client.get_resource.side_effect = [previous, final]
+        result = await service.async_update(
+            "gateway-one",
+            {HOLIDAY_LIST_PATH: previous},
+            7,
+            values,
+            fallback_timezone=UTC,
+        )
+        assert client.update_holiday_period.await_args.args[2]["name"] is None
+        client.update_holiday_period.assert_awaited_once()
+    assert result is final
+
+
+@pytest.mark.parametrize("operation", ["create", "update"])
+async def test_a_default_text_read_back_is_not_taken_as_confirmed(
+    operation: str,
+) -> None:
+    """P08.3: should the gateway store a text of its own instead, the change
+    is reported as not confirmed and is not sent again."""
+    values = replace(_values(), name=None)
+    other = _resource(
+        8 if operation == "create" else 7, replace(values, name="SG9saWRheQ==")
+    )
+    client = AsyncMock()
+    previous = _resource(7, _values())
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    with pytest.raises(HolidayWriteNotConfirmed):
+        if operation == "create":
+            client.get_resource.side_effect = [
+                Resource(path=HOLIDAY_LIST_PATH, has_values=True),
+                other,
+                other,
+                other,
+            ]
+            await service.async_create("gateway-one", {}, values, fallback_timezone=UTC)
+        else:
+            client.get_resource.side_effect = [previous, other, other, other]
+            await service.async_update(
+                "gateway-one",
+                {HOLIDAY_LIST_PATH: previous},
+                7,
+                values,
+                fallback_timezone=UTC,
+            )
+    assert (
+        client.create_holiday_period.await_count
+        + client.update_holiday_period.await_count
+        == 1
+    )
+
+
+@pytest.mark.parametrize("summary", ["x" * 81, "bad\x00name"])
 def test_invalid_holiday_names_are_rejected(summary: str) -> None:
     with pytest.raises(WriteValidationError, match="Holiday name"):
         create_holiday_values(

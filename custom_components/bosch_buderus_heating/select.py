@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -15,10 +15,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import (
     BoschBuderusConfigEntry,
+    family_controls,
     hybrid_controls,
-    rrc,
     rrc_contracts,
     rrc_platforms,
+    variable_tariff_controls,
 )
 from .aircon_entities import track_aircon_selects
 from .bacon.purifier_entities import (
@@ -27,34 +28,46 @@ from .bacon.purifier_entities import (
 from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
-from .circuit_control_writes import async_set_guarded
+from .circuit_control_writes import async_set_guarded, guards_current
 from .circuit_controls import SUMMER_WINTER_MODE_POLICY, SUMMER_WINTER_VALUES
 from .const import DOMAIN
 from .control import HeldCapabilities, track_control_entities
-from .control_presentation import control_category, control_icon, control_name
+from .control_presentation import (
+    control_category,
+    control_icon,
+    control_name,
+)
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .enum_translation import writable_enum_options
 from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
+from .legacy_bus_controls import (
+    CAN_DHW_ACTIVATED_LEVELS,
+    CAN_DHW_MODES,
+    CAN_HC_MODES,
+    EMS1_DHW_MODES,
+    EMS1_HC_MODES,
+)
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
 from .rrc_select import RrcProgramSelect
 from .rrc_select import descriptions as rrc_descriptions
-from .sensor import _semantic_key
 from .switch_program_select import SwitchProgramSelect
 from .switch_program_select import descriptions as switch_program_descriptions
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .system_controls_extra import selection_key as system_selection_key
 from .ventilation_controls import VENTILATION_OPERATION_MODES
 from .wallbox_entities import track_wallbox_entities
+from .wddw2_controls import WDDW2_OPERATION_MODES
 from .writes import (
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
     DHW_OPERATION_MODE_POLICY,
@@ -72,7 +85,6 @@ from .writes import (
     enum_policy_for_resource,
     is_switch_policy,
 )
-from .zone_controls import zone_control_name
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -81,6 +93,14 @@ class BoschBuderusSelectEntityDescription(SelectEntityDescription):
 
     resource_path: str
     write_policy: EnumWritePolicy
+
+
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -150,6 +170,14 @@ def build_select_descriptions(
             or not isinstance(policy, EnumWritePolicy)
             # Z1: a select of its own, which also checks the programs.
             or policy is ACTIVE_SWITCH_PROGRAM_POLICY
+            # P14.9: written only by an entity of its own.
+            or not policy.create_entity
+            # P11.9: no hybrid strategy while the gateway needs an update.
+            or not hybrid_controls.offered(
+                resource.path,
+                resources,
+                update_required=context is not None and context.hybrid_update_required,
+            )
         ):
             continue
         options: tuple[str, ...]
@@ -180,8 +208,13 @@ def build_select_descriptions(
             translation_key = "cooling_operation_mode"
         elif policy is hybrid_controls.STRATEGY_POLICY:
             translation_key = hybrid_controls.TRANSLATION_KEY
+        elif (family := family_controls.select_spec(policy)) is not None:
+            # P17: a selection of one device family (for example a WDDW2).
+            translation_key = family.key
         elif (system_key := system_selection_key(policy)) is not None:
             translation_key = system_key
+        elif (tariff_key := variable_tariff_controls.selection_key(policy)) is not None:
+            translation_key = tariff_key
         else:
             translation_key = ""
         options = tuple(_option_map(resource, translation_key, policy, context))
@@ -204,7 +237,10 @@ def build_select_descriptions(
                 icon=control_icon(resource.path, contract=contract)
                 if contract or translation_key not in TRANSLATED_SELECT_ICONS
                 else None,
-                entity_category=control_category(resource.path, contract=contract),
+                entity_category=EntityCategory.CONFIG
+                if (family := family_controls.select_spec(policy)) is not None
+                and family.config
+                else control_category(resource.path, contract=contract),
                 entity_registry_enabled_default=policy.enabled_by_default,
             )
         )
@@ -234,12 +270,21 @@ def _option_map(
         "summer_winter_switching": SUMMER_WINTER_VALUES,
         "cooling_operation_mode": COOLING_MODES,
         hybrid_controls.TRANSLATION_KEY: hybrid_controls.STRATEGIES,
+        "wddw2_operation_mode": WDDW2_OPERATION_MODES,
+        "legacy_bus_hc_operation_mode": (*EMS1_HC_MODES, *CAN_HC_MODES),
+        "legacy_bus_dhw_operation_mode": (*EMS1_DHW_MODES, *CAN_DHW_MODES),
+        "legacy_bus_activated_level": CAN_DHW_ACTIVATED_LEVELS,
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)
     if policy is not None and rrc_contracts.owns(policy):
         return writable_enum_options(
             translation_key, ordered, rrc_contracts.option_keys(resource.path)
+        )
+    if translation_key == hybrid_controls.TRANSLATION_KEY:
+        # Two spellings of one strategy are one option (the first offered).
+        return writable_enum_options(
+            translation_key, ordered, hybrid_controls.STRATEGY_KEYS
         )
     return writable_enum_options(translation_key, ordered)
 
@@ -278,18 +323,10 @@ class BoschBuderusSelect(
         ):
             display_name = label
         else:
-            display_name = (
-                rrc.name(
-                    description.resource_path,
-                    coordinator.hass.config.language,
-                    control=True,
-                )
-                or zone_control_name(
-                    description.resource_path, coordinator.hass.config.language
-                )
-                or resource_name(
-                    description.resource_path, language=coordinator.hass.config.language
-                )
+            # Named like its reading (resource_name), the value it shows and
+            # changes.
+            display_name = resource_name(
+                description.resource_path, language=coordinator.hass.config.language
             )
         self._attr_name = control_name(
             coordinator,
@@ -305,7 +342,7 @@ class BoschBuderusSelect(
     def available(self) -> bool:
         snapshot = self._snapshot
         return (
-            cloud_usable(self.coordinator)
+            controls_usable(self.coordinator)
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH
@@ -313,6 +350,12 @@ class BoschBuderusSelect(
                 snapshot.resource, context_of(self.coordinator)
             )
             is self.entity_description.write_policy
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property

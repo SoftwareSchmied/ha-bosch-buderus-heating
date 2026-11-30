@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -25,6 +28,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+    Freshness,
     ResourceSnapshot,
 )
 from custom_components.bosch_buderus_heating.pointt import (
@@ -34,6 +38,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.pointt.metrics import RequestMetrics
 from custom_components.bosch_buderus_heating.pointt.models import JsonValue
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusActiveFaultsSensor,
     BoschBuderusActiveNotificationsSensor,
@@ -47,6 +52,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     build_sensor_descriptions,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.rrc_cloud import load_tree
 
 
 def _sensor(
@@ -614,14 +620,19 @@ def test_temperature_levels_switch_program_mode_is_a_known_value(
         ("/heatSources/emStatus", "activeDhw", "active_dhw"),
         ("/heatSources/emStatus", "activeEm", "active_em"),
         ("/heatSources/hs1/heatPumpType", "liquid_water", "brine_water"),
-        ("/heatSources/hs1/heatPumpType", "exhaustAir_water", "exhaust_air"),
+        ("/heatSources/hs1/heatPumpType", "exhaustAir_water", "exhaust_air_water"),
+        ("/heatSources/hs1/heatPumpType", "water_water", "water_water"),
         ("/heatSources/hs1/type", "No_Appliance", "no_appliance"),
         ("/heatSources/hs1/type", "OilBoiler", "boiler_oil"),
         ("/heatSources/hs1/type", "GasBoiler", "boiler_gas"),
         ("/heatSources/hs1/type", "unknownBoiler", "boiler_unknown"),
         ("/heatSources/type", "GasBoiler", "boiler_gas"),
+        ("/heatSources/type", "Hybrid_Gas", "hybrid_gas"),
+        ("/heatSources/type", "Hybrid_Oil", "hybrid_oil"),
+        ("/heatSources/type", "No_Applicance", "no_appliance"),
+        ("/heatSources/type", "Hybrid", "hybrid"),
         ("/system/type", "heatpump_cascade", "heatpump_cascade"),
-        ("/system/type", "eHybrid", "hybrid"),
+        ("/system/type", "eHybrid", "ehybrid"),
         ("/system/type", "hybman", "hybrid"),
         ("/system/type", "hybridBoiler", "hybrid"),
         ("/system/type", "boiler", "boiler_single"),
@@ -741,6 +752,8 @@ def test_gas_boiler_heat_source_type_uses_canonical_boiler_state(
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ]
 
 
@@ -756,6 +769,248 @@ def test_enum_translates_single_value_list_resource(hass: HomeAssistant) -> None
     assert sensor.entity_description.device_class is SensorDeviceClass.ENUM
     assert sensor.entity_description.translation_key == "support_status"
     assert sensor.entity_description.options == ["not_supported", "supported", "active"]
+
+
+_DEMAND_ALLOWED = ("", "ch", "dhw", "frost")
+_DEMAND_ALLOWED_WIDE = (
+    *_DEMAND_ALLOWED,
+    "ch_heat",
+    "ch_cool",
+    "dhw_exclusive",
+    "dhw_nonexclusive",
+    "pool",
+)
+
+
+@pytest.mark.parametrize(
+    ("values", "allowed", "expected"),
+    [
+        # A heat pump in the frost range reports only ``frost``.
+        (("frost",), _DEMAND_ALLOWED, "frost"),
+        (("",), _DEMAND_ALLOWED, "none"),
+        (("dhw", "", "ch"), _DEMAND_ALLOWED, "ch_dhw"),
+        (("ch_heat",), _DEMAND_ALLOWED_WIDE, "ch"),
+        (("dhw_exclusive",), _DEMAND_ALLOWED_WIDE, "dhw"),
+        (("dhw_nonexclusive", "ch_heat"), _DEMAND_ALLOWED_WIDE, "ch_dhw"),
+        # Declared entries without a state of their own show as reported.
+        (("pool",), _DEMAND_ALLOWED_WIDE, "pool"),
+        (("ch_cool",), _DEMAND_ALLOWED_WIDE, "ch_cool"),
+        # An active demand never shows as none: undeclared or mixed with a
+        # known part, the state is unknown.
+        (("pool",), _DEMAND_ALLOWED, None),
+        (("ch", "pool"), _DEMAND_ALLOWED_WIDE, None),
+    ],
+)
+def test_heat_demand_shows_every_reported_demand(
+    hass: HomeAssistant,
+    values: tuple[str, ...],
+    allowed: tuple[str, ...],
+    expected: str | None,
+) -> None:
+    metadata = ResourceMetadata(resource_type="arrayData", allowed_values=allowed)
+    resource = Resource(
+        path="/heatSources/actualHeatDemand",
+        values=(),
+        has_values=True,
+        metadata=metadata,
+    )
+    sensor = _sensor(hass, resource, value_key="values")
+    reported = Resource(
+        path=resource.path, values=values, has_values=True, metadata=metadata
+    )
+    sensor.coordinator.data = {
+        resource.path: ResourceSnapshot(reported, True, datetime.now(UTC))
+    }
+
+    assert sensor.native_value == expected
+    assert sensor.coordinator.unknown_enum_value_count(resource.path) == (
+        1 if expected is None else 0
+    )
+
+
+def test_heat_demand_reported_as_a_number_is_a_measurement(
+    hass: HomeAssistant,
+) -> None:
+    """A heat demand reported as a number (here 30 %, as in the zone climate
+    fixture of the ConnectKey) is a measurement with its unit, never a state of
+    the demand list: Home Assistant does not add a sensor with a unit and the
+    device class enum. The unique ID stays the one of the list."""
+    resource = Resource(
+        path="/heatSources/actualHeatDemand",
+        value=30.0,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="floatValue", unit="%"),
+    )
+    sensor = _sensor(hass, resource, value_key="values")
+    description = sensor.entity_description
+
+    assert description.unique_key == "heatSources:actualHeatDemand:values"
+    assert description.value_kind == "value"
+    assert description.device_class is None
+    assert description.native_unit_of_measurement == PERCENTAGE
+    assert description.state_class is SensorStateClass.MEASUREMENT
+    assert description.options is None
+    assert description.translation_key is None
+    assert sensor.native_value == 30.0
+
+
+@pytest.mark.parametrize("empty", ["", " "])
+def test_an_empty_text_is_no_heat_demand_option(
+    hass: HomeAssistant, empty: str
+) -> None:
+    """X44: a device that lists an empty text among the allowed values and
+    the current demands offers no empty option; the demand stays none."""
+    metadata = ResourceMetadata(
+        resource_type="arrayData", allowed_values=(*_DEMAND_ALLOWED, empty)
+    )
+    resource = Resource(
+        path="/heatSources/actualHeatDemand",
+        values=(empty,),
+        has_values=True,
+        metadata=metadata,
+    )
+    sensor = _sensor(hass, resource, value_key="values")
+    options = sensor.entity_description.options or ()
+
+    assert empty not in options
+    assert all(option.strip() for option in options)
+    assert sensor.native_value == "none"
+
+
+def test_heat_demand_list_stays_a_state_without_a_unit(hass: HomeAssistant) -> None:
+    """The list of demands stays the enum state, also when the device names a
+    unit for it."""
+    metadata = ResourceMetadata(
+        resource_type="arrayData", unit="%", allowed_values=_DEMAND_ALLOWED
+    )
+    resource = Resource(
+        path="/heatSources/actualHeatDemand",
+        values=("frost",),
+        has_values=True,
+        metadata=metadata,
+    )
+    sensor = _sensor(hass, resource, value_key="values")
+    description = sensor.entity_description
+
+    assert description.unique_key == "heatSources:actualHeatDemand:values"
+    assert description.value_kind == "heat_demand"
+    assert description.device_class is SensorDeviceClass.ENUM
+    assert description.native_unit_of_measurement is None
+    assert description.state_class is None
+    assert description.translation_key == "heat_demand"
+    assert sensor.native_value == "frost"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        {
+            "id": "/heatSources/actualHeatDemand",
+            "type": "stringArray",
+            "values": ["ch"],
+            "unitOfMeasure": "%",
+        },
+        {
+            "id": "/system/variableTariff/supportStatus",
+            "type": "stringArray",
+            "values": ["supported"],
+            "unitOfMeasure": "kWh",
+        },
+        {
+            "id": "/heatingCircuits/hc1/operationMode",
+            "type": "stringValue",
+            "value": "auto",
+            "unitOfMeasure": "C",
+        },
+        {
+            "id": "/dhwCircuits/dhw1/operationMode",
+            "type": "stringValue",
+            "value": "high",
+            "unitOfMeasure": "%",
+        },
+    ],
+)
+def test_a_state_from_a_list_of_options_never_has_a_unit(raw: dict[str, Any]) -> None:
+    """A unit the device names for a textual reading is dropped: a sensor
+    with a unit and the device class enum is one Home Assistant refuses."""
+    resource = parse_resource(raw)
+    descriptions = build_sensor_descriptions({resource.path: resource})
+
+    enum = [
+        item for item in descriptions if item.device_class is SensorDeviceClass.ENUM
+    ]
+    assert enum
+    assert all(item.native_unit_of_measurement is None for item in enum)
+    assert all(item.state_class is None for item in enum)
+
+
+_CONTRACTS = Path(__file__).parent / "fixtures" / "contracts"
+
+
+def _wire_tree(rows: object) -> dict[str, Resource] | None:
+    if not isinstance(rows, list) or not rows:
+        return None
+    if not all(isinstance(row, dict) and "id" in row for row in rows):
+        return None
+    return {row["id"]: parse_resource(row) for row in rows}
+
+
+def _contract_trees(relative: str) -> list[dict[str, Resource]]:
+    """The resource trees of a contract fixture: its wire resources (a list,
+    keyed by path, or a base of variants), each payload of its cases, or its
+    stored inventory; none for another shape (devices of other protocols)."""
+    data = json.loads((_CONTRACTS / relative).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return []
+    items = data.get("resources")
+    rows = list(items.values()) if isinstance(items, dict) else items
+    if (tree := _wire_tree(rows) or _wire_tree(data.get("base"))) is not None:
+        return [tree]
+    if isinstance(cases := data.get("cases"), list):
+        payloads = [case.get("payload") for case in cases if isinstance(case, dict)]
+        return [tree for item in payloads if (tree := _wire_tree([item]))]
+    if isinstance(items, dict):
+        try:
+            return [load_tree(relative)]
+        except Exception:
+            return []  # another shape (component lists)
+    return []
+
+
+_CONTRACT_FIXTURES = [
+    relative
+    for path in sorted(_CONTRACTS.rglob("*.json"))
+    if _contract_trees(relative := path.relative_to(_CONTRACTS).as_posix())
+]
+
+
+def test_the_fixture_sweep_covers_the_contract_fixtures() -> None:
+    assert len(_CONTRACT_FIXTURES) >= 35
+    assert {
+        "connectkey/zone-climate.json",
+        "connectkey/readings.json",
+        "captures/k40-cloud-2026-11-05.json",
+        "icom/tbso.json",
+        "rrc/ct200-shapes.json",
+    } <= set(_CONTRACT_FIXTURES)
+
+
+@pytest.mark.parametrize("relative", _CONTRACT_FIXTURES)
+@pytest.mark.parametrize("rrc_plant", [False, True])
+def test_no_sensor_of_a_fixture_has_a_unit_and_the_device_class_enum(
+    relative: str, rrc_plant: bool
+) -> None:
+    """Every sensor built from the contract fixtures is one Home Assistant
+    adds: a state from a list of options never has a unit."""
+    for resources in _contract_trees(relative):
+        descriptions = build_sensor_descriptions(resources, rrc_plant=rrc_plant)
+
+        assert not [
+            (item.key, item.native_unit_of_measurement)
+            for item in descriptions
+            if item.device_class is SensorDeviceClass.ENUM
+            and item.native_unit_of_measurement is not None
+        ]
 
 
 def test_known_array_entities_exist_when_empty_at_startup(
@@ -1060,6 +1315,8 @@ def test_pointt_enum_spelling_is_normalized_only_at_ha_boundary(
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ]
 
 
@@ -1988,3 +2245,510 @@ def test_a_partial_energy_collection_shows_only_its_parts(
         "total_electricity": None,
         "environmental_energy": None,
     }
+
+
+# ------------------------------------------------------------- P02 (0.9.3)
+
+OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
+AIR_QUALITY = "/ventilation/zone1/maxIndoorAirQuality"
+VENTILATION_HUMIDITY = "/ventilation/zone1/maxRelativeHumidity"
+
+
+def _reading(path: str, value: object, unit: str | None = "C") -> Resource:
+    raw: dict[str, Any] = {"id": path, "type": "floatValue", "value": value}
+    if unit is not None:
+        raw["unitOfMeasure"] = unit
+    return parse_resource(raw)
+
+
+def _family_sensor(
+    hass: HomeAssistant, resource: Resource, device_type: str
+) -> BoschBuderusSensor:
+    """A sensor of a gateway of the given device type ("icom" or a K40)."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type=device_type), entry
+    )
+    coordinator.resources = {resource.path: resource}
+    coordinator.update_interval = None
+    coordinator.data = {
+        resource.path: ResourceSnapshot(resource, True, datetime.now(UTC))
+    }
+    coordinator.last_update_success = True
+    (description,) = (
+        item
+        for item in build_sensor_descriptions(
+            coordinator.resources, icom=device_type == "icom"
+        )
+        if item.resource_path == resource.path
+    )
+    return BoschBuderusSensor(coordinator, description)
+
+
+@pytest.mark.parametrize("device_type", ["MX400", "icom", "rrc2"])
+@pytest.mark.parametrize(
+    "path",
+    [OUTDOOR, "/heatingCircuits/hc1/roomtemperature", "/dhwCircuits/dhw1/actualTemp"],
+)
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        (-3276.8, None),
+        (3276.7, None),
+        (-32768, None),
+        (32767, None),
+        (-3276.6, -3276.6),
+        (-50, -50),
+        (85, 85),
+    ],
+)
+def test_temperature_placeholders_are_unknown(
+    hass: HomeAssistant, device_type: str, path: str, value: float, shown
+) -> None:
+    """F-02: on every gateway; the entity stays available, its state unknown."""
+    if device_type == "icom" and shown is not None and not -100 <= shown <= 200:
+        shown = None  # L-28: outside the plausible range of an iCom gateway
+    sensor = _family_sensor(hass, _reading(path, value), device_type)
+    assert sensor.available
+    assert sensor.native_value == shown
+    assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "shown"),
+    [
+        (AIR_QUALITY, -1, None),
+        (AIR_QUALITY, 65535, None),
+        (AIR_QUALITY, 0, 0),
+        (AIR_QUALITY, 1100, 1100),
+        (AIR_QUALITY, 65534, 65534),
+        (VENTILATION_HUMIDITY, 255, None),
+        (VENTILATION_HUMIDITY, -1, None),
+        (VENTILATION_HUMIDITY, 100.5, None),
+        (VENTILATION_HUMIDITY, 0, 0),
+        (VENTILATION_HUMIDITY, 100, 100),
+    ],
+)
+def test_ventilation_placeholders_are_unknown(
+    hass: HomeAssistant, path: str, value: float, shown
+) -> None:
+    """F-02: the air quality and the humidity of a ventilation zone; the
+    entity, its name and its default activation stay as before."""
+    unit = "ppm" if path == AIR_QUALITY else "%"
+    sensor = _family_sensor(hass, _reading(path, value, unit), "MX400")
+    plain = _family_sensor(hass, _reading(path, 50, unit), "MX400")
+    assert sensor.available
+    assert sensor.native_value == shown
+    assert sensor.entity_description == plain.entity_description
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"), [(32767, 32767), (-32768, -32768), (32767.0, None)]
+)
+def test_a_power_of_32767_is_no_temperature_placeholder(
+    hass: HomeAssistant, value: float, shown
+) -> None:
+    """F-02: a reading that is no temperature keeps its earlier rule (a
+    decimal 32767 was no reading before and stays so)."""
+    resource = _reading("/heatSources/hs1/actualPower", value, "W")
+    assert _family_sensor(hass, resource, "MX400").native_value == shown
+
+
+def test_an_unknown_temperature_placeholder_is_unknown(hass: HomeAssistant) -> None:
+    resource = _reading("/heatSources/hs1/newSensorTemperature", -3276.8)
+    sensor = _family_sensor(hass, resource, "MX400")
+    assert sensor.entity_description.value_kind == "unknown_number"
+    assert sensor.native_value is None
+    sensor.coordinator.data[resource.path] = ResourceSnapshot(
+        _reading(resource.path, 21.5), True, datetime.now(UTC)
+    )
+    assert sensor.native_value == 21.5
+
+
+def test_a_dew_point_from_a_placeholder_is_unknown(hass: HomeAssistant) -> None:
+    # The calculation takes room temperatures from -45 to 60 °C only.
+    assert _dew_point_sensor(hass, room_temperature=-3276.8).native_value is None
+    assert _dew_point_sensor(hass, room_temperature=25.0).native_value is not None
+
+
+@pytest.mark.parametrize("unit", ["Watt", "w", "W"])
+def test_power_unit_spellings(hass: HomeAssistant, unit: str) -> None:
+    """S-10: "w" and "Watt" are watts."""
+    path = "/heatSources/compressor/powerElecActual"
+    sensor = _family_sensor(hass, _reading(path, 1250, unit), "MX400")
+    watts = _family_sensor(hass, _reading(path, 1250, "W"), "MX400")
+    assert sensor.native_unit_of_measurement == UnitOfPower.WATT
+    assert sensor.device_class is SensorDeviceClass.POWER
+    assert sensor.entity_description == watts.entity_description
+    assert sensor.native_value == 1250
+    assert _measurement_attributes(_reading(path, 1, unit), None)[:3] == (
+        UnitOfPower.WATT,
+        SensorDeviceClass.POWER,
+        SensorStateClass.MEASUREMENT,
+    )
+
+
+@pytest.mark.parametrize(("unit", "native"), [("Celsius", "°C"), ("Fahrenheit", "°F")])
+def test_temperature_unit_spellings(hass: HomeAssistant, unit: str, native) -> None:
+    """S-10: "Celsius" and "Fahrenheit"."""
+    sensor = _family_sensor(hass, _reading(OUTDOOR, 12.5, unit), "MX400")
+    assert sensor.native_unit_of_measurement == native
+    assert sensor.device_class is SensorDeviceClass.TEMPERATURE
+    assert sensor.state_class is SensorStateClass.MEASUREMENT
+    assert sensor.native_value == 12.5
+
+
+@pytest.mark.parametrize(
+    ("path", "unit", "value", "icom", "other"),
+    [
+        (OUTDOOR, "C", 250, None, 250),
+        (OUTDOOR, "C", -101, None, -101),
+        (OUTDOOR, "C", 200, 200, 200),
+        (OUTDOOR, "C", -100, -100, -100),
+        (OUTDOOR, "F", 400, None, 400),
+        (OUTDOOR, "F", 390, 390, 390),
+        ("/dhwCircuits/dhw1/sensor/exhaustFlueGasTemperature", "C", 250, 250, 250),
+        ("/system/sensors/temperatures/chimney", "C", 250, 250, 250),
+        ("/solarCircuits/sc1/collectorTemperature", "C", 250, 250, 250),
+        ("/solarCircuits/sc1/collectorTemperature", "C", -101, None, -101),
+        ("/heatSources/systemPressure", "bar", 25, None, 25),
+        ("/heatSources/systemPressure", "bar", -0.5, None, -0.5),
+        ("/heatSources/systemPressure", "bar", 2, 2, 2),
+        ("/heatSources/systemPressure", "mbar", 2000, 2000, 2000),
+        ("/heatSources/actualModulation", "%", -1, None, -1),
+        ("/heatSources/actualModulation", "%", 0, 0, 0),
+    ],
+)
+def test_the_plausible_range_applies_only_to_icom_gateways(
+    hass: HomeAssistant, path: str, unit: str, value: float, icom, other
+) -> None:
+    """L-28: an iCom gateway shows a reading outside its range as unknown;
+    a K40 (cloud) shows it as before."""
+    icom_sensor = _family_sensor(hass, _reading(path, value, unit), "icom")
+    k40_sensor = _family_sensor(hass, _reading(path, value, unit), "MX400")
+    assert icom_sensor.available and k40_sensor.available
+    assert icom_sensor.native_value == icom
+    assert k40_sensor.native_value == other
+    assert icom_sensor.entity_description == k40_sensor.entity_description
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        OUTDOOR,
+        "/heatingCircuits/hc1/roomtemperature",
+        "/heatingCircuits/hc1/actualSupplyTemperature",
+        "/system/sensors/temperatures/supply_t1",
+        "/dhwCircuits/dhw1/actualTemp",
+        "/heatSources/returnTemperature",
+    ],
+)
+def test_icom_temperatures_without_a_unit_are_celsius(
+    hass: HomeAssistant, path: str
+) -> None:
+    """S-10: an iCom gateway's temperature without a unit is °C, with the
+    device class and the state class of a temperature."""
+    sensor = _family_sensor(hass, _reading(path, 21.5, None), "icom")
+    description = sensor.entity_description
+    assert description.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert description.device_class is SensorDeviceClass.TEMPERATURE
+    assert description.state_class is SensorStateClass.MEASUREMENT
+    assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert sensor.native_value == 21.5
+    # The placeholder and the range use the implied unit as well.
+    for value in (-3276.8, 250):
+        sensor.coordinator.data[path] = ResourceSnapshot(
+            _reading(path, value, None), True, datetime.now(UTC)
+        )
+        assert sensor.native_value is None, value
+
+
+def test_an_icom_chimney_placeholder_without_a_unit_is_unknown(
+    hass: HomeAssistant,
+) -> None:
+    """F-02, S-10: the chimney is exempt from the range, not from the
+    placeholders, also without a unit."""
+    path = "/system/sensors/temperatures/chimney"
+    sensor = _family_sensor(hass, _reading(path, 250, None), "icom")
+    assert sensor.native_value == 250
+    sensor.coordinator.data[path] = ResourceSnapshot(
+        _reading(path, -3276.8, None), True, datetime.now(UTC)
+    )
+    assert sensor.native_value is None
+
+
+@pytest.mark.parametrize(
+    ("path", "device_type"),
+    [
+        ("/solarCircuits/sc1/collectorTemperature", "icom"),
+        (OUTDOOR, "MX400"),
+        ("/heatSources/actualSupplyTemperature", "MX400"),
+    ],
+)
+def test_other_temperatures_without_a_unit_keep_none(
+    hass: HomeAssistant, path: str, device_type: str
+) -> None:
+    """S-10: outside the iCom list, and on every other gateway, a missing unit
+    stays missing."""
+    resource = _reading(path, 21.5, None)
+    descriptions = build_sensor_descriptions(
+        {path: resource}, icom=device_type == "icom"
+    )
+    assert all(item.native_unit_of_measurement is None for item in descriptions)
+    assert all(
+        item.device_class is not SensorDeviceClass.TEMPERATURE for item in descriptions
+    )
+
+
+async def test_platform_reads_icom_temperatures_without_a_unit_in_celsius(
+    hass: HomeAssistant,
+) -> None:
+    """S-10: the platform passes the gateway's family on, at start and for a
+    reading recovered later."""
+    outdoor = _reading(OUTDOOR, 4.5, None)
+    sensor = _family_sensor(hass, outdoor, "icom")
+    coordinator = sensor.coordinator
+    entry = SimpleNamespace(
+        entry_id="entry-one",
+        async_on_unload=Mock(),
+        runtime_data=SimpleNamespace(
+            bacon=None,
+            client=SimpleNamespace(metrics=RequestMetrics()),
+            coordinators=(coordinator,),
+        ),
+    )
+    added: list[object] = []
+
+    await async_setup_entry(hass, entry, added.extend)
+
+    def unit_of(path: str) -> str | None:
+        (found,) = (
+            entity
+            for entity in added
+            if isinstance(entity, BoschBuderusSensor)
+            and entity.entity_description.resource_path == path
+        )
+        return found.entity_description.native_unit_of_measurement
+
+    assert unit_of(OUTDOOR) == UnitOfTemperature.CELSIUS
+    supply = _reading("/heatSources/actualSupplyTemperature", 35.0, None)
+    coordinator.data = {
+        **coordinator.data,
+        supply.path: ResourceSnapshot(supply, True, datetime.now(UTC)),
+    }
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    assert unit_of(supply.path) == UnitOfTemperature.CELSIUS
+
+
+def test_the_notification_list_marks_history_and_display_levels(
+    hass: HomeAssistant,
+) -> None:
+    """P01.2: history entries are listed after the current ones, marked, and
+    counted apart; the state counts the current ones only."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type="K40"), entry
+    )
+    coordinator.last_update_success = True
+    resource = Resource(
+        path="/notifications",
+        values=(
+            {"ccd": "4712", "fc": "3", "dlv": "4", "act": "H"},
+            {"ccd": "5100", "fc": "15", "dlv": "8", "act": "X"},
+        ),
+    )
+    coordinator.faults.process_resources({resource.path: resource})
+    notifications = BoschBuderusActiveNotificationsSensor(coordinator)
+    faults = BoschBuderusActiveFaultsSensor(coordinator)
+    assert notifications.native_value == 1
+    assert faults.native_value == 0
+    attributes = notifications.extra_state_attributes
+    assert attributes["history_count"] == 1
+    assert attributes["severity_counts"] == {"warning": 1}
+    current, history = attributes["faults"]
+    assert (current["code"], current["state"], current["display_level"]) == (
+        "5100",
+        "active",
+        "user",
+    )
+    assert current["unknown_act"] == "X"
+    assert (history["code"], history["state"], history["display_level"]) == (
+        "4712",
+        "history",
+        "installer",
+    )
+    assert "unknown_act" not in history
+    assert attributes["status"] == "Warning (code 5100)"
+    # Only history: no current notification is named.
+    only_history = Resource(
+        path="/notifications",
+        values=({"ccd": "4712", "fc": "3", "dlv": "4", "act": "H"},),
+    )
+    coordinator.faults.process_resources({only_history.path: only_history})
+    coordinator.faults.process_resources({only_history.path: only_history})
+    attributes = notifications.extra_state_attributes
+    assert notifications.native_value == 0
+    assert attributes["status"] == "No active faults"
+    assert [item["state"] for item in attributes["faults"]] == ["history"]
+
+
+@pytest.mark.parametrize(("value", "shown"), [(48.5, 48.5), (-3276.8, None)])
+def test_solar_tank_temperature_is_a_temperature_sensor(
+    hass: HomeAssistant, value: float, shown
+) -> None:
+    """The tank temperature of a solar circuit: a named, enabled temperature
+    sensor; a placeholder is unknown (the shared placeholder rule)."""
+    path = "/solarCircuits/sc1/dhwTankTemperature"
+    sensor = _family_sensor(hass, _reading(path, value), "MX400")
+    description = sensor.entity_description
+    assert description.device_class is SensorDeviceClass.TEMPERATURE
+    assert description.entity_registry_enabled_default
+    assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert sensor.unique_id == "gateway-one:solarCircuits:sc1:dhwTankTemperature"
+    assert sensor.available
+    assert sensor.native_value == shown
+
+
+def _text(path: str, value: object, allowed: tuple[str, ...] = ()) -> Resource:
+    raw: dict[str, Any] = {"id": path, "type": "stringValue", "value": value}
+    if allowed:
+        raw["allowedValues"] = list(allowed)
+    return parse_resource(raw)
+
+
+ACTIVE_HEAT_SOURCE = "/heatSources/hybrid/activeHeatSource"
+_TRANSLATED_ENUMS = (
+    "hybrid_active_heat_source",
+    "ventilation_fan_level",
+    "low_noise_mode",
+)
+
+
+@pytest.mark.parametrize(
+    ("value", "state"),
+    [
+        ("heatpump_only", "heatpump_only"),
+        ("appliance_only", "appliance_only"),
+        ("both", "both"),
+        ("none", "none"),
+        ("unknown", "unknown"),
+        # Home Assistant state keys are lower case: these two are renamed.
+        ("additionalHeater_only", "additional_heater_only"),
+        ("heatpump_and_additionalHeater", "heatpump_and_additional_heater"),
+        # A value without a translation stays as reported.
+        ("foo", "foo"),
+    ],
+)
+def test_active_heat_source_has_translated_states(
+    hass: HomeAssistant, value: str, state: str
+) -> None:
+    sensor = _family_sensor(hass, _text(ACTIVE_HEAT_SOURCE, value), "MX400")
+    description = sensor.entity_description
+    assert description.translation_key == "hybrid_active_heat_source"
+    assert description.device_class is SensorDeviceClass.ENUM
+    assert description.entity_registry_enabled_default
+    assert sensor.native_value == state
+    assert state in sensor.options
+
+
+@pytest.mark.parametrize("value", [1, 2.5, ["heatpump_only"]])
+def test_active_heat_source_that_is_no_text_has_no_states(
+    hass: HomeAssistant, value: object
+) -> None:
+    raw: dict[str, Any] = {"id": ACTIVE_HEAT_SOURCE, "type": "floatValue"}
+    if isinstance(value, list):
+        raw = {"id": ACTIVE_HEAT_SOURCE, "type": "arrayData", "values": value}
+    else:
+        raw["value"] = value
+    resource = parse_resource(raw)
+    descriptions = [
+        item
+        for item in build_sensor_descriptions({resource.path: resource})
+        if item.resource_path == ACTIVE_HEAT_SOURCE
+    ]
+    assert all(item.translation_key is None for item in descriptions)
+
+
+@pytest.mark.parametrize("zone", ["zone1", "zone2"])
+@pytest.mark.parametrize("value", ["off", "min", "red", "nom", "max", "dem"])
+def test_cloud_fan_level_has_the_states_of_the_local_fan_level(
+    hass: HomeAssistant, zone: str, value: str
+) -> None:
+    path = f"/ventilation/{zone}/exhaustFanLevel"
+    sensor = _family_sensor(hass, _text(path, value), "MX400")
+    assert sensor.entity_description.translation_key == "ventilation_fan_level"
+    assert sensor.entity_description.device_class is SensorDeviceClass.ENUM
+    assert sensor.native_value == value
+    assert sensor.options == ["off", "min", "red", "nom", "max", "dem"]
+
+
+@pytest.mark.parametrize("value", ["inactive", "active_off", "active_low"])
+def test_low_noise_mode_sensor_has_translated_states(
+    hass: HomeAssistant, value: str
+) -> None:
+    resource = _text(
+        "/system/lowNoise/mode", value, ("inactive", "active_off", "active_low")
+    )
+    sensor = _family_sensor(hass, resource, "MX400")
+    assert sensor.entity_description.translation_key == "low_noise_mode"
+    assert sensor.native_value == value
+    assert sensor.options == ["inactive", "active_off", "active_low"]
+
+
+def test_translated_enum_states_have_texts() -> None:
+    from custom_components.bosch_buderus_heating import sensor as sensor_module
+
+    root = Path(sensor_module.__file__).parent
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        texts = json.loads((root / name).read_text(encoding="utf-8"))
+        for key in _TRANSLATED_ENUMS:
+            states = texts["entity"]["sensor"][key]["state"]
+            for option in sensor_module._ENUM_OPTIONS[key]:
+                assert states[option], (name, key, option)
+    english = json.loads((root / "strings.json").read_text(encoding="utf-8"))
+    assert english["entity"]["sensor"]["ventilation_fan_level"]["state"]["nom"] == (
+        "Fan level 3"
+    )
+
+
+# P11.10: the energy price reminder date only while the reminder is on --------
+
+REMINDER_DATE = "/heatSources/hybrid/reminderDate"
+REMINDER_ENABLE = "/heatSources/hybrid/reminderEnable"
+
+
+@pytest.mark.parametrize(
+    ("enable", "date", "shown"),
+    [
+        ("on", "2026-12-01", "2026-12-01"),
+        ("ON", "2026-12-01", "2026-12-01"),
+        ("true", "11-4-2025", "11-4-2025"),
+        ("True", "2026-12-01", "2026-12-01"),
+        ("off", "2026-12-01", None),
+        ("false", "2026-12-01", None),
+        (" on", "2026-12-01", None),
+        ("on", "0000-00-00", None),
+        ("on", "", None),
+        (None, "2026-12-01", None),
+        ("stale", "2026-12-01", None),
+    ],
+)
+def test_the_reminder_date_counts_only_while_the_reminder_is_on(
+    hass: HomeAssistant, enable: str | None, date: str, shown: str | None
+) -> None:
+    sensor = _sensor(hass, _text(REMINDER_DATE, date))
+    coordinator = sensor.coordinator
+    assert not sensor.entity_description.entity_registry_enabled_default
+    if enable is not None:
+        reading = _text(REMINDER_ENABLE, "on" if enable == "stale" else enable)
+        coordinator.resources[REMINDER_ENABLE] = reading
+        coordinator.data[REMINDER_ENABLE] = ResourceSnapshot(
+            reading,
+            True,
+            datetime.now(UTC),
+            freshness=Freshness.STALE if enable == "stale" else Freshness.FRESH,
+        )
+    assert sensor.native_value == shown

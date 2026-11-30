@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.diagnostics import _control_diagnos
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.write_policies import ControlContext
 from custom_components.bosch_buderus_heating.writes import (
     ZONE_TEMPORARY_SETPOINT_POLICY,
     assess_control,
@@ -220,14 +221,25 @@ async def test_manual_shows_the_manual_setpoint_and_off_none(hass, plant):
         {"available": False},
     ],
 )
-async def test_invalid_or_unused_mode_makes_the_climate_unavailable(
+async def test_invalid_or_unused_mode_keeps_the_zone_shown_and_locked(
     hass, plant, change
 ):
+    """S05/S18: the zone stays shown with its room temperature; a mode that is
+    not known, not advertised or not used now offers no change."""
     coordinator, cloud = plant
     entity = climate(hass, coordinator)
     changed(coordinator, cloud, MODE, **change)
-    assert not entity.available
-    assert entity.hvac_modes == []
+    assert entity.available
+    assert entity.native_current_temperature is not None
+    shown = entity.hvac_mode
+    assert (
+        shown is None
+        if change in ({"value": "unknown"}, {"used": False}, {"available": False})
+        else shown is not None
+    )
+    assert entity.hvac_modes == ([shown] if shown is not None else [])
+    assert not entity.supported_features & TARGET
+    assert entity.extra_state_attributes["write_lock"] == "mode"
     with pytest.raises(ServiceValidationError) as error:
         await entity.async_set_hvac_mode(HVACMode.HEAT)
     assert error.value.translation_key == (
@@ -236,11 +248,12 @@ async def test_invalid_or_unused_mode_makes_the_climate_unavailable(
     assert cloud.puts == []
 
 
-async def test_stale_mode_reading_hides_and_refuses(hass, plant):
+async def test_stale_mode_reading_shows_no_mode_and_refuses(hass, plant):
     coordinator, cloud = plant
     entity = climate(hass, coordinator)
     coordinator.data[MODE] = replace(coordinator.data[MODE], freshness=Freshness.STALE)
-    assert not entity.available
+    assert entity.available and entity.hvac_mode is None
+    assert entity.hvac_modes == []
     with pytest.raises(ServiceValidationError):
         await entity.async_set_temperature(temperature=22)
     assert cloud.puts == []
@@ -490,11 +503,20 @@ async def test_cooling_season_switches_to_the_cooling_side(hass, plant):
     assert entity.extra_state_attributes["zone_side"] == "cooling"
 
 
-async def test_cooling_season_without_a_cooling_side_is_unavailable(hass, plant):
+async def test_cooling_season_without_a_cooling_mode_is_shown_and_locked(hass, plant):
     coordinator, cloud = plant
     cooling(coordinator, cloud, readable=False)
     entity = climate(hass, coordinator)
-    assert not entity.available
+    assert entity.available and entity.hvac_mode is None
+    assert entity.native_current_temperature is not None
+    assert entity.extra_state_attributes["zone_side"] == "cooling"
+    assert entity.extra_state_attributes["write_lock"] == "mode"
+    assert entity.supported_features == ClimateEntityFeature(0)
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_temperature(temperature=24)
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert cloud.puts == []
 
 
 async def test_without_a_circuit_the_zone_stays_on_the_heating_side(hass, plant):
@@ -502,10 +524,75 @@ async def test_without_a_circuit_the_zone_stays_on_the_heating_side(hass, plant)
     changed(coordinator, cloud, "/devices/device1/assignedHC", value="hc2")
     entity = climate(hass, coordinator)
     assert assigned_circuit(coordinator, Z1) is None
-    changed(coordinator, cloud, SEASON, value="cooling")
+    # No circuit reports cooling: the heating setpoint is the one in use.
     assert entity.hvac_mode == HVACMode.AUTO
     assert entity.extra_state_attributes["zone_side"] == "heating"
     assert "heating_circuit" not in entity.extra_state_attributes
+
+
+async def test_without_a_circuit_cooling_leaves_the_side_unknown(hass, plant):
+    coordinator, cloud = plant
+    changed(coordinator, cloud, "/devices/device1/assignedHC", value="hc2")
+    cooling(coordinator, cloud)
+    entity = climate(hass, coordinator)
+    assert assigned_circuit(coordinator, Z1) is None
+    assert entity._side() is None
+    # Shown with the heating side's mode, the side unknown, nothing offered.
+    assert entity.available and entity.hvac_mode == HVACMode.AUTO
+    assert entity.hvac_modes == [HVACMode.AUTO]
+    assert entity.supported_features == ClimateEntityFeature(0)
+    assert entity.extra_state_attributes["zone_side"] == "unknown"
+    assert entity.extra_state_attributes["write_lock"] == "season"
+    report = next(
+        item
+        for item in zone_climate_diagnostics(coordinator)
+        if item["zone"] == "zone1"
+    )
+    assert report["rejection_reason"] == "circuit_unknown_cooling"
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_temperature(temperature=24)
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    # Neither the heating nor the cooling set is written.
+    assert cloud.puts == []
+
+
+async def test_without_a_circuit_an_unreadable_season_leaves_the_side_unknown(
+    hass, plant
+):
+    coordinator, cloud = plant
+    changed(coordinator, cloud, "/devices/device1/assignedHC", value="hc2")
+    entity = climate(hass, coordinator)
+    assert entity._side() == "heating"
+    changed(coordinator, cloud, "/heatingCircuits/hc2/currentSuWiMode", value=5)
+    assert entity._side() is None
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_temperature(temperature=24)
+    assert cloud.puts == []
+
+
+async def test_without_a_circuit_the_global_season_cooling_blocks_the_write(
+    hass, plant
+):
+    coordinator, cloud = plant
+    changed(coordinator, cloud, "/devices/device1/assignedHC", value="hc2")
+    entity = climate(hass, coordinator)
+    assert entity._side() == "heating"
+    put(
+        coordinator,
+        cloud,
+        parse_resource(
+            {
+                "id": "/system/globalSeasonOptimizer/currentMode",
+                "type": "stringValue",
+                "value": "cooling",
+            }
+        ),
+    )
+    assert entity._side() is None
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_temperature(temperature=24)
+    assert cloud.puts == []
 
 
 # The zone's heating circuit ----------------------------------------------
@@ -637,7 +724,7 @@ async def test_clear_button_is_not_offered_in_manual_or_read_only(hass, plant):
 async def test_clear_button_descriptions_follow_the_clear_rule(plant):
     coordinator, _ = plant
     resources = {path: s.resource for path, s in coordinator.data.items()}
-    context = SimpleNamespace(rrc_plant=False, heat_pump=False)
+    context = ControlContext(rrc_plant=False, heat_pump=False)
     descriptions = {
         d.key: d for d in zone_clear_button_descriptions(resources, context)
     }
@@ -652,7 +739,7 @@ async def test_clear_button_descriptions_follow_the_clear_rule(plant):
         {TEMPORARY: inside, MODE: resources[MODE]}, context
     )
     assert only.entity_registry_enabled_default
-    rrc = SimpleNamespace(rrc_plant=True, heat_pump=False)
+    rrc = ControlContext(rrc_plant=True, heat_pump=False)
     assert zone_clear_button_descriptions(resources, rrc) == ()
 
 

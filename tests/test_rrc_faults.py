@@ -48,8 +48,8 @@ RADIO = {
         "Valve travel of a radiator thermostat too small",
     ),
     "1876": (
-        "Funkgerät hat die Verbindung zum Regler verloren",
-        "Radio device lost its connection to the controller",
+        "Verbindung zwischen Regler und Wärmeerzeuger unterbrochen",
+        "Connection between controller and heat generator interrupted",
     ),
     "1879": (
         "Ventil eines Heizkörperthermostats in Fehlstellung",
@@ -67,8 +67,8 @@ def as_values(*items: object) -> Resource:
     return Resource(path="/notifications", values=items, has_values=True)  # type: ignore[arg-type]
 
 
-def only(resource: Resource):
-    parsed = parse_fault_resource(resource, observed_at=NOW)
+def only(resource: Resource, **family: object):
+    parsed = parse_fault_resource(resource, observed_at=NOW, **family)  # type: ignore[arg-type]
     assert parsed.invalid_entries == 0
     (fault,) = parsed.faults
     return fault
@@ -88,11 +88,11 @@ def test_radio_device_codes_have_texts(form, code: str) -> None:
 
 @pytest.mark.parametrize("code", ["1875", "1877", "1878", "1880"])
 def test_other_radio_device_codes_fall_back_to_a_radio_text(code: str) -> None:
-    fault = only(as_value({"ccd": code, "dcd": "A84"}))
+    fault = only(as_value({"ccd": code, "dcd": "A84"}), room_controller=True)
     assert fault_summary(fault, "de") == f"Störung eines Funkgeräts (Code {code})"
     assert fault_summary(fault, "en") == f"Radio device fault (code {code})"
     # The radio texts belong to A84 only.
-    other = only(as_value({"ccd": "1869", "dcd": "A11"}))
+    other = only(as_value({"ccd": "1869", "dcd": "A11"}), room_controller=True)
     assert fault_summary(other, "en") == "Unknown fault (code 1869)"
 
 
@@ -115,26 +115,45 @@ def test_a_language_without_a_translation_gets_english() -> None:
 @pytest.mark.parametrize(
     ("item", "pointt_class", "severity"),
     [
-        # The numeric classes: maintenance, and a fault at display level 8.
+        # A room controller: 18 and 20 maintenance, every other class a fault
+        # at display level 8 (P01.1: also 19 and 21 and above).
         ({"fc": 18, "dlv": 8}, "maintenance", FaultSeverity.MAINTENANCE),
         ({"fc": "20", "dlv": "4"}, "maintenance", FaultSeverity.MAINTENANCE),
         ({"fc": "4", "dlv": "8"}, "fault", FaultSeverity.FAULT),
         ({"fc": 17.0, "dlv": 8}, "fault", FaultSeverity.FAULT),
+        ({"fc": "17", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": "19", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": "21", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": 99, "dlv": 8}, "fault", FaultSeverity.FAULT),
+        # Below the user's display level: information, for every class.
+        ({"fc": "15", "dlv": "4"}, None, FaultSeverity.INFO),
+        ({"fc": "4", "dlv": "4"}, None, FaultSeverity.INFO),
+        ({"fc": "19", "dlv": "2"}, None, FaultSeverity.INFO),
+        ({"fc": "21", "dlv": "0"}, None, FaultSeverity.INFO),
         # Anything else stays unknown and therefore a problem.
-        ({"fc": "4", "dlv": "4"}, None, FaultSeverity.UNKNOWN),
-        ({"fc": "19", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
         ({"fc": "4"}, None, FaultSeverity.UNKNOWN),
+        ({"fc": "19"}, None, FaultSeverity.UNKNOWN),
         ({"fc": "-4", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
         ({"fc": "4.5", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
-        # Known classes keep their meaning.
-        ({"fc": "12", "dlv": "4"}, "blocking", FaultSeverity.FAULT),
+        ({"dlv": "8"}, None, FaultSeverity.UNKNOWN),
+        # Class 12 follows the room controller's table like every other
+        # numeric class: information below the user's level, else a fault.
+        ({"fc": "12", "dlv": "4"}, None, FaultSeverity.INFO),
+        ({"fc": "12", "dlv": "0"}, None, FaultSeverity.INFO),
+        ({"fc": "12.0", "dlv": "2"}, None, FaultSeverity.INFO),
+        ({"fc": "12", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": "12"}, None, FaultSeverity.UNKNOWN),
+        # Named classes keep their meaning.
         ({"fc": "WARNING", "dlv": "8"}, "warning", FaultSeverity.WARNING),
+        ({"fc": "BLOCKING", "dlv": "4"}, "blocking", FaultSeverity.FAULT),
     ],
 )
-def test_numeric_classes_of_a_notification(item, pointt_class, severity) -> None:
-    fault = only(as_value({"ccd": 1870, "dcd": "A84", **item}))
+def test_numeric_classes_of_a_room_controller(item, pointt_class, severity) -> None:
+    fault = only(as_value({"ccd": 1880, "dcd": "A84", **item}), room_controller=True)
     assert fault.pointt_class == pointt_class
     assert fault.severity is severity
+    # A room controller keeps an unknown class unknown, unmarked.
+    assert not fault.class_unknown
 
 
 def test_a_maintenance_request_is_no_fault(hass: HomeAssistant) -> None:
@@ -171,3 +190,36 @@ def test_a_time_without_a_zone_is_local_time(raw: str, expected: datetime) -> No
     finally:
         dt_util.set_default_time_zone(previous)
     assert fault.occurred_at == expected
+
+
+def test_below_the_user_level_counts_every_class(hass: HomeAssistant) -> None:
+    """P01.2: also a maintenance message below the user's level is counted."""
+    tracker = FaultTracker(hass, "entry", "gateway")
+    tracker.room_controller = True
+    notifications = as_value(
+        {"ccd": 1870, "dcd": "A84", "fc": 18, "dlv": 4},
+        {"ccd": 1880, "dcd": "A84", "fc": 21, "dlv": 2},
+        {"ccd": 207, "dcd": "H07", "fc": 4, "dlv": 8},
+    )
+    tracker.process_resources({notifications.path: notifications})
+    diagnostics = tracker.diagnostics()
+    assert diagnostics["below_user_display_level"] == 2
+    assert diagnostics["history"] == 0
+    assert [item.code for item in tracker.active_faults] == ["207"]
+
+
+def test_1876_names_the_heat_generator_only_with_a84() -> None:
+    """P01.5: only 1876 with display code A84 reads this text."""
+    english = "Connection between controller and heat generator interrupted"
+    fault = only(as_value({"ccd": 1876, "dcd": "A84", "fc": 4, "dlv": 8}))
+    assert fault_summary(fault, "en") == english
+    without = only(as_value({"ccd": 1876, "fc": 4, "dlv": 8}))
+    assert fault_summary(without, "en") == "Unknown fault (code 1876)"
+    radio = only(as_value({"ccd": 1869, "dcd": "A84", "fc": 4, "dlv": 8}))
+    assert fault_summary(radio, "en") == "Radio connection to a device lost"
+    # The earlier text is gone from every language file.
+    for code in i18n.LANGUAGES:
+        assert (
+            "Radio device lost its connection to the controller"
+            not in i18n.CATALOGS.get(code, {})
+        )

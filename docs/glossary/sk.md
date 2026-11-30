@@ -109,8 +109,8 @@ Room controller terms added in 0.9.0-alpha.5:
 | away / absence | neprítomnosť |
 | energy statistics, unit not confirmed | (kWh, nepotvrdené) |
 
-Control names write the group out, for example "Okruh 1: Prevádzkový režim"
-or "Teplá voda 1: Teplota".
+Control names write the group out like every other entity, for example
+"Vykurovací okruh 1 – Prevádzkový režim" or "Teplá voda 1 – Teplota".
 Product, standard and preset names stay as they are: Home Comfort, SingleKey
 ID, Eco, Eco+, Boost, SG Ready, Smart Function, Power Guard, PV. "Comfort" is
 translated as "Komfort". Brand names of manufacturers do not appear in labels.

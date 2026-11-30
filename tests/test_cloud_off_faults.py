@@ -25,6 +25,7 @@ from custom_components.bosch_buderus_heating.const import (
 from custom_components.bosch_buderus_heating.faults import (
     FaultEventType,
     FaultTracker,
+    fault_store_key,
 )
 from custom_components.bosch_buderus_heating.gateway_identity import GatewayNamespace
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
@@ -41,6 +42,8 @@ from tests.test_managed_local_plant import fault_view
 from tests.test_managed_pointt import eventually, running, source_for
 
 pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# The account's second gateway; it has no local access.
+OTHER = "gateway-b"
 FAULTS = f"{GATEWAY}:active_faults"
 PROBLEM = f"{GATEWAY}:system_fault"
 CLOUD_ONLY = {**ITEM, "ccd": 1000, "dcd": "A11"}
@@ -130,11 +133,20 @@ def fingerprint_of(tracker, code):
     return next(item.fingerprint for item in tracker.active if item.code == code)
 
 
-def appeared(events, fingerprint):
+def appeared(events, entry, fingerprint, gateway=GATEWAY):
+    """The trackers of one gateway that announced a fault, in order.
+
+    The synthetic cloud reports the same list for every gateway of the
+    account and a fingerprint does not name the gateway, so the events of
+    the other gateway are told apart by the baseline they keep.
+    """
+    key = fault_store_key(entry.entry_id, gateway)
     return [
         tracker
         for tracker, kind, item in events
-        if kind is FaultEventType.APPEARED and item == fingerprint
+        if kind is FaultEventType.APPEARED
+        and item == fingerprint
+        and tracker._store.key == key
     ]
 
 
@@ -193,13 +205,30 @@ async def test_switching_the_cloud_on_continues_the_baseline_once(
     hass, emitted
 ) -> None:
     backend = FaultBackend()
-    async with running(hass, backend, configure=local_values()) as (_, cloud, owner, _):
-        held = await switched_off(hass, owner, cloud)
+    async with running(hass, backend, configure=local_values()) as (
+        entry,
+        cloud,
+        owner,
+        _,
+    ):
+        await started(hass, owner)
+        # The second gateway reads the same list. Without a local access it
+        # stops while the cloud is off and keeps its own baseline; it has
+        # read the list before, so its part of the run is always the same.
+        await eventually(
+            lambda: (
+                (item := source_for(owner, OTHER)) is not None
+                and len(item.faults.active) == 2
+            )
+        )
+        other = source_for(owner, OTHER)
+        held = await switched_off(hass, owner, cloud, start=False)
         start = len(emitted)
         local_list(owner, ITEM, NEW)  # a local fault while the cloud is off
         await eventually(lambda: len(held.faults.active) == 3)
         new = fingerprint_of(held.faults, "522")
-        assert appeared(emitted[start:], new) == [held.faults]
+        known = {fingerprint_of(held.faults, code) for code in ("521", "1000")}
+        assert appeared(emitted[start:], entry, new) == [held.faults]
         # The cloud starts again; its first answer waits.
         backend.faults = [ITEM, CLOUD_ONLY, NEW, LATER]
         backend.gates[GATEWAY] = asyncio.Event()
@@ -224,8 +253,23 @@ async def test_switching_the_cloud_on_continues_the_baseline_once(
         assert not current.faults.local_authority
         later = fingerprint_of(current.faults, "523")
         # The cloud continued the baseline: nothing appeared twice.
-        assert appeared(emitted[start:], new) == [held.faults]
-        assert appeared(emitted[start:], later) == [current.faults]
+        assert appeared(emitted[start:], entry, new) == [held.faults]
+        assert appeared(emitted[start:], entry, later) == [current.faults]
+        # The second gateway continued its own baseline: it never showed the
+        # local fault, so it announces it once now, like the later one.
+        await eventually(
+            lambda: (
+                (item := source_for(owner, OTHER)) is not None
+                and item is not other
+                and len(item.faults.active) == 4
+            )
+        )
+        restarted = source_for(owner, OTHER).faults
+        for fingerprint in (new, later):
+            assert appeared(emitted[start:], entry, fingerprint, OTHER) == [restarted]
+        for gateway in (GATEWAY, OTHER):
+            for fingerprint in known:
+                assert not appeared(emitted[start:], entry, fingerprint, gateway)
         assert not [
             item for item in emitted[start:] if item[1] is FaultEventType.RESOLVED
         ]
@@ -451,7 +495,7 @@ async def test_diagnostics_describe_views_without_a_cloud(hass) -> None:
     ):
         await started(hass, owner)
         result = await async_get_config_entry_diagnostics(hass, entry)
-        assert result["diagnostics_schema"] == 48
+        assert result["diagnostics_schema"] == 52
         assert result["views_without_cloud"] == []  # the cloud runs
         await switched_off(hass, owner, cloud, start=False)
         await eventually(lambda: entity_state(hass, owner, "sensor", FAULTS) == "2")

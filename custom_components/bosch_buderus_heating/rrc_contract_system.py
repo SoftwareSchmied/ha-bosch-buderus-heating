@@ -3,8 +3,17 @@
 Owned by work package W5. Empty tables change nothing; see
 ``docs/dev/rrc-packages.md`` for what each table does.
 
-The system values are read only; nothing here is written (S9). The
-entities of these paths live in ``rrc_system_entities``; the generic sensor
+The system values are read only; nothing here is written (S9), with one
+exception: the controller's temperature offset
+(``/system/sensors/temperatures/offset``, P12.5) is a number, a configuration
+entity disabled by default, only while the controller reports it writable
+with limits in °C or K. Limits and step come from the metadata, a value off
+the step is refused unsent, and a write is read fresh first, sent once and
+read back. Its reading stays a disabled diagnostic sensor with the same ID.
+The offset of a radio device (``rrc_contract_devices``) is another path
+with another name; both may exist side by side.
+
+The entities of these paths live in ``rrc_system_entities``; the generic sensor
 of such a path stays a disabled diagnostic one (``read_only_mirrors``), so
 an existing entity keeps its ID and nothing shows twice. The energy history
 is no discovered resource at all: ``rrc_energy_statistics`` reads it with
@@ -13,15 +22,29 @@ its own bounded budget (P39), so ``/energy`` is no extra root here.
 No optional leaves are probed below ``/system/appliance``: the TC100.2 tree
 of issue 122 lists them as references, and a controller without them would
 answer each probe with HTTP 500 at every discovery (P31).
+
+A few service values are read once per discovery even when no container
+names them (``optional_children``): whether the system needs a refill and
+whether the heat generator is connected (below ``/heatSources``), the
+status icons (below ``/gateway``) and the bus connection (below
+``/system``). A controller without them answers HTTP 500, which marks
+the path as missing until the next discovery. The hybrid values follow
+only once the heat source type reads exactly ``Hybrid``
+(``rrc_service_values.hybrid_paths``).
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
+from . import rrc_service_values
+from .pointt import Resource
 from .poll_group import PollGroup
 from .rrc_contract_base import RrcContract
+from .unit_contracts import TEMPERATURE_UNITS
+from .write_policies import NumberWritePolicy
 
 APPLIANCE: Final = "/system/appliance"
 DISPLAY_CODE: Final = f"{APPLIANCE}/displayCode"
@@ -37,6 +60,26 @@ INDOOR_CHIP: Final = "/system/sensors/temperatures/indoorChip"
 INDOOR_BOARD: Final = "/system/sensors/temperatures/indoorPCB"
 UPDATE_STATE: Final = "/gateway/update/state"
 REFILL_NEEDED: Final = "/heatSources/refillNeeded"
+HEAT_SOURCE_ENABLED: Final = "/heatSources/enabled"
+SYSTEM_OFFSET: Final = "/system/sensors/temperatures/offset"
+SYSTEM_OFFSET_PATTERN: Final = rf"^{SYSTEM_OFFSET}$"
+
+# P12.5: a temperature difference, so °C and K count alike (the unit "K"
+# of the policy keeps the absolute plausibility check of °C away from it).
+# Limits and step from the metadata only (S3, S4); the number is built in
+# ``rrc_system_entities``.
+SYSTEM_OFFSET_POLICY: Final = NumberWritePolicy(
+    SYSTEM_OFFSET_PATTERN,
+    "K",
+    0.5,
+    enabled_by_default=False,
+    strict_grid=True,
+    create_entity=False,
+    accepted_units=frozenset(
+        unit for unit, native in TEMPERATURE_UNITS.items() if native in {"°C", "K"}
+    ),
+    plausible_range=(-30.0, 30.0),
+)
 
 # The paths that get an entity of their own in ``rrc_system_entities``.
 OWN_ENTITY_PATHS: Final = (
@@ -52,10 +95,31 @@ OWN_ENTITY_PATHS: Final = (
     INDOOR_BOARD,
     UPDATE_STATE,
     REFILL_NEEDED,
+    HEAT_SOURCE_ENABLED,
+    rrc_service_values.UI_ICONS,
+    rrc_service_values.EMS_CONNECTION_TYPE,
+    *rrc_service_values.HYBRID_PATHS,
 )
+
+
+def _diagnostics(resources: Mapping[str, Resource]) -> Mapping[str, object]:
+    """S12: the shape of the status icons, counted; no icon is named."""
+    icons = rrc_service_values.icon_list(resources.get(rrc_service_values.UI_ICONS))
+    return {
+        "ui_icons": {
+            "present": rrc_service_values.UI_ICONS in resources,
+            "valid": icons is not None,
+            "count": len(icons) if icons is not None else 0,
+            "unknown_icon_count": (
+                rrc_service_values.unknown_icon_count(icons) if icons is not None else 0
+            ),
+        }
+    }
+
 
 CONTRACT = RrcContract(
     name="system",
+    number_policies=(SYSTEM_OFFSET_POLICY,),
     poll_groups=MappingProxyType(
         {
             # The pressure like every other measurement (at least 60 s), the
@@ -69,7 +133,47 @@ CONTRACT = RrcContract(
             r"/system/sensors/temperatures/(?:indoorAirDigital|indoorChip"
             r"|indoorPCB|offset)": PollGroup.SLOW,
             r"/gateway/update/state": PollGroup.SLOW,
+            # The status icons with the live values, the bus connection
+            # with the slow group, the hybrid values like measurements.
+            r"/gateway/ui/icons": PollGroup.FAST,
+            r"/system/interfaces/ems/connectionType": PollGroup.SLOW,
+            r"/heatSources/hybrid/(?:compressorStatus|maxSupplyTemp"
+            r"|smartGridMode)": PollGroup.FAST,
         }
     ),
-    read_only_mirrors=OWN_ENTITY_PATHS,
+    read_only_mirrors=(*OWN_ENTITY_PATHS, SYSTEM_OFFSET_PATTERN),
+    names=MappingProxyType(
+        {
+            SYSTEM_OFFSET_PATTERN: (
+                "Temperatur-Offset des Reglers",
+                "Controller temperature offset",
+            )
+        }
+    ),
+    entity_keys=MappingProxyType(
+        {
+            SYSTEM_OFFSET_PATTERN: MappingProxyType(
+                {"number": "rrc_controller_temperature_offset"}
+            )
+        }
+    ),
+    categories=MappingProxyType({SYSTEM_OFFSET_PATTERN: "config"}),
+    # The reading stays disabled, with or without the number. X117: the
+    # first maintenance request, enabled on other systems, stays disabled
+    # here next to the controller's own maintenance entities.
+    default_enabled=MappingProxyType(
+        {SYSTEM_OFFSET_PATTERN: False, rf"^{FIRST_MAINTENANCE_REQUEST}$": False}
+    ),
+    icons=MappingProxyType({SYSTEM_OFFSET_PATTERN: "mdi:thermometer-plus"}),
+    optional_children=MappingProxyType(
+        {
+            r"^/heatSources$": ("refillNeeded", "enabled"),
+            r"^/gateway$": ("ui/icons",),
+            r"^/system$": ("interfaces/ems/connectionType",),
+        }
+    ),
+    # The states of the status icons are known readings: a former field
+    # entity of the list is never assumed below it.
+    understood=(r"^/gateway/ui/icons$",),
+    diagnostics=_diagnostics,
 )

@@ -20,12 +20,19 @@ The identity policy reads the selected PointT gateway metadata and its original
 system information through the existing cloud client and account request limits.
 
 The gateway identifiers must agree exactly. At least one module identified by
-its token and ID must have the same exact serial number and hardware identifier.
-Floating-point serials, empty or zero identifiers cannot establish a match.
-Duplicate module keys or conflicting comparable module identities reject the
-link. Additional cloud modules are permitted; firmware versions and current
-measurements do not establish identity. This strict policy can refuse a valid
-installation whose metadata does not provide enough evidence.
+its token and ID must have the same serial number and hardware identifier; a
+serial number counts as its digits, whether a side reports it as text or as a
+whole number (leading zeros aside). Serials with a fraction, empty or zero
+identifiers and placeholders cannot establish a match: a negative number or a
+text with a leading minus, fewer than four letters or digits besides leading
+zeros (such as `1`, `-1` or `N/A`), one character repeated and words such
+as `unknown` or `none`. Such rows, rows without token or ID and module keys
+that occur more than once on a side are left out of the comparison. One match
+is enough; another serial number or hardware identifier at the gateway's own
+place (token 72 or 75) rejects the link, and so do contradicting modules
+without any match. Additional cloud modules are permitted; firmware versions
+and current measurements do not establish identity. This policy can still
+refuse a valid installation whose metadata does not provide enough evidence.
 
 The final save rechecks the selected target and both interfaces. The retained
 target records the local identifier, verified-setup evidence and the version of
@@ -44,8 +51,10 @@ requires deliberate recovery through local connection settings.
 Local connection settings offer a live-value target of 60 to 900 seconds in
 60-second steps. Other resource classes keep their longer minimum intervals.
 The dialog displays the confirmed resource count and currently available count
-at the time it opens. It explains that local observations do not yet replace
-normal entity values.
+at the time it opens. Whether local values are shown by the existing entities
+is a separate choice of the access, **Use local values for existing
+entities** (on for a newly set up access; see
+[dialogs](dialogs.md#local-values-for-existing-entities)).
 
 The [polling service](local-polling.md) supplies bounded discovery, fair reading,
 independent expiry and resumable progress. All local setup and read operations
@@ -90,6 +99,9 @@ change:
   hour, six hours and then weekly instead of daily. A firmware change, a new
   sign-in or changed connection settings and **Search the system again** still
   ask such paths again at once; a changed answer schema alone keeps the pause.
+- a path the gateway answers with 409 (its function is switched off, for
+  example the tariff function in the app) is unavailable, not an error, and is
+  asked again after 15 minutes, one hour and then every six hours.
 
 Because the polling classes changed, the local search starts once from the
 beginning after updating to 0.9.0-alpha.2. Known readings stay and are read

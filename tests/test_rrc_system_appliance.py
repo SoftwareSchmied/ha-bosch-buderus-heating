@@ -2,7 +2,7 @@
 2.0 room controller through the real setup.
 
 The fake cloud answers with ``ct200-shapes.json`` and the system leaves of
-``system.json`` laid over it (synthetic, demo shapes and the leaf list of
+``system.json`` laid over it (synthetic, documented shapes and the leaf list of
 the TC100.2 tree of issue 122). Everything is read only and expected,
 untested on a CT200.
 """
@@ -197,7 +197,7 @@ async def test_unknown_units_and_unavailable_leaves_give_no_entity(
     hass: HomeAssistant,
 ) -> None:
     tree = system_tree()
-    # The demo shape: a pressure without a unit is never taken as bar (P10).
+    # The documented shape: a pressure without a unit is never taken as bar (P10).
     tree[f"{APPLIANCE}/systemPressure"] = load_tree("rrc/ct200-shapes.json")[
         f"{APPLIANCE}/systemPressure"
     ]
@@ -367,3 +367,133 @@ def test_the_pressure_status_needs_valid_limits() -> None:
         }
     )
     assert "pressure_status" in {item.key for item in build_sensors(tree, RRC_CONTEXT)}
+
+
+def _pressure_without_sensor():
+    """The shape of issue 100: a boiler without a pressure sensor answers the
+    EMS "no value" byte, 25.5, with used "false" and 25.0 as the maximum."""
+    return parse_resource(
+        {
+            "id": f"{APPLIANCE}/systemPressure",
+            "type": "floatValue",
+            "value": 25.5,
+            "unitOfMeasure": "bar",
+            "minValue": 0.0,
+            "maxValue": 25.0,
+            "used": "false",
+            "available": "true",
+        }
+    )
+
+
+def test_a_pressure_placeholder_gives_no_entity_and_no_state() -> None:
+    placeholder = _pressure_without_sensor()
+    assert placeholder.metadata.used is False
+    tree = system_tree()
+    tree[f"{APPLIANCE}/systemPressure"] = placeholder
+    assert "rrc_system_pressure" not in {
+        item.key for item in build_sensors(tree, RRC_CONTEXT)
+    }
+    # A reading beyond the reported limits is the placeholder as well, also
+    # when the controller still calls the leaf used.
+    in_use = replace(placeholder, metadata=replace(placeholder.metadata, used=True))
+    assert sensor_value(PRESSURE, in_use) is None
+    assert sensor_value(PRESSURE, replace(in_use, value=1.6)) == 1.6
+    assert sensor_value(PRESSURE, replace(placeholder, value=1.6)) is None
+    tree[f"{APPLIANCE}/systemPressure"] = replace(in_use, value=1.6)
+    assert "rrc_system_pressure" in {
+        item.key for item in build_sensors(tree, RRC_CONTEXT)
+    }
+
+
+async def test_a_running_pressure_sensor_turns_unknown_on_the_placeholder(
+    hass: HomeAssistant,
+) -> None:
+    cloud = RrcCloud(system_tree())
+    entry, clock, stack = await setup(hass, cloud)
+    unique_id = f"{GW}:system:appliance:systemPressure:value"
+    try:
+        assert float(state_of(hass, entry, unique_id).state) == 1.6
+        cloud.tree[f"{APPLIANCE}/systemPressure"] = _pressure_without_sensor()
+        clock.now += 3600
+        await entry.runtime_data.coordinators[0].async_refresh()
+        await hass.async_block_till_done()
+        assert state_of(hass, entry, unique_id).state == STATE_UNAVAILABLE
+    finally:
+        await teardown(hass, entry, stack)
+
+
+# --------------------------------------------- L-21: refill needed (P05.2)
+REFILL = "/heatSources/refillNeeded"
+REFILL_ID = f"{GW}:heatSources:refillNeeded:problem"
+
+
+def _refill(value: object) -> Resource:
+    return parse_resource({"id": REFILL, "type": "stringValue", "value": value})
+
+
+async def test_refill_needed_is_read_without_a_reference(hass: HomeAssistant) -> None:
+    """Case 1: the controller does not name the leaf; it is read once per
+    discovery all the same."""
+    tree = load_tree("rrc/ct200-shapes.json")
+    assert REFILL not in {ref.path for ref in tree["/heatSources"].references}
+    tree[REFILL] = _refill("true")
+    cloud = RrcCloud(tree)
+    entry, _clock, stack = await setup(hass, cloud)
+    try:
+        assert cloud.requested(REFILL) >= 1
+        item = entries(hass, entry)[REFILL_ID]
+        assert item.disabled_by is None
+        assert state_of(hass, entry, REFILL_ID).state == STATE_ON
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_refill_needed_answering_500_gives_no_sensor(hass: HomeAssistant) -> None:
+    """Case 2: HTTP 500 for the optional leaf; the discovery keeps every other
+    result, a regular cycle adds nothing, and no repair is raised."""
+    from homeassistant.helpers import issue_registry as ir
+
+    cloud = RrcCloud(load_tree("rrc/ct200-shapes.json"))
+    entry, clock, stack = await setup(hass, cloud)
+    try:
+        coordinator = entry.runtime_data.coordinators[0]
+        report = coordinator.discovery_diagnostics
+        assert report.stop_reason == "complete"
+        assert report.paths[REFILL].read_policy == "rrc_5xx_assumed_missing"
+        assert REFILL not in coordinator.resources
+        assert "/heatSources/actualModulation" in coordinator.resources
+        assert "/zones/zn1/temperatureActual" in coordinator.resources
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert REFILL_ID not in entries(hass, entry)
+        assert not [
+            issue
+            for (domain, _), issue in ir.async_get(hass).issues.items()
+            if domain == "bosch_buderus_heating" and "refill" in issue.issue_id
+        ]
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_a_named_refill_leaf_is_not_read_twice(hass: HomeAssistant) -> None:
+    """Case 3: ``/heatSources`` names the leaf (system.json)."""
+    tree = system_tree()
+    assert REFILL in {ref.path for ref in tree["/heatSources"].references}
+    cloud = RrcCloud(tree)
+    entry, _clock, stack = await setup(hass, cloud)
+    try:
+        discovery = [paths for paths in cloud.requests if REFILL in paths]
+        assert len(discovery) == 1
+        assert sum(paths.count(REFILL) for paths in discovery) == 1
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def test_the_optional_leaves_below_heat_sources() -> None:
+    assert rrc_contracts.optional_children("/heatSources") == (
+        REFILL,
+        "/heatSources/enabled",
+    )
+    assert rrc_contracts.optional_children("/heatSources/hs1") == ()

@@ -20,6 +20,7 @@ from .bacon.entity import BaconEntity
 from .bacon.models import BaconError, Device
 from .const import DOMAIN
 from .ha_compat import temperature_members, temperature_unit
+from .number_temperature import snap_to_grid
 from .platform_scope import PlatformScope, setup_platform
 from .pointt_water_heater import track_pointt_water_heaters
 
@@ -27,6 +28,14 @@ if TYPE_CHECKING:
     from homeassistant.components.water_heater.const import WaterHeaterEntityFeature
 else:
     from homeassistant.components.water_heater import WaterHeaterEntityFeature
+
+
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -160,8 +169,20 @@ class BaconWaterHeater(BaconEntity, WaterHeaterEntity):
             not isinstance(value, (int, float))
             or isinstance(value, bool)
             or not 0 <= value <= 100
-            or abs(value - round(value)) > 1e-7
         ):
+            raise _invalid_command()
+        limits = dhw.target_range(self.device) if self.metadata_current else None
+        if (
+            limits is not None
+            and self.hass is not None
+            and self.hass.config.units.temperature_unit != temperature_unit(self)
+        ):
+            # Home Assistant converts a target set in °F into °C (130 °F is
+            # 54.44 °C), which rarely lies on the device's grid: the nearest
+            # step counted from the minimum is written instead. A target set
+            # in °C is written as set, so one between two steps is refused.
+            value = snap_to_grid(value, limits.minimum, limits.step)
+        if abs(value - round(value)) > 1e-7:
             raise _invalid_command()
         await self._write({"tempSetpoint": round(value)})
 

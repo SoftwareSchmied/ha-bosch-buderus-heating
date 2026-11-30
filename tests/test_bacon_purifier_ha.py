@@ -149,9 +149,14 @@ async def test_purifier_ha_services_translation_and_registry(hass, language):
         assert not [
             item
             for item in registry.entities.values()
-            if item.platform == DOMAIN
-            and item.domain in ("water_heater", "climate", "button")
+            if item.platform == DOMAIN and item.domain in ("water_heater", "climate")
         ]
+        # P21.5: the only button is the filter reset, disabled by default.
+        assert [
+            (item.unique_id.rsplit(":", 1)[1], item.disabled_by)
+            for item in registry.entities.values()
+            if item.platform == DOMAIN and item.domain == "button"
+        ] == [("purifier_filter_reset", er.RegistryEntryDisabler.INTEGRATION)]
         registry.async_update_entity(fan_id, name="Mein Luftreiniger")
         disabled = entity_id("sensor", "tvoc")
         registry.async_update_entity(
@@ -216,4 +221,5 @@ def test_purifier_translation_keys_and_options_match_exactly():
         )
     assert sections[0] == sections[1]
     assert keys(sections[0]) == keys(sections[2])
-    assert len([key for platform in sections[0].values() for key in platform]) == 16
+    # P21.5: two timers and the filter reset.
+    assert len([key for platform in sections[0].values() for key in platform]) == 19

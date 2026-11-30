@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import math
@@ -18,6 +19,7 @@ from homeassistant.core import CoreState
 from homeassistant.util.file import write_utf8_file_atomic
 
 from .configuration import (
+    LOCAL_KIND,
     ConfigurationError,
     ConfigurationSnapshot,
     load_configuration,
@@ -131,6 +133,33 @@ class PendingEnrollment:
         }
 
 
+def _handed_over(record: PendingEnrollment, snapshot: ConfigurationSnapshot) -> bool:
+    """The configuration loaded at start holds this attempt's token (X84).
+
+    Then the copy in this journal is no longer needed, also when the address
+    or the options of that access changed after the setup. Another token
+    there means nothing: the setup may not have completed.
+    """
+    if record.completion is None or record.credentials is None:
+        return False
+    connection = snapshot.connections.get(record.completion.connection_id)
+    if connection is None or connection.kind != LOCAL_KIND:
+        return False
+    stored = connection.to_data().get("credentials")
+    token = stored.get("token") if isinstance(stored, dict) else None
+    return isinstance(token, str) and hmac.compare_digest(
+        token.encode(), record.credentials.token.encode()
+    )
+
+
+def _stored_endpoint(host: object) -> LocalEndpoint:
+    """A stored address is kept in its normalized form; any other is damage."""
+    endpoint = LocalEndpoint(host)  # type: ignore[arg-type]
+    if endpoint.host != host:
+        raise LocalEnrollmentError("invalid_enrollment_record")
+    return endpoint
+
+
 def _record(raw: object, *, version: int = 3) -> PendingEnrollment:
     fields = {
         "attempt_id",
@@ -200,7 +229,7 @@ def _record(raw: object, *, version: int = 3) -> PendingEnrollment:
         require_identifier(raw["replacing_connection_id"])
         if raw["replacing_connection_id"] is not None
         else None,
-        LocalEndpoint(raw["host"]),
+        _stored_endpoint(raw["host"]),
         _fingerprint(raw["basis_sha256"]),
         authentication,
         _timestamp(raw["started_at"]),
@@ -350,7 +379,10 @@ class LocalEnrollmentJournal:
                     and record.completion is not None
                     and record.completion.process_id != PROCESS_ID
                     and snapshot is not None
-                    and record.completion.matches(snapshot, record.target_id)
+                    and (
+                        record.completion.matches(snapshot, record.target_id)
+                        or _handed_over(record, snapshot)
+                    )
                 ):
                     record = replace(record, resolved=True, credentials=None)
                 retained.append(record)

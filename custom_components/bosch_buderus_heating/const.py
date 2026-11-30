@@ -37,10 +37,16 @@ DEFAULT_POLLING_PROFILE: Final = PollingProfile.STANDARD
 RATE_LIMIT_ISSUE_PREFIX: Final = "repeated_rate_limit_"
 FIRMWARE_ISSUE_PREFIX: Final = "incompatible_firmware_"
 GATEWAY_EXCHANGE_ISSUE_PREFIX: Final = "gateway_exchange_"
+PRECONDITION_ISSUE_PREFIX: Final = "gateway_precondition_"
 # B01: the local start check keeps failing on an unusable answer.
 LOCAL_START_ISSUE_PREFIX: Final = "local_start_failed_"
 # The gateway of a local access answers at a new address (after a DHCP change).
 LOCAL_ADDRESS_ISSUE_PREFIX: Final = "local_address_moved_"
+# X39: SingleKey ID rejected the sign-in after its renewal answer was lost.
+SIGN_IN_ANSWER_LOST_ISSUE_PREFIX: Final = "sign_in_answer_lost_"
+# L-05: the gateway is still loading or has not detected its heating system
+# (the prefix is followed by the notice, then the entry).
+SYSTEM_NOTICE_ISSUE_PREFIX: Final = "system_notice_"
 
 
 def polling_profile_from_options(options: Mapping[str, Any]) -> PollingProfile:

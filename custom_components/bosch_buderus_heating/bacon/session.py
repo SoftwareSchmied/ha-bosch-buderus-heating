@@ -9,17 +9,17 @@ import json
 import logging
 import ssl
 from collections.abc import Callable
-from time import monotonic
+from time import monotonic, time
 from typing import Any
 from uuid import uuid4
 
 import aiomqtt
 
-from . import availability_report, dhw, dry, purifier, rac
+from ..cloud_hold import GRACE_MAX_SECONDS, CloudHold
+from . import availability_report, dhw, dry, history, purifier, rac, softener
 from .client import BaconClient
 from .live_report import DISABLING, LiveReport
 from .models import (
-    BROKER,
     MAX_BYTES,
     USER_AGENT,
     BaconError,
@@ -38,12 +38,20 @@ STATE_STALE_AFTER = 900
 # Devices may publish measurements and information only on change.
 SENSOR_STALE_AFTER = 3600
 RESYNC_INTERVAL = 300
-# Like the HomeCom Easy app in the foreground, report as an active client.
+# Report as an active client (one in the foreground).
 LIVE_REPORT_INTERVAL = 300
-# After a planned token renewal the devices stay shown for this long; a failed
-# reconnect ends it at once.
-RENEWAL_GRACE = 90.0
+# Over a planned token renewal or a short loss of the connection the devices
+# stay shown by the rules of every cloud family (``cloud_hold``): at most
+# three failed connections in a row and five minutes since the connection was
+# lost, never after a rejected sign-in, a changed account, a stopped source or
+# an unexpected error.
+HOLD_FAILURES = frozenset(
+    {"connection", "service_unavailable", "rate_limited", "paused"}
+)
 MAINTENANCE_INTERVAL = 60
+# X80: a connection that lasted this long ends an outage; a later drop starts
+# the reconnect backoff from the beginning. One that drops sooner does not.
+STABLE_CONNECTION = MAINTENANCE_INTERVAL
 # A planned token renewal reconnects at once, but never more often than this.
 RENEWAL_MIN_INTERVAL = 300
 # Failures of a periodic device list that still end the connection.
@@ -73,6 +81,12 @@ class BaconAccount:
         self.reconnects = 0
         self.renewals = 0
         self.invalid_messages = 0
+        # X70: unconfirmed commands whose open fields were taken back.
+        self.withdrawn_commands = 0
+        # P18.1: reconnects because the device list named another region.
+        self.region_changes = 0
+        # The broker of the current connection.
+        self._broker: str | None = None
         self._factory, self._timeout = mqtt_factory, command_timeout
         self._mqtt: Any = None
         self._task: asyncio.Task[None] | None = None
@@ -85,27 +99,43 @@ class BaconAccount:
         # Devices whose model changed; their descriptions are requested again.
         self._refresh: set[str] = set()
         self._renewing = False
+        # X80: when the current attempt reached a working connection.
+        self._established_at: float | None = None
         self._renewed_at: float | None = None
         self._synced_at: float | None = None
         self._logged_failures: set[str] = set()
         self._live = LiveReport()
-        # Renewal grace window: the generation whose readings stay shown.
-        self._grace_until: float | None = None
+        # Hold over a short blip: the generation whose readings stay shown.
+        self.cloud_hold = CloudHold()
         self._grace_generation = 0
+        # The hold of this outage ran out: no new hold until a message of a
+        # connection reached a device again.
+        self._hold_spent = False
         self._grace_timer: asyncio.TimerHandle | None = None
+        # Holds that ran out with a device still carried over.
         self.grace_expired = 0
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         self._listeners.add(listener)
         return lambda: self._listeners.discard(listener)
 
-    def _notify(self) -> None:
-        for device in self.devices.values():
+    def _notify(self, serial: str | None = None) -> None:
+        """Tell the consumers about a change.
+
+        X97: a message of one device lets only that device's values expire
+        and, with separate device consumers (managed mode), tells only them.
+        """
+        devices = self.devices.values() if serial is None else (self.devices[serial],)
+        for device in devices:
             self.expire_values(device)
         self._changed.set()
-        self.notify()
+        self._device_updated(serial)
         for listener in tuple(self._listeners):
             listener()
+
+    def _device_updated(self, serial: str | None) -> None:
+        """Allow a managed owner to tell only the consumers of one device."""
+        self.notify()
 
     def expire_values(self, device: Device) -> None:
         expire_values(device, monotonic(), STATE_STALE_AFTER, SENSOR_STALE_AFTER)
@@ -145,26 +175,27 @@ class BaconAccount:
                     await task
         self._disconnected()
 
-    def _disconnected(self, *, renewal: bool = False) -> None:
-        """Drop the connection; a planned renewal keeps the devices for a while.
+    def _disconnected(
+        self, *, renewal: bool = False, failure: str | None = None
+    ) -> None:
+        """Drop the connection; a short blip keeps the devices for a while.
 
-        A renewal is our own reconnect, no sign of device trouble: for the grace
-        window entities keep their availability and nobody is notified. Writing
-        stays blocked, see write_state. Every other disconnect ends the window.
+        A planned renewal is our own reconnect and a lost connection or a
+        server error a short blip of the cloud, no sign of device trouble: for
+        the hold (``cloud_hold``, the rules of every cloud family) entities keep
+        their availability. Writing stays blocked, see write_state. Every
+        other disconnect ends the hold.
         """
         self.connected = False
         self._mqtt = None
         for future in tuple(self._readers.values()):
             if not future.done():
                 future.set_exception(BaconError("connection"))
-        if renewal and self.generation and self._claimed:
-            self._grace_generation = self.generation
-            self._grace_until = monotonic() + RENEWAL_GRACE
-            self._cancel_grace_timer()
-            self._grace_timer = asyncio.get_running_loop().call_later(
-                RENEWAL_GRACE, self._grace_ended
-            )
+        if self._hold_disconnect(renewal=renewal, failure=failure):
             return
+        self._hard_disconnect()
+
+    def _hard_disconnect(self) -> None:
         self._end_grace()
         for device in self.devices.values():
             # Readings keep their stream generations: a reconnect is our own
@@ -173,6 +204,63 @@ class BaconAccount:
             device.generation = 0
         self._notify()
 
+    def _hold_disconnect(self, *, renewal: bool, failure: str | None) -> bool:
+        """Count this disconnect for the hold; whether the devices stay shown.
+
+        A planned renewal begins the hold without a failure; every failed
+        connection counts one. A rejected sign-in, a changed account, a
+        stopped source or an unexpected error is no blip.
+        """
+        if not (self.generation and self._claimed) or self._hold_spent:
+            return False
+        if not renewal and failure not in HOLD_FAILURES:
+            return False
+        now = monotonic()
+        if self._grace_generation == 0 or (
+            self.generation != self._grace_generation and self._confirmed()
+        ):
+            # The last connection delivered readings: a new outage begins.
+            self.cloud_hold.recovered()
+            self._grace_generation = self.generation
+        if renewal:
+            self.cloud_hold.begin(now)
+        else:
+            self.cloud_hold.failed(now)
+        if not self.cloud_hold.holding(now):
+            self._hold_spent = True
+            return False
+        self._cancel_grace_timer()
+        since = self.cloud_hold.since if self.cloud_hold.since is not None else now
+        self._grace_timer = asyncio.get_running_loop().call_later(
+            max(0.0, GRACE_MAX_SECONDS - (now - since)), self._grace_ended
+        )
+        return True
+
+    def _confirmed(self) -> bool:
+        """Whether a message of the current connection reached a device."""
+        return any(
+            serial in self._claimed and device.generation == self.generation
+            for serial, device in self.devices.items()
+        )
+
+    def _carried_over(self) -> bool:
+        """Whether a device is shown only from before the outage."""
+        return self._grace_generation > 0 and any(
+            serial in self._claimed and device.generation == self._grace_generation
+            for serial, device in self.devices.items()
+        )
+
+    def _device_confirmed(self) -> None:
+        """A message of the new connection reached a device: the outage ends
+        once no device is carried over any more."""
+        self._hold_spent = False
+        if (
+            self._grace_generation
+            and self._grace_generation != self.generation
+            and not self._carried_over()
+        ):
+            self._end_grace()
+
     def _cancel_grace_timer(self) -> None:
         if self._grace_timer is not None:
             self._grace_timer.cancel()
@@ -180,25 +268,24 @@ class BaconAccount:
 
     def _end_grace(self) -> None:
         self._cancel_grace_timer()
-        self._grace_until = None
         self._grace_generation = 0
+        self.cloud_hold.recovered()
 
     def _grace_active(self) -> bool:
-        return self._grace_until is not None and monotonic() < self._grace_until
+        return self._grace_generation > 0 and self.cloud_hold.holding(monotonic())
 
     def _grace_ended(self) -> None:
-        """The window ran out without a message of the new connection."""
+        """The hold ran out without a message of the new connection."""
         self._grace_timer = None
-        if self._grace_until is None:
+        if self._grace_generation == 0:
             return
-        carried = any(
-            serial in self._claimed and device.generation == self._grace_generation
-            for serial, device in self.devices.items()
-        )
-        if carried:
+        if self._carried_over():
             self.grace_expired += 1
-        self._end_grace()
-        self._notify()
+        self.cloud_hold.expire()
+        self._hold_spent = True
+        # The carried readings are dropped for good: a failed attempt after
+        # this must not show them again (no new hold without a connection).
+        self._hard_disconnect()
 
     async def run(self) -> None:
         delay = 5.0
@@ -206,6 +293,8 @@ class BaconAccount:
         try:
             while True:
                 self._renewing, renewed = renewed, False
+                self._established_at = None
+                failure: str | None = None
                 try:
                     try:
                         await self.run_connection()
@@ -213,13 +302,21 @@ class BaconAccount:
                         renewed = self._renewal_allowed()
                         delay = 5
                     except BaconError as err:
+                        if self._stable():
+                            # X80: a working connection ends the outage; a
+                            # later drop starts the backoff from the beginning.
+                            delay = 5.0
+                        failure = err.category
                         self._failed(err.category)
                         self.on_error(err)
                         delay = max(delay, err.retry_after)
                         if err.category in {"authentication", "account_changed"}:
                             return
                     except aiomqtt.MqttError as err:
+                        if self._stable():
+                            delay = 5.0
                         category = _mqtt_error(err)
+                        failure = category
                         self._failed(category)
                         self.on_error(BaconError(category))
                         if category == "authentication":
@@ -227,13 +324,17 @@ class BaconAccount:
                         if category == "rate_limited":
                             delay = max(60, delay)
                     finally:
-                        # Only a planned renewal keeps the devices for a while.
-                        self._disconnected(renewal=renewed)
+                        # Only a planned renewal or a short blip of the cloud
+                        # keeps the devices for a while.
+                        self._disconnected(renewal=renewed, failure=failure)
                 except Exception as err:
                     # C59: an unexpected failure, also one of a listener, must
                     # not end the session for good; it retries with the backoff.
                     renewed = False
                     self._failed("internal", err)
+                    if self._grace_generation:
+                        # An unexpected error is no blip: no hold.
+                        self._hard_disconnect()
                 if renewed:
                     # C52: a planned token renewal reconnects without a pause.
                     self.renewals += 1
@@ -243,6 +344,13 @@ class BaconAccount:
                 delay = min(300, delay * 2)
         finally:
             self._disconnected()
+
+    def _stable(self) -> bool:
+        """X80: whether this attempt's connection worked long enough."""
+        return (
+            self._established_at is not None
+            and monotonic() - self._established_at >= STABLE_CONNECTION
+        )
 
     def _renewal_allowed(self) -> bool:
         """Reconnect at once for a planned renewal, unless renewals pile up."""
@@ -281,7 +389,7 @@ class BaconAccount:
         self._live.new_connection()
         # C52: a planned renewal reuses the recent device list.
         if not (renewing and self._membership_current()):
-            offered = await self.client.get_devices()
+            offered = await self.client.get_devices(self.selected)
             self._synced_at = monotonic()
             self._set_membership(offered)
             for serial in self.selected:
@@ -304,6 +412,7 @@ class BaconAccount:
             self._refresh.clear()
             self._start_generation()
             self.connected, self.error = True, None
+            self._established_at = monotonic()
             self._notify()
             receiver = asyncio.create_task(self._receive(mqtt, subject))
             last_sync = last_live = 0.0
@@ -319,6 +428,8 @@ class BaconAccount:
                         last_live = now
                         await self._report_live()
                     await self._selection_update(mqtt, subject)
+                    if self._region_moved():
+                        return
                     await self._refresh_descriptions(mqtt, subject)
                     await self._wait_for_maintenance(receiver)
                     if receiver.done():
@@ -355,6 +466,21 @@ class BaconAccount:
             raise BaconError("account_changed")
         return await self._enter(stack, token, subject, tls), token
 
+    def _region_moved(self) -> bool:
+        """P18.1: a device list of another region ends this connection once.
+
+        It ends like a token renewal (no failure, the devices stay shown over
+        the hold), and the next connection uses the broker of the new region.
+        """
+        if self._broker is None or self.client.broker == self._broker:
+            return False
+        self.region_changes += 1
+        _LOGGER.info(
+            "The additional cloud names another region for the account; "
+            "connecting to its service"
+        )
+        return True
+
     async def _enter(
         self,
         stack: contextlib.AsyncExitStack,
@@ -363,10 +489,11 @@ class BaconAccount:
         tls: ssl.SSLContext,
     ) -> Any:
         self.check_connection()
+        self._broker = self.client.broker
         # A fresh client has no queued messages from an earlier connection.
         return await stack.enter_async_context(
             self._factory(
-                BROKER,
+                self._broker,
                 443,
                 identifier=hashlib.sha256(uuid4().bytes).hexdigest(),
                 username=subject,
@@ -397,7 +524,7 @@ class BaconAccount:
         or a stopped source still end the connection.
         """
         try:
-            offered = await self.client.get_devices()
+            offered = await self.client.get_devices(self.selected)
         except BaconError as err:
             if err.category in FATAL_SYNC_ERRORS:
                 raise
@@ -435,6 +562,16 @@ class BaconAccount:
                         "it is not sent again",
                         err.category,
                     )
+            elif (
+                err.category == "live_media_type"
+                and "live_report_live_media_type" not in self._logged_failures
+            ):
+                self._logged_failures.add("live_report_live_media_type")
+                _LOGGER.warning(
+                    "The cloud refuses the active-client report as an "
+                    "unsupported media type (415); the device may send no "
+                    "measurements until it is accepted"
+                )
             _LOGGER.debug("Active-client report failed (%s)", err.category)
             return
         except Exception as err:
@@ -522,7 +659,7 @@ class BaconAccount:
             reader = self._readers.get(serial)
             if reader is not None and not reader.done():
                 reader.set_exception(BaconError("request_rejected"))
-            self._notify()
+            self._notify(serial)
             return
         if suffix not in {
             "topics/info",
@@ -539,8 +676,9 @@ class BaconAccount:
                 raise BaconError("invalid_information")
             # A reconnect is our own connection event, not device silence: the
             # redelivered information returns the device to this connection.
-            # Its online state is all the availability needs, as in the app.
+            # Its online state is all the availability needs.
             device.generation = self.generation
+            self._device_confirmed()
             # A re-added device or regained membership starts without an online
             # state; the redelivered information with the same timestamp may set
             # it once. It never counts as a sign of life.
@@ -553,10 +691,13 @@ class BaconAccount:
             device.online = online
             # Preserve only presence, not private/unknown error codes or text.
             # Missing or retained information cannot clear a reported error.
+            # X80: the stored information is the last one the unit sent, so
+            # after a restart it gives the fault state at once: an error object
+            # is a fault and an explicit null is none, unless a fault is known.
             device.error_present = (
                 None
-                if retained or "error" not in data
-                else False
+                if "error" not in data
+                else (device.error_present is True if retained else False)
                 if data["error"] is None
                 else True
                 if isinstance(data["error"], dict)
@@ -577,6 +718,7 @@ class BaconAccount:
                     device.sensor_fields_received_at.clear()
                     device.state_fields_received_at.clear()
                     device.state_fields_version.clear()
+                    device.state_fields_pushed.clear()
                     device.state_snapshot_version = -1
                     device.sensor_timestamp = -1
                     device.state_generation = 0
@@ -592,7 +734,14 @@ class BaconAccount:
             if retained:
                 return
             self.expire_values(device)
-            if ingest_sensor(device, data, self.generation, monotonic()):
+            if ingest_sensor(
+                device,
+                data,
+                self.generation,
+                monotonic(),
+                wall_now=time(),
+                max_age=SENSOR_STALE_AFTER,
+            ):
                 self._alive(device)
         else:
             if retained:
@@ -621,15 +770,16 @@ class BaconAccount:
                 if reader and not reader.done():
                     reader.set_result(current)
         device.received_at = monotonic()
-        self._notify()
+        self._notify(serial)
 
     def _alive(self, device: Device) -> None:
         """Record a device-originated, non-retained message on any channel."""
         device.alive_at = monotonic()
         device.generation = self.generation
+        self._device_confirmed()
 
     def available(self, serial: str) -> bool:
-        """Online state comes from the newest information message (as the app).
+        """Online state comes from the newest information message.
 
         Devices send information only on change and some stay silent for hours,
         so the online state of the information on the current connection is
@@ -684,8 +834,15 @@ class BaconAccount:
         serial: str,
         desired: dict[str, Any],
         validator: WriteValidator,
+        *,
+        trigger: bool = False,
     ) -> Shadow:
-        """Internal family adapter API; no generic HA write service is exposed."""
+        """Internal family adapter API; no generic HA write service is exposed.
+
+        X109: a ``trigger`` (a command button such as a filter reset) is sent
+        also while the unit still reports the value, and only a newer report
+        of each field by the unit confirms it.
+        """
         if serial not in self.devices:
             raise BaconError("invalid_identifier")
         async with self._locks[serial]:
@@ -703,7 +860,13 @@ class BaconAccount:
                 or not desired
             ):
                 raise BaconError("device_unavailable")
-            if not _contains(baseline.reported, baseline.desired):
+            # X70: only an open change of a field this command touches makes it
+            # wait. An open change of another field, for example a comfort
+            # function the unit did not take, never blocks other commands.
+            pending = {
+                key: value for key, value in baseline.desired.items() if key in desired
+            }
+            if not _contains(baseline.reported, pending):
                 raise BaconError("busy")
             # Family-specific options, limits and metadata must be checked here.
             if not validator(device, desired):
@@ -712,7 +875,7 @@ class BaconAccount:
             object_payload(encoded)
             if len(encoded.encode()) > MAX_BYTES:
                 raise BaconError("invalid_payload")
-            if _contains(baseline.reported, desired):
+            if not trigger and _contains(baseline.reported, desired):
                 return baseline
             self._rejected.discard(serial)
             assert self.client.subject is not None
@@ -743,9 +906,19 @@ class BaconAccount:
                             and current.timestamp >= baseline.timestamp
                             and _contains(current.reported, desired)
                             and all(
-                                _contains(baseline.reported, {key: value})
-                                or device.state_fields_version.get(key, -1)
-                                > baseline.version
+                                # X109: a trigger needs a newer report pushed
+                                # by the unit; a state read refreshes every
+                                # field and confirms nothing.
+                                (
+                                    device.state_fields_pushed.get(key, -1)
+                                    > baseline.version
+                                )
+                                if trigger
+                                else (
+                                    _contains(baseline.reported, {key: value})
+                                    or device.state_fields_version.get(key, -1)
+                                    > baseline.version
+                                )
                                 for key, value in desired.items()
                             )
                         ):
@@ -753,13 +926,50 @@ class BaconAccount:
                         await self._changed.wait()
             except asyncio.CancelledError:
                 device.uncertain = True
-                self._notify()
+                self._notify(serial)
                 raise
             except (TimeoutError, BaconError) as err:
                 device.uncertain = True
-                self._notify()
+                self._notify(serial)
+                await self._withdraw(serial, desired, trigger=trigger)
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
+
+    async def _withdraw(
+        self, serial: str, desired: dict[str, Any], *, trigger: bool = False
+    ) -> None:
+        """X70: take back the open fields of an unconfirmed command.
+
+        A field the unit did not take stays in the requested state of the
+        cloud and would make every later command of that field wait; the unit
+        could also still carry it out much later. Each field of the command
+        that the reported state does not show is set to ``null`` once, which
+        removes it from the requested state. A rejected command changed
+        nothing, and without the connection nothing is sent. This is no
+        retransmission of the command. An unconfirmed trigger is taken back
+        as a whole: the unit may report its value already.
+        """
+        device = self.devices[serial]
+        if (
+            serial in self._rejected
+            or not self.connected
+            or self._mqtt is None
+            or serial not in self._claimed
+        ):
+            return
+        reported = device.state.reported if device.state is not None else {}
+        open_fields = {
+            key: None
+            for key, value in desired.items()
+            if trigger or not _contains(reported, {key: value})
+        }
+        if not open_fields:
+            return
+        encoded = json.dumps({"state": {"desired": open_fields}})
+        with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
+            async with asyncio.timeout(self._timeout):
+                await self._publish(serial, "shadows/state/update", encoded)
+                self.withdrawn_commands += 1
 
     async def _clarify(self, serial: str) -> None:
         """C50: a plain state read settles an unconfirmed outcome quickly.
@@ -783,12 +993,19 @@ class BaconAccount:
             "error": self.error,
             "reconnects": self.reconnects,
             "renewals": self.renewals,
-            "renewal_grace": {
-                "window_s": RENEWAL_GRACE,
-                "active": self._grace_active(),
-                "expired": self.grace_expired,
+            # P18.1: the region and which list named it; no device data.
+            "region": self.client.region,
+            "device_list": self.client.device_list_source,
+            "region_changes": self.region_changes,
+            "cloud_hold": {
+                **self.cloud_hold.diagnostics(monotonic()),
+                "carried_over_expired": self.grace_expired,
             },
-            "live_report": self._live.diagnostics(monotonic()),
+            "live_report": {
+                **self._live.diagnostics(monotonic()),
+                # P21.8: "regionless" or "regional", never the address.
+                "host": self.client.live_host,
+            },
             "availability": availability_report.report(
                 self.devices, monotonic(), self.available
             ),
@@ -796,6 +1013,7 @@ class BaconAccount:
             "states_received": sum(d.state is not None for d in self.devices.values()),
             "metadata_received": sum(bool(d.metadata) for d in self.devices.values()),
             "unconfirmed_commands": sum(d.uncertain for d in self.devices.values()),
+            "withdrawn_commands": self.withdrawn_commands,
             "air_conditioners": {
                 "midea_climate": {
                     "identified": sum(rac.supported(d) for d in self.devices.values()),
@@ -885,6 +1103,36 @@ class BaconAccount:
                 }
                 for name in dhw.FAMILIES
             },
+            # P18.2: counts only, never values, identifiers or names.
+            "water_softeners": {
+                name: {
+                    "identified": sum(
+                        softener.family(d) == name for d in self.devices.values()
+                    ),
+                    "metadata_current": sum(
+                        softener.family(d) == name
+                        and d.metadata_generation == self.generation
+                        and self.available(s)
+                        and d.online is True
+                        for s, d in self.devices.items()
+                    ),
+                    "sensor_current": sum(
+                        softener.family(d) == name
+                        and d.sensor_generation == self.generation
+                        and monotonic() - d.sensor_received_at <= SENSOR_STALE_AFTER
+                        and self.available(s)
+                        and d.online is True
+                        for s, d in self.devices.items()
+                    ),
+                    "unknown_phase": sum(
+                        softener.family(d) == name and softener.unknown_phase(d)
+                        for d in self.devices.values()
+                    ),
+                }
+                for name in softener.FAMILIES
+            },
+            # P18.3: where the daily energy imports stand, per family.
+            "bacon_history": history.diagnostics(self.client),
         }
 
 

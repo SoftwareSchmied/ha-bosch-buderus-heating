@@ -9,21 +9,29 @@ a program it does not like is unknown, so nothing is left for it to judge.
 The rules follow what the gateway reports: the time raster, the points per
 day and in all, the levels of the circuit (``temperatureLevels``, the cooling
 level ``on``, the ventilation levels) or the range and step of an absolute
-program. Nothing is taken from the app's own fallback values: without a
+program. No fallback values are assumed: without a
 reported limit, level set or range a program is shown, never changed.
 
 A heating circuit program is changed only with a current reading of its
 program type (``switchProgramMode``) that matches its points: a level
-program as ``level``/``levels``, an absolute program as ``absolute``. The
-write reads it again right before sending. A program the gateway reports as
-not used (``used: false``) is not offered either. The program type itself is
-never written.
+program as ``level``/``levels``, an absolute program as ``absolute``. A
+program that mixes levels and temperatures (P06.5) needs a known type of
+either kind that does not change until the write. The write reads it again
+right before sending. A program the gateway reports as not used
+(``used: false``) is not offered either. The program type itself is written
+only by its own confirmed step (P06.6, ``switch_program_mode``).
+
+When a heating or hot water week is written, it is normalized first, like
+the app (P06.5, ``normalize_week``): sorted, a switch point with the same
+value as the one before is left out, and when the first and the last point
+of the week have the same value, the first one is left out. The limits
+count for the normalized week.
 
 An air conditioner's program (``aircon_program_rules``) is changed only with
 a readable program configuration: its modes, temperature ranges and fan
 speeds, and the limits of the program. The WDDW2 hot water program is
 changed only while the unit is switched on, runs in schedule mode and has a
-time zone, as in the manufacturer's app (``wddw2_lock``).
+time zone (``wddw2_lock``).
 """
 
 from __future__ import annotations
@@ -35,6 +43,7 @@ from dataclasses import dataclass
 
 from . import aircon_program_rules
 from .aircon_program_rules import AirconRules
+from .legacy_holidays import SYSTEM_INFO_PATH, icom_components
 from .pointt.models import JsonValue, Resource
 from .start_counters import value_shape
 from .switch_programs import (
@@ -47,32 +56,66 @@ from .switch_programs import (
     assess_switch_program,
     canonical_number,
     is_dhw_switch_program_path,
+    is_level_key,
     is_switch_program_path,
     program_circuit,
     program_kind,
 )
+from .ventilation_controls import VENTILATION_READ_ONLY, read_only_ventilation
+from .write_policies import ControlContext
+
+
+class ProgramReadings(dict[str, Resource]):
+    """The readings of a gateway together with its write context.
+
+    P17.6: the device family and the bus of the context decide some
+    profile rules of a program (for example a read-only ventilation). A plain
+    mapping has no context; then those rules do not apply.
+    """
+
+    __slots__ = ("control_context",)
+
+    def __init__(
+        self,
+        readings: Mapping[str, Resource],
+        control_context: ControlContext | None = None,
+    ) -> None:
+        super().__init__(readings)
+        self.control_context = control_context
+
+
+def _context_of(resources: Mapping[str, Resource]) -> ControlContext | None:
+    context = getattr(resources, "control_context", None)
+    return context if isinstance(context, ControlContext) else None
+
 
 # The levels a heating circuit program may use; another level only where the
 # program already uses it and the circuit lists it.
 HEATING_LEVELS = frozenset({"eco", "comfort2"})
 # The hot water levels a program may use where the circuit lists them.
 DHW_LEVELS = frozenset({"off", "low", "eco", "eco_plus", "comfort", "high"})
-# The cooling program: ``off`` is fixed in the app, ``on`` needs the circuit's
+# The cooling program: ``off`` is always available, ``on`` needs the circuit's
 # cooling level ``on``.
 COOLING_LEVELS = frozenset({"on", "off"})
-# The ventilation levels the app knows as the endings of the references of
+# The known ventilation levels, as the endings of the references of
 # ``ventilationLevels``.
 VENTILATION_LEVELS = ("min", "red", "nom", "max", "dem", "off")
 # The program types whose setpoints are level keys.
 LEVEL_MODES = frozenset({"level", "levels"})
 ABSOLUTE_MODES = frozenset({"absolute"})
-# The setpoint "off" of an absolute program (only where the reading has it).
+# The program kinds whose weeks are normalized when written (P06.5).
+NORMALIZED_KINDS = frozenset({"heating", "dhw"})
+# P17b (P17.2 j): why the hot water program of a CAN system is not edited.
+LEGACY_BUS_PROGRAM_READ_ONLY = "legacy_bus_program_read_only"
+# The setpoint "off" of an absolute program: always offered in a heating
+# circuit's program (P06.3, like the app), elsewhere only where the reading
+# has it.
 ABSOLUTE_OFF = "0.0"
 _LEVEL_LEAF = re.compile(
     r"^(?P<circuit>/[^/]+/[^/]+)/temperatureLevels/(?P<key>[^/]+)$"
 )
 _WDDW2_RANGE = ("/dhwCircuits/dhw1/manualSetpoint", "/dhwCircuits/dhw1/manualsetpoint")
-# What the app checks before it offers the WDDW2 program for changes.
+# What must hold before the WDDW2 program can be changed.
 WDDW2_APPLIANCE = "/system/appliance/enabled"
 WDDW2_OPERATION_MODE = "/dhwCircuits/dhw1/operationMode"
 WDDW2_TIME_ZONE = "/gateway/tzInfo/timeZone"
@@ -102,9 +145,54 @@ def program_mode_issue(
     if program_mode is None or program_mode.path != program_mode_path(path):
         return "program_mode_unknown"
     value = program_mode.value if program_mode.has_value else None
+    if not isinstance(value, str):
+        # A value of another shape (a list, an object) names no type.
+        value = None
+    if value_type == "mixed":
+        # P06.5: any known type; that it stays the same is checked on write.
+        return None if value in LEVEL_MODES | ABSOLUTE_MODES else "program_mode_unknown"
     if value_type == "absolute":
         return None if value in ABSOLUTE_MODES else "program_mode_not_absolute"
     return None if value in LEVEL_MODES else "not_level_program"
+
+
+# P06.6: the kind of program a type stands for; a change of type goes to
+# the other kind.
+_MODE_KINDS = {"level": "level", "levels": "level", "absolute": "absolute"}
+
+
+def mode_change_targets(mode: Resource | None) -> tuple[str, ...]:
+    """P06.6: the program types a heating circuit's type may be changed to.
+
+    Only with a reading of ``switchProgramMode`` that the gateway reports as
+    writable, with valid flags and with ``allowedValues`` holding the current
+    type and at least one known type of the other kind (temperature levels
+    or temperatures); otherwise none. Never a value it does not list.
+    """
+    if (
+        mode is None
+        or not mode.has_value
+        or not isinstance(mode.value, str)
+        or mode.value not in _MODE_KINDS
+    ):
+        return ()
+    metadata = mode.metadata
+    if (
+        not metadata.writable
+        or not metadata.availability_flags_valid
+        or metadata.available is False
+        or metadata.used is False
+        or mode.value not in metadata.allowed_values
+    ):
+        return ()
+    current = _MODE_KINDS[mode.value]
+    return tuple(
+        value
+        for value in dict.fromkeys(metadata.allowed_values)
+        if isinstance(value, str)
+        and value in _MODE_KINDS
+        and _MODE_KINDS[value] != current
+    )
 
 
 def contract_of(path: str) -> str:
@@ -161,6 +249,11 @@ class EditableProgram:
         """A temperature program (a number per point)."""
         return self.value_type in ("absolute", "degrees")
 
+    @property
+    def mixed(self) -> bool:
+        """P06.5: levels and temperatures in one heating program."""
+        return self.value_type == "mixed"
+
 
 def day_points(points: Iterable[SwitchPoint], day: int) -> tuple[SwitchPoint, ...]:
     """The points of one weekday (Mo = 0), sorted by time."""
@@ -184,18 +277,21 @@ def allowed_levels(
 
     ``resources`` are the readings and discovered resources of the gateway;
     a level counts as listed when ``{circuit}/temperatureLevels/<key>`` is
-    among them. A heating circuit has ``eco`` and ``comfort2``; a hot water
-    circuit the listed keys of the known hot water levels. A level the
-    program uses already stays usable only when the circuit lists it. A
+    among them. A heating circuit has ``eco`` and ``comfort2``, cut to the
+    listed ones as soon as the circuit lists any level (P06.2, like the
+    app); a hot water circuit the listed keys of the known hot water levels.
+    A level the program uses already stays usable only when the circuit
+    lists it. A
     cooling program has ``off`` and, with a readable cooling level ``on``,
     ``on``; a ventilation program the known levels its unit lists. An
-    absolute program has numbers instead of levels: none.
+    absolute program has numbers instead of levels: none; a mixed one
+    (P06.5) the levels of a heating program.
     """
-    if assessment.value_type not in (None, "level"):
+    if assessment.value_type not in (None, "level", "mixed"):
         return ()
     circuit = circuit_path(path)
     kind = kind_key(path)
-    used = frozenset(assessment.levels)
+    used = frozenset(level for level in assessment.levels if is_level_key(level))
     if kind == "cooling":
         allowed = (
             COOLING_LEVELS
@@ -218,7 +314,10 @@ def allowed_levels(
         allowed = (
             (DHW_LEVELS & listed) | (used & listed)
             if is_dhw_switch_program_path(path)
-            else HEATING_LEVELS | (used & listed)
+            else (HEATING_LEVELS | used) & listed
+            if listed
+            # A circuit that lists no level keeps the usual two.
+            else HEATING_LEVELS
         )
     ordered = [level for level in assessment.levels if level in allowed]
     ordered += sorted(allowed - set(ordered))
@@ -226,7 +325,7 @@ def allowed_levels(
 
 
 def ventilation_levels(resource: Resource | None) -> tuple[str, ...]:
-    """The known ventilation levels a unit lists as references (in app order).
+    """The known ventilation levels a unit lists as references (usual order).
 
     An unknown ending is never offered; an empty list offers nothing.
     """
@@ -278,8 +377,8 @@ def _text(resources: Mapping[str, Resource], path: str) -> str | None:
 
 
 def wddw2_lock(resources: Mapping[str, Resource]) -> str | None:
-    """Why the WDDW2 water heater's program cannot be changed now, as the
-    manufacturer's app decides it, or ``None``: the unit must be switched on,
+    """Why the WDDW2 water heater's program cannot be changed now, or
+    ``None``: the unit must be switched on,
     run in schedule mode and have a time zone. Without a reading of one of
     them the program is shown, never changed."""
     if _text(resources, WDDW2_APPLIANCE) != "on":
@@ -289,6 +388,38 @@ def wddw2_lock(resources: Mapping[str, Resource]) -> str | None:
     zone = _text(resources, WDDW2_TIME_ZONE)
     if zone is None or not zone.strip():
         return "time_zone_undefined"
+    return None
+
+
+def profile_issue(resource: Resource, resources: Mapping[str, Resource]) -> str | None:
+    """A device profile that does not allow changing this program, or None.
+
+    Checked before every other rule of ``edit_issue``; the token is the
+    reason shown. The rules of a controller or a gateway family go here and
+    read their evidence from ``resources``.
+    """
+    kind = program_kind(resource.path)
+    if (
+        kind is not None
+        and kind.key == "heating"
+        and icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light
+    ):
+        # P08.9 (U-19 q1, expected, untested): the heating circuit's week
+        # program is kept with an HMI800 HP Light; hot water stays.
+        return "hmi800_hp_light_profile"
+    if (
+        kind is not None
+        and kind.key == "ventilation"
+        and (context := _context_of(resources)) is not None
+        and read_only_ventilation(context.family, context.bus)
+    ):
+        # P17.6: the ventilation of an iCom gateway or a ModBus bus is read
+        # only; its program is shown, not edited.
+        return VENTILATION_READ_ONLY
+    if kind is not None and kind.key == "legacy_bus_dhw":
+        # P17b (P17.2 j): the hot water program of a CAN system is shown
+        # only; the form of its setpoints is not known yet.
+        return LEGACY_BUS_PROGRAM_READ_ONLY
     return None
 
 
@@ -308,9 +439,15 @@ def edit_issue(
     """
     if resource is None or not is_switch_program_path(resource.path):
         return "not_switch_program"
+    if (locked := profile_issue(resource, resources)) is not None:
+        # A device profile that keeps this program as it is comes first.
+        return locked
     assessment = assess_switch_program(resource)
     if not assessment.supported:
         return assessment.reason or "unsupported"
+    if assessment.read_only is not None:
+        # Shown in a form that a change would not write back.
+        return assessment.read_only
     metadata = resource.metadata
     if not metadata.writable:
         return "not_writable"
@@ -328,7 +465,7 @@ def edit_issue(
         return lock
     mode_path = program_mode_path(resource.path)
     if mode_path is not None and (
-        assessment.value_type == "absolute"
+        assessment.value_type in ("absolute", "mixed")
         or program_mode is not None
         or mode_path in resources
     ):
@@ -352,17 +489,26 @@ def edit_issue(
         return "program_limits_missing"
     if "program_over_limit" in assessment.notes:
         return "program_over_limit"
-    if assessment.value_type == "level":
+    if assessment.value_type in ("level", "mixed"):
         levels = allowed_levels(resource.path, assessment, resources)
         if not levels:
             return "levels_unknown"
-        if any(level not in levels for level in assessment.levels):
+        if any(
+            level not in levels
+            for level in assessment.levels
+            if is_level_key(level) or assessment.value_type == "level"
+        ):
             return "level_not_listed"
-        return None
+        if assessment.value_type == "level":
+            return None
     rules = _numeric_rules(resource.path, assessment, resources)
     if isinstance(rules, str):
         return rules
-    if any(value_issue(point.level, rules) for point in assessment.points):
+    if any(
+        value_issue(point.level, rules)
+        for point in assessment.points
+        if not is_level_key(point.level) or assessment.value_type != "mixed"
+    ):
         return "point_out_of_range"
     return None
 
@@ -399,8 +545,13 @@ def _numeric_rules(
         return "program_step_missing"
     if assessment.numbers_as_text is None:
         return "number_format_unknown"
-    # "0.0" switches off only where the reading already uses it.
-    off = ABSOLUTE_OFF if ABSOLUTE_OFF in assessment.levels else None
+    # P06.3: "0.0" switches a heating circuit's program off; a zone program
+    # uses it only where the reading already does.
+    off = (
+        ABSOLUTE_OFF
+        if kind_key(path) == "heating" or ABSOLUTE_OFF in assessment.levels
+        else None
+    )
     return NumericRules(
         assessment.minimum,
         assessment.maximum,
@@ -412,8 +563,9 @@ def _numeric_rules(
 
 
 def numeric_rules(program: EditableProgram) -> NumericRules | None:
-    """The number rules of an editable numeric program, ``None`` for levels."""
-    if not program.numeric:
+    """The number rules of an editable numeric (or mixed) program, ``None``
+    for levels."""
+    if not program.numeric and not program.mixed:
         return None
     assert program.minimum is not None and program.maximum is not None
     assert program.step is not None
@@ -433,7 +585,8 @@ def value_issue(level: object, program: EditableProgram | NumericRules) -> str |
         if program.aircon is not None:
             return aircon_program_rules.setting_issue(level, program.aircon)
         rules = numeric_rules(program)
-        if rules is None:
+        if rules is None or (program.mixed and is_level_key(level)):
+            # A mixed program's level keys are checked like a level program's.
             return (
                 None
                 if isinstance(level, str) and level in program.levels
@@ -476,7 +629,7 @@ def setpoint_text(program: EditableProgram, value: object) -> str | None:
     """
     if program.aircon is not None:
         return aircon_program_rules.canonical_setting(value)
-    if not program.numeric:
+    if not program.numeric and not (program.mixed and not is_level_key(value)):
         return value if isinstance(value, str) else None
     if isinstance(value, str):
         if value in (ABSOLUTE_OFF, "off"):
@@ -535,6 +688,7 @@ def editable_program(
     off: str | None = None
     as_text: bool | None = True
     if assessment.value_type != "level":
+        # Absolute and mixed (P06.5): the number rules.
         rules = _numeric_rules(resource.path, assessment, resources)
         assert isinstance(rules, NumericRules)
         minimum, maximum, step = rules.minimum, rules.maximum, rules.step
@@ -558,6 +712,39 @@ def editable_program(
     )
 
 
+def display_program(resource: Resource) -> EditableProgram | None:
+    """P06.4: a program shown in a form that is not changed here, for the
+    read-only view of the dialog; ``None`` for a program not read at all.
+
+    The limits it does not report are 0; nothing is ever written with it.
+    """
+    assessment = assess_switch_program(resource)
+    kind = program_kind(resource.path)
+    if (
+        not assessment.supported
+        or kind is None
+        or assessment.value_type is None
+        or assessment.value_type == "aircon"
+    ):
+        return None
+    return EditableProgram(
+        resource.path,
+        sorted_points(assessment.points),
+        assessment.max_switch_points or 0,
+        assessment.max_switch_points_per_day or 0,
+        assessment.time_raster or 0,
+        assessment.levels,
+        kind=kind.key,
+        value_type=assessment.value_type,
+        minimum=assessment.minimum,
+        maximum=assessment.maximum,
+        step=assessment.step,
+        numbers_as_text=assessment.numbers_as_text,
+        body=kind.body,
+        carry_over=kind.carry_over,
+    )
+
+
 def week_issue(
     points: Sequence[SwitchPoint],
     program: EditableProgram,
@@ -568,12 +755,12 @@ def week_issue(
     one point per time and day, no more points than reported per day and in
     all, only the program's levels (or numbers in its range and on its
     step), and at least one point in the week (an empty week would mean one
-    level all week and is never sent).
+    level all week and is never sent). The limits count for the week as it
+    is written (``normalize_week``, P06.5).
     """
     if not points:
         return "empty_week"
     seen: set[tuple[int, int]] = set()
-    per_day = [0] * len(DAYS)
     for point in points:
         if (
             not isinstance(point, SwitchPoint)
@@ -588,13 +775,16 @@ def week_issue(
         if (point.day, point.minute) in seen:
             return "duplicate_time"
         seen.add((point.day, point.minute))
-        per_day[point.day] += 1
-        if per_day[point.day] > program.max_switch_points_per_day:
-            return "too_many_per_day"
         issue = value_issue(point.level, program)
         if issue is not None:
-            return issue if program.numeric else "level_not_allowed"
-    if len(points) > program.max_switch_points:
+            return issue if program.numeric or program.mixed else "level_not_allowed"
+    written, _merged = normalize_week(program.path, points)
+    per_day = [0] * len(DAYS)
+    for point in written:
+        per_day[point.day] += 1
+    if max(per_day) > program.max_switch_points_per_day:
+        return "too_many_per_day"
+    if len(written) > program.max_switch_points:
         return "too_many_in_all"
     if any(not per_day[day] for day in program.keep_days):
         return "day_emptied"
@@ -626,11 +816,48 @@ def same_points(left: Iterable[SwitchPoint], right: Iterable[SwitchPoint]) -> bo
     return len(first) == len(second) and set(first) == set(second)
 
 
+def _same_setpoint(left: str, right: str) -> bool:
+    """Two setpoints with the same meaning: the same text, or the same
+    number (compared as numbers, like the app)."""
+    if left == right:
+        return True
+    if is_level_key(left) or is_level_key(right):
+        return False
+    try:
+        return float(left) == float(right)
+    except ValueError:
+        return False
+
+
+def normalize_week(
+    path: str, points: Iterable[SwitchPoint]
+) -> tuple[tuple[SwitchPoint, ...], int]:
+    """P06.5: the week of a heating or hot water program as the app writes
+    it, and the number of points left out.
+
+    Sorted by day and time; a point with the same value as the one before is
+    left out; when the first and the last point of the week then have the
+    same value, the first one is left out (the last one carries over). At
+    least one point stays. Other program kinds are only sorted.
+    """
+    week = sorted_points(points)
+    if kind_key(path) not in NORMALIZED_KINDS:
+        return week, 0
+    kept: list[SwitchPoint] = []
+    for point in week:
+        if kept and _same_setpoint(kept[-1].level, point.level):
+            continue
+        kept.append(point)
+    if len(kept) > 1 and _same_setpoint(kept[0].level, kept[-1].level):
+        kept.pop(0)
+    return tuple(kept), len(week) - len(kept)
+
+
 def wire_week(path: str, points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ...]:
     """The week as it is written for the program ``path``, sorted.
 
     The two programs without carry-over start every day switched off, so
-    their weeks are written as the manufacturer's app writes them:
+    their weeks are written in the form the units accept:
 
     - WDDW2: an ``off`` point at 00:00 says nothing and is left out.
     - Air conditioner: a day whose first point lies after 00:00 (or that
@@ -639,10 +866,14 @@ def wire_week(path: str, points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ..
       last setting over midnight is off before the day's first point, as
       the program shows it. It counts against the limits like any point.
 
+    - Heating and hot water: normalized (``normalize_week``, P06.5).
+
     Every other program is written as it is.
     """
     week = sorted_points(points)
     key = kind_key(path)
+    if key in NORMALIZED_KINDS:
+        return normalize_week(path, week)[0]
     if key == "wddw2":
         return tuple(
             point for point in week if not (point.minute == 0 and point.level == "off")

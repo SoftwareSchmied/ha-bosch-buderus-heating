@@ -22,7 +22,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from functools import lru_cache
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
@@ -36,6 +36,7 @@ from homeassistant.const import (
 
 from .i18n import localize
 from .observations import ERROR_MARKERS, Observation, ValueStatus, canonical_unit
+from .plant_detection import outdoor_unit_disconnected
 
 TEMPERATURE = "temperature"
 POWER = "power"
@@ -130,6 +131,14 @@ class LocalOnlyDefinition:
     # A generic signal that is an on/off state whatever form its answer
     # takes: never a number, a unit or a temperature.
     flag_only: bool = False
+    # A state outside the reviewed and the declared ones is shown as
+    # reported (an option of its own); camel case words are joined with
+    # "_", as in the reviewed states.
+    reported_states: bool = False
+    # P16e: the resource path whose group names the entity, for the signals
+    # of heating circuit 1 the circuit ("Heating circuit 1 \N{EN DASH} Supply
+    # setpoint (signal)", like the circuit's other entities).
+    group_path: str | None = None
 
 
 def _define(
@@ -143,6 +152,7 @@ def _define(
     options: tuple[str, ...] = (),
     counter: bool = False,
     flag_only: bool = False,
+    reported_states: bool = False,
 ) -> LocalOnlyDefinition:
     return LocalOnlyDefinition(
         re.compile(pattern),
@@ -154,10 +164,12 @@ def _define(
         options,
         counter=counter,
         flag_only=flag_only,
+        reported_states=reported_states,
     )
 
 
 _FLAG_OPTIONS = ("on", "off")
+POWER_CONSTRAINT_STATES = ("power_elec_limitation", "power_guard", "power_peak_shaving")
 SMART_GRID_MODES = ("blocked", "normal", "preferred", "forced")
 _SMART_GRID_OPTIONS = (*SMART_GRID_MODES, "not_used")
 # LOE-3: the numbers of a smart grid mode without a state map, as the
@@ -240,6 +252,7 @@ def _signal(
     counter: bool = False,
     on_states: frozenset[str] = frozenset(),
     flag_only: bool = False,
+    group_path: str | None = None,
 ) -> LocalOnlyDefinition:
     """C7: one controller signal with a reviewed meaning."""
     if kind == FLAG:
@@ -259,10 +272,13 @@ def _signal(
         counter=counter,
         on_states=on_states,
         flag_only=flag_only,
+        group_path=group_path,
     )
 
 
 _HP1 = "SRC.CUHP.HP1."
+# P16e: the signals of heating circuit 1 are named in its group.
+_CIRCUIT_1 = "/heatingCircuits/hc1"
 CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
     # C7-1: on/off states reported as true/false.
     _signal(
@@ -314,7 +330,7 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             _HP1 + f"ElectricalHeaterStep{step}",
             f"electric_heater_step_{step}",
             FLAG,
-            (f"Heizstab Stufe {step}", f"Electric heater stage {step}"),
+            (f"Zuheizer Stufe {step}", f"Auxiliary heater stage {step}"),
             enabled=step <= 3,
         )
         for step in (1, 2, 3, 4)
@@ -323,7 +339,7 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         _HP1 + "DripPanHeater",
         "drip_pan_heater",
         FLAG,
-        ("Kondensatwannenheizung", "Drip pan heater"),
+        ("Kondensatwannenheizung (EA0)", "Drip pan heater (EA0)"),
         enabled=True,
     ),
     _signal(
@@ -344,7 +360,8 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         "SRC.CUHP.CH.HC1PumpRelay",
         "circuit_1_pump_relay",
         FLAG,
-        ("Heizkreispumpe HK1 (PC1)", "Heating circuit pump HC1 (PC1)"),
+        ("Heizkreispumpe (PC1)", "Heating circuit pump (PC1)"),
+        group_path=_CIRCUIT_1,
     ),
     _signal(
         "SRC.CUHP.Cooling.Active",
@@ -485,8 +502,9 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         "SRC.HC1.FlowCtrl.PumpVolumeFlow",
         "circuit_1_volume_flow",
         FLOW,
-        ("Volumenstrom HK1 (PC1)", "Flow rate HC1 (PC1)"),
+        ("Volumenstrom (PC1)", "Flow rate (PC1)"),
         enabled=True,
+        group_path=_CIRCUIT_1,
     ),
     # Second sources of readings other entities already show: named after the
     # controller, but generic and disabled like any other signal (C3).
@@ -505,7 +523,7 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             (
                 _HP1 + "CompressorSpeedActual",
                 "compressor_speed_signal",
-                ("Kompressordrehzahl (Signal)", "Compressor speed (signal)"),
+                ("Kompressor-Istdrehzahl (Signal)", "Compressor speed (signal)"),
             ),
             (
                 _HP1 + "CHPumpSpeed",
@@ -542,22 +560,12 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                 ),
             ),
             (
-                "SC.HC1.FlowTempSetp",
-                "circuit_1_supply_setpoint_signal",
-                ("Vorlauf-Sollwert HK1 (Signal)", "Supply setpoint HC1 (signal)"),
-            ),
-            (
-                "SRC.HC1.FlowCtrl.ReqFlowTemp",
-                "circuit_1_requested_supply_signal",
-                (
-                    "Angeforderte Vorlauftemperatur HK1 (Signal)",
-                    "Requested supply temperature HC1 (signal)",
-                ),
-            ),
-            (
                 "SRC.IntDHW.CylTemp",
                 "cylinder_temperature_signal",
-                ("Speichertemperatur (Signal)", "Cylinder temperature (signal)"),
+                (
+                    "Speichertemperatur (TW1, Signal)",
+                    "Cylinder temperature (TW1, signal)",
+                ),
             ),
             (
                 "SRC.OutdoorTemp",
@@ -582,6 +590,23 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
+    _signal(
+        "SC.HC1.FlowTempSetp",
+        "circuit_1_supply_setpoint_signal",
+        GENERIC,
+        ("Vorlauf-Sollwert (Signal)", "Supply setpoint (signal)"),
+        group_path=_CIRCUIT_1,
+    ),
+    _signal(
+        "SRC.HC1.FlowCtrl.ReqFlowTemp",
+        "circuit_1_requested_supply_signal",
+        GENERIC,
+        (
+            "Angeforderte Vorlauftemperatur (Signal)",
+            "Requested supply temperature (signal)",
+        ),
+        group_path=_CIRCUIT_1,
+    ),
     # Controller signals whose meaning follows from their path and the
     # recorded values (0.9.1): named instead of showing the signal path.
     # They stay generic, disabled diagnostic entities like every other signal;
@@ -590,27 +615,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
     *(
         _signal(signal, key, GENERIC, names)
         for signal, key, names in (
-            (
-                "SC.HC1.MaxFlowTempSetp",
-                "circuit_1_max_supply_signal",
-                (
-                    "Maximale Vorlauftemperatur HK1 (Signal)",
-                    "Maximum supply temperature HC1 (signal)",
-                ),
-            ),
-            (
-                "SC.HC1.RTSD.CurrentRoomTempSetp",
-                "circuit_1_room_setpoint_signal",
-                (
-                    "Aktueller Raum-Sollwert HK1 (Signal)",
-                    "Current room setpoint HC1 (signal)",
-                ),
-            ),
-            (
-                "SC.HC1.HolidayMode",
-                "circuit_1_holiday_mode_signal",
-                ("Urlaubsmodus HK1", "Holiday mode HC1"),
-            ),
             (
                 "SRC.CHPumpModulation",
                 "heating_pump_modulation_signal",
@@ -696,6 +700,51 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
+    *(
+        _signal(
+            signal,
+            key,
+            GENERIC,
+            names,
+            group_path=_CIRCUIT_1,
+        )
+        for signal, key, names in (
+            (
+                "SC.HC1.MaxFlowTempSetp",
+                "circuit_1_max_supply_signal",
+                (
+                    "Maximale Vorlauftemperatur (Signal)",
+                    "Maximum supply temperature (signal)",
+                ),
+            ),
+            (
+                "SC.HC1.RTSD.CurrentRoomTempSetp",
+                "circuit_1_room_setpoint_signal",
+                (
+                    "Aktueller Raum-Sollwert (Signal)",
+                    "Current room setpoint (signal)",
+                ),
+            ),
+            (
+                "SC.HC1.HolidayMode",
+                "circuit_1_holiday_mode_signal",
+                ("Urlaubsmodus", "Holiday mode"),
+            ),
+            (
+                "SRC.HC1.FlowCtrl.PumpRequest",
+                "circuit_1_pump_request_signal",
+                ("Pumpenanforderung (PC1)", "Pump request (PC1)"),
+            ),
+            (
+                "SRC.CUHP.CH.HC1PumpSpeed",
+                "circuit_1_pump_speed_signal",
+                (
+                    "Drehzahl Heizkreispumpe (PC1)",
+                    "Heating circuit pump speed (PC1)",
+                ),
+            ),
+        )
+    ),
     # 0.9.2: signals whose meaning follows from the manufacturer's manuals,
     # the gateway's own state names or the recorded values of a real
     # installation. Like the ones above, only their names change: they stay
@@ -737,14 +786,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                 "SRC.CUHP.StartUpCheck",
                 "startup_check_signal",
                 ("Regler \N{EN DASH} Start-up-Prüfung", "Controller start-up check"),
-            ),
-            (
-                "SRC.HC1.FlowCtrl.PumpRequest",
-                "circuit_1_pump_request_signal",
-                (
-                    "Heizkreis 1 \N{EN DASH} Pumpenanforderung (PC1)",
-                    "Heating circuit 1 pump request (PC1)",
-                ),
             ),
             (
                 "SRC.RelativeTime",
@@ -924,14 +965,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                 _HP1 + "CompressorSetpoint",
                 "compressor_setpoint_signal",
                 ("Kompressor-Sollwert", "Compressor setpoint"),
-            ),
-            (
-                "SRC.CUHP.CH.HC1PumpSpeed",
-                "circuit_1_pump_speed_signal",
-                (
-                    "Drehzahl Heizkreispumpe HK1 (PC1)",
-                    "Heating circuit pump speed HC1 (PC1)",
-                ),
             ),
             (
                 "SRC.CUHP.CH.HeatingSystemVolumetricFlow",
@@ -1208,7 +1241,7 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         HS + "/pumpVolumeFlow",
         "volume_flow",
         FLOW,
-        ("Volumenstrom primär", "Primary flow rate"),
+        ("Volumenstrom primär (PC0)", "Primary flow rate (PC0)"),
         enabled=True,
     ),
     _define(
@@ -1222,7 +1255,7 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         "/heatSources/eHeater/powerElecActual",
         "electric_heater_power",
         POWER,
-        ("Elektrische Leistung Heizstab", "Electric heater power"),
+        ("Leistung Zuheizer", "Auxiliary heater power"),
         enabled=True,
     ),
     _define(
@@ -1253,7 +1286,7 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         "/heatSources/dhw/cylinderTemperature",
         "cylinder_temperature",
         TEMPERATURE,
-        ("Speichertemperatur", "Cylinder temperature"),
+        ("Speichertemperatur (TW1)", "Cylinder temperature (TW1)"),
         # C3: the same temperature as the hot water temperature entity.
         enabled=False,
     ),
@@ -1292,6 +1325,187 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         enabled=True,
         translation_key="pv_contact_state",
         options=("active", "inactive"),
+    ),
+    # Which parts a power limitation affects: every domain the controller
+    # reports. Only the three limitation states are translated; any other
+    # state is shown as reported. Disabled by default.
+    *(
+        _define(
+            f"/system/powerConstraints/affectedDomain/{domain}",
+            f"power_constraint_{key}",
+            STATE,
+            names,
+            translation_key="power_constraint_domain",
+            options=POWER_CONSTRAINT_STATES,
+            reported_states=True,
+        )
+        for domain, key, names in (
+            (
+                "additionalHeaterCh",
+                "additional_heater_ch",
+                (
+                    "Leistungsbegrenzung: Zuheizer Heizung",
+                    "Power limitation: auxiliary heater heating",
+                ),
+            ),
+            (
+                "additionalHeaterDhwTank",
+                "additional_heater_dhw_tank",
+                (
+                    "Leistungsbegrenzung: Zuheizer Warmwasserspeicher",
+                    "Power limitation: auxiliary heater hot water tank",
+                ),
+            ),
+            (
+                "additionalHeaterPrimaryCircuit",
+                "additional_heater_primary_circuit",
+                (
+                    "Leistungsbegrenzung: Zuheizer Primärkreis",
+                    "Power limitation: auxiliary heater primary circuit",
+                ),
+            ),
+            (
+                "refrigerantCircuit",
+                "refrigerant_circuit",
+                (
+                    "Leistungsbegrenzung: Kältekreis",
+                    "Power limitation: refrigerant circuit",
+                ),
+            ),
+            # X117: the heating, cooling, hot water and pool domains.
+            ("ch", "ch", ("Leistungsbegrenzung: Heizung", "Power limitation: heating")),
+            (
+                "cooling",
+                "cooling",
+                ("Leistungsbegrenzung: Kühlung", "Power limitation: cooling"),
+            ),
+            (
+                "dhw",
+                "dhw",
+                ("Leistungsbegrenzung: Warmwasser", "Power limitation: hot water"),
+            ),
+            ("pool", "pool", ("Leistungsbegrenzung: Pool", "Power limitation: pool")),
+        )
+    ),
+    # X117: the other states of power constraints the controller reports,
+    # each active or inactive like the silent mode and the utility block;
+    # disabled by default like the affected domains. The meaning of the
+    # states is expected, untested on a real installation.
+    *(
+        _define(
+            f"/system/powerConstraints/{path}",
+            key,
+            STATE,
+            names,
+            translation_key="pv_contact_state",
+            options=("active", "inactive"),
+        )
+        for path, key, names in (
+            (
+                "dhwReduceTempOnAlarm/status",
+                "power_constraint_dhw_reduce_on_alarm",
+                ("Warmwasser-Absenkung bei Störung", "Hot water reduction on alarm"),
+            ),
+            (
+                "externalInputs/additionalHeaterBlock/status",
+                "external_input_auxiliary_heater_block",
+                (
+                    "Externer Eingang: Zuheizer-Sperre",
+                    "External input: auxiliary heater block",
+                ),
+            ),
+            (
+                "externalInputs/appliancePowerLimit/status",
+                "external_input_power_limit",
+                (
+                    "Externer Eingang: Leistungsbegrenzung",
+                    "External input: power limit",
+                ),
+            ),
+            (
+                "externalInputs/coolingBlock/status",
+                "external_input_cooling_block",
+                ("Externer Eingang: Kühlsperre", "External input: cooling block"),
+            ),
+            (
+                "externalInputs/dhwBlock/status",
+                "external_input_dhw_block",
+                (
+                    "Externer Eingang: Warmwassersperre",
+                    "External input: hot water block",
+                ),
+            ),
+            (
+                "externalInputs/heatingBlock/status",
+                "external_input_heating_block",
+                ("Externer Eingang: Heizsperre", "External input: heating block"),
+            ),
+            (
+                "externalInputs/pv/status",
+                "external_input_pv",
+                ("Externer Eingang: Photovoltaik", "External input: photovoltaics"),
+            ),
+            (
+                "highSourceTempStopCooling/status",
+                "high_source_temperature_stop_cooling",
+                (
+                    "Kühlstopp: Quellentemperatur zu hoch",
+                    "Cooling stop: source temperature too high",
+                ),
+            ),
+            (
+                "highSourceTempStopHeating/status",
+                "high_source_temperature_stop_heating",
+                (
+                    "Heizstopp: Quellentemperatur zu hoch",
+                    "Heating stop: source temperature too high",
+                ),
+            ),
+            (
+                "lowSourceTempStopCooling/status",
+                "low_source_temperature_stop_cooling",
+                (
+                    "Kühlstopp: Quellentemperatur zu niedrig",
+                    "Cooling stop: source temperature too low",
+                ),
+            ),
+            (
+                "lowSourceTempStopHeating/status",
+                "low_source_temperature_stop_heating",
+                (
+                    "Heizstopp: Quellentemperatur zu niedrig",
+                    "Heating stop: source temperature too low",
+                ),
+            ),
+            (
+                "maintenanceMode/status",
+                "maintenance_mode",
+                ("Wartungsmodus", "Maintenance mode"),
+            ),
+            (
+                "powerElecDesired/status",
+                "power_elec_desired",
+                ("Elektrische Leistungsvorgabe", "Electrical power target"),
+            ),
+            (
+                "powerElecLimitation/status",
+                "power_elec_limitation_status",
+                ("Elektrische Leistungsbegrenzung", "Electrical power limitation"),
+            ),
+            (
+                "powerGuard/status",
+                "power_guard_status",
+                ("Leistungswächter (Status)", "Power guard (status)"),
+            ),
+            (
+                "userAdditionalHeaterBlock/status",
+                "user_auxiliary_heater_block",
+                (
+                    "Zuheizer vom Benutzer gesperrt",
+                    "Auxiliary heater blocked by the user",
+                ),
+            ),
+        )
     ),
     # The refrigerant circuit temperatures. Since 0.9.0-alpha.6 the ones a
     # hydraulic view of the heat pump shows are enabled (hot gas TR6, liquid
@@ -1393,7 +1607,7 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         REFRIGERANT + "/compressorActualSpeed",
         "compressor_speed",
         PERCENT,
-        ("Kompressordrehzahl", "Compressor speed"),
+        ("Kompressor-Istdrehzahl", "Compressor speed"),
     ),
     _define(
         "/heatSources/additionalHeater/flowTemp",
@@ -1416,7 +1630,7 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         "/heatSources/eHeater/powerElecActualLowResolution",
         "electric_heater_power_coarse",
         POWER,
-        ("Elektrische Leistung Heizstab (grob)", "Electric heater power (coarse)"),
+        ("Leistung Zuheizer (grob)", "Auxiliary heater power (coarse)"),
     ),
     # Disabled: readings of a ventilation unit (P31). The units below are the
     # documented ones; a reading in another unit is not shown.
@@ -1672,20 +1886,36 @@ def below_measuring_range(observation: Observation) -> bool:
 # that its volume flows are unverified.
 HYBRID_MANAGER_SIGNALS = "/signals/HYBMAN."
 _HYBRID_RESOURCES = "/heatSources/hybrid/"
+_OUTDOOR_STATUS = "/heatSources/hybrid/outdoorStatus"
 _SYSTEM_TYPE_PATH = "/system/type"
 _HEAT_SOURCE_TYPE = re.compile(r"/heatSources(?:/hs[^/]+)?/type")
+# The type of the first heat source: only it decides on the outdoor status.
+_FIRST_HEAT_SOURCE_TYPES = ("/heatSources/hs1/type", "/heatSources/type")
 _NOT_LETTER = re.compile(r"[^a-z]")
 
 
-def hybrid_evidence(readings: Iterable[tuple[str, object]]) -> tuple[str, ...]:
+# Evidence of the plant model (``plant_detection``) that also marks a hybrid
+# system: a hybrid manager at the hybrid place under its fixed rule, and a
+# heat pump type next to a boiler type. Both only add to the evidence above.
+PLANT_HYBRID_EVIDENCE: Final = (
+    "hybrid_manager_component",
+    "heat_source_types_combined",
+)
+
+
+def hybrid_evidence(
+    readings: Iterable[tuple[str, object]], plant_evidence: Iterable[str] = ()
+) -> tuple[str, ...]:
     """Why a system counts as a hybrid system, as fixed codes (sorted).
 
     Evidence is a hybrid manager's signal, a resource of the hybrid control
     or a system or heat source type that names a hybrid system; never a
     product name or a guess from other readings. ``readings`` are paths
-    with their current value (``None`` without one).
+    with their current value (``None`` without one). ``plant_evidence`` is
+    the evidence of the plant model's result; of it only the codes of
+    ``PLANT_HYBRID_EVIDENCE`` count, and they only add to the rest.
     """
-    found: set[str] = set()
+    found: set[str] = {code for code in plant_evidence if code in PLANT_HYBRID_EVIDENCE}
     for path, value in readings:
         if path.startswith(HYBRID_MANAGER_SIGNALS):
             found.add("hybrid_manager_signals")
@@ -1698,11 +1928,52 @@ def hybrid_evidence(readings: Iterable[tuple[str, object]]) -> tuple[str, ...]:
     return tuple(sorted(found))
 
 
+def hybrid_detected_from(
+    readings: Iterable[tuple[str, object]], plant_evidence: Iterable[str] = ()
+) -> bool:
+    """Whether the readings show a hybrid system: any hybrid evidence, unless
+    the first heat source (``hs1`` or ``/heatSources/type``) reports a boiler
+    type with the outdoor status ``NOT_CONNECTED`` of the hybrid control
+    (such a plant is never a hybrid system)."""
+    found = tuple(readings)
+    if not hybrid_evidence(found, plant_evidence):
+        return False
+    return not outdoor_unit_disconnected(
+        next((value for path, value in found if path == _OUTDOOR_STATUS), None),
+        (value for path, value in found if path in _FIRST_HEAT_SOURCE_TYPES),
+    )
+
+
+def hybrid_path_counts(path: str) -> bool:
+    """Whether the hybrid evidence can find anything for this path.
+
+    Only the paths of a hybrid manager, the hybrid control and the system or
+    heat source type count; every other path is without effect.
+    """
+    return (
+        path.startswith(HYBRID_MANAGER_SIGNALS)
+        or path.startswith(_HYBRID_RESOURCES)
+        or path == _SYSTEM_TYPE_PATH
+        or _HEAT_SOURCE_TYPE.fullmatch(path) is not None
+    )
+
+
+def hybrid_path_needs_value(path: str) -> bool:
+    """Whether the hybrid evidence looks at the value of this path (the
+    types and the outdoor status do; the other paths count by their name
+    alone)."""
+    return path == _OUTDOOR_STATUS or not (
+        path.startswith(HYBRID_MANAGER_SIGNALS) or path.startswith(_HYBRID_RESOURCES)
+    )
+
+
 def _hybrid_type(value: object) -> bool:
+    """A type that names a hybrid system; ``eHybrid`` is a heat pump with an
+    additional heater, not a hybrid system."""
     if not isinstance(value, str):
         return False
     text = _NOT_LETTER.sub("", value.casefold())
-    return "hybrid" in text or text == "hybman"
+    return text == "hybman" or ("hybrid" in text and text != "ehybrid")
 
 
 def volume_flow_path(path: str) -> bool:
@@ -1966,6 +2237,15 @@ def state_options(
     declared = _declared(observation.declared if observation is not None else ())
     if definition.kind == STATE and observation is not None:
         declared = (*declared, *_declared(observation.state_names))
+    if definition.reported_states and observation is not None:
+        declared = _declared(
+            (
+                *observation.declared,
+                *observation.state_names,
+                *_reported(observation),
+            ),
+            camel=True,
+        )
     if definition.kind == MODE:
         names = _declared(observation.state_names if observation is not None else ())
         declared = tuple(_SMART_GRID_NAMES.get(name, name) for name in names)
@@ -1993,10 +2273,36 @@ def _state_key(value: str) -> str | None:
     return key if 0 < len(key) <= _MAX_STATE_LENGTH else None
 
 
-def _declared(values: Iterable[object]) -> tuple[str, ...]:
+def _declared(values: Iterable[object], *, camel: bool = False) -> tuple[str, ...]:
     """C5: declared states as option keys, deduplicated and bounded."""
-    keys = (state_key(item) for item in values)
+    keys = (state_key(_camel_words(item) if camel else item) for item in values)
     return tuple(dict.fromkeys(key for key in keys if key is not None))[:_MAX_STATES]
+
+
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _camel_words(value: object) -> object:
+    """``powerGuard`` as ``power_Guard`` (a state key then casefolds it)."""
+    return _CAMEL_BOUNDARY.sub("_", value) if isinstance(value, str) else value
+
+
+def _definition_state_key(definition: LocalOnlyDefinition, value: object) -> str | None:
+    """The state key of a value, camel case words joined for a definition
+    that shows its states as reported."""
+    return state_key(_camel_words(value) if definition.reported_states else value)
+
+
+def _reported(observation: Observation) -> tuple[str, ...]:
+    """The current text of a valid reading, as a state of its own."""
+    value = observation.value
+    if (
+        observation.status is ValueStatus.VALID
+        and not observation.parts
+        and isinstance(value, str)
+    ):
+        return (value,)
+    return ()
 
 
 def flag_state(value: object) -> str | None:
@@ -2071,7 +2377,7 @@ def native_value(
         return _flag_of(definition, observation.matched[0])
     if definition.kind == STATE and observation.matched:
         # C7-2: a declared state, shown by its name.
-        key = state_key(observation.matched[0])
+        key = _definition_state_key(definition, observation.matched[0])
         return key if key in state_options(definition, observation) else None
     if observation.status is ValueStatus.UNKNOWN_UNIT and definition.kind == GENERIC:
         pass  # C7: the number is shown; its unknown unit never is
@@ -2081,7 +2387,7 @@ def native_value(
     if isinstance(value, bool) or value is None:
         return None
     if definition.kind == STATE:
-        key = state_key(value)
+        key = _definition_state_key(definition, value)
         return key if key in state_options(definition, observation) else None
     if definition.kind == FLAG:
         return _flag_of(definition, value)

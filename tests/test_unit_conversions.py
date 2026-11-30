@@ -93,7 +93,7 @@ def test_structured_energy_uses_reported_unit(
         assert entity.native_value == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("unit", ["W", "mystery", " "])
+@pytest.mark.parametrize("unit", ["W", "mystery"])
 def test_explicit_unknown_energy_unit_is_not_assumed_kwh(unit: str) -> None:
     resource = Resource(
         path="/heatSources/emon/totalConsumption",
@@ -101,6 +101,18 @@ def test_explicit_unknown_energy_unit_is_not_assumed_kwh(unit: str) -> None:
         metadata=ResourceMetadata(resource_type="emonValue", unit=unit),
     )
     assert _energy_values(resource) == {}
+
+
+@pytest.mark.parametrize("unit", ["", " ", "\t"])
+def test_a_blank_energy_unit_is_a_missing_one(unit: str) -> None:
+    """Strictness A4: blank is missing, as for the start counters."""
+    resource = Resource(
+        path="/heatSources/emon/totalConsumption",
+        values=({"compressor": 123},),
+        metadata=ResourceMetadata(resource_type="emonValue", unit=unit),
+    )
+    assert _energy_values(resource) == {"compressor": 123}
+    assert assess_energy(resource).unit_source == "legacy_unitless_kwh"
 
 
 def test_energy_conflicts_and_error_values_do_not_create_totals() -> None:
@@ -375,3 +387,42 @@ def test_celsius_alias_matches_existing_read_and_control_contract(
     assert entity.native_unit_of_measurement == "°C"
     if path.startswith("/zones/"):
         assert number_policy_for_resource(resource) is not None
+
+
+@pytest.mark.parametrize("value", [-3276.8, 3276.7, -32768, 32767])
+@pytest.mark.parametrize("unit", ["F", "degF", "°F", "Fahrenheit"])
+def test_fahrenheit_placeholders_are_unknown(
+    hass: HomeAssistant, unit: str, value: float
+) -> None:
+    """F-02: the placeholders in any temperature unit, before a conversion."""
+    resource = parse_resource(
+        {
+            "id": "/system/sensors/temperatures/outdoor_t1",
+            "type": "floatValue",
+            "unitOfMeasure": unit,
+            "value": value,
+        }
+    )
+    entity = _sensor(hass, resource)
+    assert entity.native_unit_of_measurement == "°F"
+    assert entity.available
+    assert entity.native_value is None
+
+
+def test_fahrenheit_spelling_is_a_fahrenheit_temperature(
+    hass: HomeAssistant,
+) -> None:
+    """S-10: "Fahrenheit" is °F; Home Assistant converts a temperature to the
+    unit of the system."""
+    resource = parse_resource(
+        {
+            "id": "/system/sensors/temperatures/outdoor_t1",
+            "type": "floatValue",
+            "unitOfMeasure": "Fahrenheit",
+            "value": 50,
+        }
+    )
+    entity = _sensor(hass, resource)
+    assert entity.native_unit_of_measurement == "°F"
+    assert entity.device_class is SensorDeviceClass.TEMPERATURE
+    assert entity.native_value == 50

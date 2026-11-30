@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Kies hoe Home Assistant verbinding maakt met je installatie.\n\n**Cloudtoegang** meldt je aan bij je account. Het biedt bediening, tijdprogramma's, vakanties en installatie-informatie.\n\n**Lokale toegang** maakt verbinding met de gateway in je thuisnetwerk. Deze leest alleen: geen bediening en geen instellingen. Veel meetwaarden worden vaker bijgewerkt en er kunnen technische meetwaarden bij komen die de cloud niet biedt, zoals het koudemiddelcircuit, pompen en interne signalen.\n\nElke toegang heeft meetwaarden die de andere niet heeft. Als beide mogelijk zijn, wordt **cloud- en lokale toegang** aanbevolen.",
+        "description": "Kies hoe Home Assistant verbinding maakt met je installatie.\n\n**Cloudtoegang** meldt je aan bij je account. Het biedt bediening, tijdprogramma's, vakanties en installatie-informatie.\n\n**Lokale toegang** maakt verbinding met de gateway in je thuisnetwerk. Deze leest; alleen een iCom-gateway neemt er ook wijzigingen van zijn bediening mee aan (geen tijdprogramma's, geen vakanties). Veel meetwaarden worden vaker bijgewerkt en er kunnen technische meetwaarden bij komen die de cloud niet biedt, zoals het koudemiddelcircuit, pompen en interne signalen.\n\nElke toegang heeft meetwaarden die de andere niet heeft. Als beide mogelijk zijn, wordt **cloud- en lokale toegang** aanbevolen. Een iCom-gateway kan ook zonder cloudaccount lokaal worden ingesteld en wordt dan ook via zijn lokale toegang bediend.",
         "menu_options": {
           "cloud": "Cloudtoegang",
           "cloud_local": "Cloud- en lokale toegang (aanbevolen)",
           "local_only": "Alleen lokale toegang"
+        }
+      },
+      "local_only": {
+        "title": "Alleen lokale toegang",
+        "description": "Welke gateway staat in je thuisnetwerk?",
+        "menu_options": {
+          "local_only_k40": "K40 of MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "iCom-gateway (bijvoorbeeld KM200, IP inside, MB LAN 2 of een IP-module)"
         }
       },
       "cloud": {
@@ -20,7 +28,7 @@
       },
       "auth": {
         "title": "Aanmelden met SingleKey ID",
-        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\n1. Houd dit dialoogvenster open en open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad. Gebruik altijd deze nieuw gegenereerde link.\n2. Druk daar op `F12` en open **Console** in de ontwikkelaarstools.\n3. Meld je aan met de SingleKey ID-gegevens die je verwarmingsapp gebruikt.\n4. Na het aanmelden kan een melding over een netwerkprobleem verschijnen. Dat betekent meestal alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Toont SingleKey ID een pagina die een doorsturing aankondigt en gebeurt er niets, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe adres `{redirect_scheme}://` in die melding en kies **Copy link address**.\n6. Ga terug naar dit dialoogvenster, plak hieronder het volledige adres en selecteer **OK**. Het veld kan om veiligheidsredenen punten tonen.\n\nGebruik het adres van deze specifieke aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, schermafbeelding of log.",
+        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\nGebruik Chrome op een computer: [aanmelden met een tablet of telefoon werkt niet]({phone_help_url}). De [geïllustreerde handleiding]({guide_url}) toont elke stap.\n\n1. Laat dit dialoogvenster open. Open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad en gebruik altijd deze nieuw gegenereerde link.\n   ![Schets: open de link van dit dialoogvenster in een nieuw tabblad](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Druk in dat tabblad op `F12` en open **Console** in de ontwikkelaarstools.\n3. Open de console-instellingen met het tandwielpictogram, schakel **Preserve log** in en maak het veld **Filter** leeg.\n   ![Schets: het tandwielpictogram, Preserve log ingeschakeld en een leeg filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Meld je aan met het SingleKey ID-account van je verwarmingsapp. Een melding over netwerkproblemen daarna betekent alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Als een pagina een doorverwijzing aankondigt en er niets gebeurt, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe `{redirect_scheme}://`-adres erin en kies **Copy link address**. Verschijnt de melding niet, meld je dan opnieuw aan met een nieuwe link uit dit dialoogvenster; andere browsers tonen zo'n melding soms niet, Chrome wel.\n   ![Schets: klik met de rechtermuisknop op het blauwe adres en kopieer het linkadres](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Plak het volledige adres hieronder en selecteer **OK**. Je kunt ook de hele consoleregel plakken; Home Assistant haalt het adres eruit. Het veld kan om veiligheidsredenen puntjes tonen.\n   ![Schets: plak het adres in dit dialoogvenster en bevestig](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nGebruik het adres van precies deze aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, screenshot of log.",
         "data": {
           "redirect_url": "Volledig doorverwijzingsadres"
         }
@@ -141,12 +149,28 @@
         }
       },
       "local_result": {
-        "title": "De lokale verbinding bevestigen",
+        "title": "De lokale toegang bevestigen",
         "description": "De leescontrole voor **{host}** is geslaagd en gateway **{gateway}** komt overeen met de geselecteerde installatie. Bij het opslaan worden de actuele gegevens opnieuw gecontroleerd en wordt deze toegang toegevoegd aan of bijgewerkt in de bestaande configuratie. Sluit in plaats daarvan het dialoogvenster om niets op te slaan."
       },
       "local_retry": {
         "title": "Lokale controle kon niet worden voltooid",
         "description": "Lees de onderstaande melding en probeer het opnieuw wanneer je klaar bent. Er wordt automatisch geen token aangemaakt of vervangen."
+      },
+      "p16_icom_local": {
+        "title": "iCom-gateway zonder cloudaccount",
+        "description": "Home Assistant leest de gateway alleen via je thuisnetwerk; er wordt geen cloudaccount gebruikt. De installatie krijgt dezelfde apparaten en entiteiten als met een cloudtoegang; registraties, de lijst met firmware-updates en de geoptimaliseerde tariefuren hebben de cloud nodig. Ook instellingen worden via de lokale toegang gewijzigd. Voer het adres van de gateway in, de gateway-ID en beide wachtwoorden. De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
+        "data": {
+          "host": "Adres",
+          "gateway_id": "Gateway-ID",
+          "gateway_password": "Gatewaywachtwoord",
+          "private_password": "Privéwachtwoord"
+        },
+        "data_description": {
+          "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen.",
+          "gateway_id": "De gateway-ID van het etiket op de gateway (bijvoorbeeld zoals vermeld onder Login of ID). Spaties en streepjes tellen niet mee.",
+          "gateway_password": "Het gatewaywachtwoord van het etiket op het apparaat; streepjes en spaties worden genegeerd.",
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app."
+        }
       }
     },
     "error": {
@@ -154,7 +178,8 @@
       "auth_restart": "Deze aanmeldpoging kan niet meer worden gebruikt. Open de nieuwe SingleKey ID-link die hierboven wordt getoond en meld je opnieuw aan.",
       "cannot_connect": "De cloudtoegang is niet bereikbaar. Controleer de internetverbinding, wacht even en probeer het opnieuw.",
       "invalid_auth": "SingleKey ID heeft de autorisatie geweigerd of laten verlopen. Gebruik de nieuwe SingleKey ID-link die hierboven wordt getoond en herhaal de aanmelding.",
-      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de melding ‘Failed to launch’ in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
+      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
+      "code_without_address": "Dit is alleen de code. Home Assistant heeft ook de status van deze aanmeldpoging nodig, die deel uitmaakt van het app-adres. Kopieer het volledige `{redirect_scheme}://`-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console, of de hele meldingsregel, en plak het hier.",
       "singlekey_page": "Dit is het adres van de SingleKey ID-pagina, niet het app-adres. Meldt die pagina dat je wordt doorgestuurd en gebeurt er niets, kies dan de link of knop op die pagina. Kopieer daarna in de Chrome-console het `{redirect_scheme}://`-adres uit de rode melding **Failed to launch**.",
       "gateway_changed": "De gatewaylijst is gewijzigd terwijl dit dialoogvenster open was. Sluit het dialoogvenster en open Opnieuw configureren opnieuw.",
       "select_gateway": "Selecteer minstens één apparaat uit de lijst voordat je verdergaat.",
@@ -168,8 +193,8 @@
       "local_invalid_token": "Het tokenformaat is ongeldig. Kopieer het volledige token zonder spaties.",
       "local_invalid_credentials": "De gateway heeft Login en Pass geweigerd. Controleer beide op het label van de gateway en voer ze opnieuw in.",
       "local_invalid_label_format": "Login of Pass bevat tekens die een apparaatlabel niet heeft, bijvoorbeeld een spatie in de waarde. Er is niets naar de gateway gestuurd. Controleer de invoer en voer die opnieuw in.",
-      "local_unlock_confirm_required": "Vink dit vakje aan zodra je de lokale aanmelding op de gateway hebt vrijgegeven en het blauwe signaal hebt gezien.",
-      "local_unlock_required": "De gateway heeft de lokale aanmelding niet vrijgegeven, of de vijf minuten na de vrijgave zijn verstreken. Druk de Wi-Fi- en de draadloosknop samen 1 seconde in, wacht op het blauwe signaal en probeer het binnen vijf minuten opnieuw.",
+      "local_unlock_confirm_required": "Schakel deze schakelaar in zodra je de lokale aanmelding op de gateway hebt vrijgegeven en het blauwe signaal hebt gezien.",
+      "local_unlock_required": "De gateway heeft de lokale aanmelding niet vrijgegeven, of de vijf minuten na de vrijgave zijn verstreken. Druk de Wi-Fi- en de draadloosknop samen 1 seconde in, wacht op het blauwe signaal en probeer het binnen vijf minuten opnieuw. Dezelfde fout verschijnt ook als Home Assistant niet in hetzelfde netwerk (subnet) staat als de gateway. Haal het token dan op via een computer in het netwerk van de gateway en voer het in onder “Een bestaand token gebruiken”.",
       "local_token_database_full": "De tokendatabase van de gateway is vol. Bekijk de bestaande tokens voordat je een nieuw token aanmaakt. Er zijn geen tokens verwijderd.",
       "local_rate_limited": "De gateway heeft om een pauze gevraagd. Wacht tot de getoonde tijd is verstreken.",
       "local_rate_limited_wait": "De gateway heeft om een pauze gevraagd. Probeer het over {seconds} seconden opnieuw.",
@@ -177,7 +202,7 @@
       "local_timeout": "De lokale gateway reageerde niet op tijd. Controleer de verbinding en probeer het opnieuw.",
       "local_connection_failed": "Home Assistant kon deze gateway niet bereiken. Controleer het adres en de netwerkverbinding.",
       "local_certificate_changed": "Het certificaat kon niet worden bevestigd of is gewijzigd. Controleer het certificaat van de gateway opnieuw voordat je verdergaat.",
-      "local_certificate_unconfirmed": "Vink het vakje aan om het certificaat te bevestigen. Hoort het niet bij je gateway, sluit dan het dialoogvenster; er wordt niets verzonden.",
+      "local_certificate_unconfirmed": "Schakel de schakelaar in om het certificaat te bevestigen. Hoort het niet bij je gateway, sluit dan het dialoogvenster; er wordt niets verzonden.",
       "local_token_rejected": "De gateway heeft dit token geweigerd. Controleer het token of verwerp deze poging bewust om een ander token te gebruiken.",
       "local_resource_forbidden": "De gateway heeft de toegang tot een vereiste bron geweigerd. Een token alleen bewijst geen leestoegang.",
       "local_missing_resource": "De gateway biedt een vereiste configuratiebron niet aan.",
@@ -200,7 +225,19 @@
       "local_cloud_unavailable": "De installatie-informatie van de cloud kon niet worden gelezen. Controleer de cloudtoegang en probeer de identiteitsvergelijking opnieuw.",
       "local_auth_forbidden": "De aanmeldservice van de gateway heeft het verzoek geweigerd. Controleer of lokale toegang op de gateway is toegestaan en probeer het opnieuw.",
       "local_creation_uncertain": "Het is onduidelijk of de gateway een token heeft aangemaakt, omdat het antwoord onvolledig was. Ga verder met de lopende poging; er wordt niet automatisch een nieuw token aangemaakt.",
-      "local_plant_known": "Deze gateway hoort al bij een geconfigureerde installatie. Kies die installatie in plaats van een nieuwe."
+      "local_plant_known": "Deze gateway hoort al bij een geconfigureerde installatie. Kies die installatie in plaats van een nieuwe.",
+      "p16_icom_cannot_connect": "De gateway heeft niet geantwoord. Controleer het adres en of de gateway bereikbaar is op poort 80.",
+      "p16_icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Het privéwachtwoord is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld in de huidige app bij het koppelen van de gateway of in de oude apparaat-app.",
+      "p16_icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in: de huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
+      "p16_icom_busy": "De gateway is bezet. Probeer het over een paar minuten opnieuw.",
+      "p16_icom_invalid_host": "Voer een IP-adres of hostnaam uit je thuisnetwerk in.",
+      "p16_icom_invalid_gateway_password": "Voer het gatewaywachtwoord van het etiket op het apparaat in.",
+      "p16_icom_invalid_private_password": "Voer het privéwachtwoord in (4 tot 16 tekens).",
+      "p16_icom_other_id": "De gateway op dit adres meldt een andere gateway-ID dan de ingevoerde. Controleer de gateway-ID en het adres. Er is niets opgeslagen.",
+      "p16_icom_invalid_id": "Voer de gateway-ID van het etiket op de gateway in (minstens drie letters of cijfers).",
+      "p16_icom_not_found": "Geen enkele gateway in het thuisnetwerk heeft met deze wachtwoorden geantwoord. Controleer beide wachtwoorden of voer het adres van de gateway in.",
+      "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt.",
+      "p16_icom_no_gateway_answer": "Op dit adres antwoordt een apparaat, maar het weigert elk verzoek van de controle en is daarom niet herkend als iCom-gateway. Controleer het adres. Er is niets opgeslagen."
     },
     "abort": {
       "configuration_changed": "De verbindingsinstellingen zijn gewijzigd terwijl dit dialoogvenster open was. Sluit het en probeer het opnieuw.",
@@ -230,11 +267,15 @@
       "local_existing_owner_required": "Configureer een installatie zonder de cloud met \"Alleen lokale toegang\" bij het toevoegen van de integratie. Een gevonden gateway kan aan een bestaande configuratie worden toegevoegd.",
       "local_target_required": "Deze configuratie heeft geen geschikte bewaarde installatie voor een lokale verbinding.",
       "local_setup_complete": "De lokale toegang is ingesteld. De status en de pollfrequentie vind je onder Configureren → Verbindingen.",
+      "local_plant_known": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen).",
+      "local_plant_known_revoked": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, is weer ingetrokken.",
+      "local_plant_known_token_kept": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, kon niet worden ingetrokken; het blijft mogelijk ongebruikt in de tokenlijst van de gateway staan.",
       "local_pending_saved": "De lopende poging blijft bewaard. Je kunt deze hervatten vanuit de lokale configuratie.",
       "local_storage_failed": "Het privéconfiguratiebestand kon niet worden gelezen of opgeslagen. Controleer de opslag van Home Assistant voordat je verdergaat.",
       "already_in_progress": "De configuratie van deze lokale gateway is al bezig.",
       "cloud_local_first_other_entry": "Deze installatie is al via de lokale toegang ingesteld in een andere invoer van deze integratie. Voeg de cloudtoegang in plaats daarvan toe in die invoer.",
-      "local_entry_not_updated": "Een bestaande vermelding van deze integratie kon niet naar de huidige versie worden bijgewerkt. Herstel of verwijder die vermelding eerst; daarna kan deze gateway worden toegevoegd."
+      "local_entry_not_updated": "Een bestaande vermelding van deze integratie kon niet naar de huidige versie worden bijgewerkt. Herstel of verwijder die vermelding eerst; daarna kan deze gateway worden toegevoegd.",
+      "p16_icom_already_configured": "Deze gateway is al ingesteld in Home Assistant."
     },
     "progress": {
       "local_work": "De lokale verbinding wordt gecontroleerd. Een moment geduld."
@@ -256,6 +297,7 @@
           "local_setup": "Lokale toegang instellen",
           "rescan": "De installatie opnieuw zoeken",
           "recordings": "Registraties van de installatie",
+          "components": "Componenten van de installatie",
           "wallbox": "Laadpaal"
         }
       },
@@ -272,11 +314,14 @@
         "description": "Maak een vakantie aan of selecteer een bestaande om de naam, de data en de verwarmingsinstellingen te wijzigen, of om deze te verwijderen. De agenda Vakantieperiodes blijft ook beschikbaar.",
         "data": {
           "holiday_period": "Vakantie"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
         "title": "Vakantie verwijderen",
-        "description": "**{holiday}**\n\nDeze vakantie volledig verwijderen? Ze wordt ook uit de verwarmingsinstallatie en de agenda verwijderd. Laat de bevestiging uitgeschakeld om terug te keren zonder te verwijderen.",
+        "description": "**{holiday}**\n\nDeze vakantie volledig verwijderen? Ze wordt ook uit de verwarmingsinstallatie en de agenda verwijderd. Laat de bevestigingsschakelaar uitgeschakeld om terug te keren zonder te verwijderen.",
         "data": {
           "confirm_delete": "Deze vakantie volledig verwijderen"
         }
@@ -287,14 +332,18 @@
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (vanaf hier weer normaal bedrijf)",
+          "holiday_end": "Einde",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
           "holiday_fix_temperature": "Constante temperatuur",
           "holiday_delete": "Vakantieperiode volledig verwijderen"
+        },
+        "data_description": {
+          "holiday_name": "Laat leeg om de standaardnaam te gebruiken.",
+          "holiday_end": "Bij hele dagen de laatste vakantiedag, met een tijd het moment waarop de normale werking hervat wordt."
         }
       },
       "holiday_gateway": {
@@ -310,24 +359,28 @@
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (vanaf hier weer normaal bedrijf)",
+          "holiday_end": "Einde",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
           "holiday_fix_temperature": "Constante temperatuur"
+        },
+        "data_description": {
+          "holiday_name": "Laat leeg om de standaardnaam te gebruiken.",
+          "holiday_end": "Bij hele dagen de laatste vakantiedag, met een tijd het moment waarop de normale werking hervat wordt."
         }
       },
       "legacy_holiday": {
         "title": "Vakantieperiode",
-        "description": "Pas **{holiday}** aan. Dit apparaat slaat hele vakantiedagen op. De einddatum is de eerste dag na de vakantie. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
+        "description": "Pas **{holiday}** aan. Dit apparaat slaat hele vakantiedagen op. De einddatum is de laatste dag van de vakantie; kies voor één dag dezelfde begin- en einddatum. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (eerste dag na de vakantie)",
+          "holiday_end": "Einde (laatste vakantiedag)",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
@@ -337,13 +390,13 @@
       },
       "new_legacy_holiday": {
         "title": "Vakantieperiode",
-        "description": "Kies de data en de instellingen. Dit apparaat slaat hele vakantiedagen op. De einddatum is de eerste dag na de vakantie. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
+        "description": "Kies de data en de instellingen. Dit apparaat slaat hele vakantiedagen op. De einddatum is de laatste dag van de vakantie; kies voor één dag dezelfde begin- en einddatum. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (eerste dag na de vakantie)",
+          "holiday_end": "Einde (laatste vakantiedag)",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
@@ -366,15 +419,16 @@
       },
       "rrc_schedule": {
         "title": "Verwarmingstijdprogramma bekijken",
-        "description": "**{program}**\n\n**Maandag:** {mo}\n\n**Dinsdag:** {tu}\n\n**Woensdag:** {we}\n\n**Donderdag:** {th}\n\n**Vrijdag:** {fr}\n\n**Zaterdag:** {sa}\n\n**Zondag:** {su}\n\nKies een weekdag. De tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. ∅ betekent dat voor die dag geen schakelpunt is opgeslagen. Wijzigingen gelden voor elke zone die dit tijdprogramma gebruikt.",
+        "description": "**{program}**\n\n**Maandag:** {mo}\n\n**Dinsdag:** {tu}\n\n**Woensdag:** {we}\n\n**Donderdag:** {th}\n\n**Vrijdag:** {fr}\n\n**Zaterdag:** {sa}\n\n**Zondag:** {su}\n\nKies een weekdag en wat je wilt doen: de schakelpunten bewerken of ze naar andere dagen kopiëren. De tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. ∅ betekent dat voor die dag geen schakelpunt is opgeslagen. Wijzigingen gelden voor elke zone die dit tijdprogramma gebruikt.\n\n{note}",
         "data": {
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "action": "Actie"
         }
       },
       "rrc_readonly": {
         "title": "Verwarmingstijdprogramma bekijken",
-        "description": "**{program}**\n\n**Maandag:** {mo}\n\n**Dinsdag:** {tu}\n\n**Woensdag:** {we}\n\n**Donderdag:** {th}\n\n**Vrijdag:** {fr}\n\n**Zaterdag:** {sa}\n\n**Zondag:** {su}\n\nDit tijdprogramma kan hier alleen worden bekeken. Het heeft geen bewerkbare schakelpunten of bevat niet-ondersteunde instellingen. ∅ betekent dat er geen schakelpunt is opgeslagen. Je kunt wijzigingen aanbrengen in de app van de fabrikant.",
+        "description": "**{program}**\n\n**Maandag:** {mo}\n\n**Dinsdag:** {tu}\n\n**Woensdag:** {we}\n\n**Donderdag:** {th}\n\n**Vrijdag:** {fr}\n\n**Zaterdag:** {sa}\n\n**Zondag:** {su}\n\nDit tijdprogramma kan hier alleen worden bekeken. De regelaar meldt het niet als wijzigbaar, of het bevat niet-ondersteunde instellingen. ∅ betekent dat er geen schakelpunt is opgeslagen. Je kunt wijzigingen aanbrengen in de app van de fabrikant.",
         "data": {
           "week_view": "Weekoverzicht"
         }
@@ -390,14 +444,32 @@
       },
       "rrc_confirm": {
         "title": "Schakelpunt opslaan",
-        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones."
+        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}"
       },
       "rrc_day": {
         "title": "Schakelpunt kiezen",
-        "description": "**{program}**\n\n{points}\n\nKies een schakelpunt om het te wijzigen of te verwijderen, of voeg er een toe. Een dag heeft hoogstens {per_day} schakelpunten (de grens van de app van de fabrikant, niet gemeld door de regelaar); het laatste schakelpunt van een dag blijft staan.",
+        "description": "**{program}**\n\n{points}\n\nKies een schakelpunt om het te wijzigen of te verwijderen, voeg er een toe (+) of verwijder er meerdere tegelijk (-). Een dag bevat hoogstens {per_day} schakelpunten (een vaste grens, niet gemeld door de regelaar). Een dag mag ook zonder schakelpunten blijven.",
         "data": {
           "point": "Schakelpunt"
         }
+      },
+      "rrc_delete": {
+        "title": "Schakelpunten verwijderen",
+        "description": "**{program}**\n\n{points}\n\nKies de schakelpunten die je wilt verwijderen; ze mogen allemaal worden verwijderd. Daarna wordt de dag voor en na de wijziging getoond; daarvoor wordt niets verzonden.",
+        "data": {
+          "points": "Schakelpunten"
+        }
+      },
+      "rrc_copy": {
+        "title": "Een dag kopiëren",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nKies de dagen die de schakelpunten van {day} krijgen; hun eigen schakelpunten worden vervangen. Daarna worden de gewijzigde dagen voor en na getoond; daarvoor wordt niets verzonden.",
+        "data": {
+          "days": "Dagen"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Gekopieerde dagen opslaan",
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}"
       },
       "switch_programs": {
         "title": "Tijdprogramma selecteren",
@@ -433,6 +505,22 @@
           "week_view": "Weekoverzicht"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Tijdprogramma wijzigen",
+        "description": "**{program}**\n\n{week}\n\nHoogstens {per_day} schakelpunten per dag en {total} per week, tijden in stappen van {raster} minuten. Elk schakelpunt geldt tot het volgende; de tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. Dagen met * hebben wijzigingen die nog niet zijn opgeslagen. Vóór de laatste stap wordt niets verzonden.\n\nHet warmwaterprogramma geldt alleen zolang de bedrijfsmodus voor warm water op Auto staat.\n\nDit tijdprogramma is niet het actieve tijdprogramma van het warmwatercircuit. Wijzigingen worden van kracht zodra het wordt geselecteerd.",
+        "data": {
+          "action": "Volgende stap",
+          "day": "Weekdag",
+          "week_view": "Weekoverzicht"
+        }
+      },
+      "switch_program_week_read_only": {
+        "title": "Tijdprogramma bekijken",
+        "description": "**{program}**\n\n{week}\n\nDit tijdprogramma wordt hier alleen getoond, niet gewijzigd: {reason}. Ga verder om terug te gaan naar de lijst.",
+        "data": {
+          "week_view": "Weekoverzicht"
+        }
+      },
       "switch_program_day": {
         "title": "Schakelpunt kiezen",
         "description": "**{program}**\n\n**{day}:** {points}\n\nKies een schakelpunt om het te wijzigen of te verwijderen, voeg een nieuw toe of ga terug naar de week.",
@@ -459,6 +547,24 @@
       "switch_program_confirm": {
         "title": "Tijdprogramma opslaan",
         "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten."
+      },
+      "switch_program_confirm_notes": {
+        "title": "Tijdprogramma opslaan",
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\n**Bij het opslaan:**\n\n{notes}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten."
+      },
+      "switch_program_mode": {
+        "title": "Programmatype wijzigen",
+        "description": "**{circuit}**\n\nHuidig programmatype: {current}. Kies het nieuwe programmatype van dit verwarmingscircuit. De volgende stap legt uit wat de wijziging betekent voordat er iets wordt verzonden.",
+        "data": {
+          "target": "Nieuw programmatype"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Programmatype bevestigen",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nDe verwarmingsinstallatie leest daarna elk schakelpunt van de programma's A en B met het nieuwe type; de schakelpunten worden niet omgezet. Totdat je de programma's opnieuw instelt, kan het circuit verwarmen volgens schakelpunten die op deze nieuwe manier worden gelezen. Alleen het programmatype wordt verzonden, één keer, en daarna teruggelezen; daarna wordt programma A getoond zoals de verwarmingsinstallatie het meldt. Deze wijziging werkt naar verwachting, maar is nog niet getest met een echte installatie.",
+        "data": {
+          "confirm": "Ik begrijp dat de schakelpunten met het nieuwe type worden gelezen"
+        }
       },
       "controls": {
         "title": "Apparaat selecteren",
@@ -491,6 +597,7 @@
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
           "local_setup": "Lokale toegang instellen",
+          "icom_setup": "Lokale toegang instellen (iCom-gateway)",
           "back": "← Terug"
         }
       },
@@ -513,6 +620,14 @@
       "connection_test_auth_local": {
         "title": "Verbindingstest",
         "description": "Aanmelding vereist: stel de lokale toegang opnieuw in via “Lokale toegang wijzigen”."
+      },
+      "connection_test_auth_icom": {
+        "title": "Verbindingstest",
+        "description": "Aanmelden mislukt: de wachtwoorden passen niet bij de gateway. Controleer ze via “iCom-toegangsgegevens wijzigen”. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in. De huidige app (HomeCom Easy, MyBuderus) vraagt bij het koppelen van de gateway om een nieuw wachtwoord als er geen is opgeslagen. Je kunt het ook instellen in de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord."
+      },
+      "connection_test_auth_icom_reset": {
+        "title": "Verbindingstest",
+        "description": "Aanmelden mislukt: op de gateway is geen privéwachtwoord meer opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in. De huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hetzelfde in via “iCom-toegangsgegevens wijzigen”."
       },
       "connection_test_certificate_changed": {
         "title": "Verbindingstest",
@@ -542,12 +657,16 @@
         "title": "Verbindingstest",
         "description": "Op dit adres antwoordt een andere gateway. Stel de lokale toegang opnieuw in."
       },
+      "connection_test_other_gateway_icom": {
+        "title": "Verbindingstest",
+        "description": "Op dit adres antwoordt een andere gateway. Controleer het adres via “iCom-toegangsgegevens wijzigen”."
+      },
       "connection_test_error": {
         "title": "Verbindingstest",
         "description": "Test mislukt: {kind}."
       },
       "connection": {
-        "title": "Verbinding beheren",
+        "title": "Toegang beheren",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Verbinding nu testen",
@@ -562,6 +681,7 @@
           "local_tokens": "Tokens op de gateway",
           "local_polling": "Lokale opvraagfrequentie en status",
           "local_values": "Lokale waarden gebruiken voor bestaande entiteiten",
+          "icom_setup": "iCom-toegangsgegevens wijzigen",
           "back": "← Terug"
         }
       },
@@ -588,22 +708,22 @@
       },
       "connection_remove_cloud": {
         "title": "Cloudtoegang verwijderen",
-        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (alleen-lezen, geen bediening; tellers gaan verder vanaf de laatst getoonde waarde). Andere installaties behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een tijdelijke pauze liever uit.",
+        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (tellers gaan verder vanaf de laatst getoonde waarde); een iCom-installatie behoudt daarbij haar bediening via de lokale toegang, elke andere installatie is alleen-lezen. Installaties zonder zo'n toegang behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een tijdelijke pauze liever uit.",
         "data": {
           "confirm": "Deze toegang verwijderen"
         }
       },
       "connection_remove": {
         "title": "Toegang verwijderen",
-        "description": "De inloggegevens worden uit Home Assistant verwijderd. Het token blijft op de gateway staan, tenzij je het intrekt met het vakje hieronder. Installaties en entiteiten blijven behouden, ook als dit de laatste toegang is; zonder beschikbare toegang tonen ze geen actuele waarden. Laat het bovenste vakje uitgevinkt om zonder wijzigingen terug te gaan.",
+        "description": "De inloggegevens worden uit Home Assistant verwijderd. Het token blijft op de gateway staan, tenzij je het intrekt met de schakelaar hieronder. Installaties en entiteiten blijven behouden, ook als dit de laatste toegang is; zonder beschikbare toegang tonen ze geen actuele waarden. Laat de bovenste schakelaar uitgeschakeld om zonder wijzigingen terug te gaan.",
         "data": {
           "confirm": "Deze toegang verwijderen",
-          "revoke": "Eerst een token van deze integratie op de gateway intrekken"
+          "revoke": "Eerst het token van deze toegang op de gateway intrekken"
         }
       },
       "connection_polling": {
         "title": "Opvraagfrequentie",
-        "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden in beide profielen elke minuut gecontroleerd.",
+        "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden met **Standaard** elke minuut en met **Cloudvriendelijk** elke twee minuten gecontroleerd; alleen onderhouds- en informatiemeldingen houden de 5 minuten aan.",
         "data": {
           "polling_profile": "Opvraagprofiel"
         }
@@ -617,7 +737,7 @@
       },
       "cloud_auth": {
         "title": "Aanmelden met SingleKey ID",
-        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\n1. Houd dit dialoogvenster open en open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad. Gebruik altijd deze nieuw gegenereerde link.\n2. Druk daar op `F12` en open **Console** in de ontwikkelaarstools.\n3. Meld je aan met de SingleKey ID-gegevens die je verwarmingsapp gebruikt.\n4. Na het aanmelden kan een melding over een netwerkprobleem verschijnen. Dat betekent meestal alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Toont SingleKey ID een pagina die een doorsturing aankondigt en gebeurt er niets, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe adres `{redirect_scheme}://` in die melding en kies **Copy link address**.\n6. Ga terug naar dit dialoogvenster, plak hieronder het volledige adres en selecteer **OK**. Het veld kan om veiligheidsredenen punten tonen.\n\nGebruik het adres van deze specifieke aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, schermafbeelding of log.",
+        "description": "SingleKey ID is dezelfde aanmelding die je Bosch- of Buderus-app gebruikt. Gebruik hetzelfde e-mailadres of mobiele nummer en hetzelfde wachtwoord. Je hebt geen nieuw account nodig en je voert je wachtwoord **niet** in Home Assistant in.\n\nGebruik Chrome op een computer: [aanmelden met een tablet of telefoon werkt niet]({phone_help_url}). De [geïllustreerde handleiding]({guide_url}) toont elke stap.\n\n1. Laat dit dialoogvenster open. Open [SingleKey ID]({authorization_url}) in een nieuw Chrome-tabblad en gebruik altijd deze nieuw gegenereerde link.\n   ![Schets: open de link van dit dialoogvenster in een nieuw tabblad](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Druk in dat tabblad op `F12` en open **Console** in de ontwikkelaarstools.\n3. Open de console-instellingen met het tandwielpictogram, schakel **Preserve log** in en maak het veld **Filter** leeg.\n   ![Schets: het tandwielpictogram, Preserve log ingeschakeld en een leeg filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Meld je aan met het SingleKey ID-account van je verwarmingsapp. Een melding over netwerkproblemen daarna betekent alleen dat Chrome het app-adres `{redirect_scheme}://` niet kon openen. Als een pagina een doorverwijzing aankondigt en er niets gebeurt, kies dan de link of knop op die pagina.\n5. Zoek in de console de rode melding **Failed to launch** of **Connecting to**. Klik met de rechtermuisknop op het blauwe `{redirect_scheme}://`-adres erin en kies **Copy link address**. Verschijnt de melding niet, meld je dan opnieuw aan met een nieuwe link uit dit dialoogvenster; andere browsers tonen zo'n melding soms niet, Chrome wel.\n   ![Schets: klik met de rechtermuisknop op het blauwe adres en kopieer het linkadres](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Plak het volledige adres hieronder en selecteer **OK**. Je kunt ook de hele consoleregel plakken; Home Assistant haalt het adres eruit. Het veld kan om veiligheidsredenen puntjes tonen.\n   ![Schets: plak het adres in dit dialoogvenster en bevestig](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nGebruik het adres van precies deze aanmeldpoging en kopieer niet alleen de parameter `code`. Het volledige adres bevat een kortlevende eenmalige code. Deel het nooit in een issue, chat, screenshot of log.",
         "data": {
           "redirect_url": "Volledig doorverwijzingsadres"
         }
@@ -720,7 +840,7 @@
         }
       },
       "local_result": {
-        "title": "De lokale verbinding bevestigen",
+        "title": "De lokale toegang bevestigen",
         "description": "De leescontrole voor **{host}** is geslaagd en gateway **{gateway}** komt overeen met de geselecteerde installatie. Bij het opslaan worden de actuele gegevens opnieuw gecontroleerd en wordt deze toegang toegevoegd aan of bijgewerkt in de bestaande configuratie. Sluit in plaats daarvan het dialoogvenster om niets op te slaan."
       },
       "local_retry": {
@@ -736,7 +856,7 @@
       },
       "local_values": {
         "title": "Lokale waarden voor bestaande entiteiten",
-        "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt; instellingen en bediening blijven via de cloud lopen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",
+        "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt. Instellingen en bediening blijven via de cloud lopen, behalve bij een iCom-gateway: met deze optie gaat een wijziging eerst via de lokale toegang, anders eerst via de cloud, en de andere weg neemt het over als de eerste haar niet kan aannemen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",
         "data": {
           "enabled": "Lokale waarden gebruiken"
         }
@@ -749,8 +869,8 @@
         "title": "Registraties van de installatie",
         "description": "De warmtepomp registreert energie, starts en bedrijfstijd per uur. De integratie toont ze als entiteiten en kan de uurwaarden in de langetermijnstatistieken overnemen (energiedashboard, statistiekkaarten). Gevonden reeksen: {series}, overgenomen: {imported}.",
         "data": {
-          "recordings_import": "Uurwaarden in de langetermijnstatistieken overnemen",
-          "delete_statistics": "Overgenomen statistieken verwijderen"
+          "recordings_import": "Uurwaarden importeren in de langetermijnstatistieken",
+          "delete_statistics": "Geïmporteerde statistieken verwijderen"
         },
         "data_description": {
           "recordings_import": "Gebruik in het energiedashboard deze statistieken of de entiteiten van de tellers, niet allebei. Bij uitschakelen blijft het overgenomene behouden.",
@@ -758,29 +878,39 @@
         }
       },
       "recordings_delete": {
-        "title": "Overgenomen statistieken verwijderen",
+        "title": "Geïmporteerde statistieken verwijderen",
         "description": "Verwijdert alle statistieken die uit de registraties van de installatie van deze vermelding zijn overgenomen en schakelt het overnemen uit. De entiteiten en de eigen registraties van de installatie blijven. Dit kan niet ongedaan worden gemaakt.",
         "data": {
-          "confirm": "Ja, overgenomen statistieken verwijderen"
+          "confirm": "Ja, geïmporteerde statistieken verwijderen"
+        }
+      },
+      "components": {
+        "title": "Componenten van de installatie",
+        "description": "De installaties van deze vermelding melden deze componenten:\n\n{components}\n\nMet **Componenten als apparaten tonen** ingeschakeld krijgt elke component een eigen apparaat, verbonden via het apparaat van de gateway. Deze apparaten hebben geen entiteiten; elke entiteit blijft bij het apparaat van de gateway. Uitschakelen verwijdert deze apparaten weer; binnen 30 dagen opnieuw ingeschakeld, behouden ze hun namen en ruimtes. De lijst en de apparaatnamen volgen de taal van de Home Assistant-server.",
+        "data": {
+          "component_devices": "Componenten als apparaten tonen"
+        },
+        "data_description": {
+          "component_devices": "Standaard uit. Een component die later wordt gemeld, krijgt zijn apparaat zodra hij verschijnt. Een apparaat dat je verwijdert, komt bij de volgende start terug zolang dit is ingeschakeld."
         }
       },
       "local_tokens": {
         "title": "Tokens op de gateway",
-        "description": "De gateway heeft **{count}** tokens. Tokenwaarden worden nooit getoond.\n\n**Deze integratie** (op aanmaaktijd):\n{own}\n\n**Andere apps** (nooit aangeboden om in te trekken):\n{others}\n\nDeze toegang is voor het laatst ingesteld op {confirmed}. Het token dat kort daarvoor is aangemaakt, is meestal het token dat deze toegang nu gebruikt; het is in de lijst gemarkeerd en als je het intrekt, eindigt de lokale toegang. Oudere tokens van deze integratie zijn meestal over van eerdere instellingen. Zonder keuze verandert er niets.{note}",
+        "description": "De gateway heeft **{count}** tokens. Tokenwaarden worden nooit getoond.\n\n**Deze integratie** (op aanmaaktijd):\n{own}\n\n**Andere apps** (nooit aangeboden om in te trekken):\n{others}\n\nDeze toegang is voor het laatst ingesteld op {confirmed}. Het token dat kort daarvoor is aangemaakt, is meestal het token dat deze toegang nu gebruikt; het is in de lijst gemarkeerd en als je het intrekt, eindigt de lokale toegang. De gateway trekt alleen het token in waarmee het verzoek zelf is aangemeld, dus alleen dat token kan hier worden gekozen. Oudere tokens van deze integratie en tokens van andere toegangen of apps kunnen niet vanuit Home Assistant worden ingetrokken en blijven op de gateway staan. Zonder keuze verandert er niets.{note}",
         "data": {
           "token": "In te trekken token"
         }
       },
       "local_tokens_remove": {
         "title": "Token intrekken vóór het verwijderen",
-        "description": "De gateway heeft **{count}** tokens. Tokenwaarden worden nooit getoond.\n\n**Deze integratie** (op aanmaaktijd):\n{own}\n\n**Andere apps** (nooit aangeboden om in te trekken):\n{others}\n\nDeze toegang is voor het laatst ingesteld op {confirmed}. Het token dat kort daarvoor is aangemaakt, is meestal het token dat deze toegang nu gebruikt; het is in de lijst gemarkeerd. Kies het token dat wordt ingetrokken voordat de toegang wordt verwijderd. Zonder keuze verwijdert **Verzenden** de toegang zonder iets in te trekken. Sluit dit venster om de toegang te behouden.{note}",
+        "description": "De gateway heeft **{count}** tokens. Tokenwaarden worden nooit getoond.\n\n**Deze integratie** (op aanmaaktijd):\n{own}\n\n**Andere apps** (nooit aangeboden om in te trekken):\n{others}\n\nDeze toegang is voor het laatst ingesteld op {confirmed}. Het token dat kort daarvoor is aangemaakt, is meestal het token dat deze toegang nu gebruikt; het is in de lijst gemarkeerd. De gateway trekt alleen het token in waarmee het verzoek zelf is aangemeld, dus alleen dat token kan hier worden gekozen. Oudere tokens van deze integratie en tokens van andere toegangen of apps kunnen niet vanuit Home Assistant worden ingetrokken en blijven op de gateway staan. Kies het token dat wordt ingetrokken voordat de toegang wordt verwijderd. Zonder keuze verwijdert **Verzenden** de toegang zonder iets in te trekken. Sluit dit venster om de toegang te behouden.{note}",
         "data": {
           "token": "In te trekken token"
         }
       },
       "local_tokens_remove_none": {
         "title": "Geen token om in te trekken",
-        "description": "De gateway toont geen token van deze integratie dat hier kan worden ingetrokken, of de lijst kon niet worden gelezen. De toegang is nog niet verwijderd. Kies of je hem zonder intrekken verwijdert of behoudt.",
+        "description": "Hier kan geen token worden ingetrokken: de gateway trekt alleen het token in waarmee deze toegang zich aanmeldt, en de lijst toont niet welk dat is (of de lijst kon niet worden gelezen). De toegang is nog niet verwijderd. Kies of je hem zonder intrekking verwijdert of behoudt.",
         "menu_options": {
           "local_tokens_remove_without": "Verwijderen zonder intrekken",
           "local_tokens_remove_cancel": "Annuleren en toegang behouden"
@@ -795,7 +925,7 @@
       },
       "local_token_revoke": {
         "title": "Token intrekken",
-        "description": "Het token van deze integratie dat op {created} is aangemaakt intrekken op de gateway op **{host}**?\n\nDe gateway verwijdert het definitief. Als het het token is dat deze toegang gebruikt, eindigt de lokale toegang: de toegang wordt uitgeschakeld en heeft een nieuwe aanmelding met het label op het apparaat nodig. De lijst wordt vlak ervoor opnieuw gelezen en het verzoek wordt maar één keer verstuurd. Laat het vakje uitgevinkt om terug te gaan zonder in te trekken. {use} Vink ook het tweede vakje aan om dit te bevestigen.",
+        "description": "Het token van deze integratie dat op {created} is aangemaakt intrekken op de gateway op **{host}**?\n\nDe gateway verwijdert het definitief. Als het het token is dat deze toegang gebruikt, eindigt de lokale toegang: de toegang wordt uitgeschakeld en heeft een nieuwe aanmelding met het label op het apparaat nodig. De lijst wordt vlak ervoor opnieuw gelezen en het verzoek wordt maar één keer verstuurd. Laat de schakelaar uitgeschakeld om terug te gaan zonder in te trekken. {use} Schakel ook de tweede schakelaar in om dit te bevestigen.",
         "data": {
           "confirm": "Dit token op de gateway intrekken",
           "confirm_end": "Een lokale toegang die dit token gebruikt, eindigt"
@@ -889,6 +1019,18 @@
         "title": "Resultaat",
         "description": "Het schakelpunt is opgeslagen en bevestigd door het terug te lezen."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Resultaat",
+        "description": "Het warmwaterprogramma {program} is teruggezet naar het standaardprogramma van de regelaar; het nieuwe tijdprogramma is teruggelezen."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Resultaat",
+        "description": "Het warmwaterprogramma {program} is na het terugzetten ongewijzigd; het was waarschijnlijk al het standaardprogramma."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Resultaat",
+        "description": "Het tijdprogramma {program} is opgeslagen en door teruglezen bevestigd."
+      },
       "result_switch_program_saved": {
         "title": "Resultaat",
         "description": "Het tijdprogramma {program} is opgeslagen en door teruglezen bevestigd.\n\nVorige schakelpunten van de gewijzigde dagen:\n\n{before}"
@@ -917,13 +1059,28 @@
         "title": "Resultaat",
         "description": "Er is niets verwijderd."
       },
+      "result_component_devices_on": {
+        "title": "Resultaat",
+        "description": "De componenten worden nu als apparaten onder het apparaat van de gateway getoond. Ze hebben geen entiteiten."
+      },
+      "result_component_devices_off": {
+        "title": "Resultaat",
+        "description": "Componentapparaten verwijderd: {count}. Binnen 30 dagen opnieuw ingeschakeld, komen ze terug met hun namen en ruimtes."
+      },
       "switch_program_week_rrc_dhw": {
-        "title": "Warmwaterprogramma wijzigen",
-        "description": "**{program}**\n\n{week}\n\nHoogstens {per_day} schakelpunten per dag en {total} per week, tijden in stappen van {raster} minuten. Elk schakelpunt geldt tot het volgende; de tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. Dagen met * hebben wijzigingen die nog niet zijn opgeslagen. Vóór de laatste stap wordt niets verzonden.\n\nDe niveaus zijn die van het programma van de kamerregelaar. Het programma geldt zolang het warme water zijn eigen programma volgt. Hoogstens zes schakelpunten per dag is de grens van de app van de fabrikant, niet een grens die de regelaar meldt.",
+        "title": "Warmwatertijdprogramma wijzigen",
+        "description": "**{program}**\n\n{week}\n\nHoogstens {per_day} schakelpunten per dag en {total} per week, tijden in stappen van {raster} minuten. Elk schakelpunt geldt tot het volgende; de tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. Dagen met * hebben wijzigingen die nog niet zijn opgeslagen. Vóór de laatste stap wordt niets verzonden.\n\nDe niveaus zijn die van het programma van de kamerregelaar. Het programma geldt zolang het warme water zijn eigen programma volgt. Hoogstens zes schakelpunten per dag is een vaste grens, niet een grens die de regelaar meldt.",
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
           "week_view": "Weekoverzicht"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Warmwatertijdprogramma terugzetten",
+        "description": "**{program}**\n\nHet warmwaterprogramma wordt vervangen door het standaardprogramma van de kamerregelaar; de regelaar bepaalt wat het bevat. Wijzigingen die nog niet zijn opgeslagen, worden verworpen. Het verzoek wordt één keer verzonden, daarna wordt het tijdprogramma teruggelezen.",
+        "data": {
+          "confirm": "Het tijdprogramma vervangen door het standaardprogramma"
         }
       },
       "switch_program_point_value": {
@@ -953,7 +1110,7 @@
           "wallbox_history": "Laadgeschiedenis lezen"
         },
         "data_description": {
-          "wallbox_authentication": "Standaard uit. Vanaf software 5.1.0 authenticeert een start eerst; bij oudere software wordt de start alleen verzonden, zoals in de app van de fabrikant.",
+          "wallbox_authentication": "Standaard uit. Vanaf software 5.1.0 authenticeert een start eerst; bij oudere software wordt de start alleen verzonden.",
           "wallbox_authentication_name": "De naam die de app van de fabrikant voor authenticatie gebruikt; mag leeg blijven.",
           "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen."
         }
@@ -990,23 +1147,144 @@
           "fan": "Ventilatorsnelheid",
           "delete": "Dit schakelpunt verwijderen"
         }
+      },
+      "icom_setup": {
+        "title": "iCom-gateway: installatie kiezen",
+        "description": "Kies de installatie waarvan de gateway lokaal moet worden uitgelezen.",
+        "data": {
+          "target": "Installatie"
+        }
+      },
+      "icom_access": {
+        "title": "Lokale toegang tot een iCom-gateway",
+        "description": "Leest de waarden van een iCom-gateway (bijvoorbeeld KM200, IP inside, MB LAN 2 of een IP-module) uit je thuisnetwerk. Wijzigingen nemen dezelfde weg als de waarden: met lokale waarden ingeschakeld eerst via de lokale toegang, anders eerst via de cloud; de andere weg neemt het over als de eerste de wijziging niet kan aannemen. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
+        "data": {
+          "host": "IP-adres of hostnaam",
+          "gateway_password": "Gatewaywachtwoord (etiket op het apparaat)",
+          "private_password": "Privéwachtwoord (apparaat-app)"
+        },
+        "data_description": {
+          "gateway_password": "Het wachtwoord op het etiket van het apparaat; streepjes en spaties worden genegeerd.",
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app.",
+          "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen."
+        }
+      },
+      "icom_access_local_only": {
+        "title": "Lokale toegang tot een iCom-gateway",
+        "description": "Wijzigt de toegangsgegevens van de iCom-gateway van deze installatie. Deze installatie heeft geen cloud: de waarden worden alleen via deze lokale toegang gelezen en de wijzigingen alleen via deze toegang verstuurd. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
+        "data": {
+          "host": "IP-adres of hostnaam",
+          "gateway_password": "Gatewaywachtwoord (etiket op het apparaat)",
+          "private_password": "Privéwachtwoord (apparaat-app)"
+        },
+        "data_description": {
+          "gateway_password": "Het wachtwoord op het etiket van het apparaat; streepjes en spaties worden genegeerd.",
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app.",
+          "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen."
+        }
+      },
+      "result_icom_connected": {
+        "title": "Resultaat",
+        "description": "De lokale toegang is opgeslagen. Hij leest rustig, ongeveer elke twee minuten. Je bestaande entiteiten tonen nu de waarden ervan, en wijzigingen gaan eerst via deze toegang zolang hij klaar is; schakel onder de verbinding de lokale waarden voor deze installatie uit om de cloud eerst te houden."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Resultaat",
+        "description": "De nieuwe toegangsgegevens zijn opgeslagen; de lokale toegang van deze installatie gebruikt ze vanaf nu. Hij leest rustig, ongeveer elke twee minuten. Wijzigingen gaan via deze toegang zolang hij klaar is."
+      },
+      "rrc_special_days": {
+        "title": "Bijzondere dagen",
+        "description": "Kies een bijzondere dag van de kamerregelaar om die te wijzigen, of maak een nieuwe aan. Een bijzondere dag is een afwezigheid of een dag die verloopt als een andere weekdag (bijvoorbeeld een feestdag die verloopt als zondag). Gebruik de kalender van de kamerregelaar om er een te verwijderen.",
+        "data": {
+          "event": "Bijzondere dag"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Bijzondere dag",
+        "description": "Kies hoe de dag verloopt, een naam van hoogstens 32 bytes (minder tekens met umlauts of emoji) en de eerste en laatste dag. Bijzondere dagen mogen elkaar niet overlappen, ook niet op hun eerste of laatste dag, en de laatste dag mag niet in het verleden liggen.",
+        "data": {
+          "type": "Verloopt als",
+          "name": "Naam",
+          "start": "Eerste dag",
+          "end": "Laatste dag"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Bijzondere dag opslaan",
+        "description": "**Voor:** {before}\n\n**Na:** {after}\n\nDe bijzondere dag wordt één keer verzonden en daarna teruggelezen uit de gebeurtenislijsten van de kamerregelaar."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Resultaat",
+        "description": "De bijzondere dag is opgeslagen en door teruglezen bevestigd."
+      },
+      "rrc_program_new": {
+        "title": "Nieuw verwarmingstijdprogramma",
+        "description": "Voer een naam in voor het nieuwe verwarmingstijdprogramma. Een naam langer dan 32 bytes (minder tekens met umlauts of emoji) wordt net als in de app ingekort, nooit midden in een teken; de opgeslagen naam wordt daarna getoond. Het tijdprogramma wordt één keer aangemaakt en bevestigd door de lijst met tijdprogramma's te lezen.",
+        "data": {
+          "name": "Naam"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Verwarmingstijdprogramma hernoemen",
+        "description": "**{program}**\n\nVoer de nieuwe naam in. Een naam langer dan 32 bytes wordt net als in de app ingekort, nooit midden in een teken. De naam wordt één keer verzonden en teruggelezen.",
+        "data": {
+          "name": "Naam"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Verwarmingstijdprogramma kopiëren",
+        "description": "**{program}**\n\nEr wordt een nieuw verwarmingstijdprogramma met de schakelpunten van dit programma aangemaakt. Voer de naam ervan in; een naam langer dan 32 bytes wordt net als in de app ingekort. Als de schakelpunten niet kunnen worden gekopieerd, blijft het nieuwe tijdprogramma leeg; er wordt niets verwijderd of opnieuw verzonden.",
+        "data": {
+          "name": "Naam"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Verwarmingstijdprogramma verwijderen",
+        "description": "**{program}**\n\nZones die dit tijdprogramma gebruiken: {zones}\n\nHet tijdprogramma wordt op de kamerregelaar verwijderd. De toewijzing van deze zones wordt niet gewijzigd; wat de regelaar daarna met deze zones doet, is niet bevestigd. Het verzoek wordt één keer verzonden en de lijst met tijdprogramma's wordt teruggelezen.",
+        "data": {
+          "confirm": "Dit tijdprogramma verwijderen"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Resultaat",
+        "description": "Het verwarmingstijdprogramma {name} is aangemaakt en bevestigd door de lijst met tijdprogramma's te lezen. Daarna volgt een zoekactie in de installatie, zodat het kan worden bewerkt en geselecteerd."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Resultaat",
+        "description": "Het verwarmingstijdprogramma heet nu {name}; de naam is door teruglezen bevestigd."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Resultaat",
+        "description": "Het verwarmingstijdprogramma {program} is verwijderd; de lijst met tijdprogramma's toont het niet meer."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultaat",
+        "description": "De kopie {name} is verzonden, maar niet volledig bevestigd: het nieuwe verwarmingstijdprogramma kan bestaan zonder de gekopieerde schakelpunten. Het wordt niet verwijderd of opnieuw verzonden; controleer het in de lijst met tijdprogramma's."
       }
     },
     "error": {
       "holiday_changed": "De geselecteerde vakantie is gewijzigd terwijl dit dialoogvenster open was. Sluit het dialoogvenster en probeer het opnieuw.",
+      "holiday_limit_reached": "De verwarmingsinstallatie slaat maximaal {holiday_limit} vakanties op en er is geen plaats meer vrij. Verwijder eerst een vakantie.",
       "invalid_holiday_details": "Controleer de naam, de data en de tijden die je hebt ingevoerd.",
       "delete_failed": "De vakantie kon niet worden verwijderd. Controleer de verbinding en open de vakantie opnieuw voordat je opnieuw probeert te verwijderen.",
       "delete_not_confirmed": "Het verwijderen kon niet worden bevestigd. Controleer of de vakantie nog bestaat voordat je het opnieuw probeert.",
+      "delete_needs_free_slot": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en alle vakantieplaatsen zijn bezet, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie; zodra er een vakantieplaats vrij is, werkt verwijderen ook hier.",
+      "delete_free_slot_unread": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en een vakantieplaats die mogelijk vrij is, kon op dit moment niet worden gelezen, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Probeer het over een paar minuten opnieuw of verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie.",
       "holiday_time_step": "Kies een tijd in kwartieren: minuten 00, 15, 30 of 45.",
-      "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruit gaat. Kies een andere tijd.",
-      "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie terug gaat. Kies een ondubbelzinnige tijd.",
+      "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd.",
+      "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd.",
+      "holiday_dates_out_of_range": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden.",
       "write_authentication_failed": "De cloudaanmelding is niet meer geldig. Meld je opnieuw aan onder Configureren → Verbindingen → cloudtoegang → **Opnieuw aanmelden** en probeer het daarna opnieuw.",
       "write_failed": "De vakantie-instellingen konden niet worden gewijzigd.",
       "write_busy": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw.",
       "write_not_confirmed": "De wijziging kon niet volledig worden bevestigd. Sommige instellingen zijn mogelijk al opgeslagen. Open de vakantie opnieuw en controleer de huidige instellingen.",
+      "write_refused": "De verwarmingsinstallatie heeft de wijziging geweigerd. Er is niets gewijzigd.",
+      "write_refused_precondition": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Er is niets gewijzigd.",
       "write_rate_limited": "De cloud beperkt momenteel het aantal verzoeken. Wacht voordat je het opnieuw probeert.",
       "write_validation_failed": "Minstens één selectie wordt niet meer ondersteund door de verwarmingsinstallatie. Sluit het dialoogvenster, vernieuw de integratie en probeer het opnieuw.",
       "holiday_end_not_after_start": "Het einde moet na het begin liggen. Kies een later einde.",
+      "holiday_end_before_start": "Het einde mag niet voor het begin liggen. Kies voor één dag dezelfde datum.",
+      "holiday_first_day_past": "De eerste dag ligt in het verleden. Kies vandaag of een latere dag.",
+      "holiday_last_day_past": "De laatste dag ligt in het verleden. Kies vandaag of een latere dag.",
       "rrc_time": "Kies een tijd in stappen van vijf minuten, zonder seconden.",
       "rrc_temperature": "Voer een temperatuur in van 5 tot 30 °C in stappen van 0,5 °C.",
       "rrc_point_invalid": "Controleer de tijd en de temperatuur. Twee schakelpunten op dezelfde dag mogen niet dezelfde tijd hebben.",
@@ -1028,6 +1306,10 @@
       "switch_program_unused": "De verwarmingsinstallatie gebruikt dit tijdprogramma op dit moment niet. Er is niets verzonden.",
       "switch_program_paused": "Schrijven naar de verwarmingsinstallatie is na herhaaldelijk mislukte uitlezingen een paar minuten gepauzeerd. Er is niets verzonden. Probeer het later opnieuw.",
       "switch_program_mode": "Het tijdprogramma is geen niveauprogramma meer of het programmatype kon niet worden gelezen. Er is niets verzonden. Open het tijdprogramma opnieuw.",
+      "switch_program_mode_changed": "Het programmatype van het verwarmingscircuit is intussen gewijzigd. Er is niets verzonden. Open het tijdprogramma opnieuw.",
+      "switch_program_mode_not_confirmed": "Het programmatype is verzonden, maar kon niet door teruglezen worden bevestigd. Het kan toch zijn toegepast; het wordt niet opnieuw verzonden.",
+      "switch_program_mode_confirm_required": "Bevestig dat de schakelpunten met het nieuwe type worden gelezen om verder te gaan.",
+      "switch_program_reset_confirm_required": "Schakel de schakelaar in om het terugzetten te bevestigen. Er is niets verzonden.",
       "switch_program_failed": "Het tijdprogramma kon niet worden gewijzigd. Controleer de verbinding en open het tijdprogramma opnieuw.",
       "controls_invalid": "Een invoer is ongeldig of de getoonde waarden zijn gewijzigd. Controleer je invoer of laad de waarden opnieuw. Er is niets geschreven.",
       "controls_changed": "Een instelling is gewijzigd of niet meer beschikbaar. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
@@ -1036,11 +1318,19 @@
       "controls_unconfirmed": "De laatste wijziging kon niet worden bevestigd. Ze is mogelijk al van kracht op het apparaat. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
       "controls_failed": "De communicatie met het apparaat is mislukt. De laatste wijziging is mogelijk al van kracht. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
       "controls_busy": "Het apparaat wordt gelezen of een andere wijziging loopt nog. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_not_sent": "De wijziging is niet verzonden, omdat er geen verbinding kon worden gemaakt of het aanmelden eerst mislukte. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_auth_required": "De cloudtoegang vereist een nieuwe aanmelding. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_cloud_stopped": "De cloudtoegang is gestopt of wordt opnieuw gestart. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_rate_limited": "Bediening is gepauzeerd na een limiet van de cloud tot ongeveer {until}. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_protection_pause": "Bediening is gepauzeerd na herhaalde cloudfouten tot ongeveer {until}. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_cloud_unreachable": "De cloud is nu niet bereikbaar. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_not_current": "De cloud heeft geen actuele waarden geleverd. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
       "controls_locked": "Het apparaat vergrendelt momenteel deze instelling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het later opnieuw.",
       "controls_unused": "Het apparaat gebruikt deze instelling op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_curve_order": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_weather_control_off": "Deze instelling van het verwarmingscircuit werkt alleen bij weersafhankelijke regeling, en het circuit gebruikt op dit moment een andere regeling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_extra_dhw_duration_zero": "Extra warm water heeft een duur van meer dan 0 minuten nodig. Stel eerst de duur in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "extra_hot_water_full_hours": "Deze installatie stelt de duur van extra warm water in hele uren in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_rejected": "Het apparaat accepteert deze waarde op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Controleer de waarde of laad de waarden opnieuw.",
       "cloud_already_connected": "Er is al een cloudverbinding geconfigureerd. Gebruik de verbindingsinstellingen daarvan om meer apparaten te selecteren of je opnieuw aan te melden. Een tweede parallelle cloudaanmelding wordt nog niet ondersteund.",
       "cloud_setup_in_progress": "Er is al een andere cloudconfiguratie geopend. Voltooi of sluit dat dialoogvenster eerst.",
@@ -1049,9 +1339,11 @@
       "cloud_selection_changed": "Het geselecteerde apparaat staat niet in de bevestigde lijst. Zoek opnieuw.",
       "cloud_connection_disabled": "Schakel deze cloudverbinding in voordat je naar apparaten zoekt.",
       "cloud_rate_limited": "De cloud heeft om een pauze gevraagd. Wacht even voordat je het opnieuw probeert.",
+      "bacon_selection_unavailable": "Extra cloudapparaten konden nu niet worden opgevraagd. Je kunt bereikbare verwarmingsgateways selecteren. Bestaande selecties van cloudapparaten blijven behouden.",
       "invalid_auth": "SingleKey ID heeft de autorisatie geweigerd of laten verlopen. Gebruik de nieuwe SingleKey ID-link die hierboven wordt getoond en herhaal de aanmelding.",
       "reauth_targets_missing": "Bij deze aanmelding is geen van de ingeschakelde installaties en apparaten gevonden. De vorige inloggegevens blijven behouden. Controleer of je je met hetzelfde account hebt aangemeld als eerder. Als de installaties uit het account zijn verwijderd, open dan Configureren → Verbindingen → de cloudtoegang: schakel een installatie in die nog in het account staat onder **Gebruiken voor installaties en apparaten**, of schakel de verwijderde installaties uit en verwijder ze met **Niet-geselecteerde installaties vergeten**. Als er geen meer over is, verwijder dan de cloudtoegang en verbind deze opnieuw.",
-      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de melding ‘Failed to launch’ in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
+      "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
+      "code_without_address": "Dit is alleen de code. Home Assistant heeft ook de status van deze aanmeldpoging nodig, die deel uitmaakt van het app-adres. Kopieer het volledige `{redirect_scheme}://`-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console, of de hele meldingsregel, en plak het hier.",
       "singlekey_page": "Dit is het adres van de SingleKey ID-pagina, niet het app-adres. Meldt die pagina dat je wordt doorgestuurd en gebeurt er niets, kies dan de link of knop op die pagina. Kopieer daarna in de Chrome-console het `{redirect_scheme}://`-adres uit de rode melding **Failed to launch**.",
       "cannot_connect": "De cloudtoegang is niet bereikbaar. Controleer de internetverbinding, wacht even en probeer het opnieuw.",
       "select_gateway": "Selecteer minstens één apparaat uit de lijst voordat je verdergaat.",
@@ -1061,8 +1353,8 @@
       "local_invalid_token": "Het tokenformaat is ongeldig. Kopieer het volledige token zonder spaties.",
       "local_invalid_credentials": "De gateway heeft Login en Pass geweigerd. Controleer beide op het label van de gateway en voer ze opnieuw in.",
       "local_invalid_label_format": "Login of Pass bevat tekens die een apparaatlabel niet heeft, bijvoorbeeld een spatie in de waarde. Er is niets naar de gateway gestuurd. Controleer de invoer en voer die opnieuw in.",
-      "local_unlock_confirm_required": "Vink dit vakje aan zodra je de lokale aanmelding op de gateway hebt vrijgegeven en het blauwe signaal hebt gezien.",
-      "local_unlock_required": "De gateway heeft de lokale aanmelding niet vrijgegeven, of de vijf minuten na de vrijgave zijn verstreken. Druk de Wi-Fi- en de draadloosknop samen 1 seconde in, wacht op het blauwe signaal en probeer het binnen vijf minuten opnieuw.",
+      "local_unlock_confirm_required": "Schakel deze schakelaar in zodra je de lokale aanmelding op de gateway hebt vrijgegeven en het blauwe signaal hebt gezien.",
+      "local_unlock_required": "De gateway heeft de lokale aanmelding niet vrijgegeven, of de vijf minuten na de vrijgave zijn verstreken. Druk de Wi-Fi- en de draadloosknop samen 1 seconde in, wacht op het blauwe signaal en probeer het binnen vijf minuten opnieuw. Dezelfde fout verschijnt ook als Home Assistant niet in hetzelfde netwerk (subnet) staat als de gateway. Haal het token dan op via een computer in het netwerk van de gateway en voer het in onder “Een bestaand token gebruiken”.",
       "local_token_database_full": "De tokendatabase van de gateway is vol. Bekijk de bestaande tokens voordat je een nieuw token aanmaakt. Er zijn geen tokens verwijderd.",
       "local_rate_limited": "De gateway heeft om een pauze gevraagd. Wacht tot de getoonde tijd is verstreken.",
       "local_rate_limited_wait": "De gateway heeft om een pauze gevraagd. Probeer het over {seconds} seconden opnieuw.",
@@ -1070,7 +1362,7 @@
       "local_timeout": "De lokale gateway reageerde niet op tijd. Controleer de verbinding en probeer het opnieuw.",
       "local_connection_failed": "Home Assistant kon deze gateway niet bereiken. Controleer het adres en de netwerkverbinding.",
       "local_certificate_changed": "Het certificaat kon niet worden bevestigd of is gewijzigd. Controleer het certificaat van de gateway opnieuw voordat je verdergaat.",
-      "local_certificate_unconfirmed": "Vink het vakje aan om het certificaat te bevestigen. Hoort het niet bij je gateway, sluit dan het dialoogvenster; er wordt niets verzonden.",
+      "local_certificate_unconfirmed": "Schakel de schakelaar in om het certificaat te bevestigen. Hoort het niet bij je gateway, sluit dan het dialoogvenster; er wordt niets verzonden.",
       "local_token_rejected": "De gateway heeft dit token geweigerd. Controleer het token of verwerp deze poging bewust om een ander token te gebruiken.",
       "local_resource_forbidden": "De gateway heeft de toegang tot een vereiste bron geweigerd. Een token alleen bewijst geen leestoegang.",
       "local_missing_resource": "De gateway biedt een vereiste configuratiebron niet aan.",
@@ -1107,37 +1399,67 @@
       "local_tokens_forbidden": "De aanmeldservice van de gateway heeft het verzoek geweigerd. Er is niets gewijzigd.",
       "local_tokens_unsupported": "Deze gateway biedt geen tokenlijst. Er is niets gewijzigd.",
       "local_tokens_invalid": "De tokenlijst van de gateway kon niet worden gecontroleerd (onverwacht of te groot antwoord). Er is niets gewijzigd.",
-      "local_token_end_unconfirmed": "Het intrekken van dit token kan een lokale toegang beëindigen. Vink ook het tweede vakje aan, of laat het eerste uitgevinkt om terug te gaan. Er is niets verstuurd.",
-      "connection_remove_unconfirmed": "Vink ook „Deze toegang verwijderen” aan: een token wordt alleen samen met het verwijderen van de toegang ingetrokken. Er is niets verstuurd of verwijderd.",
+      "local_token_end_unconfirmed": "Het intrekken van dit token kan een lokale toegang beëindigen. Schakel ook de tweede schakelaar in, of laat de eerste uitgeschakeld om terug te gaan. Er is niets verstuurd.",
+      "connection_remove_unconfirmed": "Schakel ook de schakelaar „Deze toegang verwijderen” in: een token wordt alleen samen met het verwijderen van de toegang ingetrokken. Er is niets verstuurd of verwijderd.",
       "switch_program_value": "Voer een temperatuur in van {minimum} tot {maximum} °C in stappen van {step} °C.",
       "switch_program_day_emptied": "Een dag met schakelpunten behoudt er minstens één; wat een lege dag voor de regelaar betekent, is niet bekend.",
-      "rrc_point_limit": "Deze dag heeft al het hoogste aantal schakelpunten dat de app toestaat ({per_day}).",
-      "rrc_point_last": "Het laatste schakelpunt van een dag kan niet worden verwijderd; wat een lege dag voor de regelaar betekent, is niet bekend.",
+      "rrc_point_limit": "Deze dag heeft al het hoogste toegestane aantal schakelpunten ({per_day}).",
       "rrc_point_duplicate": "Deze dag heeft al een schakelpunt op dit tijdstip.",
+      "rrc_points_required": "Kies minstens één schakelpunt.",
       "wallbox_name_invalid": "De naam mag maximaal 64 afdrukbare tekens bevatten.",
-      "switch_program_aircon_setting": "Kies een modus die de airconditioner biedt en daarvoor een temperatuur binnen het bereik en de stappen ervan en een van de ventilatorsnelheden."
+      "switch_program_aircon_setting": "Kies een modus die de airconditioner biedt en daarvoor een temperatuur binnen het bereik en de stappen ervan en een van de ventilatorsnelheden.",
+      "icom_cannot_connect": "De gateway antwoordde niet. Controleer het adres en of de gateway bereikbaar is op poort 80.",
+      "icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in. De huidige app (HomeCom Easy, MyBuderus) vraagt bij het koppelen van de gateway om een nieuw wachtwoord als er geen is opgeslagen. Je kunt het ook instellen in de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord.",
+      "icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in. De huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
+      "icom_busy": "De gateway is bezet. Probeer het over enkele minuten opnieuw.",
+      "p16_icom_not_found": "Geen enkele gateway in het thuisnetwerk heeft met deze wachtwoorden geantwoord. Controleer beide wachtwoorden of voer het adres van de gateway in.",
+      "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt.",
+      "icom_no_gateway_answer": "Op dit adres antwoordt een apparaat, maar het weigert elk verzoek van de controle en is daarom niet herkend als iCom-gateway. Controleer het adres. Er is niets opgeslagen.",
+      "icom_other_gateway": "Dit is niet de gateway van de gekozen installatie. Controleer het adres.",
+      "invalid_icom_identity": "De gateway is herkend, maar het ID dat hij meldt kon niet in een bruikbare vorm worden opgeslagen. Er is niets gewijzigd. Probeer het opnieuw; blijft de melding staan, meld het probleem dan.",
+      "icom_invalid_host": "Voer een IP-adres of hostnaam van je thuisnetwerk in.",
+      "invalid_gateway_password": "Voer het gatewaywachtwoord van het etiket op het apparaat in.",
+      "invalid_private_password": "Voer het privéwachtwoord van de apparaat-app in.",
+      "controls_tbso_active": "Het SmartGrid-tarief (TBSO) is actief. Schakel het uit onder SmartGrid in de app EasyRemote of IVT Anywhere. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "rrc_event_invalid_name": "Voer een naam in van 1 tot 32 bytes afdrukbare tekst (minder tekens met umlauts of emoji).",
+      "rrc_event_invalid_dates": "De gebeurtenis heeft hele dagen van 2016 tot 2099 nodig: een begin op of vóór het einde, en een einde dat niet in het verleden ligt.",
+      "rrc_event_overlap": "De gebeurtenis deelt een dag met een andere gebeurtenis van de kamerregelaar. Gebeurtenissen mogen elkaar niet overlappen, ook niet op hun eerste of laatste dag.",
+      "rrc_event_rejected": "De kamerregelaar heeft de gebeurtenis geweigerd, bijvoorbeeld omdat de kalender vol is. Er is niets gewijzigd.",
+      "rrc_event_pending": "Een eerdere wijziging van de gebeurtenissen is nog niet bevestigd. Er is niets verzonden; wacht tot ze in de kalender verschijnt of probeer het over tien minuten opnieuw.",
+      "rrc_event_lists_unreadable": "Niet alle gebeurtenislijsten van de kamerregelaar kunnen op dit moment worden gelezen, dus de gebeurtenissen kunnen niet volledig worden gecontroleerd. Er is niets verzonden; probeer het later opnieuw.",
+      "rrc_event_type_invalid": "Kies een van de aangeboden types.",
+      "rrc_event_changed": "De bijzondere dag is gewijzigd of staat niet meer in de lijst. Er is niets verzonden; sluit het dialoogvenster en open de bijzondere dagen opnieuw.",
+      "rrc_program_limit": "De kamerregelaar heeft al 24 verwarmingstijdprogramma's, het maximum dat de app aanmaakt.",
+      "rrc_program_name_invalid": "Voer een naam in van afdrukbare tekst.",
+      "rrc_program_pending": "Een eerder nieuw verwarmingstijdprogramma is nog niet bevestigd. Er is niets verzonden; wacht tot het in de lijst verschijnt of probeer het over tien minuten opnieuw.",
+      "rrc_program_delete_confirm_required": "Schakel de schakelaar in om het verwijderen te bevestigen. Er is niets verzonden.",
+      "rrc_program_last": "Dit is het enige verwarmingstijdprogramma van de kamerregelaar en kan niet worden verwijderd: zonder tijdprogramma kan er geen nieuw worden aangemaakt. Er is niets verzonden."
     },
     "abort": {
       "no_notification_gateways": "Er is geen verwarmingsinstallatie geconfigureerd.",
       "notification_gateways_changed": "De selectie van installaties is gewijzigd. Open de instellingen opnieuw.",
       "holiday_changed": "De geselecteerde vakantie is gewijzigd of kan niet meer worden bewerkt. Open de vakantie opnieuw om de huidige gegevens te bekijken.",
       "no_writable_holidays": "Vakantiebeheer is momenteel niet beschikbaar. Wacht tot de installatie haar vakantie-instellingen heeft geleverd.",
+      "needs_cloud_account": "Vakanties en tijdprogramma's zijn alleen mogelijk via de cloudtoegang: dit systeem is ingesteld zonder cloudaccount.",
       "not_loaded": "Bosch/Buderus Home Comfort moet zijn geladen voordat een vakantie kan worden geconfigureerd.",
       "holiday_previous_request_found": "Het eerdere onopgeloste verzoek is nu bevestigd. Je nieuwe invoer is niet verzonden. Controleer eerst de bestaande vakantie onder Vakantieperiodes beheren.",
       "holiday_already_exists": "Er bestaat al een vakantie met dit begin en deze circuitselectie. Er is geen extra vakantie aangemaakt. Open Vakantieperiodes beheren en bewerk de bestaande invoer.",
       "holiday_create_unconfirmed": "Het aanmaakverzoek kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant. Een nieuwe poging controleert de komende 10 minuten het resultaat van dit verzoek zonder een tweede vakantie aan te maken.",
+      "holiday_slot_create_unconfirmed": "Het aanmaakverzoek kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant voordat je het opnieuw probeert: een nieuwe poging neemt de volgende vrije vakantieplaats in.",
+      "holiday_circuits_unconfirmed": "De vakantie is met haar datums opgeslagen, maar de circuits waarvoor ze geldt, konden niet worden bevestigd. Er is niets teruggedraaid of opnieuw verzonden. Open Vakantieperiodes beheren en controleer de vakantie, vooral Toepassen voor.",
       "holiday_create_adjusted": "De verwarmingsinstallatie heeft een nieuwe vakantie teruggegeven, maar de instellingen wijken af van je verzoek. Gevraagde periode: {requested}. Teruggegeven periode: {actual}. Open Vakantieperiodes beheren om deze invoer te controleren en te bewerken.",
       "holiday_update_adjusted": "De verwarmingsinstallatie heeft instellingen teruggegeven die afwijken van je gevraagde wijziging. Gevraagde periode: {requested}. Teruggegeven periode: {actual}. Open Vakantieperiodes beheren om de huidige invoer te controleren en te bewerken.",
       "no_rrc_schedules": "Er is geen actueel, ondersteund weektijdprogramma van een kamerregelaar beschikbaar.",
       "no_switch_programs": "Hier kan geen actueel tijdprogramma van een verwarmingscircuit of van het warm water worden gewijzigd.",
       "switch_program_changed": "Het tijdprogramma is intussen gewijzigd of kan niet meer worden gewijzigd. Open het opnieuw om de huidige schakelpunten te zien.",
-      "controls_not_loaded": "Bediening is alleen beschikbaar via de cloudtoegang; de lokale toegang leest alleen. Verbind een cloudtoegang of wacht tot die is geladen.",
+      "controls_not_loaded": "Er is nog geen installatie met bediening geladen. Bediening vraagt een cloudtoegang of de lokale toegang van een iCom-gateway; elke andere lokale toegang leest alleen. Verbind zo'n toegang of wacht tot die is geladen.",
       "controls_auth_required": "Bediening is niet beschikbaar: de cloudtoegang vereist een nieuwe aanmelding. Meetwaarden blijven zichtbaar.",
       "controls_cloud_stopped": "Bediening is niet beschikbaar: de cloudtoegang is gestopt of wordt opnieuw gestart. Meetwaarden blijven zichtbaar.",
       "controls_rate_limited": "Bediening is gepauzeerd na een limiet van de cloud tot ongeveer {until}. Meetwaarden blijven zichtbaar.",
       "controls_protection_pause": "Bediening is gepauzeerd na herhaalde cloudfouten tot ongeveer {until}. Meetwaarden blijven zichtbaar.",
       "controls_cloud_unreachable": "Bediening is niet beschikbaar: de cloud is nu niet bereikbaar. Meetwaarden blijven zichtbaar.",
       "controls_not_current": "Bediening is nog niet beschikbaar: de cloud heeft nog geen actuele waarden geleverd. Probeer het over een moment opnieuw.",
+      "controls_local_unavailable": "Bediening is nu niet beschikbaar: de lokale toegang van de gateway kan geen wijzigingen aannemen (hij start, pauzeert of heeft de wachtwoorden opnieuw nodig; zie de toegang onder **Verbindingen**). Probeer het later opnieuw.",
       "controls_none": "Dit apparaat meldt momenteel geen instellingen die hier kunnen worden gewijzigd.",
       "configuration_changed": "De verbindingsinstellingen zijn gewijzigd terwijl dit dialoogvenster open was. Sluit het en probeer het opnieuw.",
       "reauth_wrong_account": "Het geselecteerde account komt niet overeen met de geconfigureerde apparaten. Meld je aan met het oorspronkelijke account.",
@@ -1157,11 +1479,19 @@
       "local_existing_owner_required": "Configureer een installatie zonder de cloud met \"Alleen lokale toegang\" bij het toevoegen van de integratie. Een gevonden gateway kan aan een bestaande configuratie worden toegevoegd.",
       "local_target_required": "Deze configuratie heeft geen geschikte bewaarde installatie voor een lokale verbinding.",
       "local_setup_complete": "De lokale toegang is ingesteld. De status en de pollfrequentie vind je onder Configureren → Verbindingen.",
+      "local_plant_known": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen).",
+      "local_plant_known_revoked": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, is weer ingetrokken.",
+      "local_plant_known_token_kept": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, kon niet worden ingetrokken; het blijft mogelijk ongebruikt in de tokenlijst van de gateway staan.",
       "local_pending_saved": "De lopende poging blijft bewaard. Je kunt deze hervatten vanuit de lokale configuratie.",
       "local_storage_failed": "Het privéconfiguratiebestand kon niet worden gelezen of opgeslagen. Controleer de opslag van Home Assistant voordat je verdergaat.",
       "cloud_local_first_other_entry": "Deze installatie is al via de lokale toegang ingesteld in een andere invoer van deze integratie. Voeg de cloudtoegang in plaats daarvan toe in die invoer.",
       "rescan_unavailable": "Het zoeken is niet gestart: er is nu geen toegang tot de installatie gereed.",
-      "local_tokens_unavailable": "Deze toegang heeft geen bruikbaar opgeslagen token voor de tokenlijst. Stel de lokale toegang eerst opnieuw in."
+      "local_tokens_unavailable": "Deze toegang heeft geen bruikbaar opgeslagen token voor de tokenlijst. Stel de lokale toegang eerst opnieuw in.",
+      "icom_target_required": "Er is geen installatie met cloudverbinding beschikbaar voor lokale iCom-toegang.",
+      "local_already_connected": "Deze installatie heeft al een lokale toegang van een andere soort.",
+      "local_target_unavailable": "De gekozen installatie is niet meer beschikbaar.",
+      "local_identity_conflict": "De lokale gateway komt niet overeen met de installatie.",
+      "identity_contract_scope_changed": "De installatie is gewijzigd terwijl dit dialoogvenster openstond. Sluit het venster en probeer het opnieuw."
     },
     "progress": {
       "local_work": "De lokale verbinding wordt gecontroleerd. Een moment geduld."
@@ -1232,7 +1562,7 @@
     },
     "local_certificate_changed": {
       "title": "Certificaat van de lokale gateway gewijzigd",
-      "description": "De gateway van een lokale toegang presenteert een ander certificaat. De integratie accepteert dit niet uit zichzelf en stopt met lokaal lezen. Als je weet waarom het certificaat is gewijzigd (bijvoorbeeld na een update of reset van de gateway), open dan bij de integratie Configureren → Verbindingen, kies de LAN-toegang en selecteer \"Lokale toegang wijzigen\". Daar bevestig je het nieuwe certificaat. Een nieuwe aanmelding met het label op het apparaat wordt aanbevolen; behoud het huidige token alleen als je zeker weet dat het nieuwe certificaat bij je eigen gateway hoort."
+      "description": "De gateway van een lokale toegang presenteert een ander certificaat. De integratie accepteert dit niet uit zichzelf en stopt met lokaal lezen. Als je weet waarom het certificaat is gewijzigd (bijvoorbeeld na een update of reset van de gateway), open dan bij de integratie **Configureren → Verbindingen**, kies de LAN-toegang en selecteer \"Lokale toegang wijzigen\". Daar bevestig je het nieuwe certificaat. Een nieuwe aanmelding met het label op het apparaat wordt aanbevolen; behoud het huidige token alleen als je zeker weet dat het nieuwe certificaat bij je eigen gateway hoort."
     },
     "local_start_certificate": {
       "title": "Lokale toegang kan geen beveiligde verbinding maken",
@@ -1318,12 +1648,38 @@
         }
       }
     },
-    "recordings_statistics_left": {
-      "title": "Overgenomen registraties blijven in de statistieken",
+    "p16_icom_address_moved": {
+      "title": "iCom-gateway gevonden op een nieuw adres",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Overgenomen statistieken verwijderen",
+            "title": "Het nieuwe adres van de gateway gebruiken",
+            "description": "De lokale toegang bereikt zijn iCom-gateway niet. Een gateway waarvan de antwoorden met de opgeslagen wachtwoorden kunnen worden ontsleuteld, antwoordt nu op {address}.\n\nBevestig hieronder om het nieuwe adres op te slaan; de gateway wordt daar eerst nog een keer gecontroleerd. De wachtwoorden blijven ongewijzigd. Reserveer het adres van de gateway in de router (DHCP-reservering) om dit in de toekomst te voorkomen.\n\nWil je het adres niet gebruiken, sluit dan het dialoogvenster of kies **Negeren**.",
+            "data": {
+              "confirm": "Het nieuwe adres gebruiken"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Bevestig om door te gaan."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Deze melding is niet meer actueel, bijvoorbeeld na een herstart. Er is niets gewijzigd.",
+          "p16_icom_address_not_proved": "De gateway op het nieuwe adres kon niet opnieuw worden bevestigd. Er is niets gewijzigd.",
+          "configuration_changed": "De toegang of de installatie is gewijzigd. Open de reparatie opnieuw."
+        }
+      }
+    },
+    "icom_address_refused": {
+      "title": "iCom-gateway antwoordt niet zoals verwacht op zijn adres",
+      "description": "Het apparaat op {address} heeft de verzoeken van de lokale iCom-toegang meerdere keren achter elkaar geweigerd (een HTTP-fout zoals 400 of 410), waardoor de gateway daar niet kan worden herkend. Misschien heeft een ander apparaat nu dit adres, of hoort het adres niet bij de gateway. De lokale toegang pauzeert en blijft het zelf proberen; deze melding verdwijnt zodra de gateway weer antwoordt. Een cloudtoegang wordt niet beïnvloed.\n\nOm het adres of de wachtwoorden te controleren, open je bij de integratie **Configureren → Verbindingen**, kies je de iCom-toegang en selecteer je \"iCom-toegangsgegevens wijzigen\". Een vast adres voor de gateway (een reservering in de router) wordt aanbevolen."
+    },
+    "recordings_statistics_left": {
+      "title": "Geïmporteerde registraties blijven in de statistieken",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Geïmporteerde statistieken verwijderen",
             "description": "De verwijderde vermelding heeft {count} statistieken uit de registraties van de installatie overgenomen; Home Assistant bewaart ze. Kies **Verzenden** om ze te verwijderen; dit kan niet ongedaan worden gemaakt. Kies **Negeren** om ze te bewaren. Deze melding verdwijnt na de volgende herstart."
           }
         },
@@ -1403,6 +1759,30 @@
         }
       }
     },
+    "gateway_precondition": {
+      "title": "De cloud geeft de gegevens van deze gateway niet vrij",
+      "description": "De cloud beantwoordt de gegevensverzoeken van deze gateway met \"precondition required\" (HTTP 428), waardoor er geen meetwaarden binnenkomen. Mogelijke oorzaken: de cloudkoppeling van de gateway is onvolledig of klopt niet meer, bijvoorbeeld nadat het persoonlijke wachtwoord ervan is gereset of gewijzigd, gebruiksvoorwaarden in de app zijn nog niet bevestigd, of een kamerregelaar is teruggezet naar de fabrieksinstellingen of het wachtwoord ervan is gewijzigd. Controleer in {app}, aangemeld met hetzelfde account als deze integratie, of de app actuele waarden van de gateway toont, en bevestig eventuele openstaande voorwaarden. Is het persoonlijke wachtwoord van de gateway gereset of gewijzigd, of is het apparaat teruggezet naar de fabrieksinstellingen, verwijder de gateway dan in de app en voeg hem opnieuw toe; de app vraagt daarbij om het persoonlijke wachtwoord. De integratie vraagt opnieuw na steeds langere pauzes (5, 15 en 30 minuten, daarna elk uur) en verwijdert deze melding zelf zodra er gegevens binnenkomen. Herlaad de integratie om meteen opnieuw te vragen."
+    },
+    "gateway_precondition_personal_password": {
+      "title": "De cloud geeft de gegevens van deze iCom-gateway niet vrij",
+      "description": "De cloud beantwoordt de gegevensverzoeken van deze gateway met \"precondition required\" (HTTP 428), waardoor er geen meetwaarden binnenkomen. Voor deze iCom-gateway meldt de cloud in dit account geen persoonlijk wachtwoord bij de koppeling. De cloudkoppeling van een iCom-gateway vereist het apparaatwachtwoord en het persoonlijke wachtwoord, dus de koppeling is waarschijnlijk onvolledig, of het persoonlijke wachtwoord is na de koppeling op de gateway gereset of gewijzigd. Controleer in {app}, aangemeld met hetzelfde account als deze integratie, of de app actuele waarden van de gateway toont. Zo niet, verwijder de gateway dan in de app en voeg hem opnieuw toe; de app vraagt daarbij om het persoonlijke wachtwoord. Ken je het persoonlijke wachtwoord niet, dan kan het op de systeemregelaar worden gereset; elke andere app of elk ander account dat de gateway met het oude wachtwoord gebruikt, moet daarna opnieuw worden gekoppeld. De integratie verstuurt zelf nooit een wachtwoord of gebruiksvoorwaarden. Ze vraagt opnieuw na steeds langere pauzes (5, 15 en 30 minuten, daarna elk uur) en verwijdert deze melding zelf zodra er gegevens binnenkomen. Herlaad de integratie om meteen opnieuw te vragen."
+    },
+    "gateway_password_changed": {
+      "title": "Het apparaatwachtwoord van deze gateway is gewijzigd",
+      "description": "De cloud beantwoordt de gegevensverzoeken van deze gateway met \"locked\" (HTTP 423), waardoor er geen meetwaarden binnenkomen: het wachtwoord van het apparaat is gewijzigd. Verbind het apparaat opnieuw in {app}. De integratie verstuurt zelf nooit een apparaatwachtwoord. Ze vraagt opnieuw na steeds langere pauzes (5, 15 en 30 minuten, daarna elk uur) en verwijdert deze melding zelf zodra er gegevens binnenkomen. Herlaad de integratie om meteen opnieuw te vragen."
+    },
+    "system_loading": {
+      "title": "De verwarmingsinstallatie wordt nog geladen",
+      "description": "De gateway meldt dat hij de gegevens van de verwarmingsinstallatie nog aan het laden is, waardoor sommige waarden en bedieningselementen voorlopig kunnen ontbreken. De integratie leest de status bij elke reguliere update opnieuw en verwijdert deze melding zelf zodra het laden voltooid is; daarna doorzoekt ze de verwarmingsinstallatie nog een keer naar onderdelen die ontbraken."
+    },
+    "system_not_detected": {
+      "title": "De verwarmingsinstallatie is niet gedetecteerd",
+      "description": "De gateway meldt dat hij geen verwarmingsinstallatie heeft gedetecteerd: hij zoekt er nog naar, of er is geen bus aangesloten. Tot dan kunnen waarden en bedieningselementen ontbreken. Controleer de verbinding tussen de gateway en de verwarmingsinstallatie. De integratie leest de status bij elke reguliere update opnieuw en verwijdert deze melding zelf zodra een verwarmingsinstallatie is gedetecteerd."
+    },
+    "room_controller_not_supported": {
+      "title": "De cloud meldt deze kamerregelaar als niet ondersteund",
+      "description": "De cloud beantwoordt het producttype van deze kamerregelaar met \"bad request\" (HTTP 400), terwijl de overige gegevens wel binnenkomen. De cloud meldt zo'n apparaat als niet ondersteund, waardoor de integratie het mogelijk maar gedeeltelijk toont. Controleer in de app of de kamerregelaar daar wordt getoond en ondersteund. De melding verdwijnt vanzelf zodra de cloud het producttype meldt, of wanneer de integratie opnieuw wordt geladen."
+    },
     "setup_unfinished": {
       "title": "Configuratie niet voltooid",
       "description": "De invoer \"{title}\" heeft nog geen toegang. Kies **Configureren** bij deze invoer en daarna \"Lokale toegang instellen\" (of verbind een cloudtoegang)."
@@ -1414,6 +1794,22 @@
     "local_only_entities_kept": {
       "title": "Entiteiten worden niet meer geleverd",
       "description": "{count} cloudentiteiten worden niet meer geleverd omdat een andere entiteit van deze integratie dezelfde waarde via de lokale toegang toont (oud → nieuw): {entities}. Automatiseringen, scripts en dashboards die de oude entiteit gebruiken, moeten de nieuwe gebruiken. Verwijder de oude entiteit wanneer je haar niet meer nodig hebt; haar geschiedenis blijft tot dan behouden. Je kunt deze melding negeren; ze verschijnt bij de volgende herstart opnieuw zolang de oude entiteit bestaat."
+    },
+    "sign_in_answer_lost": {
+      "title": "Opnieuw aanmelden: een antwoord van SingleKey ID is verloren gegaan",
+      "description": "Terwijl de integratie haar aanmelding vernieuwde, antwoordde SingleKey ID niet op tijd, of werd de verbinding verbroken nadat het verzoek was verzonden. Daarna accepteerde SingleKey ID de opgeslagen aanmelding niet meer: die was hoogstwaarschijnlijk al vervangen in het antwoord dat nooit is aangekomen. Dit ligt niet aan je instellingen of aan de gateway, en de integratie kan de aanmelding niet zelf herstellen. Meld je één keer opnieuw aan: selecteer **Opnieuw configureren** voor deze integratie onder Instellingen → Apparaten en services. De apparaten en de selectie van gateways blijven behouden. Deze melding verdwijnt na de nieuwe aanmelding."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Gateway-update nodig voor de hybride instellingen",
+      "description": "De hybride manager (XCU) van deze installatie heeft gatewayfirmware {minimum} of nieuwer nodig; de gateway meldt {firmware}. Totdat de gateway is bijgewerkt, kunnen de hybride regelstrategie en de energieprijzen niet vanuit Home Assistant worden gewijzigd, net als in de app HomeCom Easy. De meetwaarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Entiteits-ID's aangepast aan de huidige namen",
+      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
+    },
+    "entity_ids_kept": {
+      "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is",
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit. Je kunt deze melding negeren."
     }
   },
   "exceptions": {
@@ -1426,8 +1822,17 @@
     "holiday_already_exists": {
       "message": "Er bestaat al een vakantie met dit begin en deze circuitselectie. Bewerk die invoer onder Configureren → Vakantieperiodes beheren."
     },
+    "holiday_limit_reached": {
+      "message": "De verwarmingsinstallatie slaat maximaal {holiday_limit} vakanties op en er is geen plaats meer vrij. Verwijder eerst een vakantie."
+    },
     "holiday_create_unconfirmed": {
       "message": "Het aanmaken kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant. Een nieuwe poging controleert de komende 10 minuten het onopgeloste verzoek zonder een tweede vakantie aan te maken."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Het aanmaken kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant voordat je het opnieuw probeert: een nieuwe poging neemt de volgende vrije vakantieplaats in."
+    },
+    "holiday_circuits_unconfirmed": {
+      "message": "De vakantie is met haar datums opgeslagen, maar de circuits waarvoor ze geldt, konden niet worden bevestigd. Er is niets teruggedraaid of opnieuw verzonden. Controleer de vakantie onder Configureren → Vakantieperiodes beheren, vooral Toepassen voor."
     },
     "holiday_update_unconfirmed": {
       "message": "De wijziging kon niet volledig worden bevestigd. Sommige instellingen zijn mogelijk al opgeslagen. Controleer de huidige vakantie onder Configureren → Vakantieperiodes beheren."
@@ -1439,10 +1844,13 @@
       "message": "Kies een tijd in kwartieren: minuten 00, 15, 30 of 45 en seconden 00."
     },
     "holiday_time_nonexistent": {
-      "message": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruit gaat. Kies een andere tijd."
+      "message": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd."
     },
     "holiday_time_ambiguous": {
-      "message": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie terug gaat. Kies een ondubbelzinnige tijd."
+      "message": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden."
     },
     "holiday_changes_unavailable": {
       "message": "Deze verwarmingsinstallatie staat momenteel geen wijzigingen van vakanties toe."
@@ -1462,11 +1870,23 @@
     "holiday_delete_failed": {
       "message": "De vakantie kon niet worden verwijderd of bevestigd."
     },
+    "holiday_delete_needs_free_slot": {
+      "message": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en alle vakantieplaatsen zijn bezet, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie; zodra er een vakantieplaats vrij is, werkt verwijderen ook hier."
+    },
+    "holiday_delete_free_slot_unread": {
+      "message": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en een vakantieplaats die mogelijk vrij is, kon op dit moment niet worden gelezen, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Probeer het over een paar minuten opnieuw of verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie."
+    },
     "holiday_recurring_unsupported": {
       "message": "Terugkerende vakanties worden niet ondersteund."
     },
     "holiday_fields_unsupported": {
       "message": "Vakanties hebben geen beschrijving of locatie. Verwijder die en probeer het opnieuw."
+    },
+    "holiday_all_day_only": {
+      "message": "Deze verwarmingsinstallatie slaat vakanties alleen als hele dagen op. Kies een gebeurtenis die de hele dag duurt; er is niets verzonden."
+    },
+    "holiday_name_not_stored": {
+      "message": "Deze verwarmingsinstallatie slaat geen vakantienaam op, dus de naam kan niet worden gewijzigd. Houd de getoonde naam aan; er is niets verzonden."
     },
     "select_option_unavailable": {
       "message": "De verwarmingsinstallatie biedt deze optie niet meer aan. Laad de waarden opnieuw en kies opnieuw."
@@ -1510,6 +1930,18 @@
     "write_busy": {
       "message": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw."
     },
+    "write_not_sent": {
+      "message": "De wijziging is niet verzonden, omdat er geen verbinding kon worden gemaakt of het aanmelden eerst mislukte. Er is niets gewijzigd; de huidige waarde blijft zichtbaar. Probeer het over een moment opnieuw."
+    },
+    "write_refused": {
+      "message": "De verwarmingsinstallatie heeft de wijziging geweigerd. Er is niets gewijzigd; de huidige waarde blijft weergegeven."
+    },
+    "p16_local_write_failed": {
+      "message": "De wijziging is niet verzonden: de lokale toegang van de gateway kan nu niet schrijven (gepauzeerd, nog niet herkend of wacht op nieuwe wachtwoorden). Er is ook niets via de cloud verzonden."
+    },
+    "write_refused_precondition": {
+      "message": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Voor de hybride regelstrategie ontbreken meestal de energieprijzen; voer die eerst in de app in. Er is niets gewijzigd; de huidige waarde blijft weergegeven."
+    },
     "command_cloud_auth_required": {
       "message": "Nu niet mogelijk: de cloudtoegang vereist een nieuwe aanmelding. Er is niets verzonden."
     },
@@ -1525,6 +1957,9 @@
     "command_cloud_unreachable": {
       "message": "Nu niet mogelijk: de cloud is niet bereikbaar. Er is niets verzonden. Probeer het opnieuw zodra actuele waarden worden getoond."
     },
+    "action_needs_cloud_account": {
+      "message": "Alleen mogelijk via de cloudtoegang: dit systeem is ingesteld zonder cloudaccount. Er is niets verzonden."
+    },
     "holiday_end_not_after_start": {
       "message": "Het einde moet na het begin liggen. Kies een later einde."
     },
@@ -1534,11 +1969,26 @@
     "bacon_command_failed": {
       "message": "De wijziging kon niet door het apparaat worden bevestigd. Ze is niet opnieuw verzonden. Controleer de gemelde status voordat je het opnieuw probeert."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "De airconditioner meldt deze functie momenteel als niet wijzigbaar, bijvoorbeeld terwijl hij is uitgeschakeld of tijdens de eerste minuut na het inschakelen. Ik heb de wijziging niet verzonden."
+    },
     "bacon_separate_settings": {
       "message": "Wijzig temperatuur en bedrijfsmodus afzonderlijk, zodat elke wijziging kan worden bevestigd."
     },
+    "heating_climate_season_locked": {
+      "message": "Dit verwarmingscircuit kan op dit moment niet worden gewijzigd: het koelt, of het seizoen kan niet betrouwbaar worden gelezen. De waarden blijven zichtbaar. Probeer het opnieuw zodra het stookseizoen is gelezen."
+    },
     "heating_climate_command": {
       "message": "Dit thermostaatcommando is momenteel niet beschikbaar. Temperaturen kunnen alleen in de handmatige verwarmingsmodus worden gewijzigd, of in de automatische modus als het verwarmingscircuit een tijdelijke instelwaarde aanbiedt. Selecteer de modus afzonderlijk en controleer of het apparaat actuele waarden levert."
+    },
+    "hc_climate_cooling_command": {
+      "message": "Bij koelen kan de temperatuur alleen worden gewijzigd bij handmatig koelen met regeling op kamertemperatuur, of in de automatische modus als het koelniveau kan worden gewijzigd. Er is niets verzonden."
+    },
+    "hc_climate_external_control": {
+      "message": "Dit verwarmingscircuit wordt extern geregeld. Het kan hier niet worden gewijzigd. Deze wijziging is niet verzonden."
+    },
+    "hc_climate_off_needs_target": {
+      "message": "Dit verwarmingscircuit is uitgeschakeld met een instelwaarde van 0. Stel een doeltemperatuur in om het weer in te schakelen."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Dit verwarmingscircuit heeft op dit moment geen tijdelijke instelwaarde die kan worden opgeheven."
@@ -1550,7 +2000,7 @@
       "message": "Deze zone heeft momenteel geen tijdelijk setpoint om op te heffen."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Het apparaat bepaalt de huidige instelwaarde voor warm water. Je kunt de afzonderlijke starttemperaturen per modus aanpassen onder Apparaat bedienen."
+      "message": "De huidige warmwatermodus of het huidige niveau van het tijdprogramma heeft geen instelbare temperatuur (bijvoorbeeld Uit). Er is niets verzonden."
     },
     "gateway_exchange_incomplete": {
       "message": "Een onderbroken gatewaywissel kon niet worden voltooid, daarom start de integratie niet. Details staan in het logboek; verwijder wat de wissel blokkeert (bijvoorbeeld entiteiten van de nieuwe gateway) en herstart Home Assistant."
@@ -1619,7 +2069,7 @@
       "message": "De starttijd moet een tijdstip tussen 00:00 en 23:59 zijn."
     },
     "rrc_time_of_day_step": {
-      "message": "Kies een starttijd in stappen van {step} minuten."
+      "message": "Kies een tijd in stappen van {step} minuten."
     },
     "rrc_curve_order": {
       "message": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Er is niets verzonden; wijzig eerst de andere grens."
@@ -1630,6 +2080,9 @@
     "rrc_extra_dhw_duration_zero": {
       "message": "Extra warm water heeft een duur van meer dan 0 minuten nodig. Stel eerst de duur in. Er is niets verzonden."
     },
+    "extra_hot_water_full_hours": {
+      "message": "Deze installatie stelt de duur van extra warm water in hele uren in. Er is niets verzonden."
+    },
     "rrc_event_invalid_name": {
       "message": "Voer een naam in van 1 tot 32 bytes afdrukbare tekst (minder tekens bij letters met accenten of emoji)."
     },
@@ -1638,9 +2091,6 @@
     },
     "rrc_event_overlap": {
       "message": "De gebeurtenis deelt een dag met een andere gebeurtenis van de kamerregelaar. Gebeurtenissen mogen elkaar niet overlappen, ook niet op hun eerste of laatste dag."
-    },
-    "rrc_event_type_read_only": {
-      "message": "Een dag die als een andere weekdag wordt geregeld, kan hier alleen worden verwijderd, niet worden gewijzigd."
     },
     "rrc_event_rejected": {
       "message": "De kamerregelaar heeft de gebeurtenis geweigerd, bijvoorbeeld omdat de agenda vol is. Er is niets gewijzigd."
@@ -1665,6 +2115,27 @@
     },
     "rrc_boost_running": {
       "message": "De boost is actief. De temperatuur en duur kunnen alleen worden gewijzigd terwijl hij uit is; ze gelden dan vanaf de volgende start. Er is niets gewijzigd."
+    },
+    "rrc_boost_action_target": {
+      "message": "Kies als doel de boostschakelaar van een kamerregelaar van deze integratie."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} is geen ruimte van deze kamerregelaar. Kies de klimaatentiteiten van ruimtes van dezelfde kamerregelaar."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Kies minstens één ruimte voor de boost. Er is niets verzonden."
+    },
+    "rrc_boost_action_running": {
+      "message": "De boost is al actief. Stop hem eerst en start hem daarna voor de gekozen ruimtes. Er is niets verzonden."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "De kamerregelaar staat voor een of meer van deze ruimtes geen boost toe: {zones}. Er is niets gewijzigd."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Kies een boosttemperatuur van {minimum} tot {maximum} °C in stappen van {step}. Er is niets verzonden."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Kies een boostduur van {minimum} tot {maximum} uur in stappen van {step}. Er is niets verzonden."
     },
     "switch_program_not_readable": {
       "message": "Het gekozen tijdprogramma kan op dit moment niet worden gelezen. Er is niets verzonden."
@@ -1719,6 +2190,9 @@
     },
     "switch_points_rejected": {
       "message": "De verwarmingsinstallatie heeft het tijdprogramma geweigerd (HTTP {status}). Er is niets gewijzigd."
+    },
+    "switch_points_refused_precondition": {
+      "message": "De verwarmingsinstallatie heeft het tijdprogramma geweigerd omdat aan een voorwaarde niet is voldaan (HTTP 412). Er is niets gewijzigd."
     },
     "switch_points_invalid": {
       "message": "De schakelpunten passen niet binnen de grenzen van het tijdprogramma."
@@ -1777,6 +2251,24 @@
     "wallbox_not_offered": {
       "message": "Deze functie wordt voor deze laadpaal niet aangeboden. Deze wijziging is niet verzonden."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "De wijziging van de laadmodus is halverwege gestopt: de eerste stap is bevestigd, dus de laadpaal laadt nu in de handmatige modus, maar de volgende stap is mislukt. Er is niets ongedaan gemaakt; controleer de laadmodus en de laadstroom."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "De laadmodus is nu handmatig, maar de laadstroom is niet opnieuw ingesteld: de laadpaal meldde geen hele stroomwaarde van 6 tot 63 A. Controleer de laadstroom."
+    },
+    "wallbox_history_disabled": {
+      "message": "Het laadlogboek wordt alleen gelezen zolang de optie Laadgeschiedenis lezen van de laadpaal is ingeschakeld (Instellingen → Laadpaal). Er is niets opgevraagd."
+    },
+    "wallbox_charge_log_range": {
+      "message": "De periode mag niet eindigen voordat ze begint en mag hoogstens zes maanden omvatten. Er is niets opgevraagd."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Kies het apparaat van een laadpaal van deze integratie."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Het laadlogboek kon niet worden gelezen. Probeer het later opnieuw."
+    },
     "wallbox_not_solar": {
       "message": "Deze instelling geldt alleen voor zonneladen. Zet de laadmodus eerst op zon. Deze wijziging is niet verzonden."
     },
@@ -1784,7 +2276,7 @@
       "message": "De airconditioner is uitgeschakeld. Schakel hem eerst in en wijzig daarna de modus. Er is niets verzonden."
     },
     "aircon_pv_mode_blocked": {
-      "message": "De airconditioner draait op zonnebedrijf, daarom zijn de modi automatisch en verwarmen niet beschikbaar. Er is niets verzonden."
+      "message": "De airconditioner draait op zonnebedrijf, daarom zijn de modi automatisch en verwarmen niet beschikbaar. Schakel eerst het zonnebedrijf uit (schakelaar \"Zonnebedrijf\", indien beschikbaar). Er is niets verzonden."
     },
     "aircon_value_not_allowed": {
       "message": "Deze waarde is niet toegestaan voor de airconditioner. Er is niets verzonden."
@@ -1796,7 +2288,76 @@
       "message": "Alleen deze instellingen kunnen worden gebruikt: {settings}. Een instelling wordt geschreven als modus, temperatuur en ventilatorsnelheid, bijvoorbeeld “cool 24.0 auto”, of “off”."
     },
     "switch_points_unit_not_ready": {
-      "message": "De boiler accepteert wijzigingen van dit tijdprogramma alleen als hij is ingeschakeld, in programmabedrijf werkt en een tijdzone heeft, zoals in de app van de fabrikant. Er is niets verzonden."
+      "message": "De boiler accepteert wijzigingen van dit tijdprogramma alleen als hij is ingeschakeld, in programmabedrijf werkt en een tijdzone heeft. Er is niets verzonden."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "De klepkalibratie wordt nog gecontroleerd (tot één minuut). Er is niets verzonden."
+    },
+    "tbso_active": {
+      "message": "Het SmartGrid-tarief (TBSO) is actief. Schakel het uit onder SmartGrid in de app EasyRemote of IVT Anywhere."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "De gateway heeft een firmware-update nodig voordat de hybride instellingen kunnen worden gewijzigd. Er is niets verzonden."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "De instelwaarden voor het variabele tarief die na de wijziging zijn teruggelezen, komen niet overeen met de invoer (de omrekening past niet). De waarden van vóór de wijziging zijn teruggeschreven."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "De instelwaarden voor het variabele tarief die na de wijziging zijn teruggelezen, komen niet overeen met de invoer, en het terugschrijven van de waarden van vóór de wijziging is niet bevestigd. Er is verder niets verzonden; controleer de instelwaarden in de app."
+    },
+    "vtn_result_unknown": {
+      "message": "De instelwaarden voor het variabele tarief konden na de wijziging niet opnieuw worden gelezen. Er is verder niets verzonden; controleer de instelwaarden in de app."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "De geluidsarme modus van deze hybride installatie heeft een vorm die hier niet kan worden gewijzigd. Er is niets verzonden."
+    },
+    "gateway_clock_no_target": {
+      "message": "Kies het apparaat van een gateway van deze integratie."
+    },
+    "action_device_target_only": {
+      "message": "Deze actie werkt alleen met apparaten. Kies apparaten van deze integratie als doel; ruimtes, verdiepingen, labels en entiteiten kunnen hier niet worden gebruikt. Er is niets verzonden."
+    },
+    "gateway_clock_not_supported": {
+      "message": "De klok van deze installatie kan hier niet worden ingesteld. Een kamerregelaar heeft een eigen klok; stel die in op de regelaar of in de app. Er is niets verzonden."
+    },
+    "gateway_clock_not_writable": {
+      "message": "De gateway meldt zijn klok niet als schrijfbaar. Er is niets verzonden; stel de klok in via de app of op de regelaar."
+    },
+    "gateway_clock_not_readable": {
+      "message": "De klok van de gateway kan op dit moment niet worden gelezen. Er is niets verzonden; probeer het na de volgende update opnieuw."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "De gateway meldt zijn tijd in een andere vorm dan datum en tijd zonder tijdzone. Er is niets verzonden, zodat geen enkel tijdprogramma verschuift; stel de klok in via de app of op de regelaar."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistant heeft geen geldige tijdzone. Stel die eerst in bij de algemene instellingen van het systeem. Er is niets verzonden."
+    },
+    "gateway_clock_convention": {
+      "message": "De gatewayklok wijkt bijna precies hele uren af, dus de gateway gebruikt waarschijnlijk een andere tijdconventie. Er is niets verzonden; stel de klok in via de app of op de regelaar."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Schakel Bevestigen in om de klok in te stellen. Er is niets verzonden."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Kies het apparaat van een gateway van deze integratie."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Alleen een iCom-installatie op een CAN-bus heeft een vakantie per verwarmingscircuit. Er is niets verzonden; gebruik de vakantiekalender van de gateway."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "De gateway meldt geen vakantie voor dit verwarmingscircuit. Er is niets verzonden."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "De gateway meldt de vakantie van dit verwarmingscircuit niet als schrijfbaar. Er is niets verzonden."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Geef de eerste en de laatste dag van de vakantie op. Er is niets verzonden."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "De vakantieperiode is niet geldig: de laatste dag mag niet vóór de eerste dag liggen en beide dagen moeten tussen 2012 en 2100 liggen. Er is niets verzonden."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "De vakantieperiode is ingesteld, maar de vakantie kon niet worden ingeschakeld. Schakel ze opnieuw in of controleer ze in de app."
     }
   },
   "selector": {
@@ -1816,7 +2377,7 @@
       "options": {
         "saturday": "Als zaterdag",
         "fix_temperature": "Constante temperatuur",
-        "off": "UIT",
+        "off": "Uit",
         "eco": "Verlaagd",
         "auto_sat": "Als zaterdag",
         "fix_temp": "Constante temperatuur"
@@ -1825,19 +2386,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Als zaterdag",
-        "off": "UIT",
+        "off": "Uit",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Comfort",
-        "off_td": "UIT met thermische desinfectie",
+        "off_td": "Uit met thermische desinfectie",
         "auto_sat": "Als zaterdag",
-        "td_off": "UIT met thermische desinfectie"
+        "td_off": "Uit met thermische desinfectie"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Als zaterdag",
-        "off": "UIT",
+        "off": "Uit",
         "min": "Ventilatorstand 1",
         "red": "Ventilatorstand 2",
         "nom": "Ventilatorstand 3",
@@ -1872,13 +2433,42 @@
       "options": {
         "edit": "Een dag bewerken",
         "copy": "Een dag naar andere dagen kopiëren",
-        "review": "Wijzigingen controleren en opslaan"
+        "review": "Wijzigingen controleren en opslaan",
+        "reset": "Terugzetten naar het standaardprogramma van de regelaar"
       }
     },
     "switch_program_point": {
       "options": {
         "add": "Schakelpunt toevoegen",
         "done": "Terug naar de week"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "alleen lezen",
+        "program_mode": "programmatype wijzigen"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "de gateway meldt geen grenzen voor zijn schakelpunten (per dag, per week, tijdraster)",
+        "point_off_raster": "een schakelpunt ligt buiten het gemelde tijdraster",
+        "point_at_end_of_day": "een schakelpunt ligt op 24:00",
+        "unknown_fields": "het programma heeft nog andere velden die bij een wijziging verloren zouden gaan",
+        "point_extra_keys": "schakelpunten bevatten nog andere gegevens",
+        "time_as_number": "een tijd wordt in een andere getalvorm gemeld",
+        "setpoint_form_other": "een temperatuur wordt in een andere vorm gemeld",
+        "mixed_setpoints": "temperaturen worden zowel als tekst als als getallen gemeld",
+        "unsupported_setpoint_property": "het programma verwijst niet naar de temperatuurniveaus van zijn circuit",
+        "unsupported_schema": "het programma meldt een vorm die hier niet wordt gewijzigd",
+        "program_over_limit": "het programma bevat meer schakelpunten dan een wijziging kan behouden"
+      }
+    },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Schakelpunten met dezelfde waarde als het vorige worden samengevoegd: {count}.",
+        "duplicates": "Schakelpunten die op hetzelfde tijdstip herhaald worden, worden opgeschoond; de latere vermelding blijft behouden.",
+        "mixed": "Dit tijdprogramma combineert temperatuurniveaus en temperaturen."
       }
     },
     "local_method": {
@@ -1932,7 +2522,8 @@
     "switch_program_value": {
       "options": {
         "off": "Uit",
-        "decimal_sign": ","
+        "decimal_sign": ",",
+        "temperature": "Temperatuur …"
       }
     },
     "rrc_dhw_level": {
@@ -1943,14 +2534,71 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "Uit",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Comfort"
+      }
+    },
     "rrc_point_choice": {
       "options": {
-        "add": "Schakelpunt toevoegen"
+        "add": "Schakelpunt toevoegen",
+        "delete": "Meerdere schakelpunten verwijderen"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "De dag bewerken",
+        "copy": "De dag naar andere dagen kopiëren",
+        "rename": "Het tijdprogramma hernoemen",
+        "copy_program": "Het tijdprogramma naar een nieuw tijdprogramma kopiëren",
+        "delete": "Het tijdprogramma verwijderen"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Afwezig",
+        "mo": "Als maandag",
+        "tu": "Als dinsdag",
+        "we": "Als woensdag",
+        "th": "Als donderdag",
+        "fr": "Als vrijdag",
+        "sa": "Als zaterdag",
+        "su": "Als zondag"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Terug",
+        "new": "Nieuwe bijzondere dag",
+        "list": "Bijzondere dagen"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} tot {end}"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Nieuw verwarmingstijdprogramma",
+        "suggestion": "Nieuw tijdprogramma"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Wat de regelaar doet op een dag zonder schakelpunten, is niet bevestigd.",
+        "heat_pump_setback": "Een schakelpunt wijkt 2 K of meer af van het eerste schakelpunt van de week. Bij een warmtepomp kunnen grote verlagingen het rendement verminderen."
       }
     }
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Hybride geluidsarme werking: duur"
+      },
       "manual_room_setpoint": {
         "name": "Handmatige instelwaarde"
       },
@@ -1959,6 +2607,9 @@
       },
       "filter_maximum_run_time": {
         "name": "Maximale filterlooptijd"
+      },
+      "ventilation_summer_bypass_duration": {
+        "name": "Duur zomerbypass"
       },
       "heating_temperature": {
         "name": "Verwarmingstemperatuur"
@@ -1985,22 +2636,22 @@
         "name": "Maximale aanvoertemperatuur"
       },
       "summer_winter_threshold": {
-        "name": "Verwarming stoppen bij buitentemperatuur"
+        "name": "Verwarmingsgrens op basis van buitentemperatuur"
       },
       "cooling_room_setpoint": {
         "name": "Koelen: kamerinstelwaarde"
       },
       "cooling_outdoor_threshold": {
-        "name": "Koelen starten bij buitentemperatuur"
+        "name": "Koelen: buitentemperatuurgrens"
       },
       "circuit_cooling_threshold": {
-        "name": "Koelen starten bij buitentemperatuur"
+        "name": "Koelstart op basis van buitentemperatuur"
       },
       "season_cooling_threshold": {
-        "name": "Koelen starten bij buitentemperatuur"
+        "name": "Koelstart op basis van buitentemperatuur"
       },
       "season_heating_threshold": {
-        "name": "Verwarming stoppen bij buitentemperatuur"
+        "name": "Verwarmingsgrens op basis van buitentemperatuur"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boosttemperatuur"
@@ -2026,6 +2677,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Helderheid sfeerverlichting"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Inschakeltimer"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Uitschakeltimer"
+      },
       "bacon_rac_timer_on": {
         "name": "Inschakeltimer"
       },
@@ -2041,17 +2698,20 @@
       "rrc_temperature_offset": {
         "name": "Temperatuurcorrectie"
       },
+      "rrc_controller_temperature_offset": {
+        "name": "Temperatuurcorrectie regelaar"
+      },
       "rrc_extra_dhw_duration": {
         "name": "Duur extra warm water"
       },
       "rrc_hot_water_temperature": {
-        "name": "Warmwatertemperatuur"
+        "name": "Instelwaarde warm water"
       },
       "rrc_heat_curve_min": {
-        "name": "Stooklijn voetpunt"
+        "name": "Voetpunt stooklijn"
       },
       "rrc_heat_curve_max": {
-        "name": "Stooklijn eindpunt"
+        "name": "Eindpunt stooklijn"
       },
       "rrc_min_supply": {
         "name": "Minimale aanvoertemperatuur"
@@ -2063,16 +2723,16 @@
         "name": "Kamerinvloed"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Verwarming stoppen bij buitentemperatuur"
+        "name": "Verwarmingsgrens op basis van buitentemperatuur"
       },
       "rrc_night_threshold": {
         "name": "Nachtverlaging tot buitentemperatuur"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatuur boost"
+        "name": "Boosttemperatuur"
       },
       "rrc_boost_duration": {
-        "name": "Duur boost"
+        "name": "Boostduur"
       },
       "rrc_away_temperature": {
         "name": "Afwezigheidstemperatuur"
@@ -2125,6 +2785,24 @@
       "hybrid_feed_in_price": {
         "name": "Terugleververgoeding"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Elektriciteitsprijs"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Brandstofprijs"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Jaardoel elektriciteit"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Jaardoel gas"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Jaardoel olie"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Prijs nachttarief"
+      },
       "silent_mode_power_reduction": {
         "name": "Stille modus: vermogensreductie"
       },
@@ -2139,11 +2817,49 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Gewenste temperatuur zwembad"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Variabel tarief: instelwaarde bij middenprijs"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Variabel tarief: instelwaarde bij lage prijs"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Variabel tarief: instelwaarde bij hoge prijs"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Handmatige temperatuur"
+      },
+      "legacy_bus_level_day": {
+        "name": "Dagtemperatuur"
+      },
+      "legacy_bus_level_night": {
+        "name": "Nachttemperatuur"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Normale temperatuur"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Uitzonderingstemperatuur"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Warmwaterniveau"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Extra warm water (uren)"
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Hybride geluidsarme modus",
+        "state": {
+          "inactive": "Uit",
+          "active_low": "Geluidsreductie",
+          "active_off": "Warmtepomp uit"
+        }
+      },
       "zone_operation_mode": {
-        "name": "Bedrijfsmodus van de zone instellen",
+        "name": "Bedrijfsmodus van de zone",
         "state": {
           "off": "Uit",
           "manual": "Handmatig",
@@ -2266,6 +2982,25 @@
           "daily": "Elke dag"
         }
       },
+      "rrc_energy_currency": {
+        "name": "Valuta"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Weergave-eenheid gas",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Gassoort",
+        "state": {
+          "natural": "Aardgas",
+          "lpg": "Vloeibaar gas (lpg)"
+        }
+      },
       "rrc_summer_winter_mode": {
         "name": "Zomer-/winteromschakeling",
         "state": {
@@ -2292,7 +3027,16 @@
         "name": "Actief tijdprogramma",
         "state": {
           "a": "Programma A",
-          "b": "Programma B"
+          "b": "Programma B",
+          "hp_optimized": "Geen tijdprogramma"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Laadmodus",
+        "state": {
+          "manual": "Handmatig",
+          "boost": "Boost",
+          "solar": "Zon (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -2332,19 +3076,82 @@
       "hybrid_control_strategy": {
         "name": "Hybride regelstrategie",
         "state": {
-          "cost": "Kostengeoptimaliseerd",
-          "max_renewable_share": "Warmtepompgeoptimaliseerd",
-          "heat_pump_preferred": "Warmtepomp voorkeur",
+          "cost": "Geoptimaliseerd op kosten",
+          "max_renewable_share": "Geoptimaliseerd voor warmtepomp",
+          "heat_pump_preferred": "Voorkeur warmtepomp",
           "environment": "Meest klimaatvriendelijk",
           "boiler_only": "Alleen ketel",
           "bivalent_alternative": "Bivalent alternatief"
         }
       },
       "low_noise_mode": {
-        "name": "Geluidsarme bedrijfsmodus"
+        "name": "Geluidsarme bedrijfsmodus",
+        "state": {
+          "inactive": "Inactief",
+          "active_off": "Actief (uit)",
+          "active_low": "Actief (gereduceerd)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Zwembadmodus"
+      },
+      "rrc_control_strategy": {
+        "name": "Regelstrategie",
+        "state": {
+          "weather": "Weersafhankelijk",
+          "room": "Kamergeregeld"
+        }
+      },
+      "vtn_tariff_id": {
+        "name": "Variabel tarief: tarief"
+      },
+      "wddw2_operation_mode": {
+        "name": "Modus warmwaterbereider",
+        "state": {
+          "eco": "Eco",
+          "manual": "Handmatig",
+          "smart": "Smart",
+          "scheduling": "Tijdprogramma"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Eenhedenstelsel"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Modus verwarmingscircuit",
+        "state": {
+          "night": "Nacht",
+          "day": "Dag",
+          "auto": "Automatisch",
+          "permanently_frost": "Vorstbeveiliging",
+          "permanently_low": "Permanent laag",
+          "permanently_high": "Permanent hoog",
+          "exception": "Uitzondering",
+          "normal": "Normaal",
+          "automatic": "Automatisch"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Warmwatermodus",
+        "state": {
+          "off": "Uit",
+          "on": "Aan",
+          "auto": "Automatisch",
+          "always_off": "Altijd uit",
+          "always_on": "Altijd aan",
+          "automatic": "Automatisch"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Actief warmwaterniveau",
+        "state": {
+          "supersaver": "Supersaver",
+          "eco": "Eco",
+          "comfort": "Comfort"
+        }
       }
     },
     "switch": {
@@ -2366,6 +3173,12 @@
       "heating_circuit_boost": {
         "name": "Boost"
       },
+      "ventilation_summer_bypass": {
+        "name": "Vrijgave zomerbypass"
+      },
+      "zone_child_lock": {
+        "name": "Kinderslot"
+      },
       "softener_holiday_mode": {
         "name": "Vakantiemodus"
       },
@@ -2374,6 +3187,9 @@
       },
       "pool_enabled": {
         "name": "Zwembad"
+      },
+      "smart_function_enabled": {
+        "name": "Automatische afwezigheid"
       },
       "bacon_purifier_child_lock": {
         "name": "Kinderslot"
@@ -2389,6 +3205,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Sfeerverlichting in stille modus"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Geavanceerde ionisator"
+      },
+      "bacon_rac_sleep": {
+        "name": "Slaapstand"
+      },
+      "bacon_rac_setback": {
+        "name": "Verwarmen op 8°"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Luchtstroom weg van personen"
+      },
+      "bacon_rac_display": {
+        "name": "Display"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Kinderslot"
       },
       "bacon_dry_child_lock": {
         "name": "Kinderslot"
@@ -2426,6 +3269,9 @@
       "rrc_fireplace": {
         "name": "Haardfunctie"
       },
+      "rrc_energy_night_tariff": {
+        "name": "Nachttarief"
+      },
       "wallbox_boost": {
         "name": "Boost"
       },
@@ -2461,9 +3307,53 @@
       },
       "aircon_schedule_enabled": {
         "name": "Tijdprogramma actief"
+      },
+      "rrc_repeater": {
+        "name": "Repeaterfunctie"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Hydraulisch inregelen"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Vochtsynchronisatie bij koelen"
+      },
+      "vtn_ch_optimization": {
+        "name": "Tariefoptimalisatie verwarmen"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Tariefoptimalisatie warm water"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Variabel tarief: warm water bij hoge prijs"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Variabel tarief: warm water bij lage prijs"
+      },
+      "icom_pool_status": {
+        "name": "Zwembadverwarming"
+      },
+      "aircon_solar_switch": {
+        "name": "Zonnebedrijf"
+      },
+      "wddw2_appliance_power": {
+        "name": "Warmwaterbereider aan/uit"
+      },
+      "wddw2_recirculation": {
+        "name": "Circulatie"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Veiligheidstemperatuur"
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Hybride geluidsarme werking",
+        "state": {
+          "inactive": "Uit",
+          "active_low": "Geluidsreductie",
+          "active_off": "Warmtepomp uit"
+        }
+      },
       "outdoor_temperature": {
         "name": "Buitentemperatuur"
       },
@@ -2550,13 +3440,16 @@
         "name": "Gemiddelde looptijd per start, verwarming (berekend)"
       },
       "calculated_supply_overshoot": {
-        "name": "Aanvoer boven setpoint (berekend)"
+        "name": "Aanvoer boven instelwaarde (berekend)"
       },
       "calculated_cop": {
         "name": "Actuele COP (berekend)"
       },
       "calculated_performance_factor": {
         "name": "Prestatiefactor (berekend)"
+      },
+      "calculated_boiler_efficiency": {
+        "name": "Ketelrendement (berekend)"
       },
       "calculated_primary_spread": {
         "name": "Temperatuurverschil primair circuit (berekend)"
@@ -2624,7 +3517,8 @@
         "state": {
           "off": "Inactief",
           "forced": "Verwarmen",
-          "cooling": "Koelen"
+          "cooling": "Koelen",
+          "idle": "Zomermodus"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
@@ -2695,7 +3589,7 @@
           "high": "Comfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Verwarmingsprogramma volgen"
+          "follow_heating_program": "Verwarmingstijdprogramma volgen"
         }
       },
       "hot_water_overall_status": {
@@ -2721,7 +3615,9 @@
           "off": "Uit",
           "on": "Aan",
           "stop": "Uit",
-          "start": "Aan"
+          "start": "Aan",
+          "active": "Actief",
+          "inactive": "Inactief"
         }
       },
       "four_way_valve_position": {
@@ -2858,11 +3754,12 @@
         "state": {
           "air_water": "Lucht/water",
           "brine_water": "Brine/water",
-          "exhaust_air": "Afvoerlucht/water"
+          "exhaust_air_water": "Afvoerlucht/water",
+          "water_water": "Water/water"
         }
       },
       "heat_source_type": {
-        "name": "Type warmteopwekker",
+        "name": "Type warmtebron",
         "state": {
           "no_appliance": "Geen apparaat",
           "heatpump": "Warmtepomp",
@@ -2870,7 +3767,9 @@
           "boiler_oil": "Oliegestookte ketel",
           "boiler_gas": "Gasketel",
           "boiler_unknown": "Onbekende ketel",
-          "hybrid": "Hybride installatie"
+          "hybrid": "Hybride installatie",
+          "hybrid_gas": "Hybride installatie (gas)",
+          "hybrid_oil": "Hybride installatie (olie)"
         }
       },
       "system_type": {
@@ -2879,7 +3778,8 @@
           "heatpump_single": "Enkele warmtepomp",
           "heatpump_cascade": "Warmtepompcascade",
           "boiler_single": "Enkele ketel",
-          "hybrid": "Hybride installatie"
+          "hybrid": "Hybride installatie",
+          "ehybrid": "Warmtepomp met bijverwarming"
         }
       },
       "energy_management_status": {
@@ -2917,7 +3817,8 @@
           "idle": "Inactief",
           "running": "Wordt uitgevoerd",
           "success": "Geslaagd",
-          "failed": "Mislukt"
+          "failed": "Mislukt",
+          "cancelled": "Geannuleerd"
         }
       },
       "pressure_status": {
@@ -2940,7 +3841,56 @@
         "name": "Volgende vakantie"
       },
       "heat_generator": {
-        "name": "Warmteopwekker"
+        "name": "Warmteopwekker",
+        "state_attributes": {
+          "contract_version": {
+            "name": "Interfaceversie"
+          },
+          "state_basis": {
+            "name": "Basis van de status",
+            "state": {
+              "product_name": "Productnaam",
+              "component_type": "Componenttype"
+            }
+          },
+          "plant_kind": {
+            "name": "Installatietype",
+            "state": {
+              "heat_pump": "Warmtepomp",
+              "hybrid": "Hybride installatie",
+              "boiler": "Ketel",
+              "ventilation": "Ventilatie",
+              "none": "Geen warmteopwekker"
+            }
+          },
+          "plant_kind_evidence": {
+            "name": "Aanwijzingen voor het installatietype"
+          },
+          "fuel": {
+            "name": "Brandstof",
+            "state": {
+              "gas": "Gas",
+              "oil": "Olie",
+              "unknown": "Onbekend"
+            }
+          },
+          "cascade": {
+            "name": "Cascade"
+          },
+          "components": {
+            "name": "Componenten"
+          },
+          "components_source": {
+            "name": "Bron van de componenten",
+            "state": {
+              "cloud": "Cloud",
+              "local": "Lokale toegang"
+            }
+          },
+          "components_table_version": {
+            "name": "Versie van de componententabel"
+          }
+        }
       },
       "outdoor_unit_software_version": {
         "name": "Softwareversie buitenunit"
@@ -3001,6 +3951,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Afgegeven thermische energie totaal (koelen)"
       },
+      "bacon_rac_live_power": {
+        "name": "Elektrisch vermogen"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Buitentemperatuur"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Compressorfrequentie"
+      },
       "bacon_purifier_tvoc": {
         "name": "TVOC-waarde"
       },
@@ -3009,6 +3968,51 @@
       },
       "bacon_purifier_humidity": {
         "name": "Relatieve luchtvochtigheid"
+      },
+      "bacon_softener_salt_level": {
+        "name": "Zoutniveau"
+      },
+      "bacon_softener_available_water": {
+        "name": "Beschikbaar zacht water"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Waterdebiet"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Totaal waterverbruik"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Dagen tot regeneratie"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Regeneratiefase",
+        "state": {
+          "normal": "Normaal bedrijf",
+          "refill": "Bijvullen",
+          "brine_preparation": "Brine voorbereiden",
+          "brine_draw": "Brine aanzuigen",
+          "backwash": "Terugspoelen",
+          "rinse": "Spoelen",
+          "end": "Einde"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Voortgang regeneratie"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Einde regeneratie"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Drempel zoutmelding"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Tijdstip regeneratie"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Dagen tot geplande regeneratie"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneratie (ruwe waarde)"
       },
       "bacon_purifier_filter_life": {
         "name": "Resterende levensduur filter"
@@ -3238,7 +4242,11 @@
         "name": "Klepstatus"
       },
       "rrc_whisper_mode": {
-        "name": "Stille klepaandrijving"
+        "name": "Stille klepaandrijving",
+        "state": {
+          "off": "Uit",
+          "on": "Aan"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Voorspelling thuiskomst"
@@ -3251,6 +4259,16 @@
       },
       "rrc_hot_water_system": {
         "name": "Warmwatersysteem"
+      },
+      "rrc_appliance_hot_water_state": {
+        "name": "Warm water op het toestel",
+        "state": {
+          "off": "Uit",
+          "eco": "ECO",
+          "intelli": "Intelligent",
+          "comfort": "Comfort",
+          "unknown": "Onbekend"
+        }
       },
       "rrc_thermal_disinfection_result": {
         "name": "Resultaat thermische desinfectie"
@@ -3271,6 +4289,15 @@
           "cooling": "Koelen",
           "idle": "Rust"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Vermogensvraag"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Instelwaarde aanvoertemperatuur"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Ontwerpbuitentemperatuur"
       },
       "rrc_display_code": {
         "name": "Weergavecode"
@@ -3299,6 +4326,51 @@
       "rrc_update_state": {
         "name": "Status firmware-update"
       },
+      "rrc_appliance_connection": {
+        "name": "Aansluiting warmteopwekker",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "Aan/uit",
+          "hiu": "Warmte-afleverset"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Apparaat",
+            "state": {
+              "no_appliance": "Geen apparaat",
+              "heat_pump": "Warmtepomp",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "Aan/uit",
+              "hiu": "Warmte-afleverset"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Busaansluiting",
+        "state": {
+          "wired": "Bekabeld",
+          "wireless": "Draadloos",
+          "none": "Geen"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Status compressor (hybride)",
+        "state": {
+          "low_outd_temp": "Buitentemperatuur te laag",
+          "high_outd_temp": "Buitentemperatuur te hoog",
+          "highest_permitted_temp": "Hoogst toegestane temperatuur bereikt",
+          "heat_up": "Opwarmen",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Maximale aanvoertemperatuur (hybride)"
+      },
       "name_part_rrc_room_temperature": {
         "name": "Kamertemperatuur"
       },
@@ -3316,24 +4388,6 @@
       },
       "name_part_rrc_selected_heating_schedule": {
         "name": "Geselecteerd verwarmingstijdprogramma"
-      },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Kamertemperatuur instellen"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Actieve instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Handmatige instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Tijdelijke instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Verwarmingsmodus instellen"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Geselecteerd verwarmingstijdprogramma instellen"
       },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Warmtepomp: stroom voor verwarmen (kWh, onbevestigd)"
@@ -3375,13 +4429,31 @@
         "name": "Ketel: warmte voor warm water (kWh, onbevestigd)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Gas: voor verwarmen (kWh)"
+        "name": "Gas: voor verwarmen (kWh, onbevestigd)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Gas: voor warm water (kWh)"
+        "name": "Gas: voor warm water (kWh, onbevestigd)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Buitentemperatuur, daggemiddelde (onbevestigd)"
+      },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "Stroom voor verwarmen (kWh, onbevestigd)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "Stroom voor koelen (kWh, onbevestigd)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "Stroom voor ontvochtigen (kWh, onbevestigd)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "Stroom alleen ventilator (kWh, onbevestigd)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "Stroom voor warm water (kWh, onbevestigd)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Energieverbruik warm water (kWh, onbevestigd)"
       },
       "name_part_low_salt": {
         "name": "Weinig zout"
@@ -3421,6 +4493,9 @@
       },
       "name_part_software_update": {
         "name": "Software-update"
+      },
+      "name_part_software_update_report": {
+        "name": "Software-updaterapport"
       },
       "name_part_heat_source_type": {
         "name": "Type warmtebron"
@@ -3482,6 +4557,15 @@
       "name_part_program_hot_water": {
         "name": "Warmwatertijdprogramma"
       },
+      "wallbox_last_session_cost": {
+        "name": "Kosten van de laatste lading"
+      },
+      "wallbox_wifi_state": {
+        "name": "Wi-Fi-status"
+      },
+      "wallbox_lan_state": {
+        "name": "LAN-status"
+      },
       "wallbox_external_meter": {
         "name": "Externe meter",
         "state": {
@@ -3541,12 +4625,27 @@
       "name_part_program_aircon": {
         "name": "Tijdprogramma {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Vakantie {number} – Verwijderen"
+      },
+      "name_part_holiday_heating": {
+        "name": "Vakantie {number} – Verwarming"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Vakantie {number} – Warm water"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Vakantie {number} – Constante temperatuur"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Actieve warmtebron"
+      },
       "hybrid_control_strategy": {
         "name": "Hybride regelstrategie",
         "state": {
-          "cost": "Kostengeoptimaliseerd",
-          "max_renewable_share": "Warmtepompgeoptimaliseerd",
-          "heat_pump_preferred": "Warmtepomp voorkeur",
+          "cost": "Geoptimaliseerd op kosten",
+          "max_renewable_share": "Geoptimaliseerd voor warmtepomp",
+          "heat_pump_preferred": "Voorkeur warmtepomp",
           "environment": "Meest klimaatvriendelijk",
           "boiler_only": "Alleen ketel",
           "bivalent_alternative": "Bivalent alternatief"
@@ -3554,6 +4653,105 @@
       },
       "gateway_clock_deviation": {
         "name": "Afwijking van de gatewayklok (berekend)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Actieve warmtebron",
+        "state": {
+          "heatpump_only": "Warmtepomp",
+          "appliance_only": "Ketel",
+          "both": "Warmtepomp en ketel",
+          "none": "Geen",
+          "unknown": "Onbekend",
+          "additional_heater_only": "Bijverwarming",
+          "heatpump_and_additional_heater": "Warmtepomp en bijverwarming"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Geluidsarme bedrijfsmodus",
+        "state": {
+          "inactive": "Inactief",
+          "active_off": "Actief (uit)",
+          "active_low": "Actief (gereduceerd)"
+        }
+      },
+      "power_constraint_domain": {
+        "name": "Vermogensbegrenzing",
+        "state": {
+          "power_elec_limitation": "Begrenzing elektrisch vermogen",
+          "power_guard": "Vermogensbewaking",
+          "power_peak_shaving": "Piekafvlakking"
+        }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (berekend)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Ketelrendement (berekend)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Aandeel warmtepomp in de warmte (berekend)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Stroom laatste 24 uur"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Stroom daggemiddelde 30 dagen"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Correctiefactor ketelwaarden"
+      },
+      "rrc_energy_currency": {
+        "name": "Valuta"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Omgevingsenergie verwarmen (berekend, kWh, onbevestigd)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Omgevingsenergie warm water (berekend, kWh, onbevestigd)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Omgevingsenergie koelen (berekend, kWh, onbevestigd)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Omgevingsenergie totaal (berekend, kWh, onbevestigd)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Warmtepomp: stroomkosten verwarmen (berekend)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Warmtepomp: stroomkosten warm water (berekend)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Warmtepomp: stroomkosten koelen (berekend)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Ketel: stroomkosten verwarmen (berekend)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Ketel: stroomkosten warm water (berekend)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Elektrische verwarmer: kosten verwarmen (berekend)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Elektrische verwarmer: kosten warm water (berekend)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Gas: kosten verwarmen (berekend)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Gas: kosten warm water (berekend)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "Laatste regeneratie",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Regeneraties"
+          }
+        }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Warmwatertijdprogramma (CAN-bus)"
       }
     },
     "binary_sensor": {
@@ -3568,7 +4766,7 @@
             "state": {
               "auth_required": "Aanmelding vereist",
               "cloud_stopped": "Cloudtoegang gestopt",
-              "rate_limited": "Gepauzeerd na een limiet",
+              "rate_limited": "Gepauzeerd na een aanvraaglimiet",
               "protection_pause": "Beveiligingspauze na herhaalde fouten",
               "cloud_unreachable": "Cloud niet bereikbaar",
               "not_current": "Waarden nog niet actueel"
@@ -3576,6 +4774,48 @@
           },
           "until": {
             "name": "Tot"
+          }
+        }
+      },
+      "gateway_reachable": {
+        "name": "Gateway bereikbaar",
+        "state_attributes": {
+          "cloud": {
+            "name": "Cloudtoegang",
+            "state": {
+              "reachable": "Bereikbaar",
+              "not_answering": "Reageert niet",
+              "sign_in_unavailable": "De aanmeldservice reageert niet",
+              "sign_in_required": "Aanmelding vereist",
+              "paused": "Gepauzeerd",
+              "not_in_use": "Niet in gebruik"
+            }
+          },
+          "local": {
+            "name": "Lokale toegang",
+            "state": {
+              "ready": "Gereed",
+              "not_ready": "Niet gereed",
+              "paused": "Gepauzeerd",
+              "starting": "Wordt gestart",
+              "sign_in_required": "Aanmelding vereist",
+              "certificate_changed": "Certificaat gewijzigd",
+              "not_in_use": "Niet in gebruik"
+            }
+          },
+          "cloud_failure": {
+            "name": "Laatste cloudfout",
+            "state": {
+              "timeout": "Time-out",
+              "service_unavailable": "Service niet beschikbaar",
+              "request_failed": "Verzoek mislukt",
+              "sign_in_unavailable": "De aanmeldservice reageert niet",
+              "forbidden": "Toegang geweigerd",
+              "not_found": "Niet gevonden",
+              "rate_limited": "Aanvraaglimiet bereikt",
+              "authentication_error": "Authenticatie mislukt",
+              "unknown": "Onbekend"
+            }
           }
         }
       },
@@ -3587,6 +4827,12 @@
       },
       "bacon_connectivity": {
         "name": "Apparaatverbinding"
+      },
+      "bacon_softener_holiday": {
+        "name": "Vakantiemodus"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Weinig zout"
       },
       "bacon_dhw_energy_saving": {
         "name": "Energiebesparing actief"
@@ -3631,7 +4877,10 @@
         "name": "Thuiskomst verwacht"
       },
       "rrc_hydraulic_balancing": {
-        "name": "Hydraulische balancering"
+        "name": "Hydraulisch inregelen"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Warmteopwekker verbonden"
       },
       "rrc_locking_error": {
         "name": "Vergrendelende storing"
@@ -3645,6 +4894,15 @@
       "rrc_refill_needed": {
         "name": "Bijvullen nodig"
       },
+      "rrc_heating_active": {
+        "name": "Verwarmingsbedrijf"
+      },
+      "rrc_hot_water_active": {
+        "name": "Warmwaterbereiding"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Elektrische verwarmer"
+      },
       "primary_flow_below_range": {
         "name": "Primair debiet onder het meetbereik"
       },
@@ -3653,6 +4911,9 @@
       },
       "variable_tariff_active": {
         "name": "Variabel tarief actief"
+      },
+      "tbso_optimised_hour": {
+        "name": "SmartGrid-geoptimaliseerd uur"
       },
       "wallbox_boost_active": {
         "name": "Boost actief"
@@ -3710,6 +4971,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Lading (berekend)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Lading voltooid"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -3722,6 +4993,9 @@
       "heating_temporary_setpoint_clear": {
         "name": "Tijdelijke instelwaarde opheffen"
       },
+      "dhw_setpoint_reset": {
+        "name": "Instelwaarde warm water terugzetten"
+      },
       "rrc_override_advance": {
         "name": "Volgend schakelpunt vervroegen"
       },
@@ -3733,6 +5007,26 @@
       },
       "aircon_end_temporary": {
         "name": "Tijdelijke afwijking beëindigen"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Filter resetten (effect onbevestigd)"
+      },
+      "rrc_valve_calibration": {
+        "name": "Klep kalibreren",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Kalibratieresultaat",
+            "state": {
+              "running": "Wordt gecontroleerd",
+              "confirmed": "Bevestigd",
+              "problem": "Klepprobleem",
+              "sent_not_confirmed": "Verzonden, niet bevestigd"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Kalibratie gecontroleerd om"
+          }
+        }
       }
     },
     "water_heater": {
@@ -3771,7 +5065,14 @@
           "high": "Comfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Verwarmingstijdprogramma volgen"
+          "follow_heating_program": "Verwarmingstijdprogramma volgen",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Handmatig",
+          "wddw2_smart": "Smart",
+          "wddw2_scheduling": "Tijdprogramma",
+          "legacy_bus_on": "Aan",
+          "legacy_bus_auto": "Automatisch",
+          "wddw2_bath": "Bad"
         },
         "state_attributes": {
           "operation_mode": {
@@ -3781,7 +5082,14 @@
               "high": "Comfort",
               "ownprogram": "Auto",
               "eco": "Eco+",
-              "follow_heating_program": "Verwarmingstijdprogramma volgen"
+              "follow_heating_program": "Verwarmingstijdprogramma volgen",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Handmatig",
+              "wddw2_smart": "Smart",
+              "wddw2_scheduling": "Tijdprogramma",
+              "legacy_bus_on": "Aan",
+              "legacy_bus_auto": "Automatisch",
+              "wddw2_bath": "Bad"
             }
           }
         }
@@ -3923,6 +5231,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Starttijd thermische desinfectie"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Start nachttarief"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Einde nachttarief"
       }
     },
     "update": {
@@ -3952,18 +5266,28 @@
       "switch_program_name": {
         "name": "Naam van het tijdprogramma"
       },
+      "circuit_name": {
+        "name": "Naam van het circuit"
+      },
       "wallbox_label": {
         "name": "Weergavenaam"
       }
     }
   },
+  "system_health": {
+    "info": {
+      "cloud_accesses": "Cloudtoegangen",
+      "local_accesses": "Lokale toegangen",
+      "last_successful_update": "Laatste geslaagde update"
+    }
+  },
   "services": {
     "set_switch_points": {
       "name": "Schakelpunten van een tijdprogramma instellen",
-      "description": "Stelt de schakelpunten van een of meer wekelijkse tijdprogramma's van de verwarmingsinstallatie in, vers uitgelezen en gecontroleerd aan de hand van de grenzen die de installatie meldt. Elk programma wordt één keer verzonden en teruggelezen; niets wordt automatisch herhaald.",
+      "description": "Stelt de schakelpunten van een of meer wekelijkse tijdprogramma's van de verwarmingsinstallatie in, vers uitgelezen en gecontroleerd aan de hand van de grenzen die de installatie meldt. Elk programma wordt één keer verzonden en teruggelezen; niets wordt automatisch herhaald. Een week voor verwarming of warm water wordt zonder herhaalde waarden geschreven: een schakelpunt met dezelfde waarde als het vorige wordt samengevoegd, en het antwoord noemt het aantal samengevoegde punten (merged_switch_points).",
       "fields": {
         "mode": {
-          "name": "Wijze",
+          "name": "Modus",
           "description": "De hele week vervangen, of alleen de dagen die in de schakelpunten voorkomen (de overige dagen blijven zoals uitgelezen)."
         },
         "switch_points": {
@@ -3977,6 +5301,90 @@
         "validate_only": {
           "name": "Alleen controleren",
           "description": "Controleert de schakelpunten en antwoordt, zonder te verzenden."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Kamerboost starten",
+      "description": "Start de boost van een kamerregelaar voor de gekozen ruimtes, met een optionele duur en temperatuur. De boost, de ruimtes en de grenzen worden eerst vers uitgelezen; de boost wordt één keer verzonden en teruggelezen. Een lopende boost wordt niet gewijzigd. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "zones": {
+          "name": "Ruimtes",
+          "description": "De klimaatentiteiten van ruimtes van dezelfde kamerregelaar die de boost verwarmt. Elke ruimte moet er een zijn waarvoor de regelaar een boost toestaat."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Optioneel: de duur in hele uren, binnen de grenzen die de regelaar meldt (zonder grenzen 1 tot 8 uur). Zonder deze waarde loopt de boost 8 uur als de grenzen dat toestaan, anders gedurende de duur van de regelaar."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "Optioneel: de boosttemperatuur in °C, binnen de grenzen die de regelaar meldt (zonder grenzen 5 tot 30 °C in stappen van 0,5). Zonder deze waarde geldt de boosttemperatuur van de regelaar."
+        },
+        "validate_only": {
+          "name": "Alleen controleren",
+          "description": "Controleert de ruimtes en waarden en antwoordt, zonder te verzenden."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Gatewayklok instellen",
+      "description": "Stelt de datum en tijd van de gateway in op de huidige tijd van Home Assistant; voor een gateway die zijn klok als schrijfbaar meldt. De klok wordt eerst vers uitgelezen. De wijziging wordt geweigerd als de gateway zijn tijd in een onduidelijke vorm meldt of bijna precies hele uren afwijkt (waarschijnlijk een andere tijdconventie), omdat een verkeerde klok elk tijdprogramma verschuift. De tijd wordt één keer verzonden en teruggelezen. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway waarvan de klok wordt ingesteld."
+        },
+        "confirm": {
+          "name": "Bevestigen",
+          "description": "Moet aan staan: een verkeerde tijd verschuift elk tijdprogramma van de verwarmingsinstallatie."
+        },
+        "validate_only": {
+          "name": "Alleen controleren",
+          "description": "Leest en controleert de klok en antwoordt met de in te stellen tijd en de huidige afwijking, zonder te verzenden."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Laadlogboek van de laadpaal ophalen",
+      "description": "Antwoordt met de laadsessies van een laadpaal in een gekozen periode (hoogstens zes maanden; zonder datums de laatste 30 dagen): begin, einde, laadtijd, energie en het berekende gemiddelde vermogen van elke sessie. Kaart-, gebruikers- en authenticatiegegevens worden nooit meegestuurd. Werkt alleen als de laadpaaloptie Laadgeschiedenis lezen is ingeschakeld; één verzoek per aanroep.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de laadpaal waarvan de laadsessies worden gelezen."
+        },
+        "start": {
+          "name": "Begindatum",
+          "description": "Eerste dag van de periode (lokale tijd). Zonder deze waarde: 30 dagen vóór de einddatum."
+        },
+        "end": {
+          "name": "Einddatum",
+          "description": "Laatste dag van de periode (lokale tijd). Zonder deze waarde: vandaag."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "CAN-busvakantie instellen",
+      "description": "Stelt de vakantie van één verwarmingscircuit van een iCom-installatie op een CAN-bus in of beëindigt die. Eerst wordt de periode geschreven en teruggelezen; pas daarna wordt de vakantie ingeschakeld en teruggelezen. Als het inschakelen mislukt, blijft de periode ingesteld. Bij het beëindigen van een vakantie wordt die alleen uitgeschakeld. Alleen voor een gateway die beide vakantiewaarden van het circuit als schrijfbaar meldt. Naar verwachting werkend, nog niet getest met een echte installatie.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway van de iCom-installatie."
+        },
+        "circuit": {
+          "name": "Verwarmingscircuit",
+          "description": "Het verwarmingscircuit, bijvoorbeeld hc1."
+        },
+        "start_date": {
+          "name": "Eerste dag",
+          "description": "De eerste dag van de vakantie (nodig om een vakantie in te stellen)."
+        },
+        "end_date": {
+          "name": "Dag van terugkeer",
+          "description": "De dag waarop de vakantie bij het begin (00:00) eindigt; nodig om een vakantie in te stellen. Kies voor een vakantie van één dag opnieuw de eerste dag."
+        },
+        "active": {
+          "name": "Vakantie aan",
+          "description": "Aan stelt de periode in en schakelt de vakantie in; uit beëindigt de vakantie en behoudt de periode."
         }
       }
     }

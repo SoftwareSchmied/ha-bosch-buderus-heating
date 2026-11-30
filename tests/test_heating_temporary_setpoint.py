@@ -168,10 +168,20 @@ async def test_unconfirmed_write_is_sent_once_and_reported(hass):
     assert cloud.puts == [(TEMPORARY, 22.0)]
 
 
-async def test_combined_mode_and_target_is_refused_in_auto(hass):
+async def test_a_target_with_the_mode_auto_itself_writes_the_temporary_setpoint(hass):
+    """X94: the current mode sent along with a target (cards, bridges) is no
+    mode change: the target goes to the temporary setpoint, in one PUT."""
+    coordinator, entity, cloud = _circuit(hass)
+    await entity.async_set_temperature(temperature=22, hvac_mode=HVACMode.AUTO)
+    assert cloud.puts == [(TEMPORARY, 22.0)]
+    assert coordinator.data[MODE].resource.value == "auto"
+
+
+@pytest.mark.parametrize("requested", [HVACMode.HEAT, HVACMode.OFF])
+async def test_combined_mode_change_and_target_is_refused_in_auto(hass, requested):
     _, entity, cloud = _circuit(hass)
     with pytest.raises(ServiceValidationError):
-        await entity.async_set_temperature(temperature=22, hvac_mode=HVACMode.AUTO)
+        await entity.async_set_temperature(temperature=22, hvac_mode=requested)
     assert cloud.puts == []
 
 
@@ -279,7 +289,7 @@ def test_off_and_clear_readings_show_the_program_target(hass, value, active):
 def test_clear_button_only_where_minus_one_can_be_written(hass):
     coordinator, _, _ = _circuit(hass)
     resources = {path: item.resource for path, item in coordinator.data.items()}
-    # Outside the limits (5 to 30): written as the app does, disabled.
+    # Outside the limits (5 to 30): written all the same, disabled.
     assert [
         item.entity_registry_enabled_default
         for item in clear_button_descriptions(resources, GENERIC_CONTEXT)

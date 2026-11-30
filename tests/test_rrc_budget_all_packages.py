@@ -20,7 +20,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.bosch_buderus_heating import rrc
+from custom_components.bosch_buderus_heating import rrc, rrc_contract_energy
 from custom_components.bosch_buderus_heating.discovery import (
     MAX_DISCOVERY_RESOURCES,
     MAX_RRC_DEVICE_SETTING_PROBES,
@@ -34,6 +34,10 @@ from tests.test_rrc_device_scope import issue122_tree
 PACKAGE = "custom_components.bosch_buderus_heating"
 DEVICE_LIST = "/devices/list"
 BATCH = 30
+ENERGY_PROBES = (
+    "/energy",
+    *(f"/energy/{child}" for child in rrc_contract_energy.ENERGY_CHILDREN),
+)
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
@@ -47,6 +51,14 @@ pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 # Since the zone list polls with the controls (every five minutes instead of
 # hourly), it adds 11 path reads per hour but no request: it joins batches
 # that are sent anyway.
+# Measured again on 2026-11-25 with the energy view of P14 (U1), which
+# probes /energy and its eleven settings once per discovery after every
+# other path (none of them is in either tree): CT200 fixture setup 23 bulk +
+# 8 single, 554 distinct paths, hour 152 requests with 4171 path reads;
+# issue-122 tree setup 25 bulk + 23 single, 599 distinct paths, hour 72
+# requests with 1462 path reads. On the issue-122 tree the last of these
+# probes come from the allowance outside the shared budget
+# (``MAX_EXTRA_PROBES``).
 # The single reads left are known catalog paths the trees lack (CT-B06).
 PLANTS: dict[str, tuple[Callable[[], dict[str, Resource]], Gateway, int, int, int]] = {
     "ct200": (ct200_tree, Gateway("gateway-one"), 10, 25, 160),
@@ -100,8 +112,11 @@ async def test_all_packages_stay_within_the_budget(
         ]
         assert len(climates) == len(zones) > 0
 
-        # Per setup: the documented limits, in few requests.
-        assert len(requested - set(settings)) <= MAX_DISCOVERY_RESOURCES
+        # Per setup: the documented limits, in few requests; the probes of
+        # the energy view may come on top (P14.5).
+        assert len(requested - set(settings)) <= MAX_DISCOVERY_RESOURCES + len(
+            ENERGY_PROBES
+        )
         bulk, single = len(cloud.requests), len(cloud.single)
         assert all(len(paths) <= BATCH for paths in cloud.requests)
         assert bulk <= max_bulk

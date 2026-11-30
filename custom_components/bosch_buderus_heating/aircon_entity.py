@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -15,7 +15,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .aircon import AirconCoordinator
+from .aircon import AIRCON_CONTEXT, AirconCoordinator
 from .const import DEFAULT_MANUFACTURER, DOMAIN
 from .control import cloud_down_error
 from .device import registered_device
@@ -32,6 +32,7 @@ from .writes import (
     EnumWritePolicy,
     NumberWritePolicy,
     WriteBusy,
+    WriteNotSent,
     assess_control,
 )
 
@@ -56,7 +57,7 @@ def options(
     resource = coordinator.resource(path)
     if resource is None or not coordinator.referenced(path):
         return {}
-    assessment = assess_control(resource)
+    assessment = assess_control(resource, AIRCON_CONTEXT)
     if not assessment.eligible:
         return {}
     offered = list(assessment.options)
@@ -78,20 +79,23 @@ class AirconEntity(CoordinatorEntity[AirconCoordinator]):
     @property
     def device_info(self) -> DeviceInfo:
         gateway = self.coordinator.gateway
-        info = DeviceInfo(
-            identifiers={(DOMAIN, gateway.gateway_id)},
-            manufacturer=DEFAULT_MANUFACTURER,
-            model=gateway.model,
-            sw_version=gateway.firmware_version,
-        )
+        # The fields are collected first and the device info is built once
+        # (Home Assistant 2026.12 deprecates setting it like a dictionary).
+        fields: dict[str, Any] = {
+            "identifiers": {(DOMAIN, gateway.gateway_id)},
+            "manufacturer": DEFAULT_MANUFACTURER,
+            "model": gateway.model,
+            "sw_version": gateway.firmware_version,
+        }
         if not registered_device(self.coordinator.hass, gateway.gateway_id):
             # Named without a brand; the user can rename it.
-            info["name"] = "Air conditioner"
-        return info
+            fields["name"] = "Air conditioner"
+        return DeviceInfo(**fields)
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.current()
+        # The last readings stay shown over a short cloud blip (cloud_hold).
+        return self.coordinator.shown()
 
     async def _write(
         self,
@@ -134,6 +138,11 @@ async def async_write(
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
+        ) from err
+    except WriteNotSent as err:
+        # X72: the request never left; nothing changed.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_not_sent"
         ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(

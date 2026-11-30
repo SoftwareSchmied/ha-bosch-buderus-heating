@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 import random
-from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar, Token
+from dataclasses import dataclass, field
 from time import monotonic, time
+from typing import Any
 
 import aiohttp
 from aiohttp import (
@@ -18,22 +20,29 @@ from aiohttp import (
     ClientResponse,
 )
 
+from ..json_answer import JsonAnswerError, load_answer
 from .const import (
     DEFAULT_CONCURRENCY,
     DEFAULT_CONNECT_TIMEOUT,
-    DEFAULT_TOTAL_TIMEOUT,
     DEFAULT_USER_AGENT,
     MAX_RESPONSE_BYTES,
     POINTT_BASE_URL,
+    READ_TOTAL_TIMEOUT,
+    WRITE_TOTAL_TIMEOUT,
 )
 from .exceptions import (
     AccessTokenRejected,
     InvalidPayload,
+    PointTError,
     RateLimited,
     RequestTimeout,
+    ResourceError,
     ResourceForbidden,
     ResourceNotAcceptable,
     ResourceNotFound,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
+    ServerTimeout,
     ServiceUnavailable,
     TransportError,
     UnexpectedHttpStatus,
@@ -46,6 +55,168 @@ from .retry_after import (
     parse_retry_after,
 )
 
+# An HTTP error status and the error it raises: built from the status, the
+# response headers and the resource path ("/" without one). A status that is
+# not listed raises ServiceUnavailable from 500 on, else UnexpectedHttpStatus.
+# A new status is one more line here; a new error goes at the end of
+# exceptions.py.
+type HttpErrorFactory = Callable[[int, Mapping[str, str], str], PointTError]
+
+
+def _resource_error(
+    error: Callable[[str, int], ResourceError],
+) -> HttpErrorFactory:
+    """The error of one resource: its path and the status."""
+
+    def build(status: int, headers: Mapping[str, str], path: str) -> PointTError:
+        return error(path, status)
+
+    return build
+
+
+def _access_token_rejected(
+    status: int, headers: Mapping[str, str], path: str
+) -> PointTError:
+    return AccessTokenRejected("PointT access token was rejected")
+
+
+def _rate_limited(status: int, headers: Mapping[str, str], path: str) -> PointTError:
+    return RateLimited(parse_retry_after(headers.get("Retry-After"), now=time()))
+
+
+def _server_timeout(status: int, headers: Mapping[str, str], path: str) -> PointTError:
+    return ServerTimeout(status)
+
+
+HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
+    401: _access_token_rejected,
+    403: _resource_error(ResourceForbidden),
+    404: _resource_error(ResourceNotFound),
+    406: _resource_error(ResourceNotAcceptable),
+    428: _resource_error(ResourcePreconditionRequired),
+    429: _rate_limited,
+    # P03.2: no answer in time on the cloud side; a read is repeated once.
+    408: _server_timeout,
+    499: _server_timeout,
+    423: _resource_error(ResourcePasswordChanged),
+}
+
+
+def running_task() -> asyncio.Task[Any] | None:
+    """The task running now; None in a plain callback or without a loop."""
+    try:
+        return asyncio.current_task()
+    except RuntimeError:
+        return None
+
+
+@dataclass(slots=True)
+class WriteScope:
+    """P03.1, D25: one running write transaction and the loop time by which
+    its requests must end.
+
+    Home Assistant plans timers, delayed calls and new tasks with a copy of
+    the current context: the next polling cycle after a write published its
+    readings, a follow-up read, a task a listener starts. The scope therefore
+    applies only to the task that opened it and only until it ends; work
+    planned meanwhile gets the normal limits.
+    """
+
+    deadline: float
+    task: asyncio.Task[Any] | None = field(default_factory=running_task)
+    ended: bool = False
+
+    def applies(self) -> bool:
+        """Whether a request started here belongs to this transaction."""
+        return not self.ended and self.task is running_task()
+
+
+# P03.1: the write transaction of the running task (its send window), or
+# None outside one. Its reads then get the write limit, and at most the time
+# the transaction has left.
+_WRITE_DEADLINE: ContextVar[WriteScope | None] = ContextVar(
+    "pointt_write_deadline", default=None
+)
+# U-07: called before each repeated attempt of a read inside a polling cycle,
+# so that a waiting write goes first; None everywhere else.
+_BETWEEN_ATTEMPTS: ContextVar[Callable[[], Awaitable[None]] | None] = ContextVar(
+    "pointt_between_attempts", default=None
+)
+# The shortest limit a request of a write transaction gets near its end; the
+# transaction's own deadline stops it in any case.
+MIN_REQUEST_SECONDS = 1.0
+
+
+@contextmanager
+def write_deadline(deadline: float) -> Iterator[WriteScope]:
+    """Requests of the running task belong to a write transaction that ends
+    at loop time ``deadline``; nothing planned meanwhile does."""
+    scope = WriteScope(deadline)
+    token = _WRITE_DEADLINE.set(scope)
+    try:
+        yield scope
+    finally:
+        scope.ended = True
+        _WRITE_DEADLINE.reset(token)
+
+
+def current_write_deadline() -> float | None:
+    """The deadline of the write transaction the running task is in."""
+    scope = _WRITE_DEADLINE.get()
+    if scope is None or not scope.applies():
+        return None
+    return scope.deadline
+
+
+type BetweenAttemptsToken = Token[Callable[[], Awaitable[None]] | None]
+
+
+def set_between_attempts(hook: Callable[[], Awaitable[None]]) -> BetweenAttemptsToken:
+    """Await ``hook`` before each repeated attempt of a request in this
+    context (a read after a timeout or a temporary server error) until
+    ``reset_between_attempts``."""
+    return _BETWEEN_ATTEMPTS.set(hook)
+
+
+def reset_between_attempts(token: BetweenAttemptsToken) -> None:
+    """End ``set_between_attempts``; in another context only clear it here."""
+    try:
+        _BETWEEN_ATTEMPTS.reset(token)
+    except ValueError:
+        _BETWEEN_ATTEMPTS.set(None)
+
+
+async def between_requests() -> None:
+    """Await the hook of ``set_between_attempts`` now, if there is one.
+
+    For a client that reads one path after the other itself (the gateway
+    tree of a system without a cloud): a waiting write goes first between
+    two of its reads, as between two attempts. Nothing happens outside a
+    polling cycle.
+    """
+    hook = _BETWEEN_ATTEMPTS.get()
+    if hook is not None:
+        await hook()
+
+
+def is_read_request(method: str, path: str) -> bool:
+    """A GET or the bulk read (``POST bulk``); every other request writes."""
+    verb = method.upper()
+    return verb == "GET" or (verb == "POST" and path.strip("/") == "bulk")
+
+
+def request_timeout(method: str, path: str) -> aiohttp.ClientTimeout:
+    """P03.1: 60 s for a read, 30 s for a write; inside a write transaction
+    every request gets the write limit, at most the time it has left."""
+    total = READ_TOTAL_TIMEOUT if is_read_request(method, path) else WRITE_TOTAL_TIMEOUT
+    deadline = current_write_deadline()
+    if deadline is not None:
+        left = deadline - asyncio.get_running_loop().time()
+        total = max(MIN_REQUEST_SECONDS, min(total, WRITE_TOTAL_TIMEOUT, left))
+    return aiohttp.ClientTimeout(
+        connect=min(DEFAULT_CONNECT_TIMEOUT, total), total=total
+    )
+
 
 async def _single_http_attempt(
     request: ClientRequest, handler: ClientHandlerType
@@ -53,6 +224,9 @@ async def _single_http_attempt(
     """Keep connection retries in our measured, read-only retry loop."""
     try:
         return await handler(request)
+    except aiohttp.ClientConnectorError as err:
+        # P16c: the connection could not be made; the request never left.
+        raise ServiceUnavailable(request_sent=False) from err
     except (aiohttp.ClientOSError, aiohttp.ServerDisconnectedError) as err:
         # aiohttp otherwise retries these errors internally, including PUT and
         # DELETE after the server may already have applied the operation.
@@ -176,9 +350,6 @@ class PointTTransport:
         self._retry_policy = retry_policy or RetryPolicy()
         self._sleep = sleep
         self._random_value = random_value
-        self._timeout = aiohttp.ClientTimeout(
-            connect=DEFAULT_CONNECT_TIMEOUT, total=DEFAULT_TOTAL_TIMEOUT
-        )
         self.metrics = metrics or RequestMetrics()
         self.backoff = backoff if backoff is not None else RateLimitBackoff()
 
@@ -226,6 +397,12 @@ class PointTTransport:
         attempts = self._retry_policy.attempts if retryable else 1
         last_error: RequestTimeout | ServiceUnavailable | None = None
         for attempt in range(attempts):
+            if attempt or attempt_offset:
+                # U-07: a repeated attempt is a request of its own; a write
+                # waiting for the polling cycle goes first.
+                hook = _BETWEEN_ATTEMPTS.get()
+                if hook is not None:
+                    await hook()
             try:
                 self._request_guard()
                 try:
@@ -319,7 +496,7 @@ class PointTTransport:
                         url,
                         headers=headers,
                         json=json_body if json_body is not None else None,
-                        timeout=self._timeout,
+                        timeout=request_timeout(method, path),
                         allow_redirects=False,
                         # Per-request middleware replaces the session chain.
                         # Preserve HA's middleware, including its URL checks,
@@ -340,14 +517,26 @@ class PointTTransport:
                     else:
                         raw = await _read_limited(response)
             except TimeoutError as err:
-                raise RequestTimeout("PointT request timed out") from err
+                # P16c: a timeout of the connection itself sent nothing.
+                raise RequestTimeout(
+                    "PointT request timed out",
+                    request_sent=(
+                        False
+                        if isinstance(err, aiohttp.ConnectionTimeoutError)
+                        else None
+                    ),
+                ) from err
             except aiohttp.ClientError as err:
-                raise ServiceUnavailable() from err
+                raise ServiceUnavailable(
+                    request_sent=(
+                        False if isinstance(err, aiohttp.ClientConnectorError) else None
+                    )
+                ) from err
 
             if raw:
                 try:
-                    parsed: object = json.loads(raw)
-                except (UnicodeDecodeError, json.JSONDecodeError) as err:
+                    parsed: object = load_answer(raw)
+                except JsonAnswerError as err:
                     raise InvalidPayload("PointT response was not valid JSON") from err
                 result = _validate_json(parsed)
         except asyncio.CancelledError:
@@ -366,7 +555,13 @@ class PointTTransport:
         except ServiceUnavailable:
             outcome = "service_unavailable"
             raise
-        except ResourceForbidden, ResourceNotFound, ResourceNotAcceptable:
+        except (
+            ResourceForbidden,
+            ResourceNotFound,
+            ResourceNotAcceptable,
+            ResourcePreconditionRequired,
+            ResourcePasswordChanged,
+        ):
             outcome = "resource_error"
             raise
         except InvalidPayload:
@@ -403,16 +598,9 @@ class PointTTransport:
         status: int, headers: Mapping[str, str], resource_path: str | None
     ) -> None:
         path = resource_path or "/"
-        if status == 401:
-            raise AccessTokenRejected("PointT access token was rejected")
-        if status == 403:
-            raise ResourceForbidden(path, status)
-        if status == 404:
-            raise ResourceNotFound(path, status)
-        if status == 406:
-            raise ResourceNotAcceptable(path, status)
-        if status == 429:
-            raise RateLimited(parse_retry_after(headers.get("Retry-After"), now=time()))
+        error = HTTP_STATUS_ERRORS.get(status)
+        if error is not None:
+            raise error(status, headers, path)
         if status >= 500:
             raise ServiceUnavailable(status)
         raise UnexpectedHttpStatus(status)
@@ -431,8 +619,16 @@ async def _read_limited(response: aiohttp.ClientResponse) -> bytes:
 
 
 def _validate_json(value: object) -> JsonValue:
+    """The answer as plain JSON values.
+
+    X60: a number no reading can have (NaN, an infinite number, or a whole
+    number beyond the range of a float, which the reader makes infinite)
+    voids only itself: it becomes null, so a value with it is no new reading
+    and keeps the last good one, and a limit with it is not reported. The
+    rest of the answer, also the other readings of a bulk answer, stays.
+    """
     if isinstance(value, float) and not math.isfinite(value):
-        raise InvalidPayload("PointT response contained a non-finite number")
+        return None
     if value is None or isinstance(value, str | int | float | bool):
         return value
     if isinstance(value, list):

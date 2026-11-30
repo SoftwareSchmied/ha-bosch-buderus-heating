@@ -14,10 +14,18 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
-from .configuration import CLOUD_KIND, LOCAL_KIND, ConfigurationError
+from .configuration import (
+    CLOUD_KIND,
+    LOCAL_KIND,
+    ConfigurationError,
+    local_values_choice_applies,
+    local_values_enabled,
+)
 from .configuration_management import ConfigurationManagement, ConnectionEdit, section
 from .const import PollingProfile
 from .ha_schema import validation as vol
+from .icom_access import is_icom_connection
+from .icom_flow import icom_gateways
 from .local_auth import token_management_available
 from .local_enrollment import LocalEnrollmentError, enrollment_journal
 from .local_support import setup_support
@@ -78,7 +86,19 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         self._back_target = "init"
         # Another local access is added here as well (to a plant without one or
         # as a new plant without the cloud).
-        extra = ["local_setup"] if setup_support(self.hass) is not None else []
+        extra = (
+            [
+                "local_setup",
+                # X77: only while a plant fits an iCom access.
+                *(
+                    ["icom_setup"]
+                    if icom_gateways(self.hass, self._entry.entry_id, snapshot)
+                    else []
+                ),
+            ]
+            if setup_support(self.hass) is not None
+            else []
+        )
         if len(labels) <= MAX_LISTED:
             return self.async_show_menu(
                 step_id="connections",
@@ -160,10 +180,28 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 "connection_enabled",
                 "connection_targets",
                 *(["local_polling"] if connection.kind == LOCAL_KIND else []),
-                *(["local_values"] if connection.kind == LOCAL_KIND and linked else []),
+                *(
+                    ["local_values"]
+                    if connection.kind == LOCAL_KIND
+                    and linked
+                    # A system without a cloud is always shown and changed
+                    # through its local access: no choice to offer.
+                    and local_values_choice_applies(
+                        current_snapshot, edit.connection_id
+                    )
+                    else []
+                ),
                 *(
                     ["local_setup"]
                     if connection.kind == LOCAL_KIND
+                    and not is_icom_connection(connection.to_data())
+                    and setup_support(self.hass) is not None
+                    else []
+                ),
+                *(
+                    ["icom_setup"]
+                    if connection.kind == LOCAL_KIND
+                    and is_icom_connection(connection.to_data())
                     and setup_support(self.hass) is not None
                     else []
                 ),
@@ -446,10 +484,9 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 for binding in snapshot.bindings.values()
                 if binding.connection_id == edit.connection_id
             }
-            target_options = section(snapshot.to_options(), "targets")
+            options = snapshot.to_options()
             current = any(
-                target_options[target].get("local_values", False) is True
-                for target in targets
+                local_values_enabled(snapshot, target, options) for target in targets
             )
             if user_input is not None:
                 self._management().set_local_values(

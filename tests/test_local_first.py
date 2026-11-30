@@ -167,9 +167,9 @@ async def test_a_gateway_of_a_known_plant_is_never_a_second_plant(
     before = management.current()
     _, result = await local_setup(hass, entry, target=NEW_PLANT)
     # The probe reads the cloud plant's gateway: a new plant is refused.
-    # Refused, and the attempt is discarded: it can never complete.
-    assert result["step_id"] == "local_retry"
-    assert result["errors"] == {"base": "local_plant_known"}
+    # Refused, and the attempt is discarded: it can never complete. X77: the
+    # dialog ends and names the entry that has the plant.
+    assert result["reason"] == "local_plant_known"
     assert management.current() == before
 
 
@@ -207,6 +207,9 @@ async def test_local_only_creates_an_entry_and_continues_locally(
         )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "local_only"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "local_only_k40"}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
@@ -553,6 +556,9 @@ async def test_local_only_works_on_a_fresh_install(hass, gateway_only, journal) 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "local_only"}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "local_only_k40"}
+    )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
     _, flow_id = result["next_flow"]
@@ -633,7 +639,7 @@ async def test_a_refused_new_system_leaves_no_pending_attempt(
 ) -> None:
     entry, _, _, _ = registered(hass)
     _, result = await local_setup(hass, entry, target=NEW_PLANT)
-    assert result["errors"] == {"base": "local_plant_known"}
+    assert result["reason"] == "local_plant_known"
     assert all(record.resolved for record in await journal.records())
 
 
@@ -666,6 +672,9 @@ async def local_only_entry(hass):
         )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "local_only"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "local_only_k40"}
         )
     return result["result"], result["next_flow"][1]
 

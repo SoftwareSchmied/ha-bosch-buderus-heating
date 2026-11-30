@@ -2,6 +2,7 @@
 const { chromium } = require("playwright");
 const { expect } = require("playwright/test");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const readline = require("node:readline");
 
 (async () => {
@@ -13,7 +14,7 @@ const readline = require("node:readline");
         viewport: { width: language === "de" ? 1000 : 390, height: 1000 },
       });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("pageerror", collectPageError(errors));
       await page.addInitScript(
         ({ url, token, language }) => {
           localStorage.setItem(
@@ -68,7 +69,8 @@ const readline = require("node:readline");
       );
       assert.equal(attributes.temperature, 52);
       assert.equal(attributes.current_temperature, 48.5);
-      assert.equal(attributes.supported_features, 2);
+      // Operation mode (2) and, with off among the operations, on/off (8).
+      assert.equal(attributes.supported_features, 10);
       assert.equal(attributes.min_temp, undefined);
       if (process.env.WATER_HEATER_SCREENSHOT && language === "de") {
         await page.screenshot({ path: process.env.WATER_HEATER_SCREENSHOT });

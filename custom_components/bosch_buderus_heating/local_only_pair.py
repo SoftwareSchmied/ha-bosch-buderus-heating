@@ -20,12 +20,14 @@ local plant view offers) keep the hand-over to the cloud's sensor (8C-c).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from .coordinator import SnapshotSource
+from .coordinator import ResourceSnapshot, SnapshotSource
 from .local_only import GENERIC, LocalOnlyDefinition, definition_for
 from .local_selection import eligible_path
 from .observations import from_cloud_snapshot
+from .power_constraint_states import definition as power_constraint_definition
+from .power_constraint_states import observation as power_constraint_observation
 
 if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -80,6 +82,18 @@ def paired_reading(
 def _cloud(
     coordinator: BoschBuderusDataUpdateCoordinator, snapshot: object
 ) -> Observation:
-    return from_cloud_snapshot(
-        snapshot, connection_id="cloud", target_id=coordinator.gateway.gateway_id
-    )
+    target = coordinator.gateway.gateway_id
+    path = getattr(getattr(snapshot, "resource", None), "path", None)
+    if (
+        isinstance(path, str)
+        and power_constraint_definition(path) is not None
+        and (
+            reading := power_constraint_observation(
+                cast(ResourceSnapshot, snapshot), target
+            )
+        )
+        is not None
+    ):
+        # P19-F1: with the states the answer declares, as its cloud sensor.
+        return reading
+    return from_cloud_snapshot(snapshot, connection_id="cloud", target_id=target)

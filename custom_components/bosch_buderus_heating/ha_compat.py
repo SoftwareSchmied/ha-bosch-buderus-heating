@@ -13,6 +13,7 @@ from typing import Any
 
 import aiohttp
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 MAX_LOCAL_HEADERS = 64
 
@@ -63,6 +64,19 @@ def device_by_identifier(
     return device
 
 
+def device_entry_ids(device: Any) -> tuple[str, ...]:
+    """The config entries a device belongs to, on every release.
+
+    Home Assistant 2026.11 gives a device a single config entry
+    (``config_entry_id``) and deprecates ``config_entries``; older
+    releases know only the set.
+    """
+    if hasattr(device, "config_entry_id"):
+        entry_id = device.config_entry_id
+        return (entry_id,) if entry_id else ()
+    return tuple(device.config_entries)
+
+
 def identifier_owned_elsewhere(
     registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
 ) -> bool:
@@ -90,6 +104,16 @@ def local_header_limits() -> dict[str, Any]:
     return {}
 
 
+def device_info_fields() -> frozenset[str]:
+    """The fields a device info of this Home Assistant release takes.
+
+    Read from the annotations, which the TypedDict of the older releases and
+    the dataclass of 2026.11 and later both have; 2026.12 deprecates the
+    TypedDict view (``__optional_keys__``).
+    """
+    return frozenset(dr.DeviceInfo.__annotations__)
+
+
 def via_device(
     registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
 ) -> dict[str, Any]:
@@ -97,9 +121,41 @@ def via_device(
 
     Home Assistant 2026.9 takes the parent's device ID (``via_device_id``);
     the identifier form ``via_device`` is deprecated there. Older releases
-    know only the identifier. Without a registered parent nothing is set.
+    know only the identifier. Without a registered parent nothing is set, in
+    every release (an older one reports a parent it does not know); the
+    device is linked once its parent is registered.
     """
-    if "via_device_id" not in dr.DeviceInfo.__optional_keys__:
-        return {"via_device": identifier}
     parent = device_by_identifier(registry, identifier, config_entry_id)
-    return {"via_device_id": parent.id} if parent is not None else {}
+    if parent is None:
+        return {}
+    if "via_device_id" not in device_info_fields():
+        return {"via_device": identifier}
+    return {"via_device_id": parent.id}
+
+
+# X106: the removed entries of the entity registry have no public API; the
+# device registry already marks its counterpart as an internal detail. Every
+# use goes through these two, and a release without them only loses the
+# restored entity ID.
+
+
+def deleted_entity(
+    registry: er.EntityRegistry, key: tuple[str, str, str]
+) -> er.DeletedRegistryEntry | None:
+    """The removed registry entry of (domain, platform, unique ID), if kept."""
+    deleted = getattr(registry, "deleted_entities", None)
+    if deleted is None:
+        return None
+    entry: er.DeletedRegistryEntry | None = deleted.get(key)
+    return entry
+
+
+def forget_deleted_entity(
+    registry: er.EntityRegistry, key: tuple[str, str, str]
+) -> None:
+    """Drop the removed registry entry of (domain, platform, unique ID)."""
+    deleted = getattr(registry, "deleted_entities", None)
+    if deleted is None:
+        return
+    deleted.pop(key, None)
+    registry.async_schedule_save()

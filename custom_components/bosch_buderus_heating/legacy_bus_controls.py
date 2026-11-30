@@ -1,0 +1,229 @@
+"""P17.2 (L-08): iCom systems on an EMS1 or CAN bus.
+
+Older boilers and heat pumps behind an iCom gateway use paths and codes of
+their own, chosen by the bus the gateway reports (``/system/bus``: ``EMS1_0``
+or ``CAN``). These policies apply only to an iCom gateway on that bus
+(``family_controls``); EMS2 systems and every other gateway keep theirs.
+
+Every control appears only where the gateway reports the path as writable
+with matching values or limits, is enabled by default (X67) and is read
+fresh, sent once and read back on the iCom schedule. A changed temperature level is the
+stored level itself (no temporary override). Expected, untested on a real
+installation.
+
+Pure data without Home Assistant imports, like ``write_policies``.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Collection, Mapping
+from typing import Final
+
+from .pointt import Resource
+from .write_policies import EnumWritePolicy, NumberWritePolicy
+
+# The buses with paths and codes of their own.
+LEGACY_BUSES: Final = frozenset({"EMS1_0", "CAN"})
+BUS_CAN: Final = "CAN"
+BUS_EMS1: Final = "EMS1_0"
+# P17b (P17.2 c): the summary alarm of a CAN system. Only the exact value
+# "ON" is an active alarm: one fault without a code.
+SUMMARY_ALARM_PATH: Final = "/systemStates/summaryAlarm"
+SUMMARY_ALARM_ON: Final = "ON"
+_TEXT: Final = frozenset({"stringValue"})
+_NUMBERS: Final = frozenset({"floatValue", "integerValue"})
+
+# P17b (P17.2 a, b, d, i, j, k): the further readings of a CAN system.
+CAN_OUTDOOR_PATH: Final = "/system/sensors/outdoorTemperatures/t1"
+COMPRESSOR_PATH: Final = "/systemStates/compressor"
+APPLIANCE_TYPE_PATH: Final = "/system/appliance/type"
+EXTRA_DHW_ACTIVE_SUFFIX: Final = "/extraDhw/activationStatus"
+EXTRA_DHW_STOP_SUFFIX: Final = "/extraDhw/stopTemp"
+EXTRA_DHW_TIME_SUFFIX: Final = "/extraDhw/time"
+ACTIVE_DHW_PROGRAM_SUFFIX: Final = "/activeDhwTimeProgram"
+DHW_PROGRAMS_SUFFIX: Final = "/dhwTimePrograms"
+HOLIDAY_PERIOD_SUFFIX: Final = "/holidayMode/startStop"
+HOLIDAY_ACTIVATED_SUFFIX: Final = "/holidayMode/activated"
+_HEATING_CIRCUIT: Final = re.compile(r"/heatingCircuits/hc[1-9][0-9]{0,2}")
+_DHW_CIRCUIT: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}")
+# A program name as the gateway lists it; never a guessed one.
+_PROGRAM_NAME: Final = re.compile(r"[A-Za-z0-9_]{1,32}")
+EXTRA_DHW_ACTIVE: Final = re.compile(
+    r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/activationStatus"
+)
+EXTRA_DHW_STOP: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/stopTemp")
+CAN_DHW_PROGRAM: Final = re.compile(
+    r"/dhwCircuits/dhw[1-9][0-9]{0,2}/dhwTimePrograms/[A-Za-z0-9_]{1,32}"
+)
+ACTIVE_DHW_PROGRAM: Final = re.compile(
+    r"/dhwCircuits/dhw[1-9][0-9]{0,2}/activeDhwTimeProgram"
+)
+CAN_HOLIDAY_PERIOD: Final = re.compile(
+    r"/heatingCircuits/hc[1-9][0-9]{0,2}/holidayMode/startStop"
+)
+
+
+# Readings shown without a category, like the usual outdoor temperature.
+PRIMARY_READINGS: Final = frozenset({CAN_OUTDOOR_PATH, COMPRESSOR_PATH})
+
+
+def extra_dhw_active(resource: Resource) -> bool | None:
+    """Whether extra hot water runs: "ON" on, "OFF" off (any case, like
+    the app's reading of such states); anything else unknown."""
+    value = resource.value if resource.has_value else None
+    if not isinstance(value, str):
+        return None
+    token = value.strip().casefold()
+    return True if token == "on" else False if token == "off" else None
+
+
+def can_discovery_reads(resources: Mapping[str, Resource]) -> tuple[str, ...]:
+    """The paths a discovery reads once on an iCom gateway on a CAN bus.
+
+    They lie outside the usual tree or are not always listed: the outdoor
+    temperature, the compressor, the appliance type, per heating circuit
+    its holiday and per hot water circuit the extra hot water, the active
+    program and that program (by the name the gateway reports). Nothing
+    is read on another bus; the caller checks the bus.
+    """
+    paths: list[str] = [CAN_OUTDOOR_PATH, COMPRESSOR_PATH, APPLIANCE_TYPE_PATH]
+    for path in sorted(resources):
+        if _HEATING_CIRCUIT.fullmatch(path):
+            paths += (
+                f"{path}{HOLIDAY_PERIOD_SUFFIX}",
+                f"{path}{HOLIDAY_ACTIVATED_SUFFIX}",
+            )
+        elif _DHW_CIRCUIT.fullmatch(path):
+            paths += (
+                f"{path}{EXTRA_DHW_ACTIVE_SUFFIX}",
+                f"{path}{EXTRA_DHW_STOP_SUFFIX}",
+                f"{path}{EXTRA_DHW_TIME_SUFFIX}",
+                f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}",
+            )
+            active = resources.get(f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}")
+            name = active.value if active is not None else None
+            if isinstance(name, str) and _PROGRAM_NAME.fullmatch(name):
+                paths.append(f"{path}{DHW_PROGRAMS_SUFFIX}/{name}")
+    return tuple(paths)
+
+
+# P17b (P17.2 l): the parts of a CAN system in the diagnostics.
+_PARTS: Final = (
+    ("outdoor_temperature", re.compile(re.escape(CAN_OUTDOOR_PATH))),
+    ("compressor", re.compile(re.escape(COMPRESSOR_PATH))),
+    ("appliance_type", re.compile(re.escape(APPLIANCE_TYPE_PATH))),
+    ("summary_alarm", re.compile(re.escape(SUMMARY_ALARM_PATH))),
+    ("extra_hot_water", re.compile(r"/dhwCircuits/[^/]+/extraDhw/[^/]+")),
+    ("active_program", ACTIVE_DHW_PROGRAM),
+    ("program", CAN_DHW_PROGRAM),
+    ("holiday", re.compile(r"/heatingCircuits/[^/]+/holidayMode/[^/]+")),
+)
+
+
+def _entity_key(path: str) -> str:
+    return path.strip("/").replace("/", ":")
+
+
+def can_diagnostics(
+    resources: Mapping[str, Resource], registered: Collection[str]
+) -> dict[str, dict[str, int]]:
+    """Per part of a CAN system: the paths read for it, those the gateway
+    answered, those it did not, and the entities registered for them
+    (`registered`: the unique IDs after the gateway). Counts only."""
+    expected = (*can_discovery_reads(resources), SUMMARY_ALARM_PATH)
+    keys = tuple(registered)
+    result: dict[str, dict[str, int]] = {}
+    for part, pattern in _PARTS:
+        paths = [path for path in expected if pattern.fullmatch(path)]
+        read = [path for path in paths if path in resources]
+        result[part] = {
+            "expected": len(paths),
+            "read": len(read),
+            "missing": len(paths) - len(read),
+            "entities": sum(
+                key == _entity_key(path) or key.startswith(f"{_entity_key(path)}:")
+                for path in read
+                for key in keys
+            ),
+        }
+    return result
+
+
+# The modes of a heating circuit. "heating_off" is shown, never offered.
+EMS1_HC_MODES: Final = (
+    "night",
+    "day",
+    "auto",
+    "permanentlyFrost",
+    "permanentlyLow",
+    "permanentlyHigh",
+)
+CAN_HC_MODES: Final = ("exception", "normal", "automatic")
+# The modes of hot water.
+EMS1_DHW_MODES: Final = ("off", "on", "auto")
+CAN_DHW_MODES: Final = ("Always_Off", "Always_On", "Automatic")
+# The levels a CAN system activates for hot water.
+CAN_DHW_ACTIVATED_LEVELS: Final = ("supersaver", "eco", "comfort")
+
+
+def _mode(pattern: str, modes: tuple[str, ...]) -> EnumWritePolicy:
+    return EnumWritePolicy(
+        pattern,
+        _TEXT,
+        frozenset(modes),
+        known_only=True,
+    )
+
+
+EMS1_HC_MODE_POLICY: Final = _mode(
+    r"^/heatingCircuits/hc[0-9]+/operationMode$", EMS1_HC_MODES
+)
+CAN_HC_MODE_POLICY: Final = _mode(
+    r"^/heatingCircuits/hc[0-9]+/operationMode$", CAN_HC_MODES
+)
+EMS1_DHW_MODE_POLICY: Final = _mode(
+    r"^/dhwCircuits/dhw[0-9]+/operationMode$", EMS1_DHW_MODES
+)
+CAN_DHW_MODE_POLICY: Final = _mode(
+    r"^/dhwCircuits/dhw[0-9]+/operationMode$", CAN_DHW_MODES
+)
+CAN_ACTIVATED_LEVEL_POLICY: Final = _mode(
+    r"^/dhwCircuits/dhw[0-9]+/activatedTemperatureLevel$", CAN_DHW_ACTIVATED_LEVELS
+)
+
+
+def _level(pattern: str) -> NumberWritePolicy:
+    """A temperature level in °C with the limits and step the gateway
+    reports; changing it changes the stored level."""
+    return NumberWritePolicy(
+        pattern,
+        "C",
+        0.5,
+        live_step=True,
+    )
+
+
+# The temperature levels of a heating circuit, one policy per level (each
+# has a name of its own).
+HC_LEVEL_POLICIES: Final = {
+    level: _level(rf"^/heatingCircuits/hc[0-9]+/temperatureLevels/{level}$")
+    for level in ("day", "night", "normal", "exception")
+}
+EMS1_HC_LEVELS: Final = ("day", "night")
+CAN_HC_LEVELS: Final = ("normal", "exception")
+# The hot water levels of a CAN system (any level the gateway lists).
+CAN_DHW_LEVEL_POLICY: Final = _level(r"^/dhwCircuits/dhw[0-9]+/dhwSpLevels/[^/]+$")
+# Extra hot water of a CAN system in whole hours; 0 ends it. The state
+# (activationStatus) and the stop temperature are readings only.
+EXTRA_DHW_HOURS: Final = frozenset({"h", "hour", "hours", ""})
+CAN_EXTRA_DHW_POLICY: Final = NumberWritePolicy(
+    r"^/dhwCircuits/dhw[0-9]+/extraDhw/time$",
+    "h",
+    1.0,
+    wire_integer=True,
+    accepted_units=EXTRA_DHW_HOURS,
+    ui_unit_override="h",
+    plausible_range=(0.0, 48.0),
+    resource_types=_NUMBERS,
+)

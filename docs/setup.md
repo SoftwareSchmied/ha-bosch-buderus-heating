@@ -18,8 +18,8 @@ still displays it.
 
 ## Requirements
 
-- Home Assistant 2026.5.0 or newer (HACS does not offer the integration to
-  older versions);
+- Home Assistant 2026.5.0 or newer (older versions are not offered the
+  integration);
 - a compatible Bosch or Buderus heating system with an MX300, MX400, K30/K30RF,
   K40/K40RF, or another compatible PointT gateway;
 - a working SingleKey ID account that is already connected to the heating app;
@@ -30,9 +30,54 @@ still displays it.
 Enter the SingleKey ID password only on the official SingleKey ID website.
 Neither Home Assistant nor this integration asks for that password.
 
-## Installation with HACS
+Pairing a gateway, setting its passwords and accepting the terms of use stay
+in the Bosch or Buderus app: they are one-time account steps, and a mistake
+there can lock the access. Once the app is connected, the integration takes
+over.
 
-### HACS is not installed yet
+## Installation
+
+The integration is in the community catalog. From Home Assistant 2026.11 on,
+Home Assistant installs it through its built-in **Marketplace**; HACS can no
+longer be installed there. Home Assistant 2026.5 to 2026.10 keeps using HACS.
+Both use the same catalog and the same releases.
+
+<a id="installation-with-the-marketplace"></a>
+
+### Home Assistant 2026.11 or newer: Marketplace
+
+1. Open **Settings → Marketplace**. Only administrators see it.
+2. The first time, read the notice and select **I understand the risks and
+   agree**, then **Continue**.
+3. Enter **Bosch/Buderus** in the search field and open **Bosch/Buderus Home
+   Comfort**. Check that the repository is
+   `SoftwareSchmied/ha-bosch-buderus-heating`.
+4. Select **Install**, check the suggested current version and select
+   **Install** again.
+5. The setup usually opens directly; continue with the choice of the
+   connection in [Add the integration](#add-the-integration). If you close
+   it, add the integration later as described there. Restart Home
+   Assistant only if the Marketplace asks for it.
+
+No GitHub account and no custom repository are needed.
+
+German route: **Einstellungen → Marketplace → Bosch/Buderus Home Comfort →
+Installieren**. The notice is confirmed with **Ich bin mir der Risiken bewusst
+und stimme zu** and **Fortfahren**.
+
+#### Moving from HACS
+
+If the integration was installed through HACS, updating Home Assistant to
+2026.11 or newer moves it to the Marketplace automatically when Home Assistant
+starts. The integration, its entry, devices and entities stay as they are, and
+future versions arrive through the Marketplace. Do not uninstall or reinstall
+anything.
+
+<a id="installation-with-hacs"></a>
+
+### Home Assistant 2026.5 to 2026.10: HACS
+
+#### HACS is not installed yet
 
 1. Open the official
    [HACS installation guide](https://www.hacs.xyz/docs/use/download/download/).
@@ -45,8 +90,9 @@ Neither Home Assistant nor this integration asks for that password.
 HACS then appears in the Home Assistant sidebar.
 
 <a id="install-boschbuderus-heating"></a>
+<a id="install-boschbuderus-home-comfort"></a>
 
-### Install Bosch/Buderus Home Comfort
+#### Install Bosch/Buderus Home Comfort with HACS
 
 The integration is included in the default HACS catalog. Find it
 using the search below; HACS will notify you about future updates.
@@ -65,24 +111,58 @@ using the search below; HACS will notify you about future updates.
 > becomes available under **Settings → Devices & services** only after Home
 > Assistant has restarted.
 
-#### Repository does not appear in HACS search
+<a id="repository-does-not-appear-in-hacs-search"></a>
 
-The integration is listed in the default catalog. If it is missing from your
+### Not found in the Marketplace or HACS search
+
+The integration is listed in the community catalog. If it is missing from your
 search results:
 
-1. Search in **HACS**, rather than Home Assistant's **Add integration** dialog.
-2. Clear any filters that limit the results, such as showing only downloaded
+1. Search in the **Marketplace** (or **HACS**), rather than Home Assistant's
+   **Add integration** dialog.
+2. Clear any filters that limit the results, such as showing only installed
    repositories, and search for **Bosch/Buderus** or **Buderus**.
-3. Check that HACS is up to date and can connect to GitHub. If HACS reports a
-   connection or rate-limit error, resolve it or wait for the indicated retry
-   time, then search again after the catalog has refreshed.
-4. If it is still missing, include your HACS version and any displayed error
-   when [requesting help](#request-help).
+3. Check that the catalog can be reached. If the Marketplace or HACS reports a
+   connection or GitHub limit error, wait for the indicated time and search
+   again after the catalog has refreshed. In the Marketplace, connecting GitHub
+   (shown with the error) raises that limit.
+4. If it is still missing, include your Home Assistant version (and your HACS
+   version on older Home Assistant) and any displayed error when
+   [requesting help](#request-help).
 
 The standard installation does not require a custom repository entry. If you
-previously installed this same repository manually through HACS, continue to
-update that installation through HACS; reinstalling the integration is not
-required.
+previously added this same repository manually as a custom repository, keep
+using that installation; reinstalling the integration is not required.
+
+### Deutsch: Installation
+
+Ab Home Assistant 2026.11 installierst du die Integration über den
+eingebauten **Marketplace**; HACS lässt sich dort nicht mehr installieren.
+Home Assistant 2026.5 bis 2026.10 nutzt weiter HACS. Beide greifen auf
+denselben Community-Katalog und dieselben Versionen zu.
+
+1. Öffne **Einstellungen → Marketplace** (nur für Administratoren sichtbar).
+   Beim ersten Mal bestätigst du den Hinweis mit **Ich bin mir der Risiken
+   bewusst und stimme zu** und **Fortfahren**.
+2. Suche nach **Bosch/Buderus**, öffne **Bosch/Buderus Home Comfort** und
+   prüfe, dass das Repository `SoftwareSchmied/ha-bosch-buderus-heating` ist.
+3. Wähle **Installieren**, prüfe die vorgeschlagene Version und wähle erneut
+   **Installieren**.
+4. Die Einrichtung öffnet sich meist direkt; sonst fügst du die Integration
+   unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** hinzu.
+   Neu starten musst du nur, wenn der Marketplace dazu auffordert.
+
+Ein GitHub-Konto oder ein benutzerdefiniertes Repository ist nicht nötig.
+Hast du die Integration bisher mit HACS installiert, übernimmt Home Assistant
+sie beim ersten Start nach dem Update auf 2026.11 automatisch in den
+Marketplace; du musst nichts deinstallieren oder neu installieren.
+
+Neue Versionen erscheinen unter **Einstellungen → Updates**. Nach einem
+Update startest du Home Assistant neu; eine Reparaturmeldung erinnert daran
+und kann den Neustart auslösen. Betas erhältst du nur, wenn du sie anforderst:
+im Marketplace auf der Seite der Integration über das Drei-Punkte-Menü →
+**Vorabversionen einschließen** → **Einschließen**, eine einzelne Version über
+**Andere Version installieren**. Mach vorher ein vollständiges Backup.
 
 ## Add the integration
 
@@ -102,13 +182,18 @@ required.
      programs, holidays and system information.
    - **Cloud and local access** (recommended when both are possible) first
      sets up the cloud access and then continues directly with the local
-     access to the gateway in your home network.
+     access to the gateway in your home network. With an iCom gateway it
+     continues with the [iCom local access](icom-local-access.md); with a
+     K40/K40RF or MX400 gateway with the local setup of that gateway.
    - **Local access only** sets up the system from its gateway in the home
-     network, without an account. The local access only reads: no controls
-     and no settings. It updates many readings more often and can add
-     technical readings the cloud does not offer, such as the refrigerant circuit,
-     pumps and internal signals. The system is shown under its gateway ID,
-     with the manufacturer and controller model the gateway reports.
+     network, without an account. The local access of a K40/K40RF gateway
+     only reads: no controls and no settings. It updates many readings more
+     often and can add technical readings the cloud does not offer, such as
+     the refrigerant circuit, pumps and internal signals. The system is shown
+     under its gateway ID, with the manufacturer and controller model the
+     gateway reports. An iCom gateway set up this way is read in full from the
+     gateway and controlled through its local access
+     ([without a cloud account](icom-local-access.md#without-a-cloud-account)).
 
    If the local setup is cancelled, the entry stays and a repair note asks to
    finish it with **Set up local access** in the entry's options. The cloud
@@ -147,7 +232,21 @@ link directly from that dialog.
 size, and language. Enter the email address or mobile number of the existing
 SingleKey ID account.*
 
-Use Google Chrome on a computer for the steps below. Open Developer Tools
+**Short version** (the sign-in dialog shows the same six steps with small
+sketches):
+
+1. Keep the dialog open and open its **SingleKey ID** link in a new Chrome tab
+   on a computer.
+2. In that tab, press `F12` and open **Console**.
+3. In the console settings (gear icon), turn on **Preserve log** and clear the
+   **Filter** field.
+4. Sign in with the SingleKey ID account of your heating app.
+5. Right-click the blue app address in the red **Failed to launch** or
+   **Connecting to** message and choose **Copy link address**.
+6. Paste the complete address into the dialog and select **OK**. The whole
+   console line works too; Home Assistant takes the address from it.
+
+The detailed steps follow. Use Google Chrome on a computer for the steps below. Open Developer Tools
 before signing in and keep its messages across page changes:
 
 1. Keep the Home Assistant setup dialog open.
@@ -159,6 +258,11 @@ before signing in and keep its messages across page changes:
    enable **Preserve log** (German: **Protokoll beibehalten**). This keeps
    messages when the sign-in page redirects. Clear the **Filter** field and
    select **All levels** so errors are not hidden.
+
+   ![Sketch of the Console settings: the gear, Preserve log turned on and an empty Filter field](images/setup/04b-console-settings-sketch.png)
+
+   *A simplified sketch: the gear opens the settings; turn on **Preserve log**
+   and leave the **Filter** field empty.*
 
    ![Chrome Developer Tools with the Console tab highlighted](images/setup/04-chrome-console.png)
 
@@ -192,7 +296,8 @@ before signing in and keep its messages across page changes:
 14. For security, the input may display dots instead of the address. This is
     expected.
 15. Make sure the complete address was copied, not only the value after
-    `code=`.
+    `code=`. Copying the whole message line instead also works: Home
+    Assistant takes the app address from it, even with quotes or line breaks.
 16. Select **OK**.
 
 If the Console contains no matching message, follow
@@ -211,7 +316,7 @@ After successful sign-in, Home Assistant requests the gateways associated with
 the account.
 
 1. Select every gateway that Home Assistant should use.
-2. If there is only one entry, select that entry.
+2. If there is only one gateway and no other device, it is already selected.
 3. For similarly named gateways, use the displayed last four characters to
    distinguish them.
 4. Select **Submit**.
@@ -249,7 +354,12 @@ pauses the local access (see [compatibility](compatibility.md#checked-systems)).
 6. Release the local sign-in on the gateway: press the Wi-Fi and wireless
    buttons together for 1 second, wait for the blue signal and continue within
    five minutes. After a typo, press the buttons again, because the gateway
-   accepts a sign-in only within five minutes after the release.
+   accepts a sign-in only within five minutes after the release. If the
+   gateway keeps refusing the sign-in although the buttons were pressed, Home
+   Assistant may not be in the same network (subnet) as the gateway, for
+   example in another VLAN. Then get the token on a computer in the gateway's
+   network and enter it with **Use an existing token**; reading works from
+   any network, and the token does not expire.
 7. Confirm the certificate once more. The gateway has its own certificate for
    the sign-in port 9442 and for the data port 9443, so this page can appear
    twice.
@@ -263,9 +373,10 @@ is no need to start over.
 If Home Assistant shows more than one "Discovered" card for the gateway, open
 the one of Bosch/Buderus Home Comfort.
 
-The local access only reads. With the first local access of a system,
+The local access of a K40/K40RF gateway only reads. With the first local access of a system,
 **Use local values for existing entities** is switched on, so existing
-entities show the current local readings; a choice saved before stays.
+entities show the current local readings; a choice saved before stays. For a
+system with an iCom access the option is on as long as no choice is saved.
 Without the cloud, local readings are shown whatever this option says. Details
 are in [operation without the cloud](operation-without-cloud.md).
 
@@ -306,8 +417,8 @@ which existing setup the gateway belongs to.
 
 The following controls are included since stable **0.8.2** and were introduced
 in Beta.7. The older 0.8.2-beta.6 and 0.8.1 packages do not contain this dialog.
-Update to the latest release through HACS, restart Home Assistant and reload the
-browser.
+Update to the latest release through the Marketplace or HACS, restart Home
+Assistant and reload the browser.
 
 1. Open **Settings > Devices & services > Bosch/Buderus Home Comfort > Configure**.
 2. Select **Operate appliance**. With several PointT gateways, select the
@@ -319,8 +430,9 @@ browser.
 
 The German route is **Einstellungen > Geräte & Dienste > Bosch/Buderus Home Comfort >
 Konfigurieren > Anlage bedienen**. The dialog follows the profile language.
-This is separate from **Reconfigure**, which changes gateway selection and
-polling and starts resource discovery again.
+This is separate from **Connections**, where the gateway selection and polling
+of an access are changed, and from **Search the system again**, which searches
+the system once more (see [reconfiguration](reconfiguration.md)).
 
 ### Moving around in Configure
 
@@ -361,11 +473,170 @@ See the [heating guide](heating-controls.md) and
 
 ## Updating
 
-For a HACS installation, Home Assistant displays an available new version.
-Open the notification, read the release notes, and select **Update**. Restart
-Home Assistant if HACS requests it. Reload the browser after an update that
-changes the dialogs. Reinstalling the integration or deleting existing entities
-is not necessary.
+Home Assistant shows an available new version under **Settings → Updates**
+(German: **Einstellungen → Updates**), on Home Assistant 2026.11 or newer
+through the Marketplace, on older versions through HACS. Open it, read the
+release notes, and select **Update**. Then restart Home Assistant; after a
+Marketplace update a repair reminds you and can restart for you. Reload the
+browser after an update that changes the dialogs. Reinstalling the integration
+or deleting existing entities is not necessary.
+
+<a id="beta-versions"></a>
+
+### Test versions (pre-releases)
+
+Betas are published as pre-releases and are only offered when you ask for
+them:
+
+- **Marketplace:** open **Settings → Marketplace → Bosch/Buderus Home
+  Comfort**, select the three-dot menu and **Include pre-releases**, then
+  confirm with **Include** (German: **Vorabversionen einschließen**,
+  **Einschließen**). The update then appears under **Settings → Updates**.
+  **Exclude pre-releases** turns it off again; an installed beta stays until a
+  newer stable version is out. A single version is chosen with **Install
+  another version** (**Andere Version installieren**).
+- **HACS (Home Assistant 2026.5 to 2026.10):** open the integration in HACS
+  and turn on **Show beta versions** when choosing the version.
+
+Make a full Home Assistant backup first. Going back to an earlier version is
+only safe by restoring that backup.
+
+## Removing the integration
+
+1. Open **Settings → Devices & services** and select **Bosch/Buderus Home
+   Comfort**.
+2. Open the three-dot menu of the entry and select **Delete**. For a local
+   access alone, **Remove access** in the options of the entry removes just
+   that access.
+3. After the last entry is deleted, Home Assistant 2026.11 or newer asks
+   whether to also uninstall the integration from the Marketplace: select
+   **Uninstall** to remove its files (or later in the Marketplace: three-dot
+   menu → **Uninstall**). On older versions, remove it in HACS as well.
+   Restart Home Assistant afterwards if asked.
+
+What removal does and does not do:
+
+- The entities, devices and the integration's own stored files of that entry
+  (the inventory of known entities, faults, plant recordings, setup history)
+  are deleted.
+- The long-term statistics that Home Assistant has recorded for the entities
+  stay in the database until you delete them under **Developer tools →
+  Statistics**.
+- The sign-in tokens saved in the entry are deleted with it. The integration
+  sends nothing to the cloud for that; it does not sign you out of SingleKey ID.
+- Tokens on the gateway are never revoked automatically (only the token of a
+  sign-in that cannot complete, see
+  [local enrollment](local-enrollment.md)). To revoke the token
+  of a local access, turn on that choice in **Remove access** before you remove
+  it (see [local enrollment](local-enrollment.md#tokens-on-the-gateway)).
+
+### Deutsch: Integration entfernen
+
+1. Öffne **Einstellungen → Geräte & Dienste** und wähle **Bosch/Buderus Home
+   Comfort**.
+2. Öffne das Drei-Punkte-Menü des Eintrags und wähle **Löschen**. Nur einen
+   lokalen Zugang entfernst du mit **Zugang entfernen** in den Optionen des
+   Eintrags.
+3. Nach dem Löschen des letzten Eintrags fragt Home Assistant ab 2026.11, ob
+   die Integration auch aus dem Marketplace deinstalliert werden soll:
+   **Deinstallieren** entfernt ihre Dateien (später auch unter
+   **Einstellungen → Marketplace** im Drei-Punkte-Menü → **Deinstallieren**).
+   Bei älteren Versionen entferne sie auch in HACS. Starte Home Assistant
+   danach neu, wenn es dazu auffordert.
+
+Was das Entfernen bewirkt und was nicht:
+
+- Die Entitäten, Geräte und die eigenen gespeicherten Dateien dieses
+  Eintrags (Bestand bekannter Entitäten, Störungen, Anlagenaufzeichnungen,
+  Einrichtungsverlauf) werden gelöscht.
+- Die Langzeitstatistiken, die Home Assistant für die Entitäten aufgezeichnet
+  hat, bleiben in der Datenbank, bis du sie unter **Entwicklerwerkzeuge →
+  Statistiken** löschst.
+- Die im Eintrag gespeicherten Anmelde-Token werden mit ihm gelöscht. Die
+  Integration sendet dafür nichts an die Cloud; sie meldet dich nicht bei
+  SingleKey ID ab.
+- Token auf dem Gateway werden nie automatisch widerrufen (nur das Token einer
+  Anmeldung, die nicht abgeschlossen werden kann, siehe
+  [lokale Einrichtung](local-enrollment.md)). Um das Token eines
+  lokalen Zugangs zu widerrufen, schalte diese Auswahl bei **Zugang entfernen**
+  ein, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
+
+## Known limitations
+
+- **Controls of a K40 need the cloud.** The local access of a K40 gateway only reads:
+  it offers no controls and no settings. A change is sent only while the cloud
+  answers, and it is read back; if that fails Home Assistant reports the change
+  as failed and nothing is sent again by itself. An iCom gateway takes changes
+  the same way as its readings and through the other way when the first cannot
+  take them, also during a cloud outage (see
+  [iCom local access](icom-local-access.md#writing)).
+- **Fixed polling.** The cloud is read at fixed intervals per group of values
+  (a cloud-friendly profile slows them down) so that the cloud's request limit
+  is not reached. After repeated errors or a limit the integration pauses on
+  its own (see [request behavior](request-behavior.md)). The local access has
+  its own interval in the options.
+- **Only what the gateway reports.** Entities exist for the resources the
+  gateway reports, with the limits and values it reports. A resource that is
+  missing, not writable or answers with an error gives no entity, and new
+  functions are marked as expected but not tested where I could not test them
+  on a real installation.
+- **Heat counters dip while defrosting.** The produced heat of a heat pump falls
+  briefly during a defrost; see [energy dashboard](entities.md#energy-dashboard).
+- **One cloud access per Home Assistant.** A second cloud access, for example
+  for a second account or a second house, cannot be set up yet, also not in
+  another entry: its setup stops after the brand is chosen. Select more
+  gateways and devices of the account under **Configure → Connections →** the
+  cloud access **→ Search and select devices**.
+- **Shown as cloud polling.** Home Assistant allows one connection class per
+  integration, and this one is listed as *cloud polling*. A K40/MX400 or an
+  iCom gateway also works with a local access only, without the cloud.
+- **Requirements.** Home Assistant 2026.5.0 or newer, and a gateway that is
+  connected to the account of the manufacturer's app for the cloud access.
+  Pairing a gateway, setting its passwords and accepting the terms of use stay
+  in the Bosch or Buderus app: they are one-time steps on the account, and a
+  mistake there can lock the access. Once the app is connected, the
+  integration takes over.
+
+### Deutsch: Bekannte Einschränkungen
+
+- **Bedienen eines K40 braucht die Cloud.** Der lokale Zugang eines K40-Gateways liest
+  nur: Er bietet keine Bedienung und keine Einstellungen. Eine Änderung wird
+  nur gesendet, solange die Cloud antwortet, und anschließend zurückgelesen;
+  schlägt das fehl, meldet Home Assistant die Änderung als fehlgeschlagen und
+  es wird nichts von selbst erneut gesendet. Ein iCom-Gateway nimmt Änderungen
+  auf demselben Weg wie seine Werte an und über den anderen Weg, wenn der erste
+  sie nicht annehmen kann, auch bei einem Cloud-Ausfall (siehe
+  [lokaler iCom-Zugang](icom-local-access.de.md#schreiben)).
+- **Feste Abfrageintervalle.** Die Cloud wird je Wertegruppe in festen
+  Intervallen gelesen (ein Cloud-schonendes Profil verlangsamt sie), damit das
+  Anfragelimit der Cloud nicht erreicht wird. Nach wiederholten Fehlern oder
+  einem Limit pausiert die Integration von selbst (siehe
+  [Anfrageverhalten](request-behavior.md)). Der lokale Zugang hat sein eigenes
+  Intervall in den Optionen.
+- **Nur, was das Gateway meldet.** Entitäten gibt es für die Ressourcen, die
+  das Gateway meldet, mit den Grenzen und Werten, die es meldet. Eine Ressource,
+  die fehlt, nicht schreibbar ist oder mit einem Fehler antwortet, ergibt keine
+  Entität; neue Funktionen sind als erwartet, aber nicht getestet gekennzeichnet,
+  wo ich sie an keiner echten Anlage testen konnte.
+- **Wärmezähler fallen beim Abtauen kurz.** Die erzeugte Wärme einer
+  Wärmepumpe sinkt beim Abtauen kurz; siehe
+  [Energie-Dashboard](entities.md#energy-dashboard).
+- **Ein Cloud-Zugang je Home Assistant.** Einen zweiten Cloud-Zugang, etwa für
+  ein zweites Konto oder ein zweites Haus, kannst du noch nicht einrichten,
+  auch nicht in einem weiteren Eintrag: Seine Einrichtung endet nach der
+  Markenwahl. Weitere Gateways und Geräte des Kontos wählst du unter
+  **Konfigurieren → Verbindungen →** Cloud-Zugang **→ Geräte suchen und
+  auswählen** aus.
+- **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration nur
+  eine Verbindungsart; diese ist als *Cloud-Abfrage* (cloud polling)
+  eingetragen. Ein K40/MX400- oder iCom-Gateway funktioniert auch nur mit dem
+  lokalen Zugang, ohne Cloud.
+- **Voraussetzungen.** Home Assistant 2026.5.0 oder neuer und für den
+  Cloud-Zugang ein Gateway, das mit dem Konto der Hersteller-App verbunden
+  ist. Ein Gateway koppeln, seine Passwörter festlegen und die
+  Nutzungsbedingungen annehmen bleibt in der Bosch- oder Buderus-App: Das sind
+  einmalige Schritte am Konto, und ein Fehler dabei kann den Zugang sperren.
+  Ist die App verbunden, übernimmt die Integration.
 
 ## Troubleshooting
 
@@ -397,7 +668,9 @@ is not necessary.
   inventory, for example right after installing or upgrading, or if the
   system has not answered successfully for more than 30 days. Home Assistant
   then retries on its own: the cloud access starts the system again about
-  every minute (the setup of older entries is retried by Home Assistant).
+  every minute (the setup of older entries is retried by Home Assistant). If
+  the cloud refuses the data with HTTP 428, the wait grows instead, see
+  [The cloud returns no data for a gateway](#the-cloud-returns-no-data-for-a-gateway-http-428).
 - **Other cloud devices** (air conditioners, air purifiers, dehumidifiers or
   water heaters) do not hold back the start either. If they cannot sign in
   while Home Assistant starts, they connect in the background and their
@@ -445,7 +718,10 @@ to open the app address. It is not enough to identify an expired token.
    `com.bosch...://` or `com.buderus...://` address. If it appears, use
    **Copy link address** and paste the full address into the still-open
    Home Assistant dialog.
-5. If no address appears, note the page displayed after sign-in. If it is the
+5. Other browsers, for example Firefox or Edge, sometimes show no such
+   message at all. Start a new attempt and sign in again with its new link in
+   Chrome.
+6. If no address appears, note the page displayed after sign-in. If it is the
    SingleKey ID account home page, follow
    [SingleKey ID home page appears after sign-in](#singlekey-id-home-page-appears-after-sign-in).
    Otherwise, [request help](#request-help) with your Chrome version, operating
@@ -488,8 +764,12 @@ oder der Browser versucht hat, die App-Adresse zu öffnen.
    Dialog weist darauf hin, wenn sie eingefügt wird.
 4. Suche nach **Failed to launch** oder **Connecting to** und der
    `com.bosch...://`- beziehungsweise `com.buderus...://`-Adresse. Kopiere sie
-   über **Link-Adresse kopieren** vollständig in den offenen HA-Dialog.
-5. Bleibt die Adresse aus, nenne bei einer Rückfrage die Chrome-Version,
+   über **Link-Adresse kopieren** vollständig in den offenen HA-Dialog. Die
+   ganze Meldungszeile geht auch; Home Assistant entnimmt ihr die Adresse.
+5. Andere Browser, etwa Firefox oder Edge, zeigen diese Meldung manchmal gar
+   nicht. Starte einen neuen Anmeldeversuch und melde dich mit dessen neuem
+   Link in Chrome erneut an.
+6. Bleibt die Adresse aus, nenne bei einer Rückfrage die Chrome-Version,
    das Betriebssystem, die HA- und Integrationsversion sowie die nach der
    Anmeldung angezeigte Seite oder Fehlermeldung. Schreibe dazu, ob die
    Entwicklerwerkzeuge schon vor der Anmeldung geöffnet waren.
@@ -533,7 +813,15 @@ or `com.buderus...://` address from the console and paste it straight away.
 
 ### Home Assistant reports an invalid redirect address
 
-- Confirm that the complete address was pasted.
+- Confirm that the complete address was pasted. Copy it from the red
+  **Failed to launch** or **Connecting to** message in the Chrome console.
+- The whole message line, for example `Failed to launch '…' because …`, can
+  be pasted as it is; Home Assistant takes the app address from it.
+- A code whose final `-1` was lost while copying is completed; the rest of
+  the address must be complete.
+- Only the code, without the address, is not enough: the address also carries
+  the state of the current sign-in attempt, and Home Assistant checks it. The
+  dialog says so if only a code is pasted.
 - Do not use an address from an older sign-in attempt.
 - If Home Assistant shows a new sign-in link, open that link and repeat sign-in.
 - Confirm that the selected Bosch or Buderus brand matches the app.
@@ -557,6 +845,255 @@ Check the Home Assistant internet connection and wait briefly. If Home
 Assistant displays **Retry gateway discovery**, select **Submit** again; no new
 sign-in is required. The same applies when the step says that the cloud has
 requested a pause: wait, then select **Submit**.
+
+### The sign-in was lost or the log says the sign-in service did not answer
+
+Two different messages are easy to mix up.
+
+- **"the sign-in service did not answer"** (a warning, once per outage): the
+  sign-in service of SingleKey ID did not answer, for example because the
+  request timed out. It is no fault of the gateway and the integration does not
+  count it for the gateway protection pause. The renewal repeats by itself after
+  a short wait, and as long as the saved sign-in still works, nothing needs to be
+  done. Earlier versions logged such an outage as a failed gateway request
+  (`service_unavailable`).
+- **"The sign-in service did not answer the token renewal started at …"** (a
+  warning): the renewal request may have reached SingleKey ID, but no answer
+  arrived. The message names the start time, how long the integration waited
+  and how long the current access token is still valid; it contains no token.
+  The integration tries once more with the same token after about 12 seconds.
+  If that works, nothing needs to be done. A renewal that could not reach the
+  sign-in service at all (no connection) is repeated up to twice after about
+  8 seconds without a warning.
+- **"SingleKey ID rejected the token refresh (HTTP 400, invalid_grant)"**: the
+  saved sign-in is no longer accepted. This cannot repair itself, and Home
+  Assistant asks for a new sign-in (a notification and the integration
+  card under **Settings → Devices & services**). If the warning adds that the token "had already been presented
+  before without a usable answer", the renewal had failed earlier (for example a
+  timeout) and was then rejected; the list in the message and the diagnostics
+  (`failed_before_rejection`) show how those attempts failed. If an earlier
+  answer was lost (see above), **Settings → System → Repairs** also shows
+  "Sign in again: an answer of SingleKey ID was lost": SingleKey ID most likely
+  replaced the token in the answer that never arrived. That notice goes away
+  after the new sign-in. A new sign-in is
+  the way out in every case; do the whole sign-in on one computer in one
+  browser, see [Signing in with a tablet or phone does not work](#signing-in-with-a-tablet-or-phone-does-not-work).
+  The existing devices and the gateway selection are kept.
+
+When you report a lost sign-in, attach the diagnostics file before signing in
+again: it contains no credentials and shows these attempts.
+
+#### Deutsch: Anmeldung verloren
+
+Zwei verschiedene Meldungen werden leicht verwechselt.
+
+- **„the sign-in service did not answer“** (Warnung, einmal je Ausfall): Der
+  Anmeldedienst von SingleKey ID hat nicht geantwortet, zum Beispiel wegen einer
+  Zeitüberschreitung. Das ist kein Fehler des Gateways und zählt nicht für die
+  Schutzpause des Gateways. Die Erneuerung wird nach kurzer Wartezeit von selbst
+  wiederholt; solange die gespeicherte Anmeldung noch gilt, ist nichts zu tun.
+  Frühere Versionen haben so einen Ausfall als fehlgeschlagene Gateway-Anfrage
+  (`service_unavailable`) protokolliert.
+- **„The sign-in service did not answer the token renewal started at …“**
+  (Warnung): Die Anfrage zur Erneuerung hat SingleKey ID vielleicht erreicht,
+  aber es kam keine Antwort. Die Meldung nennt den Startzeitpunkt, wie lange die
+  Integration gewartet hat und wie lange der aktuelle Zugriffstoken noch gilt;
+  sie enthält keinen Token. Die Integration versucht es nach etwa 12 Sekunden
+  einmal mit demselben Token. Klappt das, ist nichts zu tun. Eine Erneuerung,
+  die den Anmeldedienst gar nicht erreicht hat (keine Verbindung), wird ohne
+  Warnung bis zu zweimal nach etwa 8 Sekunden wiederholt.
+- **„SingleKey ID rejected the token refresh (HTTP 400, invalid_grant)“**: Die
+  gespeicherte Anmeldung wird nicht mehr akzeptiert. Das repariert sich nicht
+  von selbst, Home Assistant fordert eine neue Anmeldung an (Benachrichtigung und
+  Integrationskarte unter **Einstellungen → Geräte & Dienste**). Steht in der Warnung zusätzlich,
+  dass das Token „bereits vorher ohne brauchbare Antwort vorgelegt“ wurde
+  („had already been presented before without a usable answer“), war die
+  Erneuerung vorher schon fehlgeschlagen (zum Beispiel durch eine
+  Zeitüberschreitung) und wurde dann abgelehnt; die Liste in der Meldung und die
+  Diagnose (`failed_before_rejection`) zeigen, wie diese Versuche ausgingen.
+  Ging vorher eine Antwort verloren (siehe oben), zeigt **Einstellungen → System
+  → Reparaturen** zusätzlich „Neu anmelden: Eine Antwort von SingleKey ID ging
+  verloren“: SingleKey ID hat den Token sehr wahrscheinlich in der Antwort
+  ersetzt, die nie ankam. Der Hinweis verschwindet nach der neuen Anmeldung.
+  Eine neue Anmeldung ist in jedem Fall der Weg; führe die ganze Anmeldung an
+  einem Computer in einem Browser durch (siehe oben). Die vorhandenen Geräte und
+  die Auswahl der Gateways bleiben erhalten.
+
+Wenn du eine verlorene Anmeldung meldest, hänge bitte die Diagnosedatei an,
+bevor du dich neu anmeldest: Sie enthält keine Zugangsdaten und zeigt diese
+Versuche.
+
+### The cloud returns no data for a gateway (HTTP 428)
+
+Typical for an iCom gateway (for example a KM200): no entities appear for the
+gateway, **Settings → System → Repairs** shows "The cloud withholds the data
+of this gateway", and the log says that the cloud refuses the data of a gateway
+with HTTP 428 (precondition required).
+
+The cloud answers the requests for the main data of the system (for example
+`/system`, `/gateway` and `/heatingCircuits`) with status 428, although it
+reaches the gateway. That points to a pairing of the gateway in the cloud that
+is incomplete or no longer fits, for example after the personal password of the
+gateway was reset or changed, not to a fault of the integration or of the
+heating system.
+
+1. Open the app the gateway is paired in, signed in with the same account as
+   the integration, and check whether it shows current values of the gateway.
+   The notice names that app: EasyControl (Bosch) or MyMode (Buderus) for a
+   room controller, HomeCom Easy (Bosch) or MyBuderus (Buderus) for every
+   other gateway, both names when the brand is not known.
+2. Confirm any terms of use the app asks for; terms not confirmed yet may be
+   a cause as well.
+3. If the personal password of the gateway was reset or changed, remove the
+   gateway in the app and add it again; the app asks for the personal password
+   while adding it. A room controller that was reset to its factory settings,
+   or whose password was changed, has to be paired again in the app as well.
+4. Reload the integration (**Settings → Devices & services**, the three dots of
+   the integration, **Reload**) to ask again at once. Otherwise it asks again
+   by itself.
+
+The integration does not ask every minute in this case: after the first refusal
+it waits 5 minutes, then 15 and 30 minutes, and from then on one hour. The
+notice disappears by itself as soon as data arrive, and reloading the
+integration also ends the wait. If it does not help, open an
+[issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues) and
+attach the diagnostics: `cloud_data_access` shows the refusals and, if the
+cloud sent one, a short error code, without passwords or identifiers (see
+[Cloud data access](diagnostics.md#cloud-data-access)).
+
+Since 0.9.3-beta.8, for an iCom gateway whose entry in the gateway list of
+the cloud reports no personal password for the pairing in this account (an
+empty field, or no field), **Repairs** shows "The cloud withholds the data of
+this iCom gateway" instead. The pairing of an iCom gateway needs the device
+password and the personal password, so the pairing is probably incomplete, or
+the personal password was reset or changed on the gateway afterwards: remove
+the gateway in the app and add it again; the app asks for the personal
+password. If you do not know it, it can be reset on the system controller;
+every other app or account that uses the gateway with the old password then
+has to be paired again. The integration never sends a password, terms of use
+or a pairing request itself.
+
+Also since 0.9.3-beta.8, when the cloud refuses every main path of an iCom
+gateway with 428, the integration reads 15 single readings of the system
+(outdoor, supply and return temperature, pressure, the first heating and hot
+water circuit) once in one bulk request, with each new attempt after the
+pause. Readings that answer with data are used: their entities appear and the
+notice goes. While the integration runs on these single readings, it reads
+the main paths again once an hour in one request; once they answer (for
+example after the pairing was fixed in the app), it discovers the whole
+system by itself, without a reload. If that discovery is refused with 428
+again and the single readings get no answer (a timeout, a rate limit or only
+empty values), the single readings in use stay, no notice appears and the
+main paths are checked again an hour later. `cloud_data_access` shows what
+the single readings answered and the hourly check (`leaf_probe`).
+
+The cloud can also answer with HTTP 423 (locked): the password of the device
+was changed. Then **Repairs** shows "The device password of this gateway was
+changed", naming the app in the same way. Connect the device again in that
+app; the integration never sends a device password itself. The pauses, the
+end of the notice and the diagnostics are the same as for 428;
+`cloud_data_access` shows the status of the last refusal (`428` or `423`).
+
+#### Deutsch: Die Cloud liefert keine Daten für ein Gateway (HTTP 428)
+
+Typisch für ein iCom-Gateway (zum Beispiel KM200): Für das Gateway erscheinen
+keine Entitäten, unter **Einstellungen → System → Reparaturen** steht „Die Cloud
+gibt die Daten dieses Gateways nicht frei“, und das Protokoll meldet, dass die
+Cloud die Daten eines Gateways mit HTTP 428 (Precondition Required) verweigert.
+
+Die Cloud beantwortet die Anfragen nach den Hauptdaten der Anlage (zum Beispiel
+`/system`, `/gateway` und `/heatingCircuits`) mit Status 428, obwohl sie das
+Gateway erreicht. Das deutet auf eine Kopplung des Gateways in der Cloud hin,
+die unvollständig ist oder nicht mehr passt, zum Beispiel nachdem das
+persönliche Passwort des Gateways zurückgesetzt oder geändert wurde, nicht auf
+einen Fehler der Integration oder der Heizungsanlage.
+
+1. Öffne die App, in der das Gateway gekoppelt ist, angemeldet mit demselben
+   Konto wie die Integration, und prüfe, ob sie aktuelle Werte des Gateways
+   zeigt. Der Hinweis nennt diese App: EasyControl (Bosch) oder MyMode
+   (Buderus) bei einem Raumregler, HomeCom Easy (Bosch) oder MyBuderus
+   (Buderus) bei allen anderen Gateways, beide Namen, wenn die Marke nicht
+   bekannt ist.
+2. Bestätige Nutzungsbedingungen, nach denen die App fragt; noch nicht
+   bestätigte Bedingungen können ebenfalls eine Ursache sein.
+3. Wurde das persönliche Passwort des Gateways zurückgesetzt oder geändert,
+   entferne das Gateway in der App und füge es erneut hinzu; die App fragt
+   dabei nach dem persönlichen Passwort. Ein Raumregler, der auf
+   Werkseinstellungen zurückgesetzt oder dessen Passwort geändert wurde, muss
+   ebenfalls in der App neu gekoppelt werden.
+4. Lade die Integration neu (**Einstellungen → Geräte & Dienste**, die drei
+   Punkte der Integration, **Neu laden**), um sofort erneut anzufragen. Sonst
+   fragt sie von selbst wieder an.
+
+Die Integration fragt in diesem Fall nicht jede Minute an: Nach der ersten
+Ablehnung wartet sie 5 Minuten, dann 15 und 30 Minuten, danach eine Stunde. Der
+Hinweis verschwindet von selbst, sobald Daten ankommen, und auch ein Neuladen
+der Integration beendet die Wartezeit. Hilft das nicht, öffne ein
+[Issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues) und
+hänge die Diagnose an: `cloud_data_access` zeigt die Ablehnungen und, falls die
+Cloud einen geschickt hat, einen kurzen Fehlercode, ohne Passwörter oder
+Kennungen (siehe [Cloud-Datenzugriff](diagnostics.md#cloud-data-access)).
+
+Seit 0.9.3-beta.8 steht bei einem iCom-Gateway, für dessen Kopplung in diesem
+Konto die Gateway-Liste der Cloud kein persönliches Passwort meldet (ein leeres
+Feld oder kein Feld), unter **Reparaturen** stattdessen „Die Cloud gibt die
+Daten dieses iCom-Gateways nicht frei“. Die Kopplung eines iCom-Gateways
+braucht das Gerätepasswort und das persönliche Passwort; die Kopplung ist
+deshalb wahrscheinlich unvollständig, oder das persönliche Passwort wurde
+danach am Gateway zurückgesetzt oder geändert: Entferne das Gateway in der App
+und füge es erneut hinzu; die App fragt dabei nach dem persönlichen Passwort.
+Ist es unbekannt, lässt es sich am Systemregler zurücksetzen; jede andere App
+und jedes andere Konto, das das Gateway mit dem alten Passwort nutzt, muss
+danach neu gekoppelt werden. Die Integration sendet selbst nie ein Passwort,
+Nutzungsbedingungen oder eine Kopplungsanfrage.
+
+Ebenfalls seit 0.9.3-beta.8 liest die Integration, wenn die Cloud alle
+Hauptpfade eines iCom-Gateways mit 428 ablehnt, 15 einzelne Werte der Anlage
+(Außen-, Vorlauf- und Rücklauftemperatur, Druck, erster Heiz- und
+Warmwasserkreis) einmal in einer Sammelanfrage, bei jedem neuen Versuch nach
+der Pause. Werte, die mit Daten antworten, werden verwendet: Ihre Entitäten
+erscheinen, und der Hinweis verschwindet. Solange die Integration mit diesen
+einzelnen Werten arbeitet, liest sie die Hauptpfade einmal pro Stunde in
+einer Anfrage erneut; sobald sie antworten (etwa nachdem die Kopplung in der
+App repariert wurde), erkennt sie die ganze Anlage von selbst, ohne Neuladen.
+Lehnt die Cloud diese Erkennung erneut mit 428 ab und bekommen die einzelnen
+Werte keine Antwort (Zeitüberschreitung, Ratenlimit oder nur leere Werte),
+bleiben die verwendeten einzelnen Werte erhalten, es erscheint kein Hinweis,
+und die Hauptpfade werden eine Stunde später erneut geprüft.
+`cloud_data_access` zeigt, was die einzelnen Werte geantwortet haben, und die
+stündliche Prüfung (`leaf_probe`).
+
+Die Cloud kann auch mit HTTP 423 (Locked) antworten: Das Passwort des Geräts
+wurde geändert. Dann steht unter **Reparaturen** „Das Gerätepasswort dieses
+Gateways wurde geändert“, mit der App wie oben. Verbinde das Gerät in dieser
+App erneut; die Integration sendet selbst nie ein Gerätepasswort. Pausen,
+Ende des Hinweises und Diagnose sind dieselben wie bei 428;
+`cloud_data_access` zeigt den Status der letzten Ablehnung (`428` oder `423`).
+
+### The heating system is still loading or was not detected
+
+Since 0.9.3-beta.7 **Settings → System → Repairs** may show "The heating
+system is still loading" or "The heating system was not detected" for a
+cloud gateway. The gateway reports that it has not finished loading the data
+of the heating system (`/gateway/dataProcessing/status` other than
+`completed`), or that it is still searching for a bus or has none
+(`/system/bus` `Detecting` or `No_Bus`); "not detected" is shown first.
+Until then values and controls may be missing. While a notice stands, the
+integration reads both values with every regular update (every one or two
+minutes) and removes the notice by itself; once loading is complete it
+searches the system once more for parts that were missing. Check the
+connection between the gateway and the heating system if "not detected"
+stays. An empty status raises no notice, and room controllers and iCom
+gateways keep their own handling.
+
+#### Deutsch: Die Heizungsanlage wird noch geladen oder wurde nicht erkannt
+
+Seit 0.9.3-beta.7 kann **Einstellungen → System → Reparaturen** „Die
+Heizungsanlage wird noch geladen“ oder „Die Heizungsanlage wurde nicht
+erkannt“ zeigen: Das Gateway meldet, dass es die Daten der Anlage noch lädt
+oder noch einen Bus sucht bzw. keinen hat. Solange der Hinweis steht, liest die
+Integration beide Werte bei jeder regulären Abfrage neu und entfernt ihn von
+selbst; nach dem Laden durchsucht sie die Anlage einmal nach fehlenden Teilen.
 
 ### No gateway is found
 
@@ -614,11 +1151,11 @@ delete the entry and add the integration again.
 
 First determine where the search fails:
 
-- **Not found in HACS:** check the search term, active filters and HACS catalog
-  access as described under
-  [Repository does not appear in HACS search](#repository-does-not-appear-in-hacs-search).
-- **Downloaded in HACS but missing from Add integration:** restart Home
-  Assistant completely. Then check **Settings → System → Logs** for a loading
+- **Not found in the Marketplace or HACS:** check the search term, active
+  filters and catalog access as described under
+  [Not found in the Marketplace or HACS search](#not-found-in-the-marketplace-or-hacs-search).
+- **Installed but missing from Add integration:** restart Home Assistant
+  completely. Then check **Settings → System → Logs** for a loading
   error involving `bosch_buderus_heating`.
 
 ## Request help

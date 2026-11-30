@@ -158,6 +158,15 @@ def test_a_tariff_reading_without_a_value_is_unknown():
     assert tariff_enabled(empty) is None
 
 
+@pytest.mark.parametrize(("value", "on"), [("On", True), ("OFF", False), ("yes", None)])
+async def test_the_tariff_binary_sensor_reads_any_case(hass, value, on):
+    resources = variant(ICOM, "on")
+    resources[TARIFF_ENABLE_PATH] = replace(resources[TARIFF_ENABLE_PATH], value=value)
+    binary = VariableTariffActiveBinarySensor(coordinator_for(hass, resources))
+    assert binary.is_on is on
+    assert binary.available is (on is not None)
+
+
 async def test_tariff_entities_show_nothing_for_an_outdated_reading(hass):
     coordinator = coordinator_for(hass, variant(ICOM, "on"))
     binary = VariableTariffActiveBinarySensor(coordinator)

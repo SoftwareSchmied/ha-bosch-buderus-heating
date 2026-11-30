@@ -9,19 +9,25 @@ a real one (CT-G03, CT-D06):
   and "ownprogram"; "low" and "eco" mean different things depending on the
   heat source and are offered only when the controller advertises them,
   reads one of them now (then all five, the modes of a heat pump) or its
-  heat source type reads as a heat pump or hybrid plant (VER-03: always
-  all five, so Eco can be chosen again after Comfort). An advertised empty
+  heat source type reads as a heat pump alone (VER-03, P09.4: always all
+  five, so Eco can be chosen again after Comfort; a boiler or a hybrid
+  system keeps the three). An advertised empty
   list leaves the mode a reading. "Off" is written as
   such; a reading of "off" confirms it.
 - ``temperatureLevels/high`` uses the advertised step (S4), so that a value
-  the controller would round is refused rather than never confirmed.
+  the controller would round is refused rather than never confirmed;
+  without one it is set in steps of 0.5 °C from the minimum (P09.7).
 - Extra hot water: a switch and an integer duration, each its own write.
   The switch is not turned on while the duration is 0 or unknown
   (``rrc_extra_dhw_duration_zero``); the controls dialog writes the
   duration first.
 - Thermal disinfection: a switch, a weekday and a start time (integer
   minutes after midnight in five-minute steps unless the controller
-  advertises a step, a time entity), disabled by default.
+  advertises a step, a time entity), enabled by default where the
+  controller reports them as writable (P09.6); switching it off shows a
+  notice about Legionella (``dhw_notices``). Without a list
+  of days, "every day" ("Ed") is offered only on a heat pump alone or
+  while the controller reads it (P09.5).
 - The hot water program is only read (``rrc_dhw``).
 """
 
@@ -52,7 +58,8 @@ PROGRAM: Final = rrc_dhw.PROGRAM_WEEK.pattern
 # The minute spellings; another time unit would change the meaning.
 _MINUTES: Final = frozenset({"m", "min", "mins", "minutes"})
 # Mo to Su, and "Ed" for every day.
-WEEKDAYS: Final = (*rrc_dhw.DAYS, "Ed")
+EVERY_DAY: Final = "Ed"
+WEEKDAYS: Final = (*rrc_dhw.DAYS, EVERY_DAY)
 _WEEKDAY_KEYS: Final = MappingProxyType(
     {
         "Mo": "monday",
@@ -120,7 +127,7 @@ OPERATION_MODE_POLICY: Final = EnumWritePolicy(
     frozenset({"Off", "off", "low", "high", "ownprogram", "eco"}),
     fallback_options=("Off", "high", "ownprogram"),
     # The eco levels of a heat pump, while the controller reads one of them,
-    # and always on a heat pump or hybrid plant (VER-03).
+    # and always on a heat pump alone (VER-03, P09.4).
     fallback_current_options=("low", "eco"),
     heat_pump_options=("low", "eco"),
     equivalent_reads=MappingProxyType(
@@ -137,25 +144,32 @@ EXTRA_DHW_POLICY: Final = EnumWritePolicy(
     off_value="off",
     value_check=_extra_duration_set,
 )
+# P09.6 (U-23): the disinfection switch, its day and its start time are
+# enabled by default; like every control they exist only where the
+# controller reports them as writable. Switching it off shows a notice
+# (``dhw_notices``).
 DISINFECTION_POLICY: Final = EnumWritePolicy(
     DISINFECTION,
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
-    enabled_by_default=False,
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
 )
+# P09.5: without a list, "every day" only on a heat pump alone, or while
+# the controller reads it now.
 DISINFECTION_DAY_POLICY: Final = EnumWritePolicy(
     DISINFECTION_DAY,
     frozenset({"stringValue"}),
     frozenset(WEEKDAYS),
     known_only=True,
-    enabled_by_default=False,
-    fallback_options=WEEKDAYS,
+    fallback_options=rrc_dhw.DAYS,
+    fallback_current_options=(EVERY_DAY,),
+    heat_pump_options=(EVERY_DAY,),
 )
-LEVEL_HIGH_POLICY: Final = NumberWritePolicy(LEVEL_HIGH, "C", 1.0, strict_grid=True)
+# P09.7: 0.5 °C without an advertised step.
+LEVEL_HIGH_POLICY: Final = NumberWritePolicy(LEVEL_HIGH, "C", 0.5, strict_grid=True)
 EXTRA_DURATION_POLICY: Final = NumberWritePolicy(
     EXTRA_DURATION,
     "mins",
@@ -170,7 +184,6 @@ DISINFECTION_TIME_POLICY: Final = NumberWritePolicy(
     DISINFECTION_TIME,
     "mins",
     5.0,
-    enabled_by_default=False,
     wire_integer=True,
     strict_grid=True,
     accepted_units=_MINUTES,
@@ -178,11 +191,18 @@ DISINFECTION_TIME_POLICY: Final = NumberWritePolicy(
     value_check=_time_of_day,
 )
 
+# The names before 0.9.3-beta.7, for the entity ID of a new entity only
+# (``control_presentation``).
+EARLIER_NAMES: Final = MappingProxyType(
+    {LEVEL_HIGH: ("Warmwassertemperatur", "Hot water temperature")}
+)
+
 NAMES: Final = MappingProxyType(
     {
-        # The level "high" is the hot water temperature of the controller,
-        # not a start temperature as on other gateways.
-        LEVEL_HIGH: ("Warmwassertemperatur", "Hot water temperature"),
+        # The level "high" is the hot water setpoint of the controller, not a
+        # start temperature as on other gateways; named apart from the
+        # measured hot water temperature next to it.
+        LEVEL_HIGH: ("Warmwasser-Sollwert", "Hot water setpoint"),
         EXTRA: ("Extra-Warmwasser", "Extra hot water"),
         EXTRA_DURATION: ("Dauer Extra-Warmwasser", "Extra hot water duration"),
         DISINFECTION: ("Thermische Desinfektion", "Thermal disinfection"),

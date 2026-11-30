@@ -309,10 +309,13 @@ def test_template_rules() -> None:
 def test_a_paired_reading_without_a_cloud_entity_follows_p45(
     path, kind, value, unit
 ) -> None:
-    # The cloud knows no entity for these (create-all: only a disabled
-    # generic one); the reviewed local-only one remains in the plant view.
+    # The cloud knows no entity for the compressor speed (create-all: only a
+    # disabled generic one). P19: it knows the compressor power, which it
+    # offers only behind a refused directory; as long as the cloud has not
+    # offered it on this plant the reviewed local-only one remains as well.
     shapes = description_shapes({path: cloud(path, kind, value, unitOfMeasure=unit)})
-    assert all(not shape.enabled for shape in shapes.values())
+    behind_refused = path == "/heatSources/compressor/powerElecActual"
+    assert all(shape.enabled is behind_refused for shape in shapes.values())
     view = build_local_plant_view(
         [local(path, kind, value, unitOfMeasure=unit)],
         templates={path: cloud(path, kind, value, unitOfMeasure=unit)},
@@ -667,6 +670,7 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
     # Controls, cloud-only readings, faults and notifications need the cloud.
     assert report["needs_cloud"] == [
         "binary_sensor:cloud_control",
+        "binary_sensor:gateway_reachable",
         "binary_sensor:system_fault",
         "event:system_notifications",
         "number:heatingCircuits:hc2:manualRoomSetpoint:control",

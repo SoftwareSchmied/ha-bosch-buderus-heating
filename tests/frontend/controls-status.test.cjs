@@ -109,6 +109,41 @@ const WWW = path.join(__dirname, "../../custom_components/bosch_buderus_heating/
     "Die Werte konnten nicht neu geladen werden.",
   );
 
+  // HA 2026.5 gives the flow form no domain: the options flow handler must
+  // then be the config entry the server named, else the dialog stays put.
+  const withoutDomain = async (handler) => {
+    await setup("de", "", null);
+    await page.evaluate((handler) => {
+      const form = document.querySelector("step-flow-form");
+      delete form.domain;
+      form.step = { step_id: "operate", flow_id: "example", handler };
+      window.refreshed = 0;
+      const handle = form.flowConfig.handleFlowStep;
+      form.flowConfig.handleFlowStep = async (...args) => {
+        window.refreshed += 1;
+        return handle(...args);
+      };
+      const selector = document.querySelector("ha-selector-bosch-buderus-controls");
+      selector.selector = {
+        "bosch-buderus-controls": {
+          ...selector._config,
+          entry_id: "entry-1",
+        },
+      };
+    }, handler);
+    await ui.locator(".error").evaluate((node) => (node.textContent = ""));
+    await ui.getByRole("button", { name: "Werte neu laden", exact: true }).click();
+  };
+  await withoutDomain("entry-1");
+  await page.waitForFunction(() => window.refreshed === 1);
+  assert.equal(await ui.locator(".error").textContent(), "");
+  await withoutDomain("entry-2");
+  assert.equal(
+    await ui.locator(".error").textContent(),
+    "Bitte schließe den Dialog und öffne ihn erneut.",
+  );
+  assert.equal(await page.evaluate(() => window.refreshed), 0);
+
   // The holiday delete button: a lost flow asks for a new dialog as well.
   const holiday = await browser.newPage({ locale: "de-DE" });
   holiday.on("pageerror", (error) => errors.push(error.message));
@@ -116,18 +151,21 @@ const WWW = path.join(__dirname, "../../custom_components/bosch_buderus_heating/
     "<step-flow-form><ha-form><ha-selector-bosch-buderus-holiday-delete></ha-selector-bosch-buderus-holiday-delete></ha-form></step-flow-form>",
   );
   await holiday.addScriptTag({ path: path.join(WWW, "holiday-dialog.js") });
-  const deleteWith = async (failure) => {
+  const deleteWith = async (failure, handler = null) => {
     await holiday.evaluate(
-      ([dialog, failure]) => {
+      ([dialog, failure, handler]) => {
         const button = document.querySelector(
           "ha-selector-bosch-buderus-holiday-delete",
         );
         button.hass = { language: "de" };
-        button.selector = { "bosch-buderus-holiday-delete": dialog };
+        button.selector = {
+          "bosch-buderus-holiday-delete": { ...dialog, entry_id: "entry-1" },
+        };
         button.label = "Löschen";
         const form = document.querySelector("step-flow-form");
-        form.domain = "bosch_buderus_heating";
-        form.step = { step_id: "holiday", flow_id: "example" };
+        if (handler) delete form.domain;
+        else form.domain = "bosch_buderus_heating";
+        form.step = { step_id: "holiday", flow_id: "example", handler };
         form.hass = {};
         document.querySelector("ha-form").data = {};
         form.flowConfig = {
@@ -136,7 +174,7 @@ const WWW = path.join(__dirname, "../../custom_components/bosch_buderus_heating/
           },
         };
       },
-      [dialogConfig("holiday"), failure],
+      [dialogConfig("holiday"), failure, handler],
     );
     const button = holiday.locator("ha-selector-bosch-buderus-holiday-delete");
     await button.getByRole("button").click();
@@ -154,6 +192,12 @@ const WWW = path.join(__dirname, "../../custom_components/bosch_buderus_heating/
     "Bitte schließe den Dialog und öffne ihn erneut.",
   );
   assert.match(await deleteWith("offline"), /Löschbestätigung/);
+  // Without a domain (HA 2026.5) the handler names the flow.
+  assert.equal(
+    await deleteWith("gone", "entry-1"),
+    "Bitte schließe den Dialog und öffne ihn erneut.",
+  );
+  assert.match(await deleteWith("gone", "entry-2"), /Löschbestätigung/);
 
   assert.deepEqual(errors, []);
   await browser.close();

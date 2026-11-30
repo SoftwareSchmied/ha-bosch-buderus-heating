@@ -7,6 +7,12 @@
           "off": "mdi:remote-off"
         }
       },
+      "gateway_reachable": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "off": "mdi:lan-disconnect"
+        }
+      },
       "holiday_active": {
         "default": "mdi:palm-tree"
       },
@@ -336,11 +342,23 @@
       "calculated_performance_factor": {
         "default": "mdi:chart-line"
       },
+      "calculated_boiler_efficiency": {
+        "default": "mdi:gas-burner"
+      },
       "calculated_primary_spread": {
         "default": "mdi:thermometer-lines"
       },
       "calculated_brine_spread": {
         "default": "mdi:thermometer-water"
+      },
+      "rrc_energy_cop": {
+        "default": "mdi:chart-line"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "default": "mdi:gas-burner"
+      },
+      "rrc_energy_heat_split": {
+        "default": "mdi:chart-pie"
       },
       "compressor_status": {
         "default": "mdi:heat-pump-outline",
@@ -544,6 +562,9 @@
       }
     },
     "switch": {
+      "ventilation_summer_bypass": {
+        "default": "mdi:weather-sunny"
+      },
       "wallbox_boost": {
         "default": "mdi:rocket-launch"
       },
@@ -583,6 +604,9 @@
       "heating_circuit_boost": {
         "default": "mdi:rocket-launch-outline"
       },
+      "zone_child_lock": {
+        "default": "mdi:lock-outline"
+      },
       "heating_circuit_setpoint_optimization": {
         "default": "mdi:tune-vertical"
       },
@@ -611,6 +635,18 @@
   "services": {
     "set_switch_points": {
       "service": "mdi:calendar-edit"
+    },
+    "start_room_boost": {
+      "service": "mdi:rocket-launch-outline"
+    },
+    "set_gateway_clock": {
+      "service": "mdi:clock-edit-outline"
+    },
+    "get_wallbox_charge_log": {
+      "service": "mdi:ev-station"
+    },
+    "set_can_bus_holiday": {
+      "service": "mdi:bag-suitcase-outline"
     }
   }
 }

@@ -1,6 +1,7 @@
 // Run by ha_local_setup.py against an isolated Home Assistant test server.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const path = require("node:path");
 
 (async () => {
@@ -12,7 +13,7 @@ const path = require("node:path");
   });
   const errors = [];
   page.setDefaultTimeout(15000);
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", collectPageError(errors));
   try {
     await page.addInitScript(({url, token, language}) => {
       localStorage.setItem("hassTokens", JSON.stringify({

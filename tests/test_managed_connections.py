@@ -17,7 +17,10 @@ from custom_components.bosch_buderus_heating import (
     async_remove_entry,
     async_unload_entry,
 )
-from custom_components.bosch_buderus_heating.auth_lifecycle import connection_backoff
+from custom_components.bosch_buderus_heating.auth_lifecycle import (
+    connection_backoff,
+    connection_bacon_backoff,
+)
 from custom_components.bosch_buderus_heating.bacon.models import BaconError
 from custom_components.bosch_buderus_heating.configuration import ConfigurationError
 from custom_components.bosch_buderus_heating.configuration_access import (
@@ -342,10 +345,13 @@ async def test_cloud_rate_limit_during_verification_is_retained_between_attempts
             await manager.async_reauthenticate(manager.edit(cloud), tokens)
         with pytest.raises(RateLimited):
             await manager.async_reauthenticate(manager.edit(cloud), tokens)
-        pointt.assert_awaited_once()
+        # X108: the limit of the additional cloud is kept for it alone; the
+        # heating cloud is checked again on the second attempt.
+        assert pointt.await_count == 2
         bacon.assert_awaited_once()
     assert entry.data == before
-    assert connection_backoff(hass, entry.entry_id, cloud)
+    assert connection_backoff(hass, entry.entry_id, cloud).remaining == 0
+    assert connection_bacon_backoff(hass, entry.entry_id, cloud).remaining > 800
 
 
 async def test_source_retry_invalidates_previous_attempt_even_without_config_changes(

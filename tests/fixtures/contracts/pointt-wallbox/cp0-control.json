@@ -9,12 +9,12 @@
     "capture_date": null,
     "created": "2026-11-15",
     "physical_device_verified": false,
-    "redaction": "Field names and value shapes follow the behaviour of the vendor app; every value is constructed. No device capture, no identifiers."
+    "redaction": "Field names and value shapes are the expected ones; every value is constructed. No device capture, no identifiers."
   },
   "telemetry": {
     "values": {
       "wbState": "Preparing",
-      "meter": "1250;0.0",
+      "meter": "0;1.25",
       "limit": "16",
       "limiter": "none",
       "activeChargingTime": 0,
@@ -66,6 +66,8 @@
     "conf/overloadProtection/currentLimiter": {"id": "/rest/v1/cp0/conf/overloadProtection/currentLimiter", "type": "stringValue", "writeable": 1, "value": "off"},
     "conf/overloadProtection/currentLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/currentLimit", "type": "arrayData", "writeable": 1, "value": [32.0, 32.0, 32.0]},
     "conf/overloadProtection/powerLimiter": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimiter", "type": "stringValue", "writeable": 1, "value": "off"},
-    "conf/overloadProtection/powerLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimit", "type": "floatValue", "writeable": 1, "value": 11000.0}
+    "conf/overloadProtection/powerLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimit", "type": "floatValue", "writeable": 1, "value": 11000.0},
+    "info/paragraph14a": {"id": "/rest/v1/cp0/info/paragraph14a", "type": "stringValue", "writeable": 0, "value": "off"},
+    "info/relaisAvailable": {"id": "/rest/v1/cp0/info/relaisAvailable", "type": "stringValue", "writeable": 0, "value": "on"}
   }
 }

@@ -205,9 +205,17 @@ applies to every text that uses it.
 | temperature offset | Temperatur-Offset | temperaturjustering | temperaturjustering | lämpötilakorjaus | temperaturjustering |
 | radio device | Funkgerät | radioenhet | radioenhet | radiolaite | radioenhed |
 | energy statistics, unit not confirmed | (kWh erwartet) | (kWh, ej bekräftat) | (kWh, ikke bekreftet) | (kWh, ei vahvistettu) | (kWh, ikke bekræftet) |
+| plant kind | Anlagenart | anläggningstyp | anleggstype | laitteistotyyppi | anlægstype |
+| component, system components | Komponente, Anlagenkomponenten | komponent, anläggningens komponenter | komponent, anleggets komponenter | komponentti, järjestelmän komponentit | komponent, anlæggets komponenter |
+| hybrid manager | Hybrid-Manager | hybridstyrning | hybridstyring | hybridiohjain | hybridmanager |
+| fresh water station | Frischwasserstation | färskvattenstation | ferskvannsstasjon | raikasvesiasema | ferskvandsstation |
+| component devices | Komponenten-Geräte | komponentenheter | komponentenheter | komponenttilaitteet | komponentenheder |
+| interface version (contract) | Schnittstellenversion | gränssnittsversion | grensesnittversjon | rajapinnan versio | grænsefladeversion |
 
-Control names shorten the group, for example "HC 1: Operating mode". The
-short forms are given in brackets in the first rows of the table.
+Control names write the group out like every other entity, for example
+"Heating circuit 1 – Operating mode". The short forms given in brackets in
+the first rows of the table only remain in the entity IDs of controls, which
+stay as before (also on a new installation).
 
 Product, standard and preset names stay as they are: Home Comfort, Eco,
 Eco+, Boost, SG Ready, Smart Function, Power Guard, PV. "Comfort" is
@@ -216,6 +224,15 @@ translated (Komfort, Komfort, Mukavuus, Komfort).
 Style: sentence case; Swedish, Norwegian and Danish address the user with
 "du", Finnish with the second person singular, as Home Assistant does.
 Brand names of manufacturers do not appear in labels.
+
+Each language uses one form of address in all its texts: German "du", the
+languages above as stated, the others as their glossary says. Names of
+entities, options and actions keep the button style of Home Assistant in
+that language. The sign-in steps quote the labels of Chrome and its
+developer tools in English in every language (**Console**, **Preserve log**,
+**Filter**, **Copy link address**), as the screenshots of the setup guide
+show them; German also names the German label first, with the English one
+in brackets. `tests/test_translation_style.py` checks both.
 
 ## Contributing corrections
 
@@ -228,7 +245,8 @@ Brand names of manufacturers do not appear in labels.
    exactly as they are; only translate the text.
 3. If a glossary term is wrong, please say so in the pull request and correct
    it in the glossary as well, so it can be changed everywhere at once.
-4. Run `pytest tests/test_translations.py` (and `npm test` for the dialogs).
+4. Run `pytest tests/test_translations.py tests/test_translation_style.py`
+   (and `npm test` for the dialogs).
    No other file needs to change; the tests read the languages and the
    expected texts from the data files.
 

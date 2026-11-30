@@ -48,11 +48,15 @@ START = {
 
 
 async def _counter_statistics(
-    hass: HomeAssistant, plant: Plant, skip: date | None = None
+    hass: HomeAssistant,
+    plant: Plant,
+    skip: date | None = None,
+    rates: dict[str, float] | None = None,
+    initial: dict[str, float] | None = None,
 ) -> dict[str, str]:
-    """Hourly statistics of four counter entities from ``FIRST`` to the
-    hour before midnight of 14 November; none on ``skip`` (Home Assistant
-    was off that day, the counters went on)."""
+    """Hourly statistics of four counter entities (or those of ``rates``)
+    from ``FIRST`` to the hour before midnight of 14 November; none on
+    ``skip`` (Home Assistant was off that day, the counters went on)."""
     from homeassistant.components.recorder.models import (
         StatisticData,
         StatisticMeanType,
@@ -62,6 +66,8 @@ async def _counter_statistics(
 
     from tests.ha_recorder_helpers import async_wait_recording_done
 
+    rates = rates or RATES
+    initial = initial or START
     registry = er.async_get(hass)
     entity_ids = {}
     hours = int(
@@ -71,7 +77,7 @@ async def _counter_statistics(
         ).total_seconds()
         // 3600
     )
-    for suffix, rate in RATES.items():
+    for suffix, rate in rates.items():
         entity = registry.async_get_or_create(
             "sensor",
             DOMAIN,
@@ -79,6 +85,7 @@ async def _counter_statistics(
             config_entry=plant.coordinator.config_entry,
         )
         entity_ids[suffix] = entity.entity_id
+        first = initial[suffix]
         rows = []
         for hour in range(hours):
             start = datetime.combine(FIRST, datetime.min.time(), Z) + timedelta(
@@ -89,7 +96,7 @@ async def _counter_statistics(
                 continue
             rows.append(
                 StatisticData(
-                    start=start.astimezone(UTC), sum=total, state=START[suffix] + total
+                    start=start.astimezone(UTC), sum=total, state=first + total
                 )
             )
         async_import_statistics(
@@ -223,6 +230,73 @@ async def test_a_start_during_the_day_takes_the_statistic_at_midnight(
     assert engine.diagnostics()["today_start"] == "statistics"
 
 
+class _InstantRecorder:
+    """The recorder of a test whose statistic answers before the lookup
+    awaits it: the lookup started at midnight then runs to its end at once
+    (it is an eager task)."""
+
+    def __init__(self, hass: HomeAssistant, inner) -> None:
+        self.hass = hass
+        self.inner = inner
+
+    def async_add_executor_job(self, target, *args):
+        result = self.inner._db_executor.submit(target, *args).result()
+        future = self.hass.loop.create_future()
+        future.set_result(result)
+        return future
+
+
+@pytest.mark.parametrize("instant", [False, True], ids=["recorder", "instant"])
+async def test_a_mode_not_read_before_midnight_takes_the_statistic(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch,
+    instant: bool,
+) -> None:
+    """X98 (review 10-03): the heating collection was last read at 21:00, the
+    total up to midnight. The total starts the day from its last reading,
+    the heating from its statistic in the hour before midnight. Also when
+    the statistic answers at once: the lookup starts only after the midnight
+    reading of every mode is noted, so it sees the heating read today."""
+    plant, engine = await _engine(hass, freezer, monkeypatch, None)
+    await _counter_statistics(hass, plant)
+    if instant:
+        from homeassistant.components import recorder
+
+        real = recorder.get_instance
+        monkeypatch.setattr(
+            recorder, "get_instance", lambda h: _InstantRecorder(h, real(h))
+        )
+    hours = 5 * 24
+    plant.at = datetime(2026, 11, 14, 21, 0, tzinfo=Z).astimezone(UTC)
+    freezer.move_to(plant.at)
+    counters(plant, 1700.0, 450.0, TOTAL)
+    counters(plant, 1100.0, 320.0, CH)
+    engine.sync(plant.at)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    for _ in range(35):  # 21:05 .. 23:55: only the total is read
+        plant.later(5)
+        counters(plant, 1700.0, 450.0, TOTAL)
+        engine.sync(plant.at)
+    plant.later(5)  # 00:00
+    counters(plant, 1700.5, 450.1, TOTAL)
+    counters(plant, 1121.0, 330.5, CH)
+    engine.sync(plant.at)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert engine._baseline_method == "midnight_and_statistics", engine._lookup
+    assert engine._baseline["total"] == pytest.approx((1700.0, 450.0))
+    assert engine._baseline["ch"] == pytest.approx(
+        (1000.0 + hours * 1.0, 300.0 + hours * 0.25)
+    )
+    today = engine.value(Period.TODAY, "ch", plant.at)
+    assert today is not None
+    assert today.heat == pytest.approx(1.0)
+    assert today.electricity == pytest.approx(0.5)
+    assert engine.diagnostics()["today_start"] == "midnight_and_statistics"
+
+
 async def test_a_day_without_counter_statistics_is_not_counted_twice(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
@@ -274,3 +348,62 @@ async def test_without_recordings_a_day_without_statistics_moves_to_the_next(
     # 11 to 14 November from the counters (the first day is partial).
     assert month.heat == pytest.approx(4 * 48.0)
     assert month.electricity == pytest.approx(4 * 12.0)
+
+
+# ------------------------------------------------------------ boiler (P14.4)
+BOILER_RATES = {
+    "gateway:total_heat_produced": 3.0,
+    "heatSources:emon:totalConsumption:burner": 3.5,
+    "gateway:total_electricity": 0.05,
+}
+# The counters at the start of ``FIRST``: at midnight of 15 November they
+# stand 9, 10 and 0.2 kWh below the readings of the boiler's collections.
+BOILER_START = {
+    "gateway:total_heat_produced": 900.0 - 9.0 - 3.0 * 120,
+    "heatSources:emon:totalConsumption:burner": 1000.0 - 10.0 - 3.5 * 120,
+    "gateway:total_electricity": 20.0 - 0.2 - 0.05 * 120,
+}
+
+
+async def test_a_boilers_burner_statistics_without_recordings(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch,
+) -> None:
+    """P14.4: without recordings, the counters' statistics of the heat, the
+    burner and the boiler's electricity give the days; after a start during
+    the day, today starts at their statistic in the hour before midnight."""
+    from tests.test_boiler_efficiency import counters as boiler_counters
+
+    plant, engine = await _engine(hass, freezer, monkeypatch, None)
+    boiler_counters(plant)
+    entity_ids = await _counter_statistics(
+        hass, plant, rates=BOILER_RATES, initial=BOILER_START
+    )
+    engine.track_boiler()
+    await engine.async_refresh(full=True)
+    assert (
+        engine.counter_entities[("total", "fuel")]
+        == entity_ids["heatSources:emon:totalConsumption:burner"]
+    )
+    yesterday = engine.boiler_value(Period.YESTERDAY, "total")
+    assert yesterday is not None
+    assert yesterday.amounts["boiler_heat"] == pytest.approx(72.0)
+    assert yesterday.amounts["fuel"] == pytest.approx(84.0)
+    assert yesterday.amounts["auxiliary"] == pytest.approx(1.2)
+    assert yesterday.sources["fuel"] == {"counters"}
+    # The first day of the statistics is incomplete and never counts.
+    month = engine.boiler_value(Period.CURRENT_MONTH, "total")
+    assert month is not None and month.days == 4
+    assert month.amounts["fuel"] == pytest.approx(4 * 84.0)
+    # A start during the day: today from the statistic before midnight.
+    engine.sync()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert engine._baseline_method == "statistics", engine._lookup
+    today = engine.boiler_value(Period.TODAY, "total")
+    assert today is not None
+    assert today.amounts["boiler_heat"] == pytest.approx(9.0)
+    assert today.amounts["fuel"] == pytest.approx(10.0)
+    assert today.amounts["auxiliary"] == pytest.approx(0.2)

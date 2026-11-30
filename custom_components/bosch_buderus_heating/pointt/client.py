@@ -183,6 +183,19 @@ class PointTClient:
             resource_path=path,
         )
 
+    async def get_wallbox_gateway_state(self, gateway_id: str, path: str) -> JsonValue:
+        """P19.4: read one allowlisted connection state of a wallbox gateway
+        (``/gateway/wifi/state``, ``/gateway/eth0/state``) as answered."""
+        if path not in wallbox_paths.GATEWAY_STATE_PATHS:
+            raise ValueError("Invalid wallbox gateway value")
+        gateway = self._encode_gateway(gateway_id)
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource{path}",
+            retryable=True,
+            resource_path=path,
+        )
+
     async def get_wallbox_history(
         self,
         gateway_id: str,
@@ -383,6 +396,28 @@ class PointTClient:
         )
         return parse_resource(payload, path=normalized)
 
+    async def get_resource_payload(
+        self,
+        gateway_id: str,
+        path: str,
+        query: Mapping[str, str | int] | None = None,
+    ) -> JsonValue:
+        """Read one resource as answered, with an optional validated query.
+
+        P14.6: the hourly energy values page with a ``next`` field that is
+        not part of a resource. Errors, metrics and logs name the path
+        without its query.
+        """
+        gateway = self._encode_gateway(gateway_id)
+        normalized = normalize_resource_path(path)
+        suffix = f"?{urlencode(normalize_query(query))}" if query else ""
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{_encode_path(normalized)}{suffix}",
+            retryable=True,
+            resource_path=normalized,
+        )
+
     async def get_recording(
         self, gateway_id: str, path: str, interval: str
     ) -> JsonValue:
@@ -402,6 +437,37 @@ class PointTClient:
             "GET",
             f"gateways/{gateway}/resource/{_encode_path(normalized)}"
             f"?{urlencode({'interval': interval})}",
+            retryable=True,
+            resource_path=normalized,
+        )
+
+    async def get_tariff_hours(
+        self, gateway_id: str, tariff_id: int, day: date
+    ) -> JsonValue:
+        """Read the hours of one day of the tariff optimisation (P11.5).
+
+        ``/gservice_tariff/relativePrice/{tariff}?interval={day}`` with the
+        tariff number and a calendar day; the answer is returned as read (a
+        ``recording`` list like a recording). Errors, metrics and logs name
+        the path without its query. Expected, untested on a real
+        installation.
+        """
+        if (
+            isinstance(tariff_id, bool)
+            or not isinstance(tariff_id, int)
+            or tariff_id < 1
+        ):
+            raise ValueError("Invalid tariff number")
+        if not isinstance(day, date) or isinstance(day, datetime):
+            raise ValueError("Invalid tariff day")
+        normalized = normalize_resource_path(
+            f"/gservice_tariff/relativePrice/{tariff_id}"
+        )
+        gateway = self._encode_gateway(gateway_id)
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{_encode_path(normalized)}"
+            f"?{urlencode({'interval': day.isoformat()})}",
             retryable=True,
             resource_path=normalized,
         )

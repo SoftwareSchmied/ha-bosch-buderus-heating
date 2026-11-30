@@ -10,14 +10,14 @@
   levels (``temperatureLevels/comfort2`` and ``eco``, since 0.9.0), the away
   temperature (``awayTemperature``, also as a level) and the cooling level
   (``cooling/temperatureLevels/on``). Only these four level names are
-  operated, as in the manufacturer's app; any other level stays a reading.
+  operated; any other level stays a reading.
 
-The rules follow the manufacturer's app: no change while the circuit is
+The rules: no change while the circuit is
 run by a room controller (control type ``ISRC``); a temperature level not
 either while the circuit runs on constant values (``constants``, the rule of
 the climate entity). The cooling threshold exists only on a circuit whose
 summer/winter switching offers cooling. A cooling setpoint of 0 means "off"
-in the app and is never a target. The values lie within the limits the
+and is never a target. The values lie within the limits the
 gateway reports and on its step (1.0 for the thresholds and 0.5 for the
 temperatures without one), counted from the minimum.
 
@@ -58,20 +58,31 @@ CONTROL_TYPE: Final = "controlType"
 ROOM_CONTROLLER: Final = "ISRC"
 # The control type of a circuit run on constant values.
 CONSTANT_CONTROL: Final = "constants"
+# P10.5: control types of a circuit controlled externally (any letter case);
+# on a heat pump such a circuit is only shown.
+EXTERNAL_CONTROLS: Final = frozenset({"external", "two_zone"})
+# P10.6: the zone list of a ConnectKey controller with radio zones
+# (``zoneArray`` of zone numbers) and the radio devices naming their zone and
+# circuit.
+ZONE_LIST_PATH: Final = ZONE_LIST
+_DEVICE_ZONE: Final = re.compile(r"^(/devices/[^/]+)/zoneId$")
+_CIRCUIT_NUMBER: Final = re.compile(r"^(?:hc)?([0-9]+)$", re.IGNORECASE)
+_CIRCUIT_MODE: Final = re.compile(r"^(/heatingCircuits/[^/]+)/operationMode$")
 
 SUMMER_WINTER_MODE: Final = "suWiSwitchMode"
-# The codes of the summer/winter switching known from the manufacturer's
-# app; any other advertised code is left out.
+# The known codes of the summer/winter switching; any other advertised code
+# is left out.
 SUMMER_WINTER_VALUES: Final = ("automatic", "forced", "cooling", "off")
 COOLING_OPTION: Final = "cooling"
 
-# The level names the manufacturer's app knows.
+# The known level names.
 HEATING_LEVELS: Final = ("comfort2", "eco", "awayTemperature")
 COOLING_LEVELS: Final = ("on",)
 
 # Refusal tokens; each is also the translation key of the error shown.
 ROOM_CONTROLLER_REFUSAL: Final = "circuit_room_controller"
 CONSTANT_CONTROL_REFUSAL: Final = "circuit_constant_control"
+EXTERNAL_CONTROL_REFUSAL: Final = "hc_climate_external_control"
 COOLING_NOT_OFFERED_REFUSAL: Final = "cooling_not_offered"
 # A cooling setpoint of 0 or below: the general refusal text.
 COOLING_OFF_VALUE_REFUSAL: Final = "write_validation_failed"
@@ -109,40 +120,137 @@ def _control_type(path: str, readings: Mapping[str, Resource]) -> object:
 def _circuit_check(
     resource: Resource, _value: JsonScalar, readings: Mapping[str, Resource]
 ) -> str | None:
-    """No change while a room controller runs the circuit (as the app).
-    Without a reported control type the app goes on, so does this."""
+    """No change while a room controller runs the circuit. Without a
+    reported control type the change goes on."""
     if _control_type(resource.path, readings) == ROOM_CONTROLLER:
         return ROOM_CONTROLLER_REFUSAL
     return None
+
+
+def external_control(control_type: object, readings: Mapping[str, Resource]) -> bool:
+    """P10.5: a control type ``external`` or ``two_zone`` (any letter case) on
+    a plant whose heat source reads as a heat pump: the circuit is controlled
+    externally and only shown. On a boiler such a circuit stays controllable."""
+    return (
+        isinstance(control_type, str)
+        and control_type.strip().casefold() in EXTERNAL_CONTROLS
+        and hc_controls_extra.has_heat_pump(readings)
+    )
+
+
+def zone_numbers(resource: Resource | None) -> frozenset[int] | None:
+    """The zone numbers of a ConnectKey zone list (``zoneArray`` of whole
+    numbers), or None without a valid list."""
+    if resource is None or resource.metadata.resource_type != "zoneArray":
+        return None
+    if resource.has_values:
+        items: object = resource.values
+    elif resource.has_value and isinstance(resource.value, list):
+        items = resource.value
+    else:
+        return None
+    if not isinstance(items, tuple | list) or len(items) > 128:
+        return None
+    if any(type(item) is not int for item in items):
+        return None
+    return frozenset(items)
+
+
+def zoned_circuits(readings: Mapping[str, Resource]) -> frozenset[str] | None:
+    """P10.6: the heating circuits that a listed zone belongs to; None
+    without a valid zone list.
+
+    A zone belongs to the circuit its radio devices name (``zoneId`` of the
+    zone, ``assignedHC`` ``hc1`` or ``1``); devices naming two circuits or none
+    leave it without one. A zone no device names belongs to the only circuit
+    of a plant with exactly one (as the zone climate assigns it).
+    """
+    numbers = zone_numbers(readings.get(ZONE_LIST_PATH))
+    if numbers is None:
+        return None
+    circuits = {
+        match.group(1) for path in readings if (match := _CIRCUIT_MODE.fullmatch(path))
+    }
+    named: dict[int, set[str | None]] = {}
+    for path, reading in readings.items():
+        match = _DEVICE_ZONE.fullmatch(path)
+        zone = reading.value
+        if (
+            match is None
+            or not reading.has_value
+            or isinstance(zone, bool)
+            or not isinstance(zone, int | float)
+            or zone not in numbers
+        ):
+            continue
+        assigned = readings.get(f"{match.group(1)}/assignedHC")
+        number = (
+            _CIRCUIT_NUMBER.fullmatch(assigned.value.strip())
+            if assigned is not None and isinstance(assigned.value, str)
+            else None
+        )
+        named.setdefault(int(zone), set()).add(
+            f"/heatingCircuits/hc{number.group(1)}" if number else None
+        )
+    result: set[str] = set()
+    for zone_number in numbers:
+        names = named.get(zone_number)
+        if names:
+            circuit = next(iter(names)) if len(names) == 1 else None
+        else:
+            circuit = next(iter(circuits)) if len(circuits) == 1 else None
+        if circuit is not None and circuit in circuits:
+            result.add(circuit)
+    return frozenset(result)
+
+
+def zoned_room_controller(path: str, readings: Mapping[str, Resource]) -> bool:
+    """P10.6: the circuit is run by single room control (``ISRC``) and a
+    listed zone belongs to it: it is controlled through its zones."""
+    root = circuit_root(path)
+    if root is None or _control_type(path, readings) != ROOM_CONTROLLER:
+        return False
+    return root in (zoned_circuits(readings) or frozenset())
 
 
 def _level_check(
     resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
 ) -> str | None:
     """A temperature level: the room controller rule, and none on constant
-    values (the rule of the circuit's climate entity)."""
+    values or on an externally controlled circuit of a heat pump (the rules
+    of the circuit's climate entity)."""
     if (reason := _circuit_check(resource, value, readings)) is not None:
         return reason
-    if _control_type(resource.path, readings) == CONSTANT_CONTROL:
+    control_type = _control_type(resource.path, readings)
+    if control_type == CONSTANT_CONTROL:
         return CONSTANT_CONTROL_REFUSAL
+    if external_control(control_type, readings):
+        return EXTERNAL_CONTROL_REFUSAL
     return None
 
 
 def _constant_control_check(
     resource: Resource, _value: JsonScalar, readings: Mapping[str, Resource]
 ) -> str | None:
-    """The rule of the circuit's climate entity: a circuit on constant
-    values is only shown. A room controller (``ISRC``) does not lock the
-    mode and the manual setpoint (as the climate entity)."""
-    if _control_type(resource.path, readings) == CONSTANT_CONTROL:
+    """The rules of the circuit's climate entity: a circuit on constant
+    values, or controlled externally on a heat pump (P10.5), is only shown. A
+    room controller (``ISRC``) locks the mode and the manual setpoint only
+    while a listed zone belongs to the circuit (P10.6); otherwise they stay
+    (as the climate entity)."""
+    control_type = _control_type(resource.path, readings)
+    if control_type == CONSTANT_CONTROL:
         return CONSTANT_CONTROL_REFUSAL
+    if external_control(control_type, readings):
+        return EXTERNAL_CONTROL_REFUSAL
+    if zoned_room_controller(resource.path, readings):
+        return ROOM_CONTROLLER_REFUSAL
     return None
 
 
 def _cooling_setpoint_check(
     resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
 ) -> str | None:
-    """0 switches the cooling off in the app; never a target here."""
+    """0 switches the cooling off; never a target here."""
     if (reason := _circuit_check(resource, value, readings)) is not None:
         return reason
     if isinstance(value, int | float) and not isinstance(value, bool) and value <= 0:
@@ -152,7 +260,7 @@ def _cooling_setpoint_check(
 
 def cooling_offered(path: str, readings: Mapping[str, Resource]) -> bool:
     """Whether the circuit's summer/winter switching offers cooling (the
-    app's rule for showing the cooling threshold)."""
+    cooling threshold exists only then)."""
     root = circuit_root(path)
     mode = readings.get(f"{root}/{SUMMER_WINTER_MODE}") if root is not None else None
     return mode is not None and COOLING_OPTION in mode.metadata.allowed_values
@@ -183,18 +291,18 @@ MANUAL_SETPOINT_POLICY: Final = NumberWritePolicy(
     write_grid=True,
     value_check=_constant_control_check,
 )
-# Summer/winter switching of a heating circuit: only codes the app knows,
-# at least two of them, and the current one among them.
+# Summer/winter switching of a heating circuit: only known codes, at least
+# two of them. A current code that is not known or not advertised stays
+# shown as unknown; only the known advertised codes are written.
 SUMMER_WINTER_MODE_POLICY: Final = EnumWritePolicy(
     SUMMER_WINTER_MODE_PATTERN,
     frozenset({"stringValue"}),
     frozenset(SUMMER_WINTER_VALUES),
     known_only=True,
     min_options=2,
-    current_required=True,
     value_check=_circuit_check,
 )
-# The heating limit: the advertised step, else 1.0 as in the app.
+# The heating limit: the advertised step, else 1.0.
 SUMMER_WINTER_THRESHOLD_POLICY: Final = NumberWritePolicy(
     SUMMER_WINTER_THRESHOLD_PATTERN,
     "C",
@@ -202,12 +310,11 @@ SUMMER_WINTER_THRESHOLD_POLICY: Final = NumberWritePolicy(
     strict_grid=True,
     value_check=_circuit_check,
 )
-# The cooling setpoint and threshold; disabled by default (cooling only).
+# The cooling setpoint and threshold (cooling only).
 COOLING_SETPOINT_POLICY: Final = NumberWritePolicy(
     COOLING_SETPOINT_PATTERN,
     "C",
     0.5,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_cooling_setpoint_check,
 )
@@ -215,7 +322,6 @@ COOLING_THRESHOLD_POLICY: Final = NumberWritePolicy(
     COOLING_THRESHOLD_PATTERN,
     "C",
     1.0,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_cooling_threshold_check,
 )
@@ -227,7 +333,7 @@ HEATING_LEVEL_POLICY: Final = NumberWritePolicy(
     write_grid=True,
     value_check=_level_check,
 )
-# The away temperature: the advertised step, else 0.5 as in the app.
+# The away temperature: the advertised step, else 0.5.
 AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     AWAY_TEMPERATURE_PATTERN,
     "C",
@@ -235,12 +341,11 @@ AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     strict_grid=True,
     value_check=_level_check,
 )
-# The cooling level; disabled by default (cooling only).
+# The cooling level (cooling only).
 COOLING_LEVEL_POLICY: Final = NumberWritePolicy(
     COOLING_LEVEL_PATTERN,
     "C",
     0.5,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_level_check,
 )
@@ -304,7 +409,7 @@ def coupled_paths(path: str, policy: object) -> tuple[str, ...]:
 def offered(path: str, readings: Mapping[str, Resource]) -> bool:
     """Whether a control of ``path`` is offered with these readings: the
     cooling threshold only while cooling is offered, the away and cooling
-    levels only with a value (the app drops a level without one); every
+    levels only with a value (a level without one is not offered); every
     other path."""
     if re.fullmatch(COOLING_THRESHOLD_PATTERN, path):
         return cooling_offered(path, readings)
@@ -351,8 +456,11 @@ _OPEN_ANSWERS: Final = frozenset({"http_401", "http_408", "http_429"})
 def _evidence_settled(item: object) -> bool:
     """Whether one requested evidence path was found or got a definite
     client answer (such as 404)."""
-    if getattr(item, "discovered", False) or getattr(item, "read_policy", "") != (
-        "normal"
+    policy = getattr(item, "read_policy", "")
+    # A 5xx taken as "missing" so that the discovery can go on is no answer.
+    if getattr(item, "discovered", False) or policy not in (
+        "normal",
+        "optional_5xx_assumed_missing",
     ):
         return True
     answer = getattr(item, "fallback_result", None) or getattr(item, "bulk_result", "")
@@ -419,8 +527,8 @@ def room_controller_check_complete(
 
 
 def unknown_level_count(paths: Iterable[str]) -> int:
-    """How many temperature levels of the heating circuits have a name the
-    app does not know (they stay readings; the names are not reported)."""
+    """How many temperature levels of the heating circuits have an unknown
+    name (they stay readings; the names are not reported)."""
     count = 0
     for path in paths:
         match = _LEVEL_PATH.fullmatch(path)

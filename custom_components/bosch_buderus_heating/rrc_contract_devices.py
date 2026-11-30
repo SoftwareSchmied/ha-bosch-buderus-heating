@@ -12,9 +12,16 @@ Owned by work package W6 (CT-E04, CT-E05, CT-E09). See
 - Valve opening, its maximum, the temperature at the valve, the valve state
   and the whisper mode: read-only generic sensors, disabled by default.
 - Valve problem: a binary sensor from ``etrv/status``.
+- Child lock: a generic switch over the exact strings "true"/"false",
+  enabled by default like the child lock of a zone (X67).
+- Repeater function of a plug-in repeater (P12.2): a generic switch over
+  the same exact strings, disabled by default.
+- Valve calibration (P12.1): a button of its own in
+  ``rrc_device_setting_entities``, disabled by default, only for a writable
+  trigger; its reading is a disabled diagnostic mirror.
 
-Not offered (maintainer decisions W6-E1, W6-E2): the valve calibration, and
-any write of the whisper mode until its value format is known.
+Not offered (maintainer decision W6-E2): any write of the whisper mode
+until its value format is known.
 """
 
 from __future__ import annotations
@@ -28,8 +35,11 @@ from .rrc_device_settings import (
     DEVICE_LEAVES,
     MAX_VALVE_POSITION,
     OFFSET,
+    REPEATER,
+    REPEATER_TOGGLE,
     SENSITIVITY,
     STATUS,
+    VALVE_CALIBRATION,
     VALVE_POSITION,
     VALVE_STATE,
     VALVE_TEMPERATURE,
@@ -38,6 +48,7 @@ from .rrc_device_settings import (
     leaf_pattern,
     sensitivity_check,
 )
+from .unit_contracts import TEMPERATURE_UNITS
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 CHILD_LOCK_PATTERN = leaf_pattern(CHILD_LOCK)
@@ -49,6 +60,12 @@ MAX_VALVE_POSITION_PATTERN = leaf_pattern(MAX_VALVE_POSITION, valve_only=True)
 VALVE_TEMPERATURE_PATTERN = leaf_pattern(VALVE_TEMPERATURE, valve_only=True)
 VALVE_STATE_PATTERN = leaf_pattern(VALVE_STATE, valve_only=True)
 WHISPER_MODE_PATTERN = leaf_pattern(WHISPER_MODE, valve_only=True)
+VALVE_CALIBRATION_PATTERN = leaf_pattern(VALVE_CALIBRATION, valve_only=True)
+REPEATER_PATTERN = leaf_pattern(REPEATER_TOGGLE, subfolder=REPEATER)
+# Read-only leaves with the strings "true"/"false", shown as on or off like
+# the readings of the switches (the whisper mode is never written, the
+# calibration trigger only through its button).
+TRUE_FALSE_READINGS = (WHISPER_MODE_PATTERN, VALVE_CALIBRATION_PATTERN)
 # Every leaf this contract reads below a listed device.
 DEVICE_SETTING_PATTERN = (
     rf"^/devices/device{RRC_ID}/(?:etrv|wth|bwth|thermostat)/"
@@ -59,8 +76,19 @@ DEVICE_SETTING_PATTERN = (
 
 # S1, S2: only a writable string resource with exactly "true" and "false";
 # without allowedValues the current value must be one of them.
+# X67: enabled by default like the child lock of a zone.
 CHILD_LOCK_POLICY = EnumWritePolicy(
     CHILD_LOCK_PATTERN,
+    frozenset({"stringValue"}),
+    frozenset({"true", "false"}),
+    options_rule="exact",
+    fallback_options=("true", "false"),
+    on_value="true",
+    off_value="false",
+)
+# P12.2: the repeater function, the same exact strings as the child lock.
+REPEATER_POLICY = EnumWritePolicy(
+    REPEATER_PATTERN,
     frozenset({"stringValue"}),
     frozenset({"true", "false"}),
     enabled_by_default=False,
@@ -69,43 +97,62 @@ CHILD_LOCK_POLICY = EnumWritePolicy(
     on_value="true",
     off_value="false",
 )
+# X96: both settings are temperature differences, so °C, K and a missing
+# unit count alike, like the offset of the controller itself. The unit "K"
+# of the policy keeps the absolute plausibility check of °C away from them;
+# a difference in °F is refused (it would be shown as °C). Limits beyond a
+# few kelvin (such as 5 to 30) are no difference.
+DIFFERENCE_RANGE = (-10.0, 10.0)
+DIFFERENCE_UNITS = frozenset(
+    {
+        "",
+        *(unit for unit, native in TEMPERATURE_UNITS.items() if native in {"°C", "K"}),
+    }
+)
 # S3, S4: limits and step only from the metadata (the step counted from
 # minValue, off-grid values refused); no number entity of the generic
 # platform, see rrc_device_setting_entities.
 OFFSET_POLICY = NumberWritePolicy(
     OFFSET_PATTERN,
-    "C",
+    "K",
     0.5,
     enabled_by_default=False,
     create_entity=False,
     strict_grid=True,
+    accepted_units=DIFFERENCE_UNITS,
+    plausible_range=DIFFERENCE_RANGE,
 )
 SENSITIVITY_POLICY = NumberWritePolicy(
     SENSITIVITY_PATTERN,
-    "C",
+    "K",
     0.5,
     enabled_by_default=False,
     create_entity=False,
     strict_grid=True,
     value_check=sensitivity_check,
+    accepted_units=DIFFERENCE_UNITS,
+    plausible_range=DIFFERENCE_RANGE,
 )
 
 CONTRACT = RrcContract(
     name="devices",
-    enum_policies=(CHILD_LOCK_POLICY,),
+    enum_policies=(CHILD_LOCK_POLICY, REPEATER_POLICY),
     number_policies=(OFFSET_POLICY, SENSITIVITY_POLICY),
     blocked=MappingProxyType(
         {
-            # W6-E1: a trigger without a readable state, never confirmed.
-            rf"^/devices/device{RRC_ID}/etrv/valveCalibration$": (
-                "rrc_valve_calibration_not_offered"
-            ),
             # W6-E2: read only until the value format is known.
             WHISPER_MODE_PATTERN: "rrc_whisper_mode_read_only",
         }
     ),
     # P20, CT-H01: radio devices, batteries and valves at most every 15 min.
-    poll_groups=MappingProxyType({DEVICE_SETTING_PATTERN: PollGroup.SLOW}),
+    poll_groups=MappingProxyType(
+        {
+            DEVICE_SETTING_PATTERN: PollGroup.SLOW,
+            # P12.1: the trigger only tells whether it is writable.
+            VALVE_CALIBRATION_PATTERN: PollGroup.HOURLY,
+            REPEATER_PATTERN: PollGroup.SLOW,
+        }
+    ),
     names=MappingProxyType(
         {
             CHILD_LOCK_PATTERN: ("Kindersicherung", "Child lock"),
@@ -126,6 +173,8 @@ CONTRACT = RrcContract(
             ),
             VALVE_STATE_PATTERN: ("Ventilzustand", "Valve state"),
             WHISPER_MODE_PATTERN: ("Flüstermodus", "Whisper mode"),
+            VALVE_CALIBRATION_PATTERN: ("Ventilkalibrierung", "Valve calibration"),
+            REPEATER_PATTERN: ("Repeater-Funktion", "Repeater function"),
         }
     ),
     entity_keys=MappingProxyType(
@@ -143,10 +192,20 @@ CONTRACT = RrcContract(
             ),
             VALVE_STATE_PATTERN: MappingProxyType({"sensor": "rrc_valve_state"}),
             WHISPER_MODE_PATTERN: MappingProxyType({"sensor": "rrc_whisper_mode"}),
+            VALVE_CALIBRATION_PATTERN: MappingProxyType(
+                {"button": "rrc_valve_calibration"}
+            ),
+            REPEATER_PATTERN: MappingProxyType({"switch": "rrc_repeater"}),
         }
     ),
     # The generic sensor of each setting becomes a disabled diagnostic one.
-    read_only_mirrors=(CHILD_LOCK_PATTERN, OFFSET_PATTERN, SENSITIVITY_PATTERN),
+    read_only_mirrors=(
+        CHILD_LOCK_PATTERN,
+        OFFSET_PATTERN,
+        SENSITIVITY_PATTERN,
+        VALVE_CALIBRATION_PATTERN,
+        REPEATER_PATTERN,
+    ),
     device_leaves=DEVICE_LEAVES,
     diagnostics=diagnostics,
     # The status list stays "observed": it is a list, which no generic
@@ -160,6 +219,8 @@ CONTRACT = RrcContract(
         VALVE_TEMPERATURE_PATTERN,
         VALVE_STATE_PATTERN,
         WHISPER_MODE_PATTERN,
+        VALVE_CALIBRATION_PATTERN,
+        REPEATER_PATTERN,
     ),
     default_enabled=MappingProxyType(
         {
@@ -178,6 +239,8 @@ CONTRACT = RrcContract(
             MAX_VALVE_POSITION_PATTERN: "diagnostic",
             VALVE_STATE_PATTERN: "diagnostic",
             WHISPER_MODE_PATTERN: "diagnostic",
+            VALVE_CALIBRATION_PATTERN: "config",
+            REPEATER_PATTERN: "config",
         }
     ),
     icons=MappingProxyType(
@@ -189,6 +252,8 @@ CONTRACT = RrcContract(
             MAX_VALVE_POSITION_PATTERN: "mdi:valve-open",
             VALVE_STATE_PATTERN: "mdi:valve",
             WHISPER_MODE_PATTERN: "mdi:volume-low",
+            VALVE_CALIBRATION_PATTERN: "mdi:tune-variant",
+            REPEATER_PATTERN: "mdi:access-point-network",
         }
     ),
 )

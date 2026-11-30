@@ -2,7 +2,7 @@
 
 The heating and setback levels (since 0.9.0) gain the level rules and the
 coupled limits; the away temperature and the cooling level are new. Only
-these four level names are operated, as in the manufacturer's app. The
+these four level names are operated. The
 shapes follow ``fixtures/contracts/icom/temperature-levels.json``; every
 value is constructed. Nothing here confirms behaviour on a real
 installation.
@@ -97,7 +97,8 @@ async def test_cooling_level_writes_once(hass):
     entity = number_entity(hass, coordinator, COOLING_LEVEL)
     assert entity.entity_description.write_policy is COOLING_LEVEL_POLICY
     assert entity.entity_description.translation_key == "cooling_temperature"
-    assert not entity.entity_description.entity_registry_enabled_default
+    # X67: enabled by default.
+    assert entity.entity_description.entity_registry_enabled_default
     await entity.async_set_native_value(23.5)
     assert cloud.puts == [(COOLING_LEVEL, 23.5)]
     assert set(cloud.bulk_calls[0]) == {COOLING_LEVEL, CONTROL_TYPE}
@@ -314,7 +315,7 @@ def _client(tree: dict[str, object]) -> AsyncMock:
 
 async def test_a_missing_or_failing_level_leaves_the_others():
     """404 on one listed level, 5xx on another: the rest is discovered and
-    the discovery completes (as the app skips a 404)."""
+    the discovery completes (a 404 is skipped)."""
     data = fixture(FIXTURE)
     raw = {item["id"]: item for item in data["base"]}
     raw[ROOT + "/temperatureLevels"] = {
@@ -392,7 +393,7 @@ async def test_unused_level_refuses_and_unavailable_has_no_entity(hass):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceNotFound(AWAY, 404), "write_failed"),
+        (ResourceNotFound(AWAY, 404), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],

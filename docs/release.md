@@ -4,6 +4,78 @@ Releases are built from a verified Git tag. The HACS archive contains the
 integration directly at its root and is published together with a SHA-256
 checksum file.
 
+## Before a stable release
+
+The frontend job of CI runs the dialog tests in the Home Assistant frontend
+(`tests/frontend/ha_*.py`) only with the current Home Assistant release; the
+minimum-version job does not collect them. Before a stable release I run them
+once more with the oldest supported version: install the test environment of
+the minimum-version job (`pytest-homeassistant-custom-component==0.13.333`,
+Home Assistant 2026.5.4) and the requirements of the frontend components as
+the frontend job does, then run the same `pytest --no-cov tests/frontend/ha_*.py`
+command. The dialogs rely on parts of the frontend that can change between
+releases (the flow form, the dialog and its close button); a difference
+shows here before users see it.
+
+## 0.9.3 verification
+
+<!-- Fill in at the release: the date, the numbers of the final checks and
+the observations on the real installation. -->
+
+I am preparing **0.9.3 as the stable release**; it becomes Stable/Latest
+instead of 0.9.2. It collects everything of 0.9.3-beta.1 to beta.8 and the
+fixes after them, described for users of 0.9.2 in one
+[CHANGELOG section](../CHANGELOG.md#093---2026-11-30). The notes open with a
+"Before you update" box for 0.9.2, 0.9.1 and 0.8.x users; `scripts/release_notes.py`
+adds one line after the summary that asks for a star on GitHub, which the
+CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0
+as the minimum stay; updating from 0.9.x needs no new setup. The diagnostics
+use schema 52.
+
+Automated checks on the release state (2026-11-30, run locally unless noted):
+
+| Check | Environment | Result |
+|---|---|---|
+| Full suite with coverage, current version | Home Assistant 2026.11.3, local, four parallel workers | 24646 passed, 6 skipped (the long chaos tests apart); coverage 97.18 % |
+| Full suite, minimum version | Home Assistant 2026.5.4, local, four parallel workers | 24641 passed, 11 skipped (the long chaos tests apart) |
+| Compatibility suite | Home Assistant 2026.9.2, CI | pending |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 404 files; Ruff clean, 1192 files formatted |
+| Dependency audit and hassfest | local | no known vulnerabilities in 37 packages; hassfest of Home Assistant 2026.12.0b2 without findings |
+| Frontend tests and dialog browser tests | Home Assistant 2026.11.3 and 2026.5.4 with their frontends, local | dialog browser tests: 14 passed on each version (frontend 20261028.8 and 20260429.4); frontend tests (`npm test`): all six files passed |
+| Release tests | local, clean clone | release, repository and baseline tests: 77 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 36,614 characters |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.3 without tests or bytecode, with the same result: 462 files, SHA-256 `4c3e1722dc55fc2b252270a88de5dd6f4de91823fb9797de87e612097b5d81dd` |
+| GitHub checks | PR and release workflow | pending: all required checks of the PR must pass before the merge |
+
+Checks on a real installation with the candidate before the version change
+(Home Assistant 2026.11, installed after a full Home Assistant backup, reading
+only, without changes to the heating system): pending.
+
+Not yet confirmed on real hardware: the iCom local access on a real gateway
+(readings, changes and the setup without a cloud account), most new controls
+of room controllers, hybrid systems, wallboxes and the additional cloud
+devices, and the handling of HTTP 428 on an affected gateway.
+
+### 0.9.3 release checklist
+
+1. The open dependency updates are merged into `main` first, and `main` into
+   the release branch; the final checks run on that state, so the pull request
+   is current with `main`.
+2. All required checks of the PR are green (quality, dependency audit,
+   hassfest, HACS, analyze, compatibility, frontend, minimum version).
+   The release date 2026-11-30 stands in the CHANGELOG heading,
+   `docs/roadmap.md`, `docs/specification-status.md` and the CHANGELOG link
+   above; if the release is published on another day, change it in all four
+   places first.
+3. Squash-merge the PR into `main`.
+4. Create the annotated tag `v0.9.3` on the squash commit in `main`, not on
+   the feature branch; the release workflow refuses a tag that is not on
+   `main` or not annotated.
+5. Check the published release: it is Latest and not a pre-release, its
+   notes are the CHANGELOG section with the star line after the summary, and
+   the archive and its SHA-256 match the local build.
+6. Update the GitHub description as written in
+   [repository settings](repository-settings.md#project-name-and-description).
+
 ## 0.9.2 verification
 
 I am preparing **0.9.2 as the stable release**; it becomes Stable/Latest
@@ -23,7 +95,7 @@ Automated checks on the release state (2026-11-19, run locally unless noted):
 | Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 302 files; Ruff clean |
 | Release tests | local | release, repository and write baseline tests run on a clean clone; the box test of stable release notes runs now; the release notes come from this version's CHANGELOG section |
 | Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.2 without tests or bytecode, with the same result; the checksum is published with the release |
-| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit and again in the release workflow before publishing; a stable tag must point to a commit on `main` |
+| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit; the release workflow runs the minimum version, frontend, hassfest and HACS jobs again before publishing (the compatibility job only in CI); a stable tag must point to a commit on `main` |
 
 Checks on a real installation with the candidate before the version change
 (Home Assistant 2026.11, installed after a full Home Assistant backup, reading
@@ -65,7 +137,7 @@ Automated checks on the release state (2026-11-18, run locally unless noted):
 | Frontend tests and dialog browser tests | Home Assistant 2026.11.0 with its frontend, local | npm tests passed; 12 browser tests passed |
 | Release tests | local | release, repository and write baseline tests run on a clean clone; the release notes come from this version's CHANGELOG section |
 | Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.2-beta.3 without tests or bytecode, with the same result; the checksum is published with the release |
-| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit and again in the release workflow before publishing |
+| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit; the release workflow runs the minimum version, frontend, hassfest and HACS jobs again before publishing (the compatibility job only in CI) |
 
 The last commit before the version change only changed one test (it counted
 reconnect pauses that occur while the test closes the broker); the full
@@ -250,9 +322,10 @@ other functions are tested with automated tests and simulated data only.
 4. Compare the published archive and its SHA-256 with the local build.
 
 > [!WARNING]
-> **HACS and older versions.** From 0.9.0 on, `main` and every release store
-> the configuration entry in format 4. Never publish another release that
-> uses format 3. HACS still offers the 0.8.x releases under **Redownload**;
+> **HACS, Marketplace and older versions.** From 0.9.0 on, `main` and every
+> release store the configuration entry in format 4. Never publish another
+> release that uses format 3. HACS still offers the 0.8.x releases under
+> **Redownload** and the Marketplace under **Install another version**;
 > 0.8.x cannot load a format 4 entry, so going back is only possible by
 > restoring the backup made before the update. The release notes and the
 > README say so.
@@ -569,7 +642,7 @@ updates through #100 and closed #97, #98 and #99 as superseded.
 The published archive and checksum match the local Linux build byte for byte.
 
 I corrected an outdated note in the release text after checking ReuDa's
-2026-11-01 field report in #95. He confirmed the displayed programs and timely
+2026-11-01 field report in #95. ReuDa confirmed the displayed programs and timely
 heating and hot-water transitions against MyBuderus on a WLW186i with MX400.
 Issue #95 was already closed. The published release notes follow this
 corrected CHANGELOG section; the release tag and installation archive stay
@@ -1098,8 +1171,10 @@ the integration directory, in the plain order of their POSIX paths, so Linux,
 macOS and Windows produce the same entries in the same order.
 
 `scripts/release_notes.py` takes the release notes from the CHANGELOG section
-of the version. It stops when the section points to another section with
-"below" or "above" (for example "the notes of alpha.1 below"), because the
+of the version. For a stable version (no `-` in the version) it adds one line
+after the summary that asks for a star on GitHub; the CHANGELOG and the notes
+of pre-releases stay without it. It stops when the section points to another
+section with "below" or "above" (for example "the notes of alpha.1 below"), because the
 published notes contain only this one section. Describe such content in the
 section itself or link to it.
 

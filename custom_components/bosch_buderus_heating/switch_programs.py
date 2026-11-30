@@ -2,15 +2,22 @@
 
 Every program kind the integration reads is listed once in ``KINDS``: its
 path, the kind of its setpoints, the shape of the body it is written with
-and whether the last point of a day carries over into the next one. The
-reading is strict: a program whose form does not match is not supported, and
-nothing about it is guessed (no program IDs, no limits, no levels).
+and whether the last point of a day carries over into the next one. A
+program is read tolerantly but changed only in its clean form: a point that
+cannot be read at all hides the program, while further fields or keys,
+another number or time form, missing limits (P06.4), a point off the time
+raster or at 24:00 or limits above the ones a change keeps to leave it
+shown and not changeable (``read_only``). Nothing about a program is
+guessed (no program IDs, no levels).
 
 The heating circuit programs ``A``/``B`` and the hot water programs keep the
-strict form reviewed since 0.9.0: the limits and the level reference must be
-reported. A heating program whose points all carry numbers is an absolute
-program. The further kinds (cooling, zones, ventilation and the WDDW2 hot
-water program) have no confirmed reading yet: a program whose points can be
+form reviewed since 0.9.0: they are changed only with the limits reported.
+A heating program whose points all carry numbers is an absolute program,
+one with level keys and numbers a mixed program (P06.5); without a reported
+range or step it takes 5 to 30 °C in steps of 0.5
+(``HEATING_RANGE_DEFAULT``), and the read-back of a change confirms what the
+circuit keeps. The further kinds (cooling, zones, ventilation and the WDDW2
+hot water program) have no confirmed reading yet: a program whose points can be
 read is shown, also without limits; whether it may be changed is decided by
 ``switch_program_edit`` from the reported metadata alone. The programs of an
 air conditioner on a PointT gateway carry a mode, a temperature and a fan
@@ -22,7 +29,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from .aircon_program_rules import bounded_int, parse_point
@@ -33,15 +40,20 @@ MINUTES_PER_DAY = 24 * 60
 MAX_SWITCH_POINTS = 168
 MAX_SWITCH_POINTS_PER_DAY = 48
 _LEVEL_KEY = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
-_LEGACY_LEVEL_KEY = re.compile(r"^[a-z][a-z0-9]{0,31}$")
-# A number as text, as the app writes it (``String.valueOf(float)``).
+# A reported limit above this is not believed (a count of switch points).
+_LIMIT_SANITY = 10_000
+# A number as text with one or two decimals (for example ``21.0``).
 _DECIMAL_TEXT = re.compile(r"^-?[0-9]{1,3}\.[0-9]{1,2}$")
 _INTEGER_TEXT = re.compile(r"^-?[0-9]{1,3}$")
 _POINT_FIELDS = frozenset({"dayOfWeek", "time", "setpoint"})
 # Range fields an absolute program may report with its limits.
 RANGE_FIELDS: Final = ("switchPointMin", "switchPointMax", "switchPointResolution")
+# A heating circuit's absolute program without a reported range or step:
+# 5 to 30 °C in steps of 0.5. The read-back of a change confirms it.
+HEATING_RANGE_DEFAULT: Final = (5.0, 30.0, 0.5)
 
-ValueType = Literal["level", "absolute", "degrees", "aircon"]
+# "mixed" (P06.5): a heating circuit program with levels and temperatures.
+ValueType = Literal["level", "absolute", "mixed", "degrees", "aircon"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,7 +96,7 @@ KINDS: Final[tuple[ProgramKind, ...]] = (
         "array",
         True,
     ),
-    # The app writes the cooling program as ``A`` only.
+    # The cooling program is written as ``A`` only.
     _kind(
         "cooling",
         r"^(?P<circuit>/heatingCircuits/hc[1-9][0-9]?)/cooling/switchPrograms/(?P<program>A)$",
@@ -115,8 +127,19 @@ KINDS: Final[tuple[ProgramKind, ...]] = (
         False,
         False,
     ),
+    # P17b (P17.2 j): the hot water program of an iCom system on a CAN bus,
+    # under the name the gateway reports as active; one segment a day, no
+    # carry-over. Only shown, never written here (expected, untested).
+    _kind(
+        "legacy_bus_dhw",
+        r"^(?P<circuit>/dhwCircuits/dhw[1-9][0-9]?)/dhwTimePrograms/(?P<program>[A-Za-z0-9_]{1,32})$",
+        "level",
+        "array",
+        False,
+        False,
+    ),
     # An air conditioner's programs (``program1`` ... ``program9``, the
-    # number is the last character of the ID in the app): an object body,
+    # number is the last character of the ID): an object body,
     # no carry-over (the unit is off before the first point of a day).
     _kind(
         "aircon",
@@ -192,6 +215,9 @@ class SwitchProgramAssessment:
     carry_over: bool = True
     # Diagnostic tokens about the form, never values.
     notes: tuple[str, ...] = ()
+    # A program shown in a form that is not written back: why it cannot be
+    # changed here (a token), ``None`` for a clean form.
+    read_only: str | None = None
 
     @property
     def levels(self) -> tuple[str, ...]:
@@ -267,6 +293,11 @@ def _minute(point: SwitchPoint) -> int:
     return point.minute
 
 
+def is_level_key(text: object) -> bool:
+    """Whether a setpoint text is a level key (``eco``), not a number."""
+    return isinstance(text, str) and _LEVEL_KEY.fullmatch(text) is not None
+
+
 def assess_switch_program(resource: Resource) -> SwitchProgramAssessment:
     """Validate one program shape strictly and read only."""
     kind = program_kind(resource.path)
@@ -279,16 +310,41 @@ def assess_switch_program(resource: Resource) -> SwitchProgramAssessment:
         or resource.references
         or resource.has_value
         or resource.has_values
-        or resource.unknown_fields
     ):
         return SwitchProgramAssessment(False, "unsupported_schema")
-    if kind.legacy:
-        return _assess_legacy(resource, kind)
-    return _assess_further(resource, kind)
+    assessment = (
+        _assess_legacy(resource, kind)
+        if kind.legacy
+        else _assess_further(resource, kind)
+    )
+    if (
+        assessment.supported
+        and assessment.read_only is None
+        and resource.unknown_fields
+    ):
+        # Fields not known here would be lost by a change: shown only.
+        return replace(
+            assessment,
+            read_only="unknown_fields",
+            notes=(*assessment.notes, "unknown_fields"),
+        )
+    return assessment
 
 
 def _assess_legacy(resource: Resource, kind: ProgramKind) -> SwitchProgramAssessment:
-    """Heating ``A``/``B`` and hot water: the form reviewed since 0.9.0."""
+    """Heating ``A``/``B`` and hot water: the form reviewed since 0.9.0.
+
+    Read tolerantly, changed only in the clean form: another level reference,
+    a range on a level program, points with further keys or another number
+    form or more points than are changed here leave the program shown with
+    ``read_only`` set. An empty program is shown empty.
+
+    P06.5: a heating circuit program whose points hold both level keys and
+    temperatures (as text) is a mixed program; like a level program it
+    needs the reference to the circuit's levels. A repeated point (the same
+    day and time) is read as its later entry and noted, the program stays
+    changeable; the change writes it once.
+    """
     fields = resource.program_fields
     match = kind.pattern.fullmatch(resource.path)
     assert match is not None
@@ -297,20 +353,32 @@ def _assess_legacy(resource: Resource, kind: ProgramKind) -> SwitchProgramAssess
     reference_ok = (
         isinstance(reference, dict) and reference.get("id") == expected_levels
     )
-    max_points = _bounded_int(fields.get("maxNbOfSwitchPoints"), MAX_SWITCH_POINTS)
-    max_per_day = _bounded_int(
-        fields.get("maxNbOfSwitchPointsPerDay"), MAX_SWITCH_POINTS_PER_DAY
-    )
+    device_points = _reported_count(fields.get("maxNbOfSwitchPoints"))
+    device_per_day = _reported_count(fields.get("maxNbOfSwitchPointsPerDay"))
     raster = _bounded_int(fields.get("switchPointTimeRaster"), 60)
     raw_points = fields.get("switchPoints")
-    absolute = (
-        kind.values == "level_or_absolute"
-        and isinstance(raw_points, list)
-        and bool(raw_points)
-        and all(_numeric_setpoint(item) for item in raw_points)
+    listed = (
+        raw_points
+        if kind.values == "level_or_absolute" and isinstance(raw_points, list)
+        else []
+    )
+    numbers = [_numeric_setpoint(item) for item in listed]
+    absolute = bool(numbers) and all(numbers)
+    mixed = (
+        any(numbers)
+        and not absolute
+        and all(
+            number or (isinstance(item, dict) and is_level_key(item.get("setpoint")))
+            for number, item in zip(numbers, listed, strict=True)
+        )
     )
     notes: list[str] = []
-    if absolute:
+    read_only: list[str] = []
+    if mixed:
+        notes.append("levels_and_temperatures")
+        if not reference_ok:
+            read_only.append("unsupported_setpoint_property")
+    elif absolute:
         # TP-13: the level reference of an absolute program is not known; it
         # may name the levels or be missing. Only reported, never required.
         if "setpointProperty" not in fields:
@@ -320,32 +388,60 @@ def _assess_legacy(resource: Resource, kind: ProgramKind) -> SwitchProgramAssess
         else:
             notes.append("setpoint_property_other")
     elif not reference_ok:
-        return SwitchProgramAssessment(False, "unsupported_setpoint_property")
+        read_only.append("unsupported_setpoint_property")
     elif any(key in fields for key in RANGE_FIELDS):
-        # A level program never carries a range; such a form is not known.
-        return SwitchProgramAssessment(False, "unsupported_schema")
-    if (
-        max_points is None
-        or max_per_day is None
-        or raster is None
-        or MINUTES_PER_DAY % raster
-    ):
-        return SwitchProgramAssessment(False, "invalid_limits")
+        # A level program carries no range; such a form is only shown.
+        read_only.append("unsupported_schema")
+    if raster is not None and MINUTES_PER_DAY % raster:
+        raster = None
+    limits_missing = None in (device_points, device_per_day, raster)
+    if limits_missing:
+        # P06.4: shown as read, never changed (like the app, which reads a
+        # program whatever its limits).
+        read_only.insert(0, "program_limits_missing")
     if not isinstance(raw_points, list):
         return SwitchProgramAssessment(False, "missing_switch_points")
-    if not raw_points:
-        return SwitchProgramAssessment(False, "no_switch_points")
-    if len(raw_points) > max_points:
+    if device_points is not None and len(raw_points) > device_points:
         return SwitchProgramAssessment(False, "too_many_switch_points")
-    value_type: ValueType = "absolute" if absolute else "level"
-    parsed = _parse_points(raw_points, raster, value_type, legacy=True)
+    if device_points is None and len(raw_points) > MAX_SWITCH_POINTS * 3:
+        return SwitchProgramAssessment(False, "too_many_switch_points")
+    value_type: ValueType = "absolute" if absolute else "mixed" if mixed else "level"
+    parsed = _parse_points(raw_points, raster or 1, value_type, legacy=True)
     if isinstance(parsed, str):
         return SwitchProgramAssessment(False, parsed)
-    points, as_text = parsed
-    if any(count > max_per_day for count in _per_day(points)):
+    points, as_text, irregular, repeated = parsed
+    read_only.extend(irregular)
+    notes.extend(repeated)
+    if device_per_day is not None and any(
+        count > device_per_day for count in _per_day(points)
+    ):
         return SwitchProgramAssessment(False, "too_many_switch_points")
+    max_points = (
+        None if device_points is None else min(device_points, MAX_SWITCH_POINTS)
+    )
+    max_per_day = (
+        None
+        if device_per_day is None
+        else min(device_per_day, MAX_SWITCH_POINTS_PER_DAY)
+    )
+    if (
+        max_points is not None
+        and max_per_day is not None
+        and (max_points, max_per_day) != (device_points, device_per_day)
+    ):
+        # Larger limits of the device: changes keep to these.
+        notes.append("program_limits_capped")
+    if (max_points is not None and len(points) > max_points) or (
+        max_per_day is not None
+        and any(count > max_per_day for count in _per_day(points))
+    ):
+        read_only.append("program_over_limit")
+    if not points:
+        notes.append("program_empty")
     minimum, maximum, step, range_notes = (
-        _range(fields) if absolute else (None, None, None, ())
+        _range(fields, HEATING_RANGE_DEFAULT if kind.key == "heating" else None)
+        if absolute or mixed
+        else (None, None, None, ())
     )
     return SwitchProgramAssessment(
         True,
@@ -360,7 +456,8 @@ def _assess_legacy(resource: Resource, kind: ProgramKind) -> SwitchProgramAssess
         maximum=maximum,
         step=step,
         carry_over=kind.carry_over,
-        notes=(*notes, *range_notes),
+        notes=tuple(dict.fromkeys((*notes, *read_only, *range_notes))),
+        read_only=read_only[0] if read_only else None,
     )
 
 
@@ -394,7 +491,8 @@ def _assess_further(resource: Resource, kind: ProgramKind) -> SwitchProgramAsses
     parsed = _parse_points(raw_points, raster or 1, value_type, legacy=False)
     if isinstance(parsed, str):
         return SwitchProgramAssessment(False, parsed)
-    points, as_text = parsed
+    points, as_text, irregular, _repeated = parsed
+    notes.extend(irregular)
     if not points:
         notes.append("program_empty")
     if max_points is not None and len(points) > max_points:
@@ -420,13 +518,14 @@ def _assess_further(resource: Resource, kind: ProgramKind) -> SwitchProgramAsses
         step=step,
         carry_over=kind.carry_over,
         notes=tuple(dict.fromkeys((*notes, *range_notes))),
+        read_only=irregular[0] if irregular else None,
     )
 
 
 def _assess_aircon(resource: Resource, kind: ProgramKind) -> SwitchProgramAssessment:
     """An air conditioner's program: readable without limits or configuration.
 
-    The ``type`` is not checked (the app does not either); every point must
+    The ``type`` is not checked; every point must
     have the known form, otherwise the program is not shown at all.
     """
     if (
@@ -489,48 +588,107 @@ def _assess_aircon(resource: Resource, kind: ProgramKind) -> SwitchProgramAssess
 
 def _parse_points(
     raw_points: list[JsonValue], raster: int, value_type: ValueType, *, legacy: bool
-) -> tuple[tuple[SwitchPoint, ...], bool | None] | str:
-    """The points, and whether numbers were text; a reason token on failure."""
+) -> (
+    tuple[tuple[SwitchPoint, ...], bool | None, tuple[str, ...], tuple[str, ...]] | str
+):
+    """The points, whether numbers were text, the forms that are only shown
+    and the forms that are only noted (tokens); a reason token when a point
+    cannot be read at all.
+
+    Read tolerantly: further keys in a point, a time such as ``360.0``, a
+    number in another form (``"21"``, ``"21.50"``, a JSON number), a time
+    off the raster and a point at 24:00 (``1440``, in effect from midnight
+    on) are read; such a program is only shown. A repeated point with the
+    same setpoint counts once. With another setpoint, a heating or hot water
+    program keeps the later entry and stays changeable (P06.5, like the
+    app); the further kinds keep the first and are only shown.
+    """
     points: list[SwitchPoint] = []
-    seen: set[tuple[int, int]] = set()
+    seen: dict[tuple[int, int], str] = {}
     text_forms: set[bool] = set()
+    irregular: list[str] = []
+    repeated: list[str] = []
     for item in raw_points:
-        if not isinstance(item, dict) or set(item) != _POINT_FIELDS:
+        if not isinstance(item, dict) or not set(item) >= _POINT_FIELDS:
             return "invalid_switch_point"
+        if set(item) != _POINT_FIELDS:
+            irregular.append("point_extra_keys")
         day, minute, setpoint = item["dayOfWeek"], item["time"], item["setpoint"]
+        if isinstance(minute, float) and not isinstance(minute, bool):
+            if not math.isfinite(minute) or not minute.is_integer():
+                return "invalid_switch_point"
+            irregular.append("time_as_number")
+            minute = int(minute)
         if (
             not isinstance(day, str)
             or day not in DAYS
             or type(minute) is not int
-            or not 0 <= minute < MINUTES_PER_DAY
-            or minute % raster
+            or not 0 <= minute <= MINUTES_PER_DAY
         ):
             return "invalid_switch_point"
+        if minute == MINUTES_PER_DAY:
+            # P06.4: 24:00 of the day, in effect from the next midnight on;
+            # kept as read, never moved to the next day.
+            irregular.append("point_at_end_of_day")
+        elif minute % raster:
+            # P06.4: shown as read, not changed.
+            irregular.append("point_off_raster")
         level = _setpoint(setpoint, value_type, legacy=legacy)
+        if level is None and value_type in ("absolute", "mixed"):
+            level = _tolerant_number(setpoint)
+            if level is not None:
+                irregular.append("setpoint_form_other")
         if level is None:
             return (
                 "mixed_setpoints"
                 if not legacy and _known_other(setpoint)
                 else "invalid_switch_point"
             )
-        if value_type != "level" and level != "off":
+        if (
+            value_type != "level"
+            and level != "off"
+            and not (value_type == "mixed" and is_level_key(level))
+        ):
             # The form numbers are read in (text or JSON number).
             text_forms.add(isinstance(setpoint, str))
-        if (DAYS.index(day), minute) in seen:
-            return "duplicate_switch_point"
-        seen.add((DAYS.index(day), minute))
-        points.append(SwitchPoint(DAYS.index(day), minute, level))
+        key = (DAYS.index(day), minute)
+        if key in seen:
+            same = seen[key] == level
+            token = "duplicate_switch_point_same" if same else "duplicate_switch_point"
+            if not legacy:
+                irregular.append(token)
+                continue
+            # P06.5: the later entry is the one in effect.
+            repeated.append(token)
+            seen[key] = level
+            position = next(
+                index
+                for index, point in enumerate(points)
+                if (point.day, point.minute) == key
+            )
+            points[position] = SwitchPoint(key[0], minute, level)
+            continue
+        seen[key] = level
+        points.append(SwitchPoint(key[0], minute, level))
     if len(text_forms) > 1:
-        # Numbers as text and as JSON numbers in one program: not known.
-        return "mixed_setpoints"
-    return tuple(points), (next(iter(text_forms)) if text_forms else None)
+        # Numbers as text and as JSON numbers in one program: only shown.
+        irregular.append("mixed_setpoints")
+    as_text = next(iter(text_forms)) if len(text_forms) == 1 else None
+    return (
+        tuple(points),
+        as_text,
+        tuple(dict.fromkeys(irregular)),
+        tuple(dict.fromkeys(repeated)),
+    )
 
 
 def _setpoint(value: object, value_type: ValueType, *, legacy: bool) -> str | None:
     """The canonical text of one setpoint of this type, or ``None``."""
+    if value_type == "mixed" and is_level_key(value):
+        assert isinstance(value, str)
+        return value
     if value_type == "level":
-        pattern = _LEGACY_LEVEL_KEY if legacy else _LEVEL_KEY
-        return value if isinstance(value, str) and pattern.fullmatch(value) else None
+        return value if isinstance(value, str) and _LEVEL_KEY.fullmatch(value) else None
     if value_type == "degrees":
         if value == "off":
             return "off"
@@ -550,12 +708,12 @@ def _setpoint(value: object, value_type: ValueType, *, legacy: bool) -> str | No
         if not _DECIMAL_TEXT.fullmatch(value):
             return None
         canonical = canonical_number(float(value))
-        # Only the form the app writes (``21.5``, ``20.0``); "21.50" would
-        # not be written back as read.
+        # Only the written form (``21.5``, ``20.0``); "21.50" would not be
+        # written back as read.
         return canonical if canonical == value else None
     if legacy:
-        # A heating circuit's absolute program carries text, as the app
-        # writes it; a JSON number there is a form that was never seen.
+        # A heating circuit's absolute program carries text; a JSON number
+        # there is only read (``_tolerant_number``).
         return None
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
@@ -564,10 +722,26 @@ def _setpoint(value: object, value_type: ValueType, *, legacy: bool) -> str | No
     return canonical_number(float(value))
 
 
+def _tolerant_number(value: object) -> str | None:
+    """A number setpoint in another form (``"21"``, ``"21.50"``, ``21.5``),
+    as its canonical text; only for reading."""
+    if isinstance(value, str) and (
+        _DECIMAL_TEXT.fullmatch(value) or _INTEGER_TEXT.fullmatch(value)
+    ):
+        return canonical_number(float(value))
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return canonical_number(float(value)) if math.isfinite(value) else None
+
+
 def _numeric_setpoint(item: object) -> bool:
     if not isinstance(item, dict):
         return False
-    return _setpoint(item.get("setpoint"), "absolute", legacy=True) is not None
+    setpoint = item.get("setpoint")
+    return (
+        _setpoint(setpoint, "absolute", legacy=True) is not None
+        or _tolerant_number(setpoint) is not None
+    )
 
 
 def _known_other(value: object) -> bool:
@@ -585,7 +759,10 @@ def canonical_number(value: float) -> str:
 
 def _range(
     fields: dict[str, JsonValue],
+    default: tuple[float, float, float] | None = None,
 ) -> tuple[float | None, float | None, float | None, tuple[str, ...]]:
+    """Range and step of an absolute program; ``default`` (minimum,
+    maximum, step) stands in for each one that is not reported as a number."""
     values: list[float | None] = []
     for key in RANGE_FIELDS:
         raw = fields.get(key)
@@ -598,9 +775,16 @@ def _range(
         )
     minimum, maximum, step = values
     notes: list[str] = []
+    if default is not None and (minimum is None or maximum is None):
+        notes.append("program_range_default")
+        minimum = default[0] if minimum is None else minimum
+        maximum = default[1] if maximum is None else maximum
     if minimum is None or maximum is None or minimum >= maximum:
         notes.append("program_range_missing")
         minimum = maximum = None
+    if default is not None and (step is None or step <= 0):
+        notes.append("program_step_default")
+        step = default[2]
     if step is None or step <= 0:
         notes.append("program_step_missing")
         step = None
@@ -615,6 +799,11 @@ def _per_day(points: tuple[SwitchPoint, ...]) -> list[int]:
 
 
 def _bounded_int(value: object, maximum: int) -> int | None:
-    if type(value) is not int or not 1 <= value <= maximum:
-        return None
-    return value
+    """A positive whole number up to ``maximum``; ``15.0`` counts as 15."""
+    return bounded_int(value, maximum)
+
+
+def _reported_count(value: object) -> int | None:
+    """A reported number of switch points: a positive whole number (``48.0``
+    counts as 48), also above the limits changes keep to."""
+    return bounded_int(value, _LIMIT_SANITY)

@@ -1,18 +1,24 @@
 """Which heat generators a gateway reports, by role, from its module list.
 
 The cloud's ``/system/info`` and the local ``/system/basicInfo`` list the
-modules of a system. Only two fields of a module are read: the product name
-and the hardware type. Serial numbers, tokens, versions and type numbers are
-never read, kept or shown.
+modules of a system. Of a module the product name and the hardware type are
+read, and with them its type number (``Id``) and place (``Tok``). Serial
+numbers and versions are never read, kept or shown here, and the type number
+and place are not part of what a restart keeps.
 
 A module with a product name is a heat generator module (heat source, boiler,
 outdoor unit, hybrid manager or other). Rows without a product name (the
 gateway, the user interface) never count. The meaning of a module comes from
 the versioned data table ``heat_generator_models.json`` only: a role from its
 hardware type or product name, and family, construction, power and brand
-family where an entry proves them. Nothing is guessed from parts of a name;
-without an entry a value stays ``None``. A new model needs a new table entry
-and a test, never new code.
+family where an entry proves them. Product names and hardware types are
+compared word by word (``name_match``): spaces, dots, hyphens,
+underscores, case and word order do not matter, but every word must be
+there. Without such a role, the component table
+(``system_components``) may give one for the type number at its place, but
+only from an entry whose basis is not a name. Nothing is guessed from parts
+of a name; without an entry a value stays ``None``. A new model needs a new
+table entry and a test, never new code.
 
 Pure logic without Home Assistant imports.
 """
@@ -29,13 +35,18 @@ from pathlib import Path
 from typing import Any, Final
 from urllib.parse import urlsplit
 
+from .name_match import module_key, same_name, tokens
+
 TABLE_PATH: Final = Path(__file__).with_name("heat_generator_models.json")
 TABLE_SCHEMA: Final = 1
 
 _LOGGER = logging.getLogger(__name__)
 
 # The roles in their fixed order: the first module of the sorted list is the
-# main heat generator (a heat source before a boiler before the rest).
+# main heat generator (a heat source before a boiler before the rest). No
+# entry of the model table gives the role boiler yet, and the component table
+# has none: until a boiler module is observed or documented, a boiler module
+# gets the role its type number has at its place, or other (X107).
 ROLES: Final = ("heat_source", "boiler", "outdoor_unit", "hybrid_manager", "other")
 OTHER: Final = "other"
 SOURCES: Final = ("cloud", "local")
@@ -97,10 +108,16 @@ def clean_text(value: object, limit: int = MAX_NAME_LENGTH) -> str | None:
 
 @dataclass(frozen=True, slots=True)
 class ModuleRow:
-    """The two fields of one module that are read, already cleaned."""
+    """The fields of one module that are read, already cleaned.
+
+    The type number and the place only help to find a role; they are not
+    compared and not kept over a restart.
+    """
 
     product_name: str | None
     hardware_type: str | None
+    type_id: int | None = field(default=None, compare=False)
+    tok: int | None = field(default=None, compare=False)
 
 
 def _identifiers(values: Iterable[object]) -> frozenset[str]:
@@ -125,12 +142,28 @@ def _shown(value: object, limit: int, identifiers: frozenset[str]) -> str | None
 
 
 def _row(
-    product_name: object, hardware_type: object, identifiers: frozenset[str]
+    product_name: object,
+    hardware_type: object,
+    identifiers: frozenset[str],
+    type_id: object = None,
+    tok: object = None,
 ) -> ModuleRow | None:
     name = _shown(product_name, MAX_NAME_LENGTH, identifiers)
     if name is None:
         return None  # the gateway, a user interface or an unnamed module
-    return ModuleRow(name, _shown(hardware_type, MAX_HARDWARE_LENGTH, identifiers))
+    return ModuleRow(
+        name,
+        _shown(hardware_type, MAX_HARDWARE_LENGTH, identifiers),
+        _number(type_id),
+        _number(tok),
+    )
+
+
+def _number(value: object) -> int | None:
+    """A type or place number (1 to 6 digits), else ``None``."""
+    from .component_rows import component_number
+
+    return component_number(value)
 
 
 def rows_from_cloud(values: Iterable[object]) -> tuple[ModuleRow, ...]:
@@ -142,7 +175,13 @@ def rows_from_cloud(values: Iterable[object]) -> tuple[ModuleRow, ...]:
         if not isinstance(item, Mapping):
             continue
         identifiers = _identifiers(item.get(key) for key in _SERIAL_FIELDS)
-        row = _row(item.get("ProductName"), item.get("ModuleHwIdentStr"), identifiers)
+        row = _row(
+            item.get("ProductName"),
+            item.get("ModuleHwIdentStr"),
+            identifiers,
+            item.get("Id"),
+            item.get("Tok"),
+        )
         if row is not None:
             rows.append(row)
     return tuple(rows)
@@ -164,6 +203,8 @@ def rows_from_local(modules: Iterable[object]) -> tuple[ModuleRow, ...]:
             getattr(module, "product_name", None),
             getattr(module, "hardware", None),
             identifiers,
+            getattr(module, "id", None),
+            getattr(module, "token", None),
         )
         if row is not None:
             rows.append(row)
@@ -220,30 +261,35 @@ def unnamed_hardware_local(modules: Iterable[object]) -> dict[str, int]:
 class TableEntry:
     """One table entry: what it matches and what it proves."""
 
-    product_name: re.Pattern[str] | None
+    # The names of the product, compared word by word; the optional prefix
+    # (for example "Logatherm") may stand in front of each or be left out.
+    product_names: tuple[str, ...] | None
     hardware_type: str | None
     meaning: Mapping[str, object]
     examples: tuple[ModuleRow, ...]
     # ``observed`` or ``documented``.
     evidence: str
+    optional_prefix: str | None = None
 
     @property
     def specificity(self) -> int:
         """Both conditions before a product name before a hardware type."""
-        return (2 if self.product_name is not None else 0) + (
+        return (2 if self.product_names is not None else 0) + (
             1 if self.hardware_type is not None else 0
         )
 
     @property
     def names_product(self) -> bool:
-        return self.product_name is not None
+        return self.product_names is not None
 
     def matches(self, row: ModuleRow) -> bool:
-        if self.hardware_type is not None and row.hardware_type != self.hardware_type:
+        if self.hardware_type is not None and not same_name(
+            row.hardware_type, self.hardware_type
+        ):
             return False
-        return self.product_name is None or (
-            row.product_name is not None
-            and self.product_name.fullmatch(row.product_name) is not None
+        return self.product_names is None or any(
+            same_name(row.product_name, name, optional_prefix=self.optional_prefix)
+            for name in self.product_names
         )
 
 
@@ -347,19 +393,17 @@ def _entry(item: object, vocabulary: Vocabulary) -> TableEntry:
     if (
         not isinstance(match, Mapping)
         or not match
-        or set(match) - {"product_name", "hardware_type"}
+        or set(match) - {"product_name", "hardware_type", "optional_prefix"}
+        or set(match) == {"optional_prefix"}
     ):
         raise ValueError("invalid_match")
-    pattern_text = match.get("product_name")
+    names = _match_names(match.get("product_name"))
+    prefix = match.get("optional_prefix")
     hardware_type = match.get("hardware_type")
-    pattern = None
-    if pattern_text is not None:
-        if not isinstance(pattern_text, str) or not pattern_text:
-            raise ValueError("invalid_match")
-        pattern = re.compile(pattern_text)
-    if hardware_type is not None and (
-        not isinstance(hardware_type, str)
-        or clean_text(hardware_type, MAX_HARDWARE_LENGTH) != hardware_type
+    if prefix is not None and (names is None or not _match_text(prefix)):
+        raise ValueError("invalid_match")
+    if hardware_type is not None and not _match_text(
+        hardware_type, MAX_HARDWARE_LENGTH
     ):
         raise ValueError("invalid_match")
     role = item.get("role")
@@ -379,15 +423,39 @@ def _entry(item: object, vocabulary: Vocabulary) -> TableEntry:
     if not isinstance(examples, list) or not examples:
         raise ValueError("entry_without_examples")
     entry = TableEntry(
-        pattern,
+        names,
         hardware_type,
         meaning,
         tuple(_example(example) for example in examples),
         _evidence(item.get("evidence"), vocabulary),
+        prefix,
     )
     if not all(entry.matches(example) for example in entry.examples):
         raise ValueError("example_not_matched")
     return entry
+
+
+def _match_text(value: object, limit: int = MAX_NAME_LENGTH) -> bool:
+    """A name of a match: clean text with at least one letter or digit."""
+    return (
+        isinstance(value, str)
+        and clean_text(value, limit) == value
+        and bool(tokens(value))
+    )
+
+
+def _match_names(value: object) -> tuple[str, ...] | None:
+    """The product names of a match: one name or a list of names."""
+    if value is None:
+        return None
+    names = [value] if isinstance(value, str) else value
+    if (
+        not isinstance(names, list)
+        or not names
+        or not all(_match_text(name) for name in names)
+    ):
+        raise ValueError("invalid_match")
+    return tuple(names)
 
 
 def parse_table(data: object) -> ModelTable:
@@ -496,9 +564,46 @@ class Generator:
         )
 
 
-def interpret_row(row: ModuleRow, table: ModelTable = TABLE) -> Generator:
+# The component table as the default of ``interpret_row``: the shipped one.
+SHIPPED_COMPONENTS: Final = object()
+
+
+def component_role(
+    row: ModuleRow, components: object = SHIPPED_COMPONENTS
+) -> str | None:
+    """The role the component table gives the type number at its place.
+
+    Only roles a heat generator module can have count, and only from entries
+    whose basis is not a name (``ComponentTable.role`` keeps to those).
+    Without a type number, without a table or without such an entry:
+    ``None``.
+    """
+    if row.type_id is None:
+        return None
+    from .system_components import ComponentTable, load_table
+
+    table = load_table() if components is SHIPPED_COMPONENTS else components
+    if not isinstance(table, ComponentTable):
+        return None
+    role = table.role(row.type_id, row.tok)
+    if role is None or role.role not in ROLES or role.role == OTHER:
+        return None
+    return role.role
+
+
+def interpret_row(
+    row: ModuleRow,
+    table: ModelTable = TABLE,
+    components: object = SHIPPED_COMPONENTS,
+) -> Generator:
     """The meaning of one module: per field, the most specific entry that
-    sets it; a module no entry describes is ``other`` without meaning."""
+    sets it; a module no entry describes is ``other`` without meaning.
+
+    The role comes from the product name or the hardware type first; without
+    such an entry from the type number at its place (see
+    ``component_role``, for example a module without a hardware type), else
+    it is ``other``.
+    """
     meaning: dict[str, object] = {}
     known = False
     for entry in table.entries:
@@ -507,6 +612,8 @@ def interpret_row(row: ModuleRow, table: ModelTable = TABLE) -> Generator:
         known = known or entry.names_product
         for key, value in entry.meaning.items():
             meaning.setdefault(key, value)
+    if "role" not in meaning and (role := component_role(row, components)):
+        meaning["role"] = role
     power = meaning.get("power_kw")
     return Generator(
         role=str(meaning.get("role", OTHER)),
@@ -582,7 +689,8 @@ class HeatGenerators:
         }
 
     def same_modules(self, other: HeatGenerators) -> bool:
-        return self.rows == other.rows
+        """The same modules, whatever the spelling of their names."""
+        return _module_keys(self.rows) == _module_keys(other.rows)
 
     def to_data(self) -> dict[str, object]:
         """What a restart keeps: the read fields and the source, no meaning
@@ -599,6 +707,7 @@ def interpret(
     *,
     observed_at: datetime | None = None,
     table: ModelTable = TABLE,
+    components: object = SHIPPED_COMPONENTS,
 ) -> HeatGenerators | None:
     """The heat generators of one answer; ``None`` without any."""
     if source not in SOURCES:
@@ -607,9 +716,21 @@ def interpret(
         return None
     ordered = tuple(sorted(rows[:MAX_ROWS], key=_row_key))
     generators = tuple(
-        sorted((interpret_row(row, table) for row in ordered), key=Generator.sort_key)
+        sorted(
+            (interpret_row(row, table, components) for row in ordered),
+            key=Generator.sort_key,
+        )
     )
     return HeatGenerators(ordered, generators, source, table.version, observed_at)
+
+
+def _module_keys(
+    rows: Iterable[ModuleRow],
+) -> list[tuple[tuple[str, ...] | None, tuple[str, ...] | None]]:
+    return sorted(
+        ((module_key(row.product_name), module_key(row.hardware_type)) for row in rows),
+        key=repr,
+    )
 
 
 def _row_key(row: ModuleRow) -> tuple[str, str]:
@@ -632,6 +753,56 @@ def from_data(data: object, table: ModelTable = TABLE) -> HeatGenerators | None:
             return None
         rows.append(row)
     return interpret(rows, str(source), table=table)
+
+
+def with_places(
+    shown: HeatGenerators | None,
+    components: Iterable[object],
+    *,
+    table: ModelTable = TABLE,
+) -> HeatGenerators | None:
+    """Kept heat generators with the type number and place of each module.
+
+    A restart keeps only product names and hardware types; the plant model
+    keeps the component list with type numbers and places. A module gets
+    them when exactly one kind of component (place and type number) has its
+    product name and hardware type (compared word by word). Otherwise it
+    stays without them.
+    """
+    if shown is None:
+        return None
+    found: dict[
+        tuple[tuple[str, ...] | None, tuple[str, ...] | None],
+        set[tuple[int, int | None]],
+    ] = {}
+    for item in components:
+        type_id = getattr(item, "type_id", None)
+        if not isinstance(type_id, int):
+            continue
+        key = (
+            _key_of(getattr(item, "product_name", None)),
+            _key_of(getattr(item, "hardware_type", None)),
+        )
+        found.setdefault(key, set()).add((type_id, getattr(item, "tok", None)))
+    rows: list[ModuleRow] = []
+    changed = False
+    for row in shown.rows:
+        places = found.get(
+            (module_key(row.product_name), module_key(row.hardware_type)), set()
+        )
+        if row.type_id is None and len(places) == 1:
+            ((type_id, tok),) = places
+            rows.append(ModuleRow(row.product_name, row.hardware_type, type_id, tok))
+            changed = True
+        else:
+            rows.append(row)
+    if not changed:
+        return shown
+    return interpret(rows, shown.source, observed_at=shown.observed_at, table=table)
+
+
+def _key_of(value: object) -> tuple[str, ...] | None:
+    return module_key(value) if isinstance(value, str) else None
 
 
 def choose(

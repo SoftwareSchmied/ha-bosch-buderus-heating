@@ -32,10 +32,13 @@ def test_live_url_is_derived_next_to_the_device_list():
     assert explicit.live_url == "http://example.invalid/x"
 
 
-async def test_report_is_an_empty_post_with_bearer_and_user_agent():
+async def test_report_is_a_json_post_with_an_empty_object_bearer_and_user_agent():
     seen = []
 
     async def live(request):
+        if request.headers.get("Content-Type") != "application/json":
+            # The service answers 415 without the JSON content type.
+            return web.Response(status=415)
         seen.append(
             (
                 request.method,
@@ -52,30 +55,86 @@ async def test_report_is_an_empty_post_with_bearer_and_user_agent():
     ):
         client = BaconClient(http, provider(), url=url + "/devices")
         await client.report_live()
-    assert seen == [("POST", "Bearer " + token(), "DashApp/3.7.0 (iOS-Release)", b"")]
+    assert seen == [("POST", "Bearer " + token(), "DashApp/3.7.0 (iOS-Release)", b"{}")]
 
 
-async def test_a_401_is_a_rejected_report_without_a_token_refresh():
-    calls = []
+async def test_a_415_is_its_own_category_and_does_not_disable_the_report():
+    async def live(request):
+        return web.Response(status=415)
+
+    async with (
+        serve([("POST", "/live", live)]) as url,
+        aiohttp.ClientSession() as http,
+    ):
+        client = BaconClient(http, provider(), url=url + "/devices")
+        with pytest.raises(BaconError) as caught:
+            await client.report_live()
+    assert caught.value.category == "live_media_type"
+    report = LiveReport()
+    report.failed("live_media_type")
+    assert report.errors["4xx"] == 1 and not report.disabled
+
+
+@pytest.mark.parametrize(("second", "accepted"), [(204, True), (401, False)])
+async def test_a_401_renews_the_token_once(second, accepted):
+    """X80: as every other request of this cloud, a 401 of the report renews
+    the token once; only a second 401 is a rejected report."""
+    seen = []
     tokens = provider()
+    tokens.get_access_token.side_effect = [token(), token(signature="fresh")]
 
     async def live(request):
-        calls.append(1)
-        return web.Response(status=401)
+        seen.append(request.headers["Authorization"])
+        return web.Response(status=401 if len(seen) == 1 else second)
 
     async with (
         serve([("POST", "/live", live)]) as url,
         aiohttp.ClientSession() as http,
     ):
         client = BaconClient(http, tokens, url=url + "/devices")
-        with pytest.raises(BaconError, match=r"^live_rejected$"):
+        if accepted:
             await client.report_live()
-    # One request, no forced refresh: the optional report proves no access.
-    assert len(calls) == 1 and tokens.get_access_token.await_count == 1
-    assert all(
-        call.kwargs.get("force_refresh") is not True
+        else:
+            with pytest.raises(BaconError, match=r"^live_rejected$"):
+                await client.report_live()
+    assert seen == ["Bearer " + token(), "Bearer " + token(signature="fresh")]
+    renewals = [
+        call.kwargs
         for call in tokens.get_access_token.await_args_list
-    )
+        if call.kwargs.get("force_refresh")
+    ]
+    assert renewals == [{"force_refresh": True, "rejected_token": token()}]
+
+
+async def test_the_session_keeps_the_report_after_a_renewed_token():
+    """X80: in the session a renewed token that is accepted keeps the report;
+    a 403 still stops it for the session without a renewal."""
+    statuses = [401, 204, 403]
+    seen = []
+    tokens = provider()
+    tokens.get_access_token.side_effect = [
+        token(),
+        token(signature="fresh"),
+        token(signature="fresh"),
+    ]
+
+    async def live(request):
+        seen.append(request.headers["Authorization"])
+        return web.Response(status=statuses.pop(0))
+
+    async with (
+        serve([("POST", "/live", live)]) as url,
+        aiohttp.ClientSession() as http,
+    ):
+        account = environment()
+        account.client = BaconClient(http, tokens, url=url + "/devices")
+        account.client.subject = "account-A"
+        await account._report_live()
+        assert account._live.sent == 1 and not account._live.disabled
+        await account._report_live()
+        assert account._live.disabled and account._live.rejected
+        await account._report_live()
+    assert len(seen) == 3 and account._live.sent == 1
 
 
 @pytest.mark.parametrize(
@@ -199,6 +258,17 @@ async def test_a_rejected_report_stops_and_logs_once(category, caplog):
     await account._report_live()
     assert report.await_count == (2 if category == "live_unsupported" else 1)
     assert sum("active-client report" in item.message for item in caplog.records) == 1
+
+
+async def test_a_415_is_logged_once_and_the_report_is_tried_again(caplog):
+    account = environment()
+    report = logged(account)
+    report.side_effect = BaconError("live_media_type")
+    caplog.set_level("WARNING", logger=session_module.__name__)
+    await account._report_live()
+    await account._report_live()
+    assert report.await_count == 2 and not account._live.disabled
+    assert sum("415" in item.message for item in caplog.records) == 1
 
 
 @pytest.mark.parametrize(

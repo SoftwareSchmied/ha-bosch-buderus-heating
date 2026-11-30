@@ -50,6 +50,20 @@ ROOT = "custom_components.bosch_buderus_heating"
 A, B, HEAT = "serial-A", "serial-B", "000123"
 
 
+def heating_connection_bacon_backoff(hass, owner):
+    """The pause of the additional cloud of the one cloud access."""
+    from custom_components.bosch_buderus_heating.auth_lifecycle import (
+        connection_bacon_backoff,
+    )
+
+    cloud = next(
+        key
+        for key, connection in owner.entry.data["connections"].items()
+        if connection["kind"] == "singlekey_cloud"
+    )
+    return connection_bacon_backoff(hass, owner.entry.entry_id, cloud)
+
+
 def family(name):
     group = (
         "rac"
@@ -58,6 +72,8 @@ def family(name):
         if name == "air_6001i"
         else "dry"
         if name == "dry_8000i"
+        else "softener"
+        if name == "aq_4000i"
         else "dhw"
     )
     return json.loads(
@@ -344,7 +360,9 @@ async def test_existing_families_use_one_session_and_confirm_writes(hass, name):
         a, b, heating = view(owner, A), view(owner, B), source_for(owner, HEAT)
         assert a.account is b.account
         assert a.client.tokens is heating.client._token_provider
-        assert a.client.backoff is heating.client.backoff
+        # X108: the additional cloud pauses apart from the heating cloud.
+        assert a.client.backoff is not heating.client.backoff
+        assert a.client.backoff is heating_connection_bacon_backoff(hass, owner)
         assert a.client._semaphore is heating.client._transport._semaphore
         assert len(broker.connections) == 1
         assert len(broker.claims) == 1
@@ -366,6 +384,27 @@ async def test_existing_families_use_one_session_and_confirm_writes(hass, name):
         assert len(broker.writes) == 1 and broker.writes[0][0] == A
         assert a.device.state.reported != b.device.state.reported
         assert BaconConnectivity(a, A).unique_id != BaconConnectivity(b, B).unique_id
+
+
+async def test_water_softeners_read_over_the_shared_session(hass):
+    """P18.2: read only; nothing but the state reads is ever published."""
+    from custom_components.bosch_buderus_heating.bacon.softener_entities import (
+        BaconSoftenerBinarySensor,
+        BaconSoftenerSensor,
+    )
+
+    broker = Broker("aq_4000i")
+    async with connected(hass, broker) as (_, _, owner, _):
+        await eventually(lambda: ready(owner, A) and ready(owner, B))
+        a, b = view(owner, A), view(owner, B)
+        assert a.account is b.account and len(broker.connections) == 1
+        salt = BaconSoftenerSensor(a, A, "salt_level")
+        await eventually(lambda: salt.available and salt.native_value == 60)
+        assert BaconSoftenerBinarySensor(a, A, "low_salt").is_on is False
+        assert salt.unique_id != BaconSoftenerSensor(b, B, "salt_level").unique_id
+        assert broker.writes == []
+        report = a.account.diagnostics()["water_softeners"]["water_softener"]
+        assert report["identified"] == 2
 
 
 async def test_bacon_only_needs_no_pointt_discovery(hass):
@@ -523,35 +562,62 @@ async def test_wrong_account_is_rejected_before_claim_or_mqtt(hass):
         assert not broker.claims and not broker.connections
 
 
-@pytest.mark.parametrize("origin", ["http", "mqtt", "pointt"])
-async def test_account_limits_are_shared_by_all_cloud_backends(hass, origin):
+@pytest.mark.parametrize("origin", ["http", "mqtt"])
+async def test_a_limit_of_the_additional_cloud_never_pauses_the_heating(hass, origin):
+    """X108: a 429 of the device list or a quota refusal of the broker pauses
+    only the additional cloud; the heating keeps polling in its real cycle."""
     broker = Broker()
     if origin == "http":
         broker.claim_status = 429
     if origin == "mqtt":
         broker.connack = 151
     async with connected(hass, broker) as (_, _, owner, _):
-        if origin == "pointt":
-            await eventually(lambda: ready(owner) and source_for(owner, HEAT))
-            source_for(owner, HEAT).client.backoff.activate(180)
-        else:
-            await eventually(
-                lambda: view(owner) and view(owner).account.error == "rate_limited"
-            )
-        access = view(owner)
+        await eventually(lambda: source_for(owner, HEAT))
+        await eventually(
+            lambda: view(owner) and view(owner).account.error == "rate_limited"
+        )
+        access, heating = view(owner), source_for(owner, HEAT)
         with pytest.raises(RateLimited):
             access.client.backoff.raise_if_active()
-        before = len(broker.claims), len(broker.sent), len(broker.calls)
+        assert heating.client.backoff.remaining == 0
+        before = len(broker.claims), len(broker.sent)
         remaining = access.client.backoff.remaining
-        # C49: the local block of the shared pause neither calls nor extends it.
+        # C49: the local block of its own pause neither calls nor extends it.
         with pytest.raises(BaconError, match="paused"):
             await access.client.get_devices()
         assert access.client.backoff.remaining <= remaining
-        if origin == "pointt":
-            with pytest.raises(BaconError):
-                await access.read_state(A)
-        assert before == (len(broker.claims), len(broker.sent), len(broker.calls))
+        assert before == (len(broker.claims), len(broker.sent))
+        # The heating polls on: a real cycle reads the cloud and succeeds.
+        polled = len(broker.calls)
+        heating._next_update = dict.fromkeys(heating._poll_intervals, 0)
+        await heating.async_refresh()
+        assert heating.last_update_success
+        assert any(call[0] == "bulk" for call in broker.calls[polled:])
+        assert heating.client.backoff.remaining == 0
         assert owner.connections.source_data("local")
+
+
+async def test_a_limit_of_the_heating_never_pauses_the_additional_cloud(hass):
+    """X108: a 429 of the heating cloud pauses its polling (as before), but
+    the additional cloud keeps its device list and its connection."""
+    broker = Broker()
+    async with connected(hass, broker) as (_, _, owner, _):
+        await eventually(lambda: ready(owner) and source_for(owner, HEAT))
+        access, heating = view(owner), source_for(owner, HEAT)
+        broker.status[HEAT] = 429
+        heating._next_update = dict.fromkeys(heating._poll_intervals, 0)
+        await heating.async_refresh()
+        assert heating.client.backoff.remaining > 0
+        polled = len(broker.calls)
+        heating._next_update = dict.fromkeys(heating._poll_intervals, 0)
+        await heating.async_refresh()
+        # The heating stays paused: no further request of the heating cloud.
+        assert not any(call[0] == "bulk" for call in broker.calls[polled:])
+        assert access.client.backoff.remaining == 0
+        claims = len(broker.claims)
+        assert A in await access.client.get_devices()
+        assert len(broker.claims) == claims + 1
+        assert ready(owner) and access.account.error is None
 
 
 @pytest.mark.parametrize("status", [200, 401])
@@ -658,13 +724,10 @@ async def test_new_login_replaces_session_even_without_disabled_devices(hass, mi
 async def test_mqtt_reconnect_keeps_pointt_and_device_access(hass, reason):
     broker = Broker()
     with instant_reconnect_pause() as pauses:
-        await _reconnect_keeps_pointt_and_device_access(hass, broker, reason)
-    # A planned renewal reconnects at once; a lost connection after the
-    # first backoff step.
-    assert pauses == ([] if reason == "token_rotation" else [5.0])
+        await _reconnect_keeps_pointt_and_device_access(hass, broker, reason, pauses)
 
 
-async def _reconnect_keeps_pointt_and_device_access(hass, broker, reason):
+async def _reconnect_keeps_pointt_and_device_access(hass, broker, reason, pauses):
     async with connected(hass, broker) as (_, _, owner, _):
         await eventually(lambda: ready(owner) and source_for(owner, HEAT))
         previous, heating = view(owner), source_for(owner, HEAT)
@@ -685,15 +748,15 @@ async def _reconnect_keeps_pointt_and_device_access(hass, broker, reason):
         else:
             for socket in tuple(broker.sockets):
                 await socket.close()
-        if reason == "disconnect":
-            await eventually(lambda: False in seen)
         assert source_for(owner, HEAT) is heating
         await eventually(
             lambda: ready(owner) and previous.generation > generation, timeout=15
         )
+        # The hold of a planned renewal and of a lost connection (cloud_hold):
+        # nothing is shown as lost over the short blip.
+        assert False not in seen
         if reason == "token_rotation":
-            # The grace window of a planned renewal: nothing shown as lost.
-            assert seen and False not in seen
+            assert seen
         assert view(owner) is previous and previous.account is account
         assert source_for(owner, HEAT) is heating
         assert len(broker.connections) == 2 and not broker.writes
@@ -709,6 +772,11 @@ async def _reconnect_keeps_pointt_and_device_access(hass, broker, reason):
         else:
             assert len(broker.claims) == 2
             assert (account.renewals, account.reconnects) == (0, 1)
+        # A planned renewal reconnects at once; a lost connection after the
+        # first backoff step. Checked before the broker is torn down: the
+        # session may still see that as a lost connection and pause again
+        # until it is cancelled.
+        assert pauses == ([] if reason == "token_rotation" else [5.0])
 
 
 async def test_membership_loss_and_fresh_recovery_keep_peer_and_identity(hass):

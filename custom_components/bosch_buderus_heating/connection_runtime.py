@@ -600,9 +600,13 @@ class ConnectionRuntime:
 
     def _synchronize_target_views(self) -> None:
         eligible = self.target_view_gateways()
-        for target_id in tuple(self._target_views):
+        for target_id, view in tuple(self._target_views.items()):
+            outdated = getattr(view, "outdated", None)
             if target_id not in eligible:
                 self._end_target_view(target_id)
+            elif callable(outdated) and outdated():
+                # P16b.2: built for another choice of the owner: built anew.
+                self._end_target_view(target_id, move=False)
         for target_id in tuple(self._target_building):
             if target_id not in eligible:
                 self._next_target_generation(target_id)  # the build is dropped

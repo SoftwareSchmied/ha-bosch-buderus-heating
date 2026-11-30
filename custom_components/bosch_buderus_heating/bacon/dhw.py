@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .metadata import CELSIUS
+from ..numbers import finite
+from .metadata import is_celsius
 from .metadata import metadata as metadata
 from .metadata import writable as writable
 from .models import Device
@@ -49,28 +50,38 @@ def family(device: Device) -> str | None:
     return None
 
 
-def temperature(value: object, meta: dict[str, Any] | None) -> int | None:
-    """Whole Celsius degrees; reject incompatible units and error-like values.
+def _number(value: object) -> float | None:
+    """A finite number (never a boolean), else None."""
+    return value if finite(value) else None
 
-    The 0..100 interval is a local water-temperature guard, not a vendor limit.
-    Device limits, when present, may narrow it. Missing units are not guessed.
+
+def temperature(value: object, meta: dict[str, Any] | None) -> float | None:
+    """Celsius degrees; reject incompatible units and error-like values.
+
+    X97: a reading with decimals (48.5) counts like a whole one, as for the
+    air conditioners. The 0..100 interval is a local water-temperature guard,
+    not a vendor limit. Device limits, when present, may narrow it. Missing
+    units are not guessed.
     """
+    reading = _number(value)
     if (
-        type(value) is not int
-        or not 0 <= value <= 100
+        reading is None
+        or not 0 <= reading <= 100
         or meta is None
-        or meta.get("unit") not in CELSIUS
+        or not is_celsius(meta.get("unit"))
     ):
         return None
     for key, lower in (("min", True), ("max", False)):
-        bound = meta.get(key)
-        if bound is not None and (
-            type(bound) is not int
+        if meta.get(key) is None:
+            continue
+        bound = _number(meta.get(key))
+        if (
+            bound is None
             or not 0 <= bound <= 100
-            or (value < bound if lower else value > bound)
+            or (reading < bound if lower else reading > bound)
         ):
             return None
-    return value
+    return reading
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +109,7 @@ def target_range(device: Device) -> TemperatureRange | None:
         or type(step) is not int
         or not 0 <= minimum < maximum <= 100
         or not 1 <= step <= maximum - minimum
-        or meta.get("unit") not in CELSIUS
+        or not is_celsius(meta.get("unit"))
     ):
         return None
     ceiling = device.state.reported.get("setTempMax") if device.state else None

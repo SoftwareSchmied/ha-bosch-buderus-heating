@@ -1,7 +1,7 @@
 """Cooling setpoint and cooling threshold of a heating circuit (0.9.2).
 
-Only heat pumps with cooling have them; the shapes follow the behaviour
-of the manufacturer's app (``fixtures/contracts/icom/season-circuit.json``),
+Only heat pumps with cooling have them; the shapes are the expected ones
+(``fixtures/contracts/icom/season-circuit.json``),
 every value is constructed. Nothing here confirms behaviour on a real
 installation.
 """
@@ -57,7 +57,7 @@ def _setup(hass, key: str = "V2"):
 # Cooling setpoint -----------------------------------------------------------
 
 
-def test_setpoint_number_is_created_disabled():
+def test_setpoint_number_is_created_enabled():
     resources = variant(FIXTURE, "V2")
     (description,) = (
         item
@@ -67,7 +67,8 @@ def test_setpoint_number_is_created_disabled():
     assert description.write_policy is COOLING_SETPOINT_POLICY
     assert (description.native_min_value, description.native_max_value) == (18, 30)
     assert description.native_step == 0.5
-    assert not description.entity_registry_enabled_default
+    # X67: enabled by default.
+    assert description.entity_registry_enabled_default
     assert description.entity_category is EntityCategory.CONFIG
     assert description.translation_key == "cooling_room_setpoint"
     assert description.icon is None
@@ -93,7 +94,7 @@ async def test_setpoint_outside_limits_or_grid_sends_nothing(hass, value):
 
 
 async def test_zero_is_never_a_target(hass):
-    """V10: the gateway's minimum is 0 ("off" in the app)."""
+    """V10: the gateway's minimum is 0 ("off")."""
     coordinator, cloud = _setup(hass, "V10")
     entity = number_entity(hass, coordinator, COOLING_SETPOINT)
     assert entity.native_min_value == 0.5
@@ -118,7 +119,7 @@ def test_lowest_offered_value_is_the_first_grid_value_above_zero(
 
 
 def test_no_setpoint_number_without_limits():
-    """V11: no fallback to 0 for missing limits (unlike the app)."""
+    """V11: no fallback to 0 for missing limits."""
     resources = variant(FIXTURE, "V11")
     assert assess_control(resources[COOLING_SETPOINT]).rejection_reason == (
         "missing_bounds"
@@ -151,7 +152,7 @@ def test_threshold_only_while_cooling_is_offered():
 async def test_threshold_writes_once(hass):
     coordinator, cloud = _setup(hass)
     entity = number_entity(hass, coordinator, COOLING_THRESHOLD)
-    assert not entity.entity_description.entity_registry_enabled_default
+    assert entity.entity_description.entity_registry_enabled_default
     assert entity.entity_description.translation_key == "cooling_outdoor_threshold"
     await entity.async_set_native_value(24.5)
     assert cloud.puts == [(COOLING_THRESHOLD, 24.5)]
@@ -242,7 +243,7 @@ def test_unavailable_gives_no_entity(path):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceForbidden(COOLING_SETPOINT, 403), "write_failed"),
+        (ResourceForbidden(COOLING_SETPOINT, 403), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],

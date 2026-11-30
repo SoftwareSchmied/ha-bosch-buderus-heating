@@ -10,10 +10,18 @@ from datetime import date
 from functools import lru_cache
 
 from .pointt import Resource
+from .unit_contracts import canonical_unit
 
 ICOM_HOLIDAY_ROOT = "/system/holidayModes"
 WDDW2_HOLIDAY_PATH = "/system/holidayMode"
 ICOM_SLOT_PATTERN = re.compile(r"/system/holidayModes/hm([1-9][0-9]{0,2})")
+# The delete marker of a slot ("TRUE" deletes the holiday of the slot).
+ICOM_DELETE_PATTERN = re.compile(r"/system/holidayModes/hm([1-9][0-9]{0,2})/delete")
+# The fields of a slot shown as readings, each named with the number of its
+# slot.
+ICOM_SLOT_FIELD_PATTERN = re.compile(
+    r"/system/holidayModes/hm([1-9][0-9]{0,2})/(delete|hcMode|dhwMode|fixTemperature)"
+)
 ICOM_FIELDS = ("startStop", "assignedTo", "hcMode", "dhwMode", "fixTemperature")
 ICOM_EMPTY_PERIODS = frozenset(
     {"2009-01-01/2009-01-01", "2016-01-01/2016-01-01", "2017-01-01/2017-01-01"}
@@ -21,16 +29,16 @@ ICOM_EMPTY_PERIODS = frozenset(
 ICOM_ACTIVE_PATTERN = re.compile(
     r"/(?:heatingCircuits/hc[1-9][0-9]*|dhwCircuits/dhw[1-9][0-9]*)/holidayMode/activated"
 )
+# P17b (P17.2 k): the holiday period of a heating circuit on a CAN bus.
+CAN_PERIOD_PATTERN = re.compile(r"/heatingCircuits/hc[1-9][0-9]*/holidayMode/startStop")
 _CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]*")
-# Units an iCom ``fixTemperature`` reports for degrees Celsius.
-_CELSIUS_UNITS = frozenset({"C", "°C"})
 
 # I2: the component list of the system. Only the component type (``Id``) and
 # the token (``Tok``) are read, never a serial number, name or version.
 SYSTEM_INFO_PATH = "/system/info"
-# With this controller (HMI800 HP Light), neither ``hcMode`` nor
-# ``assignedTo`` of a holiday is expected to be changeable through the cloud;
-# no such system has been observed (expected, untested).
+# With this controller (HMI800 HP Light) only the dates of a holiday are
+# expected to be changeable through the cloud; no such system has been
+# observed (expected, untested).
 HMI800_HP_LIGHT_ID = "240"
 # With token 16, the heating circuits of the tokens 24-27 are expected not
 # to be available for a holiday (expected, untested).
@@ -41,8 +49,9 @@ CIRCUIT_TOKENS: Mapping[str, str] = {
     "26": "hc3",
     "27": "hc4",
 }
-# Fields that are never written with a HMI800 HP Light.
-HMI800_FIXED_FIELDS = ("hcMode", "assignedTo")
+# P08.9: the only field written with a HMI800 HP Light; a field added later
+# stays fixed there too.
+HMI800_WRITABLE_FIELDS = ("startStop",)
 _COMPONENT_NUMBER = re.compile(r"[0-9]{1,6}")
 _MAX_COMPONENTS = 64
 
@@ -98,6 +107,20 @@ def is_icom_slot(path: str) -> bool:
     return ICOM_SLOT_PATTERN.fullmatch(path) is not None
 
 
+def icom_delete_slot(path: str) -> str | None:
+    """The number of the slot whose delete marker a path is, else None."""
+    match = ICOM_DELETE_PATTERN.fullmatch(path)
+    return match.group(1) if match is not None else None
+
+
+def icom_slot_field(path: str) -> tuple[str, str] | None:
+    """The number of the slot and the field (``delete``, ``hcMode``,
+    ``dhwMode`` or ``fixTemperature``) of a reading of a holiday slot, else
+    None."""
+    match = ICOM_SLOT_FIELD_PATTERN.fullmatch(path)
+    return (match.group(1), match.group(2)) if match is not None else None
+
+
 @lru_cache(maxsize=4096)
 def is_legacy_holiday_path(path: str) -> bool:
     """Identify only the documented resources, including circuit activation."""
@@ -109,6 +132,7 @@ def is_legacy_holiday_path(path: str) -> bool:
             and path.rsplit("/", 1)[-1] in (*ICOM_FIELDS, "delete")
         )
         or ICOM_ACTIVE_PATTERN.fullmatch(path) is not None
+        or CAN_PERIOD_PATTERN.fullmatch(path) is not None
     )
 
 
@@ -160,6 +184,19 @@ def icom_empty(resource: Resource | None) -> bool:
         and isinstance(resource.value, str)
         and resource.value in ICOM_EMPTY_PERIODS
     )
+
+
+def icom_free(resource: Resource | None, today: date | None) -> bool:
+    """P08.1: a slot a new holiday may take: unused, or its holiday has ended.
+
+    ``today`` is the gateway's date; a holiday whose last day lies before it
+    has ended. Without a date only an unused slot is free. An absent or
+    malformed date is never free.
+    """
+    if icom_empty(resource):
+        return True
+    dates = icom_dates(resource) if today is not None else None
+    return dates is not None and today is not None and dates[1] < today
 
 
 def icom_assignments(
@@ -218,12 +255,13 @@ def icom_modes(resource: Resource | None) -> tuple[str, ...]:
 def icom_temperature(resource: Resource | None) -> float | None:
     """ICOM fixTemperature is already expressed in degrees Celsius.
 
-    ``°C`` is accepted like ``C``; a missing or other unit is not.
+    Every spelling of degrees Celsius (``C``, ``°C``, ``Celsius`` …) is
+    accepted alike; a missing or other unit is not.
     """
     if (
         resource is None
         or resource.metadata.resource_type != "floatValue"
-        or resource.metadata.unit not in _CELSIUS_UNITS
+        or canonical_unit(resource.metadata.unit) != "°C"
         or not resource.has_value
         or resource.has_values
         or isinstance(resource.value, bool)
@@ -235,15 +273,21 @@ def icom_temperature(resource: Resource | None) -> float | None:
 
 
 def legacy_active(resources: Mapping[str, Resource]) -> bool | None:
-    """Prefer explicit state; an unknown token is never interpreted as off."""
+    """Prefer explicit state; an unknown token is never interpreted as off.
+
+    X74: the state of a circuit is read in any case (``HM2``, ``OFF``), like the
+    circuit's own sensor; ``ON`` of a circuit on a CAN bus applies only within
+    its period and is left to the caller.
+    """
     states: list[bool] = []
     for path, resource in resources.items():
         token = icom_mode(resource)
         if path == WDDW2_HOLIDAY_PATH and token in ("on", "off"):
             states.append(token == "on")
-        elif ICOM_ACTIVE_PATTERN.fullmatch(path):
-            if token is not None and re.fullmatch(r"hm[1-9][0-9]{0,2}", token):
+        elif ICOM_ACTIVE_PATTERN.fullmatch(path) and token is not None:
+            folded = token.casefold()
+            if re.fullmatch(r"hm[1-9][0-9]{0,2}", folded):
                 states.append(True)
-            elif token == "off":
+            elif folded == "off":
                 states.append(False)
     return any(states) if states else None

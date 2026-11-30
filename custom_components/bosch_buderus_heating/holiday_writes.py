@@ -15,15 +15,21 @@ import aiohttp
 
 from .holiday_timezones import async_resolve_holiday_timezones
 from .holidays import (
+    HOLIDAY_CREATE_PATH,
+    HOLIDAY_FIRST_YEAR,
+    HOLIDAY_LAST_YEAR,
     HOLIDAY_LIST_PATH,
     HOLIDAY_TIMEZONE_PATH,
+    ConfirmedHolidayList,
     HolidayPeriod,
     HolidayWriteConfiguration,
     HolidayWriteValues,
     encode_holiday_name,
+    holiday_limit,
     holiday_period_id,
     is_holiday_resource_path,
     parse_confirmed_holiday_list,
+    parse_confirmed_holiday_rows,
     parse_holiday_state,
     parse_holiday_write_configuration,
 )
@@ -63,6 +69,16 @@ class HolidayAlreadyExists(WriteValidationError):
         super().__init__("A corresponding holiday already exists; edit it instead")
 
 
+class HolidayLimitReached(WriteValidationError):
+    """Every place for a holiday is taken; nothing was sent (P08.8)."""
+
+    translation_key = "holiday_limit_reached"
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        super().__init__("The heating system stores no further holiday")
+
+
 class HolidayWriteNotConfirmed(WriteNotConfirmed):
     """Retain a validated read-back without claiming the requested write succeeded."""
 
@@ -80,6 +96,66 @@ class HolidayWriteNotConfirmed(WriteNotConfirmed):
         super().__init__(
             "PointT holiday read-back did not confirm the requested settings"
         )
+
+
+class HolidayCircuitsNotConfirmed(HolidayWriteNotConfirmed):
+    """A new iCom holiday has its dates, but its circuits are not confirmed.
+
+    The gateway took the dates before the circuits, and the circuits could
+    not be confirmed afterwards. Nothing is rolled back or sent again: the
+    holiday stays as the gateway has it, to be checked.
+    """
+
+    translation_key = "holiday_circuits_unconfirmed"
+
+
+class HolidayDeleteNeedsFreeSlot(WriteValidationError):
+    """An iCom slot without a delete command can be cleared only with the
+    empty value of a free slot; none is known, so nothing more is sent."""
+
+    translation_key = "holiday_delete_needs_free_slot"
+
+    def __init__(self) -> None:
+        super().__init__("No empty value of a free holiday slot is known")
+
+
+class HolidayAllDayOnly(WriteValidationError):
+    """X95: the gateway stores whole days only; nothing was sent."""
+
+    translation_key = "holiday_all_day_only"
+
+    def __init__(self) -> None:
+        super().__init__("This system supports all-day holidays only")
+
+
+class HolidayNameNotStored(WriteValidationError):
+    """X95: the gateway keeps no holiday name; nothing was sent."""
+
+    translation_key = "holiday_name_not_stored"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This gateway does not support storing holiday names in PointT"
+        )
+
+
+class HolidayDeleteFreeSlotUnread(HolidayDeleteNeedsFreeSlot):
+    """X65: like ``HolidayDeleteNeedsFreeSlot``, but not every slot is taken:
+    a slot that may be free has no current reading right now."""
+
+    translation_key = "holiday_delete_free_slot_unread"
+
+
+def holiday_create_unconfirmed_key(source_path: str) -> str:
+    """X65: the text for a new holiday that could not be confirmed.
+
+    Only the holiday list (K30/K40) remembers such a request for ten minutes
+    (``PENDING_CREATION_EXPIRY``); another attempt on an iCom slot takes the
+    next free slot, so its text asks to check the holidays first.
+    """
+    if source_path == HOLIDAY_CREATE_PATH:
+        return "holiday_create_unconfirmed"
+    return "holiday_slot_create_unconfirmed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +192,19 @@ class HolidayTimeRangeError(WriteValidationError):
 
     def __init__(self) -> None:
         super().__init__("Holiday end must be after its start")
+
+
+class HolidayDateRangeError(WriteValidationError):
+    """A stored day of the holiday lies outside the years a holiday list
+    is read in (2000 to 2100); nothing is sent, as such a holiday would
+    never be read back."""
+
+    translation_key = "holiday_dates_out_of_range"
+
+    def __init__(self) -> None:
+        super().__init__(
+            f"Holiday dates must lie from {HOLIDAY_FIRST_YEAR} to {HOLIDAY_LAST_YEAR}"
+        )
 
 
 class HolidayWriteService:
@@ -175,27 +264,27 @@ class HolidayWriteService:
             self._timezones = await async_resolve_holiday_timezones(
                 current_resources, self._timezones
             )
-            periods = parse_confirmed_holiday_list(
+            rows = parse_confirmed_holiday_rows(
                 current,
                 current_resources,
                 fallback_timezone=fallback_timezone,
                 timezones=self._timezones,
             )
-            if periods is None:
+            if rows is None:
                 raise WriteValidationError(
                     "Current holiday list is incomplete or invalid"
                 )
-            if any(_same_creation(period, values) for period in periods):
+            if any(_same_creation(period, values) for period in rows.periods):
                 raise HolidayAlreadyExists(current)
-            pending = _PendingCreation(
-                values,
-                frozenset(
-                    identifier
-                    for period in periods
-                    if (identifier := holiday_period_id(period)) is not None
-                ),
-                self._clock(),
-            )
+            # P08.8: refused before sending when every place is taken; an
+            # unreadable row takes a place too.
+            if (limit := holiday_limit(resources)) is not None and len(
+                rows.identifiers
+            ) >= limit:
+                raise HolidayLimitReached(limit)
+            # P08.4: an unreadable row's ID counts too: the new holiday must
+            # appear under an ID that no row had before.
+            pending = _PendingCreation(values, rows.identifiers, self._clock())
             # D25: refused before sending when the time left is too short.
             ensure_send_window(self._read_back_seconds())
             # Record before POST: cancellation or a lost response must not cause
@@ -223,12 +312,12 @@ class HolidayWriteService:
         attempted = pending.values
         previous_ids = pending.previous_ids
 
-        def confirmed(periods: tuple[HolidayPeriod, ...]) -> bool:
+        def confirmed(rows: ConfirmedHolidayList) -> bool:
             return any(
                 (identifier := holiday_period_id(period)) is not None
                 and identifier not in previous_ids
                 and _period_matches_values(period, attempted)
-                for period in periods
+                for period in rows.periods
             )
 
         def candidate(periods: tuple[HolidayPeriod, ...]) -> HolidayPeriod | None:
@@ -328,14 +417,13 @@ class HolidayWriteService:
             value=[{"id": holiday_id, **values.as_payload()}],
             has_value=True,
         )
-        if (
-            parse_confirmed_holiday_list(
-                merged_resource,
-                resources,
-                fallback_timezone=fallback_timezone,
-                timezones=self._timezones,
-            )
-            is None
+        # The changed row must still read as a holiday; an unreadable row
+        # would keep its ID only (P08.4).
+        if not parse_confirmed_holiday_list(
+            merged_resource,
+            resources,
+            fallback_timezone=fallback_timezone,
+            timezones=self._timezones,
         ):
             raise WriteValidationError("Updated holiday no longer has a valid timespan")
         ensure_send_window(self._read_back_seconds())
@@ -344,12 +432,12 @@ class HolidayWriteService:
                 gateway_id, holiday_id, values.as_payload()
             )
 
-        def confirmed(periods: tuple[HolidayPeriod, ...]) -> bool:
+        def confirmed(rows: ConfirmedHolidayList) -> bool:
             return any(
                 period.source_path == "/holidayMode"
                 and holiday_period_id(period) == holiday_id
                 and _period_matches_values(period, values)
-                for period in periods
+                for period in rows.periods
             )
 
         return await self._async_confirm(
@@ -400,8 +488,9 @@ class HolidayWriteService:
         with suppress(RequestTimeout, ServiceUnavailable):
             await self._client.delete_holiday_period(gateway_id, holiday_id)
 
-        def confirmed(periods: tuple[HolidayPeriod, ...]) -> bool:
-            return all(holiday_period_id(period) != holiday_id for period in periods)
+        def confirmed(rows: ConfirmedHolidayList) -> bool:
+            # P08.4: a row that became unreadable under this ID is not gone.
+            return holiday_id not in rows.identifiers
 
         return await self._async_confirm(
             gateway_id,
@@ -437,7 +526,7 @@ class HolidayWriteService:
         self,
         gateway_id: str,
         resources: Mapping[str, Resource],
-        confirmed: Callable[[tuple[HolidayPeriod, ...]], bool],
+        confirmed: Callable[[ConfirmedHolidayList], bool],
         *,
         fallback_timezone: tzinfo,
         candidate: Callable[[tuple[HolidayPeriod, ...]], HolidayPeriod | None]
@@ -461,16 +550,16 @@ class HolidayWriteService:
             self._timezones = await async_resolve_holiday_timezones(
                 current, self._timezones
             )
-            periods = parse_confirmed_holiday_list(
+            rows = parse_confirmed_holiday_rows(
                 holiday_list,
                 current,
                 fallback_timezone=fallback_timezone,
                 timezones=self._timezones,
             )
-            if periods is not None:
+            if rows is not None:
                 latest = holiday_list
-                actual = candidate(periods) if candidate is not None else None
-                if confirmed(periods):
+                actual = candidate(rows.periods) if candidate is not None else None
+                if confirmed(rows):
                     return holiday_list
         expected_period: HolidayPeriod | None = None
         if actual is not None and requested is not None:
@@ -563,7 +652,11 @@ def validate_holiday_values(
     """Check changes against this installation's advertised holiday contract."""
     if values.source_path != configuration.source_path:
         raise WriteValidationError("Holiday source changed")
-    if not values.assigned_to or not set(values.assigned_to).issubset(
+    if configuration.dates_only:
+        # P08.9: the circuits stay as they are, also none at all.
+        if set(values.assigned_to) != set(configuration.assigned_to):
+            raise WriteValidationError("This controller keeps the holiday settings")
+    elif not values.assigned_to or not set(values.assigned_to).issubset(
         configuration.assigned_to
     ):
         raise WriteValidationError("Holiday assignments are not supported")
@@ -626,8 +719,7 @@ def update_holiday_values(
     )
     name = current.name
     if change_name:
-        normalized_summary = _normalize_summary(summary)
-        name = _encode_name(normalized_summary, configuration, require_storage=True)
+        name = _encode_name(summary, configuration, require_storage=True)
     return replace(
         current,
         start_date=start_value,
@@ -656,7 +748,7 @@ def configure_holiday_values(
 
     assignments = tuple(dict.fromkeys(assigned_to))
     if (
-        not assignments
+        (not assignments and not configuration.dates_only)
         or len(assignments) != len(assigned_to)
         or not set(assignments).issubset(configuration.assigned_to)
     ):
@@ -701,7 +793,9 @@ def configure_holiday_values(
         configuration.fix_temperature_min
         <= fix_temperature
         <= configuration.fix_temperature_max
-    ):
+    ) and not math.isclose(fix_temperature, current.fix_temperature):
+        # PR #156: the stored value the gateway reported stays as it is (the
+        # field may be hidden and unused); only a new value must fit.
         raise WriteValidationError("Holiday fixed temperature is outside its limits")
 
     return replace(
@@ -735,6 +829,20 @@ def _format_timespan(
     date_time_mode: str,
     timezone: tzinfo,
 ) -> tuple[str, str]:
+    try:
+        return _stored_timespan(start, end, date_time_mode, timezone)
+    except OverflowError as err:
+        # A time at the very end or start of the calendar (9999-12-31 in a
+        # zone behind UTC) cannot even be converted.
+        raise HolidayDateRangeError() from err
+
+
+def _stored_timespan(
+    start: date | datetime,
+    end: date | datetime,
+    date_time_mode: str,
+    timezone: tzinfo,
+) -> tuple[str, str]:
     start_is_datetime = isinstance(start, datetime)
     end_is_datetime = isinstance(end, datetime)
     if start_is_datetime != end_is_datetime:
@@ -749,11 +857,13 @@ def _format_timespan(
             _local_datetime(start, timezone).time() != time()
             or _local_datetime(end, timezone).time() != time()
         ):
-            raise WriteValidationError("This system supports all-day holidays only")
+            raise HolidayAllDayOnly()
         if end_date <= start_date:
             raise HolidayTimeRangeError()
         # PointT date end values are inclusive; Home Assistant ends are exclusive.
-        return start_date.isoformat(), (end_date - timedelta(days=1)).isoformat()
+        last_date = end_date - timedelta(days=1)
+        _validate_years(start_date, last_date)
+        return start_date.isoformat(), last_date.isoformat()
 
     if date_time_mode != "dateTime":
         raise WriteValidationError("Unsupported PointT holiday date mode")
@@ -769,9 +879,20 @@ def _format_timespan(
     )
     if end_datetime <= start_datetime:
         raise HolidayTimeRangeError()
+    _validate_years(start_datetime, end_datetime)
     _validate_time_step(start_datetime, "holiday_start")
     _validate_time_step(end_datetime, "holiday_end")
     return _format_start(start_datetime), _format_end(end_datetime)
+
+
+def _validate_years(start: date, end: date) -> None:
+    """The stored first and last value both lie in the years a holiday list
+    is read in."""
+    if not (
+        HOLIDAY_FIRST_YEAR <= start.year <= HOLIDAY_LAST_YEAR
+        and HOLIDAY_FIRST_YEAR <= end.year <= HOLIDAY_LAST_YEAR
+    ):
+        raise HolidayDateRangeError()
 
 
 def _validate_time_step(
@@ -829,6 +950,10 @@ def _encode_name(
     *,
     require_storage: bool = False,
 ) -> str | None:
+    """The name to send; an empty name is sent as null and the gateway uses
+    its default name (P08.3, expected, untested)."""
+    if not summary.split():
+        return None
     normalized = _normalize_summary(summary)
     codec = configuration.name_codec
     if codec is not None and len(normalized) > codec.maximum_length:
@@ -837,9 +962,7 @@ def _encode_name(
         )
     encoded = encode_holiday_name(normalized, codec)
     if require_storage and encoded is None:
-        raise WriteValidationError(
-            "This gateway does not support storing holiday names in PointT"
-        )
+        raise HolidayNameNotStored()
     return encoded
 
 

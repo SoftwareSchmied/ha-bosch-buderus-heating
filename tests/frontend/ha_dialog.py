@@ -16,7 +16,10 @@ from unittest.mock import AsyncMock
 from homeassistant.setup import async_setup_component
 
 from custom_components.bosch_buderus_heating.coordinator import Freshness
-from custom_components.bosch_buderus_heating.holiday_ui import async_setup_controls_ui
+from custom_components.bosch_buderus_heating.holiday_ui import (
+    async_setup_controls_ui,
+    async_setup_holiday_ui,
+)
 from custom_components.bosch_buderus_heating.pointt import RequestTimeout
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
@@ -136,3 +139,179 @@ async def test_real_frontend(
         ("gateway", (TARGET,)),
         ("gateway", (HOT_WATER,)),
     ]
+
+
+async def test_component_devices_dialog(
+    recorder_mock,
+    hass,
+    hass_client,
+    hass_access_token,
+    enable_custom_integrations,
+):
+    """S4: the step "Anlagenkomponenten" switches the component devices on
+    and off (prepared for the final browser run of the release)."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.bosch_buderus_heating.component_devices import (
+        OPTION,
+        component_identifier,
+        track_component_devices,
+    )
+    from custom_components.bosch_buderus_heating.component_rows import ComponentRow
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.plant_inputs import ShownComponents
+
+    hass.config.language = "de"
+    entry, coordinator, _ = setup(hass)
+    coordinator.update_interval = None
+    registry = dr.async_get(hass)
+    registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "gateway")},
+        manufacturer="Buderus",
+        name="Heizung",
+    )
+    rows = (
+        ComponentRow(8, 8, "1.2.3", "Testgerät 7"),
+        ComponentRow(253, 16, "4.5"),
+        ComponentRow(17, 72),
+    )
+    shown = ShownComponents("cloud", rows, False, 1)
+    tracker = SimpleNamespace(async_load=AsyncMock())
+    module = "custom_components.bosch_buderus_heating.component_devices"
+    with (
+        patch(f"{module}.components", return_value=shown),
+        patch(f"{module}.existing_tracker", return_value=tracker),
+    ):
+        track_component_devices(
+            SimpleNamespace(async_on_unload=lambda _unload: None), coordinator
+        )
+        for component in (
+            "homeassistant",
+            "frontend",
+            "config",
+            "brands",
+            "labs",
+            "logger",
+            "persistent_notification",
+        ):
+            assert await async_setup_component(hass, component, {})
+        hass.data["onboarding"].onboarded = True
+        await hass.async_block_till_done()
+        client = await hass_client()
+        environment = dict(
+            os.environ,
+            CONTROLS_URL=str(client.make_url("/")),
+            CONTROLS_TOKEN=hass_access_token,
+        )
+        process = await asyncio.create_subprocess_exec(
+            "node",
+            str(Path(__file__).with_name("ha-component-devices.test.cjs")),
+            env=environment,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+        try:
+            async with asyncio.timeout(90):
+                output, _ = await process.communicate()
+        finally:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+        assert process.returncode == 0, output.decode()
+    # Switched on and off again in the browser: no component device is left,
+    # the gateway's device stays.
+    assert entry.options[OPTION] is False
+    devices = dr.async_entries_for_config_entry(registry, entry.entry_id)
+    assert [component_identifier(device) for device in devices] == [None]
+    assert hass.config_entries.options.async_progress() == []
+
+
+async def test_icom_holiday_dialog(
+    recorder_mock,
+    hass,
+    hass_client,
+    hass_access_token,
+    enable_custom_integrations,
+):
+    """PR #156: the iCom holiday form in the real frontend, one range picker
+    for both dates, the mode fields of the chosen circuits only, and a hidden
+    field without a valid stored value does not block sending the form."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    from tests.test_legacy_holidays import FREE, RESOURCES, SLOT, flow_entry
+
+    hass.config.language = "de"
+    today = dt_util.now().date()
+    occupied = today + timedelta(days=3)
+    resources = {
+        **RESOURCES,
+        f"{SLOT}/startStop": replace(
+            RESOURCES[f"{SLOT}/startStop"],
+            value=f"{occupied}/{occupied + timedelta(days=2)}",
+        ),
+        f"{FREE}/hcMode": replace(RESOURCES[f"{FREE}/hcMode"], value="ECO"),
+        f"{FREE}/fixTemperature": replace(
+            RESOURCES[f"{FREE}/fixTemperature"], value=99
+        ),
+    }
+    _entry, coordinator = flow_entry(hass, resources)
+    for component in (
+        "homeassistant",
+        "frontend",
+        "config",
+        "brands",
+        "labs",
+        "logger",
+        "persistent_notification",
+    ):
+        assert await async_setup_component(hass, component, {})
+    hass.data["onboarding"].onboarded = True
+    await async_setup_holiday_ui(hass)
+    await hass.async_block_till_done()
+    client = await hass_client()
+    first, last = today + timedelta(days=1), today + timedelta(days=6)
+    environment = dict(
+        os.environ,
+        HOLIDAY_URL=str(client.make_url("/")),
+        HOLIDAY_TOKEN=hass_access_token,
+        HOLIDAY_TODAY=today.isoformat(),
+        HOLIDAY_YESTERDAY=(today - timedelta(days=1)).isoformat(),
+        HOLIDAY_OCCUPIED=occupied.isoformat(),
+        HOLIDAY_FIRST=first.isoformat(),
+        HOLIDAY_LAST=last.isoformat(),
+    )
+    process = await asyncio.create_subprocess_exec(
+        "node",
+        str(Path(__file__).with_name("ha-holiday.test.cjs")),
+        env=environment,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    try:
+        async with asyncio.timeout(90):
+            output, _ = await process.communicate()
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+    assert process.returncode == 0, (
+        output.decode()
+        + f"\ncreate calls: {coordinator.async_create_holiday.await_args_list}"
+    )
+    coordinator.async_create_holiday.assert_awaited_once()
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert (values.start_date, values.end_date) == (
+        first.isoformat(),
+        last.isoformat(),
+    )
+    assert values.assigned_to == ("hc2",)
+    assert values.heating_mode == "ECO"
+    # Hidden and without a valid value: the stored values stay.
+    assert values.fix_temperature == 99
+    assert values.dhw_mode == "OFF"

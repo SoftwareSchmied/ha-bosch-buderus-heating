@@ -299,8 +299,28 @@
    "references": [
     {
      "id": "/system/autoAway/users/list"
+    },
+    {
+     "id": "/system/autoAway/users/us1"
     }
    ]
+  },
+  {
+   "id": "/system/autoAway/users/us1",
+   "type": "refEnum",
+   "references": [
+    {
+     "id": "/system/autoAway/users/us1/name"
+    }
+   ]
+  },
+  {
+   "id": "/system/autoAway/users/us1/name",
+   "type": "stringValue",
+   "writeable": 0,
+   "recordable": 0,
+   "value": "UFJJVkFURS1NQVJLRVItTkFNRQ==",
+   "used": "true"
   },
   {
    "id": "/system/autoAway/users/list",
@@ -7317,7 +7337,7 @@
      "id": "/devices/device9/zone"
     },
     {
-     "id": "/devices/device9/etrv"
+     "id": "/devices/device9/bwth"
     },
     {
      "id": "/devices/device9/homematicip"
@@ -7382,59 +7402,59 @@
    "value": 8.0
   },
   {
-   "id": "/devices/device9/etrv",
+   "id": "/devices/device9/bwth",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device9/etrv/childLock"
+     "id": "/devices/device9/bwth/childLock"
     },
     {
-     "id": "/devices/device9/etrv/maxValvePosition"
+     "id": "/devices/device9/bwth/maxValvePosition"
     },
     {
-     "id": "/devices/device9/etrv/offset"
+     "id": "/devices/device9/bwth/offset"
     },
     {
-     "id": "/devices/device9/etrv/openWindowDetection"
+     "id": "/devices/device9/bwth/openWindowDetection"
     },
     {
-     "id": "/devices/device9/etrv/status"
+     "id": "/devices/device9/bwth/status"
     },
     {
-     "id": "/devices/device9/etrv/temperatureActual"
+     "id": "/devices/device9/bwth/temperatureActual"
     },
     {
-     "id": "/devices/device9/etrv/temperatureGradient"
+     "id": "/devices/device9/bwth/temperatureGradient"
     },
     {
-     "id": "/devices/device9/etrv/valvePosition"
+     "id": "/devices/device9/bwth/valvePosition"
     },
     {
-     "id": "/devices/device9/etrv/valveState"
+     "id": "/devices/device9/bwth/valveState"
     },
     {
-     "id": "/devices/device9/etrv/whisperMode"
+     "id": "/devices/device9/bwth/whisperMode"
     }
    ]
   },
   {
-   "id": "/devices/device9/etrv/childLock",
+   "id": "/devices/device9/bwth/childLock",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device9/etrv/childLock/enabled"
+     "id": "/devices/device9/bwth/childLock/enabled"
     }
    ]
   },
   {
-   "id": "/devices/device9/etrv/childLock/enabled",
+   "id": "/devices/device9/bwth/childLock/enabled",
    "type": "stringValue",
    "writeable": 1,
    "recordable": 0,
    "value": "false"
   },
   {
-   "id": "/devices/device9/etrv/maxValvePosition",
+   "id": "/devices/device9/bwth/maxValvePosition",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7445,7 +7465,7 @@
    "value": 100.0
   },
   {
-   "id": "/devices/device9/etrv/offset",
+   "id": "/devices/device9/bwth/offset",
    "type": "floatValue",
    "writeable": 1,
    "recordable": 0,
@@ -7456,16 +7476,16 @@
    "value": 0.0
   },
   {
-   "id": "/devices/device9/etrv/openWindowDetection",
+   "id": "/devices/device9/bwth/openWindowDetection",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device9/etrv/openWindowDetection/sensitivity"
+     "id": "/devices/device9/bwth/openWindowDetection/sensitivity"
     }
    ]
   },
   {
-   "id": "/devices/device9/etrv/openWindowDetection/sensitivity",
+   "id": "/devices/device9/bwth/openWindowDetection/sensitivity",
    "type": "floatValue",
    "writeable": 1,
    "recordable": 0,
@@ -7476,7 +7496,7 @@
    "value": 1.0
   },
   {
-   "id": "/devices/device9/etrv/status",
+   "id": "/devices/device9/bwth/status",
    "type": "stringArray",
    "writeable": 0,
    "recordable": 0,
@@ -7485,7 +7505,7 @@
    ]
   },
   {
-   "id": "/devices/device9/etrv/temperatureActual",
+   "id": "/devices/device9/bwth/temperatureActual",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7496,7 +7516,7 @@
    "value": 20.5
   },
   {
-   "id": "/devices/device9/etrv/temperatureGradient",
+   "id": "/devices/device9/bwth/temperatureGradient",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7507,7 +7527,7 @@
    "value": 0.0
   },
   {
-   "id": "/devices/device9/etrv/valvePosition",
+   "id": "/devices/device9/bwth/valvePosition",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7518,23 +7538,23 @@
    "value": 30.0
   },
   {
-   "id": "/devices/device9/etrv/valveState",
+   "id": "/devices/device9/bwth/valveState",
    "type": "stringValue",
    "writeable": 0,
    "recordable": 0,
    "value": "adapted"
   },
   {
-   "id": "/devices/device9/etrv/whisperMode",
+   "id": "/devices/device9/bwth/whisperMode",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device9/etrv/whisperMode/enabled"
+     "id": "/devices/device9/bwth/whisperMode/enabled"
     }
    ]
   },
   {
-   "id": "/devices/device9/etrv/whisperMode/enabled",
+   "id": "/devices/device9/bwth/whisperMode/enabled",
    "type": "stringValue",
    "writeable": 1,
    "recordable": 0,
@@ -7607,7 +7627,7 @@
      "id": "/devices/device10/zone"
     },
     {
-     "id": "/devices/device10/etrv"
+     "id": "/devices/device10/wth"
     },
     {
      "id": "/devices/device10/homematicip"
@@ -7672,59 +7692,59 @@
    "value": 9.0
   },
   {
-   "id": "/devices/device10/etrv",
+   "id": "/devices/device10/wth",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device10/etrv/childLock"
+     "id": "/devices/device10/wth/childLock"
     },
     {
-     "id": "/devices/device10/etrv/maxValvePosition"
+     "id": "/devices/device10/wth/maxValvePosition"
     },
     {
-     "id": "/devices/device10/etrv/offset"
+     "id": "/devices/device10/wth/offset"
     },
     {
-     "id": "/devices/device10/etrv/openWindowDetection"
+     "id": "/devices/device10/wth/openWindowDetection"
     },
     {
-     "id": "/devices/device10/etrv/status"
+     "id": "/devices/device10/wth/status"
     },
     {
-     "id": "/devices/device10/etrv/temperatureActual"
+     "id": "/devices/device10/wth/temperatureActual"
     },
     {
-     "id": "/devices/device10/etrv/temperatureGradient"
+     "id": "/devices/device10/wth/temperatureGradient"
     },
     {
-     "id": "/devices/device10/etrv/valvePosition"
+     "id": "/devices/device10/wth/valvePosition"
     },
     {
-     "id": "/devices/device10/etrv/valveState"
+     "id": "/devices/device10/wth/valveState"
     },
     {
-     "id": "/devices/device10/etrv/whisperMode"
+     "id": "/devices/device10/wth/whisperMode"
     }
    ]
   },
   {
-   "id": "/devices/device10/etrv/childLock",
+   "id": "/devices/device10/wth/childLock",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device10/etrv/childLock/enabled"
+     "id": "/devices/device10/wth/childLock/enabled"
     }
    ]
   },
   {
-   "id": "/devices/device10/etrv/childLock/enabled",
+   "id": "/devices/device10/wth/childLock/enabled",
    "type": "stringValue",
    "writeable": 1,
    "recordable": 0,
    "value": "false"
   },
   {
-   "id": "/devices/device10/etrv/maxValvePosition",
+   "id": "/devices/device10/wth/maxValvePosition",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7735,7 +7755,7 @@
    "value": 100.0
   },
   {
-   "id": "/devices/device10/etrv/offset",
+   "id": "/devices/device10/wth/offset",
    "type": "floatValue",
    "writeable": 1,
    "recordable": 0,
@@ -7746,16 +7766,16 @@
    "value": 0.0
   },
   {
-   "id": "/devices/device10/etrv/openWindowDetection",
+   "id": "/devices/device10/wth/openWindowDetection",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device10/etrv/openWindowDetection/sensitivity"
+     "id": "/devices/device10/wth/openWindowDetection/sensitivity"
     }
    ]
   },
   {
-   "id": "/devices/device10/etrv/openWindowDetection/sensitivity",
+   "id": "/devices/device10/wth/openWindowDetection/sensitivity",
    "type": "floatValue",
    "writeable": 1,
    "recordable": 0,
@@ -7766,7 +7786,7 @@
    "value": 1.0
   },
   {
-   "id": "/devices/device10/etrv/status",
+   "id": "/devices/device10/wth/status",
    "type": "stringArray",
    "writeable": 0,
    "recordable": 0,
@@ -7775,7 +7795,7 @@
    ]
   },
   {
-   "id": "/devices/device10/etrv/temperatureActual",
+   "id": "/devices/device10/wth/temperatureActual",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7786,7 +7806,7 @@
    "value": 20.5
   },
   {
-   "id": "/devices/device10/etrv/temperatureGradient",
+   "id": "/devices/device10/wth/temperatureGradient",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7797,7 +7817,7 @@
    "value": 0.0
   },
   {
-   "id": "/devices/device10/etrv/valvePosition",
+   "id": "/devices/device10/wth/valvePosition",
    "type": "floatValue",
    "writeable": 0,
    "recordable": 0,
@@ -7808,23 +7828,23 @@
    "value": 30.0
   },
   {
-   "id": "/devices/device10/etrv/valveState",
+   "id": "/devices/device10/wth/valveState",
    "type": "stringValue",
    "writeable": 0,
    "recordable": 0,
    "value": "adapted"
   },
   {
-   "id": "/devices/device10/etrv/whisperMode",
+   "id": "/devices/device10/wth/whisperMode",
    "type": "refEnum",
    "references": [
     {
-     "id": "/devices/device10/etrv/whisperMode/enabled"
+     "id": "/devices/device10/wth/whisperMode/enabled"
     }
    ]
   },
   {
-   "id": "/devices/device10/etrv/whisperMode/enabled",
+   "id": "/devices/device10/wth/whisperMode/enabled",
    "type": "stringValue",
    "writeable": 1,
    "recordable": 0,

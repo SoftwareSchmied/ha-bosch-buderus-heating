@@ -16,6 +16,7 @@ missing capabilities are simply omitted.
 | Air conditioners on a PointT gateway (device type `rac`; Midea, Sharp) | Cloud | Room temperature and state | On/off, mode, target temperature, fan, louvres, Eco; extra functions, timers and schedule settings disabled by default; expected, untested | [Air conditioners on a PointT gateway](pointt-air-conditioners.md) |
 | Air purifiers (seven families) | Cloud, selected at setup | Air quality and filter state | On/off, presets and fan levels the device reports | [Air purifiers](bacon-air-purifiers.md) |
 | Dehumidifiers (Dry 4000i/6000i/8000i) | Cloud, selected at setup | Humidity and state | On/off, mode and target humidity the device reports | [Dehumidifiers](bacon-dehumidifiers.md) |
+| Water softeners (Aqua 4000 S/5000 S/8000 S, Logawater 400/500/800i, Water Softener Series) | Cloud, selected at setup | Salt level, low salt, soft water, flow, water use, regeneration | None (read only; expected, untested) | [Water softeners](bacon-water-softeners.md) |
 | Wallboxes | Cloud | Charging state, energy, limiting source, external meter | Start/pause, charging current, boost, charging mode, solar, overload and price settings, lock and display name; all disabled by default, expected but untested on a real wallbox | [Wallboxes](pointt-wallboxes.md) |
 
 The cloud access signs in with an account of the Bosch or Buderus app. The

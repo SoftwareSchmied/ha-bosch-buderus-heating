@@ -8,7 +8,9 @@ both interfaces, are not counters and cannot be adjusted through the cloud.
   entities** decides: when it is on, the local value is shown; when it is off,
   the cloud value. The option is on by default when a system gets its first
   local access and when a system set up with local access only joins the
-  cloud; a choice saved before stays.
+  cloud; a choice saved before stays. For a system with an iCom access it is
+  on as long as no choice is saved, also for an access set up with an earlier
+  version.
 - **Without the cloud** (switched off, a new sign-in needed, paused,
   rate-limited or unreachable), paired readings always show their local
   values, whether the option is on or off. Counters follow the same rule
@@ -97,9 +99,10 @@ that adds the whole count again to the statistics.
   the local reading expires, follows the same rule.
 - Within one source a small decrease is shown as reported, for example the
   produced heat during a defrost. A drop of more than 10 % of a part is held
-  until the next reading of the same source shows it again: a single low or
-  zero reading never counts the whole meter again, and a real reset of the
-  device counter stays visible one reading later. While a drop is held the
+  until it has lasted 15 minutes over at least three readings of the same
+  source: short low or zero readings (a gateway reporting 0 twice in a row
+  after a restart) never count the whole meter again, and a real reset of
+  the device counter becomes visible once it is confirmed. While a drop is held the
   counter shows the other source if it is not lower, else nothing.
 - Parts must match exactly. Units must be the same spelling, or the established
   unitless kWh of cloud energy counters against local kWh. Since
@@ -109,7 +112,14 @@ that adds the whole count again to the statistics.
   too. Other runtime counters whose units differ stay on the cloud.
 - Without stored history, for example after enabling the feature or with an
   unreadable store, the cloud sets the first count; a local count is only used
-  after that.
+  after that. A system set up with the local access only never had a cloud
+  count: there a counter the cloud never offered for the system starts from
+  its first local reading, and from then on the same rules apply.
+- Since 0.9.3-beta.8 a first count whose parts are all 0 (for example read
+  while the gateway restarts), from either source, sets the first count only
+  once the zero has lasted 15 minutes over at least three readings, like a
+  meter reset. Until then the counter shows no value, so a real reading after
+  a passing 0 is never counted as consumption.
 - A part missing in one reading keeps its last shown number, so it still binds a
   later source change. If the shown source stops reporting it, the part waits
   like one taken over from the other source: it binds again when it is back.
@@ -135,10 +145,19 @@ that adds the whole count again to the statistics.
 
 ## Writes
 
-Settings are only written through the cloud, under the same lock as polling,
-and only the cloud read-back confirms a write. Local readings are never used to
-check, draft or confirm a write, and controls such as climate, water heater,
-number, select, switch and time keep showing cloud values.
+On a system with a K40/K40RF local access, settings are only written through
+the cloud, under the same lock as polling, and only the cloud read-back
+confirms a write. Local readings are never used to check, draft or confirm
+such a write, and controls such as climate, water heater, number, select,
+switch and time keep showing cloud values.
+
+An iCom gateway is the exception: with **Use local values for existing
+entities** on and the local access ready, or while the cloud is known to be
+unavailable, a change goes through the local access first, and the way that sends it also reads it before and confirms it
+by reading back; a system without a cloud account writes only through the
+local access. Holiday periods, time programs, the gateway clock and the
+holiday of a heating circuit on a CAN bus stay with the cloud. See
+[writing](icom-local-access.md#writing).
 
 After a confirmed write, a local reading of the same circuit (for example every
 reading under `/heatingCircuits/hc1` after a change of its manual room setpoint)
@@ -272,7 +291,10 @@ starts the grace period again.
 A system added with **Local access only** has no cloud access from the start.
 It is shown as described for a removed cloud access below: read-only from its
 local readings, under its gateway ID (the same ID the cloud uses), with the
-manufacturer and controller model its gateway reported during the setup.
+manufacturer and controller model its gateway reported during the setup. An
+iCom gateway set up this way is the exception: it is read in full from the
+gateway and controlled through its local access
+([without a cloud account](icom-local-access.md#without-a-cloud-account)).
 
 #### Adding the cloud later
 
@@ -285,8 +307,13 @@ that do not include such a system are saved as before, without any request:
 - before saving, the cloud's system information and the system information
   read through the running local access are compared; the gateway IDs must be
   the same and at least one module must match exactly. The gateway ID alone
-  never joins a system;
-- the local access must be switched on, running and reachable. Otherwise the
+  never joins a system. A system with an iCom gateway set up without a cloud
+  account is compared by the readings an iCom setup compares (versions, type,
+  outdoor temperature, pressure, starts), read now through its running iCom
+  access and from the cloud: as at the setup of an iCom access, only a clear
+  contradiction refuses;
+- the local access must be switched on, running and reachable (an iCom access
+  also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,
   and saves nothing. While the regular local reads keep it busy, the
   comparison waits for its turn a few times; if it stays busy, the dialog asks
@@ -317,7 +344,9 @@ entities stay in Home Assistant:
   [without the cloud for more than 30 days](#without-the-cloud-for-more-than-30-days),
   under the same entities; this also applies after a restart; while its local
   access is switched off the entities are unavailable, and they show local
-  readings again once it is switched on;
+  readings again once it is switched on; a system with an iCom local access
+  instead continues as a system without a cloud account
+  ([without a cloud account](icom-local-access.md#without-a-cloud-account));
 - every other system keeps its entities without current values;
 - after a new sign-in that selects the same system, the cloud takes over the
   same entities again and continues the fault list from the local one; a
@@ -361,7 +390,9 @@ Then:
 - a reading that is not current is unavailable, but its entity stays; a
   number reading that reports an error marker shows no value;
 - counters continue only from a count shown before: without one they stay
-  unavailable, and they never show a number below the last one shown;
+  unavailable, and they never show a number below the last one shown. A
+  counter the cloud never offered for the system (set up with the local
+  access only) starts from its first local reading;
 - the current faults come from the local error list;
 - the descriptions of the cloud's readings (type, unit, allowed values,
   limits, never a value) are kept until the system is deselected or its

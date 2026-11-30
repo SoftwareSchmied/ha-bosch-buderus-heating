@@ -8,6 +8,7 @@ from .auth import (
     build_authorization_url,
     create_pkce_context,
     parse_redirect_url,
+    redirect_candidates,
 )
 from .client import AccessTokenProvider, PointTClient
 from .exceptions import (
@@ -16,6 +17,7 @@ from .exceptions import (
     AuthorizationCodeConsumed,
     InvalidBatchEnvelope,
     InvalidPayload,
+    OAuthCodeWithoutAddress,
     OAuthFlowExpired,
     OAuthRedirectError,
     OAuthStateMismatch,
@@ -24,21 +26,28 @@ from .exceptions import (
     RateLimited,
     RefreshRefused,
     RefreshTokenRejected,
+    RefusalWave,
     RequestTimeout,
     ResourceError,
     ResourceForbidden,
     ResourceNotAcceptable,
     ResourceNotFound,
     ResourceOmitted,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
+    ServerTimeout,
     ServiceUnavailable,
+    SignInRateLimited,
     SignInUnavailable,
     TokenEndpointRejection,
     TransportError,
     UnexpectedHttpStatus,
     WriteError,
     WriteNotConfirmed,
+    WriteRefused,
     WriteRejected,
     WriteValidationError,
+    refusal_from,
 )
 from .metrics import RequestMetrics
 from .models import (
@@ -54,6 +63,8 @@ from .models import (
 )
 from .redaction import anonymize_identifier
 from .token_manager import (
+    ANSWER_LOST,
+    NOT_SENT,
     RefreshAttempt,
     RefreshObserver,
     StaticTokenProvider,
@@ -62,6 +73,8 @@ from .token_manager import (
 from .transport import RetryPolicy
 
 __all__ = [
+    "ANSWER_LOST",
+    "NOT_SENT",
     "AccessTokenProvider",
     "AccessTokenRejected",
     "AuthTokens",
@@ -74,6 +87,7 @@ __all__ = [
     "InvalidBatchEnvelope",
     "InvalidPayload",
     "OAuthClient",
+    "OAuthCodeWithoutAddress",
     "OAuthFlow",
     "OAuthFlowExpired",
     "OAuthRedirectError",
@@ -87,6 +101,7 @@ __all__ = [
     "RefreshObserver",
     "RefreshRefused",
     "RefreshTokenRejected",
+    "RefusalWave",
     "RequestMetrics",
     "RequestTimeout",
     "Resource",
@@ -96,9 +111,13 @@ __all__ = [
     "ResourceNotAcceptable",
     "ResourceNotFound",
     "ResourceOmitted",
+    "ResourcePasswordChanged",
+    "ResourcePreconditionRequired",
     "ResourceReference",
     "RetryPolicy",
+    "ServerTimeout",
     "ServiceUnavailable",
+    "SignInRateLimited",
     "SignInUnavailable",
     "StaticTokenProvider",
     "TokenEndpointRejection",
@@ -107,6 +126,7 @@ __all__ = [
     "UnexpectedHttpStatus",
     "WriteError",
     "WriteNotConfirmed",
+    "WriteRefused",
     "WriteRejected",
     "WriteRequest",
     "WriteResult",
@@ -115,4 +135,6 @@ __all__ = [
     "build_authorization_url",
     "create_pkce_context",
     "parse_redirect_url",
+    "redirect_candidates",
+    "refusal_from",
 ]

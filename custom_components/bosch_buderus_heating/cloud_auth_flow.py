@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any, ClassVar, Final, cast
 from urllib.parse import urlparse
 
 from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -26,6 +27,7 @@ from .pointt import (
     AuthTokens,
     Brand,
     OAuthClient,
+    OAuthCodeWithoutAddress,
     OAuthFlow,
     OAuthFlowExpired,
     OAuthRedirectError,
@@ -34,6 +36,7 @@ from .pointt import (
     RateLimited,
     RequestTimeout,
     ServiceUnavailable,
+    redirect_candidates,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +53,46 @@ _SUCCESS_ABORTS: Final = frozenset(
 )
 # Attempts of a first setup wait in the dialog until its entry exists.
 _MAX_PENDING: Final = 10
+# P13.2: the illustrated guide and its section on tablets and phones.
+GUIDE_URL: Final = (
+    "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/"
+    "docs/setup.md#sign-in-with-singlekey-id"
+)
+PHONE_HELP_URL: Final = (
+    "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/"
+    "docs/setup.md#signing-in-with-a-tablet-or-phone-does-not-work"
+)
+# P13.2: the sketches of the sign-in steps, delivered by Home Assistant
+# itself (nothing is loaded from elsewhere); the dialog texts refer to them.
+SKETCH_URL: Final = "/bosch_buderus_heating/sign-in"
+SKETCH_DIRECTORY: Final = Path(__file__).parent / "www" / "sign-in"
+_SKETCHES_KEY: Final = "bosch_buderus_heating.sign_in_sketches"
+
+
+async def async_setup_sign_in_sketches(hass: HomeAssistant) -> None:
+    """Deliver the sketches of the sign-in dialogs once.
+
+    Called when the integration starts and before the first sign-in dialog
+    of a new setup (the integration may not be running yet then). Without
+    the web server (or if it fails) the dialogs keep their text steps.
+    """
+    if _SKETCHES_KEY in hass.data or "http" not in hass.config.components:
+        return
+    from homeassistant.components.http import (  # type: ignore[attr-defined,unused-ignore]
+        StaticPathConfig,
+    )
+
+    hass.data[_SKETCHES_KEY] = SKETCH_URL
+    try:
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(SKETCH_URL, str(SKETCH_DIRECTORY), cache_headers=False)]
+        )
+    except (OSError, ValueError, RuntimeError) as error:
+        _LOGGER.warning(
+            "The sketches of the sign-in dialog could not be delivered; the "
+            "dialog shows its text steps only (%s)",
+            type(error).__name__,
+        )
 
 
 def _service_code(error: PointTError) -> str:
@@ -243,6 +286,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             description_placeholders={
                 "authorization_url": self._oauth_flow.authorization_url,
                 "redirect_scheme": urlparse(self._oauth_flow.brand.redirect_uri).scheme,
+                "guide_url": GUIDE_URL,
+                "phone_help_url": PHONE_HELP_URL,
             },
             errors={"base": error} if error else None,
         )
@@ -268,7 +313,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             return self._show_auth_form()
         self._auth_link_open = False
         step = REDIRECT_SUBMITTED
-        if is_sign_in_page(user_input.get(CONF_REDIRECT_URL)):
+        pasted = user_input.get(CONF_REDIRECT_URL)
+        if is_sign_in_page(pasted) and not redirect_candidates(brand, str(pasted)):
             # The page of the sign-in service, not the app address: nothing
             # is consumed, the link stays valid (#127).
             self._auth_note(step, "singlekey_page")
@@ -283,6 +329,11 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             except AuthorizationCodeConsumed:
                 self._auth_note(step, "auth_restart")
                 return self._restart_authorization(error="auth_restart")
+            except OAuthCodeWithoutAddress:
+                # Only the code: the state of this attempt is missing (P21.1).
+                self._auth_note(step, "code_without_address")
+                self._auth_link_open = True  # the link stays valid
+                return self._show_auth_form(error="code_without_address")
             except OAuthStateMismatch:
                 self._auth_note(step, "state_mismatch")
                 self._auth_link_open = True  # the link stays valid

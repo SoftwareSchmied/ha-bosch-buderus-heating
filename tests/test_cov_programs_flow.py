@@ -25,6 +25,7 @@ from custom_components.bosch_buderus_heating.switch_program_flow import (
 from custom_components.bosch_buderus_heating.switch_programs import SwitchPoint
 from tests.test_aircon_programs import P1 as AIRCON_PROGRAM
 from tests.test_aircon_programs import readings as aircon_readings
+from tests.test_rrc_dhw_program import PATH as PATH_DHW
 from tests.test_rrc_dhw_program import gateway as dhw_gateway  # noqa: F401
 from tests.test_rrc_point_add_delete import make_flow as make_rrc_flow
 from tests.test_switch_program_flow import (  # noqa: F401 - fixtures and helpers
@@ -222,9 +223,10 @@ async def test_copying_a_day_beyond_the_total_limit_is_refused(hass, environment
     )
     await open_program(flow)
     await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
-    for minute in ("09:00", "10:00"):
+    # Alternating levels: the normalized week keeps every point (P06.5).
+    for minute, level in (("09:00", "eco"), ("10:00", "comfort2")):
         await flow.async_step_switch_program_day({"point": "add"})
-        await flow.async_step_switch_program_point({"time": minute, "level": "eco"})
+        await flow.async_step_switch_program_point({"time": minute, "level": level})
     await flow.async_step_switch_program_day({"point": "done"})
     before = flow._sp_draft
     await flow.async_step_switch_program_week({"action": "copy", "day": "mo"})
@@ -242,7 +244,10 @@ async def test_a_confirmed_dialog_needs_a_changed_program(hass, environment):
 
 
 # ------------------------------------------------------- hot water (RRC)
-async def test_the_last_point_of_a_hot_water_day_cannot_be_deleted(hass, dhw_gateway):
+async def test_the_last_point_of_a_hot_water_day_can_be_deleted(hass, dhw_gateway):
+    """P07.2 (U-16): an empty hot water day, like the heating schedules; the
+    whole week is written once and read back, the week view shows the empty
+    day with the level of the day before."""
     flow = make_rrc_flow(hass, dhw_gateway)
     first = await flow.async_step_rrc_programs()
     options = next(iter(first["data_schema"].schema.values())).config["options"]
@@ -251,18 +256,32 @@ async def test_the_last_point_of_a_hot_water_day_cannot_be_deleted(hass, dhw_gat
     await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
     count = len([point for point in flow._sp_draft if point.day == 0])
     assert count >= 2
-    for _ in range(count - 1):
+    for _ in range(count):
         await flow.async_step_switch_program_day({"point": "0"})
-        await flow.async_step_switch_program_point(
+        result = await flow.async_step_switch_program_point(
             {"time": "00:00", "level": "off", "delete": True}
         )
-    await flow.async_step_switch_program_day({"point": "0"})
-    result = await flow.async_step_switch_program_point(
-        {"time": "00:00", "level": "off", "delete": True}
-    )
-    assert result["errors"] == {"base": "switch_program_day_emptied"}
-    assert len([point for point in flow._sp_draft if point.day == 0]) == 1
+        assert result["step_id"] == "switch_program_day"
+        assert not result["errors"]
+    assert [point for point in flow._sp_draft if point.day == 0] == []
+    week = await flow.async_step_switch_program_day({"point": "done"})
+    view = week["data_schema"].schema
+    monday = next(
+        day for key, day in ((str(k), v) for k, v in view.items()) if key == "week_view"
+    ).days[0]
+    assert monday["empty"] is True
+    # Shown with the level carried over from Sunday, never as "no points".
+    assert [segment["carried"] for segment in monday["segments"]] == [True]
+    assert monday["segments"][0]["level"] is not None
+    confirm = await flow.async_step_switch_program_week({"action": "review"})
+    assert confirm["step_id"] == "switch_program_confirm"
     assert dhw_gateway.puts == 0
+    result = await flow.async_step_switch_program_confirm({})
+    assert result["step_id"] == "result_switch_program_saved"
+    ((_path, body),) = dhw_gateway.value_puts
+    assert body and all(item["d"] != "Mo" for item in body)
+    # Read back: the reading shows the week without Monday's points.
+    assert dhw_gateway.payloads[PATH_DHW]["value"] == body
 
 
 def test_a_number_entry_switches_a_point_off_where_the_program_has_an_off_value():

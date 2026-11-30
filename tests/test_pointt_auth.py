@@ -408,6 +408,32 @@ async def test_rejected_refresh_description_drops_secrets_and_accounts() -> None
     assert "[redacted]" in description
 
 
+async def test_rejected_refresh_description_drops_addresses_and_short_ids() -> None:
+    """X84 (14-03): the same rule as the cloud's error texts."""
+
+    async def handler(_request: web.Request) -> web.Response:
+        return web.json_response(
+            {
+                "error": "invalid_grant",
+                "error_description": (
+                    "grant for subject 12345678 from 203.0.113.7 via "
+                    "fd12:3456:789a::1 and 0A:1B:2C:3D:4E:5F expired"
+                ),
+            },
+            status=400,
+        )
+
+    error = await _rejected_refresh(handler)
+    assert error.rejection is not None
+    description = error.rejection.oauth_error_description
+    assert description == (
+        "grant for subject [redacted] from [redacted] via [redacted] "
+        "and [redacted] expired"
+    )
+    for private in ("12345678", "203.0.113.7", "fd12:3456", "0A:1B:2C"):
+        assert private not in str(error)
+
+
 @pytest.mark.parametrize(
     ("body", "content_type", "body_format"),
     [

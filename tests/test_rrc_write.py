@@ -11,6 +11,8 @@ import pytest
 
 from custom_components.bosch_buderus_heating.pointt import (
     AuthenticationError,
+    InvalidPayload,
+    ProtocolError,
     RateLimited,
     RequestTimeout,
     ResourceError,
@@ -200,6 +202,32 @@ async def test_a_refused_send_releases_the_guard(error: Exception) -> None:
         await run(struct, controller, "away")
     assert controller.sent == ["away"]
     assert not struct.pending("events")
+
+
+@pytest.mark.parametrize(
+    "error", [InvalidPayload("not JSON"), ProtocolError("another id")]
+)
+async def test_an_unreadable_success_answer_is_read_back(error: Exception) -> None:
+    """X93: the controller answered the request, but the answer cannot be
+    read. The outcome is open: it is read back, never sent again, and the
+    guard stays until a reading settles it."""
+    controller = Controller(shows_after=2)
+    controller.send_error = error
+    sleeps: list[float] = []
+    struct = writer(sleeps)
+    assert await run(struct, controller, "away") == ("away",)
+    assert controller.sent == ["away"]
+    assert sleeps == [1.0, 2.0]
+    assert not struct.pending("events")
+    # Not applied: the guard blocks a second creation.
+    controller = Controller()
+    controller.send_error = error
+    controller.applies_on_error = False
+    struct = writer([])
+    with pytest.raises(RrcWriteNotConfirmed):
+        await run(struct, controller, "away")
+    assert controller.sent == ["away"]
+    assert struct.pending("events")
 
 
 async def test_a_connection_that_never_opened_sent_nothing() -> None:

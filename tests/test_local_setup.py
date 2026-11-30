@@ -511,7 +511,9 @@ async def test_failed_real_probe_leaves_old_access_untouched(gateways):
             current=lambda: before,
             is_active=lambda: True,
         )
-    assert len(requests) == 1
+    # The brand's refusal only leaves the brand unknown; the firmware's
+    # refusal ends the check.
+    assert len(requests) == 2
     assert (
         before.connections["local"].to_data()["credentials"]["token"]
         == "synthetic-local"
@@ -881,7 +883,7 @@ async def test_pending_cloud_refresh_blocks_minor_upgrade_without_losing_rotated
         }
     )
 
-    async def refresh(token):
+    async def refresh(token, **_kwargs):
         started.set()
         await release.wait()
         return updated
@@ -939,7 +941,7 @@ async def test_later_local_replacement_runs_independently_of_cloud_refresh(
         }
     )
 
-    async def refresh(token):
+    async def refresh(token, **_kwargs):
         started.set()
         await release.wait()
         return refreshed

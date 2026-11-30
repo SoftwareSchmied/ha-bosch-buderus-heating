@@ -23,6 +23,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from . import rrc_platforms
+from .access_precondition import forget_entry_access
 from .aircon import AirconCoordinator, is_aircon_gateway
 from .auth_diagnostics import async_load_auth_histories
 from .auth_lifecycle import (
@@ -41,6 +42,7 @@ from .bacon.models import (
     token_subject,
 )
 from .bacon.session import BaconAccount
+from .circuit_supply import is_former_alias_sensor, usual_sensor_unique_id
 from .cloud_pauses import cloud_pause_store
 from .compatibility import sync_firmware_compatibility_issue
 from .configuration_access import EntryConfiguration
@@ -52,7 +54,8 @@ from .const import (
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .counter_selection import counter_source_store
-from .device import device_info_for_resource
+from .default_promotion import async_promote_defaults
+from .device import device_fields_for_resource
 from .discovery import error_category
 from .discovery_inventory import (
     DiscoveryInventory,
@@ -60,6 +63,7 @@ from .discovery_inventory import (
     discovery_inventory,
     is_transient_result,
 )
+from .entity_id_names import async_start_entity_id_names
 from .ha_compat import device_by_identifier, identifier_owned_elsewhere
 from .holiday_ui import (
     async_setup_controls_ui,
@@ -123,10 +127,29 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     await async_setup_holiday_ui(hass)
     await async_setup_controls_ui(hass)
     await async_setup_schedule_ui(hass)
+    from .can_holiday_action import (
+        async_setup_actions as async_setup_can_holiday_action,
+    )
+    from .cloud_auth_flow import async_setup_sign_in_sketches
+    from .gateway_clock_action import async_setup_actions as async_setup_clock_action
+    from .rrc_boost_action import async_setup_actions as async_setup_boost_action
     from .switch_point_action import async_setup_actions
+    from .wallbox_charge_log_action import (
+        async_setup_actions as async_setup_charge_log_action,
+    )
 
     # TP-06: the integration's action, registered once for all entries.
     async_setup_actions(hass)
+    # P12.6: the room boost of a room controller.
+    async_setup_boost_action(hass)
+    # P13.1: set the gateway clock to the time of Home Assistant.
+    async_setup_clock_action(hass)
+    # P19.3: the charge log of a wallbox for a chosen period.
+    async_setup_charge_log_action(hass)
+    # P17b (P17.2 k): the holiday of a heating circuit on a CAN bus.
+    async_setup_can_holiday_action(hass)
+    # P13.2: the sketches of the sign-in dialogs.
+    await async_setup_sign_in_sketches(hass)
     from .local_identity import install_local_support
     from .update_load import install_update_load
 
@@ -188,6 +211,10 @@ async def async_setup_entry(
         await async_resume_gateway_exchange(hass, entry)
         # Before any source starts: no entity of this entry is running yet.
         _remove_unconfigured_gateway_entries(hass, entry)
+        # X67/X113: once, the defaults of this version on existing entries.
+        await async_promote_defaults(hass, entry)
+        # X114: once, the entity IDs of the current names.
+        await async_start_entity_id_names(hass, entry)
         await async_setup_managed_entry(hass, entry)
         return True
     return await _async_setup_legacy_entry(hass, cast(LegacyConfigEntry, entry))
@@ -390,7 +417,11 @@ async def _async_setup_legacy_entry(
     sync_firmware_compatibility_issue(hass, entry, coordinators)
 
     _remove_unselected_gateway_entries(hass, entry, selected_ids)
+    # X67/X113: once, the defaults of this version on existing entries.
+    await async_promote_defaults(hass, entry)
     _enable_new_default_entities(hass, entry, coordinators)
+    # X114: once, the entity IDs of the current names.
+    await async_start_entity_id_names(hass, entry)
     # #122: the platform setups must not import in the event loop.
     await rrc_platforms.async_load_trackers(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -436,6 +467,8 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: BoschBuderusConfigEntry
 ) -> bool:
     """Unload a Bosch/Buderus Home Comfort config entry."""
+    # #146: a reload starts anew: no pause after refused cloud data remains.
+    forget_entry_access(hass, entry.entry_id)
     if isinstance(entry.runtime_data, ManagedEntry):
         return await entry.runtime_data.unload()
     unloaded = bool(await hass.config_entries.async_unload_platforms(entry, PLATFORMS))
@@ -653,8 +686,9 @@ async def async_migrate_entry(
         return False
     if BoschBuderusConfigFlow.VERSION == 4 and entry.version == 4:
         if entry.minor_version > BoschBuderusConfigFlow.MINOR_VERSION:
-            # A newer minor version only adds optional data: it is read like
-            # this version's format, and the stored data and version stay.
+            # A newer minor version is read like this version's format where
+            # it can be (docs/configuration-storage.md): unknown fields stay
+            # stored and unused, and the stored data and version stay.
             _LOGGER.warning(
                 "The configuration was saved by a newer version of this "
                 "integration; settings this version does not know are kept "
@@ -837,7 +871,8 @@ def _remove_unconfigured_gateway_entries(
     A deselected or forgotten system keeps its target, devices and entities
     (it may be selected again, is shown from its local access or moves to an
     exchanged gateway), so only a gateway that belongs to no stored system
-    loses its entries, and only those the user never customised. Entries of
+    loses its entries, and only those the user never customised (its
+    optional component devices go in any case). Entries of
     other cloud devices and of the access statistics are never touched.
     Nothing happens when a system's gateway cannot be told.
     """
@@ -874,6 +909,12 @@ def _remove_unconfigured_gateway_entries(
         value = locator.get("value") if isinstance(locator, dict) else None
         if isinstance(value, str):
             gateways.add(value)
+    # The optional component devices of such a gateway go as well, also
+    # those the user customised (they hold no entities). After a gateway
+    # exchange the new gateway gets new ones; nothing moves.
+    from .component_devices import remove_for_other_gateways
+
+    remove_for_other_gateways(hass, entry, gateways)
     registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         unique_id = entity.unique_id
@@ -933,7 +974,7 @@ def _consolidate_logical_devices(
         gateway_id = coordinator.gateway.gateway_id
         gateway_device = device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
-            **device_info_for_resource(coordinator, "/gateway"),
+            **device_fields_for_resource(coordinator, "/gateway"),
         )
         prefixes = tuple(
             f"{gateway_id}:{kind}:"
@@ -1035,6 +1076,12 @@ def _remove_retired_entities(
     gateway_ids = {coordinator.gateway.gateway_id for coordinator in coordinators}
     entity_registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(entity_registry, entry.entry_id):
+        if is_former_alias_sensor(entity.domain, entity.unique_id, gateway_ids):
+            # P22.1: the earlier sensor of the short supply temperature name.
+            _hand_over_former_alias(
+                entity_registry, entity, keep_customised=keep_customised
+            )
+            continue
         if keep_customised and _user_customised(entity):
             continue
         if (
@@ -1045,6 +1092,34 @@ def _remove_retired_entities(
             or _former_field_entity(entity.unique_id, field_structures, present)
         ):
             entity_registry.async_remove(entity.entity_id)
+
+
+def _hand_over_former_alias(
+    registry: er.EntityRegistry,
+    entity: er.RegistryEntry,
+    *,
+    keep_customised: bool,
+) -> None:
+    """P22.1: the sensor earlier versions created for the short name of a
+    circuit's supply temperature, whose value shows under the usual name now.
+
+    One the user switched on, named or otherwise changed becomes the sensor
+    of the usual name: its entity ID, the user's settings and its history
+    stay. One the integration still keeps disabled goes (the usual sensor is
+    created as usual), and so does one whose usual sensor exists already,
+    unless the user changed it (``keep_customised``).
+    """
+    usual = usual_sensor_unique_id(entity.unique_id)
+    changed = (
+        entity.disabled_by is not er.RegistryEntryDisabler.INTEGRATION
+        or _user_customised(entity)
+    )
+    if changed and registry.async_get_entity_id("sensor", DOMAIN, usual) is None:
+        registry.async_update_entity(entity.entity_id, new_unique_id=usual)
+        return
+    if keep_customised and _user_customised(entity):
+        return
+    registry.async_remove(entity.entity_id)
 
 
 def _former_field_entity(

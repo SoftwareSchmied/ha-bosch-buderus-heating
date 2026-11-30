@@ -7,7 +7,9 @@ from hypothesis import strategies as st
 from custom_components.bosch_buderus_heating.pointt import (
     InvalidBatchEnvelope,
     InvalidPayload,
+    ResourceError,
     ResourceNotFound,
+    ResourcePasswordChanged,
 )
 from custom_components.bosch_buderus_heating.pointt.bulk import (
     chunk_resource_paths,
@@ -59,9 +61,12 @@ def test_chunk_size_never_exceeds_requested_bound(size: int, parts: list[str]) -
 
 
 @pytest.mark.parametrize("reference", ["../broken", {"id": "../broken"}])
-def test_invalid_cloud_reference_is_a_protocol_error(reference):
-    with pytest.raises(InvalidPayload, match="resource path"):
-        parse_resource({"references": [reference]}, path="/heatingCircuits")
+def test_invalid_cloud_reference_names_nothing_to_read(reference):
+    """X91: the broken reference is dropped (noted); an invalid ID of the
+    reading itself stays a protocol error."""
+    resource = parse_resource({"references": [reference]}, path="/heatingCircuits")
+    assert resource.references == ()
+    assert resource.metadata.metadata_issues == ("references",)
     with pytest.raises(InvalidPayload, match="resource path"):
         parse_resource({"id": "../broken"})
 
@@ -93,8 +98,9 @@ def test_invalid_bulk_paths_and_references_do_not_discard_healthy_items():
         gateway_id="gateway",
         requested_paths=("/heatingCircuits", "/system/healthStatus", "/notifications"),
     )
-    assert results[0].fallback_reason == "malformed"
-    assert isinstance(results[0].error, InvalidPayload)
+    # X91: the broken reference is dropped; the container itself is read.
+    assert results[0].resource is not None
+    assert results[0].resource.references == ()
     assert results[1].resource.value == "ok"
     assert results[2].fallback_reason == "malformed"
 
@@ -167,11 +173,6 @@ def test_resource_parser_normalizes_structured_values_object() -> None:
     "payload",
     [
         [],
-        {"id": "/x", "writeable": "yes"},
-        {"id": "/x", "allowedValues": {}},
-        {"id": "/x", "minValue": True},
-        {"id": "/x", "references": [3]},
-        {"id": "/x", "values": 3},
         {"id": "/x", "value": object()},
     ],
 )
@@ -184,11 +185,8 @@ def test_resource_parser_rejects_malformed_known_fields(payload: object) -> None
     "payload",
     [
         {"id": ""},
-        {"id": "/x", "unitOfMeasure": 3},
-        {"id": "/x", "minValue": float("inf")},
         {"id": "/x", "value": [object()]},
-        {"id": "/x", "allowedValues": [[1]]},
-        {"id": "/x", "references": [{}]},
+        {"id": "/x", "value": float("inf")},
     ],
 )
 def test_resource_parser_rejects_additional_invalid_shapes(payload: object) -> None:
@@ -196,10 +194,99 @@ def test_resource_parser_rejects_additional_invalid_shapes(payload: object) -> N
         parse_resource(payload)
 
 
+@pytest.mark.parametrize(
+    ("field", "raw", "issue"),
+    [
+        ("minValue", "5", "minValue"),
+        ("minValue", True, "minValue"),
+        ("minValue", float("inf"), "minValue"),
+        ("maxValue", {"value": 5}, "maxValue"),
+        ("unitOfMeasure", 3, "unitOfMeasure"),
+        ("writeable", "true", "writeable"),
+        ("writeable", "yes", "writeable"),
+        ("writeable", 2, "writeable"),
+        ("allowedValues", {}, "allowedValues"),
+        ("allowedValues", ["on", {"mode": "x"}, [1]], "allowedValues"),
+    ],
+)
+def test_metadata_of_the_wrong_type_is_not_reported(
+    field: str, raw: object, issue: str
+) -> None:
+    """Strictness A4: the resource and its value stay; the faulty field
+    counts as not reported and is named for the diagnostics."""
+    resource = parse_resource(
+        {
+            "id": "/x",
+            "type": "floatValue",
+            "value": 21.5,
+            "minValue": 5,
+            "maxValue": 30,
+            "unitOfMeasure": "C",
+            "writeable": 1,
+            field: raw,
+        }
+    )
+    metadata = resource.metadata
+    assert resource.value == 21.5
+    assert metadata.metadata_issues == (issue,)
+    expected = {
+        "minValue": ("minimum", None),
+        "maxValue": ("maximum", None),
+        "unitOfMeasure": ("unit", None),
+        # Never writable without a valid flag: nothing is written.
+        "writeable": ("writable", False),
+    }
+    if field in expected:
+        name, value = expected[field]
+        assert getattr(metadata, name) is value
+    if field == "allowedValues":
+        assert metadata.allowed_values == (("on",) if isinstance(raw, list) else ())
+        assert not metadata.allowed_values_missing
+
+
+def test_correct_metadata_reports_no_issue() -> None:
+    metadata = parse_resource(
+        {
+            "id": "/x",
+            "type": "floatValue",
+            "value": 1,
+            "minValue": 0,
+            "maxValue": 2,
+            "unitOfMeasure": "C",
+            "writeable": True,
+            "allowedValues": ["a"],
+        }
+    ).metadata
+    assert metadata.metadata_issues == ()
+    assert (metadata.minimum, metadata.maximum, metadata.unit) == (0, 2, "C")
+    assert metadata.writable is True
+
+
+def test_references_without_a_path_are_skipped() -> None:
+    resource = parse_resource(
+        {
+            "id": "/x",
+            "references": [3, {}, {"id": ""}, {"id": "/x/a", "name": 5}, "/x/b"],
+        }
+    )
+    assert [(item.path, item.name) for item in resource.references] == [
+        ("/x/a", None),
+        ("/x/b", None),
+    ]
+
+
 @pytest.mark.parametrize("field", ["used", "available"])
 @pytest.mark.parametrize(
     ("raw", "expected"),
-    [(True, True), (False, False), ("true", True), ("false", False)],
+    [
+        (True, True),
+        (False, False),
+        ("true", True),
+        ("false", False),
+        ("True", True),
+        ("FALSE", False),
+        (" true", True),
+    ],
 )
 def test_resource_parser_reads_boolean_and_observed_string_flags(
     field: str, raw: object, expected: bool
@@ -211,9 +298,7 @@ def test_resource_parser_reads_boolean_and_observed_string_flags(
 
 
 @pytest.mark.parametrize("field", ["used", "available"])
-@pytest.mark.parametrize(
-    "raw", [1, 0, "True", "FALSE", " true", "yes", "1", "", None, [], {}]
-)
+@pytest.mark.parametrize("raw", [1, 0, "yes", "1", "", None, [], {}])
 def test_resource_parser_keeps_other_flag_forms_malformed(
     field: str, raw: object
 ) -> None:
@@ -349,6 +434,32 @@ def test_resource_error_maps_known_and_generic_statuses(status: int) -> None:
     assert error.path == "/path"
 
 
+def test_a_423_bulk_item_is_a_changed_password() -> None:
+    """P01.8: HTTP 423 (locked) per item, in the bulk answer as well."""
+    results = parse_batch_response(
+        [
+            {
+                "gatewayId": "gw",
+                "resourcePaths": [
+                    {"resourcePath": "/system", "serverStatus": 423},
+                    {
+                        "resourcePath": "/gateway",
+                        "serverStatus": 200,
+                        "gatewayResponse": {"status": 423},
+                    },
+                ],
+            }
+        ],
+        gateway_id="gw",
+        requested_paths=("/system", "/gateway"),
+    )
+    for result in results:
+        assert isinstance(result.error, ResourcePasswordChanged)
+        assert isinstance(result.error, ResourceError)
+        assert result.status == 423
+    assert isinstance(resource_error("/path", 423), ResourcePasswordChanged)
+
+
 @pytest.mark.parametrize(
     "response_id", ["/heatingCircuits/hc2/operationMode", "../broken", None, 7]
 )
@@ -441,3 +552,29 @@ def test_gateway_list_without_any_readable_entry_is_invalid(payload) -> None:
 
 def test_empty_gateway_list_is_a_valid_answer() -> None:
     assert parse_gateway_list([]) == ((), 0)
+
+
+@pytest.mark.parametrize(
+    ("server", "gateway", "reason"),
+    [
+        (408, None, "item_408"),
+        (499, None, "item_499"),
+        (200, 408, "item_408"),
+        (200, 499, "item_499"),
+        (409, None, None),
+        (404, None, None),
+        (503, None, "server_5xx"),
+    ],
+)
+def test_items_without_an_answer_in_time_are_read_again(server, gateway, reason):
+    """P03.2: a bulk item with HTTP 408 or 499 is read once more by itself."""
+    item: dict[str, object] = {"resourcePath": "/system/x", "serverStatus": server}
+    if gateway is not None:
+        item["gatewayResponse"] = {"status": gateway, "payload": {}}
+    (result,) = parse_batch_response(
+        [{"gatewayId": "gateway", "resourcePaths": [item]}],
+        gateway_id="gateway",
+        requested_paths=("/system/x",),
+    )
+    assert result.resource is None
+    assert result.fallback_reason == reason

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
@@ -26,8 +26,10 @@ PROGRAM_WEEK = re.compile(rf"^/dhwCircuits/dhw({RRC_ID})/programs/pg({RRC_ID})/w
 EXTRA_DHW = re.compile(rf"^{CIRCUIT}/extraDhw$")
 DISINFECTION_TIME = re.compile(rf"^{CIRCUIT}/thermalDisinfect/time$")
 DISINFECTION_RESULT = re.compile(rf"^{CIRCUIT}/thermalDisinfect/lastResult$")
-# The controller's clock, such as "2026-11-10T06:30:00+01:00 Tu".
+# The controller's clock, such as "2026-11-10T06:30:00+01:00 Tu". A gateway
+# reports one of both spellings, as for the clock deviation (gateway_clock).
 CLOCK_PATH: Final = "/gateway/DateTime"
+CLOCK_PATHS: Final = (CLOCK_PATH, "/gateway/dateTime")
 
 DAYS: Final = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 # The levels of a switch point, as shown by the level sensor. The controller
@@ -165,6 +167,12 @@ def current_point(
     return None
 
 
+def clock_path(paths: Iterable[str]) -> str | None:
+    """The path of the controller's clock among ``paths``, if there is one."""
+    available = set(paths)
+    return next((path for path in CLOCK_PATHS if path in available), None)
+
+
 def controller_now(
     clock: Resource, read_at: datetime, now: datetime
 ) -> datetime | None:
@@ -176,7 +184,7 @@ def controller_now(
     ``None``.
     """
     if (
-        clock.path != CLOCK_PATH
+        clock.path not in CLOCK_PATHS
         or clock.metadata.resource_type != "stringValue"
         or not clock.has_value
         or not isinstance(clock.value, str)

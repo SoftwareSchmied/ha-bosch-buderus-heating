@@ -22,7 +22,7 @@ from .local_api.catalog import ReadRequest, response_schema
 from .local_api.decoder import decode_resource
 from .local_api.errors import LocalResourceError
 from .local_api.json import DEFAULT_LIMITS, JsonLimits
-from .local_api.models import LocalObservation
+from .local_api.models import DataIssue, LocalObservation
 from .local_budget import (
     MINIMUM_START_GAP,
     BudgetDeferred,
@@ -90,11 +90,17 @@ class ReadProblem(StrEnum):
     FORBIDDEN = "forbidden"
     NOT_FOUND = "not_found"
     NOT_ACCEPTABLE = "not_acceptable"
+    # 409: the gateway knows the path but its function is switched off (for
+    # example the tariff feature); not an error of the access.
+    CONFLICT = "conflict"
     RATE_LIMITED = "rate_limited"
     SERVICE_UNAVAILABLE = "service_unavailable"
     HTTP_ERROR = "http_error"
     # A kept connection was closed before any answer (G4): read again later.
     REUSED_CONNECTION_CLOSED = "reused_connection_closed"
+    # X75: a kept connection broke off within the answer: read again at once
+    # over a new connection, the value read before stays.
+    REUSED_CONNECTION_CUT = "reused_connection_cut"
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +239,8 @@ class LocalReadClient:
         }
         self._failure_classes: Counter[str] = Counter()
         self._deferred_reasons: Counter[str] = Counter()
+        # Readings of a value the pinned schema does not list yet.
+        self._undeclared_values = 0
         # Path templates and error types already reported as a warning.
         self._decode_warned: set[tuple[str, str]] = set()
 
@@ -260,6 +268,11 @@ class LocalReadClient:
                 phase: _phase_times(samples) for phase, samples in self._phases.items()
             },
             "deferred_reasons": dict(sorted(self._deferred_reasons.items())),
+            **(
+                {"undeclared_values": self._undeclared_values}
+                if self._undeclared_values
+                else {}
+            ),
         }
 
     def connection_reuse(self) -> dict[str, object]:
@@ -296,7 +309,7 @@ class LocalReadClient:
         # keep-alive fallback. Answers add their gateway time only, so the
         # connection set-up (also a TLS handshake in the fallback), the body,
         # decoding and other work of Home Assistant never slow the reads.
-        if result.problem == TransportFailure.TIMEOUT:
+        if result.problem == TransportFailure.TIMEOUT and attempt.status != 408:
             if attempt.connection is not ConnectionKind.REUSED:
                 self._budget.brake("timeout")
         elif attempt.status is not None and attempt.status >= 500:
@@ -441,10 +454,23 @@ class LocalReadClient:
             return await self._access_error(
                 request, attempt, ReadProblem.SERVICE_UNAVAILABLE, delay
             )
+        if status == 408:
+            # X75: "request timeout" (a server closing an idle kept connection)
+            # is no answer in time, like a timeout: the value read before stays
+            # and it counts against the kept connection.
+            self._reuse_failed(attempt, ReuseFailure.TIMEOUT)
+            return ReadResult(
+                request,
+                ReadState.PATH_ERROR,
+                status,
+                TransportFailure.TIMEOUT,
+                http_requests=attempt.headers,
+            )
         problem = {
             403: ReadProblem.FORBIDDEN,
             404: ReadProblem.NOT_FOUND,
             406: ReadProblem.NOT_ACCEPTABLE,
+            409: ReadProblem.CONFLICT,
         }.get(status, ReadProblem.HTTP_ERROR)
         if 300 <= status < 400:
             return ReadResult(
@@ -584,6 +610,8 @@ class LocalReadClient:
                 http_requests=attempt.headers,
             )
         attempt.done = monotonic()
+        if DataIssue.UNDECLARED_VALUE in getattr(observation.data, "issues", ()):
+            self._undeclared_values += 1
         await asyncio.sleep(0)  # Deliver cancellation/expiry before publishing.
         self._current()
         return ReadResult(
@@ -734,7 +762,19 @@ class LocalReadClient:
             return await self._access_error(request, attempt, TransportFailure.TIMEOUT)
         except aiohttp.ClientPayloadError:
             self._current()
-            self._reuse_failed(attempt, ReuseFailure.INVALID_RESPONSE)
+            if self._reuse_failed(attempt, ReuseFailure.INVALID_RESPONSE):
+                # X75: a kept connection that broke off within the answer is
+                # a failure of that connection, not of the data: like one
+                # closed before the answer, the read is due again at once
+                # over a new connection and the value read before stays.
+                self._count(deferred=1)
+                return ReadResult(
+                    request,
+                    ReadState.DEFERRED,
+                    problem=ReadProblem.REUSED_CONNECTION_CUT,
+                    http_requests=attempt.headers,
+                    retry_after_seconds=MINIMUM_START_GAP,
+                )
             return ReadResult(
                 request,
                 ReadState.PATH_ERROR,

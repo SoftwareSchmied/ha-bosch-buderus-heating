@@ -80,6 +80,12 @@ def test_request_metrics_aggregate_without_request_details() -> None:
         "average_duration_ms": 10.8,
         "maximum_duration_ms": 20.0,
         "last_duration_ms": 0.0,
+        "timeouts_seconds": {
+            "connect": 10.0,
+            "read": 60.0,
+            "write": 30.0,
+            "token": 90.0,
+        },
         "slot_wait": {
             "waits_total": 0,
             "waits_over_10_seconds": 0,

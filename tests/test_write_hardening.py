@@ -6,7 +6,7 @@
 - The lower limit of the temporary target follows the manual setpoint's
   reading within its validity limit; a write still needs a fresh one.
 - The clear value -1 is written also when the advertised limits leave it
-  out (as the manufacturer's app does); any negative reading confirms it.
+  out; any negative reading confirms it.
 - Every generic write policy follows the ``used``/``available`` flags.
 
 The shapes follow an iCom gateway (limits 5 to 30, value -1) with
@@ -43,6 +43,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.writes import (
+    DHW_CURRENT_SETPOINT_POLICY,
     DHW_OPERATION_MODE_POLICY,
     GENERIC_CONTEXT,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -183,7 +184,7 @@ async def test_a_control_type_without_a_current_reading_refuses(hass, mode):
 
 
 async def test_isrc_allows_no_temporary_target_or_clearing(hass):
-    """As the manufacturer's app, for the temporary setpoint."""
+    """The lock covers the temporary setpoint."""
     coordinator, entity, cloud = _with_control_type(
         hass, "ISRC", temporary=_temporary(22.0, minimum=-1.0)
     )
@@ -198,7 +199,9 @@ async def test_isrc_allows_no_temporary_target_or_clearing(hass):
 
 
 async def test_isrc_keeps_the_manual_setpoint(hass):
-    """The app's rule covers the temporary setpoint, not the manual one."""
+    """The rule covers the temporary setpoint, not the manual one, while no
+    listed zone belongs to the circuit (P10.6, see
+    tests/test_heating_climate_handover.py for a circuit with zones)."""
     _, entity, cloud = _with_control_type(hass, "ISRC", mode="manual")
     assert entity.supported_features & TARGET_FEATURE
     await entity.async_set_temperature(temperature=20.5)
@@ -290,7 +293,7 @@ async def test_clear_outside_the_limits_writes_minus_one_once(hass):
 
 @pytest.mark.parametrize("reading", [-1.0, -2.0, -0.5])
 async def test_any_negative_reading_confirms_the_clear_value(hass, reading):
-    """The app takes ``>= 0`` as active, so any negative value
+    """``>= 0`` counts as active, so any negative value
     shows no temporary setpoint."""
     coordinator, _, cloud = _circuit(hass, temporary=_temporary(21.0))
 
@@ -405,13 +408,27 @@ def test_the_confirmation_rule_belongs_to_the_clear_value():
     assert not confirms_value(policy, -1.0, 21.5)
     assert confirms_value(policy, 21.5, 21.5)
     # The temporary setpoint of a zone shares it; besides the timers of an
-    # air conditioner (their own countdown tolerance) no other policy has it.
+    # air conditioner (their own countdown tolerance) and the reset of the
+    # current hot water setpoint (its own reading rule, P09.1) no other
+    # policy has it.
     assert confirms_value(ZONE_TEMPORARY_SETPOINT_POLICY, -3.0, -1.0)
     assert not confirms_value(ZONE_TEMPORARY_SETPOINT_POLICY, -1.0, 21.5)
     assert all(
         item.confirm_if is None and item.sentinel_value is None
         for item in NUMBER_WRITE_POLICIES
-        if item not in (policy, ZONE_TEMPORARY_SETPOINT_POLICY, AIRCON_TIMER_POLICY)
+        if item
+        not in (
+            policy,
+            ZONE_TEMPORARY_SETPOINT_POLICY,
+            AIRCON_TIMER_POLICY,
+            DHW_CURRENT_SETPOINT_POLICY,
+        )
+    )
+    assert DHW_CURRENT_SETPOINT_POLICY.confirm_if is None
+    assert all(
+        item.sentinel_confirms is None
+        for item in NUMBER_WRITE_POLICIES
+        if item is not DHW_CURRENT_SETPOINT_POLICY
     )
 
 

@@ -7,7 +7,7 @@ import logging
 import re
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -18,13 +18,17 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import rrc
+from . import fault_texts, rrc
 from .const import DOMAIN
+from .device_family import BUS_PATH, bus_of
 from .i18n import localize
+from .icom_profile import is_icom_device_type
+from .legacy_bus_controls import BUS_CAN, SUMMARY_ALARM_ON, SUMMARY_ALARM_PATH
 from .log_helpers import log_failure
-from .pointt import Resource
+from .name_match import same_name
+from .pointt import Gateway, Resource
 from .pointt.exceptions import ProtocolError, ResourceOmitted
-from .pointt.models import BatchItemResult, JsonValue
+from .pointt.models import BatchItemResult, JsonValue, no_answer_in_time
 
 if TYPE_CHECKING:
     from .discovery import DiscoveryDiagnostics
@@ -66,6 +70,9 @@ _CLOCK_SKEW = timedelta(seconds=60)
 _LOGGER = logging.getLogger(__name__)
 
 _NOTIFICATIONS_PATH = "/notifications"
+# P17b (P17.2 c): the summary alarm of an iCom gateway on a CAN bus is the
+# fault source there; "ON" is one fault without a code.
+SUMMARY_ALARM_COMPONENT = "summary_alarm"
 _HEAT_SOURCE_PATH = re.compile(r"^/heatSources/([^/]+)(?:/|$)")
 _DEVICE_PATH = re.compile(r"^/devices/([^/]+)(?:/|$)")
 _ACTIVE_FAILURE_PATH = re.compile(r"^/heatSources/[^/]+/activefailure$", re.IGNORECASE)
@@ -109,6 +116,12 @@ _KNOWN_SUMMARIES: dict[tuple[str, str | None], dict[str, str]] = {
         "en": "Battery of a radio device low",
         "de": "Batterie eines Funkgeräts schwach",
     },
+    # A user replaced the batteries of a CR 20 RF room controller and the
+    # code left the active faults (observed 2026-11-19).
+    ("3161", None): {
+        "en": "Battery of a radio device low (seen on a CR 20 RF)",
+        "de": "Batterie eines Funkgeräts schwach (beobachtet an einem CR 20 RF)",
+    },
     ("1871", "A84"): {
         "en": "Valve adaptation of a radiator thermostat pending",
         "de": "Ventiladaption eines Heizkörperthermostats steht aus",
@@ -125,9 +138,10 @@ _KNOWN_SUMMARIES: dict[tuple[str, str | None], dict[str, str]] = {
         "en": "Valve travel of a radiator thermostat too small",
         "de": "Stellbereich eines Heizkörperthermostats zu klein",
     },
+    # P01.5: the controller lost its connection to the heat generator.
     ("1876", "A84"): {
-        "en": "Radio device lost its connection to the controller",
-        "de": "Funkgerät hat die Verbindung zum Regler verloren",
+        "en": "Connection between controller and heat generator interrupted",
+        "de": "Verbindung zwischen Regler und Wärmeerzeuger unterbrochen",
     },
     ("1879", "A84"): {
         "en": "Valve of a radiator thermostat in a wrong position",
@@ -149,18 +163,24 @@ _KNOWN_SUMMARIES: dict[tuple[str, str | None], dict[str, str]] = {
 }
 # CT-F01: a radio device fault with a cause code without a text of its own.
 RADIO_DISPLAY_CODE = "A84"
-# CT-F01: numeric classes of a notification (expected, untested). A fault is
-# reported at display level 8 with a class below 18; classes 18 and 20 are
-# maintenance requests. Named classes and class 12 keep their meaning.
+# Numeric notification classes are read per app family (beta.7), see
+# ``_classify_numeric``. On a room controller classes 18 and 20 are
+# maintenance and every other class is a fault at the user's display level 8.
 _FAULT_DISPLAY_LEVEL = 8
-_FAULT_CLASS_LIMIT = 18
 _MAINTENANCE_CLASSES = frozenset({18, 20})
 # SYSTEM-08: display levels below the user's (0 not displayed, 2 expert,
 # 4 installer). On a room controller a notification with such a level and a
-# numeric class below 18 is information for the installer: it stays listed,
-# but is no problem (expected, untested). Other gateways keep the classes as
-# they are: the real K40 fault 6249 came with display level 4.
+# numeric class other than 18 or 20 is information for the installer: it
+# stays listed, but is no problem. Other gateways keep their classes at every
+# level: the real K40 fault 6249 came with display level 4.
 _HIDDEN_DISPLAY_LEVELS = frozenset({0, 2, 4})
+# P01.2: the display levels by name; any other level is "unknown".
+_DISPLAY_LEVELS = {8: "user", 4: "installer", 2: "expert", 0: "hidden"}
+# P01.2: the flag of a current entry and of a history entry (`act`), compared
+# exactly after trimming.
+_ACTIVE_FLAG = "A"
+_HISTORY_FLAG = "H"
+_FLAG_TOKEN = re.compile(r"[A-Za-z0-9_.-]{1,16}")
 
 
 class FaultSeverity(StrEnum):
@@ -172,6 +192,44 @@ class FaultSeverity(StrEnum):
     FAULT = "fault"
     CRITICAL = "critical"
     UNKNOWN = "unknown"
+
+
+class FaultFamily(StrEnum):
+    """The app family whose rules read the notifications of a gateway."""
+
+    HOMECOM = "homecom"
+    ICOM = "icom"
+    WATER_HEATER = "water_heater"
+    WATER_SOFTENER = "water_softener"
+    ROOM_CONTROLLER = "room_controller"
+    AIR_CONDITIONER = "air_conditioner"
+
+
+def fault_family(gateway: Gateway | None) -> FaultFamily:
+    """The family of a gateway by its reported device type (or model).
+
+    Everything not named here (K30, K40 and the other heating gateways) reads
+    its notifications like the HomeCom family.
+    """
+    from .water_softener import is_water_softener
+
+    device_type = gateway.device_type if gateway is not None else None
+    if same_name(device_type, rrc.GATEWAY_DEVICE_TYPE):
+        return FaultFamily.ROOM_CONTROLLER
+    if is_icom_device_type(device_type):
+        return FaultFamily.ICOM
+    if same_name(device_type, "rac"):
+        return FaultFamily.AIR_CONDITIONER
+    if same_name(device_type, "wddw2"):
+        return FaultFamily.WATER_HEATER
+    if is_water_softener(gateway, {}):
+        return FaultFamily.WATER_SOFTENER
+    return FaultFamily.HOMECOM
+
+
+# The heating gateways of the HomeCom family and iCom gateways: the single-room
+# control and origin-8 codes apply to them (P01.4).
+_HEATING_FAMILIES = frozenset({FaultFamily.HOMECOM, FaultFamily.ICOM})
 
 
 class FaultTimeSource(StrEnum):
@@ -228,6 +286,23 @@ class ActiveFault:
     last_seen_at: datetime
     time_source: FaultTimeSource
     source_resources: tuple[str, ...]
+    # The family whose rules read the entry (None: a device error row).
+    family: FaultFamily | None = None
+    # U-02: no usable class (missing, no number, not above 0); counted as a
+    # warning and marked, never as a fault.
+    class_unknown: bool = False
+    # P01.2: a history entry (`act` "H", on an iCom gateway any flag but "A"):
+    # listed, but no active notification.
+    history: bool = False
+    # U-03: an `act` flag that is neither "A" nor "H" on a gateway that keeps
+    # such an entry active; the flag as reported (bounded) or "other".
+    unknown_act: str | None = None
+
+    @property
+    def display_level(self) -> str:
+        """Who the gateway shows the notification to (P01.2)."""
+        level = _whole_number(self.display_level_raw)
+        return _DISPLAY_LEVELS.get(level, "unknown") if level is not None else "unknown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,17 +330,25 @@ class FaultParseResult:
 def is_fault_resource_path(path: str) -> bool:
     """Return whether a path can carry fault or notification data."""
     return bool(
-        path == _NOTIFICATIONS_PATH
+        path in (_NOTIFICATIONS_PATH, SUMMARY_ALARM_PATH)
         or _ACTIVE_FAILURE_PATH.fullmatch(path)
         or _FAILURE_LIST_PATH.fullmatch(path)
         or _DEVICE_ERRORS_PATH.fullmatch(path)
     )
 
 
+def _component_source(path: str) -> bool:
+    """X101: the fault source of one component (a heat source's active
+    failure or a device's error list), not the system's own lists."""
+    return bool(
+        _ACTIVE_FAILURE_PATH.fullmatch(path) or _DEVICE_ERRORS_PATH.fullmatch(path)
+    )
+
+
 def is_active_fault_resource_path(path: str) -> bool:
     """Return whether a path is authoritative for current notifications."""
     return bool(
-        path == _NOTIFICATIONS_PATH
+        path in (_NOTIFICATIONS_PATH, SUMMARY_ALARM_PATH)
         or _ACTIVE_FAILURE_PATH.fullmatch(path)
         or _DEVICE_ERRORS_PATH.fullmatch(path)
     )
@@ -274,8 +357,14 @@ def is_active_fault_resource_path(path: str) -> bool:
 def fault_resource_candidates(
     resources: Mapping[str, Resource], *, device_type: str | None = None
 ) -> tuple[str, ...]:
-    """Build bounded optional fault paths from actually discovered IDs."""
+    """Build bounded optional fault paths from actually discovered IDs.
+
+    P17b (P17.2 c): an iCom gateway that reports the bus CAN has its summary
+    alarm as a fault source as well; no other gateway reads it.
+    """
     candidates = {_NOTIFICATIONS_PATH}
+    if is_icom_device_type(device_type) and can_bus(resources):
+        candidates.add(SUMMARY_ALARM_PATH)
 
     heat_source_root = resources.get("/heatSources")
     if heat_source_root is not None:
@@ -327,6 +416,12 @@ def fault_resource_candidates(
     return tuple(sorted(candidates))
 
 
+def can_bus(resources: Mapping[str, Resource]) -> bool:
+    """Whether the discovered ``/system/bus`` names the CAN bus."""
+    bus = resources.get(BUS_PATH)
+    return bus is not None and bus_of(bus.value) == BUS_CAN
+
+
 def discovery_fully_answered(diagnostics: DiscoveryDiagnostics) -> bool:
     """A finished discovery in which every read path got a final answer.
 
@@ -352,17 +447,23 @@ def parse_fault_resource(
     *,
     observed_at: datetime | None = None,
     room_controller: bool = False,
+    family: FaultFamily | None = None,
 ) -> FaultParseResult:
     """Parse known fault fields while ignoring unknown vendor extensions.
 
+    ``family`` selects the rules of the classes (HomeCom without one);
     ``room_controller`` reads the display levels of an RRC 2.0 room
-    controller (SYSTEM-08).
+    controller (SYSTEM-08) and stands for that family.
     """
     now = observed_at or datetime.now(UTC)
+    if room_controller:
+        family = FaultFamily.ROOM_CONTROLLER
     if not is_fault_resource_path(resource.path):
         return FaultParseResult(())
     if _FAILURE_LIST_PATH.fullmatch(resource.path):
         return FaultParseResult(())
+    if resource.path == SUMMARY_ALARM_PATH:
+        return _parse_summary_alarm(resource, now)
 
     raw_items: Iterable[JsonValue]
     if resource.values or resource.has_values:
@@ -401,7 +502,9 @@ def parse_fault_resource(
             continue
         if _is_explicitly_inactive(raw):
             continue
-        parsed = _parse_fault_item(resource.path, raw, now, room_controller)
+        parsed = _parse_fault_item(
+            resource.path, raw, now, family or FaultFamily.HOMECOM
+        )
         if parsed is None:
             invalid += 1
             continue
@@ -409,22 +512,61 @@ def parse_fault_resource(
     return FaultParseResult(tuple(faults), invalid, tuple(legacy), tuple(retired))
 
 
+def _parse_summary_alarm(resource: Resource, now: datetime) -> FaultParseResult:
+    """P17b (P17.2 c): only the exact value "ON" is an active alarm.
+
+    It becomes one fault without a code and without an acknowledgement.
+    "on", "OFF", an empty or any other value is no fault; the alarm says
+    nothing more than that one exists.
+    """
+    if not resource.has_value or resource.value != SUMMARY_ALARM_ON:
+        return FaultParseResult(())
+    fault = ActiveFault(
+        fingerprint=_fingerprint(f"{SUMMARY_ALARM_COMPONENT}|{SUMMARY_ALARM_PATH}"),
+        code=None,
+        subcode=None,
+        severity=FaultSeverity.FAULT,
+        pointt_class=None,
+        pointt_class_raw=None,
+        component_type=SUMMARY_ALARM_COMPONENT,
+        component_id=None,
+        origin_raw=None,
+        display_level_raw=None,
+        occurrence_id=None,
+        occurred_at=None,
+        first_seen_at=now,
+        last_seen_at=now,
+        time_source=FaultTimeSource.HOME_ASSISTANT_OBSERVED,
+        source_resources=(SUMMARY_ALARM_PATH,),
+        family=FaultFamily.ICOM,
+    )
+    return FaultParseResult((fault,))
+
+
 def local_fault_resource(observation: object) -> Resource | None:
     """The local error list in the cloud's shape, so both give one fingerprint.
 
     Only ``/notifications`` (``errorList``) is used: its fields are the same on
     both interfaces. Device error lists stay unused until their meaning is
-    confirmed on a real device.
+    confirmed on a real device. An iCom gateway's list (P16.4) keeps every
+    field as the gateway sends it, the flag ``act`` and the time included.
     """
     from decimal import Decimal
 
+    from .icom_plan import IcomFaultList
     from .local_api.models import FaultList
 
     data = getattr(observation, "data", None)
     request = getattr(observation, "request", None)
-    if not isinstance(data, FaultList) or getattr(request, "path", None) != (
-        "/notifications"
-    ):
+    if getattr(request, "path", None) != "/notifications":
+        return None
+    if isinstance(data, IcomFaultList):
+        return Resource(
+            "/notifications",
+            values=tuple(dict(entry) for entry in data.entries),
+            has_values=True,
+        )
+    if not isinstance(data, FaultList):
         return None
 
     def number(value: object) -> JsonValue:
@@ -499,13 +641,32 @@ def local_device_errors(
 
 def fault_summary(fault: ActiveFault, language: str | None) -> str:
     """Return an independently worded, localized summary."""
+    if not fault.code and fault.component_type == SUMMARY_ALARM_COMPONENT:
+        # P17b (P17.2 c): the summary alarm of a CAN system has no code.
+        texts = fault_texts.SUMMARY_ALARM
+        return localize(language, texts["de"], texts["en"])
     normalized_subcode = fault.subcode.upper() if fault.subcode else None
     exact = _KNOWN_SUMMARIES.get((fault.code or "", normalized_subcode))
     generic = _KNOWN_SUMMARIES.get((fault.code or "", None))
     if summary := exact or generic:
         return localize(language, summary["de"], summary["en"])
+    if parts := _documented_summary(fault):
+        return fault_texts.HINT_JOIN.join(
+            localize(language, part["de"], part["en"]) for part in parts
+        )
     # SYSTEM-06: a message that is no fault is never called one.
     if fault.severity in _NOTICE_SEVERITIES:
+        if fault.class_unknown:
+            # U-02: a warning only because its class is unknown says so.
+            if not fault.code:
+                return localize(
+                    language, "Warnung, Klasse unbekannt", "Warning, class unknown"
+                )
+            return localize(
+                language,
+                "Warnung, Klasse unbekannt (Code {code})",
+                "Warning, class unknown (code {code})",
+            ).format(code=fault.code)
         if not fault.code:
             return fault_severity_label(fault.severity, language)
         if fault.severity is FaultSeverity.MAINTENANCE:
@@ -521,6 +682,12 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
                 language, "Information (Code {code})", "Information (code {code})"
             )
         return text.format(code=fault.code)
+    if _device_error_row(fault):
+        # X101: a row of a device's error list names its error type, which
+        # is no fault code.
+        return localize(
+            language, "Gerätefehler ({error})", "Device error ({error})"
+        ).format(error=fault.code)
     if normalized_subcode == RADIO_DISPLAY_CODE and fault.code:
         return localize(
             language,
@@ -539,17 +706,77 @@ def fault_code_search_url(fault: ActiveFault) -> str | None:
 
     Only a real fault with a code and no verified summary gets the link; the
     page, not this integration, names the causes. Notices (maintenance,
-    warning, information) are no faults and get none.
+    warning, information) are no faults and get none, except a warning only
+    because its class is unknown (U-02).
     """
     if (
         not fault.code
-        or fault.severity in _NOTICE_SEVERITIES
+        # X101: an error type of a device's error list is no searchable code.
+        or _device_error_row(fault)
         or (fault.code, fault.subcode.upper() if fault.subcode else None)
         in _KNOWN_SUMMARIES
         or (fault.code, None) in _KNOWN_SUMMARIES
     ):
         return None
+    if _documented_summary(fault):
+        # U-06: a summary of a documented meaning keeps the link.
+        return FAULT_CODE_SEARCH_URL
+    if fault.severity in _NOTICE_SEVERITIES and not fault.class_unknown:
+        return None
     return FAULT_CODE_SEARCH_URL
+
+
+def _device_error_row(fault: ActiveFault) -> bool:
+    """X101: a row of a device's error list (B06), named by an error type
+    such as ``defectiveTempSensor`` instead of a numeric code."""
+    return (
+        fault.family is None
+        and not (fault.code or "").isdigit()
+        and fault.component_type == "device"
+    )
+
+
+def _documented_summary(fault: ActiveFault) -> tuple[fault_texts.Texts, ...]:
+    """The summary of a documented code under its conditions (P01.3-P01.6).
+
+    Empty without one. 5061 has it on every gateway; the other tables only
+    apply to their kind of gateway (and the origin or display code).
+    """
+    code = fault.code or ""
+    if code == fault_texts.SAFETY_CODE:
+        return (fault_texts.SAFETY,)
+    display = fault_texts.display_code(fault.subcode)
+    family = fault.family
+    if family in _HEATING_FAMILIES:
+        if fault.origin_raw == "8" and (texts := fault_texts.ORIGIN_8.get(code)):
+            return (texts,)
+        if texts := fault_texts.single_room(code):
+            return (texts,)
+    elif family is FaultFamily.ROOM_CONTROLLER:
+        texts = fault_texts.ROOM_CONTROLLER.get(code)
+        if texts is not None and display != RADIO_DISPLAY_CODE:
+            if code in fault_texts.ROOM_CONTROLLER_WITHOUT_HINT:
+                return (texts,)
+            return (texts, fault_texts.INSTALLER_HINT)
+    elif family is not None and (
+        texts := _DISPLAY_CODE_SUMMARIES.get(family, {}).get(display)
+    ):
+        return (texts,)
+    return ()
+
+
+# P01.7: an air conditioner names a refrigerant leak by its display code.
+_AIR_CONDITIONER_SUMMARIES: Mapping[str, fault_texts.Texts] = dict.fromkeys(
+    fault_texts.REFRIGERANT_LEAK_CODES, fault_texts.REFRIGERANT_LEAK
+)
+
+
+# P01.6: the summaries by display code of a water softener or water heater.
+_DISPLAY_CODE_SUMMARIES: dict[FaultFamily, Mapping[str, fault_texts.Texts]] = {
+    FaultFamily.WATER_SOFTENER: fault_texts.WATER_SOFTENER,
+    FaultFamily.WATER_HEATER: fault_texts.WATER_HEATER,
+    FaultFamily.AIR_CONDITIONER: _AIR_CONDITIONER_SUMMARIES,
+}
 
 
 def fault_severity_label(severity: FaultSeverity, language: str | None) -> str:
@@ -586,6 +813,7 @@ class FaultTracker:
         hass: HomeAssistant,
         entry_id: str,
         gateway_id: str,
+        family: FaultFamily = FaultFamily.HOMECOM,
     ) -> None:
         self._store: Store[dict[str, Any]] = Store(
             hass,
@@ -602,6 +830,8 @@ class FaultTracker:
         self._initialized = False
         self._supported_paths: set[str] = set()
         self._required_source_keys: set[str] = set()
+        # Z2-H9: sources that have not answered yet and are read again.
+        self._unanswered_source_keys: set[str] = set()
         self._unverified_restored: set[str] = set()
         # FAULT-2: source key -> (first of an unbroken run of 404 answers,
         # their number), and unverified fingerprint -> (first complete read
@@ -643,6 +873,10 @@ class FaultTracker:
         self._clock: Callable[[], float] = time.monotonic
         self._state_version = 0
         self._local_result = "not_attached"
+        # The cloud's own entries of its latest read, by fingerprint (not
+        # stored). With the local list's entries they decide whether a listed
+        # entry is current or history (P01.2).
+        self._cloud_faults: dict[str, ActiveFault] = {}
         # P49b: a plant view without any cloud. The local error list is the
         # only source: a current, complete list establishes the state and
         # confirms an absence alone. Set only by the local plant view.
@@ -672,7 +906,15 @@ class FaultTracker:
         # resource evidence as ``rrc.profile_evidence``. Learnt from the
         # readings, kept once seen and stored with the baseline, so a restart
         # reads the display levels the same way from its first list.
-        self.room_controller = False
+        self.room_controller = family is FaultFamily.ROOM_CONTROLLER
+        # The family by the gateway's device type (beta.7); a learnt room
+        # controller takes precedence.
+        self.family = family
+
+    @property
+    def reading_family(self) -> FaultFamily:
+        """The family whose rules read this gateway's notifications."""
+        return FaultFamily.ROOM_CONTROLLER if self.room_controller else self.family
 
     @property
     def device_errors(self) -> tuple[DeviceError, ...]:
@@ -706,18 +948,18 @@ class FaultTracker:
 
     @property
     def active(self) -> tuple[ActiveFault, ...]:
-        """Return active notifications in stable order."""
-        return tuple(
-            sorted(
-                self._active.values(),
-                key=lambda item: (
-                    _severity_rank(item.severity),
-                    item.code or "",
-                    item.fingerprint,
-                ),
-                reverse=True,
-            )
-        )
+        """Return active notifications in stable order (no history entries)."""
+        return _ordered(item for item in self._active.values() if not item.history)
+
+    @property
+    def history(self) -> tuple[ActiveFault, ...]:
+        """Listed history entries (P01.2), in stable order."""
+        return _ordered(item for item in self._active.values() if item.history)
+
+    @property
+    def listed(self) -> tuple[ActiveFault, ...]:
+        """Every listed notification: the active ones, then the history."""
+        return self.active + self.history
 
     @property
     def active_faults(self) -> tuple[ActiveFault, ...]:
@@ -979,8 +1221,14 @@ class FaultTracker:
         results: Iterable[BatchItemResult],
         *,
         observed_at: datetime | None = None,
+        read_again: Container[str] | None = None,
     ) -> None:
-        """Record bounded capability outcomes without response bodies."""
+        """Record bounded capability outcomes without response bodies.
+
+        ``read_again`` names the paths the cloud reads again (``None``: all
+        of them, as in a cycle); only those keep a source without an answer
+        waiting for one.
+        """
         now = observed_at or datetime.now(UTC)
         results = tuple(results)
         changed = self._learn_profile(
@@ -1010,9 +1258,22 @@ class FaultTracker:
             if not active_source:
                 continue
             key = _source_key(result.path)
-            if result.resource is not None or result.status != 404:
-                # FAULT-2: an answer, or any other error (5xx, timeout, 403),
-                # ends a run of 404 answers; only an unbroken run counts.
+            if _no_answer(result) and (read_again is None or result.path in read_again):
+                # Z2-H9: no answer yet, and the cloud asks again: its list may
+                # still report faults.
+                self._unanswered_source_keys.add(key)
+            else:
+                self._unanswered_source_keys.discard(key)
+            if result.resource is not None or not (
+                result.status == 404
+                or (result.status == 403 and _component_source(result.path))
+            ):
+                # FAULT-2: an answer, or any other error (5xx, timeout), ends
+                # a run of 404 answers; only an unbroken run counts. X101: a
+                # lasting 403 of a component's fault source (a heat source,
+                # a device) counts like 404, so a source that stays forbidden
+                # no longer keeps the fault state unknown for good; the
+                # system's own lists never retire on a 403.
                 changed |= self._end_not_found_run(result.path)
             elif key in self._required_source_keys:
                 # Saved when the run starts; later reads only count.
@@ -1103,6 +1364,7 @@ class FaultTracker:
         makes sure this never happens silently.
         """
         self._required_source_keys -= keys
+        self._unanswered_source_keys -= keys
         for key in keys:
             self._sources_not_found.pop(key, None)
         self._removed_sources += len(keys)
@@ -1134,6 +1396,20 @@ class FaultTracker:
             )
         self._schedule_save()
         self._notify_state_listeners()
+
+    def record_unread_sources(self, paths: Iterable[str], *, read_again: bool) -> None:
+        """Fault sources whose request failed as a whole (Z2-H9).
+
+        Those the cloud reads again may still report faults; those it gives
+        up on no longer count as waiting for an answer.
+        """
+        keys = {
+            _source_key(path) for path in paths if is_active_fault_resource_path(path)
+        }
+        if read_again:
+            self._unanswered_source_keys |= keys
+        else:
+            self._unanswered_source_keys -= keys
 
     def record_deferred_paths(self, paths: Iterable[str]) -> None:
         """Do not retain an all-clear when active sources could not be polled."""
@@ -1176,7 +1452,7 @@ class FaultTracker:
             parsed_resources += 1
             self._required_source_keys.add(_source_key(path))
             parsed = parse_fault_resource(
-                resource, observed_at=now, room_controller=self.room_controller
+                resource, observed_at=now, family=self.reading_family
             )
             invalid_entries += parsed.invalid_entries
             earlier = dict(parsed.legacy_fingerprints)
@@ -1231,6 +1507,12 @@ class FaultTracker:
                 self._absence_counts.clear()
                 if invalid_entries:
                     self._hold = False
+            # A partial read keeps what the missing sources reported last.
+            self._cloud_faults = (
+                dict(parsed_faults)
+                if sources_complete
+                else {**self._cloud_faults, **parsed_faults}
+            )
 
         if not self._initialized:
             self._active = parsed_faults
@@ -1248,26 +1530,11 @@ class FaultTracker:
             or new_aliases  # store the corrected name of a migrated incident
         )
         for fingerprint, fault in parsed_faults.items():
-            previous = self._active.get(fingerprint)
             self._absence_counts.pop(fingerprint, None)
-            if previous is None:
-                self._active[fingerprint] = fault
-                events.append(FaultLifecycleEvent(FaultEventType.APPEARED, fault, now))
-                changed = True
-                continue
-            self._active[fingerprint] = replace(
-                fault,
-                first_seen_at=previous.first_seen_at,
-                occurred_at=previous.occurred_at or fault.occurred_at,
-                time_source=(
-                    previous.time_source
-                    if previous.occurred_at is not None
-                    else fault.time_source
-                ),
-                source_resources=tuple(
-                    sorted(set(previous.source_resources) | set(fault.source_resources))
-                ),
-            )
+            event, listed = self._apply_sighting(fault, now, local=False)
+            if event is not None:
+                events.append(event)
+            changed = changed or listed
 
         if complete:
             for fingerprint in set(self._active) - set(parsed_faults):
@@ -1282,7 +1549,10 @@ class FaultTracker:
                 fault = self._active.pop(fingerprint)
                 self._absence_counts.pop(fingerprint, None)
                 self._local_absence.pop(fingerprint, None)
-                events.append(FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now))
+                if not fault.history:  # a history entry ended before
+                    events.append(
+                        FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now)
+                    )
                 changed = True
 
         if changed:
@@ -1389,9 +1659,26 @@ class FaultTracker:
             and self._local_absence[fingerprint] >= FAULT_RESOLUTION_CONFIRMATIONS
         )
 
+    @property
+    def _cloud_lists_faults(self) -> bool:
+        """The cloud takes part with a fault source of its own.
+
+        Not without a cloud (P49b), and not while the cloud has no fault
+        source: it never answered one (refused, not found or not offered), or
+        its sources are gone (FAULT-2). Then the local list is the only source
+        of its faults and decides alone, as without a cloud. A list that got
+        no answer yet (a server error, a limit, no answer in time, signing in
+        due) and is read again still counts: it may report the faults, and
+        the local list alone must not end one that it lists (Z2-H9).
+        """
+        return not self.local_authority and bool(
+            self._required_source_keys or self._unanswered_source_keys
+        )
+
     def _cloud_confirms_absence(self, fingerprint: str) -> bool:
-        if self.local_authority:
-            # No cloud takes part (P49b): the list decides only what it knows.
+        if not self._cloud_lists_faults:
+            # No cloud fault source takes part (P49b): the list decides only
+            # what it knows.
             return fingerprint in self._locally_known
         return (
             self._has_valid_state
@@ -1464,7 +1751,7 @@ class FaultTracker:
             LOCAL_FAULT_MISSED_READINGS * (interval or 0),
         )
         parsed = parse_fault_resource(
-            resource, observed_at=now, room_controller=self.room_controller
+            resource, observed_at=now, family=self.reading_family
         )
         faults: dict[str, ActiveFault] = {}
         for fault in parsed.faults:
@@ -1499,21 +1786,10 @@ class FaultTracker:
                 # Seen again after a restart: verified, like a cloud sighting.
                 self._unverified_restored.discard(fingerprint)
                 changed = True
-            previous = self._active.get(fingerprint)
-            if previous is None:
-                self._active[fingerprint] = fault
-                events.append(FaultLifecycleEvent(FaultEventType.APPEARED, fault, now))
-                changed = True
-            else:
-                self._active[fingerprint] = replace(
-                    previous,
-                    last_seen_at=fault.last_seen_at,
-                    source_resources=tuple(
-                        sorted(
-                            set(previous.source_resources) | set(fault.source_resources)
-                        )
-                    ),
-                )
+            event, listed = self._apply_sighting(fault, now, local=True)
+            if event is not None:
+                events.append(event)
+            changed = changed or listed
         if self._local_valid:
             for fingerprint in set(self._active) - set(faults):
                 self._local_absence[fingerprint] = min(
@@ -1529,7 +1805,10 @@ class FaultTracker:
                 fault = self._active.pop(fingerprint)
                 self._absence_counts.pop(fingerprint, None)
                 self._local_absence.pop(fingerprint, None)
-                events.append(FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now))
+                if not fault.history:  # a history entry ended before
+                    events.append(
+                        FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now)
+                    )
                 changed = True
         else:
             self._local_absence.clear()
@@ -1541,6 +1820,76 @@ class FaultTracker:
             # Only a real change refreshes the entities, not every reading.
             self._notify_state_listeners()
         return tuple(events)
+
+    def _apply_sighting(
+        self, fault: ActiveFault, now: datetime, *, local: bool
+    ) -> tuple[FaultLifecycleEvent | None, bool]:
+        """Record one source's entry of a fault, from the cloud or the local list.
+
+        The other taking-part source's latest entry of the same fault is
+        merged in, so both sources give the same result whichever reads
+        last: an entry is current while any source reports it as current
+        (P01.2), and a fault reported by both never alternates. Returns the
+        lifecycle event (a new current entry appears, a current entry that
+        became history is resolved, a history entry that is current again
+        appears again; a first history entry never appears) and whether the
+        listing changed.
+        """
+        fingerprint = fault.fingerprint
+        if local:
+            other = (
+                self._cloud_faults.get(fingerprint)
+                if self._cloud_lists_faults
+                else None
+            )
+            seen = fault if other is None else _merge_faults(other, fault)
+        else:
+            other = self._local_faults.get(fingerprint) if self._local_current else None
+            seen = fault if other is None else _merge_faults(fault, other)
+        previous = self._active.get(fingerprint)
+        if previous is None:
+            self._active[fingerprint] = seen
+            if seen.history:  # a first history entry never appears
+                return None, True
+            return FaultLifecycleEvent(FaultEventType.APPEARED, seen, now), True
+        if (
+            local
+            and other is None
+            and seen.history
+            and not previous.history
+            and self._cloud_lists_faults
+            and not self._has_valid_state
+        ):
+            # The cloud has an error list of its own but has neither reported
+            # this fault nor confirmed its state (after a restart, or while it
+            # does not answer): like a missing entry, the local list alone
+            # never ends a current fault here.
+            seen = replace(seen, history=False)
+        if previous.history and not seen.history:
+            # A history entry that is current again is a new incident: its
+            # times are those of the new entry, not of the one that ended.
+            current = self._active[fingerprint] = replace(
+                seen, first_seen_at=now, last_seen_at=fault.last_seen_at
+            )
+            return FaultLifecycleEvent(FaultEventType.APPEARED, current, now), True
+        current = self._active[fingerprint] = replace(
+            seen,
+            first_seen_at=previous.first_seen_at,
+            last_seen_at=fault.last_seen_at,
+            occurred_at=previous.occurred_at or seen.occurred_at,
+            time_source=(
+                previous.time_source
+                if previous.occurred_at is not None
+                else seen.time_source
+            ),
+            source_resources=tuple(
+                sorted(set(previous.source_resources) | set(seen.source_resources))
+            ),
+        )
+        if current.history == previous.history:
+            return None, False
+        # P01.2: a current entry that became history has ended.
+        return FaultLifecycleEvent(FaultEventType.RESOLVED, current, now), True
 
     def _local_signature(self) -> tuple[object, ...]:
         return (
@@ -1574,12 +1923,10 @@ class FaultTracker:
             "active_notifications": len(self.active),
             "active_faults": len(self.active_faults),
             "severity_counts": dict(sorted(severity_counts.items())),
-            # SYSTEM-08: listed, but below the user's display level.
-            **(
-                {"below_user_display_level": self._below_user_display_level}
-                if self.room_controller
-                else {}
-            ),
+            # SYSTEM-08, P01.2: listed, but below the user's display level.
+            "below_user_display_level": self._below_user_display_level,
+            # P01.2: listed history entries.
+            "history": len(self.history),
             "codes": tuple(codes[:MAX_FAULT_ATTRIBUTES]),
             "codes_truncated": len(codes) > MAX_FAULT_ATTRIBUTES,
             "last_successful_update": (
@@ -1617,8 +1964,7 @@ class FaultTracker:
     @property
     def _below_user_display_level(self) -> int:
         return sum(
-            item.severity is FaultSeverity.INFO
-            and _whole_number(item.display_level_raw) in _HIDDEN_DISPLAY_LEVELS
+            _whole_number(item.display_level_raw) in _HIDDEN_DISPLAY_LEVELS
             for item in self.active
         )
 
@@ -1673,7 +2019,8 @@ class FaultTracker:
 
     def _serialize(self) -> dict[str, Any]:
         data: dict[str, Any] = {
-            "active": [_serialize_fault(item) for item in self.active],
+            # Every listed entry, the history entries included (P01.2).
+            "active": [_serialize_fault(item) for item in self.listed],
             "required_source_keys": sorted(self._required_source_keys),
             "unverified_faults": sorted(self._unverified_restored),
             "sources_not_found": _serialize_aging(self._sources_not_found),
@@ -1688,13 +2035,14 @@ class FaultTracker:
 
 
 def _no_answer(result: BatchItemResult) -> bool:
-    """No answer for the source itself: a server error, a timeout or a limit.
+    """No answer for the source itself: a server error, a timeout, no answer in
+    time (408, 499, like a gateway timeout) or a limit.
 
     A client error or invalid data is an answer: it ends a held state.
     """
     status = result.status
     if status is not None:
-        return status in (401, 429) or 500 <= status <= 599
+        return status in (401, 429) or no_answer_in_time(status) or 500 <= status <= 599
     error = result.error
     return not isinstance(error, ProtocolError) or isinstance(error, ResourceOmitted)
 
@@ -1761,7 +2109,7 @@ def _parse_fault_item(
     path: str,
     data: Mapping[str, JsonValue],
     now: datetime,
-    room_controller: bool = False,
+    family: FaultFamily = FaultFamily.HOMECOM,
 ) -> ActiveFault | None:
     code = _token(data.get("ccd", data.get("code", data.get("value"))))
     subcode = _token(data.get("dcd", data.get("subcode")))
@@ -1769,9 +2117,19 @@ def _parse_fault_item(
     class_raw = _token(data.get("fc", data.get("errorType", data.get("cat"))))
     origin = _token(data.get("orig", data.get("origin")))
     display_level = _token(data.get("dlv", data.get("displayLevel")))
-    pointt_class, severity = _classify_notification(
-        class_raw, display_level, room_controller=room_controller
+    pointt_class, severity, class_unknown = _classify_notification(
+        class_raw, display_level, family=family
     )
+    if code == fault_texts.SAFETY_CODE or (
+        family is FaultFamily.AIR_CONDITIONER
+        and fault_texts.display_code(subcode) in fault_texts.REFRIGERANT_LEAK_CODES
+    ):
+        # P01.3: always critical, whatever its class or gateway says; P01.7:
+        # so is a refrigerant leak an air conditioner reports.
+        pointt_class, severity, class_unknown = "fatal", FaultSeverity.CRITICAL, False
+    elif family in _HEATING_FAMILIES and fault_texts.single_room(code) is not None:
+        # U-04: single-room control reports warnings, whatever their class.
+        severity = FaultSeverity.WARNING
     component_type, component_id = _component_from_path(path)
     occurred_at = _parse_timestamp(data.get("t"), now)
     time_source = (
@@ -1781,6 +2139,7 @@ def _parse_fault_item(
     )
     if not any((code, subcode, occurrence_id, class_raw)):
         return None
+    history, unknown_act = _activity(data, family)
     return ActiveFault(
         fingerprint=_fingerprint(
             _identity(
@@ -1808,6 +2167,40 @@ def _parse_fault_item(
         last_seen_at=now,
         time_source=time_source,
         source_resources=(path,),
+        family=family,
+        class_unknown=class_unknown,
+        history=history,
+        unknown_act=unknown_act,
+    )
+
+
+def _activity(
+    data: Mapping[str, JsonValue], family: FaultFamily
+) -> tuple[bool, str | None]:
+    """Whether an entry is history, and an unknown `act` flag (P01.2).
+
+    A room controller has no history: its flag is ignored. Without a flag,
+    and with "A", an entry is current. "H" is history everywhere else. Any
+    other flag is history on an iCom gateway and stays current, marked with
+    the flag, on every other gateway (U-03).
+    """
+    if family is FaultFamily.ROOM_CONTROLLER or "act" not in data:
+        return False, None
+    raw = data["act"]
+    if raw is None:
+        return False, None
+    flag = raw.strip() if isinstance(raw, str) else None
+    if flag == _ACTIVE_FLAG:
+        return False, None
+    if flag == _HISTORY_FLAG or family is FaultFamily.ICOM:
+        return True, None
+    token = (
+        _token(raw)
+        if isinstance(raw, str | int | float) and not isinstance(raw, bool)
+        else None
+    )
+    return False, token if token is not None and _FLAG_TOKEN.fullmatch(token) else (
+        "other"
     )
 
 
@@ -2014,32 +2407,70 @@ def _classify_notification(
     value: str | None,
     display_level: str | None,
     *,
-    room_controller: bool = False,
-) -> tuple[str | None, FaultSeverity]:
-    """``_classify`` plus the numeric classes of a notification (CT-F01).
+    family: FaultFamily = FaultFamily.HOMECOM,
+) -> tuple[str | None, FaultSeverity, bool]:
+    """``_classify`` plus the numeric classes of a notification, per family.
 
-    Only a class ``_classify`` leaves unknown is read as a number: 18 and 20
-    are maintenance, a class below 18 at display level 8 is a fault. On a
-    room controller, such a class at a display level below the user's is
-    information (SYSTEM-08). Anything else stays unknown, so it still counts
-    as a problem; a missing display level as well.
+    Returns the class, the severity and whether the class is unknown. Only a
+    class ``_classify`` leaves unknown is read as a number. A room controller
+    keeps its own rule (``_classify_room_controller``); every other family
+    reads the number with ``_classify_numeric`` whatever its display level
+    says, and a missing class, one that is no number or not above 0 is a
+    warning marked as unknown (U-02).
     """
-    pointt_class, severity = _classify(value)
     number = _whole_number(value)
-    if severity is not FaultSeverity.UNKNOWN or number is None:
-        return pointt_class, severity
+    if family is FaultFamily.ROOM_CONTROLLER and number is not None:
+        # Every numeric class of a room controller follows its own table,
+        # class 12 included: below the user's display level it is
+        # information (SYSTEM-08), like every class but 18 and 20.
+        return (*_classify_room_controller(number, display_level), False)
+    pointt_class, severity = _classify(value)
+    if severity is not FaultSeverity.UNKNOWN:
+        return pointt_class, severity, False
+    if family is FaultFamily.ROOM_CONTROLLER:
+        return (*_classify_room_controller(number, display_level), False)
+    if number is None or number <= 0:
+        return None, FaultSeverity.WARNING, True
+    return (*_classify_numeric(number, family), False)
+
+
+def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSeverity]:
+    """A numeric class above 0, read per app family (beta.7).
+
+    1-6 locking and 7-12 blocking (both faults), 13-16 a warning, 17-20 a
+    maintenance message, 21 and above a fault. Water softeners use this
+    table as well, although an older app layer ends maintenance at 18 there.
+    Air conditioners (P01.7): maintenance only for 17 and 18, a fault from 19.
+    """
+    last_maintenance = 18 if family is FaultFamily.AIR_CONDITIONER else 20
+    if number <= 6:
+        return "locking", FaultSeverity.FAULT
+    if number <= 12:
+        return "blocking", FaultSeverity.FAULT
+    if number <= 16:
+        return "warning", FaultSeverity.WARNING
+    if number <= last_maintenance:
+        return "maintenance", FaultSeverity.MAINTENANCE
+    return "generic_error", FaultSeverity.FAULT
+
+
+def _classify_room_controller(
+    number: int | None, display_level: str | None
+) -> tuple[str | None, FaultSeverity]:
+    """A room controller: 18 and 20 are maintenance; every other numeric
+    class is a fault at the user's display level 8 and information for the
+    installer below it (SYSTEM-08). Anything else stays unknown, so it still
+    counts as a problem; a missing display level as well."""
+    if number is None:
+        return None, FaultSeverity.UNKNOWN
     if number in _MAINTENANCE_CLASSES:
         return "maintenance", FaultSeverity.MAINTENANCE
     level = _whole_number(display_level)
-    if 0 <= number < _FAULT_CLASS_LIMIT and level == _FAULT_DISPLAY_LEVEL:
+    if level == _FAULT_DISPLAY_LEVEL:
         return "fault", FaultSeverity.FAULT
-    if (
-        room_controller
-        and 0 <= number < _FAULT_CLASS_LIMIT
-        and level in _HIDDEN_DISPLAY_LEVELS
-    ):
-        return pointt_class, FaultSeverity.INFO
-    return pointt_class, severity
+    if level in _HIDDEN_DISPLAY_LEVELS:
+        return None, FaultSeverity.INFO
+    return None, FaultSeverity.UNKNOWN
 
 
 def _whole_number(value: str | None) -> int | None:
@@ -2060,13 +2491,18 @@ def _component_from_path(path: str) -> tuple[str | None, str | None]:
 
 
 def _merge_faults(first: ActiveFault, second: ActiveFault) -> ActiveFault:
+    # The higher severity wins; at the same severity a current entry before a
+    # history entry, so a fault that occurred again carries its new time.
     preferred = (
         first
-        if _severity_rank(first.severity) >= _severity_rank(second.severity)
+        if (_severity_rank(first.severity), not first.history)
+        >= (_severity_rank(second.severity), not second.history)
         else second
     )
     return replace(
         preferred,
+        # Current when any source reports it as current.
+        history=first.history and second.history,
         component_type=(
             first.component_type
             if first.component_type not in (None, "system")
@@ -2151,6 +2587,22 @@ def _serialize_fault(fault: ActiveFault) -> dict[str, Any]:
         "first_seen_at": fault.first_seen_at.isoformat(),
         "last_seen_at": fault.last_seen_at.isoformat(),
         "time_source": fault.time_source.value,
+        **({"family": fault.family.value} if fault.family is not None else {}),
+        **({"class_unknown": True} if fault.class_unknown else {}),
+        # P01.2: older entries have none of these and are current.
+        **({"history": True} if fault.history else {}),
+        **({"unknown_act": fault.unknown_act} if fault.unknown_act else {}),
+        **(
+            {"display_level": fault.display_level_raw}
+            if _whole_number(fault.display_level_raw) is not None
+            else {}
+        ),
+        # P01.4: the origin chooses some summaries; a short number only.
+        **(
+            {"origin": fault.origin_raw}
+            if _whole_number(fault.origin_raw) is not None
+            else {}
+        ),
     }
 
 
@@ -2185,15 +2637,52 @@ def _restore_fault(value: object) -> ActiveFault | None:
         pointt_class_raw=None,
         component_type=_stored_optional_string(value.get("component_type")),
         component_id=None,
-        origin_raw=None,
-        display_level_raw=None,
+        origin_raw=_stored_level(value.get("origin")),
         occurrence_id=None,
         occurred_at=occurred,
         first_seen_at=first_seen,
         last_seen_at=last_seen,
         time_source=time_source,
         source_resources=(),
+        family=_stored_family(value.get("family")),
+        class_unknown=value.get("class_unknown") is True,
+        history=value.get("history") is True,
+        unknown_act=_stored_flag(value.get("unknown_act")),
+        display_level_raw=_stored_level(value.get("display_level")),
     )
+
+
+def _stored_flag(value: object) -> str | None:
+    return value if isinstance(value, str) and _FLAG_TOKEN.fullmatch(value) else None
+
+
+def _stored_level(value: object) -> str | None:
+    return (
+        value if isinstance(value, str) and _whole_number(value) is not None else None
+    )
+
+
+def _ordered(items: Iterable[ActiveFault]) -> tuple[ActiveFault, ...]:
+    """Notifications in stable order: the strongest first."""
+    return tuple(
+        sorted(
+            items,
+            key=lambda item: (
+                _severity_rank(item.severity),
+                item.code or "",
+                item.fingerprint,
+            ),
+            reverse=True,
+        )
+    )
+
+
+def _stored_family(value: object) -> FaultFamily | None:
+    """A stored family; an older entry or an unknown value has none."""
+    try:
+        return FaultFamily(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
 
 
 def _stored_optional_string(value: object) -> str | None:

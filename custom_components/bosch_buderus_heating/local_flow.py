@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import logging
 import math
+import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any, cast
@@ -28,16 +29,24 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .cloud_configuration import cloud_snapshots
+from .cloud_configuration import cloud_snapshots, readable_entry_snapshots
 from .configuration import LOCAL_KIND, ConfigurationError
 from .configuration_management import ConfigurationManagement
 from .const import DOMAIN
 from .ha_schema import validation as vol
-from .local_address import follow_address
-from .local_auth import AuthProblem, AuthState, LabelCredentials, rejection_status
+from .local_address import follow_address, saved_local_accesses
+from .local_auth import (
+    AuthProblem,
+    AuthState,
+    LabelCredentials,
+    RevokeState,
+    list_gateway_tokens,
+    rejection_status,
+    revoke_gateway_token,
+)
 from .local_budget import LocalReadBudget, local_budget_manager
 from .local_completion import LOCAL_FIRST, RecoveryStatus, ScopedIdentityContract
-from .local_credentials import LocalCredentialError, load_local_access
+from .local_credentials import LocalCredentialError, TokenOrigin, load_local_access
 from .local_discovery import (
     configured_discovery,
     discovery_endpoints,
@@ -53,7 +62,9 @@ from .local_probe import LocalEndpoint, LocalProbeError, ProbeContext
 from .local_setup import (
     LocalSetupEdit,
     LocalSetupProbeError,
+    VerifiedLocalSetup,
     begin_local_setup,
+    gateway_references,
     is_new_local_plant,
     new_local_plant_id,
     prepare_local_configuration,
@@ -92,6 +103,14 @@ _INTERMEDIATE_STEPS = frozenset(
 )
 # The unique ID of a discovery notice (never of an entry that holds an access).
 DISCOVERY_UNIQUE_ID_PREFIX = "local_discovery_"
+# A gateway still collecting its system information (for some minutes after
+# a start) is asked again by the read check itself: at most this often, with
+# this wait between two checks, and only within about a minute of the form
+# request (a proxy in front of Home Assistant often ends a request after 60
+# seconds). Then the dialog shows the cause, and the check can be repeated.
+INCOMPLETE_SYSTEM_CHECKS = 4
+INCOMPLETE_SYSTEM_WAIT_SECONDS = 15.0
+INCOMPLETE_SYSTEM_LIMIT_SECONDS = 60.0
 
 
 def local_error(error: object) -> str:
@@ -253,6 +272,9 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
     _local_gateway = ""
     # FLOW-5: fingerprints confirmed in this dialog, by entry, address and port.
     _local_confirmed: dict[tuple[str, LocalEndpoint, PortRole], bytes] | None = None
+    # X77: the gateway belongs to a known plant: the abort that ends the
+    # dialog (with or without the fresh token revoked) and the entry's title.
+    _local_known: tuple[str, str] | None = None
 
     def local_available(self) -> bool:
         return setup_support(self.hass) is not None
@@ -505,10 +527,14 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             current = self._local_management().current()
         except ValueError:
             return self.async_abort(reason="local_session_changed")
+        from .icom_flow import icom_plant
+
         targets = {
             key: target
             for key, target in current.targets.items()
             if target.kind in ("pointt_object", "local_installation")
+            # X77: a plant with an iCom gateway has its own local setup.
+            and not icom_plant(self.hass, self._local_owner_id or "", current, key)
         }
         selected_connection = getattr(self, "_connection_edit", None)
         if selected_connection is not None:
@@ -783,6 +809,9 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
                 self._local_phase = "local_retry"
                 self._local_attempt(origin, self._local_error)
                 self._local_noted = self._local_error
+                if self._local_known is not None:
+                    # X77: no retry can complete; the dialog ends instead.
+                    self._local_phase = "local_plant_known"
 
         self._local_task = self.hass.async_create_task(run(), "local setup stage")
         try:
@@ -948,6 +977,10 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             return denied
         errors = {}
         placeholders: dict[str, str] | None = None
+        # What the person typed before a validation error, offered again so
+        # only the missing switch has to be fixed. It lives in this call only:
+        # it is never stored on the flow, in an entry or in a log.
+        typed: dict[str, str] = {}
         if user_input is None and self._local_error:
             # The reason of the rejected attempt before (FLOW-5).
             errors["base"] = self._local_error
@@ -958,38 +991,44 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             self._local_wait = None
         if user_input is not None:
             # Spaces and line breaks at the edges come from copying; the label
-            # itself has none. Inside a value nothing is changed.
+            # itself has none. The pass may be typed in groups: spaces inside
+            # it are left out too (like its dashes). The login is unchanged.
             login = str(user_input.get("login", "")).strip()
-            password = str(user_input.get("password", "")).strip()
+            password = "".join(str(user_input.get("password", "")).split())
             if user_input.get("unlocked") is not True:
+                # Shown at the top as well: the switch is easy to overlook.
+                errors["base"] = "local_unlock_confirm_required"
                 errors["unlocked"] = "local_unlock_confirm_required"
+                typed = {"login": login, "password": password}
                 self._local_detail = NOT_SENT
             else:
                 try:
                     label = LabelCredentials(login, password)
                 except ValueError:
                     errors["base"] = "local_invalid_label_format"
+                    typed = {"login": login, "password": password}
                     self._local_detail = NOT_SENT
                 else:
                     # The retry callback never retains device-label credentials.
                     result = await self._local_start(lambda: self._local_create(label))
                     self._local_retry = self._local_resume_pending
                     return result
+        schema = vol.Schema(
+            {
+                # The login is visible, so a typo can be seen; the pass
+                # field has its own show and hide switch.
+                vol.Required("login"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+                vol.Required("password"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+                vol.Required("unlocked", default=False): BooleanSelector(),
+            }
+        )
         return self._local_form(
             "local_auth",
-            vol.Schema(
-                {
-                    # The login is visible, so a typo can be seen; the pass
-                    # field has its own show and hide switch.
-                    vol.Required("login"): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.TEXT)
-                    ),
-                    vol.Required("password"): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    ),
-                    vol.Required("unlocked", default=False): BooleanSelector(),
-                }
-            ),
+            self.add_suggested_values_to_schema(schema, typed) if typed else schema,
             errors=errors,
             placeholders=placeholders,
         )
@@ -1170,15 +1209,7 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
         )
         management = self._local_management()
         try:
-            proof = await verify_local_setup(
-                self._local_edit,
-                self._local_record.credentials,
-                self._local_resource_pin,
-                authentication_binding=self._local_auth_pin,
-                current=management.current,
-                is_active=self._local_active,
-                budget=await self._local_budget(),
-            )
+            proof = await self._local_read_check(management)
         except LocalSetupProbeError as error:
             if error.retry_after_seconds is not None or str(error) in (
                 "rate_limited",
@@ -1232,11 +1263,25 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             )
         except ConfigurationError as error:
             if str(error) == "local_plant_known":
-                # Never a new plant: this attempt can never complete.
+                # Never a new plant: this attempt can never complete. X77: the
+                # token created for it is revoked first (the gateway's token
+                # list is limited), then the attempt is forgotten.
+                created = self._local_record.credentials.origin == TokenOrigin.CREATED
+                revoked = created and await self._local_revoke_fresh(
+                    proof.access.gateway_id
+                )
                 await enrollment_journal(self.hass).discard(
                     self._local_record.attempt_id, current.owner_id, confirmed=True
                 )
                 self._local_record = None
+                self._local_known = (
+                    "local_plant_known_revoked"
+                    if revoked
+                    else "local_plant_known_token_kept"
+                    if created
+                    else "local_plant_known",
+                    self._known_entry_title(proof.access.gateway_id),
+                )
             raise
         self._local_gateway = proof.access.gateway_id
         if final:
@@ -1252,6 +1297,137 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             dismiss_configured_discoveries(self.hass)
         else:
             self._local_phase = "local_result"
+
+    async def _local_revoke_fresh(self, gateway_id: str) -> bool:
+        """X77: revoke the token this attempt created, with that token.
+
+        The gateway revokes only the token a request signs in with, so only
+        this attempt's own token can go. It is the own token most likely
+        created last (the mark of the token dialog, with the other saved
+        accesses to this gateway); without a clear mark nothing is sent.
+        Exactly one revocation, never repeated; any failure keeps the token.
+        """
+        record, edit, binding = (
+            self._local_record,
+            self._local_edit,
+            self._local_auth_pin,
+        )
+        if (
+            record is None
+            or edit is None
+            or binding is None
+            or record.credentials is None
+            or record.credentials.origin != TokenOrigin.CREATED
+        ):
+            return False
+        from .local_token_flow import token_use
+
+        token = record.credentials.token
+        try:
+            budget = await self._local_budget()
+            listed = await list_gateway_tokens(
+                edit.context,
+                token,
+                binding,
+                is_current=self._local_active,
+                budget=budget,
+            )
+            if listed.tokens is None:
+                return False
+            others = [
+                (item.verified_at, item.credentials.origin == TokenOrigin.CREATED)
+                for _entry_id, _connection_id, item in saved_local_accesses(self.hass)
+                if item.gateway_id == gateway_id and item.credentials.token != token
+            ]
+            use = token_use(
+                [item for item in listed.tokens if item.own],
+                time.time(),
+                created=True,
+                other_accesses=others,
+            )
+            if len(use.this) != 1:
+                return False
+            outcome = await revoke_gateway_token(
+                edit.context,
+                token,
+                binding,
+                use.this[0],
+                is_current=self._local_active,
+                budget=budget,
+            )
+        except Exception as error:  # the dialog still ends with its note
+            _LOGGER.debug(
+                "The new token could not be revoked (%s)", type(error).__name__
+            )
+            return False
+        return outcome.state in (RevokeState.REVOKED, RevokeState.ACCESS_ENDED)
+
+    def _known_entry_title(self, gateway_id: str) -> str:
+        """The title of the entry whose plant already has this gateway."""
+        for entry, snapshot in readable_entry_snapshots(self.hass):
+            if any(
+                reference.value == gateway_id
+                for reference in gateway_references((snapshot,))
+            ):
+                return entry.title
+        return "?"
+
+    async def async_step_local_plant_known(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """X77: the gateway belongs to a known plant; the dialog ends."""
+        if denied := self._local_guard("local_plant_known"):
+            return denied
+        known = self._local_known
+        if known is None:
+            return self.async_abort(reason="local_session_changed")
+        self._local_phase = ""
+        return self.async_abort(
+            reason=known[0],
+            description_placeholders={"entry": markdown_literal(known[1])},
+        )
+
+    async def _local_read_check(
+        self, management: ConfigurationManagement
+    ) -> VerifiedLocalSetup:
+        """The read check; a gateway still collecting its system information
+        is asked again after a wait, as often as INCOMPLETE_SYSTEM_CHECKS and
+        while the wait ends within INCOMPLETE_SYSTEM_LIMIT_SECONDS."""
+        assert (
+            self._local_edit is not None
+            and self._local_resource_pin is not None
+            and self._local_record is not None
+            and self._local_record.credentials is not None
+        )
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + INCOMPLETE_SYSTEM_LIMIT_SECONDS
+        checks = 0
+        while True:
+            checks += 1
+            try:
+                return await verify_local_setup(
+                    self._local_edit,
+                    self._local_record.credentials,
+                    self._local_resource_pin,
+                    authentication_binding=self._local_auth_pin,
+                    current=management.current,
+                    is_active=self._local_active,
+                    budget=await self._local_budget(),
+                )
+            except LocalSetupProbeError as error:
+                if (
+                    str(error) != "system_information_incomplete"
+                    or checks >= INCOMPLETE_SYSTEM_CHECKS
+                    or loop.time() + INCOMPLETE_SYSTEM_WAIT_SECONDS >= deadline
+                ):
+                    raise
+            _LOGGER.debug(
+                "The gateway is still collecting its system information; "
+                "read check %d of %d follows",
+                checks + 1,
+                INCOMPLETE_SYSTEM_CHECKS,
+            )
+            await asyncio.sleep(INCOMPLETE_SYSTEM_WAIT_SECONDS)
 
     async def async_step_local_result(
         self, user_input: dict[str, Any] | None = None

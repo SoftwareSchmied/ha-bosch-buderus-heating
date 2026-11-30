@@ -11,6 +11,8 @@ is constructed. Nothing here confirms behaviour on a real installation.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -30,6 +32,7 @@ from custom_components.bosch_buderus_heating.discovery import (
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
+    RequestMetrics,
     ResourceError,
     ResourceNotFound,
     ServiceUnavailable,
@@ -86,11 +89,17 @@ def test_every_k40_tariff_child_is_a_disabled_reading():
         assert sensors[f"system:variableTariff:ch:{delta}"].device_class == (
             "temperature_delta"
         )
-    # Nothing to operate: no number, select, switch or binary sensor.
+    # P11.6: the writable switches (disabled); the three setpoints have
+    # numbers of their own (test_vtn_controls), the tariff no list.
+    assert {item.translation_key for item in build_switch_descriptions(resources)} == {
+        "vtn_ch_optimization",
+        "vtn_dhw_optimization",
+        "vtn_dhw_high_price_enable",
+        "vtn_dhw_low_price_enable",
+    }
     for build in (
         build_number_descriptions,
         build_select_descriptions,
-        build_switch_descriptions,
         build_binary_sensor_descriptions,
     ):
         assert build(resources) == ()
@@ -99,10 +108,9 @@ def test_every_k40_tariff_child_is_a_disabled_reading():
 @pytest.mark.parametrize(
     "path",
     [
-        "/system/variableTariff/tariffId",
-        "/system/variableTariff/ch/optimization",
-        "/system/variableTariff/dhw/highPriceEnable",
-        "/system/variableTariff/ch/highPriceDelta",
+        "/system/variableTariff/ch/currentSetpoint",
+        "/system/variableTariff/ch/status",
+        "/system/variableTariff/priceInfo",
         TARIFF_ENABLE_PATH,
         TARIFF_ID_PATH,
     ],
@@ -123,20 +131,43 @@ def test_parsing_of_the_tariff_values():
     assert tariff_enabled(on[TARIFF_ENABLE_PATH]) is True
     assert tariff_enabled(off[TARIFF_ENABLE_PATH]) is False
     assert tariff_id(on[TARIFF_ID_PATH]) == 3
-    assert tariff_id(off[TARIFF_ID_PATH]) == 5
+    assert tariff_id(off[TARIFF_ID_PATH]) == 0
+    assert tariff_id(variant(ICOM, "tariff_5")[TARIFF_ID_PATH]) == 5
     for broken in (3.5, -1, float("nan"), True, "3"):
         item = parse_resource({"id": TARIFF_ID_PATH, "type": "floatValue", "value": 1})
-        from dataclasses import replace
-
         assert tariff_id(replace(item, value=broken)) is None
     assert tariff_enabled(None) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("on", True),
+        ("On", True),
+        ("ON", True),
+        ("off", False),
+        ("Off", False),
+        ("OFF", False),
+        (" on", None),
+        ("on ", None),
+        ("1", None),
+        ("true", None),
+        ("", None),
+        (1, None),
+        (True, None),
+    ],
+)
+def test_the_tariff_state_ignores_upper_and_lower_case(value, expected):
+    item = variant(ICOM, "on")[TARIFF_ENABLE_PATH]
+    assert tariff_enabled(replace(item, value=value)) is expected
 
 
 @pytest.mark.parametrize(
     ("key", "state", "number", "chosen"),
     [
         ("on", True, 3, True),
-        ("off", False, 5, False),
+        ("off", False, 0, False),
+        ("tariff_5", True, 5, True),
     ],
 )
 async def test_entities_show_state_and_number(hass, key, state, number, chosen):
@@ -152,7 +183,7 @@ async def test_entities_show_state_and_number(hass, key, state, number, chosen):
     assert sensor.unique_id == "gateway:application:tbso:electricity:tariffID"
     assert binary.available and binary.is_on is state
     assert sensor.available and sensor.native_value == number
-    # 5 is the value the app writes for "no tariff".
+    # 0 (the factory setting) means "no tariff"; 5 is an ordinary number.
     assert sensor.extra_state_attributes == {"tariff_selected": chosen}
 
 
@@ -168,8 +199,51 @@ async def test_entities_are_added_only_with_the_paths(hass):
 
 
 @pytest.mark.parametrize("path", ICOM_TARIFF_PATHS)
-def test_tariff_paths_are_read_once(path):
-    assert poll_group(variant(ICOM, "on")[path]) is PollGroup.STATIC
+def test_tariff_paths_are_read_hourly(path):
+    assert poll_group(variant(ICOM, "on")[path]) is PollGroup.HOURLY
+
+
+async def test_a_cycle_reads_both_tariff_paths_in_one_request(hass):
+    """The hourly group holds only the two tariff paths: a cycle of that
+    group is one bulk request with both, and its answer is shown."""
+    coordinator = coordinator_for(hass, variant(ICOM, "on"))
+    coordinator._rebuild_poll_groups()
+    assert set(coordinator._paths_by_group[PollGroup.HOURLY]) == set(ICOM_TARIFF_PATHS)
+    assert not set(ICOM_TARIFF_PATHS) & set(
+        coordinator._paths_by_group.get(PollGroup.STATIC, ())
+    )
+    off = variant(ICOM, "off")
+    client = coordinator.client
+    client.metrics = RequestMetrics()
+    client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+        BatchItemResult(gateway, path, 200, resource=off[path]) for path in paths
+    )
+    coordinator._next_update = {}
+    await coordinator.async_refresh()
+    calls = client.get_resources_bulk.await_args_list
+    assert len(calls) == 1
+    assert set(calls[0].args[1]) == set(ICOM_TARIFF_PATHS)
+    assert VariableTariffActiveBinarySensor(coordinator).is_on is False
+    assert TariffIdSensor(coordinator).native_value == 0
+
+
+@pytest.mark.parametrize(
+    ("age", "shown"),
+    [(timedelta(hours=2, minutes=50), True), (timedelta(hours=3, minutes=1), False)],
+)
+async def test_a_tariff_reading_not_renewed_for_three_hours_is_not_shown(
+    hass, age, shown
+):
+    coordinator = coordinator_for(hass, variant(ICOM, "on"))
+    coordinator._rebuild_poll_groups()
+    for path in ICOM_TARIFF_PATHS:
+        coordinator.data[path] = replace(
+            coordinator.data[path], last_success=datetime.now(UTC) - age
+        )
+    binary = VariableTariffActiveBinarySensor(coordinator)
+    sensor = TariffIdSensor(coordinator)
+    assert binary.available is shown and sensor.available is shown
+    assert (binary.is_on is True) is shown
 
 
 def test_diagnostics_show_types_only(hass):

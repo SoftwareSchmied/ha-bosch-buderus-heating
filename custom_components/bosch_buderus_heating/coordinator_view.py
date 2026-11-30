@@ -1,0 +1,86 @@
+"""X106: the coordinator members other modules read by name.
+
+Several coordinators share one base (cloud, local view of a K40, iCom plant,
+local plant) and not all of them have every member: the modules read these
+with ``getattr(coordinator, "name", default)``, which a type check does not
+see. ``CoordinatorView`` names them with their type, and a test makes sure that
+every member read by name exists on a coordinator class and is listed here,
+so a renamed member cannot switch a feature off without notice.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Mapping
+from datetime import datetime, tzinfo
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+    from .coordinator import ResourceSnapshot, SnapshotSource
+    from .discovery import DiscoveryDiagnostics
+    from .entity_use import EntityUse
+    from .local_selection import LocalSelection
+    from .pointt import Gateway, Resource
+    from .update_gate import PassMemo
+
+
+class CoordinatorView(Protocol):
+    """The members read by name, with the coordinators that have them."""
+
+    # Every coordinator.
+    hass: HomeAssistant
+    config_entry: ConfigEntry[Any] | None
+    gateway: Gateway
+    data: dict[str, ResourceSnapshot]
+    resources: dict[str, Resource]
+    holiday_timezones: Mapping[str, tzinfo | None]
+    connection_id: str | None
+    brand_hint: str | None
+    read_only_view: bool
+    last_write_route: str
+    local_selection: LocalSelection | None
+    discovery_diagnostics: DiscoveryDiagnostics
+    entity_use: EntityUse | None
+    pass_memo: PassMemo | None
+    source: SnapshotSource | object
+    assumed_fresh: Callable[[str], Resource | None]
+    displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
+    local_control_snapshot: Callable[[str], ResourceSnapshot | None]
+
+    @property
+    def writes_locally(self) -> bool: ...
+    @property
+    def controls_local(self) -> bool: ...
+    @property
+    def cloud_holding(self) -> bool: ...
+    @property
+    def control_status(self) -> tuple[str | None, datetime | None]: ...
+    @property
+    def rrc_program_admin_issue(self) -> str | None: ...
+
+    # Only the local view of a K40 (ManagedPointTCoordinator); the last two
+    # are ended for every coordinator by the view's cancel helpers.
+    local_refreshing: bool
+    local_changed_paths: frozenset[str] | None
+    inventory_view: bool
+    _hold_task: asyncio.Task[None] | None
+    _inventory_expiry: Callable[[], None] | None
+
+    # Only a plant without a cloud account (iCom).
+    without_cloud: bool
+
+
+#: The names of the members of ``CoordinatorView``.
+VIEW_MEMBERS = frozenset(
+    {
+        *CoordinatorView.__annotations__,
+        *(
+            name
+            for name, member in vars(CoordinatorView).items()
+            if isinstance(member, property)
+        ),
+    }
+)

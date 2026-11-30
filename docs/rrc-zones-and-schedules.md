@@ -1,7 +1,7 @@
 # RRC zones and heating schedules
 
-I added separate RRC zone readings, controls and an editor for existing
-heating schedule points. These functions require compatible resources from
+I added separate RRC zone readings, controls and an editor for the heating
+and hot water schedules. These functions require compatible resources from
 the selected PointT gateway. They do not establish support for every device
 marketed with an RRC controller. The read structure (flags, types, units and
 limits) has been observed on a TC100.2 with read-only requests;
@@ -14,6 +14,9 @@ I obtain IDs from reported references or the `value` array of a validated
 `zoneArray` at `/zones/list`. Only then do I probe `/programs` and
 `/programs/list`. Program IDs come from references or the reported
 `programArray`. I do not scan a range of guessed device or program IDs.
+Rooms are created, renamed and deleted in the EasyControl or MyMode app or on
+the controller; new rooms appear after the next discovery, for example after
+a reload of the integration.
 
 Known zone fields and the weekly resource of each reported program are
 probed even if its directory returns 403, 404 or 406. Discovery retains
@@ -29,12 +32,18 @@ when editing, rather than polling seven days in addition to each week.
 | `manualTemperatureHeating` | Stored manual heating target | Number |
 | `clockOverride/temperatureHeating` | Temporary heating target | Reading |
 | `userMode` | Manual or scheduled operation | Select |
-| `clockProgram` | Selected program ID | Select from the current program list |
+| `clockProgram` | Selected program ID | Select from the current program list; `0` detaches the zone from its schedule |
 
 I preserve temperature precision. I accept the reviewed Celsius unit
 spellings `C`, `°C` and `ºC`, without importing other families' conversion
 rules. False or malformed `used`/`available` flags, invalid values, numeric
 error markers and incompatible shapes do not produce a usable reading.
+Since 0.9.3 the measured room temperature (`temperatureActual`) and the
+active target (`temperatureHeatingSetpoint`) are shown also with `used`
+false and outside their reported `minValue`/`maxValue`; error markers,
+`available` false and values outside -50 to 100 °C still give none. A
+`userMode` with `used` false is shown and offers no change, and a mode
+that is not known keeps the zone's climate shown without a mode.
 I also accept the exact strings `"true"` and `"false"`, which the
 TC100.2 sends; other spellings and numbers remain malformed.
 The measured temperature and active target are enabled by default; the
@@ -62,6 +71,13 @@ target uses this resource's current bounds and advertised step. An absent
 step uses a 0.5 °C UI increment; it does not prove an additional API rule.
 Changing a manual target does not also change the operating mode.
 Changing the selected program does not switch the zone into scheduled mode.
+A zone can be detached from its heating schedule with the option 0 (no
+schedule), like the app; a zone that already reports 0 now shows this option
+instead of an unknown state (expected, untested). The option is offered when
+the controller reports the selection as writable with a `minValue` of 0, as a
+TC100.2 and a CT200 do, or when the zone reads 0; it is sent as `0.0` and
+read back. What the controller then does with the zone is not confirmed. A
+zone that runs manually (`used` false) keeps showing its program.
 On room controllers of the RRC 2.0 platform the zone climate also sets and
 clears a temporary setpoint until the next switch point; see
 [room controllers](room-controllers.md#zones) for these functions and what
@@ -69,7 +85,7 @@ is confirmed.
 
 ## Editing a weekly program
 
-Open the integration's **Configure** action, then **RRC heating schedules**.
+Open the integration's **Configure** action, then **Room controller schedules**.
 Choose a program, weekday and existing point. The dialog accepts hours and
 minutes, with no seconds field. Program IDs identify shared schedules;
 changing a schedule affects all zones using it. Weekday names and field
@@ -92,17 +108,58 @@ them is expected, untested. Before the change, and when the change is read
 back, the integration compares only the day, time and temperature of each
 point; a different `name` does not stop the change, and it is not sent.
 
-The editor permits the reviewed five-minute time raster and 5 to 30 °C in
-0.5 °C steps. It changes one existing point and preserves the other points
-of that day. Since 0.9.2-beta.2 it also adds a point to a day (default
-12:00 and 15 °C, as in the manufacturer's app; five minutes later while the
-time is taken) and deletes one. A day holds at most six points: that is the
-limit of the manufacturer's room controller app, not one the controller
-reports. The last point of a day is not deleted, because what an empty day
-means for the controller is not known. Each change shows the day before and
-after and then sends the whole day once. Programs are not created, renamed
-or deleted. Empty, unsorted, duplicate or extended formats remain unchanged. Supported
-readable formats can be viewed; unknown fields, a point key other than `d`,
+The editor permits the reviewed five-minute time raster and 5 to 30 °C in 0.5
+°C steps. It changes one existing point and preserves the other points of that
+day. Since 0.9.2-beta.2 it also adds a point to a day (default 12:00 and 15 °C;
+five minutes later while the time is taken) and deletes one. A day holds at
+most six points: a fixed limit, not one the controller reports. Several
+switch points of a room controller heating schedule can be deleted at once,
+down to an empty day, like the app; what the controller does on a day without
+switch points is not confirmed (expected, untested). The day is then sent as
+`{"value": []}`, and an empty day or a week without any switch point can be
+filled again. Each change shows the day before and after and then sends the whole
+day once. A day of a room controller heating schedule can be copied to other
+days; the whole week is sent once as `PUT /programs/pgN/week` (every point as
+`{d, t, Th}`, sorted, without `name`) and read back, like the app (expected,
+untested). The week is read fresh first, so a change made in the app to any
+day stops the copy.
+
+On a room controller with a heat pump, the schedule dialog points out when a
+switch point differs from the week's first switch point by 2 K or more, like
+the app, as large setbacks can cost efficiency. The comparison is always with
+the first switch point of the week (Monday first), not with the one before;
+the note also shows before a change is saved when only the change brings it.
+It is only a note and changes nothing that is sent. A hybrid system, a boiler
+or an unknown heat source gets no note.
+
+Room controller heating schedules can be created, renamed, copied and
+deleted, like the app; deleting asks for confirmation and does not change the
+zones that use the schedule (expected, untested). The only schedule of a
+controller is not deleted, because without one no new schedule can be
+created; the dialog says so and sends nothing. This is offered only while
+the program list reads validly and the controller reports the name of every
+listed program as writable (`/programs/pgN/name`), because creating and
+deleting have no flag of their own. A new schedule is created with
+`POST /programs` and its name, renamed with `PUT /programs/pgN/name`, and
+deleted with `DELETE /programs/pgN`; a copy creates a schedule and then
+writes the week of the original once. Each request is sent once and read
+back; a creation that stays open blocks the next one until the list shows it
+or ten minutes have passed, and a copy whose week fails keeps the new
+schedule without deleting or repeating anything: the dialog then ends on a
+page that says so instead of offering to send the copy again. Names are sent as Base64 of
+their UTF-8 text. Like the app, a name longer than 32 bytes is shortened,
+never inside a character (an umlaut or an emoji with its joiners, skin tone
+or flag stays whole or is left out), and the stored name is shown afterwards;
+an empty or unprintable name is refused. A suggested name for a copy keeps
+its number within the 32 bytes. At most 24 schedules are created,
+the limit of the app. After a creation or deletion whose request went out the
+system is searched again, so that a new schedule's week and name are read; a
+change refused before sending searches nothing. If the cloud access pauses
+just then, the search follows once the pause is over, and several changes
+meanwhile lead to one search. A search that fails is tried again after 5
+minutes, then 15 minutes, an hour and longer waits. Empty, unsorted,
+duplicate or extended formats remain unchanged. Supported readable formats can
+be viewed; unknown fields, a point key other than `d`,
 `t`, `Th` and `name`, or a `name` that is not a whole number prevent
 editing and survive an unchanged parser/encoder round trip. An unsupported shape is not
 presented as a valid schedule.
@@ -125,11 +182,30 @@ of the whole week, before and after, one PUT of the whole week as
 `{"value": [...]}`, read back with the RRC schedule. The levels are program
 levels (high, off, low, eco), not temperatures: new points get `high` or
 `off`; `low` and `eco` stay where the program already uses them (their
-meaning depends on the heat source) and are never offered otherwise. A
-level as read is kept as read (`Off` stays `Off`). Six points per day (app
-limit), five-minute times, and a day that has points keeps at least one.
-Only program 1 is changed, as in the app; unknown levels or fields keep the
-program read-only. The program applies while the hot water follows its own
+meaning depends on the heat source). On a room controller with a heat pump
+(not a hybrid system), new hot water switch points can also be set to Eco
+and Eco+, like the app (expected, untested); the dialog then names the levels
+Off, Eco (`low`), Eco+ (`eco`) and Comfort (`high`). With a hybrid system, a
+boiler or an unknown heat source the levels stay as before. A
+level as read is kept as read (`Off` stays `Off`). Six points per day (fixed
+limit) and five-minute times. Since 0.9.3-beta.7 a hot water day may be left
+without switch points as well, like the heating schedules: the whole week is
+sent once and read back, and the week view shows such a day with the level of
+the day before, as the app does (expected, untested). A week without any
+switch point is still not sent.
+
+The hot water program of a room controller can be reset to the controller's
+default program after a confirmation, like the app; the content of the
+default program is decided by the controller (expected, untested). The week
+is read fresh first, then one `DELETE` of
+`/dhwCircuits/dhw1/programs/pg1/week` is sent, never repeated, and the week is
+read back. A changed, validly readable week confirms the reset; when the week
+stays as it was, the dialog says that it probably already was the default
+program. Changes not saved yet are discarded.
+Only program 1 is changed; unknown levels or fields keep the
+program read-only. A hot water week derived from the heating week, as the
+EasyControl and MyMode apps offer, is not provided; edit the hot water week
+directly. The program applies while the hot water follows its own
 program; this mode is not changed here.
 
 Adding and deleting heating points and changing the hot water program are
@@ -143,7 +219,8 @@ the offered program IDs. Schedule editing rereads the week and the target
 day and compares them with the displayed version. A detected app change
 stops the write. Polling and writes share the coordinator lock.
 
-Every operation sends at most one PUT and checks the resulting resource.
+Every operation sends each request at most once and checks the resulting
+resource.
 A lost response is resolved by bounded read-back, without repeating the
 PUT. Authentication failures and rate limits stop the operation. An
 unconfirmed schedule or selection becomes unavailable until a regular
@@ -194,11 +271,11 @@ On such a controller the discovery behaves as follows:
   identifier `sgtin` of each device), `/devices/productLookup`, every
   `homematicip` subtree, `/gateway/userPassword`, `/gateway/user/*`,
   `/gateway/installer/*`, `/system/location/*` and
-  `/system/autoAway/users/list` are never requested, stored, polled or
+  `/system/autoAway/users/*` (list and user names) are never requested, stored, polled or
   exported, on any gateway. A stored inventory of an earlier release that
   still holds them drops them when it is loaded.
 
-### Radio devices (read only)
+### Radio devices
 
 Every device in `/devices/list` except the controller's own entry becomes its
 own Home Assistant device below the controller (`via_device`). Its identifier
@@ -218,8 +295,10 @@ type.
 
 An entity exists only for a value the device reports. The list is read
 hourly. A temporary failure keeps the last state within its validity; a
-list that is no longer answered makes the devices unavailable. Adding,
-removing and pairing devices stays on the controller. The valve readings,
+list that is no longer answered makes the devices unavailable. Radio devices
+are paired and removed on the controller or in the EasyControl or MyMode app:
+pairing needs the device's radio key, which the integration never reads. The
+valve readings,
 the valve problem sensor and the device settings (child lock, temperature
 offset, open window sensitivity) are described in
 [room controllers](room-controllers.md#radio-devices); they are expected,
@@ -266,7 +345,7 @@ budget, the devices and the privacy rules from discovery to the entities.
 ## Deutsch
 
 Ich habe RRC-Zonen mit eigenen Anzeigen, Bedienelementen und einem Editor für
-vorhandene Schaltpunkte ergänzt. Voraussetzung sind passende Ressourcen am
+die Heiz- und Warmwasserprogramme ergänzt. Voraussetzung sind passende Ressourcen am
 ausgewählten PointT-Gateway. Damit ist noch keine vollständige Unterstützung
 aller Geräte mit RRC-Regelung nachgewiesen. Die gelesene Struktur (Merkmale,
 Typen, Einheiten und Grenzen) wurde an einem TC100.2 mit reinen
@@ -281,7 +360,9 @@ Listen. Erst ein erkannter RRC-Bedarf erlaubt die Programmsuche. Die Grenzen
 von 30 Pfaden pro Batch, 512 Pfaden und acht Ebenen bleiben erhalten.
 Fehlerhafte Verzeichnisse verhindern die bekannten Abfragen ihrer gemeldeten
 Zone nicht. Wochenprogramme werden regulär abgefragt; einzelne Tage lese ich
-erst beim Bearbeiten zusätzlich.
+erst beim Bearbeiten zusätzlich. Räume werden in der App EasyControl oder
+MyMode oder am Regler angelegt, umbenannt und gelöscht; neue Räume erscheinen
+nach der nächsten Erkennung, zum Beispiel nach dem Neuladen der Integration.
 
 Raumtemperatur, aktiver Sollwert, manueller Sollwert und vorübergehender
 Sollwert sind getrennte Anzeigen. Ich erhalte die gemeldete Genauigkeit und
@@ -314,11 +395,19 @@ und die gemeldete Schrittweite. Ohne Schrittweite nutzt die Oberfläche
 0,5 °C, ohne daraus eine zusätzliche API-Einschränkung abzuleiten.
 Das Ändern des Sollwerts schaltet die Betriebsart nicht um. Auch eine
 Programmauswahl aktiviert nicht gleichzeitig den Zeitbetrieb.
+Mit der Option 0 (kein Programm) lässt sich eine Zone von ihrem Heizprogramm
+lösen, wie in der App; eine Zone, die schon 0 meldet, zeigt diese Option statt
+eines unbekannten Zustands (erwartet, ungetestet). Angeboten wird sie, wenn
+der Regler die Auswahl als schreibbar mit einem `minValue` von 0 meldet, wie
+es TC100.2 und CT200 tun, oder wenn die Zone 0 liest; gesendet wird `0.0`,
+danach wird zurückgelesen. Was der Regler dann mit der Zone macht, ist nicht
+bestätigt. Eine Zone im manuellen Betrieb (`used` falsch) zeigt ihr Programm
+weiter.
 Auf Raumreglern der Plattform RRC 2.0 setzt und hebt das Zonen-Climate
 zusätzlich einen vorübergehenden Sollwert bis zum nächsten Schaltpunkt auf;
 siehe [Raumregler](room-controllers.md#deutsch).
 
-Unter **Konfigurieren**, **RRC-Zeitprogramme** lassen sich Programm,
+Unter **Konfigurieren**, **Zeitprogramme Raumregler** lassen sich Programm,
 Wochentag und vorhandener Schaltpunkt auswählen. Uhrzeiten haben kein
 Sekundenfeld. Die Wochentage und Feldtexte folgen der Profilsprache.
 Programmnummern kennzeichnen gemeinsam verwendete Programme: Eine Änderung
@@ -328,12 +417,58 @@ Ein Punkt enthält Wochentag, Minuten seit Mitternacht und Celsius-Temperatur.
 Der Editor verwendet die belegten fünf Minuten sowie 5 bis 30 °C in
 0,5-°C-Schritten. Ich schreibe nur den betroffenen Tag und erhalte dessen
 übrige Punkte. Seit 0.9.2-beta.2 lassen sich auch Schaltpunkte hinzufügen
-(Vorgabe 12:00 und 15 °C wie in der App) und löschen. Ein Tag hat höchstens
-sechs Punkte; das ist die Grenze der Raumregler-App, nicht eine vom Regler
-gemeldete. Der letzte Punkt eines Tages wird nicht gelöscht, weil unklar ist,
-was ein leerer Tag für den Regler bedeutet. Jede Änderung zeigt den Tag
-vorher und nachher und sendet ihn dann einmal. Programme werden weder
-angelegt noch umbenannt oder gelöscht.
+(Vorgabe 12:00 und 15 °C) und löschen. Ein Tag hat höchstens
+sechs Punkte; das ist eine feste Grenze, nicht eine vom Regler
+gemeldete. Seit 0.9.3-beta.7 lassen sich mehrere Schaltpunkte eines
+Heizprogramms auf einmal löschen, bis zum leeren Tag, wie in der App; was der
+Regler an einem Tag ohne Schaltpunkte macht, ist nicht bestätigt (erwartet,
+ungetestet). Der Tag wird dann als `{"value": []}` gesendet, und ein leerer
+Tag oder eine Woche ohne Schaltpunkt lässt sich wieder füllen. Jede Änderung
+zeigt den Tag vorher und nachher und sendet ihn dann einmal. Ein Tag eines
+Heizprogramms lässt sich auf andere Tage kopieren; die ganze Woche wird einmal
+als `PUT /programs/pgN/week` gesendet (jeder Punkt als `{d, t, Th}`,
+sortiert, ohne `name`) und zurückgelesen, wie in der App (erwartet,
+ungetestet). Die Woche wird vorher frisch gelesen, sodass eine Änderung an
+einem beliebigen Tag in der App das Kopieren stoppt.
+
+An einem Raumregler mit Wärmepumpe weist der Dialog darauf hin, wenn ein
+Schaltpunkt um 2 K oder mehr vom ersten Schaltpunkt der Woche abweicht, wie
+die App, weil große Absenkungen Effizienz kosten können. Verglichen wird immer
+mit dem ersten Schaltpunkt der Woche (Montag zuerst), nicht mit dem
+vorherigen; der Hinweis erscheint auch vor dem Speichern, wenn erst die
+Änderung ihn auslöst. Er ist nur ein Hinweis und ändert nichts an dem, was
+gesendet wird. Eine Hybridanlage, ein Kessel oder eine unbekannte Wärmequelle
+bekommt keinen Hinweis.
+
+Heizprogramme eines Raumreglers lassen sich anlegen, umbenennen, kopieren und
+löschen, wie in der App; Löschen fragt nach und ändert die Zonen nicht, die
+das Programm nutzen (erwartet, ungetestet). Das einzige Programm eines Reglers
+wird nicht gelöscht, weil sich ohne Programm kein neues anlegen lässt; der
+Dialog sagt das und sendet nichts. Angeboten wird das nur, solange
+die Programmliste gültig lesbar ist und der Regler den Namen jedes gelisteten
+Programms als beschreibbar meldet (`/programs/pgN/name`), weil Anlegen und
+Löschen kein eigenes Kennzeichen haben. Ein neues Programm entsteht mit
+`POST /programs` und seinem Namen, umbenannt wird mit
+`PUT /programs/pgN/name`, gelöscht mit `DELETE /programs/pgN`; eine Kopie
+legt ein Programm an und schreibt dann einmal die Woche des Originals. Jede
+Anfrage wird einmal gesendet und zurückgelesen; ein Anlegen, das offen bleibt,
+sperrt das nächste, bis die Liste das Programm zeigt oder zehn Minuten
+vergangen sind, und eine Kopie, deren Woche scheitert, behält das neue
+Programm, ohne etwas zu löschen oder zu wiederholen: Der Dialog endet dann auf
+einer Seite, die das sagt, statt die Kopie erneut zum Senden anzubieten. Namen werden als Base64
+ihres UTF-8-Texts gesendet. Wie in der App wird ein Name über 32 Byte
+gekürzt, nie mitten in einem Zeichen (ein Umlaut oder ein Emoji mit
+Verbindern, Hautton oder Flagge bleibt ganz oder entfällt), und danach der
+gespeicherte Name gezeigt; ein leerer oder nicht druckbarer Name wird
+abgelehnt. Ein vorgeschlagener Name für eine Kopie behält seine Nummer
+innerhalb der 32 Byte. Höchstens 24 Programme werden angelegt, die Grenze der App. Nach
+einem Anlegen oder Löschen, dessen Anfrage hinausging, wird die Anlage erneut
+durchsucht, damit Woche und Name eines neuen Programms gelesen werden; eine
+Änderung, die schon vor dem Senden abgelehnt wurde, sucht nichts. Pausiert der
+Cloud-Zugang gerade, folgt die Suche nach dem Ende der Pause, und mehrere
+Änderungen in dieser Zeit führen zu einer Suche. Eine gescheiterte Suche wird
+nach 5 Minuten wiederholt, dann nach 15 Minuten, einer Stunde und längeren
+Wartezeiten.
 Unbekannte Zusatzfelder sperren die Bearbeitung und gehen beim unveränderten
 Einlesen und Ausgeben nicht verloren. Lesbare Sonderformen bleiben
 unverändert anzeigbar; ungültige Formen werden nicht als gültiger Plan gezeigt.
@@ -351,17 +486,38 @@ Im selben Dialog lässt sich das Warmwasser-Wochenprogramm des Reglers
 Entwurf der ganzen Woche, mit Vorher/Nachher, einem PUT der ganzen Woche als
 `{"value": [...]}` und Zurücklesen. Die Stufen sind Programmstufen (hoch, aus,
 niedrig, eco), keine Temperaturen: Neue Punkte erhalten `high` oder `off`;
-`low` und `eco` bleiben nur, wo das Programm sie schon nutzt. Gelesene Werte
-bleiben unverändert (`Off` bleibt `Off`). Sechs Punkte pro Tag (Grenze der
-App), Fünf-Minuten-Zeiten, und ein Tag mit Punkten behält mindestens einen.
-Geändert wird nur Programm 1 wie in der App. Hinzufügen und Löschen von
+`low` und `eco` bleiben nur, wo das Programm sie schon nutzt (ihre Bedeutung
+hängt vom Wärmeerzeuger ab). An einem Raumregler mit Wärmepumpe (keine
+Hybridanlage) lassen sich neue Warmwasser-Schaltpunkte auch auf Eco und Eco+
+setzen, wie in der App (erwartet, ungetestet); der Dialog nennt die Stufen
+dann Aus, Eco (`low`), Eco+ (`eco`) und Komfort (`high`). Bei einer
+Hybridanlage, einem Kessel oder einer unbekannten Wärmequelle bleiben die
+Stufen wie bisher. Gelesene Werte bleiben unverändert (`Off` bleibt `Off`).
+Sechs Punkte pro Tag (feste Grenze) und Fünf-Minuten-Zeiten. Seit
+0.9.3-beta.7 darf auch ein Warmwassertag ohne Schaltpunkte bleiben, wie bei
+den Heizprogrammen: Die ganze Woche wird einmal gesendet und zurückgelesen,
+und die Wochenansicht zeigt einen solchen Tag mit der Stufe des Vortags, wie
+die App (erwartet, ungetestet). Eine Woche ganz ohne Schaltpunkt wird
+weiterhin nicht gesendet.
+
+Das Warmwasserprogramm lässt sich nach einer Rückfrage auf das
+Standardprogramm des Reglers zurücksetzen, wie in der App; was das
+Standardprogramm enthält, entscheidet der Regler (erwartet, ungetestet). Die
+Woche wird vorher frisch gelesen, dann wird einmal `DELETE` auf
+`/dhwCircuits/dhw1/programs/pg1/week` gesendet, nie wiederholt, und die Woche
+zurückgelesen. Eine geänderte, gültig lesbare Woche bestätigt das
+Zurücksetzen; bleibt die Woche gleich, sagt der Dialog, dass es
+wahrscheinlich schon das Standardprogramm war. Noch nicht gespeicherte
+Änderungen werden verworfen. Geändert wird nur Programm 1. Eine aus der
+Heizwoche abgeleitete Warmwasserwoche, wie sie EasyControl und MyMode
+anbieten, gibt es nicht; bearbeite die Warmwasserwoche direkt. Hinzufügen und Löschen von
 Heizpunkten und das Warmwasserprogramm sind nur mit simulierten Daten
 geprüft und an einem echten Regler erwartet, ungetestet.
 
 Vor einem Schreibzugriff prüfe ich die aktuellen Angaben erneut. Beim
 Programm vergleiche ich Woche und Tag mit dem angezeigten Stand.
 Erkannte Änderungen durch die App stoppen den Vorgang. Jeder Vorgang sendet
-höchstens einen PUT und liest anschließend zurück. Eine verlorene Antwort
+jede Anfrage höchstens einmal und liest anschließend zurück. Eine verlorene Antwort
 führt zu begrenzten Rückleseversuchen. Anmeldungsausfälle und Anfragelimits
 beenden den Vorgang; unbestätigte Werte bleiben bis zur Erholung unverfügbar.
 Eine fremde Änderung zwischen letzter Prüfung und PUT lässt sich ohne
@@ -396,7 +552,9 @@ unter dem Raumregler, benannt nach seinem Typ und seiner Listennummer, etwa
 beide sind Diagnosewerte. Ventilwerte, Ventilproblem und die Einstellungen
 der Funkgeräte (Kindersicherung, Temperatur-Offset, Empfindlichkeit der
 Fenster-offen-Erkennung) beschreibt [Raumregler](room-controllers.md#deutsch);
-sie sind erwartet, ungetestet.
+sie sind erwartet, ungetestet. Funkgeräte werden am Regler oder in der App
+EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht den
+Funkschlüssel des Geräts, den die Integration nie liest.
 
 Für diese Raumregler gibt es keinen lokalen Zugang. Ein Regler mit älterer
 Firmware erscheint erst nach dem Firmware-Update und der Einrichtung in der

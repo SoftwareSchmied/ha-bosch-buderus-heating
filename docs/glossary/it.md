@@ -105,8 +105,20 @@ Room controller terms added in 0.9.0-alpha.5:
 | room influence | influenza dell'ambiente |
 | energy statistics, unit not confirmed | (kWh, non confermato) |
 
-Control names shorten the group with the abbreviation in brackets, for
-example "HC 1: Operating mode".
+System component terms added in 0.9.3-beta.6:
+
+| English | Italian |
+| --- | --- |
+| plant kind | tipo di impianto |
+| component, system components | componente, componenti dell'impianto |
+| hybrid manager | gestore ibrido |
+| fresh water station | modulo acqua calda sanitaria istantanea |
+| component devices | dispositivi dei componenti |
+| interface version (contract) | versione dell'interfaccia |
+
+Control names write the group out like every other entity, for example
+"Heating circuit 1 – Operating mode"; the abbreviation in brackets only
+remains in the entity IDs of controls, which stay as before.
 
 Product, standard and preset names stay as they are: Home Comfort, Eco,
 Eco+, Boost, SG Ready, Smart Function, Power Guard, PV. "Comfort" is

@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .metadata import CELSIUS, metadata, writable
+from .metadata import is_celsius, is_fahrenheit, metadata, writable
 from .models import Device
 
 FAMILIES = {
@@ -39,6 +39,13 @@ SWITCHES = {
     "light_in_sleep": "ambientLightOnInSleep",
 }
 NUMBERS = {"fan_speed": "fanSpeed", "light_intensity": "lightIntensity"}
+# P21.5: switch-on and switch-off timers, a duration in minutes, 0 stops it.
+TIMERS = {"timer_on": "onTimer", "timer_off": "offTimer"}
+TIMER_UNITS = (None, "", "min", "minute", "minutes")
+# Local envelope for a timer: one day.
+MAX_TIMER_MINUTES = 24 * 60
+# P21.5: the flag that confirms a filter change; its effect is unconfirmed.
+FILTER_RESET = "filterReset"
 SENSORS = {
     "air_quality": "airQuality",
     "pm2_5": "pm2_5",
@@ -49,7 +56,6 @@ SENSORS = {
     "filter_status": "filterCapacity",
 }
 QUALITY = {1: "good", 2: "fair", 3: "poor", 4: "bad"}
-FAHRENHEIT = ("degF", "Fahrenheit")
 
 
 def family(device: Device) -> str | None:
@@ -121,6 +127,34 @@ def number_value(device: Device, field: str) -> int | None:
     return value if limits is not None and limits.accepts(value) else None
 
 
+def timer_range(device: Device, field: str) -> IntegerRange | None:
+    """The declared minutes of a timer: integers within one day."""
+    meta = metadata(device, "state", field)
+    if meta is None or field not in TIMERS.values():
+        return None
+    if meta.get("unit") not in TIMER_UNITS:
+        return None
+    minimum, maximum, step = meta.get("min", 0), meta.get("max"), meta.get("step", 1)
+    if (
+        type(minimum) is not int
+        or type(maximum) is not int
+        or type(step) is not int
+        or not 0 <= minimum < maximum <= MAX_TIMER_MINUTES
+        or not 1 <= step <= maximum - minimum
+    ):
+        return None
+    return IntegerRange(minimum, maximum - (maximum - minimum) % step, step)
+
+
+def timer_value(device: Device, field: str) -> int | None:
+    """The reported minutes; a running timer may be off the declared grid."""
+    limits = timer_range(device, field)
+    value = reported(device, field)
+    if limits is None or type(value) is not int:
+        return None
+    return value if 0 <= value <= limits.maximum else None
+
+
 def control_available(device: Device, field: str) -> bool:
     if not writable(metadata(device, "state", field)):
         return False
@@ -128,6 +162,10 @@ def control_available(device: Device, field: str) -> bool:
         return boolean_control(device, field)
     if field in NUMBERS.values():
         return number_value(device, field) is not None
+    if field in TIMERS.values():
+        return timer_value(device, field) is not None
+    if field == FILTER_RESET:
+        return type(reported(device, field)) is bool
     known = MODES if field == "opMode" else COLORS if field == "lightMode" else ()
     current_known = (*COLORS, "off", "auto") if field == "lightMode" else known
     return (
@@ -153,6 +191,16 @@ def command_valid(device: Device, desired: dict[str, Any], expected_model: str) 
         elif field in NUMBERS.values():
             limits = number_range(device, field)
             if limits is None or not limits.accepts(value):
+                return False
+        elif field in TIMERS.values():
+            limits = timer_range(device, field)
+            # 0 stops the timer; anything else lies on the declared grid.
+            if limits is None or not (
+                type(value) is int and (value == 0 or limits.accepts(value))
+            ):
+                return False
+        elif field == FILTER_RESET:
+            if value is not True:
                 return False
         elif value not in options(
             device, field, MODES if field == "opMode" else COLORS
@@ -208,14 +256,18 @@ def reading(device: Device, key: str) -> tuple[str | int | float, str | None] | 
         or type(value) not in (int, float)
         or not -1e9 <= value <= 1e9
         or not _within_bounds(value, meta)
-        or (key not in ("temperature", "humidity") and type(value) is not int)
+        # X97: PM2.5 and TVOC may come with decimals.
+        or (
+            key not in ("temperature", "humidity", "pm2_5", "tvoc")
+            and type(value) is not int
+        )
     ):
         return None
     unit = meta.get("unit")
     if key == "temperature":
-        if unit in CELSIUS:
+        if is_celsius(unit):
             celsius = float(value)
-        elif unit in FAHRENHEIT:
+        elif is_fahrenheit(unit):
             celsius = TemperatureConverter.convert(value, "°F", "°C")
         else:
             return None

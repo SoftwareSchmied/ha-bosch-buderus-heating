@@ -21,6 +21,9 @@ from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     ResourceSnapshot,
 )
+from custom_components.bosch_buderus_heating.gateway_reachable import (
+    GatewayReachableBinarySensor,
+)
 from custom_components.bosch_buderus_heating.holidays import (
     HOLIDAY_ACTIVE_MODES_PATH,
     HOLIDAY_LIST_PATH,
@@ -143,11 +146,12 @@ async def test_platform_adds_safe_booleans_only(hass: HomeAssistant) -> None:
 
     await async_setup_entry(hass, entry, added.extend)
 
-    assert len(added) == 3
+    assert len(added) == 4
     assert isinstance(added[0], BoschBuderusSystemFaultBinarySensor)
     assert isinstance(added[1], BoschBuderusCloudControlBinarySensor)
-    assert isinstance(added[2], BoschBuderusBinarySensor)
-    assert added[2].entity_description.resource_path == safe.path
+    assert isinstance(added[2], GatewayReachableBinarySensor)
+    assert isinstance(added[3], BoschBuderusBinarySensor)
+    assert added[3].entity_description.resource_path == safe.path
     await sensor.coordinator.async_shutdown()
 
 
@@ -218,7 +222,7 @@ async def test_platform_adds_read_only_holiday_status(hass: HomeAssistant) -> No
     )
     active = Resource(
         path=HOLIDAY_ACTIVE_MODES_PATH,
-        values=({"mode": "eco"},),
+        values=("hm1",),
     )
     coordinator = _binary_sensor(
         hass, Resource(path="/system/awayMode/enabled", value=False, has_value=True)
@@ -245,3 +249,127 @@ async def test_platform_adds_read_only_holiday_status(hass: HomeAssistant) -> No
     assert holiday.extra_state_attributes["period_count"] == 1
     assert holiday.unique_id == "gateway-one:holiday_active"
     await coordinator.async_shutdown()
+
+
+async def test_each_circuit_gets_its_holiday_sensor_once_known(
+    hass: HomeAssistant,
+) -> None:
+    """P08.6: one sensor per offered heating and hot water circuit that has
+    its circuit; a circuit found later gets its sensor then, once."""
+    from custom_components.bosch_buderus_heating.binary_sensor import (
+        BoschBuderusCircuitHolidayBinarySensor,
+    )
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_CONFIGURATION_PATH,
+    )
+
+    row = {
+        "id": 1,
+        "startDate": "2026-08-01T00:00:00",
+        "endDate": "2099-08-31T00:00:00",
+        "heatingMode": "OFF",
+        "dhwMode": "OFF",
+        "assignedTo": ["dhw1"],
+        "fixTemperature": 17.0,
+    }
+    period = Resource(path=HOLIDAY_LIST_PATH, value=[row], has_value=True)
+    configuration = Resource(
+        path=HOLIDAY_CONFIGURATION_PATH,
+        value={"assignedTo": {"allowedValues": ["hc1", "hc2", "dhw1", "vent1"]}},
+        has_value=True,
+    )
+    active = Resource(path=HOLIDAY_ACTIVE_MODES_PATH, values=("hm1",))
+    circuits = [
+        Resource(path=path, value=1.0, has_value=True)
+        for path in (
+            "/heatingCircuits/hc1/actualSupplyTemperature",
+            "/dhwCircuits/dhw1/actualTemp",
+        )
+    ]
+    coordinator = _binary_sensor(
+        hass, Resource(path="/system/awayMode/enabled", value=False, has_value=True)
+    ).coordinator
+    readings = (period, configuration, active, *circuits)
+    coordinator.resources = {item.path: item for item in readings}
+    now = datetime.now(UTC)
+    coordinator.data = {
+        item.path: ResourceSnapshot(item, True, now) for item in readings
+    }
+    entry = SimpleNamespace(
+        runtime_data=SimpleNamespace(coordinators=(coordinator,), bacon=None),
+        async_on_unload=Mock(),
+    )
+    added: list[object] = []
+
+    await async_setup_entry(hass, entry, added.extend)
+
+    def sensors() -> dict[str, BoschBuderusCircuitHolidayBinarySensor]:
+        return {
+            item.circuit: item
+            for item in added
+            if isinstance(item, BoschBuderusCircuitHolidayBinarySensor)
+        }
+
+    # hc2 has no circuit (yet), vent1 is no heating or hot water circuit.
+    assert set(sensors()) == {"hc1", "dhw1"}
+    hot_water, heating = sensors()["dhw1"], sensors()["hc1"]
+    assert hot_water.unique_id == "gateway-one:dhwCircuits:dhw1:holiday_active"
+    assert heating.unique_id == "gateway-one:heatingCircuits:hc1:holiday_active"
+    assert hot_water.translation_key == "holiday_active"
+    assert hot_water.entity_registry_enabled_default
+    assert hot_water.entity_category is None
+    assert hot_water.is_on is True and heating.is_on is False
+    # In the holiday time zone, Home Assistant's here.
+    attributes = hot_water.extra_state_attributes
+    assert set(attributes) == {"start", "end"}
+    assert attributes["start"].startswith("2026-08-01T00:00:00")
+    assert attributes["end"].startswith("2099-08-31T00:00:00")
+    assert heating.extra_state_attributes == {}
+    assert hot_water.available
+    # Circuit 2 is found later.
+    later = Resource(
+        path="/heatingCircuits/hc2/actualSupplyTemperature", value=1.0, has_value=True
+    )
+    coordinator.resources[later.path] = later
+    coordinator.async_update_listeners()
+    coordinator.async_update_listeners()
+    assert set(sensors()) == {"hc1", "hc2", "dhw1"}
+    assert len([item for item in added if isinstance(item, type(heating))]) == 3
+    # Without any holiday reading the sensors are unavailable.
+    coordinator.data = {}
+    assert not hot_water.available
+    await coordinator.async_shutdown()
+
+
+def test_only_a_fault_class_switches_on_the_system_fault(hass: HomeAssistant) -> None:
+    """P01.1: a warning, a maintenance message and a notification without a
+    usable class stay listed but switch on no fault; 6249 with class 12 at
+    display level 4 (a real K40 fault) does."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type="K40"), entry
+    )
+    coordinator.last_update_success = True
+    sensor = BoschBuderusSystemFaultBinarySensor(coordinator)
+    path = "/notifications"
+    notices = Resource(
+        path=path,
+        values=(
+            {"ccd": "5100", "fc": "15", "dlv": "8"},
+            {"ccd": "5200", "fc": "19", "dlv": "8"},
+            {"ccd": "5300", "dlv": "8"},
+            {"ccd": "5400", "fc": "-3"},
+        ),
+    )
+    coordinator.faults.process_resources({path: notices})
+    assert sensor.available
+    assert not sensor.is_on
+    assert sensor.extra_state_attributes["active_notification_count"] == 4
+    assert sensor.extra_state_attributes["active_fault_count"] == 0
+    fault = Resource(
+        path=path, values=(*notices.values, {"ccd": 6249, "fc": "12", "dlv": "4"})
+    )
+    coordinator.faults.process_resources({path: fault})
+    assert sensor.is_on
+    assert sensor.extra_state_attributes["codes"] == ["6249"]

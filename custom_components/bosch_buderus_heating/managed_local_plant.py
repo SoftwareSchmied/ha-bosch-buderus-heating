@@ -15,7 +15,9 @@ platforms. Its data is rebuilt from the local readings on every publication:
   its reading is not current, so a missing reading never removes it.
 - Values are shown regardless of the ``local_values`` option.
 - Counters follow the counter rule: without stored history a counter stays
-  unavailable, and it never shows a number below the last one shown.
+  unavailable, and it never shows a number below the last one shown. A
+  counter the cloud never offered for the system (a plant set up with the
+  local access only) starts from its first local reading (X75).
 - The local error list alone decides the fault state.
 """
 
@@ -144,6 +146,7 @@ async def async_build_local_plant(
     *,
     model: str | None = None,
     brand: str | None = None,
+    device_type: str | None = None,
 ) -> LocalPlantCoordinator | None:
     """Build and load a local plant view of the host's target, not kept yet.
 
@@ -160,7 +163,11 @@ async def async_build_local_plant(
         return None
     stored = inventory.gateway(gateway_id)
     # The stored gateway at any age: its name and model, never a request.
-    gateway = stored.gateway if stored is not None else Gateway(gateway_id, model=model)
+    gateway = (
+        stored.gateway
+        if stored is not None
+        else Gateway(gateway_id, model=model, device_type=device_type)
+    )
     if is_wallbox(gateway) or is_aircon_gateway(gateway):
         return None
     # D1/1A: descriptions kept beyond the age limit, and the resources within
@@ -514,7 +521,13 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
         return super().source_snapshot(path, source)
 
     def _refresh_counter_views(self) -> None:
-        """Local counters under the counter rule: the cloud set the baseline."""
+        """Local counters under the counter rule: the cloud set the baseline.
+
+        X75: a counter without any cloud entity or cloud description for this
+        system (set up with the local access only) never gets a cloud count;
+        its first local reading sets the baseline instead. Where the cloud
+        showed the counter, its count stays the baseline.
+        """
         guard = self.counter_guard
         if guard is None:
             return
@@ -525,7 +538,12 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
                 continue
             # The local access is the sole source: a reading lacking some
             # parts (for example the consumption parts) may continue.
-            chosen = guard.decide(path, (("local", snapshot),), partial=True)
+            chosen = guard.decide(
+                path,
+                (("local", snapshot),),
+                partial=True,
+                local_baseline=path not in self._cloud_paths,
+            )
             views[path] = (
                 chosen
                 if chosen is not None

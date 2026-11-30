@@ -24,6 +24,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .log_helpers import log_failure
+from .numbers import finite
 from .pointt import Gateway, Resource, ResourceMetadata, ResourceReference
 from .pointt.redaction import resource_path_template
 from .resource_catalog import is_identifier_path, is_never_read, is_private_resource
@@ -33,6 +34,8 @@ from .rrc import (
     is_unread_event_entry,
     profile_evidence,
 )
+from .rrc_contract_energy import is_unread_energy_entry
+from .system_update import stored_resource as system_update_stored
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,7 +84,8 @@ def stored_resource(resource: Resource) -> Resource:
     """
     if is_private_resource(resource.path) or is_identifier_path(resource.path):
         return metadata_only(resource)
-    return resource
+    # P19-F4: the system's update status and report without IDs or logs.
+    return system_update_stored(resource)
 
 
 def resource_to_data(resource: Resource) -> dict[str, Any]:
@@ -104,11 +108,13 @@ def resource_to_data(resource: Resource) -> dict[str, Any]:
             "numeric_error_values": list(metadata.numeric_error_values),
             "numeric_error_states_valid": metadata.numeric_error_states_valid,
             "below_range_values": list(metadata.below_range_values),
+            "off_values": list(metadata.off_values),
             "step_size": metadata.step_size,
             "step_size_valid": metadata.step_size_valid,
             "used": metadata.used,
             "available": metadata.available,
             "availability_flags_valid": metadata.availability_flags_valid,
+            "metadata_issues": list(metadata.metadata_issues),
         },
         "references": [
             {"path": reference.path, "name": reference.name}
@@ -116,6 +122,9 @@ def resource_to_data(resource: Resource) -> dict[str, Any]:
         ],
         "unknown_fields": sorted(resource.unknown_fields),
         "program_fields": dict(resource.program_fields),
+        # L-50: the short state text of an operation mode; stored by
+        # earlier versions without it.
+        **({"info_text": resource.info_text} if resource.info_text is not None else {}),
     }
 
 
@@ -153,7 +162,7 @@ def _number(value: object) -> float | None:
     number = _optional(value, (int, float))
     if number is None:
         return None
-    if not math.isfinite(number):
+    if not finite(number):
         raise _Invalid
     return float(number)
 
@@ -162,6 +171,12 @@ def _flag(value: object) -> bool:
     if not isinstance(value, bool):
         raise _Invalid
     return value
+
+
+def _texts(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise _Invalid
+    return tuple(value)
 
 
 def _scalars(value: object) -> tuple[Any, ...]:
@@ -186,9 +201,11 @@ def resource_from_data(data: object) -> Resource:
     errors = _scalars(metadata.get("numeric_error_values"))
     # A4: stored before alpha.3 without it.
     below = _scalars(metadata.get("below_range_values", []))
+    # P10.2: stored before beta.7 without it.
+    off = _scalars(metadata.get("off_values", []))
     if any(
         isinstance(item, bool) or not isinstance(item, int | float)
-        for item in (*errors, *below)
+        for item in (*errors, *below, *off)
     ):
         raise _Invalid
     references = data.get("references")
@@ -232,16 +249,20 @@ def resource_from_data(data: object) -> Resource:
                 metadata.get("numeric_error_states_valid")
             ),
             below_range_values=below,
+            off_values=off,
             step_size=_number(metadata.get("step_size")),
             step_size_valid=_flag(metadata.get("step_size_valid")),
             used=_optional(metadata.get("used"), bool),
             available=_optional(metadata.get("available"), bool),
             availability_flags_valid=_flag(metadata.get("availability_flags_valid")),
+            # Stored by earlier versions without it.
+            metadata_issues=_texts(metadata.get("metadata_issues", [])),
         ),
         references=tuple(parsed_references),
         has_values=_flag(data.get("has_values")),
         unknown_fields=frozenset(unknown),
         program_fields=_json(program),
+        info_text=_optional(data.get("info_text"), str),
     )
 
 
@@ -610,6 +631,7 @@ def _not_kept(gateway: Gateway, resources: Mapping[str, Resource]) -> set[str]:
             and not in_device_scope(path, resources.get(DEVICE_LIST))
         )
         or (rrc and is_unread_event_entry(path))
+        or (rrc and is_unread_energy_entry(path))
     }
 
 
@@ -649,6 +671,7 @@ _TRANSIENT = frozenset(
     {
         "timeout",
         "service_unavailable",
+        "sign_in_unavailable",
         "transport_error",
         "malformed",
         "unavailable",

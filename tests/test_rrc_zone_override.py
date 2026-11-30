@@ -215,7 +215,8 @@ async def test_put_without_effect_and_failing_puts(hass: HomeAssistant) -> None:
         cloud.forbidden.add(target)
         with pytest.raises(HomeAssistantError) as forbidden:
             await set_temperature(hass, climate(hass, 3), temperature=22.0)
-        assert forbidden.value.translation_key == "write_failed"
+        # P03.3: a client error refuses the change; nothing is read back.
+        assert forbidden.value.translation_key == "write_refused"
         assert cloud.calls["PUT", target] == 2
         cloud.forbidden.discard(target)
         await refresh(hass, coordinator, clock, 1200)

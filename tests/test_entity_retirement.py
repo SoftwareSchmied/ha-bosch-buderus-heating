@@ -343,11 +343,12 @@ async def test_solar_entities_survive_discovery_polling_and_reload(
             assert discovery["completed"] and discovery["stop_reason"] == "complete"
             for circuit in circuits:
                 group = discovery["groups"][f"/solarCircuits/{circuit}"]
-                assert group["paths_requested"] == 7
+                # With the solar tank temperature, which this tree lacks (404).
+                assert group["paths_requested"] == 8
                 assert group["resources_discovered"] == (
                     7 if circuit_status == 200 else 6
                 )
-                assert group["paths_failed"] == (0 if circuit_status == 200 else 1)
+                assert group["paths_failed"] == (1 if circuit_status == 200 else 2)
                 for field in _SOLAR_FIELDS:
                     path = f"/solarCircuits/{circuit}/{field}"
                     diagnostic = _capability_diagnostics(

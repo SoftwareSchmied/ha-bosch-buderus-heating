@@ -14,9 +14,12 @@ from custom_components.bosch_buderus_heating.pointt import (
     InvalidPayload,
     PointTClient,
     RateLimited,
+    ResourceError,
     ResourceForbidden,
     ResourceNotAcceptable,
     ResourceNotFound,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
     RetryPolicy,
     ServiceUnavailable,
     UnexpectedHttpStatus,
@@ -786,6 +789,8 @@ async def test_transport_retries_temporary_service_failure() -> None:
         (403, ResourceForbidden),
         (404, ResourceNotFound),
         (406, ResourceNotAcceptable),
+        (428, ResourcePreconditionRequired),
+        (423, ResourcePasswordChanged),
         (418, UnexpectedHttpStatus),
         (500, ServiceUnavailable),
     ],
@@ -806,6 +811,8 @@ async def test_transport_maps_http_statuses(
                 "GET", "data", "token", resource_path="/heat/private"
             )
     assert "private response" not in str(caught.value)
+    if isinstance(caught.value, ResourceError):
+        assert (caught.value.path, caught.value.status) == ("/heat/private", status)
 
 
 async def test_transport_exposes_numeric_retry_after() -> None:
@@ -847,9 +854,27 @@ async def test_transport_handles_empty_responses_and_invalid_retry_after() -> No
     assert caught.value.retry_after is None
 
 
+async def test_transport_voids_only_a_number_no_reading_can_have() -> None:
+    """X60: NaN becomes null; the rest of the answer stays."""
+
+    async def handler(_request: web.Request) -> web.Response:
+        return web.Response(
+            body=b'{"bad": NaN, "good": 1.5}', content_type="application/json"
+        )
+
+    async with (
+        serve([("GET", "/data", handler)]) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        answer = await PointTTransport(session, base_url=url).request_json(
+            "GET", "data", "token"
+        )
+    assert answer == {"bad": None, "good": 1.5}
+
+
 @pytest.mark.parametrize(
     ("body", "content_type"),
-    [(b"not-json", "application/json"), (b'{"bad": NaN}', "application/json")],
+    [(b"not-json", "application/json")],
 )
 async def test_transport_rejects_invalid_json(body: bytes, content_type: str) -> None:
     async def handler(_request: web.Request) -> web.Response:
@@ -1092,3 +1117,252 @@ async def test_write_and_single_404_are_attributed_to_a_path_category() -> None:
     categories = [event.get("path_category") for event in metrics["recent_requests"]]
     assert categories == ["heatingCircuits", "dhwCircuits"]
     assert "gw one" not in repr(metrics)
+
+
+# P03.1: reads wait up to 60 s, writes 30 s; inside a write transaction every
+# request gets the write limit and at most the time left.
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "total"),
+    [
+        ("GET", "gateways/g/resource/system", 60.0),
+        ("POST", "bulk", 60.0),
+        ("PUT", "gateways/g/resource/system/x", 30.0),
+        ("POST", "gateways/g/resource/holidayMode", 30.0),
+        ("DELETE", "gateways/g/resource/holidayMode/1", 30.0),
+    ],
+)
+async def test_each_kind_of_request_has_its_timeout(method, path, total) -> None:
+    from custom_components.bosch_buderus_heating.pointt import transport
+
+    timeout = transport.request_timeout(method, path)
+    assert timeout.total == total
+    assert timeout.connect == 10.0
+    loop = asyncio.get_running_loop()
+    # In a write transaction with time to spare: the write limit for all.
+    with transport.write_deadline(loop.time() + 100.0):
+        assert transport.request_timeout(method, path).total == 30.0
+    # Near its end: what is left, never below one second.
+    with transport.write_deadline(loop.time() + 12.0):
+        assert 11.0 < transport.request_timeout(method, path).total <= 12.0
+    with transport.write_deadline(loop.time() - 5.0):
+        limit = transport.request_timeout(method, path)
+        assert limit.total == 1.0 and limit.connect == 1.0
+    assert transport.request_timeout(method, path).total == total
+
+
+@pytest.fixture
+def scaled_timeouts(monkeypatch):
+    """The limits shortened: a read 1.2 s, a write 0.3 s. An answer after
+    0.6 s lies half a second on either side of both, so a busy test machine
+    still tells them apart."""
+    from custom_components.bosch_buderus_heating.pointt import transport
+
+    monkeypatch.setattr(transport, "READ_TOTAL_TIMEOUT", 1.2)
+    monkeypatch.setattr(transport, "WRITE_TOTAL_TIMEOUT", 0.3)
+    monkeypatch.setattr(transport, "MIN_REQUEST_SECONDS", 0.05)
+
+
+async def test_a_slow_answer_reaches_a_read_but_not_a_write(scaled_timeouts) -> None:
+    """An answer after 0.6 s is read (read limit 1.2 s); a write ends after
+    0.3 s (its limit) and is sent once."""
+    from custom_components.bosch_buderus_heating.pointt import RequestTimeout, transport
+
+    calls: list[str] = []
+
+    async def slow(request: web.Request) -> web.Response:
+        calls.append(request.method)
+        await asyncio.sleep(0.6)
+        if request.method == "POST":
+            body = await request.json()
+            return web.json_response(
+                [
+                    {
+                        "gatewayId": "gateway",
+                        "resourcePaths": [
+                            {
+                                "resourcePath": path,
+                                "serverStatus": 200,
+                                "gatewayResponse": {
+                                    "status": 200,
+                                    "payload": {"value": 3, "type": "floatValue"},
+                                },
+                            }
+                            for path in body[0]["resourcePaths"]
+                        ],
+                    }
+                ]
+            )
+        return web.json_response({"id": "/system/x", "value": 2})
+
+    async with (
+        serve(
+            [
+                ("GET", "/gateways/{id}/resource/{tail:.*}", slow),
+                ("PUT", "/gateways/{id}/resource/{tail:.*}", slow),
+                ("POST", "/bulk", slow),
+            ]
+        ) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(session, "synthetic", base_url=url)
+        assert (await client.get_resource("gateway", "/system/x")).value == 2
+        (item,) = await client.get_resources_bulk("gateway", ["/system/y"])
+        assert item.resource is not None and item.resource.value == 3
+        with pytest.raises(RequestTimeout):
+            await client.put_resource_value("gateway", "/system/x", 5)
+        assert calls == ["GET", "POST", "PUT"]
+        # A read-back inside a write transaction ends with the write limit.
+        deadline = asyncio.get_running_loop().time() + 10.0
+        with transport.write_deadline(deadline), pytest.raises(RequestTimeout):
+            await client.get_resource("gateway", "/system/x")
+        snapshot = client.metrics.snapshot()
+        assert snapshot["timeouts_seconds"] == {
+            "connect": 10.0,
+            "read": 60.0,
+            "write": 30.0,
+            "token": 90.0,
+        }
+
+
+async def test_a_repeated_read_attempt_lets_a_waiting_write_go_first() -> None:
+    """U-07: the hook of a polling cycle runs before each repeated attempt,
+    not before the first and never outside its context."""
+    from custom_components.bosch_buderus_heating.pointt import transport
+
+    answers = iter((503, 200, 503, 200))
+    events: list[str] = []
+
+    async def flaky(request: web.Request) -> web.Response:
+        events.append("request")
+        status = next(answers)
+        if status != 200:
+            return web.Response(status=status)
+        return web.json_response({"id": "/system/x", "value": 1})
+
+    async def hook() -> None:
+        events.append("hook")
+
+    async with (
+        serve([("GET", "/gateways/{id}/resource/{tail:.*}", flaky)]) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(
+            session,
+            "synthetic",
+            base_url=url,
+            retry_policy=RetryPolicy(base_delay=0.0, maximum_delay=0.0),
+        )
+        token = transport.set_between_attempts(hook)
+        try:
+            await client.get_resource("gateway", "/system/x")
+        finally:
+            transport.reset_between_attempts(token)
+        assert events == ["request", "hook", "request"]
+        events.clear()
+        await client.get_resource("gateway", "/system/x")
+        assert events == ["request", "request"]
+
+
+# P03.2: HTTP 408 and 499 are no answer in time: a read is repeated once, a
+# write never; its read-back decides.
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_no_answer_in_time_repeats_a_read_once(status: int) -> None:
+    from custom_components.bosch_buderus_heating.pointt import ServerTimeout
+
+    answers: list[int] = [status, 200, status, status]
+    calls = 0
+
+    async def flaky(request: web.Request) -> web.Response:
+        nonlocal calls
+        calls += 1
+        answer = answers.pop(0)
+        if answer != 200:
+            return web.Response(status=answer)
+        return web.json_response({"id": "/system/x", "value": 4})
+
+    async with (
+        serve([("GET", "/gateways/{id}/resource/{tail:.*}", flaky)]) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(
+            session,
+            "synthetic",
+            base_url=url,
+            retry_policy=RetryPolicy(base_delay=0.0, maximum_delay=0.0),
+        )
+        assert (await client.get_resource("gateway", "/system/x")).value == 4
+        assert calls == 2
+        with pytest.raises(ServerTimeout) as raised:
+            await client.get_resource("gateway", "/system/x")
+        assert calls == 4
+        assert raised.value.status == status
+        snapshot = client.metrics.snapshot()
+        assert snapshot["outcomes"] == {"success": 1, "timeout": 3}
+        assert snapshot["retry_attempts"] == 2
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_a_write_without_an_answer_in_time_is_read_back_not_resent(
+    status: int,
+) -> None:
+    from custom_components.bosch_buderus_heating.pointt import (
+        Resource,
+        ResourceMetadata,
+    )
+    from custom_components.bosch_buderus_heating.writes import (
+        HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+        WriteService,
+    )
+
+    path = "/heatingCircuits/hc1/operationMode"
+    state = {"value": "auto"}
+    puts = 0
+
+    async def put(request: web.Request) -> web.Response:
+        nonlocal puts
+        puts += 1
+        state["value"] = (await request.json())["value"]
+        return web.Response(status=status)
+
+    async def get(request: web.Request) -> web.Response:
+        return web.json_response(
+            {
+                "id": path,
+                "type": "stringValue",
+                "value": state["value"],
+                "allowedValues": ["auto", "manual"],
+                "writeable": 1,
+            }
+        )
+
+    async with (
+        serve(
+            [
+                ("PUT", "/gateways/{id}/resource/{tail:.*}", put),
+                ("GET", "/gateways/{id}/resource/{tail:.*}", get),
+            ]
+        ) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(session, "synthetic", base_url=url)
+        service = WriteService(client, sleep=AsyncMock())
+        current = Resource(
+            path,
+            value="auto",
+            has_value=True,
+            metadata=ResourceMetadata(
+                resource_type="stringValue",
+                allowed_values=("auto", "manual"),
+                writable=True,
+            ),
+        )
+        result = await service.async_write_enum(
+            "gateway", current, "manual", HEATING_CIRCUIT_OPERATION_MODE_POLICY
+        )
+        assert result.resource.value == "manual"
+        assert result.put_timed_out
+        assert puts == 1

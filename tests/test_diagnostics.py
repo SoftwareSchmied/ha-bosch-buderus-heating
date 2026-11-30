@@ -26,6 +26,7 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     _discovery_diagnostics,
     _gateway_class,
     _gateway_diagnostics,
+    _k21_support,
     _path_template,
     _safe_token,
     _safe_unit,
@@ -170,7 +171,7 @@ async def test_diagnostics_contains_schema_and_metrics_but_no_private_data(
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     rendered = repr(diagnostics)
 
-    assert diagnostics["diagnostics_schema"] == 48
+    assert diagnostics["diagnostics_schema"] == 52
 
     for private in (
         gateway_id,
@@ -349,6 +350,14 @@ def test_diagnostics_normalizers_never_echo_unknown_private_strings() -> None:
     assert _gateway_class(Gateway("secret", device_type="heat pump")) == (
         "heat_pump_gateway"
     )
+    # P17.1: a K21 gateway by its device type only, marked as untested.
+    assert _gateway_class(Gateway("secret", device_type="K21")) == "k21"
+    assert _gateway_class(Gateway("secret", device_type="k21rf")) == "k21rf"
+    assert _gateway_class(Gateway("secret", model="K21")) == "heating_gateway"
+    assert _k21_support(Gateway("secret", device_type="k21rf")) == {
+        "support_status": "expected_untested"
+    }
+    assert _k21_support(Gateway("secret", device_type="K40RF")) == {}
     assert _safe_token("safe_token-1") == "safe_token-1"
     assert _safe_token("private value with spaces") == "other"
     assert _safe_unit("bar") == "bar"
@@ -450,3 +459,68 @@ def test_resource_pause_diagnostics_are_read_only_local_and_redacted(hass):
     assert coordinator._negative_until == {active: 160.25, expired: 99.0}
     assert "private" not in json.dumps(report)
     session.request.assert_not_called()
+
+
+async def test_one_gateway_report_failing_keeps_the_download(hass):
+    """X82: an unexpected shape in one gateway's report gives a fixed note
+    for that gateway; the other gateway and the rest stay in the download."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=3,
+        data={
+            CONF_BRAND: "buderus",
+            CONF_GATEWAY_IDS: ["gateway-one", "gateway-two"],
+            CONF_ACCESS_TOKEN: "private-access-token",
+            CONF_REFRESH_TOKEN: "private-refresh-token",
+        },
+    )
+    entry.add_to_hass(hass)
+    client = PointTClient(AsyncMock(), "private-access-token")
+    gateways = (Gateway("gateway-one"), Gateway("gateway-two"))
+    coordinators = tuple(
+        BoschBuderusDataUpdateCoordinator(hass, client, gateway, entry)
+        for gateway in gateways
+    )
+    entry.runtime_data = BoschBuderusRuntimeData(
+        client, AsyncMock(), gateways, coordinators
+    )
+    from custom_components.bosch_buderus_heating import diagnostics as module
+
+    original = module._rrc_program_diagnostics
+
+    def broken(coordinator):
+        if coordinator is coordinators[0]:
+            raise TypeError("unexpected program shape")
+        return original(coordinator)
+
+    with patch.object(module, "_rrc_program_diagnostics", side_effect=broken):
+        report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["gateways"][0] == {"label": "gateway_1", "error": "unavailable"}
+    second = report["gateways"][1]
+    assert second["label"] == "gateway_2"
+    assert "capabilities" in second and "faults" in second
+    assert report["setup"] == {"runtime_available": True}
+    assert "gateway-one" not in json.dumps(report)
+
+
+def test_fault_results_of_several_devices_are_counted(hass):
+    """X101: several device error lists under one masked path keep every
+    result as a count, not only the last one."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, PointTClient(AsyncMock(), "private-token"), Gateway("gateway"), entry
+    )
+    errors = Resource("/devices/private-c/errors", values=(), has_values=True)
+    coordinator.faults.record_results(
+        (
+            BatchItemResult("gateway", "/devices/private-a/errors", 403),
+            BatchItemResult("gateway", "/devices/private-b/errors", 404),
+            BatchItemResult("gateway", errors.path, 200, resource=errors),
+            BatchItemResult("gateway", "/heatSources/hs1/activefailure", 503),
+        )
+    )
+    results = _gateway_diagnostics(1, coordinator)["faults"]["resource_results"]
+    (devices,) = (value for path, value in results.items() if "/devices/" in path)
+    assert devices == {"403": 1, "404": 1, "success": 1}
+    assert results["/heatSources/hs1/activefailure"] == "503"
+    assert "private" not in json.dumps(results)

@@ -2,7 +2,7 @@
 
 The cloud passes every request of an iCom gateway on to the gateway, and
 these gateways answer more slowly than the newer ones. During an outage a
-request takes the full 30 s and then fails; the cloud counts it for its rate
+read takes its full 60 s and then fails; the cloud counts it for its rate
 limit all the same. This module holds the rules that apply only to gateways
 whose reported device type is ``icom``; every other gateway keeps its
 behaviour:
@@ -27,6 +27,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
+from .name_match import same_name
 from .pointt.const import MAX_BULK_PATHS
 from .pointt.models import Gateway
 
@@ -44,11 +45,9 @@ ICOM_PROFILE_REVISION: Final = 1
 
 
 def is_icom_device_type(device_type: object) -> bool:
-    """Only the reported device type counts, never a model name."""
-    return (
-        isinstance(device_type, str)
-        and device_type.strip().casefold() == ICOM_DEVICE_TYPE
-    )
+    """Only the reported device type counts, never a model name; its
+    spelling (case, separators) does not matter."""
+    return same_name(device_type, ICOM_DEVICE_TYPE)
 
 
 def is_icom_gateway(gateway: Gateway | None) -> bool:

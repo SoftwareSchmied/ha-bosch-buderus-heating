@@ -168,6 +168,11 @@ retains `(domain, gateway_id)` for every resource, including unknown paths.
 Account-wide statistics and the separate additional-cloud and wallbox device
 adapters keep their existing assignments.
 
+The optional component devices (`component_devices.py`, off by default) are
+information devices below the gateway's device, one per place and type number
+of the component list (see [system components](system-components.md)). They
+own no resource and no entity, so the binding above stays as it is.
+
 `PlantKey` contains the configuration owner's `entry_id` and the stored
 target of the system; the gateway is only the identifier of the device. The
 older entry format has no targets, so there the gateway ID stands in. `GroupKey`
@@ -203,6 +208,51 @@ write flags never grant write capability.
 
 See [device presentation](device-presentation.md) for the device evidence rule,
 area assignment and the requirements for any future assignment migration.
+
+### Plant kind and system components
+
+`plant_model.py` groups resources; it does not say what kind of plant a
+gateway runs. That is the job of three newer modules (see
+[ADR 0006](adr/0006-plant-model.md)):
+
+- `component_rows.py` parses the component lists (`/system/info` of the
+  cloud, `/system/basicInfo` of the local access) into checked rows: type
+  number, place, version, product name, hardware type, update type, software
+  identifier and article number of the model. Serial number fields are never
+  read.
+- `plant_detection.py` is pure: from the reported type values, the component
+  rows and the hybrid evidence the integration already used it works out the
+  plant kind (`heat_pump`, `hybrid`, `boiler`, `ventilation`, `none` or
+  `None`) with evidence and conflict codes. Names of components never decide;
+  only roles with a basis other than `name` in the component table
+  (`system_components.py`) and fixed rules in the code do.
+- `plant_inputs.py` connects both to a coordinator: it reads the inputs from
+  the cloud's data and resources (including values kept in the discovery
+  inventory) and from the local readings, chooses the component list to show
+  as the heat generator sensor does, keeps one row `<gateway>:plant` in the
+  saved calculated values and offers `current_plant`, `components`,
+  `describe`, `set_probe_results` and `plant_diagnostics` to the rest of the
+  integration.
+- `module_probes.py` is pure: from the component rows and a few reported
+  values of a discovery it decides which paths of an area the gateway does
+  not list are read in addition (see
+  [request behavior](request-behavior.md#targeted-reads)). The discovery
+  reads them after every other path; their results go into the stored row
+  through `set_probe_results`, for the diagnostics only.
+
+The plant kind changes no name, control or unique ID. It reaches the rest of
+the integration in four places only: the heat generator sensor shows it with
+the components (`heat_generator_sensor.py`, contract 1 of its attributes,
+and a sensor for a plant without a named module); its hybrid evidence counts
+for the burner share (`burner_share.py`), so the performance factors of a
+hybrid system follow; it leads to reads (the energy recordings of a heat pump
+behind an iCom gateway and the heat pump's own recordings of a hybrid system,
+`recordings/gating.py`, see [recordings](recordings.md)), whose entities come
+only from answers; and the optional component devices list the components
+(`component_devices.py`). A module without a hardware type takes its role
+from the component table (`heat_generator.py`). The plant kind is visible in
+the diagnostics (block `plant`) and in the stored row. Without a result
+(`None`) every consumer behaves as before.
 
 ## Gateway exchange
 

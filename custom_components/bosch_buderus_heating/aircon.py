@@ -10,8 +10,8 @@ read along in the same bulk request and changed through the shared program
 write (``switch_program_service``): fresh reading of the program and its
 configuration, one PUT of the whole week, read-back, no retry.
 
-Expected, untested on a real installation: the paths and their meaning come
-from the vendor app.
+Expected, untested on a real installation, including the paths and their
+meaning.
 """
 
 from __future__ import annotations
@@ -26,13 +26,14 @@ from time import monotonic
 from typing import TYPE_CHECKING, Final, Literal
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .aircon_policies import (
     ACTIVE_PROGRAM,
     ADVANCED_FUNCTION_PATHS,
     ADVANCED_FUNCTIONS,
+    NOTIFICATIONS,
     POLL_PATHS,
     PROGRAM_IDS,
     SCHEDULE_BASE,
@@ -41,18 +42,28 @@ from .aircon_policies import (
     STANDARD_FUNCTIONS,
     WRITE_GUARDS,
 )
+from .cloud_hold import GRACE_MAX_SECONDS
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
+from .family_hold import CloudHoldCoordinator, explicit_refusal
+from .faults import FaultFamily, FaultTracker
+from .name_match import same_name
 from .pointt import (
     AuthenticationError,
+    BatchItemResult,
     Gateway,
     PointTClient,
     PointTError,
     Resource,
     WriteValidationError,
 )
-from .pointt.const import DEFAULT_TOTAL_TIMEOUT
+from .pointt.const import WRITE_TOTAL_TIMEOUT
 from .pointt.exceptions import RateLimited, SourceStopped
+from .refusal_wave import (
+    SETTLED_REFUSALS,
+    settled_refusal,
+    without_refusal_wave,
+)
 from .switch_program_edit import edit_issue
 from .switch_program_service import (
     SwitchProgramChanged,
@@ -60,7 +71,7 @@ from .switch_program_service import (
     SwitchProgramService,
 )
 from .switch_programs import SwitchPoint, program_kind
-from .write_policies import RRC_READ_BACK_DELAYS
+from .write_policies import RRC_READ_BACK_DELAYS, ControlContext
 from .write_window import send_window
 from .writes import (
     EnumWritePolicy,
@@ -79,6 +90,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 AIRCON_DEVICE_TYPE: Final = "rac"
+# P17.0: the write context of an air conditioner; its own policies (P17.7:
+# the solar operation) apply only with it.
+AIRCON_CONTEXT: Final = ControlContext(family=AIRCON_DEVICE_TYPE)
 BUS_PATH: Final = "/system/bus"
 MODEL_PATH: Final = "/system/appliance/model"
 DETECTION_PATHS: Final = (BUS_PATH, MODEL_PATH)
@@ -91,27 +105,22 @@ SYSTEM_TYPES: Final[tuple[SystemType, ...]] = (
     "sharp",
 )
 
-# The unit applies a change late (the app discards its first reading after
-# a command): read back after 1, 2, 4 and 8 seconds, never write twice.
+# The unit applies a change late (its first reading after a command can
+# still show the old value): read back after 1, 2, 4 and 8 seconds, never
+# write twice.
 READ_BACK_DELAYS: Final = RRC_READ_BACK_DELAYS
 # A write waits so long for a running poll, then is reported busy unsent.
 WRITE_LOCK_TIMEOUT: Final = 60.0
 # The fresh reading, the PUT and the read-back of one action.
-WRITE_DEADLINE_SECONDS: Final = 2 * DEFAULT_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
+WRITE_DEADLINE_SECONDS: Final = 2 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
 # A program change reads the program and its configuration, reads the program
 # once more right before the PUT, then sends and reads back.
-PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * DEFAULT_TOTAL_TIMEOUT + sum(
-    READ_BACK_DELAYS
-)
+PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
 
 
 def is_aircon_gateway(gateway: Gateway | None) -> bool:
     """Use the reported transport family only, never a retail name."""
-    return (
-        gateway is not None
-        and isinstance(gateway.device_type, str)
-        and gateway.device_type.strip().casefold() == AIRCON_DEVICE_TYPE
-    )
+    return gateway is not None and same_name(gateway.device_type, AIRCON_DEVICE_TYPE)
 
 
 def system_type(bus: object, model: object) -> SystemType | None:
@@ -124,7 +133,7 @@ def system_type(bus: object, model: object) -> SystemType | None:
     if bus == "Midea":
         return (
             "midea_gateway_connector"
-            if model == MIDEA_GATEWAY_CONNECTOR_MODEL
+            if same_name(model, MIDEA_GATEWAY_CONNECTOR_MODEL)
             else "midea"
         )
     if bus == "Echonet":
@@ -189,8 +198,20 @@ class AirconSnapshot:
     received: float = 0.0
 
 
-class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
-    """Poll one air conditioner and write its controls."""
+def _no_answer(err: Exception) -> bool:
+    """A failed cycle that got no answer: no connection, a timeout, a server
+    error or a limit, but no explicit refusal of the request."""
+    return isinstance(err, UpdateFailed) and not explicit_refusal(
+        getattr(err.__cause__, "status", None)
+    )
+
+
+class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
+    """Poll one air conditioner and write its controls.
+
+    Over a short cloud blip the entities show their last readings (see
+    ``family_hold``); ``current()`` stays strict for every write.
+    """
 
     def __init__(
         self,
@@ -218,7 +239,7 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
         self.gateway = gateway
         self.system: SystemType | None = None
         # "pending" until both detection paths answered, then "detected" or
-        # "no_air_conditioner" (kept until the next start, as the app).
+        # "no_air_conditioner" (kept until the next start).
         self.detection = "pending"
         self.error: str | None = None
         self.data = AirconSnapshot()
@@ -228,6 +249,13 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
         self.writes_sent = 0
         self.writes_refused = 0
         self.program_writes: dict[str, int] = {}
+        # P01.7: the unit's notifications. Their entities appear once the
+        # list answered (``notifications_read``); 403 or 404 adds nothing.
+        self.faults = FaultTracker(
+            hass, entry.entry_id, gateway.gateway_id, FaultFamily.AIR_CONDITIONER
+        )
+        self.notifications_read = False
+        self._faults_loaded = False
 
     # Readings
 
@@ -240,9 +268,27 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
             and monotonic() - self.data.received <= 2 * self.interval
         )
 
+    def shown(self) -> bool:
+        """The display: the readings are current, or the last cycle failed
+        within the hold (short cloud blip) and they were current before."""
+        if self.current():
+            return True
+        return bool(
+            self.cloud_holding()
+            and self.system is not None
+            and self.data.received
+            and monotonic() - self.data.received
+            <= 2 * self.interval + GRACE_MAX_SECONDS
+        )
+
+    def _hold_blocked(self) -> bool:
+        return self._source_stopped()
+
     def resource(self, path: str) -> Resource | None:
-        """The current reading of ``path``; None when missing or outdated."""
-        return self.data.resources.get(path) if self.current() else None
+        """The reading of ``path`` as displayed (current, or held over a short
+        cloud blip); None when missing or outdated. A write checks
+        ``current()`` itself."""
+        return self.data.resources.get(path) if self.shown() else None
 
     def value(self, path: str) -> object:
         resource = self.resource(path)
@@ -267,18 +313,33 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
             return True
         return any(reference.path == path for reference in listing.references)
 
+    def control_context(self) -> ControlContext:
+        """The write context of every control of the unit."""
+        return AIRCON_CONTEXT
+
     def control_ready(self, path: str) -> bool:
         """A current, referenced and writable control with a released policy."""
         resource = self.resource(path)
         return (
             resource is not None
             and self.referenced(path)
-            and assess_control(resource).eligible
+            and assess_control(resource, AIRCON_CONTEXT).eligible
         )
 
     async def _async_update_data(self) -> AirconSnapshot:
         async with self._lock:
-            return await self._read()
+            try:
+                return await self.hold_cycle(self._read)
+            except Exception as err:
+                # As on a heating system: without an answer the last confirmed
+                # fault state stays shown within its validity limit (held) but
+                # is no longer confirmed, and the bell and the entities learn
+                # it. An explicit refusal, a rejected sign-in, a stopped source
+                # or an unexpected error ends it.
+                self.faults.mark_unavailable(hold=_no_answer(err))
+                raise
+            finally:
+                self.settle_hold()
 
     async def _read(self) -> AirconSnapshot:
         try:
@@ -288,8 +349,14 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
                 self.error = None
                 return AirconSnapshot(received=monotonic())
             paths = (*POLL_PATHS, *self._program_paths())
-            results = await self.client.get_resources_bulk(
-                self.gateway.gateway_id, paths
+            # Paths the unit does not offer (403 or 404 in the last cycle with
+            # readings, for example its notifications) answer so every time.
+            settled = self._settled_refusals()
+            # P21.9: a wave of 406 answers is a short refusal of the whole
+            # gateway; its items count as answers without data (held).
+            results = without_refusal_wave(
+                await self.client.get_resources_bulk(self.gateway.gateway_id, paths),
+                settled,
             )
         except AuthenticationError as err:
             self.error = "authentication"
@@ -300,6 +367,8 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
             self.error = (
                 "rate_limited" if isinstance(err, RateLimited) else ("request_failed")
             )
+            if explicit_refusal(getattr(err, "status", None)):
+                self.hold_refuses()
             raise UpdateFailed("Air conditioner request failed") from err
         resources: dict[str, Resource] = {}
         missing: dict[str, str] = {}
@@ -313,13 +382,55 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
                 missing[item.path] = (
                     f"http_{item.status}" if item.status else "invalid_payload"
                 )
+        await self._read_notifications(results)
         if not resources:
-            # Offline or unreachable: every entity becomes unavailable and the
-            # unit is not detected again (as the app).
+            # Offline or unreachable: every entity becomes unavailable (after
+            # the hold over a short blip) and the unit is not detected again.
+            # An explicit refusal is never held.
             self.error = "no_reading"
+            if any(
+                explicit_refusal(item.status) and not settled_refusal(item, settled)
+                for item in results
+            ):
+                self.hold_refuses()
             raise UpdateFailed("The air conditioner answered no path")
         self.error = None
         return AirconSnapshot(resources, missing, monotonic())
+
+    def _settled_refusals(self) -> dict[str, int]:
+        """The paths that answered 403 or 404 in the last cycle with readings,
+        with that answer."""
+        return {
+            path: status
+            for status in SETTLED_REFUSALS
+            for path, reason in self.data.missing.items()
+            if reason == f"http_{status}"
+        }
+
+    async def _read_notifications(self, results: tuple[BatchItemResult, ...]) -> None:
+        """P01.7: the notifications of the bulk answer, as on a heating gateway."""
+        if not self._faults_loaded:
+            await self.faults.async_load()
+            self._faults_loaded = True
+        answers = tuple(item for item in results if item.path == NOTIFICATIONS)
+        self.faults.record_results(answers)
+        listed = {
+            item.path: item.resource
+            for item in answers
+            if item.ok and item.resource is not None
+        }
+        if listed:
+            self.notifications_read = True
+            self.faults.process_resources(listed, successful_paths=set(listed))
+        elif answers:
+            # Read without data: the state is no longer confirmed, and the bell
+            # and the entities learn it. Whether it stays held is decided above
+            # by the answer of the list.
+            self.faults.mark_unavailable(hold=True)
+
+    async def async_shutdown(self) -> None:
+        await super().async_shutdown()
+        await self.faults.async_close()
 
     def _program_paths(self) -> tuple[str, ...]:
         """The programs the unit offered in the last cycle (the allowed values
@@ -345,17 +456,20 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
 
     def program_readings(self) -> dict[str, Resource]:
         """The current readings, for the program rules."""
-        return dict(self.data.resources) if self.current() else {}
+        return dict(self.data.resources) if self.shown() else {}
 
     def program_active(self, path: str) -> bool | None:
         """Whether ``path`` is the active program; ``None`` when unknown."""
         value = self.value(ACTIVE_PROGRAM)
-        return program_path(value) == path if value in PROGRAM_IDS else None
+        # A list or an object is no program (never looked up in the set).
+        if not isinstance(value, str) or value not in PROGRAM_IDS:
+            return None
+        return program_path(value) == path
 
     def switch_points(self) -> list[dict[str, object]] | None:
         """The switch points of the active program, or None when unknown."""
         value = self.value(ACTIVE_PROGRAM)
-        if value not in PROGRAM_IDS:
+        if not isinstance(value, str) or value not in PROGRAM_IDS:
             return None
         return parse_switch_points(self.resource(program_path(value)))
 
@@ -455,6 +569,7 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
                         current=resource,
                         related=fresh,
                         on_sent=self._sent,
+                        context=AIRCON_CONTEXT,
                     )
                 elif (
                     isinstance(policy, NumberWritePolicy)
@@ -469,6 +584,7 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
                         current=resource,
                         related=fresh,
                         on_sent=self._sent,
+                        context=AIRCON_CONTEXT,
                     )
                 else:
                     raise WriteValidationError("Value does not match the control")
@@ -626,6 +742,7 @@ class AirconCoordinator(DataUpdateCoordinator[AirconSnapshot]):
             "detection": self.detection,
             "error": self.error,
             "fresh": self.current(),
+            "cloud_hold": self.hold_diagnostics(),
             "interval_seconds": self.interval,
             "readable_path_count": len(resources),
             "missing_paths": {

@@ -354,8 +354,12 @@ async def test_extra_controls_and_their_defaults(hass):
         for build in (_switches, _selects, _timers, _buttons, _binary_sensors)
         for _, factory in build(coordinator)
     ]
+    # X67: the controls are enabled by default; the solar operation (switch
+    # and binary sensor) stays disabled.
     for entity in entities:
-        assert entity.entity_registry_enabled_default is False
+        assert entity.entity_registry_enabled_default is (
+            not entity.unique_id.endswith(":pv:enable")
+        ), entity.unique_id
         assert entity.unique_id.startswith(f"{GATEWAY}:")
     assert {entity.entity_category for entity in entities} == {
         EntityCategory.CONFIG,
@@ -573,3 +577,59 @@ async def test_what_091_left_of_an_air_conditioner_is_removed(hass):
     before = set(registry.entities)
     remove_heating_leftovers(scope)
     assert set(registry.entities) == before
+
+
+# P17.7 (L-76): solar operation as a switch -----------------------------------
+
+
+async def test_a_writable_solar_operation_gets_a_disabled_switch(hass):
+    unit = FakeUnit()
+    unit.set(PV_ENABLE, writeable=1)
+    coordinator, _, sleeps = await make_coordinator(hass, unit)
+    switch = dict(_switches(coordinator))["pv:enable"]()
+    switch.hass = hass
+    assert isinstance(switch, AirconSwitch)
+    assert switch.translation_key == "aircon_solar_switch"
+    assert switch.entity_registry_enabled_default is False
+    assert switch.unique_id == f"{GATEWAY}:pv:enable"
+    # The binary sensor stays.
+    assert keys(_binary_sensors(coordinator)) == ["pv:enable"]
+    assert switch.is_on is False
+    await switch.async_turn_on()
+    assert unit.puts == [(PV_ENABLE, "on")]
+    assert switch.is_on is True
+    # Read back on the schedule of the unit.
+    assert sleeps.delays and set(sleeps.delays) <= {1.0, 2.0, 4.0, 8.0}
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"writeable": 0},
+        {"writeable": 1, "allowedValues": ["on", "off", "auto"]},
+        {"writeable": 1, "allowedValues": ["on"]},
+        {"writeable": 1, "allowedValues": ["true", "false"], "value": "true"},
+    ],
+    ids=["read_only", "extra", "missing", "other"],
+)
+async def test_no_solar_switch_without_on_and_off(hass, fields):
+    unit = FakeUnit()
+    unit.set(PV_ENABLE, **fields)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert "pv:enable" not in keys(_switches(coordinator))
+
+
+async def test_after_solar_off_heat_can_be_chosen(hass):
+    unit = FakeUnit()
+    unit.set(PV_ENABLE, writeable=1, value="on")
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    climate = climate_of(hass, coordinator)
+    with pytest.raises(ServiceValidationError):
+        await climate.async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == []
+    switch = dict(_switches(coordinator))["pv:enable"]()
+    switch.hass = hass
+    await switch.async_turn_off()
+    assert unit.puts == [(PV_ENABLE, "off")]
+    await climate.async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts[-1] == (OPERATION_MODE, "heat")

@@ -284,10 +284,9 @@ async def test_the_retired_source_notice_belongs_to_its_entry_and_ends_with_it(
     [
         BatchItemResult("gateway", DEVICE, 503),
         BatchItemResult("gateway", DEVICE, None, error=RequestTimeout()),
-        BatchItemResult("gateway", DEVICE, 403),
         BatchItemResult("gateway", DEVICE, 200, resource=_device()),
     ],
-    ids=["5xx", "timeout", "403", "answer"],
+    ids=["5xx", "timeout", "answer"],
 )
 async def test_any_other_answer_ends_the_run_of_404_answers(
     hass: HomeAssistant, other: BatchItemResult
@@ -308,9 +307,8 @@ async def test_any_other_answer_ends_the_run_of_404_answers(
     [
         BatchItemResult("gateway", DEVICE, 503),
         BatchItemResult("gateway", DEVICE, None, error=RequestTimeout()),
-        BatchItemResult("gateway", DEVICE, 403),
     ],
-    ids=["5xx", "timeout", "403"],
+    ids=["5xx", "timeout"],
 )
 async def test_a_source_that_keeps_failing_is_never_retired(
     hass: HomeAssistant, failure: BatchItemResult
@@ -321,6 +319,56 @@ async def test_a_source_that_keeps_failing_is_never_retired(
         _empty_reads(tracker, NOW + timedelta(hours=hour, minutes=1), 2)
     assert len(tracker.active_faults) == 1
     assert tracker.diagnostics()["fault_sources"]["required"] == 2
+    assert not _issues(hass)
+
+
+@pytest.mark.parametrize("path", [DEVICE, HEAT_SOURCE])
+async def test_a_component_source_that_stays_forbidden_ages_like_404(
+    hass: HomeAssistant, path: str
+) -> None:
+    """X101: a lasting 403 of a heat source's or device's fault source is
+    retired after a day and two reads, like 404; the faults then resolve
+    and the fault state is known again."""
+    tracker = FaultTracker(hass, "entry", "gateway")
+    active = _notifications(FAULT)
+    tracker.process_resources(
+        {active.path: active, path: _device(path)}, observed_at=NOW
+    )
+    forbidden = BatchItemResult("gateway", path, 403)
+    tracker.record_results((forbidden,), observed_at=NOW)
+    tracker.record_results((forbidden,), observed_at=NOW + timedelta(hours=12))
+    _empty_reads(tracker, NOW + timedelta(hours=12, minutes=1), 3)
+    assert len(tracker.active_faults) == 1
+    assert not tracker._has_valid_state
+    assert not _issues(hass)
+    tracker.record_results((forbidden,), observed_at=NOW + timedelta(hours=24))
+    assert len(_issues(hass)) == 1
+    assert tracker.diagnostics()["fault_sources"]["removed"] == 1
+    events = _empty_reads(tracker, NOW + timedelta(hours=24, minutes=1))
+    assert [event.event_type for event in events] == [FaultEventType.RESOLVED]
+    assert tracker.has_known_state and not tracker.active_faults
+
+
+async def test_403_and_404_answers_make_one_run(hass: HomeAssistant) -> None:
+    """X101: both say the source cannot be read; a mixed run counts."""
+    tracker = _tracker_with_device_fault(hass)
+    tracker.record_results((BatchItemResult("gateway", DEVICE, 404),), observed_at=NOW)
+    tracker.record_results(
+        (BatchItemResult("gateway", DEVICE, 403),),
+        observed_at=NOW + timedelta(hours=24),
+    )
+    assert len(_issues(hass)) == 1
+
+
+async def test_the_system_list_is_never_retired_on_403(hass: HomeAssistant) -> None:
+    """X101: the system's own fault list stays required on a lasting 403."""
+    tracker = _tracker_with_device_fault(hass)
+    forbidden = BatchItemResult("gateway", NOTIFICATIONS, 403)
+    for hour in range(0, 97, 6):
+        tracker.record_results((forbidden,), observed_at=NOW + timedelta(hours=hour))
+    assert tracker.diagnostics()["fault_sources"]["not_found"] == 0
+    assert tracker.diagnostics()["fault_sources"]["required"] == 2
+    assert len(tracker.active_faults) == 1
     assert not _issues(hass)
 
 

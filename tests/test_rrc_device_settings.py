@@ -78,11 +78,9 @@ ETRV = "/devices/device{}/etrv"
 LOCK = "/devices/device2/etrv/childLock/enabled"
 OFFSET = "/devices/device2/etrv/offset"
 SENSITIVITY = "/devices/device2/etrv/openWindowDetection/sensitivity"
-# Never read: radio keys, the repeater switch, the calibration trigger and
-# leaves no entity shows.
+# Never read: radio keys and leaves no entity shows.
 NEVER = re.compile(
-    r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|/repeater/toggle$"
-    r"|/valveCalibration$|/temperatureGradient$"
+    r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|/temperatureGradient$"
 )
 MARKERS = ("MARKER",)
 
@@ -132,6 +130,7 @@ def test_each_type_reads_its_own_subfolder() -> None:
         "etrv/valveState",
         "etrv/maxValvePosition",
         "etrv/whisperMode/enabled",
+        "etrv/valveCalibration",
     )
     for kind, subfolder in (
         ("room_thermostat", "wth"),
@@ -142,13 +141,16 @@ def test_each_type_reads_its_own_subfolder() -> None:
             f"{subfolder}/childLock/enabled",
             f"{subfolder}/offset",
         )
-    for kind in ("repeater", "appliance_link", "easy_receiver", "bwth", "unknown"):
+    # P12.2: a repeater reads its repeater function only.
+    assert rrc_contracts.device_leaves("repeater") == ("repeater/toggle",)
+    for kind in ("appliance_link", "easy_receiver", "bwth", "unknown"):
         assert rrc_contracts.device_leaves(kind) == ()
     assert set(DEVICE_LEAVES) == {
         "thermostat_valve",
         "room_thermostat",
         "device_underfloor_heating",
         "thermostat",
+        "repeater",
     }
     paths = rrc.device_setting_paths(
         listed("thermostat", "repeater", "room_thermostat")
@@ -156,6 +158,7 @@ def test_each_type_reads_its_own_subfolder() -> None:
     # Leaf by leaf over the devices, each round in list order.
     assert paths == (
         "/devices/device1/thermostat/childLock/enabled",
+        "/devices/device2/repeater/toggle",
         "/devices/device3/wth/childLock/enabled",
         "/devices/device1/thermostat/offset",
         "/devices/device3/wth/offset",
@@ -169,14 +172,16 @@ def test_only_the_package_leaves_are_split() -> None:
     assert split("/devices/device2/wth/offset") is not None
     for path in (
         "/devices/device2/wth/valvePosition",  # only below etrv
-        "/devices/device2/etrv/valveCalibration",
+        "/devices/device2/wth/valveCalibration",
         "/devices/device2/etrv/temperatureGradient",
         "/devices/device2/homematicip/dlk",
         "/devices/device02/etrv/offset",
         "/devices/dev2/etrv/offset",
-        "/devices/device2/repeater/toggle",
+        "/devices/device2/repeater/childLock/enabled",
+        "/devices/device2/etrv/toggle",
     ):
         assert split(path) is None, path
+    assert split("/devices/device2/repeater/toggle") is not None
 
 
 @pytest.mark.parametrize(
@@ -345,6 +350,10 @@ def test_contract_policies_apply_only_on_a_controller() -> None:
         ({"stepSize": -1}, "invalid_step"),
         ({"stepSize": 10}, "invalid_step"),
         ({"unitOfMeasure": "%"}, "unsupported_unit"),
+        # X96: a difference in °F would be shown as °C.
+        ({"unitOfMeasure": "F"}, "unsupported_unit"),
+        # X96: an offset is a few kelvin, never twenty.
+        ({"minValue": -20.0}, "implausible_bounds"),
         ({"type": "stringValue"}, "unsupported_resource_type"),
     ],
 )
@@ -366,6 +375,33 @@ def test_offset_needs_complete_metadata(fields: dict[str, object], reason: str) 
     assert assess_control(resource, RRC_CONTEXT).rejection_reason == reason
 
 
+@pytest.mark.parametrize("unit", ["C", "°C", "c", "K", None])
+def test_offset_and_sensitivity_are_temperature_differences(unit: str | None) -> None:
+    """X96: °C, K and a missing unit count alike for both settings, with a
+    plausible range of a difference instead of the absolute one of °C."""
+    offset = _offset(unitOfMeasure=unit, minValue=-3.0, maxValue=3.0)
+    assessment = assess_control(offset, RRC_CONTEXT)
+    assert assessment.policy is rrc_contract_devices.OFFSET_POLICY
+    assert assessment.eligible, assessment.rejection_reason
+    fields: dict[str, object] = {
+        "type": "floatValue",
+        "minValue": 0.0,
+        "maxValue": 3.0,
+        "stepSize": 0.5,
+        "value": 1.5,
+    }
+    if unit is not None:
+        fields["unitOfMeasure"] = unit
+    sensitivity = wire(SENSITIVITY, **fields)
+    assessment = assess_control(sensitivity, RRC_CONTEXT)
+    assert assessment.policy is rrc_contract_devices.SENSITIVITY_POLICY
+    assert assessment.eligible, assessment.rejection_reason
+    too_wide = wire(SENSITIVITY, **{**fields, "maxValue": 20.0})
+    assert assess_control(too_wide, RRC_CONTEXT).rejection_reason == (
+        "implausible_bounds"
+    )
+
+
 @pytest.mark.parametrize(
     "fields",
     [
@@ -383,15 +419,21 @@ def test_child_lock_needs_exactly_the_two_strings(fields: dict[str, object]) -> 
     assert not (assessment.eligible and assessment.supports_switch)
 
 
-def test_valve_calibration_and_whisper_mode_are_never_written() -> None:
-    """W6-E1, W6-E2: refused on every gateway, whatever the metadata."""
-    for path, reason in (
-        ("/devices/device2/etrv/valveCalibration", "rrc_valve_calibration_not_offered"),
-        ("/devices/device2/etrv/whisperMode/enabled", "rrc_whisper_mode_read_only"),
-    ):
-        resource = wire(path, type="stringValue", value="false")
-        for context in (RRC_CONTEXT, GENERIC_CONTEXT):
-            assert assess_control(resource, context).rejection_reason == reason
+def test_whisper_mode_is_never_written() -> None:
+    """W6-E2: refused on every gateway, whatever the metadata. The valve
+    calibration (P12.1) has its own button and no generic control."""
+    path = "/devices/device2/etrv/whisperMode/enabled"
+    resource = wire(path, type="stringValue", value="false")
+    for context in (RRC_CONTEXT, GENERIC_CONTEXT):
+        assert (
+            assess_control(resource, context).rejection_reason
+            == "rrc_whisper_mode_read_only"
+        )
+    calibration = wire(
+        "/devices/device2/etrv/valveCalibration", type="stringValue", value="false"
+    )
+    assert assess_control(calibration, RRC_CONTEXT).policy is None
+    assert split(calibration.path) is not None
 
 
 # ----------------------------------------------------------------- budget
@@ -437,9 +479,9 @@ async def test_24_valves_stay_within_the_device_cap_and_come_last() -> None:
     order = [path for paths in cloud.requests for path in paths] + cloud.single
     settings = [path for path in dict.fromkeys(order) if split(path) is not None]
     assert len(settings) == MAX_RRC_DEVICE_SETTING_PROBES == 192
-    # Nine leaves per valve, leaf by leaf: the status of every valve first,
-    # then the next leaf of every valve; the cap drops the last leaf of all
-    # 24 valves instead of every leaf of the last ones.
+    # Ten leaves per valve, leaf by leaf: the status of every valve first,
+    # then the next leaf of every valve; the cap drops the last two leaves
+    # of all 24 valves instead of every leaf of the last ones.
     leaves = DEVICE_LEAVES["thermostat_valve"]
     assert settings[:24] == [f"/devices/device{n}/{leaves[0]}" for n in range(1, 25)]
     assert settings[-1] == f"/devices/device24/{leaves[7]}"
@@ -448,11 +490,11 @@ async def test_24_valves_stay_within_the_device_cap_and_come_last() -> None:
         for path, item in report.paths.items()
         if item.read_policy == "rrc_device_setting_limit"
     ]
-    assert len(limited) == 24 * 9 - 192
+    assert len(limited) == 24 * 10 - 192
     assert sorted(limited) == sorted(
-        f"/devices/device{n}/{leaves[8]}" for n in range(1, 25)
+        f"/devices/device{n}/{leaves[index]}" for n in range(1, 25) for index in (8, 9)
     )
-    assert report.snapshot()["paths_not_read"]["rrc_device_setting_limit"] == 24
+    assert report.snapshot()["paths_not_read"]["rrc_device_setting_limit"] == 48
     # Missing leaves answer 500: probably missing, the discovery goes on.
     assert report.paths["/devices/device1/etrv/offset"].read_policy == (
         "rrc_5xx_assumed_missing"
@@ -477,6 +519,12 @@ async def test_the_device_leaves_have_their_own_cap_beyond_the_budget() -> None:
     assert unbounded.stop_reason == "complete"
     leaves = [path for path in cloud.all_requested() if split(path) is not None]
     other = len(cloud.all_requested()) - len(leaves)
+    # P14 (U1): the energy settings are probed last, after the device leaves.
+    energy = [
+        path
+        for path in cloud.all_requested()
+        if path == "/energy" or path.startswith("/energy/")
+    ]
     cloud = RrcCloud(_budget_tree(8))
     found, report = await _discover(cloud, maximum_resources=other)
     assert report.stop_reason == "complete"
@@ -489,9 +537,10 @@ async def test_the_device_leaves_have_their_own_cap_beyond_the_budget() -> None:
     assert set(leaves) <= cloud.all_requested()
     assert "/devices/device8/etrv/status" in found
     assert "/zones/zn1/temperatureActual" in found
-    # One path fewer than the others need still stops the discovery.
+    # One path fewer than the others before the device leaves need still
+    # stops the discovery before them.
     cloud = RrcCloud(_budget_tree(8))
-    _found, short = await _discover(cloud, maximum_resources=other - 1)
+    _found, short = await _discover(cloud, maximum_resources=other - len(energy) - 1)
     assert short.stop_reason == "resource_limit"
     assert not [path for path in cloud.all_requested() if split(path) is not None]
 
@@ -577,7 +626,8 @@ async def test_settings_and_valve_details_reach_their_devices(
         assert set(rrc.device_setting_paths(cloud.tree[rrc.DEVICE_LIST])) <= requested
         entries = _entries(hass, entry)
 
-        # Child lock: a switch per device with a subfolder, disabled, config.
+        # Child lock: a switch per device with a subfolder, enabled (X67),
+        # config.
         locks = {
             key: item
             for key, item in entries.items()
@@ -585,7 +635,7 @@ async def test_settings_and_valve_details_reach_their_devices(
         }
         assert len(locks) == 10  # controller, eight valves, room thermostat
         assert all(
-            item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            item.disabled_by is None
             and item.entity_category is EntityCategory.CONFIG
             and item.translation_key == "rrc_child_lock"
             for item in locks.values()
@@ -636,7 +686,7 @@ async def test_settings_and_valve_details_reach_their_devices(
         assert tight.attributes["valve_problems"] == ["valve_too_tight"]
         assert tight.attributes["device_class"] == "problem"
         assert (
-            tight.attributes["friendly_name"] == "Radiator thermostat 3 Valve problem"
+            tight.attributes["friendly_name"] == "Ventil 3 Valve problem"  # X96
         )
 
         # The readings: generic sensors, disabled, named by the contract.
@@ -669,8 +719,15 @@ async def test_settings_and_valve_details_reach_their_devices(
             mirror = sensors[f"gateway-one:devices:device2:etrv:{leaf}"]
             assert mirror.entity_category is EntityCategory.DIAGNOSTIC
             assert mirror.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        # No entity for the repeater switch or the status list itself.
-        assert not [key for key in entries if "repeater" in key[1]]
+        # P12.2: the repeater function of the fixture is not writable: no
+        # switch, its reading is the only place it shows (an enabled
+        # diagnostic sensor). No entity for the status list itself.
+        assert not [
+            key for key in entries if key[0] == "switch" and "repeater" in key[1]
+        ]
+        repeater = entries[("sensor", "gateway-one:devices:device11:repeater:toggle")]
+        assert repeater.entity_category is EntityCategory.DIAGNOSTIC
+        assert repeater.disabled_by is None
         assert ("sensor", "gateway-one:devices:device2:etrv:status") not in entries
 
         # E07: on the radio device; the controller's own on the controller.
@@ -853,6 +910,45 @@ async def test_a_level_outside_the_limits_is_refused_unsent(
         await _teardown(hass, entry, stack)
 
 
+async def test_a_read_level_outside_the_offered_ones_stays_shown(
+    hass: HomeAssistant,
+) -> None:
+    """X96: limits 1.0 to 3.0 offer medium and low; a reading of 1.0 (high)
+    is listed and shown instead of unknown, and choosing it sends nothing."""
+    resources = tree()
+    resources[SENSITIVITY] = _sensitivity(
+        SENSITIVITY, minValue=1.0, maxValue=3.0, value=1.0
+    )
+    cloud, clock = RrcCloud(resources), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        await _enable(hass, entry, SENSITIVITY_ID)
+        state = _state(hass, entry, *SENSITIVITY_ID)
+        assert state.state == "high"
+        assert state.attributes["options"] == ["high", "medium", "low"]
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                "select",
+                "select_option",
+                {"entity_id": state.entity_id, "option": "high"},
+                blocking=True,
+            )
+        assert cloud.written() == []
+        # A reading on an offered level lists only the offered ones.
+        coordinator = entry.runtime_data.coordinators[0]
+        cloud.tree[SENSITIVITY] = _sensitivity(
+            SENSITIVITY, minValue=1.0, maxValue=3.0, value=1.5
+        )
+        clock.now += 15 * 60
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        state = _state(hass, entry, *SENSITIVITY_ID)
+        assert state.state == "medium"
+        assert state.attributes["options"] == ["medium", "low"]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_only_the_exact_value_confirms_the_sensitivity(
     hass: HomeAssistant,
 ) -> None:
@@ -948,7 +1044,7 @@ async def test_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         cloud.forbidden.add(LOCK)
         with pytest.raises(HomeAssistantError) as refused:
             await turn("turn_on")
-        assert refused.value.translation_key == "write_failed"
+        assert refused.value.translation_key == "write_refused"
         assert cloud.calls["PUT", LOCK] == 5
         cloud.forbidden.discard(LOCK)
         clock.now += 3600
@@ -1178,14 +1274,13 @@ def test_sensitivity_options_of_a_reading_use_the_contract_step() -> None:
 
 
 def _sensitivity(path: str, **limits: float) -> Resource:
-    return wire(
-        path,
-        type="floatValue",
-        unitOfMeasure="C",
-        stepSize=0.5,
-        value=0.5,
-        **limits,
-    )
+    fields: dict[str, object] = {
+        "type": "floatValue",
+        "unitOfMeasure": "C",
+        "stepSize": 0.5,
+        "value": 0.5,
+    }
+    return wire(path, **{**fields, **limits})
 
 
 async def test_too_few_levels_give_no_selection(hass: HomeAssistant) -> None:
@@ -1289,3 +1384,293 @@ async def test_a_waiting_valve_adaption_is_a_valve_problem(
         assert state.attributes["valve_problems"] == []
     finally:
         await _teardown(hass, entry, stack)
+
+
+# ------------------------------------------------------------ repeater (P12.2)
+
+REPEATER = "/devices/device11/repeater/toggle"
+REPEATER_ID = ("switch", "gateway-one:devices:device11:repeater:toggle:control")
+
+
+def _writable_repeater(value: object = "true", **fields: object) -> dict[str, Resource]:
+    resources = tree()
+    resources[REPEATER] = wire(
+        REPEATER, **{"type": "stringValue", "value": value, **fields}
+    )
+    return resources
+
+
+class RefusingCloud(RrcCloud):
+    """Refuses the PUT of one path with an HTTP status."""
+
+    refused: tuple[str, int] | None = None
+
+    async def put_resource_value(self, gateway_id, path, value, **kwargs):
+        from tests.helpers.write_contract import write_error
+
+        if self.refused is not None and path == self.refused[0]:
+            self._write("PUT", path, value)
+            raise write_error(self.refused[1], path)
+        return await super().put_resource_value(gateway_id, path, value, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("fields", "switch"),
+    [
+        ({"value": "true"}, True),
+        ({"value": "false"}, True),
+        ({"value": "on"}, False),
+        ({"value": True}, False),
+        ({"value": "true", "type": "booleanValue"}, False),
+        ({"value": "true", "writeable": 0}, False),
+        ({"value": "true", "allowedValues": ["true", "false", "auto"]}, False),
+    ],
+)
+def test_the_repeater_switch_needs_exactly_the_two_strings(
+    fields: dict[str, object], switch: bool
+) -> None:
+    resource = wire(REPEATER, **{"type": "stringValue", **fields})
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert (assessment.eligible and assessment.supports_switch) is switch
+    assert assessment.policy is rrc_contract_devices.REPEATER_POLICY
+
+
+REPEATER_SENSOR = ("sensor", "gateway-one:devices:device11:repeater:toggle")
+
+
+@pytest.mark.parametrize(
+    ("fields", "shown"),
+    [
+        ({"value": "true"}, "on"),
+        ({"value": "false"}, "off"),
+    ],
+)
+async def test_a_repeater_without_a_switch_shows_its_function_on_or_off(
+    hass: HomeAssistant, fields: dict[str, object], shown: str
+) -> None:
+    """Not writable: no switch; the reading is the only place the repeater
+    function shows, enabled, as on or off (not the raw value)."""
+    cloud = RrcCloud(_writable_repeater(**{"writeable": 0, **fields}))
+    entry, stack = await _setup(hass, cloud, Clock())
+    try:
+        entries = _entries(hass, entry)
+        assert REPEATER_ID not in entries
+        item = entries[REPEATER_SENSOR]
+        assert item.disabled_by is None
+        assert item.entity_category is EntityCategory.DIAGNOSTIC
+        assert item.translation_key == "on_off_state"
+        assert item.entity_id == "sensor.repeater_repeater_function"  # X96
+        state = _state(hass, entry, *REPEATER_SENSOR)
+        assert state.state == shown
+        assert state.attributes["options"] == ["on", "off"]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+def test_only_a_repeater_reads_its_repeater_function() -> None:
+    # The type in any case, as the device entities read it.
+    for kind in ("repeater", "Repeater", " REPEATER "):
+        assert rrc.device_setting_paths(listed(kind)) == (
+            "/devices/device1/repeater/toggle",
+        )
+    for kind in ("thermostat_valve", "room_thermostat", "thermostat", "appliance_link"):
+        assert not [
+            path
+            for path in rrc.device_setting_paths(listed(kind))
+            if path.endswith("/toggle")
+        ]
+
+
+def test_diagnostics_count_the_repeater_shape_and_the_device_types() -> None:
+    from custom_components.bosch_buderus_heating.rrc_device_settings import (
+        diagnostics,
+    )
+
+    resources = _writable_repeater(True, type="booleanValue")
+    counted = diagnostics(resources)
+    assert counted["repeater_toggle_shapes"] == {"other": 1}
+    assert counted["device_types"] == {
+        "repeater": 1,
+        "room_thermostat": 1,
+        "thermostat": 1,
+        "thermostat_valve": 8,
+    }
+    assert diagnostics(_writable_repeater())["repeater_toggle_shapes"] == {"flag": 1}
+    assert diagnostics(_writable_repeater("on"))["repeater_toggle_shapes"] == {
+        "other": 1
+    }
+
+
+async def test_the_repeater_switch_writes_once_and_reads_back(
+    hass: HomeAssistant,
+) -> None:
+    cloud, clock = RrcCloud(_writable_repeater()), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        item = _entries(hass, entry)[REPEATER_ID]
+        assert item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert item.entity_category is EntityCategory.CONFIG
+        assert item.translation_key == "rrc_repeater"
+        await _enable(hass, entry, REPEATER_ID)
+        state = _state(hass, entry, *REPEATER_ID)
+        assert state.state == "on"
+        assert state.attributes["friendly_name"].endswith("Repeater function")
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": state.entity_id}, blocking=True
+        )
+        assert cloud.written() == [("PUT", REPEATER, "false")]
+        assert _state(hass, entry, *REPEATER_ID).state == "off"
+        # The read-back shows another value: not confirmed, nothing sent again.
+        cloud.ignore_writes.add(REPEATER)
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call(
+                "switch", "turn_on", {"entity_id": state.entity_id}, blocking=True
+            )
+        assert cloud.written() == [
+            ("PUT", REPEATER, "false"),
+            ("PUT", REPEATER, "true"),
+        ]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize("status", [400, 403, 409])
+async def test_a_refused_repeater_switch_is_not_read_back(
+    hass: HomeAssistant, status: int
+) -> None:
+    cloud, clock = RefusingCloud(_writable_repeater()), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        await _enable(hass, entry, REPEATER_ID)
+        cloud.refused = (REPEATER, status)
+        before = cloud.requested(REPEATER)
+        with pytest.raises(HomeAssistantError) as refused:
+            await hass.services.async_call(
+                "switch",
+                "turn_off",
+                {"entity_id": _state(hass, entry, *REPEATER_ID).entity_id},
+                blocking=True,
+            )
+        assert refused.value.translation_key == "write_refused"
+        assert cloud.written() == [("PUT", REPEATER, "false")]
+        # Read fresh once before the PUT, never after it.
+        assert cloud.requested(REPEATER) - before == 1
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+# ------------------------------------------------- readings of "true"/"false"
+
+LOCK_SENSOR = ("sensor", "gateway-one:devices:device2:etrv:childLock:enabled")
+
+
+@pytest.mark.parametrize(("value", "shown"), [("true", "on"), ("false", "off")])
+async def test_a_child_lock_without_a_switch_shows_on_or_off(
+    hass: HomeAssistant, value: str, shown: str
+) -> None:
+    """Not writable: no switch; the reading is the only place the child lock
+    shows, enabled, as on or off (not the raw value), under its entity ID."""
+    resources = tree()
+    resources[LOCK] = wire(LOCK, type="stringValue", value=value, writeable=0)
+    entry, stack = await _setup(hass, RrcCloud(resources), Clock())
+    try:
+        entries = _entries(hass, entry)
+        assert LOCK_ID not in entries
+        item = entries[LOCK_SENSOR]
+        assert item.disabled_by is None
+        assert item.entity_category is EntityCategory.DIAGNOSTIC
+        assert item.translation_key == "on_off_state"
+        # The area in front only where Home Assistant puts it (2026.11).
+        assert re.fullmatch(
+            r"sensor\.(?:raum_1_)?ventil_2_child_lock",
+            item.entity_id,  # X96
+        )
+        state = _state(hass, entry, *LOCK_SENSOR)
+        assert state.state == shown
+        assert state.attributes["options"] == ["on", "off"]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_the_reading_next_to_a_child_lock_switch_shows_on_or_off(
+    hass: HomeAssistant,
+) -> None:
+    """Writable: the switch, and its reading (disabled) shows on or off once
+    it is enabled, as the switch does, over real cycles."""
+    resources = tree()
+    resources[LOCK] = wire(LOCK, type="stringValue", value="true")
+    cloud, clock = RrcCloud(resources), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        assert LOCK_ID in _entries(hass, entry)
+        await _enable(hass, entry, LOCK_SENSOR, LOCK_ID)
+        assert _state(hass, entry, *LOCK_SENSOR).state == "on"
+        assert _state(hass, entry, *LOCK_ID).state == "on"
+        cloud.tree[LOCK] = wire(LOCK, type="stringValue", value="false")
+        coordinator = entry.runtime_data.coordinators[0]
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert _state(hass, entry, *LOCK_SENSOR).state == "off"
+        assert _state(hass, entry, *LOCK_ID).state == "off"
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+# Every reading of a room controller whose value is the string "true" or
+# "false": its key (the shown name stays its own).
+TRUE_FALSE_READINGS = (
+    (LOCK, "on_off_state"),
+    ("/devices/device11/repeater/toggle", "on_off_state"),
+    ("/devices/device2/etrv/whisperMode/enabled", "rrc_whisper_mode"),
+    ("/devices/device2/etrv/valveCalibration", "on_off_state"),
+    ("/system/awayMode/enabled", "on_off_state"),
+    ("/system/fireplace/enabled", "on_off_state"),
+    ("/system/autoAway/enabled", "on_off_state"),
+    ("/gateway/notificationLight/enabled", "on_off_state"),
+    ("/system/hydraulicBalancing/enabled", "on_off_state"),
+    ("/heatingCircuits/hc1/cooling/humiditySync", "on_off_state"),
+)
+
+
+@pytest.mark.parametrize(("path", "key"), TRUE_FALSE_READINGS)
+@pytest.mark.parametrize("writeable", [0, 1])
+def test_every_true_false_reading_of_a_room_controller_is_on_or_off(
+    path: str, key: str, writeable: int
+) -> None:
+    from homeassistant.components.sensor import SensorDeviceClass
+
+    from custom_components.bosch_buderus_heating import sensor
+
+    resource = wire(path, type="stringValue", value="true", writeable=writeable)
+    described = sensor._rrc_presentation(
+        sensor._description(resource, None, "value"), resource
+    )
+    assert (
+        described.value_kind,
+        described.device_class,
+        described.options,
+        described.translation_key,
+    ) == ("unknown_flag", SensorDeviceClass.ENUM, ["on", "off"], key)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        OFFSET,
+        SENSITIVITY,
+        "/devices/device2/etrv/valveState",
+        "/system/awayMode/temperature",
+        # Switches over other values keep their readings as they were.
+        "/heatingCircuits/hc1/setpointOptimization",
+        "/heatingCircuits/hc1/control",
+    ],
+)
+def test_other_readings_of_a_room_controller_keep_their_value(path: str) -> None:
+    from custom_components.bosch_buderus_heating import sensor
+
+    resource = wire(path, type="stringValue", value="true", writeable=0)
+    described = sensor._rrc_presentation(
+        sensor._description(resource, None, "value"), resource
+    )
+    assert described.value_kind == "value"

@@ -1,0 +1,31 @@
+{
+  "header": {
+    "device_class": "icom",
+    "firmware_family": "04",
+    "captured": "2026-11-25",
+    "method": "constructed from the rule for a ventilation unit on an EMS 2 bus",
+    "case": "iCom ventilation unit without heating (synthetic)"
+  },
+  "gateway": {
+    "device_type": "icom",
+    "firmware": "4.1.2"
+  },
+  "cloud": null,
+  "local": null,
+  "values": {
+    "/heatSources/hs1/type": "No_Appliance",
+    "/system/bus": "EMS2_0",
+    "/ventilation/zone1/exhaustFanLevel": "nom"
+  },
+  "expected": {
+    "plant_kind": "ventilation",
+    "fuel": null,
+    "cascade": null,
+    "evidence": [
+      "reported_heat_source_type",
+      "ventilation_values"
+    ],
+    "conflicts": [],
+    "gate": "not_applicable"
+  }
+}

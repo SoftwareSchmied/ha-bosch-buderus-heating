@@ -42,6 +42,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
+from custom_components.bosch_buderus_heating.unit_contracts import TEMPERATURE_UNITS
 from custom_components.bosch_buderus_heating.writes import (
     WriteBusy,
     WriteService,
@@ -121,7 +122,16 @@ class Cloud:
 
 # C31: the step grid of hot-water and heating-circuit setpoints -------------
 
+# K9: every spelling of degrees Celsius that makes a setting writable.
+CELSIUS_SPELLINGS = (
+    *sorted(unit for unit, native in TEMPERATURE_UNITS.items() if native == "°C"),
+    "celsius",
+    "DEGC",
+    "°c",
+)
 
+
+@pytest.mark.parametrize("unit", CELSIUS_SPELLINGS)
 @pytest.mark.parametrize(
     ("path", "minimum", "maximum", "allowed", "rejected"),
     [
@@ -129,12 +139,16 @@ class Cloud:
         ("/dhwCircuits/dhw1/singleChargeSetpoint", 50, 70, 60.0, 60.4),
         ("/heatingCircuits/hc1/manualRoomSetpoint", 5, 30, 20.5, 20.3),
         ("/heatingCircuits/hc1/temperatureLevels/eco", 5, 20.5, 17.5, 17.25),
+        # X93: the maximum supply temperature in whole degrees.
+        ("/heatingCircuits/hc1/maxFlowTemp", 30, 60, 52.0, 52.5),
     ],
 )
 async def test_values_off_the_gateway_grid_are_rejected_before_any_put(
-    path, minimum, maximum, allowed, rejected
+    path, minimum, maximum, allowed, rejected, unit
 ):
-    current = _number(path, minimum, minimum=minimum, maximum=maximum)
+    """The grid applies to every spelling of degrees Celsius alike, also
+    "Celsius" and "ºC"."""
+    current = _number(path, minimum, unit=unit, minimum=minimum, maximum=maximum)
     policy = number_policy_for_resource(current)
     assert policy is not None and policy.write_grid
     client = AsyncMock()
@@ -151,13 +165,23 @@ async def test_values_off_the_gateway_grid_are_rejected_before_any_put(
 
 
 async def test_grid_stays_limited_to_documented_setpoints():
-    # The maximum supply temperature and non-Celsius gateways keep sending
-    # each value within the limits, exactly once, as before.
+    # Non-Celsius gateways keep sending each value within the limits,
+    # exactly once, as before (the maximum supply temperature has the
+    # Celsius grid since X93).
     client = AsyncMock()
     client.put_resource_value.return_value = None
     service = WriteService(client, sleep=AsyncMock())
     for current, value in (
-        (_number("/heatingCircuits/hc1/maxFlowTemp", 40, minimum=30, maximum=60), 40.5),
+        (
+            _number(
+                "/heatingCircuits/hc1/maxFlowTemp",
+                104,
+                unit="F",
+                minimum=86,
+                maximum=140,
+            ),
+            104.5,
+        ),
         (
             _number(
                 "/dhwCircuits/dhw1/temperatureLevels/high",
@@ -563,10 +587,50 @@ class _Lifecycle:
 
 
 @pytest.mark.parametrize("registered", [True, False])
-async def test_registered_climate_is_added_unavailable_in_cooling(hass, registered):
+async def test_climate_is_added_and_locked_in_cooling(hass, registered):
+    """S03: also a new installation in summer gets the climate, shown with
+    its readings and without any change while its season is unclear (P10.1:
+    cooling with the heating mode ``heat``)."""
     entry, coordinator, _entity = setup(hass)
-    cooling = scalar(ROOT + "/currentSuWiMode", "cooling", writable=False)
-    coordinator.data[cooling.path] = ResourceSnapshot(cooling, True, datetime.now(UTC))
+    for cooling in (
+        scalar(ROOT + "/currentSuWiMode", "cooling", writable=False),
+        scalar(ROOT + "/heatCoolMode", "heat", writable=False),
+    ):
+        coordinator.data[cooling.path] = ResourceSnapshot(
+            cooling, True, datetime.now(UTC)
+        )
+    if registered:
+        er.async_get(hass).async_get_or_create(
+            "climate",
+            DOMAIN,
+            "gateway:heatingCircuits:hc2:climate",
+            config_entry=entry,
+        )
+    added = []
+    lifecycle = _Lifecycle()
+    track_heating_climates(lifecycle, coordinator, added.extend)
+    assert len(added) == 1
+    assert added[0].available
+    with pytest.raises(ServiceValidationError):
+        await added[0].async_set_hvac_mode(HVACMode.HEAT)
+    with pytest.raises(ServiceValidationError):
+        await added[0].async_set_temperature(temperature=21)
+    coordinator.client.put_resource_value.assert_not_awaited()
+    lifecycle.unload()
+    assert coordinator._unsub_refresh is None
+
+
+def _mode_unreadable(coordinator) -> None:
+    mode = coordinator.data[ROOT + "/operationMode"]
+    coordinator.data[mode.resource.path] = ResourceSnapshot(
+        mode.resource, False, datetime.now(UTC)
+    )
+
+
+@pytest.mark.parametrize("registered", [True, False])
+async def test_registered_climate_is_added_unavailable_without_a_mode(hass, registered):
+    entry, coordinator, _entity = setup(hass)
+    _mode_unreadable(coordinator)
     if registered:
         er.async_get(hass).async_get_or_create(
             "climate",
@@ -589,8 +653,7 @@ async def test_registered_climate_is_added_unavailable_in_cooling(hass, register
 
 async def test_climate_registered_for_another_entry_is_not_adopted(hass):
     _, coordinator, _entity = setup(hass)
-    cooling = scalar(ROOT + "/currentSuWiMode", "cooling", writable=False)
-    coordinator.data[cooling.path] = ResourceSnapshot(cooling, True, datetime.now(UTC))
+    _mode_unreadable(coordinator)
     er.async_get(hass).async_get_or_create(
         "climate", DOMAIN, "gateway:heatingCircuits:hc2:climate"
     )

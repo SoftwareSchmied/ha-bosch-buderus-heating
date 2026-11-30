@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Yhdistä Home Comfort",
-        "description": "Valitse, miten Home Assistant yhdistää järjestelmääsi.\n\n**Pilviyhteys** kirjautuu tilillesi. Se tarjoaa ohjaukset, aikaohjelmat, lomajaksot ja järjestelmätiedot.\n\n**Paikallinen yhteys** muodostaa yhteyden kotiverkkosi yhdyskäytävään. Se vain lukee: ei ohjauksia eikä asetuksia. Se päivittää monia mittausarvoja useammin ja voi lisätä teknisiä mittausarvoja, joita pilvi ei tarjoa, kuten kylmäainepiiri, pumput ja sisäiset signaalit.\n\nMolemmilla yhteystavoilla on mittausarvoja, joita toisella ei ole. Jos molemmat ovat mahdollisia, **pilvi- ja paikallinen yhteys** on suositeltava.",
+        "description": "Valitse, miten Home Assistant yhdistää järjestelmääsi.\n\n**Pilviyhteys** kirjautuu tilillesi. Se tarjoaa ohjaukset, aikaohjelmat, lomajaksot ja järjestelmätiedot.\n\n**Paikallinen yhteys** muodostaa yhteyden kotiverkkosi yhdyskäytävään. Se lukee; vain iCom-yhdyskäytävä ottaa sen kautta vastaan myös ohjaustensa muutoksia (ei aikaohjelmia eikä lomajaksoja). Se päivittää monia mittausarvoja useammin ja voi lisätä teknisiä mittausarvoja, joita pilvi ei tarjoa, kuten kylmäainepiiri, pumput ja sisäiset signaalit.\n\nMolemmilla yhteystavoilla on mittausarvoja, joita toisella ei ole. Jos molemmat ovat mahdollisia, **pilvi- ja paikallinen yhteys** on suositeltava. iCom-yhdyskäytävän voi myös määrittää paikallisesti ilman pilvitiliä, ja silloin sitä ohjataan myös sen paikallisen yhteyden kautta.",
         "menu_options": {
           "cloud": "Pilviyhteys",
           "cloud_local": "Pilvi- ja paikallinen yhteys (suositus)",
           "local_only": "Vain paikallinen yhteys"
+        }
+      },
+      "local_only": {
+        "title": "Vain paikallinen yhteys",
+        "description": "Mikä yhdyskäytävä kotiverkossasi on?",
+        "menu_options": {
+          "local_only_k40": "K40 tai MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "iCom-yhdyskäytävä (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli)"
         }
       },
       "cloud": {
@@ -20,7 +28,7 @@
       },
       "auth": {
         "title": "Kirjaudu SingleKey ID:llä",
-        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin.\n\n1. Pidä tämä ikkuna auki ja avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä. Käytä aina tätä uutta linkkiä.\n2. Paina siellä `F12` ja avaa kehittäjätyökalujen **Console**-välilehti.\n3. Kirjaudu sisään lämmityssovelluksesi SingleKey ID -tunnuksilla.\n4. Kirjautumisen jälkeen voi tulla verkko-ongelmaa koskeva ilmoitus. Tässä tapauksessa se tarkoittaa yleensä vain sitä, ettei Chrome voinut avata sovellusosoitetta `{redirect_scheme}://`. Jos SingleKey ID näyttää sivun, joka ilmoittaa uudelleenohjauksesta, eikä mitään tapahdu, valitse sivun linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch** - tai **Connecting to** -viesti. Napsauta hiiren kakkospainikkeella viestin sinistä osoitetta `{redirect_scheme}://` ja valitse **Copy link address**.\n6. Palaa tähän ikkunaan, liitä koko osoite alle ja valitse **OK**. Kenttä voi näyttää turvallisuussyistä pisteitä.\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä ongelmailmoituksessa, keskustelussa, kuvakaappauksessa tai lokissa.",
+        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja samaa salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin **lainkaan**.\n\nKäytä Chromea tietokoneella: [kirjautuminen tabletilla tai puhelimella ei toimi]({phone_help_url}). [Kuvitettu ohje]({guide_url}) näyttää jokaisen vaiheen.\n\n1. Pidä tämä valintaikkuna auki. Avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä ja käytä aina tätä juuri luotua linkkiä.\n   ![Luonnos: avaa tämän valintaikkunan linkki uudessa välilehdessä](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Paina kyseisessä välilehdessä `F12` ja avaa kehittäjätyökaluista **Console**.\n3. Avaa konsolin asetukset rataskuvakkeesta, ota käyttöön **Preserve log** ja tyhjennä **Filter**-kenttä.\n   ![Luonnos: ratas, Säilytä loki käytössä ja tyhjä suodatin](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Kirjaudu lämmityssovelluksesi SingleKey ID -tilillä. Sen jälkeen näkyvä ilmoitus verkko-ongelmista tarkoittaa vain, ettei Chrome voinut avata `{redirect_scheme}://`-sovellusosoitetta. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch**- tai **Connecting to** -viesti. Napsauta sen sinistä `{redirect_scheme}://`-osoitetta hiiren oikealla painikkeella ja valitse **Copy link address**. Jos viestiä ei näy, kirjaudu uudelleen tämän valintaikkunan uudella linkillä; muut selaimet eivät joskus näytä tällaista viestiä, Chrome näyttää.\n   ![Luonnos: napsauta sinistä osoitetta hiiren oikealla painikkeella ja kopioi linkin osoite](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Liitä koko osoite alle ja valitse **OK**. Voit myös liittää koko konsolirivin; Home Assistant poimii osoitteen siitä. Kentässä voi näkyä turvallisuussyistä pisteitä.\n   ![Luonnos: liitä osoite tähän valintaikkunaan ja vahvista](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä issuessa, keskustelussa, kuvakaappauksessa tai lokissa.",
         "data": {
           "redirect_url": "Koko uudelleenohjausosoite"
         }
@@ -147,6 +155,22 @@
       "local_retry": {
         "title": "Paikallinen tarkistus ei valmistunut",
         "description": "Lue alla oleva viesti ja yritä uudelleen, kun olet valmis. Tunnusta ei luoda eikä korvata automaattisesti."
+      },
+      "p16_icom_local": {
+        "title": "iCom-yhdyskäytävä ilman pilvitiliä",
+        "description": "Home Assistant lukee yhdyskäytävää vain kotiverkkosi kautta; pilvitiliä ei käytetä. Järjestelmä saa samat laitteet ja entiteetit kuin pilviyhteydellä; tallenteet, laiteohjelmistopäivitysten luettelo ja optimoidut tariffitunnit edellyttävät pilveä. Myös asetuksia muutetaan paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, yhdyskäytävän tunnus ja molemmat salasanat. Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
+        "data": {
+          "host": "Osoite",
+          "gateway_id": "Yhdyskäytävän tunnus",
+          "gateway_password": "Yhdyskäytävän salasana",
+          "private_password": "Yksityinen salasana"
+        },
+        "data_description": {
+          "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti.",
+          "gateway_id": "Yhdyskäytävän tunnus yhdyskäytävän tarrasta (esimerkiksi kohdassa Login tai ID). Välilyöntejä ja väliviivoja ei huomioida.",
+          "gateway_password": "Laitteen tarrassa oleva yhdyskäytävän salasana; väliviivat ja välilyönnit ohitetaan.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana."
+        }
       }
     },
     "error": {
@@ -154,7 +178,8 @@
       "auth_restart": "Tätä kirjautumisyritystä ei voi enää käyttää. Avaa yllä näkyvä uusi SingleKey ID -linkki ja kirjaudu uudelleen.",
       "cannot_connect": "Pilviyhteyteen ei saada yhteyttä. Tarkista internetyhteys, odota hetki ja yritä uudelleen.",
       "invalid_auth": "SingleKey ID hylkäsi valtuutuksen tai se vanheni. Käytä yllä näkyvää uutta SingleKey ID -linkkiä ja toista kirjautuminen.",
-      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin ”Failed to launch” -viestistä. Sen on alettava yllä näytetyllä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
+      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä. Sen on alettava yllä näkyvällä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
+      "code_without_address": "Tämä on vain koodi. Home Assistant tarvitsee myös tämän kirjautumisyrityksen tilan, joka on osa sovellusosoitetta. Kopioi koko `{redirect_scheme}://`-osoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä tai koko viestirivi ja liitä se tähän.",
       "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä.",
       "gateway_changed": "Yhdyskäytäväluettelo muuttui tämän ikkunan ollessa auki. Sulje ikkuna ja avaa Määritä uudelleen uudelleen.",
       "select_gateway": "Valitse luettelosta vähintään yksi laite ennen jatkamista.",
@@ -168,8 +193,8 @@
       "local_invalid_token": "Tunnuksen muoto on virheellinen. Kopioi koko tunnus ilman välilyöntejä.",
       "local_invalid_credentials": "Yhdyskäytävä hylkäsi Loginin ja Passin. Tarkista molemmat yhdyskäytävän tarrasta ja syötä ne uudelleen.",
       "local_invalid_label_format": "Login tai Pass sisältää merkkejä, joita laitteen tarrassa ei ole, esimerkiksi välilyönnin arvon sisällä. Yhdyskäytävälle ei lähetetty mitään. Tarkista syöte ja syötä se uudelleen.",
-      "local_unlock_confirm_required": "Rastita tämä ruutu, kun olet vapauttanut paikallisen kirjautumisen yhdyskäytävällä ja nähnyt sinisen merkkivalon.",
-      "local_unlock_required": "Yhdyskäytävä ei ole vapauttanut paikallista kirjautumista, tai vapautuksesta on kulunut yli viisi minuuttia. Paina Wi-Fi- ja langaton-painikkeita yhtä aikaa 1 sekunnin ajan, odota sinistä merkkivaloa ja yritä uudelleen viiden minuutin kuluessa.",
+      "local_unlock_confirm_required": "Kytke tämä kytkin päälle, kun olet vapauttanut paikallisen kirjautumisen yhdyskäytävällä ja nähnyt sinisen merkkivalon.",
+      "local_unlock_required": "Yhdyskäytävä ei ole vapauttanut paikallista kirjautumista, tai vapautuksesta on kulunut yli viisi minuuttia. Paina Wi-Fi- ja langaton-painikkeita yhtä aikaa 1 sekunnin ajan, odota sinistä merkkivaloa ja yritä uudelleen viiden minuutin kuluessa. Sama virhe tulee myös silloin, kun Home Assistant ei ole samassa verkossa (aliverkossa) kuin yhdyskäytävä. Hae tunnus silloin tietokoneelta, joka on yhdyskäytävän verkossa, ja anna se kohdassa ”Käytä olemassa olevaa tunnusta”.",
       "local_token_database_full": "Yhdyskäytävän tunnustietokanta on täynnä. Tarkista sen olemassa olevat tunnukset ennen kuin luot uuden. Tunnuksia ei poistettu.",
       "local_rate_limited": "Yhdyskäytävä pyysi taukoa. Odota, kunnes näytetty aika on kulunut.",
       "local_rate_limited_wait": "Yhdyskäytävä pyysi taukoa. Yritä uudelleen {seconds} sekunnin kuluttua.",
@@ -177,7 +202,7 @@
       "local_timeout": "Paikallinen yhdyskäytävä ei vastannut ajoissa. Tarkista yhteys ja yritä uudelleen.",
       "local_connection_failed": "Home Assistant ei tavoittanut tätä yhdyskäytävää. Tarkista sen osoite ja verkkoyhteys.",
       "local_certificate_changed": "Varmennetta ei voitu vahvistaa tai se on muuttunut. Tarkista yhdyskäytävän varmenne uudelleen ennen jatkamista.",
-      "local_certificate_unconfirmed": "Vahvista varmenne valitsemalla ruutu. Jos se ei kuulu yhdyskäytävääsi, sulje valintaikkuna; mitään ei lähetetä.",
+      "local_certificate_unconfirmed": "Vahvista varmenne kytkemällä kytkin päälle. Jos se ei kuulu yhdyskäytävääsi, sulje valintaikkuna; mitään ei lähetetä.",
       "local_token_rejected": "Yhdyskäytävä hylkäsi tämän tunnuksen. Tarkista se tai hylkää tämä yritys tarkoituksella käyttääksesi toista.",
       "local_resource_forbidden": "Yhdyskäytävä esti pääsyn tarvittavaan resurssiin. Pelkkä tunnus ei todista lukuoikeutta.",
       "local_missing_resource": "Yhdyskäytävä ei tarjoa tarvittavaa asennusresurssia.",
@@ -200,7 +225,19 @@
       "local_cloud_unavailable": "Pilven järjestelmätietoja ei voitu lukea. Tarkista pilviyhteys ja yritä tunnusten vertailua uudelleen.",
       "local_auth_forbidden": "Yhdyskäytävän kirjautumispalvelu hylkäsi pyynnön. Tarkista, että paikallinen yhteys on sallittu yhdyskäytävällä, ja yritä uudelleen.",
       "local_creation_uncertain": "On epäselvää, loiko yhdyskäytävä tunnuksen, koska sen vastaus oli puutteellinen. Jatka keskeneräistä yritystä. Uutta tunnusta ei luoda automaattisesti.",
-      "local_plant_known": "Tämä yhdyskäytävä kuuluu jo määritettyyn järjestelmään. Valitse kyseinen järjestelmä uuden sijaan."
+      "local_plant_known": "Tämä yhdyskäytävä kuuluu jo määritettyyn järjestelmään. Valitse kyseinen järjestelmä uuden sijaan.",
+      "p16_icom_cannot_connect": "Yhdyskäytävä ei vastannut. Tarkista osoite ja että yhdyskäytävä on tavoitettavissa portissa 80.",
+      "p16_icom_invalid_auth": "Yhdyskäytävän vastausta ei voitu purkaa. Tarkista molemmat salasanat; isot ja pienet kirjaimet ovat merkitseviä. Yksityinen salasana on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan nykyisessä sovelluksessa yhdyskäytävän pariliitoksen yhteydessä tai vanhassa laitesovelluksessa.",
+      "p16_icom_no_private_password": "Yhdyskäytävään ei ole tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi: nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää sitä yhdyskäytävän pariliitoksen aikana; vaihtoehtoisesti käytä vanhaa laitesovellusta (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Yritä sitten uudelleen tässä samalla salasanalla.",
+      "p16_icom_busy": "Yhdyskäytävä on varattu. Yritä uudelleen muutaman minuutin kuluttua.",
+      "p16_icom_invalid_host": "Anna kotiverkkosi IP-osoite tai isäntänimi.",
+      "p16_icom_invalid_gateway_password": "Anna laitteen tarrassa oleva yhdyskäytävän salasana.",
+      "p16_icom_invalid_private_password": "Anna yksityinen salasana (4–16 merkkiä).",
+      "p16_icom_other_id": "Tässä osoitteessa oleva yhdyskäytävä ilmoittaa eri yhdyskäytävän tunnuksen kuin annettu. Tarkista yhdyskäytävän tunnus ja osoite. Mitään ei tallennettu.",
+      "p16_icom_invalid_id": "Anna yhdyskäytävän tunnus yhdyskäytävän tarrasta (vähintään kolme kirjainta tai numeroa).",
+      "p16_icom_not_found": "Mikään kotiverkon yhdyskäytävä ei vastannut näillä salasanoilla. Tarkista molemmat salasanat tai anna yhdyskäytävän osoite.",
+      "p16_icom_several_found": "Useampi kuin yksi yhdyskäytävä vastasi näillä salasanoilla: {found}. Anna haluamasi yhdyskäytävän osoite.",
+      "p16_icom_no_gateway_answer": "Tässä osoitteessa vastaa laite, mutta se hylkää kaikki tarkistuksen pyynnöt, joten sitä ei tunnistettu iCom-yhdyskäytäväksi. Tarkista osoite. Mitään ei tallennettu."
     },
     "abort": {
       "configuration_changed": "Yhteysasetukset muuttuivat tämän ikkunan ollessa auki. Sulje se ja yritä uudelleen.",
@@ -230,11 +267,15 @@
       "local_existing_owner_required": "Määritä järjestelmä ilman pilveä valinnalla ”Vain paikallinen yhteys” integraatiota lisättäessä. Löydetyn yhdyskäytävän voi lisätä olemassa olevaan asennukseen.",
       "local_target_required": "Tässä asennuksessa ei ole paikalliseen yhteyteen sopivaa säilytettyä asennusta.",
       "local_setup_complete": "Paikallinen yhteys on määritetty. Sen tila ja kyselytiheys löytyvät kohdasta Määritä → Yhteydet.",
+      "local_plant_known": "Tämä yhdyskäytävä kuuluu jo järjestelmään merkinnässä ”{entry}”. Määritä sen paikallinen yhteys siellä kyseiselle järjestelmälle (Määritä → Yhteydet → Määritä paikallinen yhteys).",
+      "local_plant_known_revoked": "Tämä yhdyskäytävä kuuluu jo järjestelmään merkinnässä ”{entry}”. Määritä sen paikallinen yhteys siellä kyseiselle järjestelmälle (Määritä → Yhteydet → Määritä paikallinen yhteys). Tätä yritystä varten luotu tunnus on peruttu uudelleen.",
+      "local_plant_known_token_kept": "Tämä yhdyskäytävä kuuluu jo järjestelmään merkinnässä ”{entry}”. Määritä sen paikallinen yhteys siellä kyseiselle järjestelmälle (Määritä → Yhteydet → Määritä paikallinen yhteys). Tätä yritystä varten luotua tunnusta ei voitu perua; se voi jäädä käyttämättömänä yhdyskäytävän tunnusluetteloon.",
       "local_pending_saved": "Keskeneräinen yritys säilytetään. Voit jatkaa sitä paikallisesta asennuksesta.",
       "local_storage_failed": "Yksityistä asennustietuetta ei voitu lukea tai tallentaa. Tarkista Home Assistantin tallennustila ennen jatkamista.",
       "already_in_progress": "Tämän paikallisen yhdyskäytävän asennus on jo käynnissä.",
       "cloud_local_first_other_entry": "Tämä järjestelmä on jo määritetty paikallisen yhteyden kautta tämän integraation toisessa merkinnässä. Lisää pilviyhteys kyseiseen merkintään.",
-      "local_entry_not_updated": "Tämän integraation olemassa olevaa merkintää ei voitu päivittää nykyiseen versioon. Korjaa tai poista se merkintä ensin; sen jälkeen tämän yhdyskäytävän voi lisätä."
+      "local_entry_not_updated": "Tämän integraation olemassa olevaa merkintää ei voitu päivittää nykyiseen versioon. Korjaa tai poista se merkintä ensin; sen jälkeen tämän yhdyskäytävän voi lisätä.",
+      "p16_icom_already_configured": "Tämä yhdyskäytävä on jo määritetty Home Assistantissa."
     },
     "progress": {
       "local_work": "Tarkistetaan paikallista yhteyttä. Odota."
@@ -256,6 +297,7 @@
           "local_setup": "Määritä paikallinen yhteys",
           "rescan": "Etsi järjestelmä uudelleen",
           "recordings": "Järjestelmän tallenteet",
+          "components": "Järjestelmän komponentit",
           "wallbox": "Latausasema"
         }
       },
@@ -272,11 +314,14 @@
         "description": "Luo loma tai valitse olemassa oleva muuttaaksesi sen nimeä, päivämääriä ja lämmitysasetuksia tai poistaaksesi sen. Lomajaksot-kalenteri on edelleen käytettävissä.",
         "data": {
           "holiday_period": "Loma"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
         "title": "Poista loma",
-        "description": "**{holiday}**\n\nPoistetaanko tämä loma kokonaan? Se poistetaan myös lämmitysjärjestelmästä ja kalenterista. Jätä vahvistus valitsematta palataksesi poistamatta.",
+        "description": "**{holiday}**\n\nPoistetaanko tämä loma kokonaan? Se poistetaan myös lämmitysjärjestelmästä ja kalenterista. Jätä vahvistuskytkin pois päältä palataksesi poistamatta.",
         "data": {
           "confirm_delete": "Poista tämä loma kokonaan"
         }
@@ -287,7 +332,7 @@
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (tästä alkaen normaali käyttö)",
+          "holiday_end": "Loppu",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -295,6 +340,10 @@
           "holiday_thermal_disinfection": "Lämpödesinfiointi",
           "holiday_fix_temperature": "Vakiolämpötila",
           "holiday_delete": "Poista lomajakso kokonaan"
+        },
+        "data_description": {
+          "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä.",
+          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu."
         }
       },
       "holiday_gateway": {
@@ -310,22 +359,26 @@
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (tästä alkaen normaali käyttö)",
+          "holiday_end": "Loppu",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
           "holiday_ventilation_mode": "Ilmanvaihto",
           "holiday_thermal_disinfection": "Lämpödesinfiointi",
           "holiday_fix_temperature": "Vakiolämpötila"
+        },
+        "data_description": {
+          "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä.",
+          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu."
         }
       },
       "legacy_holiday": {
         "title": "Lomajakso",
-        "description": "Muokkaa kohdetta **{holiday}**. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on lomaa seuraava ensimmäinen päivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
+        "description": "Muokkaa kohdetta **{holiday}**. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on loman viimeinen päivä; valitse yhden päivän lomalle sama alku- ja päättymispäivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (loman jälkeinen ensimmäinen päivä)",
+          "holiday_end": "Loppu (loman viimeinen päivä)",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -337,11 +390,11 @@
       },
       "new_legacy_holiday": {
         "title": "Lomajakso",
-        "description": "Valitse päivämäärät ja asetukset. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on lomaa seuraava ensimmäinen päivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
+        "description": "Valitse päivämäärät ja asetukset. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on loman viimeinen päivä; valitse yhden päivän lomalle sama alku- ja päättymispäivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (loman jälkeinen ensimmäinen päivä)",
+          "holiday_end": "Loppu (loman viimeinen päivä)",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -366,15 +419,16 @@
       },
       "rrc_schedule": {
         "title": "Näytä lämmitysaikaohjelma",
-        "description": "**{program}**\n\n**Maanantai:** {mo}\n\n**Tiistai:** {tu}\n\n**Keskiviikko:** {we}\n\n**Torstai:** {th}\n\n**Perjantai:** {fr}\n\n**Lauantai:** {sa}\n\n**Sunnuntai:** {su}\n\nValitse viikonpäivä. Ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. ∅ tarkoittaa, ettei kyseiselle päivälle ole tallennettu kytkentäpistettä. Muutokset vaikuttavat kaikkiin tätä aikaohjelmaa käyttäviin vyöhykkeisiin.",
+        "description": "**{program}**\n\n**Maanantai:** {mo}\n\n**Tiistai:** {tu}\n\n**Keskiviikko:** {we}\n\n**Torstai:** {th}\n\n**Perjantai:** {fr}\n\n**Lauantai:** {sa}\n\n**Sunnuntai:** {su}\n\nValitse viikonpäivä ja mitä tehdään: muokkaa sen kytkentäpisteitä tai kopioi ne muille päiville. Ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. ∅ tarkoittaa, ettei päivälle ole tallennettu kytkentäpisteitä. Muutokset vaikuttavat jokaiseen vyöhykkeeseen, joka käyttää tätä aikaohjelmaa.\n\n{note}",
         "data": {
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "action": "Toiminto"
         }
       },
       "rrc_readonly": {
         "title": "Näytä lämmitysaikaohjelma",
-        "description": "**{program}**\n\n**Maanantai:** {mo}\n\n**Tiistai:** {tu}\n\n**Keskiviikko:** {we}\n\n**Torstai:** {th}\n\n**Perjantai:** {fr}\n\n**Lauantai:** {sa}\n\n**Sunnuntai:** {su}\n\nTätä aikaohjelmaa voi vain katsella täällä. Siinä ei ole muokattavia kytkentäpisteitä tai se sisältää tukemattomia asetuksia. ∅ tarkoittaa, ettei kytkentäpistettä ole tallennettu. Voit tehdä muutokset valmistajan sovelluksessa.",
+        "description": "**{program}**\n\n**Maanantai:** {mo}\n\n**Tiistai:** {tu}\n\n**Keskiviikko:** {we}\n\n**Torstai:** {th}\n\n**Perjantai:** {fr}\n\n**Lauantai:** {sa}\n\n**Sunnuntai:** {su}\n\nTätä aikaohjelmaa voi vain katsella täällä. Säädin ei ilmoita sitä muutettavaksi, tai se sisältää asetuksia, joita ei tueta. ∅ tarkoittaa, ettei kytkentäpisteitä ole tallennettu. Voit tehdä muutokset valmistajan sovelluksessa.",
         "data": {
           "week_view": "Viikkonäkymä"
         }
@@ -390,14 +444,32 @@
       },
       "rrc_confirm": {
         "title": "Tallenna kytkentäpiste",
-        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sitten takaisin. Se koskee kaikkia määritettyjä vyöhykkeitä."
+        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}"
       },
       "rrc_day": {
         "title": "Valitse kytkentäpiste",
-        "description": "**{program}**\n\n{points}\n\nValitse kytkentäpiste muuttaaksesi tai poistaaksesi sen, tai lisää uusi. Päivällä on enintään {per_day} kytkentäpistettä (valmistajan sovelluksen raja, jota säädin ei ilmoita); päivän viimeinen kytkentäpiste säilyy.",
+        "description": "**{program}**\n\n{points}\n\nValitse kytkentäpiste muuttaaksesi tai poistaaksesi sen, lisää uusi (+) tai poista useita kerralla (-). Päivään mahtuu enintään {per_day} kytkentäpistettä (kiinteä raja, jota säädin ei ilmoita). Päivän voi myös jättää ilman kytkentäpisteitä.",
         "data": {
           "point": "Kytkentäpiste"
         }
+      },
+      "rrc_delete": {
+        "title": "Poista kytkentäpisteitä",
+        "description": "**{program}**\n\n{points}\n\nValitse poistettavat kytkentäpisteet; kaikki saa poistaa. Seuraavaksi näytetään päivä ennen ja jälkeen; mitään ei lähetetä sitä ennen.",
+        "data": {
+          "points": "Kytkentäpisteet"
+        }
+      },
+      "rrc_copy": {
+        "title": "Kopioi päivä",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nValitse päivät, jotka saavat päivän {day} kytkentäpisteet; niiden omat kytkentäpisteet korvataan. Seuraavaksi muutetut päivät näytetään ennen ja jälkeen; mitään ei lähetetä sitä ennen.",
+        "data": {
+          "days": "Päivät"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Tallenna kopioidut päivät",
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}"
       },
       "switch_programs": {
         "title": "Valitse aikaohjelma",
@@ -433,6 +505,22 @@
           "week_view": "Viikkonäkymä"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Muuta aikaohjelmaa",
+        "description": "**{program}**\n\n{week}\n\nEnintään {per_day} kytkentäpistettä päivässä ja {total} viikossa, ajat {raster} minuutin portain. Kukin kytkentäpiste on voimassa seuraavaan asti; ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. Merkinnällä * merkityillä päivillä on muutoksia, joita ei ole vielä tallennettu. Mitään ei lähetetä ennen viimeistä vaihetta.\n\nLämpimän käyttöveden aikaohjelma on voimassa vain, kun lämpimän käyttöveden käyttötila on Automaattinen.\n\nTämä aikaohjelma ei ole lämpimän käyttöveden piirin aktiivinen aikaohjelma. Muutokset tulevat voimaan, kun se valitaan.",
+        "data": {
+          "action": "Seuraava vaihe",
+          "day": "Viikonpäivä",
+          "week_view": "Viikkonäkymä"
+        }
+      },
+      "switch_program_week_read_only": {
+        "title": "Näytä aikaohjelma",
+        "description": "**{program}**\n\n{week}\n\nTämä aikaohjelma vain näytetään täällä, sitä ei muuteta: {reason}. Jatka palataksesi luetteloon.",
+        "data": {
+          "week_view": "Viikkonäkymä"
+        }
+      },
       "switch_program_day": {
         "title": "Valitse kytkentäpiste",
         "description": "**{program}**\n\n**{day}:** {points}\n\nValitse kytkentäpiste muuttaaksesi tai poistaaksesi sen, lisää uusi tai palaa viikkoon.",
@@ -459,6 +547,24 @@
       "switch_program_confirm": {
         "title": "Tallenna aikaohjelma",
         "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne."
+      },
+      "switch_program_confirm_notes": {
+        "title": "Tallenna aikaohjelma",
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\n**Tallennettaessa:**\n\n{notes}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne."
+      },
+      "switch_program_mode": {
+        "title": "Muuta ohjelmatyyppiä",
+        "description": "**{circuit}**\n\nNykyinen ohjelmatyyppi: {current}. Valitse tämän lämmityspiirin uusi ohjelmatyyppi. Seuraava vaihe selittää, mitä muutos tarkoittaa, ennen kuin mitään lähetetään.",
+        "data": {
+          "target": "Uusi ohjelmatyyppi"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Vahvista ohjelmatyyppi",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nLämmitysjärjestelmä lukee sen jälkeen ohjelmien A ja B kaikki kytkentäpisteet uuden tyypin mukaisesti; kytkentäpisteitä ei muunneta. Kunnes asetat ohjelmat uudelleen, piiri voi lämmittää näin uudella tavalla luettujen kytkentäpisteiden mukaan. Vain ohjelmatyyppi lähetetään, kerran, ja luetaan sen jälkeen takaisin; sen jälkeen ohjelma A näytetään sellaisena kuin lämmitysjärjestelmä sen ilmoittaa. Tämän muutoksen odotetaan toimivan, mutta sitä ei ole testattu oikeassa asennuksessa.",
+        "data": {
+          "confirm": "Ymmärrän, että kytkentäpisteet luetaan uuden tyypin mukaisesti"
+        }
       },
       "controls": {
         "title": "Valitse laite",
@@ -491,6 +597,7 @@
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
           "local_setup": "Määritä paikallinen yhteys",
+          "icom_setup": "Määritä paikallinen yhteys (iCom-yhdyskäytävä)",
           "back": "← Takaisin"
         }
       },
@@ -513,6 +620,14 @@
       "connection_test_auth_local": {
         "title": "Yhteystesti",
         "description": "Kirjautuminen vaaditaan: määritä paikallinen yhteys uudelleen valinnalla “Muuta paikallista yhteyttä”."
+      },
+      "connection_test_auth_icom": {
+        "title": "Yhteystesti",
+        "description": "Kirjautuminen epäonnistui: salasanat eivät sovi yhdyskäytävään. Tarkista ne valinnalla “Muuta iCom-käyttötietoja”. Yleisin syy: yksityinen salasana poikkeaa yhdyskäytävään tallennetusta. Se on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan yhdyskäytävän pariliitoksessa sovelluksessa tai vanhassa laitesovelluksessa. Jos et ole varma, mikä se on, tai se on nollattu, aseta se uudelleen. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää uutta salasanaa yhdyskäytävän pariliitoksen aikana, jos sellaista ei ole tallennettu. Vaihtoehtoisesti aseta se vanhassa laitesovelluksessa (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Anna sitten sama salasana tähän. Lämmityslaitteen näytöllä oleva salasana ei ole tämä salasana."
+      },
+      "connection_test_auth_icom_reset": {
+        "title": "Yhteystesti",
+        "description": "Kirjautuminen epäonnistui: yhdyskäytävään ei ole enää tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää sitä yhdyskäytävän pariliitoksen aikana; vaihtoehtoisesti käytä vanhaa laitesovellusta (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Anna sitten sama salasana valinnalla “Muuta iCom-käyttötietoja”."
       },
       "connection_test_certificate_changed": {
         "title": "Yhteystesti",
@@ -542,6 +657,10 @@
         "title": "Yhteystesti",
         "description": "Tässä osoitteessa vastaa eri yhdyskäytävä. Määritä paikallinen yhteys uudelleen."
       },
+      "connection_test_other_gateway_icom": {
+        "title": "Yhteystesti",
+        "description": "Tässä osoitteessa vastaa eri yhdyskäytävä. Tarkista osoite valinnalla “Muuta iCom-käyttötietoja”."
+      },
       "connection_test_error": {
         "title": "Yhteystesti",
         "description": "Testi epäonnistui: {kind}."
@@ -562,6 +681,7 @@
           "local_tokens": "Yhdyskäytävän tunnukset",
           "local_polling": "Paikallinen kyselytiheys ja tila",
           "local_values": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
+          "icom_setup": "Muuta iCom-käyttötietoja",
           "back": "← Takaisin"
         }
       },
@@ -588,22 +708,22 @@
       },
       "connection_remove_cloud": {
         "title": "Poista pilviyhteys",
-        "description": "Kirjautuminen poistetaan. Valitut järjestelmät, joilla on käytössä oleva paikallinen yhteys, näyttävät edelleen paikalliset mittausarvonsa (vain luku, ei ohjauksia; laskurit jatkavat viimeksi näytetystä arvosta). Muut järjestelmät säilyttävät entiteettinsä ilman ajantasaisia arvoja. Jos kirjaudut myöhemmin uudelleen, samat entiteetit jatkavat. Tilapäistä taukoa varten kytke yhteys pois päältä.",
+        "description": "Kirjautuminen poistetaan. Valitut järjestelmät, joilla on käytössä oleva paikallinen yhteys, näyttävät edelleen paikalliset mittausarvonsa (laskurit jatkavat viimeksi näytetystä arvosta); iCom-järjestelmä säilyttää lisäksi ohjauksensa paikallisen yhteyden kautta, muut järjestelmät ovat vain luku -tilassa. Järjestelmät ilman tällaista yhteyttä säilyttävät entiteettinsä ilman ajantasaisia arvoja. Jos kirjaudut myöhemmin uudelleen, samat entiteetit jatkavat. Tilapäistä taukoa varten kytke yhteys pois päältä.",
         "data": {
           "confirm": "Poista tämä yhteys"
         }
       },
       "connection_remove": {
         "title": "Poista yhteys",
-        "description": "Tunnistetiedot poistetaan Home Assistantista. Tunnus jää yhdyskäytävään, ellet peru sitä alla olevalla valintaruudulla. Järjestelmät ja entiteetit säilyvät, vaikka tämä olisi viimeinen yhteys; ilman käytettävissä olevaa yhteyttä ne eivät näytä ajantasaisia arvoja. Jätä ylin valintaruutu tyhjäksi palataksesi ilman muutoksia.",
+        "description": "Tunnistetiedot poistetaan Home Assistantista. Tunnus jää yhdyskäytävään, ellet peru sitä alla olevalla kytkimellä. Järjestelmät ja entiteetit säilyvät, vaikka tämä olisi viimeinen yhteys; ilman käytettävissä olevaa yhteyttä ne eivät näytä ajantasaisia arvoja. Jätä ylin kytkin pois päältä palataksesi ilman muutoksia.",
         "data": {
           "confirm": "Poista tämä yhteys",
-          "revoke": "Peru ensin tämän integraation tunnus yhdyskäytävästä"
+          "revoke": "Peru ensin tämän yhteyden tunnus yhdyskäytävästä"
         }
       },
       "connection_polling": {
         "title": "Kyselytiheys",
-        "description": "**Vakio** lukee nykyiset käyttöarvot minuutin välein sekä asetukset ja energia-arvot 5 minuutin välein. **Pilveä säästävä** kaksinkertaistaa nämä välit. Aktiiviset viat tarkistetaan molemmissa profiileissa minuutin välein.",
+        "description": "**Vakio** lukee nykyiset käyttöarvot minuutin välein sekä asetukset ja energia-arvot 5 minuutin välein. **Pilveä säästävä** kaksinkertaistaa nämä välit. Aktiiviset viat tarkistetaan minuutin välein profiililla **Vakio** ja kahden minuutin välein profiililla **Pilveä säästävä**; pelkät huolto- ja tiedotusviestit pitävät 5 minuutin välin.",
         "data": {
           "polling_profile": "Kyselyprofiili"
         }
@@ -617,7 +737,7 @@
       },
       "cloud_auth": {
         "title": "Kirjaudu SingleKey ID:llä",
-        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin.\n\n1. Pidä tämä ikkuna auki ja avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä. Käytä aina tätä uutta linkkiä.\n2. Paina siellä `F12` ja avaa kehittäjätyökalujen **Console**-välilehti.\n3. Kirjaudu sisään lämmityssovelluksesi SingleKey ID -tunnuksilla.\n4. Kirjautumisen jälkeen voi tulla verkko-ongelmaa koskeva ilmoitus. Tässä tapauksessa se tarkoittaa yleensä vain sitä, ettei Chrome voinut avata sovellusosoitetta `{redirect_scheme}://`. Jos SingleKey ID näyttää sivun, joka ilmoittaa uudelleenohjauksesta, eikä mitään tapahdu, valitse sivun linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch** - tai **Connecting to** -viesti. Napsauta hiiren kakkospainikkeella viestin sinistä osoitetta `{redirect_scheme}://` ja valitse **Copy link address**.\n6. Palaa tähän ikkunaan, liitä koko osoite alle ja valitse **OK**. Kenttä voi näyttää turvallisuussyistä pisteitä.\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä ongelmailmoituksessa, keskustelussa, kuvakaappauksessa tai lokissa.",
+        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja samaa salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin **lainkaan**.\n\nKäytä Chromea tietokoneella: [kirjautuminen tabletilla tai puhelimella ei toimi]({phone_help_url}). [Kuvitettu ohje]({guide_url}) näyttää jokaisen vaiheen.\n\n1. Pidä tämä valintaikkuna auki. Avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä ja käytä aina tätä juuri luotua linkkiä.\n   ![Luonnos: avaa tämän valintaikkunan linkki uudessa välilehdessä](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Paina kyseisessä välilehdessä `F12` ja avaa kehittäjätyökaluista **Console**.\n3. Avaa konsolin asetukset rataskuvakkeesta, ota käyttöön **Preserve log** ja tyhjennä **Filter**-kenttä.\n   ![Luonnos: ratas, Säilytä loki käytössä ja tyhjä suodatin](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Kirjaudu lämmityssovelluksesi SingleKey ID -tilillä. Sen jälkeen näkyvä ilmoitus verkko-ongelmista tarkoittaa vain, ettei Chrome voinut avata `{redirect_scheme}://`-sovellusosoitetta. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch**- tai **Connecting to** -viesti. Napsauta sen sinistä `{redirect_scheme}://`-osoitetta hiiren oikealla painikkeella ja valitse **Copy link address**. Jos viestiä ei näy, kirjaudu uudelleen tämän valintaikkunan uudella linkillä; muut selaimet eivät joskus näytä tällaista viestiä, Chrome näyttää.\n   ![Luonnos: napsauta sinistä osoitetta hiiren oikealla painikkeella ja kopioi linkin osoite](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Liitä koko osoite alle ja valitse **OK**. Voit myös liittää koko konsolirivin; Home Assistant poimii osoitteen siitä. Kentässä voi näkyä turvallisuussyistä pisteitä.\n   ![Luonnos: liitä osoite tähän valintaikkunaan ja vahvista](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä issuessa, keskustelussa, kuvakaappauksessa tai lokissa.",
         "data": {
           "redirect_url": "Koko uudelleenohjausosoite"
         }
@@ -736,7 +856,7 @@
       },
       "local_values": {
         "title": "Paikalliset arvot olemassa oleville entiteeteille",
-        "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja; asetukset ja ohjaus kulkevat edelleen pilven kautta. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",
+        "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja. Asetukset ja ohjaus kulkevat edelleen pilven kautta, paitsi iCom-yhdyskäytävällä: tällä valinnalla muutos kulkee ensin paikallisen yhteyden kautta, muuten ensin pilven kautta, ja toinen reitti ottaa sen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",
         "data": {
           "enabled": "Käytä paikallisia arvoja"
         }
@@ -764,23 +884,33 @@
           "confirm": "Kyllä, poista siirretyt tilastot"
         }
       },
+      "components": {
+        "title": "Järjestelmän komponentit",
+        "description": "Tämän merkinnän järjestelmät ilmoittavat nämä komponentit:\n\n{components}\n\nKun **Näytä komponentit laitteina** on päällä, jokainen komponentti saa oman laitteen, joka on liitetty yhdyskäytävän laitteen kautta. Näillä laitteilla ei ole entiteettejä; jokainen entiteetti pysyy yhdyskäytävän laitteessa. Pois kytkeminen poistaa nämä laitteet jälleen; jos se kytketään uudelleen päälle 30 päivän kuluessa, laitteet säilyttävät nimensä ja alueensa. Luettelo ja laitteiden nimet noudattavat Home Assistant -palvelimen kieltä.",
+        "data": {
+          "component_devices": "Näytä komponentit laitteina"
+        },
+        "data_description": {
+          "component_devices": "Oletuksena pois päältä. Myöhemmin ilmoitettu komponentti saa laitteensa, kun se ilmestyy. Poistamasi laite palaa seuraavassa käynnistyksessä, kun tämä on päällä."
+        }
+      },
       "local_tokens": {
         "title": "Yhdyskäytävän tunnukset",
-        "description": "Yhdyskäytävässä on **{count}** tunnusta. Tunnusten arvoja ei koskaan näytetä.\n\n**Tämä integraatio** (luontiajan mukaan):\n{own}\n\n**Muut sovellukset** (ei koskaan tarjota peruttaviksi):\n{others}\n\nTämä yhteys määritettiin viimeksi {confirmed}. Hieman ennen luotu tunnus on yleensä se, jota tämä yhteys käyttää nyt; se on merkitty luetteloon, ja sen peruminen päättää paikallisen yhteyden. Tämän integraation vanhemmat tunnukset ovat yleensä peräisin aiemmista määrityksistä. Ilman valintaa mikään ei muutu.{note}",
+        "description": "Yhdyskäytävässä on **{count}** tunnusta. Tunnusten arvoja ei koskaan näytetä.\n\n**Tämä integraatio** (luontiajan mukaan):\n{own}\n\n**Muut sovellukset** (ei koskaan tarjota peruttaviksi):\n{others}\n\nTämä yhteys määritettiin viimeksi {confirmed}. Hieman ennen luotu tunnus on yleensä se, jota tämä yhteys käyttää nyt; se on merkitty luetteloon, ja sen peruminen päättää paikallisen yhteyden. Yhdyskäytävä peruuttaa vain tunnuksen, jolla itse pyyntö on kirjattu sisään, joten tässä voi valita vain sen tunnuksen. Tämän integraation vanhempia tunnuksia sekä muiden käyttöoikeuksien tai sovellusten tunnuksia ei voi peruuttaa Home Assistantista, ja ne jäävät yhdyskäytävään. Ilman valintaa mikään ei muutu.{note}",
         "data": {
           "token": "Peruttava tunnus"
         }
       },
       "local_tokens_remove": {
         "title": "Peru tunnus ennen poistamista",
-        "description": "Yhdyskäytävässä on **{count}** tunnusta. Tunnusten arvoja ei koskaan näytetä.\n\n**Tämä integraatio** (luontiajan mukaan):\n{own}\n\n**Muut sovellukset** (ei koskaan tarjota peruttaviksi):\n{others}\n\nTämä yhteys määritettiin viimeksi {confirmed}. Hieman ennen luotu tunnus on yleensä se, jota tämä yhteys käyttää nyt; se on merkitty luetteloon. Valitse tunnus, joka perutaan ennen yhteyden poistamista. Ilman valintaa **Lähetä** poistaa yhteyden perumatta mitään. Jos haluat säilyttää yhteyden, sulje tämä ikkuna.{note}",
+        "description": "Yhdyskäytävässä on **{count}** tunnusta. Tunnusten arvoja ei koskaan näytetä.\n\n**Tämä integraatio** (luontiajan mukaan):\n{own}\n\n**Muut sovellukset** (ei koskaan tarjota peruttaviksi):\n{others}\n\nTämä yhteys määritettiin viimeksi {confirmed}. Hieman ennen luotu tunnus on yleensä se, jota tämä yhteys käyttää nyt; se on merkitty luetteloon. Yhdyskäytävä peruuttaa vain tunnuksen, jolla itse pyyntö on kirjattu sisään, joten tässä voi valita vain sen tunnuksen. Tämän integraation vanhempia tunnuksia sekä muiden käyttöoikeuksien tai sovellusten tunnuksia ei voi peruuttaa Home Assistantista, ja ne jäävät yhdyskäytävään. Valitse tunnus, joka perutaan ennen yhteyden poistamista. Ilman valintaa **Lähetä** poistaa yhteyden perumatta mitään. Jos haluat säilyttää yhteyden, sulje tämä ikkuna.{note}",
         "data": {
           "token": "Peruttava tunnus"
         }
       },
       "local_tokens_remove_none": {
         "title": "Ei peruttavaa tunnusta",
-        "description": "Yhdyskäytävä ei luettele tämän integraation tunnusta, jonka voisi perua täällä, tai luetteloa ei voitu lukea. Yhteyttä ei ole vielä poistettu. Valitse, poistetaanko se perumatta vai säilytetäänkö se.",
+        "description": "Tässä ei voi peruuttaa mitään tunnusta: yhdyskäytävä peruuttaa vain tunnuksen, jolla tämä käyttöoikeus kirjautuu sisään, eikä luettelo näytä, mikä se on (tai luetteloa ei voitu lukea). Käyttöoikeutta ei ole vielä poistettu. Valitse, poistatko sen ilman peruutusta vai säilytätkö sen.",
         "menu_options": {
           "local_tokens_remove_without": "Poista perumatta",
           "local_tokens_remove_cancel": "Keskeytä ja säilytä yhteys"
@@ -795,7 +925,7 @@
       },
       "local_token_revoke": {
         "title": "Peru tunnus",
-        "description": "Perutaanko tämän integraation tunnus, joka luotiin {created}, yhdyskäytävästä osoitteessa **{host}**?\n\nYhdyskäytävä poistaa sen pysyvästi. Jos se on tämän yhteyden käyttämä tunnus, paikallinen yhteys päättyy: yhteys poistetaan käytöstä ja tarvitsee uuden kirjautumisen laitteen tarran tiedoilla. Luettelo luetaan uudelleen juuri ennen, ja pyyntö lähetetään vain kerran. Jätä valintaruutu tyhjäksi palataksesi perumatta. {use} Valitse myös toinen valintaruutu vahvistaaksesi tämän.",
+        "description": "Perutaanko tämän integraation tunnus, joka luotiin {created}, yhdyskäytävästä osoitteessa **{host}**?\n\nYhdyskäytävä poistaa sen pysyvästi. Jos se on tämän yhteyden käyttämä tunnus, paikallinen yhteys päättyy: yhteys poistetaan käytöstä ja tarvitsee uuden kirjautumisen laitteen tarran tiedoilla. Luettelo luetaan uudelleen juuri ennen, ja pyyntö lähetetään vain kerran. Jätä kytkin pois päältä palataksesi perumatta. {use} Kytke myös toinen kytkin päälle vahvistaaksesi tämän.",
         "data": {
           "confirm": "Peru tämä tunnus yhdyskäytävästä",
           "confirm_end": "Tätä tunnusta käyttävä paikallinen yhteys päättyy"
@@ -889,6 +1019,18 @@
         "title": "Tulos",
         "description": "Kytkentäpiste tallennettiin ja vahvistettiin lukemalla se takaisin."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Tulos",
+        "description": "Lämpimän käyttöveden aikaohjelma {program} palautettiin säätimen oletusohjelmaan; uusi aikaohjelma luettiin takaisin."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Tulos",
+        "description": "Lämpimän käyttöveden aikaohjelma {program} on palautuksen jälkeen ennallaan; se oli todennäköisesti jo oletusohjelma."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Tulos",
+        "description": "Aikaohjelma {program} tallennettiin ja vahvistettiin lukemalla se takaisin."
+      },
       "result_switch_program_saved": {
         "title": "Tulos",
         "description": "Aikaohjelma {program} tallennettiin ja vahvistettiin lukemalla se takaisin.\n\nMuutettujen päivien aiemmat kytkentäpisteet:\n\n{before}"
@@ -917,13 +1059,28 @@
         "title": "Tulos",
         "description": "Mitään ei poistettu."
       },
+      "result_component_devices_on": {
+        "title": "Tulos",
+        "description": "Komponentit näytetään nyt laitteina yhdyskäytävän laitteen alla. Niillä ei ole entiteettejä."
+      },
+      "result_component_devices_off": {
+        "title": "Tulos",
+        "description": "Komponenttilaitteita poistettu: {count}. Jos tämä kytketään uudelleen päälle 30 päivän kuluessa, ne palaavat nimineen ja alueineen."
+      },
       "switch_program_week_rrc_dhw": {
-        "title": "Muuta käyttöveden aikaohjelmaa",
-        "description": "**{program}**\n\n{week}\n\nEnintään {per_day} kytkentäpistettä päivässä ja {total} viikossa, ajat {raster} minuutin portain. Kukin kytkentäpiste on voimassa seuraavaan asti; ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. Merkinnällä * merkityillä päivillä on muutoksia, joita ei ole vielä tallennettu. Mitään ei lähetetä ennen viimeistä vaihetta.\n\nTasot ovat huonesäätimen ohjelman tasoja. Aikaohjelma on voimassa, kun käyttövesi noudattaa omaa ohjelmaansa. Enintään kuusi kytkentäpistettä päivässä on valmistajan sovelluksen raja, ei säätimen ilmoittama.",
+        "title": "Muuta lämpimän käyttöveden aikaohjelmaa",
+        "description": "**{program}**\n\n{week}\n\nEnintään {per_day} kytkentäpistettä päivässä ja {total} viikossa, ajat {raster} minuutin portain. Kukin kytkentäpiste on voimassa seuraavaan asti; ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. Merkinnällä * merkityillä päivillä on muutoksia, joita ei ole vielä tallennettu. Mitään ei lähetetä ennen viimeistä vaihetta.\n\nTasot ovat huonesäätimen ohjelman tasoja. Aikaohjelma on voimassa, kun käyttövesi noudattaa omaa ohjelmaansa. Enintään kuusi kytkentäpistettä päivässä on kiinteä raja, ei säätimen ilmoittama.",
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
           "week_view": "Viikkonäkymä"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Palauta lämpimän käyttöveden aikaohjelma",
+        "description": "**{program}**\n\nLämpimän käyttöveden aikaohjelma korvataan huonesäätimen oletusohjelmalla; säädin päättää, mitä se sisältää. Tallentamattomat muutokset hylätään. Pyyntö lähetetään kerran, minkä jälkeen aikaohjelma luetaan takaisin.",
+        "data": {
+          "confirm": "Korvaa aikaohjelma oletusohjelmalla"
         }
       },
       "switch_program_point_value": {
@@ -950,10 +1107,10 @@
         "data": {
           "wallbox_authentication": "Salli tunnistautuminen ennen käynnistystä",
           "wallbox_authentication_name": "Tunnistautumisnimi (valinnainen)",
-          "wallbox_history": "Lue latushistoria"
+          "wallbox_history": "Lue lataushistoria"
         },
         "data_description": {
-          "wallbox_authentication": "Oletuksena pois. Ohjelmistosta 5.1.0 alkaen käynnistys tunnistautuu ensin; vanhemmalla ohjelmistolla käynnistys lähetetään yksin, kuten valmistajan sovelluksessa.",
+          "wallbox_authentication": "Oletuksena pois. Ohjelmistosta 5.1.0 alkaen käynnistys tunnistautuu ensin; vanhemmalla ohjelmistolla käynnistys lähetetään yksin.",
           "wallbox_authentication_name": "Nimi, jota valmistajan sovellus käyttää tunnistautumiseen; voi jäädä tyhjäksi.",
           "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan."
         }
@@ -990,23 +1147,144 @@
           "fan": "Puhaltimen nopeus",
           "delete": "Poista tämä kytkentäpiste"
         }
+      },
+      "icom_setup": {
+        "title": "iCom-yhdyskäytävä: valitse järjestelmä",
+        "description": "Valitse järjestelmä, jonka yhdyskäytävä luetaan paikallisesti.",
+        "data": {
+          "target": "Järjestelmä"
+        }
+      },
+      "icom_access": {
+        "title": "Paikallinen yhteys iCom-yhdyskäytävään",
+        "description": "Lukee iCom-yhdyskäytävän (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli) arvot kotiverkosta. Muutokset kulkevat samaa reittiä kuin arvot: kun paikalliset arvot ovat käytössä, ensin paikallisen yhteyden kautta, muuten ensin pilven kautta; toinen reitti ottaa muutoksen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
+        "data": {
+          "host": "IP-osoite tai isäntänimi",
+          "gateway_password": "Yhdyskäytävän salasana (laitteen tarra)",
+          "private_password": "Yksityinen salasana (laitesovellus)"
+        },
+        "data_description": {
+          "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
+        }
+      },
+      "icom_access_local_only": {
+        "title": "Paikallinen yhteys iCom-yhdyskäytävään",
+        "description": "Muuttaa tämän järjestelmän iCom-yhdyskäytävän käyttötietoja. Tällä järjestelmällä ei ole pilveä: sen arvot luetaan ja sen muutokset lähetetään vain tämän paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
+        "data": {
+          "host": "IP-osoite tai isäntänimi",
+          "gateway_password": "Yhdyskäytävän salasana (laitteen tarra)",
+          "private_password": "Yksityinen salasana (laitesovellus)"
+        },
+        "data_description": {
+          "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
+        }
+      },
+      "result_icom_connected": {
+        "title": "Tulos",
+        "description": "Paikallinen käyttö tallennettiin. Se lukee rauhallisesti, noin kahden minuutin välein. Nykyiset entiteetit näyttävät nyt sen arvot, ja muutokset kulkevat ensin sen kautta, kun se on valmiina; jos haluat pitää pilven ensimmäisenä, poista yhteyden alta paikalliset arvot käytöstä tältä järjestelmältä."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Tulos",
+        "description": "Uudet käyttötiedot tallennettiin, ja järjestelmän paikallinen yhteys käyttää niitä tästä lähtien. Se lukee rauhallisesti, noin kahden minuutin välein. Muutokset kulkevat sen kautta, kun se on valmiina."
+      },
+      "rrc_special_days": {
+        "title": "Erikoispäivät",
+        "description": "Valitse huonesäätimen erikoispäivä muuttaaksesi sitä tai luo uusi. Erikoispäivä on poissaolo tai päivä, joka kulkee kuten jokin toinen viikonpäivä (esimerkiksi juhlapäivä kuten sunnuntai). Voit poistaa erikoispäivän huonesäätimen kalenterissa.",
+        "data": {
+          "event": "Erikoispäivä"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Erikoispäivä",
+        "description": "Valitse, miten päivä kulkee, enintään 32 tavun nimi (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja) sekä ensimmäinen ja viimeinen päivä. Erikoispäivät eivät saa olla päällekkäin, eivät edes ensimmäisenä tai viimeisenä päivänään, eikä viimeinen päivä saa olla menneisyydessä.",
+        "data": {
+          "type": "Toimii kuten",
+          "name": "Nimi",
+          "start": "Ensimmäinen päivä",
+          "end": "Viimeinen päivä"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Tallenna erikoispäivä",
+        "description": "**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nErikoispäivä lähetetään kerran ja luetaan sen jälkeen takaisin huonesäätimen tapahtumaluetteloista."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Tulos",
+        "description": "Erikoispäivä tallennettiin ja vahvistettiin lukemalla se takaisin."
+      },
+      "rrc_program_new": {
+        "title": "Uusi lämmitysaikaohjelma",
+        "description": "Anna uudelle lämmitysaikaohjelmalle nimi. Yli 32 tavun nimi (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja) lyhennetään kuten sovelluksessa, ei koskaan merkin keskeltä; tallennettu nimi näytetään jälkeenpäin. Aikaohjelma luodaan kerran ja vahvistetaan lukemalla aikaohjelmien luettelo.",
+        "data": {
+          "name": "Nimi"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Nimeä lämmitysaikaohjelma uudelleen",
+        "description": "**{program}**\n\nAnna uusi nimi. Yli 32 tavun nimi lyhennetään kuten sovelluksessa, ei koskaan merkin keskeltä. Nimi lähetetään kerran ja luetaan takaisin.",
+        "data": {
+          "name": "Nimi"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Kopioi lämmitysaikaohjelma",
+        "description": "**{program}**\n\nLuodaan uusi lämmitysaikaohjelma, jossa on tämän aikaohjelman kytkentäpisteet. Anna sille nimi; yli 32 tavun nimi lyhennetään kuten sovelluksessa. Jos kytkentäpisteitä ei voida kopioida, uusi aikaohjelma jää tyhjäksi; mitään ei poisteta eikä lähetetä uudelleen.",
+        "data": {
+          "name": "Nimi"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Poista lämmitysaikaohjelma",
+        "description": "**{program}**\n\nTätä aikaohjelmaa käyttävät vyöhykkeet: {zones}\n\nAikaohjelma poistetaan huonesäätimestä. Näiden vyöhykkeiden liitosta ei muuteta; sitä, mitä säädin tekee niille sen jälkeen, ei ole vahvistettu. Pyyntö lähetetään kerran ja aikaohjelmien luettelo luetaan takaisin.",
+        "data": {
+          "confirm": "Poista tämä aikaohjelma"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Tulos",
+        "description": "Lämmitysaikaohjelma {name} luotiin ja vahvistettiin lukemalla aikaohjelmien luettelo. Sen jälkeen järjestelmä haetaan uudelleen, jotta aikaohjelmaa voi muokata ja sen voi valita."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Tulos",
+        "description": "Lämmitysaikaohjelman nimi on nyt {name}; nimi vahvistettiin lukemalla se takaisin."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Tulos",
+        "description": "Lämmitysaikaohjelma {program} poistettiin; aikaohjelmien luettelo ei enää näytä sitä."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Tulos",
+        "description": "Kopio {name} lähetettiin, mutta sitä ei ole vahvistettu kokonaan: uusi lämmitysaikaohjelma voi olla olemassa ilman kopioituja kytkentäpisteitä. Sitä ei poisteta eikä lähetetä uudelleen; tarkista se aikaohjelmien luettelosta."
       }
     },
     "error": {
       "holiday_changed": "Valittu loma muuttui tämän ikkunan ollessa auki. Sulje ikkuna ja yritä uudelleen.",
+      "holiday_limit_reached": "Lämmitysjärjestelmään voi tallentaa enintään {holiday_limit} lomaa, eikä yksikään paikka ole vapaana. Poista ensin jokin loma.",
       "invalid_holiday_details": "Tarkista syöttämäsi nimi, päivämäärät ja ajat.",
       "delete_failed": "Lomaa ei voitu poistaa. Tarkista yhteys ja avaa loma uudelleen ennen kuin yrität poistaa sen.",
       "delete_not_confirmed": "Poistoa ei voitu vahvistaa. Tarkista, onko loma vielä olemassa, ennen kuin yrität uudelleen.",
+      "delete_needs_free_slot": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, ja kaikki lomapaikat ovat varattuja, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Poista loma lämmitysjärjestelmän käyttöyksiköstä; kun jokin lomapaikka on vapaa, poistaminen onnistuu myös täällä.",
+      "delete_free_slot_unread": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, eikä mahdollisesti vapaata lomapaikkaa voitu juuri nyt lukea, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Yritä uudelleen muutaman minuutin kuluttua tai poista loma lämmitysjärjestelmän käyttöyksiköstä.",
       "holiday_time_step": "Valitse vartin tarkkuudella oleva aika: minuutit 00, 15, 30 tai 45.",
       "holiday_time_nonexistent": "Valittua alkamis- tai päättymisaikaa ei ole, koska kello siirtyy eteenpäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse toinen aika.",
       "holiday_time_ambiguous": "Valittu alkamis- tai päättymisaika toistuu kahdesti, koska kello siirtyy taaksepäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse yksiselitteinen aika.",
+      "holiday_dates_out_of_range": "Loman on oltava vuosien 2000 ja 2100 välillä. Mitään ei lähetetty.",
       "write_authentication_failed": "Pilvikirjautuminen ei ole enää voimassa. Kirjaudu uudelleen kohdassa Määritä → Yhteydet → pilviyhteys → **Kirjaudu uudelleen** ja yritä sen jälkeen uudelleen.",
       "write_failed": "Lomaasetuksia ei voitu muuttaa.",
       "write_busy": "Lämmitysjärjestelmää luetaan tai toinen muutos on vielä käynnissä. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen.",
       "write_not_confirmed": "Muutosta ei voitu vahvistaa kokonaan. Osa asetuksista on voitu jo tallentaa. Avaa loma uudelleen ja tarkista sen nykyiset asetukset.",
+      "write_refused": "Lämmitysjärjestelmä hylkäsi muutoksen. Mitään ei muutettu.",
+      "write_refused_precondition": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Mitään ei muutettu.",
       "write_rate_limited": "Pilvi rajoittaa tällä hetkellä pyyntöjä. Odota ennen uutta yritystä.",
       "write_validation_failed": "Lämmitysjärjestelmä ei enää tue vähintään yhtä valintaa. Sulje ikkuna, päivitä integraatio ja yritä uudelleen.",
       "holiday_end_not_after_start": "Päättymisen on oltava alkamisen jälkeen. Valitse myöhäisempi päättymisaika.",
+      "holiday_end_before_start": "Päättyminen ei voi olla ennen alkua. Valitse yhden päivän lomalle sama päivämäärä.",
+      "holiday_first_day_past": "Ensimmäinen päivä on jo mennyt. Valitse tämä päivä tai myöhempi päivä.",
+      "holiday_last_day_past": "Viimeinen päivä on jo mennyt. Valitse tämä päivä tai myöhempi päivä.",
       "rrc_time": "Valitse aika viiden minuutin portain, ilman sekunteja.",
       "rrc_temperature": "Syötä lämpötila 5–30 °C 0,5 °C:n portain.",
       "rrc_point_invalid": "Tarkista aika ja lämpötila. Kahdella saman päivän kytkentäpisteellä ei voi olla samaa aikaa.",
@@ -1027,7 +1305,11 @@
       "switch_program_rejected": "Lämmitysjärjestelmä hylkäsi aikaohjelman. Mitään ei muutettu.",
       "switch_program_unused": "Lämmitysjärjestelmä ei käytä tätä aikaohjelmaa tällä hetkellä. Mitään ei lähetetty.",
       "switch_program_paused": "Kirjoittaminen lämmitysjärjestelmään on keskeytetty muutamaksi minuutiksi toistuvien epäonnistuneiden lukujen jälkeen. Mitään ei lähetetty. Yritä myöhemmin uudelleen.",
-      "switch_program_mode": "Aikaohjelma ei ole enää tasoohjelma, tai sen ohjelmatyyppiä ei voitu lukea. Mitään ei lähetetty. Avaa aikaohjelma uudelleen.",
+      "switch_program_mode": "Aikaohjelma ei ole enää taso-ohjelma, tai sen ohjelmatyyppiä ei voitu lukea. Mitään ei lähetetty. Avaa aikaohjelma uudelleen.",
+      "switch_program_mode_changed": "Lämmityspiirin ohjelmatyyppi on muuttunut sillä välin. Mitään ei lähetetty. Avaa aikaohjelma uudelleen.",
+      "switch_program_mode_not_confirmed": "Ohjelmatyyppi lähetettiin, mutta sitä ei voitu vahvistaa lukemalla se takaisin. Se on voitu silti ottaa käyttöön; sitä ei lähetetä uudelleen.",
+      "switch_program_mode_confirm_required": "Vahvista jatkaaksesi, että kytkentäpisteet luetaan uuden tyypin mukaisesti.",
+      "switch_program_reset_confirm_required": "Ota kytkin käyttöön vahvistaaksesi palautuksen. Mitään ei lähetetty.",
       "switch_program_failed": "Aikaohjelmaa ei voitu muuttaa. Tarkista yhteys ja avaa aikaohjelma uudelleen.",
       "controls_invalid": "Syöte on virheellinen tai näytetyt arvot ovat muuttuneet. Tarkista syötteesi tai lataa arvot uudelleen. Mitään ei kirjoitettu.",
       "controls_changed": "Asetus on muuttunut tai ei ole enää käytettävissä. Aiemmin vahvistetut muutokset pysyvät voimassa. Lataa arvot uudelleen ennen uutta yritystä.",
@@ -1036,11 +1318,19 @@
       "controls_unconfirmed": "Viimeisintä muutosta ei voitu vahvistaa. Se on voinut jo tulla voimaan laitteessa. Aiemmin vahvistetut muutokset pysyvät voimassa. Lataa arvot uudelleen ennen uutta yritystä.",
       "controls_failed": "Yhteys laitteeseen epäonnistui. Viimeisin muutos on voinut jo tulla voimaan. Aiemmin vahvistetut muutokset pysyvät voimassa. Lataa arvot uudelleen ennen uutta yritystä.",
       "controls_busy": "Laitetta luetaan tai toinen muutos on vielä käynnissä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
+      "controls_not_sent": "Muutosta ei lähetetty, koska yhteyttä ei saatu muodostettua tai kirjautuminen epäonnistui sitä ennen. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
+      "controls_auth_required": "Pilviyhteys tarvitsee uuden kirjautumisen. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_cloud_stopped": "Pilviyhteys on pysäytetty tai käynnistyy uudelleen. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_rate_limited": "Ohjaukset ovat tauolla pilven pyyntörajoituksen vuoksi noin kello {until} asti. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_protection_pause": "Ohjaukset ovat tauolla toistuvien pilvivirheiden vuoksi noin kello {until} asti. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_cloud_unreachable": "Pilveä ei tavoiteta juuri nyt. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
+      "controls_not_current": "Pilvi ei ole toimittanut ajantasaisia arvoja. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
       "controls_locked": "Laite lukitsee tämän asetuksen tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä myöhemmin uudelleen.",
       "controls_unused": "Laite ei käytä tätä asetusta tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_curve_order": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_weather_control_off": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_extra_dhw_duration_zero": "Lisälämmin käyttövesi tarvitsee yli 0 minuutin keston. Aseta ensin kesto. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "extra_hot_water_full_hours": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_rejected": "Laite ei hyväksy tätä arvoa tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Tarkista arvo tai lataa arvot uudelleen.",
       "cloud_already_connected": "Pilviyhteys on jo määritetty. Käytä sen yhteysasetuksia valitaksesi lisää laitteita tai kirjautuaksesi uudelleen. Toista rinnakkaista pilvikirjautumista ei vielä tueta.",
       "cloud_setup_in_progress": "Toinen pilviasennus on jo auki. Viimeistele tai sulje se ikkuna ensin.",
@@ -1049,9 +1339,11 @@
       "cloud_selection_changed": "Valittu laite ei ole vahvistetussa luettelossa. Hae uudelleen.",
       "cloud_connection_disabled": "Ota tämä pilviyhteys käyttöön ennen laitteiden etsimistä.",
       "cloud_rate_limited": "Pilvi on pyytänyt taukoa. Odota ennen uutta yritystä.",
+      "bacon_selection_unavailable": "Muita pilvilaitteita ei voitu kysyä tällä hetkellä. Voit valita tavoitettavissa olevia lämmitysyhdyskäytäviä. Olemassa olevat pilvilaitevalinnat säilyvät.",
       "invalid_auth": "SingleKey ID hylkäsi valtuutuksen tai se vanheni. Käytä yllä näkyvää uutta SingleKey ID -linkkiä ja toista kirjautuminen.",
       "reauth_targets_missing": "Tämä kirjautuminen ei löytänyt yhtään käytössä olevaa järjestelmää tai laitetta. Aiemmat tunnistetiedot säilyvät. Tarkista, että kirjauduit samalla tilillä kuin aiemmin. Jos järjestelmät poistettiin tililtä, avaa Määritä → Yhteydet → pilviyhteys: ota käyttöön järjestelmä, joka on edelleen tilillä, kohdassa **Käytä järjestelmille ja laitteille**, tai poista poistetut käytöstä ja poista ne valinnalla **Unohda valitsemattomat järjestelmät**. Jos mitään ei ole jäljellä, poista pilviyhteys ja yhdistä se uudelleen.",
-      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin ‘Failed to launch’ -viestistä. Sen on alettava yllä näytetyllä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
+      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä. Sen on alettava yllä näkyvällä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
+      "code_without_address": "Tämä on vain koodi. Home Assistant tarvitsee myös tämän kirjautumisyrityksen tilan, joka on osa sovellusosoitetta. Kopioi koko `{redirect_scheme}://`-osoite Chromen konsolin punaisesta **Failed to launch**- tai **Connecting to** -viestistä tai koko viestirivi ja liitä se tähän.",
       "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä.",
       "cannot_connect": "Pilviyhteyteen ei saada yhteyttä. Tarkista internetyhteys, odota hetki ja yritä uudelleen.",
       "select_gateway": "Valitse luettelosta vähintään yksi laite ennen jatkamista.",
@@ -1061,8 +1353,8 @@
       "local_invalid_token": "Tunnuksen muoto on virheellinen. Kopioi koko tunnus ilman välilyöntejä.",
       "local_invalid_credentials": "Yhdyskäytävä hylkäsi Loginin ja Passin. Tarkista molemmat yhdyskäytävän tarrasta ja syötä ne uudelleen.",
       "local_invalid_label_format": "Login tai Pass sisältää merkkejä, joita laitteen tarrassa ei ole, esimerkiksi välilyönnin arvon sisällä. Yhdyskäytävälle ei lähetetty mitään. Tarkista syöte ja syötä se uudelleen.",
-      "local_unlock_confirm_required": "Rastita tämä ruutu, kun olet vapauttanut paikallisen kirjautumisen yhdyskäytävällä ja nähnyt sinisen merkkivalon.",
-      "local_unlock_required": "Yhdyskäytävä ei ole vapauttanut paikallista kirjautumista, tai vapautuksesta on kulunut yli viisi minuuttia. Paina Wi-Fi- ja langaton-painikkeita yhtä aikaa 1 sekunnin ajan, odota sinistä merkkivaloa ja yritä uudelleen viiden minuutin kuluessa.",
+      "local_unlock_confirm_required": "Kytke tämä kytkin päälle, kun olet vapauttanut paikallisen kirjautumisen yhdyskäytävällä ja nähnyt sinisen merkkivalon.",
+      "local_unlock_required": "Yhdyskäytävä ei ole vapauttanut paikallista kirjautumista, tai vapautuksesta on kulunut yli viisi minuuttia. Paina Wi-Fi- ja langaton-painikkeita yhtä aikaa 1 sekunnin ajan, odota sinistä merkkivaloa ja yritä uudelleen viiden minuutin kuluessa. Sama virhe tulee myös silloin, kun Home Assistant ei ole samassa verkossa (aliverkossa) kuin yhdyskäytävä. Hae tunnus silloin tietokoneelta, joka on yhdyskäytävän verkossa, ja anna se kohdassa ”Käytä olemassa olevaa tunnusta”.",
       "local_token_database_full": "Yhdyskäytävän tunnustietokanta on täynnä. Tarkista sen olemassa olevat tunnukset ennen kuin luot uuden. Tunnuksia ei poistettu.",
       "local_rate_limited": "Yhdyskäytävä pyysi taukoa. Odota, kunnes näytetty aika on kulunut.",
       "local_rate_limited_wait": "Yhdyskäytävä pyysi taukoa. Yritä uudelleen {seconds} sekunnin kuluttua.",
@@ -1070,7 +1362,7 @@
       "local_timeout": "Paikallinen yhdyskäytävä ei vastannut ajoissa. Tarkista yhteys ja yritä uudelleen.",
       "local_connection_failed": "Home Assistant ei tavoittanut tätä yhdyskäytävää. Tarkista sen osoite ja verkkoyhteys.",
       "local_certificate_changed": "Varmennetta ei voitu vahvistaa tai se on muuttunut. Tarkista yhdyskäytävän varmenne uudelleen ennen jatkamista.",
-      "local_certificate_unconfirmed": "Vahvista varmenne valitsemalla ruutu. Jos se ei kuulu yhdyskäytävääsi, sulje valintaikkuna; mitään ei lähetetä.",
+      "local_certificate_unconfirmed": "Vahvista varmenne kytkemällä kytkin päälle. Jos se ei kuulu yhdyskäytävääsi, sulje valintaikkuna; mitään ei lähetetä.",
       "local_token_rejected": "Yhdyskäytävä hylkäsi tämän tunnuksen. Tarkista se tai hylkää tämä yritys tarkoituksella käyttääksesi toista.",
       "local_resource_forbidden": "Yhdyskäytävä esti pääsyn tarvittavaan resurssiin. Pelkkä tunnus ei todista lukuoikeutta.",
       "local_missing_resource": "Yhdyskäytävä ei tarjoa tarvittavaa asennusresurssia.",
@@ -1107,37 +1399,67 @@
       "local_tokens_forbidden": "Yhdyskäytävän kirjautumispalvelu hylkäsi pyynnön. Mitään ei muutettu.",
       "local_tokens_unsupported": "Tämä yhdyskäytävä ei tarjoa tunnusluetteloa. Mitään ei muutettu.",
       "local_tokens_invalid": "Yhdyskäytävän tunnusluetteloa ei voitu tarkistaa (odottamaton tai liian suuri vastaus). Mitään ei muutettu.",
-      "local_token_end_unconfirmed": "Tämän tunnuksen peruminen voi päättää paikallisen yhteyden. Valitse myös toinen valintaruutu tai jätä ensimmäinen tyhjäksi palataksesi. Mitään ei lähetetty.",
-      "connection_remove_unconfirmed": "Valitse myös ”Poista tämä yhteys”: tunnus perutaan vain yhdessä yhteyden poistamisen kanssa. Mitään ei lähetetty eikä poistettu.",
+      "local_token_end_unconfirmed": "Tämän tunnuksen peruminen voi päättää paikallisen yhteyden. Kytke myös toinen kytkin päälle tai jätä ensimmäinen pois päältä palataksesi. Mitään ei lähetetty.",
+      "connection_remove_unconfirmed": "Kytke myös kytkin ”Poista tämä yhteys” päälle: tunnus perutaan vain yhdessä yhteyden poistamisen kanssa. Mitään ei lähetetty eikä poistettu.",
       "switch_program_value": "Anna lämpötila {minimum}–{maximum} °C {step} °C:n portain.",
       "switch_program_day_emptied": "Päivä, jolla on kytkentäpisteitä, säilyttää vähintään yhden; ei tiedetä, mitä tyhjä päivä merkitsee säätimelle.",
-      "rrc_point_limit": "Tällä päivällä on jo suurin sovelluksen sallima määrä kytkentäpisteitä ({per_day}).",
-      "rrc_point_last": "Päivän viimeistä kytkentäpistettä ei voi poistaa; ei tiedetä, mitä tyhjä päivä merkitsee säätimelle.",
+      "rrc_point_limit": "Tällä päivällä on jo suurin sallittu määrä kytkentäpisteitä ({per_day}).",
       "rrc_point_duplicate": "Tällä päivällä on jo kytkentäpiste tähän aikaan.",
+      "rrc_points_required": "Valitse vähintään yksi kytkentäpiste.",
       "wallbox_name_invalid": "Nimessä voi olla enintään 64 tulostettavaa merkkiä.",
-      "switch_program_aircon_setting": "Valitse toimintatila, jonka ilmastointilaite tarjoaa, ja sille lämpötila sen alueella ja portain sekä yksi sen puhaltimen nopeuksista."
+      "switch_program_aircon_setting": "Valitse toimintatila, jonka ilmastointilaite tarjoaa, ja sille lämpötila sen alueella ja portain sekä yksi sen puhaltimen nopeuksista.",
+      "icom_cannot_connect": "Yhdyskäytävä ei vastannut. Tarkista osoite ja että yhdyskäytävä on tavoitettavissa portissa 80.",
+      "icom_invalid_auth": "Yhdyskäytävän vastausta ei voitu purkaa. Tarkista molemmat salasanat; isot ja pienet kirjaimet ovat merkitseviä. Yleisin syy: yksityinen salasana poikkeaa yhdyskäytävään tallennetusta. Se on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan yhdyskäytävän pariliitoksessa sovelluksessa tai vanhassa laitesovelluksessa. Jos et ole varma, mikä se on, tai se on nollattu, aseta se uudelleen. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää uutta salasanaa yhdyskäytävän pariliitoksen aikana, jos sellaista ei ole tallennettu. Vaihtoehtoisesti aseta se vanhassa laitesovelluksessa (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Anna sitten sama salasana tähän. Lämmityslaitteen näytöllä oleva salasana ei ole tämä salasana.",
+      "icom_no_private_password": "Yhdyskäytävään ei ole tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää sitä yhdyskäytävän pariliitoksen aikana; vaihtoehtoisesti käytä vanhaa laitesovellusta (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Yritä sitten uudelleen tässä samalla salasanalla.",
+      "icom_busy": "Yhdyskäytävä on varattu. Yritä uudelleen muutaman minuutin kuluttua.",
+      "p16_icom_not_found": "Mikään kotiverkon yhdyskäytävä ei vastannut näillä salasanoilla. Tarkista molemmat salasanat tai anna yhdyskäytävän osoite.",
+      "p16_icom_several_found": "Useampi kuin yksi yhdyskäytävä vastasi näillä salasanoilla: {found}. Anna haluamasi yhdyskäytävän osoite.",
+      "icom_no_gateway_answer": "Tässä osoitteessa vastaa laite, mutta se hylkää kaikki tarkistuksen pyynnöt, joten sitä ei tunnistettu iCom-yhdyskäytäväksi. Tarkista osoite. Mitään ei tallennettu.",
+      "icom_other_gateway": "Tämä ei ole valitun järjestelmän yhdyskäytävä. Tarkista osoite.",
+      "invalid_icom_identity": "Yhdyskäytävä tunnistettiin, mutta sen ilmoittamaa tunnusta ei voitu tallentaa käyttökelpoisessa muodossa. Mitään ei muutettu. Yritä uudelleen; jos ilmoitus ei poistu, ilmoita ongelmasta.",
+      "icom_invalid_host": "Anna kotiverkkosi IP-osoite tai isäntänimi.",
+      "invalid_gateway_password": "Anna laitteen tarrassa oleva yhdyskäytävän salasana.",
+      "invalid_private_password": "Anna laitesovelluksen yksityinen salasana.",
+      "controls_tbso_active": "SmartGrid-tariffi (TBSO) on käytössä. Kytke se pois päältä EasyRemote- tai IVT Anywhere -sovelluksen kohdassa SmartGrid. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "rrc_event_invalid_name": "Anna nimi, jossa on 1–32 tavua tulostettavaa tekstiä (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja).",
+      "rrc_event_invalid_dates": "Tapahtuma tarvitsee kokonaisia päiviä vuosilta 2016–2099: alun, joka on loppua aiemmin tai samana päivänä, ja lopun, joka ei ole menneisyydessä.",
+      "rrc_event_overlap": "Tapahtumalla on yhteinen päivä huonesäätimen toisen tapahtuman kanssa. Tapahtumat eivät saa olla päällekkäin, eivät edes ensimmäisenä tai viimeisenä päivänään.",
+      "rrc_event_rejected": "Huonesäädin hylkäsi tapahtuman, esimerkiksi koska sen kalenteri on täynnä. Mitään ei muutettu.",
+      "rrc_event_pending": "Tapahtumien aiempaa muutosta ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy kalenterissa, tai yritä uudelleen kymmenen minuutin kuluttua.",
+      "rrc_event_lists_unreadable": "Kaikkia huonesäätimen tapahtumaluetteloita ei voi lukea juuri nyt, joten tapahtumia ei voi tarkistaa kokonaan. Mitään ei lähetetty; yritä myöhemmin uudelleen.",
+      "rrc_event_type_invalid": "Valitse jokin tarjotuista tyypeistä.",
+      "rrc_event_changed": "Erikoispäivä on muuttunut tai se ei ole enää luettelossa. Mitään ei lähetetty; sulje valintaikkuna ja avaa erikoispäivät uudelleen.",
+      "rrc_program_limit": "Huonesäätimessä on jo 24 lämmitysaikaohjelmaa, mikä on enimmäismäärä, jonka sovellus luo.",
+      "rrc_program_name_invalid": "Anna nimi tulostettavana tekstinä.",
+      "rrc_program_pending": "Aiemmin luotua uutta lämmitysaikaohjelmaa ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy luettelossa, tai yritä uudelleen kymmenen minuutin kuluttua.",
+      "rrc_program_delete_confirm_required": "Ota kytkin käyttöön vahvistaaksesi poiston. Mitään ei lähetetty.",
+      "rrc_program_last": "Tämä on huonesäätimen ainoa lämmitysaikaohjelma, eikä sitä voi poistaa: ilman aikaohjelmaa uutta ei voi luoda. Mitään ei lähetetty."
     },
     "abort": {
       "no_notification_gateways": "Lämmitysjärjestelmää ei ole määritetty.",
       "notification_gateways_changed": "Asennusvalinta muuttui. Avaa asetukset uudelleen.",
       "holiday_changed": "Valittu loma on muuttunut tai sitä ei voi enää muokata. Avaa loma uudelleen nähdäksesi sen nykyiset tiedot.",
-      "no_writable_holidays": "Lomien hallinta ei ole tällä hetkellä käytettävissä. Odota, kunnes asennus on antanut lomaasetuksensa.",
+      "no_writable_holidays": "Lomien hallinta ei ole tällä hetkellä käytettävissä. Odota, kunnes asennus on antanut loma-asetuksensa.",
+      "needs_cloud_account": "Lomat ja aikaohjelmat ovat mahdollisia vain pilviyhteyden kautta: tämä järjestelmä on määritetty ilman pilvitiliä.",
       "not_loaded": "Bosch/Buderus Home Comfort on oltava ladattuna, ennen kuin lomaa voi määrittää.",
       "holiday_previous_request_found": "Aiempi ratkaisematon pyyntö on nyt vahvistettu. Uusia syötteitäsi ei lähetetty. Tarkista ensin olemassa oleva loma kohdassa Hallitse lomajaksoja.",
       "holiday_already_exists": "Loma tällä alkamisajalla ja piirivalinnalla on jo olemassa. Lisälomaa ei luotu. Avaa Hallitse lomajaksoja ja muokkaa olemassa olevaa merkintää.",
       "holiday_create_unconfirmed": "Luontipyyntöä ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus. Seuraavien 10 minuutin ajan uusi yritys tarkistaa tämän pyynnön tuloksen luomatta toista lomaa.",
+      "holiday_slot_create_unconfirmed": "Luontipyyntöä ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus ennen uutta yritystä: uusi yritys varaa seuraavan vapaan lomapaikan.",
+      "holiday_circuits_unconfirmed": "Loma tallennettiin päivämäärineen, mutta piirejä, joita se koskee, ei voitu vahvistaa. Mitään ei peruttu eikä lähetetty uudelleen. Avaa Hallitse lomajaksoja ja tarkista loma, erityisesti Käytä kohteille.",
       "holiday_create_adjusted": "Lämmitysjärjestelmä palautti uuden loman, mutta sen asetukset poikkeavat pyynnöstäsi. Pyydetty jakso: {requested}. Palautettu jakso: {actual}. Avaa Hallitse lomajaksoja tarkistaaksesi ja muokataksesi tätä merkintää.",
       "holiday_update_adjusted": "Lämmitysjärjestelmä palautti asetukset, jotka poikkeavat pyytämästäsi muutoksesta. Pyydetty jakso: {requested}. Palautettu jakso: {actual}. Avaa Hallitse lomajaksoja tarkistaaksesi ja muokataksesi nykyistä merkintää.",
       "no_rrc_schedules": "Huonesäätimen ajantasaista, tuettua viikkoaikaohjelmaa ei ole saatavilla.",
       "no_switch_programs": "Täällä ei voi muuttaa yhtään lämmityspiirin tai lämpimän käyttöveden ajantasaista aikaohjelmaa.",
       "switch_program_changed": "Aikaohjelma on muuttunut sillä välin tai sitä ei voi enää muuttaa. Avaa se uudelleen nähdäksesi nykyiset kytkentäpisteet.",
-      "controls_not_loaded": "Ohjaukset ovat käytettävissä vain pilviyhteyden kautta; paikallinen yhteys vain lukee. Yhdistä pilviyhteys tai odota, kunnes se on latautunut.",
+      "controls_not_loaded": "Yhtään järjestelmää, jossa on ohjauksia, ei ole vielä ladattu. Ohjaukset tarvitsevat pilviyhteyden tai iCom-yhdyskäytävän paikallisen yhteyden; muut paikalliset yhteydet vain lukevat. Yhdistä tällainen yhteys tai odota, kunnes se on latautunut.",
       "controls_auth_required": "Ohjaukset eivät ole käytettävissä: pilviyhteys tarvitsee uuden kirjautumisen. Mittausarvot pysyvät näkyvissä.",
       "controls_cloud_stopped": "Ohjaukset eivät ole käytettävissä: pilviyhteys on pysäytetty tai käynnistyy uudelleen. Mittausarvot pysyvät näkyvissä.",
       "controls_rate_limited": "Ohjaukset ovat tauolla pilven pyyntörajoituksen vuoksi noin kello {until} asti. Mittausarvot pysyvät näkyvissä.",
       "controls_protection_pause": "Ohjaukset ovat tauolla toistuvien pilvivirheiden vuoksi noin kello {until} asti. Mittausarvot pysyvät näkyvissä.",
       "controls_cloud_unreachable": "Ohjaukset eivät ole käytettävissä: pilveä ei tavoiteta juuri nyt. Mittausarvot pysyvät näkyvissä.",
       "controls_not_current": "Ohjaukset eivät ole vielä käytettävissä: pilvi ei ole toimittanut ajantasaisia arvoja. Yritä hetken kuluttua uudelleen.",
+      "controls_local_unavailable": "Ohjaukset eivät ole juuri nyt käytettävissä: yhdyskäytävän paikallinen yhteys ei voi ottaa vastaan muutoksia (se käynnistyy, on tauolla tai tarvitsee salasanat uudelleen; katso yhteys kohdasta **Yhteydet**). Yritä myöhemmin uudelleen.",
       "controls_none": "Tämä laite ei tällä hetkellä ilmoita asetuksia, joita voisi muuttaa täällä.",
       "configuration_changed": "Yhteysasetukset muuttuivat tämän ikkunan ollessa auki. Sulje se ja yritä uudelleen.",
       "reauth_wrong_account": "Valittu tili ei vastaa määritettyjä laitteita. Kirjaudu alkuperäisellä tilillä.",
@@ -1157,11 +1479,19 @@
       "local_existing_owner_required": "Määritä järjestelmä ilman pilveä valinnalla ”Vain paikallinen yhteys” integraatiota lisättäessä. Löydetyn yhdyskäytävän voi lisätä olemassa olevaan asennukseen.",
       "local_target_required": "Tässä asennuksessa ei ole paikalliseen yhteyteen sopivaa säilytettyä asennusta.",
       "local_setup_complete": "Paikallinen yhteys on määritetty. Sen tila ja kyselytiheys löytyvät kohdasta Määritä → Yhteydet.",
+      "local_plant_known": "Tämä yhdyskäytävä kuuluu jo järjestelmään merkinnässä ”{entry}”. Määritä sen paikallinen yhteys siellä kyseiselle järjestelmälle (Määritä → Yhteydet → Määritä paikallinen yhteys).",
+      "local_plant_known_revoked": "Tämä yhdyskäytävä kuuluu jo järjestelmään merkinnässä ”{entry}”. Määritä sen paikallinen yhteys siellä kyseiselle järjestelmälle (Määritä → Yhteydet → Määritä paikallinen yhteys). Tätä yritystä varten luotu tunnus on peruttu uudelleen.",
+      "local_plant_known_token_kept": "Tämä yhdyskäytävä kuuluu jo järjestelmään merkinnässä ”{entry}”. Määritä sen paikallinen yhteys siellä kyseiselle järjestelmälle (Määritä → Yhteydet → Määritä paikallinen yhteys). Tätä yritystä varten luotua tunnusta ei voitu perua; se voi jäädä käyttämättömänä yhdyskäytävän tunnusluetteloon.",
       "local_pending_saved": "Keskeneräinen yritys säilytetään. Voit jatkaa sitä paikallisesta asennuksesta.",
       "local_storage_failed": "Yksityistä asennustietuetta ei voitu lukea tai tallentaa. Tarkista Home Assistantin tallennustila ennen jatkamista.",
       "cloud_local_first_other_entry": "Tämä järjestelmä on jo määritetty paikallisen yhteyden kautta tämän integraation toisessa merkinnässä. Lisää pilviyhteys kyseiseen merkintään.",
       "rescan_unavailable": "Etsintää ei aloitettu: mikään järjestelmän yhteys ei ole tällä hetkellä valmis.",
-      "local_tokens_unavailable": "Tällä yhteydellä ei ole tunnusluetteloon kelpaavaa tallennettua tunnusta. Määritä paikallinen yhteys ensin uudelleen."
+      "local_tokens_unavailable": "Tällä yhteydellä ei ole tunnusluetteloon kelpaavaa tallennettua tunnusta. Määritä paikallinen yhteys ensin uudelleen.",
+      "icom_target_required": "Paikalliselle iCom-käytölle ei ole saatavilla pilveen yhdistettyä järjestelmää.",
+      "local_already_connected": "Tällä järjestelmällä on jo toisenlainen paikallinen käyttö.",
+      "local_target_unavailable": "Valittu järjestelmä ei ole enää saatavilla.",
+      "local_identity_conflict": "Paikallinen yhdyskäytävä ei vastaa järjestelmää.",
+      "identity_contract_scope_changed": "Järjestelmä muuttui, kun valintaikkuna oli auki. Sulje ikkuna ja yritä uudelleen."
     },
     "progress": {
       "local_work": "Tarkistetaan paikallista yhteyttä. Odota."
@@ -1232,7 +1562,7 @@
     },
     "local_certificate_changed": {
       "title": "Paikallisen yhdyskäytävän varmenne muuttui",
-      "description": "Paikallisen yhteyden yhdyskäytävä esittää eri varmenteen. Integraatio ei hyväksy sitä itsestään ja lopettaa paikallisen lukemisen. Jos tiedät, miksi varmenne muuttui (esimerkiksi yhdyskäytävän päivityksen tai nollauksen jälkeen), avaa integraatiossa Määritä → Yhteydet, valitse LAN-yhteys ja valitse ”Muuta paikallista yhteyttä”. Vahvistat uuden varmenteen siellä. Uusi kirjautuminen laitteen tarran tiedoilla on suositeltava; säilytä nykyinen tunnus vain, jos olet varma, että uusi varmenne kuuluu omalle yhdyskäytävällesi."
+      "description": "Paikallisen yhteyden yhdyskäytävä esittää eri varmenteen. Integraatio ei hyväksy sitä itsestään ja lopettaa paikallisen lukemisen. Jos tiedät, miksi varmenne muuttui (esimerkiksi yhdyskäytävän päivityksen tai nollauksen jälkeen), avaa integraatiossa **Määritä → Yhteydet**, valitse LAN-yhteys ja valitse ”Muuta paikallista yhteyttä”. Vahvistat uuden varmenteen siellä. Uusi kirjautuminen laitteen tarran tiedoilla on suositeltava; säilytä nykyinen tunnus vain, jos olet varma, että uusi varmenne kuuluu omalle yhdyskäytävällesi."
     },
     "local_start_certificate": {
       "title": "Paikallinen yhteys ei voi muodostaa suojattua yhteyttä",
@@ -1318,6 +1648,32 @@
         }
       }
     },
+    "p16_icom_address_moved": {
+      "title": "iCom-yhdyskäytävä löytyi uudesta osoitteesta",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Käytä yhdyskäytävän uutta osoitetta",
+            "description": "Paikallinen yhteys ei tavoita iCom-yhdyskäytäväänsä. Yhdyskäytävä, jonka vastaukset voidaan purkaa tallennetuilla salasanoilla, vastaa nyt osoitteessa {address}.\n\nVahvista alla tallentaaksesi uuden osoitteen; yhdyskäytävä tarkistetaan siinä osoitteessa sitä ennen vielä kerran. Salasanat pysyvät ennallaan. Välttääksesi tämän jatkossa varaa yhdyskäytävän osoite reitittimessä (DHCP-varaus).\n\nJos et halua käyttää osoitetta, sulje valintaikkuna tai valitse **Ohita**.",
+            "data": {
+              "confirm": "Käytä uutta osoitetta"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Vahvista jatkaaksesi."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Tämä ilmoitus ei ole enää ajankohtainen, esimerkiksi uudelleenkäynnistyksen jälkeen. Mitään ei muutettu.",
+          "p16_icom_address_not_proved": "Uudessa osoitteessa olevaa yhdyskäytävää ei voitu vahvistaa uudelleen. Mitään ei muutettu.",
+          "configuration_changed": "Yhteys tai järjestelmä on muuttunut. Avaa korjaus uudelleen."
+        }
+      }
+    },
+    "icom_address_refused": {
+      "title": "iCom-yhdyskäytävä ei vastaa osoitteessaan odotetusti",
+      "description": "Osoitteessa {address} oleva laite on hylännyt paikallisen iCom-yhteyden pyynnöt useita kertoja peräkkäin (HTTP-virhe, kuten 400 tai 410), joten yhdyskäytävää ei voida tunnistaa siinä osoitteessa. Ehkä toisella laitteella on nyt tämä osoite, tai osoite ei kuulu yhdyskäytävälle. Paikallinen yhteys pitää tauon ja yrittää itse uudelleen; tämä ilmoitus katoaa heti, kun yhdyskäytävä vastaa taas. Tämä ei vaikuta pilviyhteyteen.\n\nJos haluat tarkistaa osoitteen tai salasanat, avaa integraatiossa **Määritä → Yhteydet**, valitse iCom-yhteys ja valitse ”Muuta iCom-käyttötietoja”. Yhdyskäytävälle suositellaan kiinteää osoitetta (varaus reitittimessä)."
+    },
     "recordings_statistics_left": {
       "title": "Siirretyt tallenteet jäävät tilastoihin",
       "fix_flow": {
@@ -1334,7 +1690,7 @@
     },
     "cloud_targets_not_found": {
       "title": "Järjestelmiä ei löytynyt pilvitililtä",
-      "description": "Merkinnän ”{title}” pilviyhteyden viimeisin kirjautuminen ei löytänyt {count} käytössä olevaa järjestelmää tai laitetta (päätteenä {systems}). Ne pysyvät määritettyinä ja saamattomina, kunnes ne ilmestyvät tilille uudelleen; tämä ilmoitus poistuu silloin.\n\nJos ne poistettiin tililtä, avaa Määritä → Yhteydet → pilviyhteys, poista ne käytöstä kohdassa **Käytä järjestelmille ja laitteille** ja poista ne valinnalla **Unohda valitsemattomat järjestelmät**. Niiden laitteet ja entiteetit pysyvät Home Assistantissa, kunnes poistat ne. Jos yhdyskäytävä vaihdettiin, pidä se käytössä: erillinen korjausilmoitus tarjoaa mahdollisuuden jatkaa järjestelmää sen historian kanssa."
+      "description": "Merkinnän ”{title}” pilviyhteyden viimeisin kirjautuminen ei löytänyt {count} käytössä olevaa järjestelmää tai laitetta (päätteenä {systems}). Ne pysyvät määritettyinä mutta eivät ole käytettävissä, kunnes ne ilmestyvät tilille uudelleen; tämä ilmoitus poistuu silloin.\n\nJos ne poistettiin tililtä, avaa Määritä → Yhteydet → pilviyhteys, poista ne käytöstä kohdassa **Käytä järjestelmille ja laitteille** ja poista ne valinnalla **Unohda valitsemattomat järjestelmät**. Niiden laitteet ja entiteetit pysyvät Home Assistantissa, kunnes poistat ne. Jos yhdyskäytävä vaihdettiin, pidä se käytössä: erillinen korjausilmoitus tarjoaa mahdollisuuden jatkaa järjestelmää sen historian kanssa."
     },
     "gateway_exchange": {
       "title": "Vaihdettiinko yhdyskäytävä?",
@@ -1403,6 +1759,30 @@
         }
       }
     },
+    "gateway_precondition": {
+      "title": "Pilvi ei luovuta tämän yhdyskäytävän tietoja",
+      "description": "Pilvi vastaa tämän yhdyskäytävän tietopyyntöihin viestillä \"precondition required\" (HTTP 428), joten mittausarvoja ei saavu. Mahdollisia syitä: yhdyskäytävän pilvipariliitos on keskeneräinen tai ei enää täsmää, esimerkiksi sen jälkeen, kun sen henkilökohtainen salasana on nollattu tai sitä on muutettu, sovelluksen käyttöehtoja ei ole vielä hyväksytty tai huonesäädin on palautettu tehdasasetuksiin tai sen salasanaa on muutettu. Tarkista sovelluksessa {app}, kun olet kirjautunut samalla tilillä kuin tämä integraatio, näkyykö siinä yhdyskäytävän ajantasaisia arvoja, ja hyväksy odottavat käyttöehdot. Jos yhdyskäytävän henkilökohtainen salasana on nollattu tai sitä on muutettu tai laite on palautettu tehdasasetuksiin, poista yhdyskäytävä sovelluksesta ja lisää se uudelleen; sovellus kysyy tällöin henkilökohtaista salasanaa. Integraatio kysyy uudelleen pitenevin väliajoin (5, 15 ja 30 minuuttia, sitten tunnin välein) ja poistaa tämän ilmoituksen itse heti, kun tietoja saapuu. Jos haluat kysyä uudelleen heti, lataa integraatio uudelleen."
+    },
+    "gateway_precondition_personal_password": {
+      "title": "Pilvi ei luovuta tämän iCom-yhdyskäytävän tietoja",
+      "description": "Pilvi vastaa tämän yhdyskäytävän tietopyyntöihin viestillä \"precondition required\" (HTTP 428), joten mittausarvoja ei saavu. Tämän iCom-yhdyskäytävän pariliitokselle pilvi ei ilmoita tällä tilillä henkilökohtaista salasanaa. iCom-yhdyskäytävän pilvipariliitos vaatii laitesalasanan ja henkilökohtaisen salasanan, joten pariliitos on todennäköisesti keskeneräinen, tai henkilökohtainen salasana on nollattu tai sitä on muutettu yhdyskäytävässä pariliitoksen jälkeen. Tarkista sovelluksessa {app}, kun olet kirjautunut samalla tilillä kuin tämä integraatio, näkyykö siinä yhdyskäytävän ajantasaisia arvoja. Jos ei, poista yhdyskäytävä sovelluksesta ja lisää se uudelleen; sovellus kysyy tällöin henkilökohtaista salasanaa. Jos et tiedä henkilökohtaista salasanaa, sen voi nollata järjestelmäsäätimestä; sen jälkeen jokainen muu sovellus tai tili, joka käyttää yhdyskäytävää vanhalla salasanalla, on yhdistettävä pariksi uudelleen. Integraatio ei koskaan lähetä itse salasanaa tai käyttöehtoja. Se kysyy uudelleen pitenevin väliajoin (5, 15 ja 30 minuuttia, sitten tunnin välein) ja poistaa tämän ilmoituksen itse heti, kun tietoja saapuu. Jos haluat kysyä uudelleen heti, lataa integraatio uudelleen."
+    },
+    "gateway_password_changed": {
+      "title": "Tämän yhdyskäytävän laitesalasanaa on muutettu",
+      "description": "Pilvi vastaa tämän yhdyskäytävän tietopyyntöihin viestillä \"locked\" (HTTP 423), joten mittausarvoja ei saavu: laitteen salasanaa on muutettu. Yhdistä laite uudelleen sovelluksessa {app}. Integraatio ei koskaan lähetä laitesalasanaa itse. Se kysyy uudelleen pitenevin väliajoin (5, 15 ja 30 minuuttia, sitten tunnin välein) ja poistaa tämän ilmoituksen itse heti, kun tietoja saapuu. Jos haluat kysyä uudelleen heti, lataa integraatio uudelleen."
+    },
+    "system_loading": {
+      "title": "Lämmitysjärjestelmä latautuu vielä",
+      "description": "Yhdyskäytävä ilmoittaa lataavansa vielä lämmitysjärjestelmän tietoja, joten joitakin arvoja ja ohjauksia voi toistaiseksi puuttua. Integraatio lukee tilan uudelleen jokaisen säännöllisen päivityksen yhteydessä ja poistaa tämän ilmoituksen itse, kun lataus on valmis; sen jälkeen se etsii lämmitysjärjestelmästä vielä kerran puuttuneita osia."
+    },
+    "system_not_detected": {
+      "title": "Lämmitysjärjestelmää ei tunnistettu",
+      "description": "Yhdyskäytävä ilmoittaa, ettei se ole tunnistanut lämmitysjärjestelmää: se etsii sitä vielä, tai väylää ei ole liitetty. Arvoja ja ohjauksia voi puuttua siihen asti. Tarkista yhdyskäytävän ja lämmitysjärjestelmän välinen yhteys. Integraatio lukee tilan uudelleen jokaisen säännöllisen päivityksen yhteydessä ja poistaa tämän ilmoituksen itse, kun lämmitysjärjestelmä on tunnistettu."
+    },
+    "room_controller_not_supported": {
+      "title": "Pilvi ilmoittaa, ettei tätä huonesäädintä tueta",
+      "description": "Pilvi vastaa tämän huonesäätimen tuotetyyppiin viestillä \"bad request\" (HTTP 400), vaikka sen muut tiedot saapuvat. Pilvi ilmoittaa tällaisen laitteen tukemattomaksi, joten integraatio voi näyttää siitä vain osan. Tarkista sovelluksesta, näkyykö huonesäädin siellä ja tuetaanko sitä. Ilmoitus katoaa itsestään heti, kun pilvi ilmoittaa tuotetyypin, tai kun integraatio ladataan uudelleen."
+    },
     "setup_unfinished": {
       "title": "Asennus ei ole valmis",
       "description": "Merkinnällä ”{title}” ei ole vielä yhteyttä. Valitse sen kohdalla **Määritä** ja sen jälkeen ”Määritä paikallinen yhteys” (tai yhdistä pilviyhteys)."
@@ -1414,6 +1794,22 @@
     "local_only_entities_kept": {
       "title": "Entiteettejä ei enää tarjota",
       "description": "{count} pilven entiteettiä ei enää tarjota, koska tämän integraation toinen entiteetti näyttää saman arvon paikallisen yhteyden kautta (vanha → uusi): {entities}. Vanhaa entiteettiä käyttävien automaatioiden, skriptien ja kojelautojen pitäisi käyttää uutta. Poista vanha entiteetti, kun et enää tarvitse sitä; sen historia säilyy siihen asti. Voit ohittaa tämän ilmoituksen; se näkyy uudelleen seuraavassa uudelleenkäynnistyksessä niin kauan kuin vanha entiteetti on olemassa."
+    },
+    "sign_in_answer_lost": {
+      "title": "Kirjaudu uudelleen: SingleKey ID:n vastaus katosi",
+      "description": "Kun integraatio uusi kirjautumistaan, SingleKey ID ei vastannut ajoissa tai yhteys katkesi pyynnön lähettämisen jälkeen. Sen jälkeen SingleKey ID ei enää hyväksynyt tallennettua kirjautumista: se oli todennäköisesti jo korvannut sen vastauksessa, joka ei koskaan saapunut. Syy ei ole asetuksissasi eikä yhdyskäytävässä, eikä integraatio voi palauttaa kirjautumista itse. Kirjaudu uudelleen kerran: valitse tälle integraatiolle **Määritä uudelleen** kohdassa Asetukset → Laitteet ja palvelut. Laitteet ja yhdyskäytävien valinta säilyvät. Tämä ilmoitus häviää uuden kirjautumisen jälkeen."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Hybridiasetukset vaativat yhdyskäytävän päivityksen",
+      "description": "Tämän järjestelmän hybridiohjain (XCU) vaatii yhdyskäytävän laiteohjelmiston {minimum} tai uudemman; yhdyskäytävä ilmoittaa {firmware}. Kunnes yhdyskäytävä päivitetään, hybridisäätöstrategiaa ja energian hintoja ei voi muuttaa Home Assistantista, kuten ei myöskään HomeCom Easy -sovelluksessa. Mittausarvot pysyvät käytettävissä. Päivitä yhdyskäytävä esimerkiksi HomeCom Easy- tai MyBuderus-sovelluksessa."
+    },
+    "entity_ids_renamed": {
+      "title": "Entiteettitunnukset vastaavat nyt nykyisiä nimiä",
+      "description": "{count} entiteettitunnusta sisälsi vielä entiteettiensä vanhat nimet ja vastaa nyt nykyisiä nimiä kuten uudessa asennuksessa (vanha → uusi): {entities}. Asetukset, historia ja tilastot siirtyivät mukana. Vanhaa entiteettitunnusta käyttävät automaatiot, skriptit, kojelaudat ja mallit tarvitsevat uuden. Home Assistant ei päivitä energiakojelautaa: valitse siellä uudelleen energialähteet ja laitteet, joiden entiteettitunnus muuttui; historia ja tilastot säilyvät. Itse muuttamasi entiteettitunnukset pysyvät ennallaan. Voit ohittaa tämän ilmoituksen."
+    },
+    "entity_ids_kept": {
+      "title": "Entiteettitunnukset säilytettiin, koska uusi on varattu",
+      "description": "{count} entiteettitunnusta ei voitu muuttaa nykyisten nimien mukaisiksi, koska toisella entiteetillä on jo uusi entiteettitunnus (vanha → haluttu): {entities}. Ne säilyttävät entiteettitunnuksensa ja toimivat edelleen. Jos haluat uuden entiteettitunnuksen, vapauta se ja muuta entiteettitunnus entiteetin asetuksista. Voit ohittaa tämän ilmoituksen."
     }
   },
   "exceptions": {
@@ -1426,14 +1822,23 @@
     "holiday_already_exists": {
       "message": "Loma tällä alkamisajalla ja piirivalinnalla on jo olemassa. Muokkaa sitä merkintää kohdassa Määritä → Hallitse lomajaksoja."
     },
+    "holiday_limit_reached": {
+      "message": "Lämmitysjärjestelmään voi tallentaa enintään {holiday_limit} lomaa, eikä yksikään paikka ole vapaana. Poista ensin jokin loma."
+    },
     "holiday_create_unconfirmed": {
       "message": "Luontia ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus. Seuraavien 10 minuutin ajan uusi yritys tarkistaa ratkaisemattoman pyynnön luomatta toista lomaa."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Luontia ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus ennen uutta yritystä: uusi yritys varaa seuraavan vapaan lomapaikan."
+    },
+    "holiday_circuits_unconfirmed": {
+      "message": "Loma tallennettiin päivämäärineen, mutta piirejä, joita se koskee, ei voitu vahvistaa. Mitään ei peruttu eikä lähetetty uudelleen. Tarkista loma kohdassa Määritä → Hallitse lomajaksoja, erityisesti Käytä kohteille."
     },
     "holiday_update_unconfirmed": {
       "message": "Muutosta ei voitu vahvistaa kokonaan. Osa asetuksista on voitu jo tallentaa. Tarkista nykyinen lomajakso kohdassa Määritä → Hallitse lomajaksoja."
     },
     "holiday_write_adjusted": {
-      "message": "Lämmitysjärjestelmä palautti lomaasetukset, jotka poikkeavat pyynnöstäsi. Tarkista palautetut päivämäärät ja asetukset kohdassa Määritä → Hallitse lomajaksoja ja muokkaa sitä merkintää."
+      "message": "Lämmitysjärjestelmä palautti loma-asetukset, jotka poikkeavat pyynnöstäsi. Tarkista palautetut päivämäärät ja asetukset kohdassa Määritä → Hallitse lomajaksoja ja muokkaa sitä merkintää."
     },
     "holiday_time_step": {
       "message": "Valitse vartin tarkkuudella oleva aika: minuutit 00, 15, 30 tai 45 ja sekunnit 00."
@@ -1443,6 +1848,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Valittu alkamis- tai päättymisaika toistuu kahdesti, koska kello siirtyy taaksepäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse yksiselitteinen aika."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Loman on oltava vuosien 2000 ja 2100 välillä. Mitään ei lähetetty."
     },
     "holiday_changes_unavailable": {
       "message": "Tämä lämmitysjärjestelmä ei tällä hetkellä salli lomien muuttamista."
@@ -1462,11 +1870,23 @@
     "holiday_delete_failed": {
       "message": "Lomaa ei voitu poistaa tai vahvistaa."
     },
+    "holiday_delete_needs_free_slot": {
+      "message": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, ja kaikki lomapaikat ovat varattuja, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Poista loma lämmitysjärjestelmän käyttöyksiköstä; kun jokin lomapaikka on vapaa, poistaminen onnistuu myös täällä."
+    },
+    "holiday_delete_free_slot_unread": {
+      "message": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, eikä mahdollisesti vapaata lomapaikkaa voitu juuri nyt lukea, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Yritä uudelleen muutaman minuutin kuluttua tai poista loma lämmitysjärjestelmän käyttöyksiköstä."
+    },
     "holiday_recurring_unsupported": {
       "message": "Toistuvia lomia ei tueta."
     },
     "holiday_fields_unsupported": {
       "message": "Lomilla ei ole kuvausta eikä sijaintia. Poista ne ja yritä uudelleen."
+    },
+    "holiday_all_day_only": {
+      "message": "Tämä lämmitysjärjestelmä tallentaa lomat vain kokonaisina päivinä. Valitse koko päivän tapahtuma; mitään ei lähetetty."
+    },
+    "holiday_name_not_stored": {
+      "message": "Tämä lämmitysjärjestelmä ei tallenna loman nimeä, joten nimeä ei voi muuttaa. Säilytä näytetty nimi; mitään ei lähetetty."
     },
     "select_option_unavailable": {
       "message": "Lämmitysjärjestelmä ei enää tarjoa tätä vaihtoehtoa. Lataa arvot uudelleen ja valitse uudelleen."
@@ -1510,6 +1930,18 @@
     "write_busy": {
       "message": "Lämmitysjärjestelmää luetaan tai toinen muutos on vielä käynnissä. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen."
     },
+    "write_not_sent": {
+      "message": "Muutosta ei lähetetty, koska yhteyttä ei saatu muodostettua tai kirjautuminen epäonnistui sitä ennen. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä. Yritä hetken kuluttua uudelleen."
+    },
+    "write_refused": {
+      "message": "Lämmitysjärjestelmä hylkäsi muutoksen. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."
+    },
+    "p16_local_write_failed": {
+      "message": "Muutosta ei lähetetty: yhdyskäytävän paikallinen yhteys ei voi kirjoittaa nyt (keskeytetty, ei vielä tunnistettu tai odottaa uusia salasanoja). Mitään ei lähetetty myöskään pilven kautta."
+    },
+    "write_refused_precondition": {
+      "message": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Hybridisäätöstrategian kohdalla syynä ovat yleensä puuttuvat energian hinnat; syötä ne ensin sovelluksessa. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."
+    },
     "command_cloud_auth_required": {
       "message": "Ei mahdollista juuri nyt: pilviyhteys tarvitsee uuden kirjautumisen. Mitään ei lähetetty."
     },
@@ -1525,6 +1957,9 @@
     "command_cloud_unreachable": {
       "message": "Ei mahdollista juuri nyt: pilveä ei tavoiteta. Mitään ei lähetetty. Yritä uudelleen, kun ajantasaiset arvot näkyvät."
     },
+    "action_needs_cloud_account": {
+      "message": "Mahdollista vain pilviyhteyden kautta: tämä järjestelmä on määritetty ilman pilvitiliä. Mitään ei lähetetty."
+    },
     "holiday_end_not_after_start": {
       "message": "Päättymisen on oltava alkamisen jälkeen. Valitse myöhäisempi päättymisaika."
     },
@@ -1534,11 +1969,26 @@
     "bacon_command_failed": {
       "message": "Laite ei voinut vahvistaa muutosta. En ole lähettänyt sitä uudelleen. Tarkista ilmoitettu tila ennen kuin yrität uudelleen."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "Ilmalämpöpumppu ilmoittaa, ettei tätä toimintoa voi muuttaa juuri nyt, esimerkiksi kun se on pois päältä tai ensimmäisen minuutin aikana päälle kytkemisen jälkeen. En ole lähettänyt muutosta."
+    },
     "bacon_separate_settings": {
       "message": "Muuta lämpötilaa ja käyttötilaa erikseen, jotta kukin muutos voidaan vahvistaa."
     },
+    "heating_climate_season_locked": {
+      "message": "Tätä lämmityspiiriä ei voi muuttaa juuri nyt: se jäähdyttää, tai sen käyttökautta ei voida lukea luotettavasti. Sen arvot näytetään edelleen. Yritä uudelleen, kun lämmityskausi on luettu."
+    },
     "heating_climate_command": {
       "message": "Tämä termostaatin komento ei ole tällä hetkellä käytettävissä. Lämpötiloja voi muuttaa vain manuaalisessa lämmitystilassa tai automaattitilassa, kun lämmityspiiri tarjoaa väliaikaisen asetusarvon. Valitse tila erikseen ja tarkista, että laite antaa ajantasaisia arvoja."
+    },
+    "hc_climate_cooling_command": {
+      "message": "Jäähdytyksessä lämpötilaa voi muuttaa vain manuaalisessa jäähdytyksessä huonelämpötilan säädöllä tai automaattitilassa, kun jäähdytystasoa voi muuttaa. Mitään ei lähetetty."
+    },
+    "hc_climate_external_control": {
+      "message": "Tätä lämmityspiiriä ohjataan ulkoisesti. Sitä ei voi muuttaa täällä. Tätä muutosta ei lähetetty."
+    },
+    "hc_climate_off_needs_target": {
+      "message": "Tämä lämmityspiiri kytkettiin pois päältä asetusarvolla 0. Aseta tavoitelämpötila kytkeäksesi sen uudelleen päälle."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Tällä lämmityspiirillä ei tällä hetkellä ole poistettavaa väliaikaista asetusarvoa."
@@ -1550,7 +2000,7 @@
       "message": "Tällä vyöhykkeellä ei ole juuri nyt peruttavaa tilapäistä asetusarvoa."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Laite määrittää lämpimän käyttöveden nykyisen asetusarvon. Voit säätää erillisiä tilojen käynnistyslämpötiloja kohdassa Käytä laitetta."
+      "message": "Lämpimän käyttöveden nykyisellä tilalla tai aikaohjelman tasolla ei ole säädettävää lämpötilaa (esimerkiksi Pois). Mitään ei lähetetty."
     },
     "gateway_exchange_incomplete": {
       "message": "Keskeytynyttä yhdyskäytävän vaihtoa ei voitu viimeistellä, joten integraatio ei käynnisty. Tiedot ovat lokissa. Poista vaihdon estävät asiat (esimerkiksi uuden yhdyskäytävän entiteetit) ja käynnistä Home Assistant uudelleen."
@@ -1619,7 +2069,7 @@
       "message": "Aloitusajan on oltava kellonaika välillä 00:00–23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Valitse aloitusaika {step} minuutin välein."
+      "message": "Valitse aika {step} minuutin välein."
     },
     "rrc_curve_order": {
       "message": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Mitään ei lähetetty; muuta ensin toista rajaa."
@@ -1630,6 +2080,9 @@
     "rrc_extra_dhw_duration_zero": {
       "message": "Lisälämmin käyttövesi tarvitsee yli 0 minuutin keston. Aseta ensin kesto. Mitään ei lähetetty."
     },
+    "extra_hot_water_full_hours": {
+      "message": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Mitään ei lähetetty."
+    },
     "rrc_event_invalid_name": {
       "message": "Anna nimi, jossa on 1–32 tavua tulostettavaa tekstiä (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja)."
     },
@@ -1638,9 +2091,6 @@
     },
     "rrc_event_overlap": {
       "message": "Tapahtuma jakaa päivän huonesäätimen toisen tapahtuman kanssa. Tapahtumat eivät saa mennä päällekkäin, ei edes ensimmäisenä tai viimeisenä päivänä."
-    },
-    "rrc_event_type_read_only": {
-      "message": "Päivä, jota ohjataan kuten toista viikonpäivää, voidaan täällä vain poistaa, ei muuttaa."
     },
     "rrc_event_rejected": {
       "message": "Huonesäädin hylkäsi tapahtuman, esimerkiksi koska sen kalenteri on täynnä. Mitään ei muutettu."
@@ -1665,6 +2115,27 @@
     },
     "rrc_boost_running": {
       "message": "Boost on käynnissä. Sen lämpötilaa ja kestoa voi muuttaa vain, kun se on pois päältä; ne ovat silloin voimassa seuraavasta käynnistyksestä alkaen. Mitään ei muutettu."
+    },
+    "rrc_boost_action_target": {
+      "message": "Valitse kohteeksi tämän integraation huonesäätimen boost-kytkin."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} ei ole tämän huonesäätimen huone. Valitse saman huonesäätimen huoneilmasto-entiteetit."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Valitse boostille vähintään yksi huone. Mitään ei lähetetty."
+    },
+    "rrc_boost_action_running": {
+      "message": "Boost on jo käynnissä. Pysäytä se ensin ja käynnistä se sitten valituille huoneille. Mitään ei lähetetty."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "Huonesäädin ei salli boostia yhdessä tai useammassa näistä huoneista: {zones}. Mitään ei muutettu."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Valitse boost-lämpötila väliltä {minimum}–{maximum} °C, porras {step}. Mitään ei lähetetty."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Valitse boost-kesto väliltä {minimum}–{maximum} tuntia, porras {step}. Mitään ei lähetetty."
     },
     "switch_program_not_readable": {
       "message": "Valittua aikaohjelmaa ei voi lukea juuri nyt. Mitään ei lähetetty."
@@ -1719,6 +2190,9 @@
     },
     "switch_points_rejected": {
       "message": "Lämmitysjärjestelmä hylkäsi aikaohjelman (HTTP {status}). Mitään ei muutettu."
+    },
+    "switch_points_refused_precondition": {
+      "message": "Lämmitysjärjestelmä hylkäsi aikaohjelman, koska jokin edellytys puuttuu (HTTP 412). Mitään ei muutettu."
     },
     "switch_points_invalid": {
       "message": "Kytkentäpisteet eivät vastaa aikaohjelman rajoja."
@@ -1777,6 +2251,24 @@
     "wallbox_not_offered": {
       "message": "Tätä toimintoa ei tarjota tälle latausasemalle. Tätä muutosta ei lähetetty."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "Lataustilan muutos keskeytyi kesken: ensimmäinen vaihe vahvistettiin, joten latausasema lataa nyt manuaalitilassa, mutta seuraava vaihe epäonnistui. Mitään ei peruttu; tarkista lataustila ja latausvirta."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "Lataustila on nyt manuaalinen, mutta latausvirtaa ei asetettu uudelleen: latausasema ei ilmoittanut kokonaislukuista virtaa väliltä 6–63 A. Tarkista latausvirta."
+    },
+    "wallbox_history_disabled": {
+      "message": "Latauslokia luetaan vain, kun latausaseman asetus Lue lataushistoria on käytössä (Asetukset → Latausasema). Mitään ei pyydetty."
+    },
+    "wallbox_charge_log_range": {
+      "message": "Jakso ei saa päättyä ennen alkuaan, ja se voi kattaa enintään kuusi kuukautta. Mitään ei pyydetty."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Valitse tämän integraation latausaseman laite."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Latauslokia ei voitu lukea. Yritä myöhemmin uudelleen."
+    },
     "wallbox_not_solar": {
       "message": "Tämä asetus koskee vain aurinkolatausta. Vaihda ensin lataustilaksi aurinko. Tätä muutosta ei lähetetty."
     },
@@ -1784,7 +2276,7 @@
       "message": "Ilmalämpöpumppu on pois päältä. Kytke se ensin päälle ja vaihda sitten tila. Mitään ei lähetetty."
     },
     "aircon_pv_mode_blocked": {
-      "message": "Ilmalämpöpumppu toimii aurinkokäytöllä, joten automaatti- ja lämmitystila eivät ole käytettävissä. Mitään ei lähetetty."
+      "message": "Ilmalämpöpumppu toimii aurinkokäytöllä, joten automaatti- ja lämmitystila eivät ole käytettävissä. Kytke ensin aurinkokäyttö pois päältä (kytkin \"Aurinkokäyttö\", jos käytettävissä). Mitään ei lähetetty."
     },
     "aircon_value_not_allowed": {
       "message": "Tätä arvoa ei sallita ilmalämpöpumpulle. Mitään ei lähetetty."
@@ -1796,7 +2288,76 @@
       "message": "Vain nämä asetukset ovat käytettävissä: {settings}. Asetus kirjoitetaan toimintatilana, lämpötilana ja puhaltimen nopeutena, esimerkiksi ”cool 24.0 auto”, tai ”off”."
     },
     "switch_points_unit_not_ready": {
-      "message": "Vedenlämmitin hyväksyy tämän aikaohjelman muutokset vain, kun se on päällä, toimii aikaohjelmatilassa ja sillä on aikavyöhyke, kuten valmistajan sovelluksessa. Mitään ei lähetetty."
+      "message": "Vedenlämmitin hyväksyy tämän aikaohjelman muutokset vain, kun se on päällä, toimii aikaohjelmatilassa ja sillä on aikavyöhyke. Mitään ei lähetetty."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "Venttiilin kalibrointia tarkistetaan vielä (enintään minuutin ajan). Mitään ei lähetetty."
+    },
+    "tbso_active": {
+      "message": "SmartGrid-tariffi (TBSO) on käytössä. Kytke se pois päältä EasyRemote- tai IVT Anywhere -sovelluksen kohdassa SmartGrid."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "Yhdyskäytävä tarvitsee laiteohjelmistopäivityksen, ennen kuin hybridiasetuksia voi muuttaa. Mitään ei lähetetty."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "Muuttuvan tariffin asetusarvot, jotka luettiin takaisin muutoksen jälkeen, eivät vastaa syötettä (muunnos ei täsmää). Muutosta edeltäneet arvot kirjoitettiin takaisin."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "Muuttuvan tariffin asetusarvot, jotka luettiin takaisin muutoksen jälkeen, eivät vastaa syötettä, eikä muutosta edeltäneiden arvojen takaisinkirjoitusta vahvistettu. Mitään muuta ei lähetetty; tarkista asetusarvot sovelluksessa."
+    },
+    "vtn_result_unknown": {
+      "message": "Muuttuvan tariffin asetusarvoja ei voitu lukea uudelleen muutoksen jälkeen. Mitään muuta ei lähetetty; tarkista asetusarvot sovelluksessa."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "Tämän hybridijärjestelmän hiljaisella käytöllä on muoto, jota ei voi muuttaa täällä. Mitään ei lähetetty."
+    },
+    "gateway_clock_no_target": {
+      "message": "Valitse tämän integraation yhdyskäytävän laite."
+    },
+    "action_device_target_only": {
+      "message": "Tämä toiminto hyväksyy vain laitteita. Valitse kohteeksi tämän integraation laitteita; alueita, kerroksia, tunnisteita ja entiteettejä ei voi käyttää tässä. Mitään ei lähetetty."
+    },
+    "gateway_clock_not_supported": {
+      "message": "Tämän järjestelmän kelloa ei voi asettaa täällä. Huonesäätimellä on oma kellonsa; aseta se säätimessä tai sovelluksessa. Mitään ei lähetetty."
+    },
+    "gateway_clock_not_writable": {
+      "message": "Yhdyskäytävä ei ilmoita kelloaan kirjoitettavaksi. Mitään ei lähetetty; aseta kello sovelluksessa tai säätimessä."
+    },
+    "gateway_clock_not_readable": {
+      "message": "Yhdyskäytävän kelloa ei voi lukea juuri nyt. Mitään ei lähetetty; yritä uudelleen seuraavan päivityksen jälkeen."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "Yhdyskäytävä ilmoittaa aikansa muussa muodossa kuin päivämääränä ja kellonaikana ilman aikavyöhykettä. Mitään ei lähetetty, jottei mikään aikaohjelma siirry; aseta kello sovelluksessa tai säätimessä."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistantilla ei ole kelvollista aikavyöhykettä. Aseta se ensin järjestelmän yleisissä asetuksissa. Mitään ei lähetetty."
+    },
+    "gateway_clock_convention": {
+      "message": "Yhdyskäytävän kello poikkeaa lähes tasatunteja, joten yhdyskäytävä käyttää todennäköisesti toista aikakäytäntöä. Mitään ei lähetetty; aseta kello sovelluksessa tai säätimessä."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Ota Vahvista käyttöön asettaaksesi kellon. Mitään ei lähetetty."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Valitse tämän integraation yhdyskäytävän laite."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Vain CAN-väylällä olevalla iCom-järjestelmällä on loma lämmityspiirikohtaisesti. Mitään ei lähetetty; käytä yhdyskäytävän lomakalenteria."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "Yhdyskäytävä ei ilmoita lomaa tälle lämmityspiirille. Mitään ei lähetetty."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "Yhdyskäytävä ei ilmoita tämän lämmityspiirin lomaa kirjoitettavaksi. Mitään ei lähetetty."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Anna loman ensimmäinen ja viimeinen päivä. Mitään ei lähetetty."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "Lomajakso ei ole kelvollinen: viimeinen päivä ei saa olla ennen ensimmäistä päivää, ja molempien päivien on oltava vuosien 2012 ja 2100 välillä. Mitään ei lähetetty."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "Lomajakso on asetettu, mutta lomaa ei voitu kytkeä päälle. Kytke se uudelleen päälle tai tarkista se sovelluksessa."
     }
   },
   "selector": {
@@ -1816,7 +2377,7 @@
       "options": {
         "saturday": "Kuten lauantai",
         "fix_temperature": "Vakiolämpötila",
-        "off": "POIS",
+        "off": "Pois",
         "eco": "Alennus",
         "auto_sat": "Kuten lauantai",
         "fix_temp": "Vakiolämpötila"
@@ -1825,19 +2386,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Kuten lauantai",
-        "off": "POIS",
+        "off": "Pois",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Mukavuus",
-        "off_td": "POIS lämpödesinfioinnilla",
+        "off_td": "Pois lämpödesinfioinnilla",
         "auto_sat": "Kuten lauantai",
-        "td_off": "POIS lämpödesinfioinnilla"
+        "td_off": "Pois lämpödesinfioinnilla"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Kuten lauantai",
-        "off": "POIS",
+        "off": "Pois",
         "min": "Puhallintaso 1",
         "red": "Puhallintaso 2",
         "nom": "Puhallintaso 3",
@@ -1872,13 +2433,42 @@
       "options": {
         "edit": "Muokkaa päivää",
         "copy": "Kopioi päivä muille päiville",
-        "review": "Tarkista ja tallenna muutokset"
+        "review": "Tarkista ja tallenna muutokset",
+        "reset": "Palauta säätimen oletusohjelmaan"
       }
     },
     "switch_program_point": {
       "options": {
         "add": "Lisää kytkentäpiste",
         "done": "Takaisin viikkoon"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "vain luku",
+        "program_mode": "muuta ohjelmatyyppiä"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "yhdyskäytävä ei ilmoita kytkentäpisteilleen rajoja (päivää kohden, viikkoa kohden, aikaporras)",
+        "point_off_raster": "kytkentäpiste ei osu ilmoitettuun aikaportaaseen",
+        "point_at_end_of_day": "kytkentäpiste on kohdassa 24:00",
+        "unknown_fields": "ohjelmassa on lisäkenttiä, jotka katoaisivat muutoksessa",
+        "point_extra_keys": "kytkentäpisteissä on lisämerkintöjä",
+        "time_as_number": "aika ilmoitetaan toisessa numeromuodossa",
+        "setpoint_form_other": "lämpötila ilmoitetaan toisessa muodossa",
+        "mixed_setpoints": "lämpötiloja ilmoitetaan sekä tekstinä että numeroina",
+        "unsupported_setpoint_property": "ohjelma ei viittaa piirinsä lämpötilatasoihin",
+        "unsupported_schema": "ohjelma ilmoittaa muodon, jota ei muuteta täällä",
+        "program_over_limit": "ohjelmassa on enemmän kytkentäpisteitä kuin muutos säilyttää"
+      }
+    },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Kytkentäpisteet, joilla on sama arvo kuin edellisellä, yhdistetään: {count}.",
+        "duplicates": "Samaan aikaan toistuvat kytkentäpisteet siivotaan; myöhempi merkintä säilytetään.",
+        "mixed": "Tässä aikaohjelmassa on sekaisin lämpötilatasoja ja lämpötiloja."
       }
     },
     "local_method": {
@@ -1932,7 +2522,8 @@
     "switch_program_value": {
       "options": {
         "off": "Pois",
-        "decimal_sign": ","
+        "decimal_sign": ",",
+        "temperature": "Lämpötila …"
       }
     },
     "rrc_dhw_level": {
@@ -1943,14 +2534,71 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "Pois",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Mukavuus"
+      }
+    },
     "rrc_point_choice": {
       "options": {
-        "add": "Lisää kytkentäpiste"
+        "add": "Lisää kytkentäpiste",
+        "delete": "Poista useita kytkentäpisteitä"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Muokkaa päivää",
+        "copy": "Kopioi päivä muille päiville",
+        "rename": "Nimeä aikaohjelma uudelleen",
+        "copy_program": "Kopioi aikaohjelma uudeksi",
+        "delete": "Poista aikaohjelma"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Poissa",
+        "mo": "Kuten maanantai",
+        "tu": "Kuten tiistai",
+        "we": "Kuten keskiviikko",
+        "th": "Kuten torstai",
+        "fr": "Kuten perjantai",
+        "sa": "Kuten lauantai",
+        "su": "Kuten sunnuntai"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Takaisin",
+        "new": "Uusi erikoispäivä",
+        "list": "Erikoispäivät"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start}–{end}"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Uusi lämmitysaikaohjelma",
+        "suggestion": "Uusi aikaohjelma"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Sitä, mitä säädin tekee päivänä ilman kytkentäpisteitä, ei ole vahvistettu.",
+        "heat_pump_setback": "Kytkentäpiste poikkeaa viikon ensimmäisestä kytkentäpisteestä vähintään 2 K. Lämpöpumpulla suuret alennukset voivat heikentää hyötysuhdetta."
       }
     }
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Hybridin hiljaisen käytön kesto"
+      },
       "manual_room_setpoint": {
         "name": "Manuaalinen asetusarvo"
       },
@@ -1959,6 +2607,9 @@
       },
       "filter_maximum_run_time": {
         "name": "Suodattimen enimmäiskäyttöaika"
+      },
+      "ventilation_summer_bypass_duration": {
+        "name": "Kesäohituksen kesto"
       },
       "heating_temperature": {
         "name": "Lämmityslämpötila"
@@ -1985,22 +2636,22 @@
         "name": "Suurin menolämpötila"
       },
       "summer_winter_threshold": {
-        "name": "Lopeta lämmitys ulkolämpötilassa"
+        "name": "Lämmitysraja ulkolämpötilan mukaan"
       },
       "cooling_room_setpoint": {
         "name": "Jäähdytys: huoneen asetusarvo"
       },
       "cooling_outdoor_threshold": {
-        "name": "Aloita jäähdytys ulkolämpötilassa"
+        "name": "Jäähdytys: ulkolämpötilaraja"
       },
       "circuit_cooling_threshold": {
-        "name": "Aloita jäähdytys ulkolämpötilassa"
+        "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
       "season_cooling_threshold": {
-        "name": "Aloita jäähdytys ulkolämpötilassa"
+        "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
       "season_heating_threshold": {
-        "name": "Lopeta lämmitys ulkolämpötilassa"
+        "name": "Lämmitysraja ulkolämpötilan mukaan"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost-lämpötila"
@@ -2026,6 +2677,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Tunnelmavalon kirkkaus"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Päällekytkentäajastin"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Poiskytkentäajastin"
+      },
       "bacon_rac_timer_on": {
         "name": "Päällekytkentäajastin"
       },
@@ -2041,11 +2698,14 @@
       "rrc_temperature_offset": {
         "name": "Lämpötilakorjaus"
       },
+      "rrc_controller_temperature_offset": {
+        "name": "Säätimen lämpötilakorjaus"
+      },
       "rrc_extra_dhw_duration": {
         "name": "Lisälämpimän käyttöveden kesto"
       },
       "rrc_hot_water_temperature": {
-        "name": "Lämpimän käyttöveden lämpötila"
+        "name": "Lämpimän käyttöveden asetusarvo"
       },
       "rrc_heat_curve_min": {
         "name": "Lämmityskäyrän alkupiste"
@@ -2063,16 +2723,16 @@
         "name": "Huoneen vaikutus"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Lopeta lämmitys ulkolämpötilassa"
+        "name": "Lämmitysraja ulkolämpötilan mukaan"
       },
       "rrc_night_threshold": {
         "name": "Yöalennus ulkolämpötilaan asti"
       },
       "rrc_boost_temperature": {
-        "name": "Boostin lämpötila"
+        "name": "Boost-lämpötila"
       },
       "rrc_boost_duration": {
-        "name": "Boostin kesto"
+        "name": "Boost-kesto"
       },
       "rrc_away_temperature": {
         "name": "Poissaolon lämpötila"
@@ -2093,13 +2753,13 @@
         "name": "Tehoraja"
       },
       "wallbox_current_limit_l1": {
-        "name": "Virtaraja vaihe L1"
+        "name": "Vaiheen L1 virtaraja"
       },
       "wallbox_current_limit_l2": {
-        "name": "Virtaraja vaihe L2"
+        "name": "Vaiheen L2 virtaraja"
       },
       "wallbox_current_limit_l3": {
-        "name": "Virtaraja vaihe L3"
+        "name": "Vaiheen L3 virtaraja"
       },
       "wallbox_electricity_price": {
         "name": "Sähkön hinta"
@@ -2125,6 +2785,24 @@
       "hybrid_feed_in_price": {
         "name": "Verkkoon syötön hinta"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Sähkön hinta"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Polttoaineen hinta"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Sähkön vuositavoite"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Kaasun vuositavoite"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Öljyn vuositavoite"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Yötariffin hinta"
+      },
       "silent_mode_power_reduction": {
         "name": "Hiljainen tila: tehon alennus"
       },
@@ -2139,11 +2817,49 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Altaan tavoitelämpötila"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Muuttuva tariffi: keskihinnan asetusarvo"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Muuttuva tariffi: matalan hinnan asetusarvo"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Muuttuva tariffi: korkean hinnan asetusarvo"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Manuaalinen lämpötila"
+      },
+      "legacy_bus_level_day": {
+        "name": "Päivälämpötila"
+      },
+      "legacy_bus_level_night": {
+        "name": "Yölämpötila"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Normaali lämpötila"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Poikkeuslämpötila"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Lämpimän käyttöveden taso"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Lisälämmin käyttövesi (tunnit)"
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Hybridin hiljaisen käytön tila",
+        "state": {
+          "inactive": "Pois",
+          "active_low": "Melun vähennys",
+          "active_off": "Lämpöpumppu pois"
+        }
+      },
       "zone_operation_mode": {
-        "name": "Aseta vyöhykkeen käyttötila",
+        "name": "Vyöhykkeen käyttötila",
         "state": {
           "off": "Pois",
           "manual": "Manuaalinen",
@@ -2238,7 +2954,7 @@
         "state": {
           "warm_white": "Lämmin valkoinen",
           "neutral_white": "Neutraali valkoinen",
-          "cool_white": "Kylmä valkoinen",
+          "cool_white": "Viileä valkoinen",
           "blue": "Sininen",
           "purple": "Violetti",
           "orange": "Oranssi",
@@ -2264,6 +2980,25 @@
           "saturday": "Lauantai",
           "sunday": "Sunnuntai",
           "daily": "Joka päivä"
+        }
+      },
+      "rrc_energy_currency": {
+        "name": "Valuutta"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Kaasun näyttöyksikkö",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Kaasun tyyppi",
+        "state": {
+          "natural": "Maakaasu",
+          "lpg": "Nestekaasu"
         }
       },
       "rrc_summer_winter_mode": {
@@ -2292,7 +3027,16 @@
         "name": "Aktiivinen aikaohjelma",
         "state": {
           "a": "Ohjelma A",
-          "b": "Ohjelma B"
+          "b": "Ohjelma B",
+          "hp_optimized": "Ei aikaohjelmaa"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Lataustila",
+        "state": {
+          "manual": "Manuaalinen",
+          "boost": "Boost",
+          "solar": "Aurinko (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -2337,14 +3081,77 @@
           "heat_pump_preferred": "Lämpöpumppu ensisijainen",
           "environment": "Ilmastoystävällisin",
           "boiler_only": "Vain kattila",
-          "bivalent_alternative": "Bivalentti vaihtoehtoinen"
+          "bivalent_alternative": "Bivalentti vuorotteleva"
         }
       },
       "low_noise_mode": {
-        "name": "Hiljaisen käytön tila"
+        "name": "Hiljaisen käytön tila",
+        "state": {
+          "inactive": "Ei käytössä",
+          "active_off": "Käytössä (pois)",
+          "active_low": "Käytössä (alennettu)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Altaan käyttötila"
+      },
+      "rrc_control_strategy": {
+        "name": "Säätötapa",
+        "state": {
+          "weather": "Säätökäyräohjattu",
+          "room": "Huonelämpötilaohjattu"
+        }
+      },
+      "vtn_tariff_id": {
+        "name": "Muuttuva tariffi: tariffi"
+      },
+      "wddw2_operation_mode": {
+        "name": "Vedenlämmittimen tila",
+        "state": {
+          "eco": "Eco",
+          "manual": "Manuaalinen",
+          "smart": "Älykäs",
+          "scheduling": "Aikaohjelma"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Yksikköjärjestelmä"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Lämmityspiirin tila",
+        "state": {
+          "night": "Yö",
+          "day": "Päivä",
+          "auto": "Automaattinen",
+          "permanently_frost": "Jäätymissuoja",
+          "permanently_low": "Jatkuvasti matala",
+          "permanently_high": "Jatkuvasti korkea",
+          "exception": "Poikkeus",
+          "normal": "Normaali",
+          "automatic": "Automaattinen"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Lämpimän käyttöveden tila",
+        "state": {
+          "off": "Pois",
+          "on": "Päällä",
+          "auto": "Automaattinen",
+          "always_off": "Aina pois",
+          "always_on": "Aina päällä",
+          "automatic": "Automaattinen"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Aktiivinen lämpimän käyttöveden taso",
+        "state": {
+          "supersaver": "Supersäästö",
+          "eco": "Eco",
+          "comfort": "Mukavuus"
+        }
       }
     },
     "switch": {
@@ -2366,6 +3173,12 @@
       "heating_circuit_boost": {
         "name": "Boost"
       },
+      "ventilation_summer_bypass": {
+        "name": "Kesäohituksen vapautus"
+      },
+      "zone_child_lock": {
+        "name": "Lapsilukko"
+      },
       "softener_holiday_mode": {
         "name": "Lomatila"
       },
@@ -2374,6 +3187,9 @@
       },
       "pool_enabled": {
         "name": "Allas"
+      },
+      "smart_function_enabled": {
+        "name": "Automaattinen poissaolo"
       },
       "bacon_purifier_child_lock": {
         "name": "Lapsilukko"
@@ -2389,6 +3205,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Tunnelmavalo hiljaisessa tilassa"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Tehostettu ionisaattori"
+      },
+      "bacon_rac_sleep": {
+        "name": "Unitila"
+      },
+      "bacon_rac_setback": {
+        "name": "8° lämmitys"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Säästö +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Ilmavirta pois ihmisistä"
+      },
+      "bacon_rac_display": {
+        "name": "Näyttö"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Lapsilukko"
       },
       "bacon_dry_child_lock": {
         "name": "Lapsilukko"
@@ -2426,11 +3269,14 @@
       "rrc_fireplace": {
         "name": "Takkatoiminto"
       },
+      "rrc_energy_night_tariff": {
+        "name": "Yötariffi"
+      },
       "wallbox_boost": {
         "name": "Boost"
       },
       "wallbox_solar_supplement": {
-        "name": "Verkosta lisäys aurinkolatauksessa"
+        "name": "Verkkosähkön lisäys aurinkolataukseen"
       },
       "wallbox_home_battery_priority": {
         "name": "Suosi kotiakkua"
@@ -2448,7 +3294,7 @@
         "name": "Täysi teho"
       },
       "aircon_sleep": {
-        "name": "Yötila"
+        "name": "Unitila"
       },
       "aircon_setback_8": {
         "name": "Jäätymisenestolämmitys (8 °C)"
@@ -2461,9 +3307,53 @@
       },
       "aircon_schedule_enabled": {
         "name": "Aikaohjelma käytössä"
+      },
+      "rrc_repeater": {
+        "name": "Toistintoiminto"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Hydraulinen tasapainotus"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Jäähdytyksen kosteussynkronointi"
+      },
+      "vtn_ch_optimization": {
+        "name": "Tariffin optimointi, lämmitys"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Tariffin optimointi, lämmin käyttövesi"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Muuttuva tariffi: lämmin käyttövesi korkealla hinnalla"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Muuttuva tariffi: lämmin käyttövesi matalalla hinnalla"
+      },
+      "icom_pool_status": {
+        "name": "Altaan lämmitys"
+      },
+      "aircon_solar_switch": {
+        "name": "Aurinkokäyttö"
+      },
+      "wddw2_appliance_power": {
+        "name": "Vedenlämmittimen virta"
+      },
+      "wddw2_recirculation": {
+        "name": "Käyttövesikierto"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Turvalämpötila"
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Hybridin hiljainen käyttö",
+        "state": {
+          "inactive": "Pois",
+          "active_low": "Melun vähennys",
+          "active_off": "Lämpöpumppu pois"
+        }
+      },
       "outdoor_temperature": {
         "name": "Ulkolämpötila"
       },
@@ -2521,7 +3411,7 @@
           "heating": "Lämmitys",
           "cooling": "Jäähdytys",
           "defrosting": "Sulatus",
-          "idle": "Joutokäynti",
+          "idle": "Lepotila",
           "off": "Pois"
         }
       },
@@ -2558,11 +3448,14 @@
       "calculated_performance_factor": {
         "name": "Lämpökerroin (laskettu)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Kattilan hyötysuhde (laskettu)"
+      },
       "calculated_primary_spread": {
-        "name": "Ensiöpiirin lämpötilaero (laskettu)"
+        "name": "Primääripiirin lämpötilaero (laskettu)"
       },
       "calculated_brine_spread": {
-        "name": "Liuoksen lämpötilaero (laskettu)"
+        "name": "Keruuliuoksen lämpötilaero (laskettu)"
       },
       "heating_switch_program": {
         "name": "Lämmityksen aikaohjelma",
@@ -2624,7 +3517,8 @@
         "state": {
           "off": "Lepotilassa",
           "forced": "Lämmitys",
-          "cooling": "Jäähdytys"
+          "cooling": "Jäähdytys",
+          "idle": "Kesätila"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
@@ -2721,7 +3615,9 @@
           "off": "Pois",
           "on": "Päällä",
           "stop": "Pois",
-          "start": "Päällä"
+          "start": "Päällä",
+          "active": "Aktiivinen",
+          "inactive": "Ei aktiivinen"
         }
       },
       "four_way_valve_position": {
@@ -2858,7 +3754,8 @@
         "state": {
           "air_water": "Ilma-vesi",
           "brine_water": "Keruuliuos-vesi",
-          "exhaust_air": "Poistoilma-vesi"
+          "exhaust_air_water": "Poistoilma-vesi",
+          "water_water": "Vesi-vesi"
         }
       },
       "heat_source_type": {
@@ -2870,7 +3767,9 @@
           "boiler_oil": "Öljykattila",
           "boiler_gas": "Kaasukattila",
           "boiler_unknown": "Tuntematon kattila",
-          "hybrid": "Hybridijärjestelmä"
+          "hybrid": "Hybridijärjestelmä",
+          "hybrid_gas": "Hybridijärjestelmä (kaasu)",
+          "hybrid_oil": "Hybridijärjestelmä (öljy)"
         }
       },
       "system_type": {
@@ -2879,7 +3778,8 @@
           "heatpump_single": "Yksittäinen lämpöpumppu",
           "heatpump_cascade": "Lämpöpumppukaskadi",
           "boiler_single": "Yksittäinen kattila",
-          "hybrid": "Hybridijärjestelmä"
+          "hybrid": "Hybridijärjestelmä",
+          "ehybrid": "Lämpöpumppu lisälämmittimellä"
         }
       },
       "energy_management_status": {
@@ -2917,7 +3817,8 @@
           "idle": "Lepotilassa",
           "running": "Käynnissä",
           "success": "Onnistui",
-          "failed": "Epäonnistui"
+          "failed": "Epäonnistui",
+          "cancelled": "Peruttu"
         }
       },
       "pressure_status": {
@@ -2940,7 +3841,56 @@
         "name": "Seuraava loma"
       },
       "heat_generator": {
-        "name": "Lämmönlähde"
+        "name": "Lämmönlähde",
+        "state_attributes": {
+          "contract_version": {
+            "name": "Rajapinnan versio"
+          },
+          "state_basis": {
+            "name": "Tilan peruste",
+            "state": {
+              "product_name": "Tuotenimi",
+              "component_type": "Komponentin tyyppi"
+            }
+          },
+          "plant_kind": {
+            "name": "Laitteistotyyppi",
+            "state": {
+              "heat_pump": "Lämpöpumppu",
+              "hybrid": "Hybridilaitteisto",
+              "boiler": "Kattila",
+              "ventilation": "Ilmanvaihto",
+              "none": "Ei lämmönlähdettä"
+            }
+          },
+          "plant_kind_evidence": {
+            "name": "Laitteistotyypin perusteet"
+          },
+          "fuel": {
+            "name": "Polttoaine",
+            "state": {
+              "gas": "Kaasu",
+              "oil": "Öljy",
+              "unknown": "Tuntematon"
+            }
+          },
+          "cascade": {
+            "name": "Kaskadi"
+          },
+          "components": {
+            "name": "Komponentit"
+          },
+          "components_source": {
+            "name": "Komponenttien lähde",
+            "state": {
+              "cloud": "Pilvi",
+              "local": "Paikallinen yhteys"
+            }
+          },
+          "components_table_version": {
+            "name": "Komponenttitaulukon versio"
+          }
+        }
       },
       "outdoor_unit_software_version": {
         "name": "Ulkoyksikön ohjelmistoversio"
@@ -3001,6 +3951,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Tuotettu lämpöenergia yhteensä (jäähdytys)"
       },
+      "bacon_rac_live_power": {
+        "name": "Sähköteho"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Ulkolämpötila"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Kompressorin taajuus"
+      },
       "bacon_purifier_tvoc": {
         "name": "TVOC-arvo"
       },
@@ -3009,6 +3968,51 @@
       },
       "bacon_purifier_humidity": {
         "name": "Suhteellinen kosteus"
+      },
+      "bacon_softener_salt_level": {
+        "name": "Suolataso"
+      },
+      "bacon_softener_available_water": {
+        "name": "Käytettävissä oleva pehmeä vesi"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Vesivirta"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Vedenkulutus yhteensä"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Päiviä regenerointiin"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Regenerointivaihe",
+        "state": {
+          "normal": "Normaali käyttö",
+          "refill": "Täyttö",
+          "brine_preparation": "Suolaliuoksen valmistus",
+          "brine_draw": "Suolaliuoksen imu",
+          "backwash": "Vastavirtahuuhtelu",
+          "rinse": "Huuhtelu",
+          "end": "Loppu"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Regeneroinnin eteneminen"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Regeneroinnin loppu"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Suolahälytysraja"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Regeneroinnin kellonaika"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Päiviä ajastettuun regenerointiin"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerointi (raaka-arvo)"
       },
       "bacon_purifier_filter_life": {
         "name": "Suodattimen jäljellä oleva käyttöikä"
@@ -3077,7 +4081,7 @@
         "state": {
           "standalone": "Itsenäinen",
           "leader": "Johtava",
-          "follower": "Seuraava"
+          "follower": "Seuraaja"
         }
       },
       "wallbox_hardware_current_limit": {
@@ -3238,7 +4242,11 @@
         "name": "Venttiilin tila"
       },
       "rrc_whisper_mode": {
-        "name": "Venttiilin hiljainen käyttö"
+        "name": "Venttiilin hiljainen käyttö",
+        "state": {
+          "off": "Pois",
+          "on": "Päällä"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Kotiinpaluun ennuste"
@@ -3251,6 +4259,16 @@
       },
       "rrc_hot_water_system": {
         "name": "Käyttövesijärjestelmä"
+      },
+      "rrc_appliance_hot_water_state": {
+        "name": "Lämmin käyttövesi laitteella",
+        "state": {
+          "off": "Pois",
+          "eco": "ECO",
+          "intelli": "Älykäs",
+          "comfort": "Mukavuus",
+          "unknown": "Tuntematon"
+        }
       },
       "rrc_thermal_disinfection_result": {
         "name": "Lämpödesinfioinnin tulos"
@@ -3271,6 +4289,15 @@
           "cooling": "Jäähdytys",
           "idle": "Lepotila"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Tehontarve"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Menolämpötilan asetusarvo"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Mitoitusulkolämpötila"
       },
       "rrc_display_code": {
         "name": "Näyttökoodi"
@@ -3299,6 +4326,51 @@
       "rrc_update_state": {
         "name": "Laiteohjelmistopäivityksen tila"
       },
+      "rrc_appliance_connection": {
+        "name": "Lämmönlähteen liitäntä",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "Päälle/pois",
+          "hiu": "Lämmönjakokeskus"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Laite",
+            "state": {
+              "no_appliance": "Ei laitetta",
+              "heat_pump": "Lämpöpumppu",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "Päälle/pois",
+              "hiu": "Lämmönjakokeskus"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Väyläliitäntä",
+        "state": {
+          "wired": "Langallinen",
+          "wireless": "Langaton",
+          "none": "Ei mitään"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Kompressorin tila (hybridi)",
+        "state": {
+          "low_outd_temp": "Ulkolämpötila liian matala",
+          "high_outd_temp": "Ulkolämpötila liian korkea",
+          "highest_permitted_temp": "Suurin sallittu lämpötila saavutettu",
+          "heat_up": "Lämpenee",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Suurin menolämpötila (hybridi)"
+      },
       "name_part_rrc_room_temperature": {
         "name": "Huonelämpötila"
       },
@@ -3316,24 +4388,6 @@
       },
       "name_part_rrc_selected_heating_schedule": {
         "name": "Valittu lämmitysaikaohjelma"
-      },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Aseta huonelämpötila"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Aseta aktiivinen lämmityksen asetusarvo"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Aseta manuaalinen lämmityksen asetusarvo"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Aseta väliaikainen lämmityksen asetusarvo"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Aseta lämmityksen käyttötila"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Aseta valittu lämmitysaikaohjelma"
       },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Lämpöpumppu: sähkö lämmitykseen (kWh, ei vahvistettu)"
@@ -3375,16 +4429,34 @@
         "name": "Kattila: lämpö lämpimään käyttöveteen (kWh, ei vahvistettu)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Kaasu: lämmitykseen (kWh)"
+        "name": "Kaasu: lämmitykseen (kWh, ei vahvistettu)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Kaasu: lämpimään käyttöveteen (kWh)"
+        "name": "Kaasu: lämpimään käyttöveteen (kWh, ei vahvistettu)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Ulkolämpötilan vuorokausikeskiarvo (ei vahvistettu)"
       },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "Sähkö lämmitykseen (kWh, ei vahvistettu)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "Sähkö jäähdytykseen (kWh, ei vahvistettu)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "Sähkö kuivaukseen (kWh, ei vahvistettu)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "Sähkö pelkkään puhallukseen (kWh, ei vahvistettu)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "Sähkö lämpimään käyttöveteen (kWh, ei vahvistettu)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Energiankulutus lämpimään käyttöveteen (kWh, ei vahvistettu)"
+      },
       "name_part_low_salt": {
-        "name": "Vähän suolaa"
+        "name": "Suola vähissä"
       },
       "name_part_hot_water_device_type": {
         "name": "Lämpimän käyttöveden laitteen tyyppi"
@@ -3421,6 +4493,9 @@
       },
       "name_part_software_update": {
         "name": "Ohjelmistopäivitys"
+      },
+      "name_part_software_update_report": {
+        "name": "Ohjelmistopäivityksen raportti"
       },
       "name_part_heat_source_type": {
         "name": "Lämmönlähteen tyyppi"
@@ -3482,6 +4557,15 @@
       "name_part_program_hot_water": {
         "name": "Lämpimän käyttöveden aikaohjelma"
       },
+      "wallbox_last_session_cost": {
+        "name": "Viimeisen latauksen hinta"
+      },
+      "wallbox_wifi_state": {
+        "name": "Wi-Fi-tila"
+      },
+      "wallbox_lan_state": {
+        "name": "LAN-tila"
+      },
       "wallbox_external_meter": {
         "name": "Ulkoinen mittari",
         "state": {
@@ -3523,7 +4607,7 @@
         "state": {
           "inactive": "Ei käytössä",
           "active_heating": "Käytössä (lämmitys)",
-          "active_hot_water": "Käytössä (lämmin vesi)",
+          "active_hot_water": "Käytössä (lämmin käyttövesi)",
           "active_energy_manager": "Ohjaa latausasemaa"
         }
       },
@@ -3541,6 +4625,21 @@
       "name_part_program_aircon": {
         "name": "Aikaohjelma {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Loma {number} – Poisto"
+      },
+      "name_part_holiday_heating": {
+        "name": "Loma {number} – Lämmitys"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Loma {number} – Lämmin käyttövesi"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Loma {number} – Vakiolämpötila"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktiivinen lämmönlähde"
+      },
       "hybrid_control_strategy": {
         "name": "Hybridisäätöstrategia",
         "state": {
@@ -3549,11 +4648,110 @@
           "heat_pump_preferred": "Lämpöpumppu ensisijainen",
           "environment": "Ilmastoystävällisin",
           "boiler_only": "Vain kattila",
-          "bivalent_alternative": "Bivalentti vaihtoehtoinen"
+          "bivalent_alternative": "Bivalentti vuorotteleva"
         }
       },
       "gateway_clock_deviation": {
         "name": "Yhdyskäytävän kellon poikkeama (laskettu)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Aktiivinen lämmönlähde",
+        "state": {
+          "heatpump_only": "Lämpöpumppu",
+          "appliance_only": "Kattila",
+          "both": "Lämpöpumppu ja kattila",
+          "none": "Ei mitään",
+          "unknown": "Tuntematon",
+          "additional_heater_only": "Lisälämmitin",
+          "heatpump_and_additional_heater": "Lämpöpumppu ja lisälämmitin"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Hiljaisen käytön tila",
+        "state": {
+          "inactive": "Ei käytössä",
+          "active_off": "Käytössä (pois)",
+          "active_low": "Käytössä (alennettu)"
+        }
+      },
+      "power_constraint_domain": {
+        "name": "Tehonrajoitus",
+        "state": {
+          "power_elec_limitation": "Sähkötehon rajoitus",
+          "power_guard": "Tehovahti",
+          "power_peak_shaving": "Huipputehon leikkaus"
+        }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (laskettu)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Kattilan hyötysuhde (laskettu)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Lämpöpumpun osuus lämmöstä (laskettu)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Sähkö viimeiset 24 h"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Sähkön päiväkeskiarvo 30 päivää"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Kattila-arvojen korjauskerroin"
+      },
+      "rrc_energy_currency": {
+        "name": "Valuutta"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Ympäristöenergia: lämmitykseen (laskettu, kWh, ei vahvistettu)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Ympäristöenergia: lämpimään käyttöveteen (laskettu, kWh, ei vahvistettu)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Ympäristöenergia: jäähdytykseen (laskettu, kWh, ei vahvistettu)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Ympäristöenergia yhteensä (laskettu, kWh, ei vahvistettu)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Lämpöpumppu: sähkön kustannus lämmitykseen (laskettu)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Lämpöpumppu: sähkön kustannus lämpimään käyttöveteen (laskettu)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Lämpöpumppu: sähkön kustannus jäähdytykseen (laskettu)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Kattila: sähkön kustannus lämmitykseen (laskettu)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Kattila: sähkön kustannus lämpimään käyttöveteen (laskettu)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Sähkövastus: kustannus lämmitykseen (laskettu)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Sähkövastus: kustannus lämpimään käyttöveteen (laskettu)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Kaasu: kustannus lämmitykseen (laskettu)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Kaasu: kustannus lämpimään käyttöveteen (laskettu)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "Viimeisin regenerointi",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Regeneroinnit"
+          }
+        }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Lämpimän käyttöveden aikaohjelma (CAN-väylä)"
       }
     },
     "binary_sensor": {
@@ -3571,11 +4769,53 @@
               "rate_limited": "Tauolla pyyntörajoituksen jälkeen",
               "protection_pause": "Suojatauko toistuvien virheiden jälkeen",
               "cloud_unreachable": "Pilveä ei tavoiteta",
-              "not_current": "Arvot eivät vielä ajantasaisia"
+              "not_current": "Arvot eivät ole vielä ajantasaisia"
             }
           },
           "until": {
             "name": "Asti"
+          }
+        }
+      },
+      "gateway_reachable": {
+        "name": "Yhdyskäytävä tavoitettavissa",
+        "state_attributes": {
+          "cloud": {
+            "name": "Pilviyhteys",
+            "state": {
+              "reachable": "Tavoitettavissa",
+              "not_answering": "Ei vastaa",
+              "sign_in_unavailable": "Kirjautumispalvelu ei vastaa",
+              "sign_in_required": "Kirjautuminen vaaditaan",
+              "paused": "Tauolla",
+              "not_in_use": "Ei käytössä"
+            }
+          },
+          "local": {
+            "name": "Paikallinen yhteys",
+            "state": {
+              "ready": "Valmis",
+              "not_ready": "Ei valmis",
+              "paused": "Tauolla",
+              "starting": "Käynnistyy",
+              "sign_in_required": "Kirjautuminen vaaditaan",
+              "certificate_changed": "Varmenne on muuttunut",
+              "not_in_use": "Ei käytössä"
+            }
+          },
+          "cloud_failure": {
+            "name": "Viimeisin pilvivirhe",
+            "state": {
+              "timeout": "Aikakatkaisu",
+              "service_unavailable": "Palvelu ei ole käytettävissä",
+              "request_failed": "Pyyntö epäonnistui",
+              "sign_in_unavailable": "Kirjautumispalvelu ei vastaa",
+              "forbidden": "Pääsy estetty",
+              "not_found": "Ei löytynyt",
+              "rate_limited": "Pyyntöraja saavutettu",
+              "authentication_error": "Todennus epäonnistui",
+              "unknown": "Tuntematon"
+            }
           }
         }
       },
@@ -3587,6 +4827,12 @@
       },
       "bacon_connectivity": {
         "name": "Laiteyhteys"
+      },
+      "bacon_softener_holiday": {
+        "name": "Lomatila"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Suola vähissä"
       },
       "bacon_dhw_energy_saving": {
         "name": "Energiansäästö aktiivinen"
@@ -3633,6 +4879,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Hydraulinen tasapainotus"
       },
+      "rrc_heat_source_connected": {
+        "name": "Lämmönlähde liitetty"
+      },
       "rrc_locking_error": {
         "name": "Kuittausta vaativa vika"
       },
@@ -3645,14 +4894,26 @@
       "rrc_refill_needed": {
         "name": "Täyttö tarpeen"
       },
+      "rrc_heating_active": {
+        "name": "Lämmityskäyttö"
+      },
+      "rrc_hot_water_active": {
+        "name": "Lämpimän käyttöveden valmistus"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Sähkövastus"
+      },
       "primary_flow_below_range": {
-        "name": "Ensiövirtaama mittausalueen alapuolella"
+        "name": "Primääripiirin virtaama mittausalueen alapuolella"
       },
       "circuit_1_flow_below_range": {
         "name": "Lämmityspiirin 1 virtaama mittausalueen alapuolella (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Vaihtuva tariffi käytössä"
+        "name": "Muuttuva tariffi käytössä"
+      },
+      "tbso_optimised_hour": {
+        "name": "SmartGrid-optimoitu tunti"
       },
       "wallbox_boost_active": {
         "name": "Boost käytössä"
@@ -3710,6 +4971,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Lataus (laskettu)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Lataus päättyi"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -3722,6 +4993,9 @@
       "heating_temporary_setpoint_clear": {
         "name": "Poista väliaikainen asetusarvo"
       },
+      "dhw_setpoint_reset": {
+        "name": "Palauta lämpimän käyttöveden asetusarvo"
+      },
       "rrc_override_advance": {
         "name": "Aikaista seuraavaa kytkentäpistettä"
       },
@@ -3733,6 +5007,26 @@
       },
       "aircon_end_temporary": {
         "name": "Lopeta tilapäinen muutos"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Nollaa suodatin (vaikutusta ei vahvistettu)"
+      },
+      "rrc_valve_calibration": {
+        "name": "Kalibroi venttiili",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Kalibroinnin tulos",
+            "state": {
+              "running": "Tarkistetaan",
+              "confirmed": "Vahvistettu",
+              "problem": "Venttiiliongelma",
+              "sent_not_confirmed": "Lähetetty, ei vahvistettu"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Kalibrointi tarkistettu"
+          }
+        }
       }
     },
     "water_heater": {
@@ -3771,7 +5065,14 @@
           "high": "Mukavuus",
           "ownprogram": "Automaattinen",
           "eco": "Eco+",
-          "follow_heating_program": "Seuraa lämmitysaikaohjelmaa"
+          "follow_heating_program": "Seuraa lämmitysaikaohjelmaa",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Manuaalinen",
+          "wddw2_smart": "Älykäs",
+          "wddw2_scheduling": "Aikaohjelma",
+          "legacy_bus_on": "Päällä",
+          "legacy_bus_auto": "Automaattinen",
+          "wddw2_bath": "Kylpy"
         },
         "state_attributes": {
           "operation_mode": {
@@ -3781,7 +5082,14 @@
               "high": "Mukavuus",
               "ownprogram": "Automaattinen",
               "eco": "Eco+",
-              "follow_heating_program": "Seuraa lämmitysaikaohjelmaa"
+              "follow_heating_program": "Seuraa lämmitysaikaohjelmaa",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Manuaalinen",
+              "wddw2_smart": "Älykäs",
+              "wddw2_scheduling": "Aikaohjelma",
+              "legacy_bus_on": "Päällä",
+              "legacy_bus_auto": "Automaattinen",
+              "wddw2_bath": "Kylpy"
             }
           }
         }
@@ -3923,6 +5231,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Lämpödesinfioinnin aloitusaika"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Yötariffin alku"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Yötariffin loppu"
       }
     },
     "update": {
@@ -3952,15 +5266,25 @@
       "switch_program_name": {
         "name": "Aikaohjelman nimi"
       },
+      "circuit_name": {
+        "name": "Piirin nimi"
+      },
       "wallbox_label": {
         "name": "Näyttönimi"
       }
     }
   },
+  "system_health": {
+    "info": {
+      "cloud_accesses": "Pilviyhteydet",
+      "local_accesses": "Paikalliset yhteydet",
+      "last_successful_update": "Viimeisin onnistunut päivitys"
+    }
+  },
   "services": {
     "set_switch_points": {
       "name": "Aseta aikaohjelman kytkentäpisteet",
-      "description": "Asettaa lämmitysjärjestelmän yhden tai useamman viikoittaisen aikaohjelman kytkentäpisteet. Ohjelmat luetaan tuoreina ja tarkistetaan järjestelmän ilmoittamia rajoja vasten. Kukin ohjelma lähetetään kerran ja luetaan takaisin; mitään ei toisteta automaattisesti.",
+      "description": "Asettaa lämmitysjärjestelmän yhden tai useamman viikoittaisen aikaohjelman kytkentäpisteet. Ohjelmat luetaan tuoreina ja tarkistetaan järjestelmän ilmoittamia rajoja vasten. Kukin ohjelma lähetetään kerran ja luetaan takaisin; mitään ei toisteta automaattisesti. Lämmitys- tai lämpimän käyttöveden viikko kirjoitetaan ilman toistuvia arvoja: kytkentäpiste, jolla on sama arvo kuin edellisellä, yhdistetään, ja vastaus kertoo yhdistettyjen pisteiden määrän (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Tapa",
@@ -3977,6 +5301,90 @@
         "validate_only": {
           "name": "Vain tarkistus",
           "description": "Tarkistaa kytkentäpisteet ja vastaa lähettämättä mitään."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Käynnistä huoneen boost",
+      "description": "Käynnistää huonesäätimen boostin valituille huoneille, valinnaisella kestolla ja lämpötilalla. Boost, sen huoneet ja rajat luetaan ensin tuoreina; boost lähetetään kerran ja luetaan takaisin. Käynnissä olevaa boostia ei muuteta. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "zones": {
+          "name": "Huoneet",
+          "description": "Saman huonesäätimen huoneilmasto-entiteetit, joita boost lämmittää. Jokaisen huoneen on oltava sellainen, jossa säädin sallii boostin."
+        },
+        "duration": {
+          "name": "Kesto",
+          "description": "Valinnainen: kesto kokonaisina tunteina säätimen ilmoittamien rajojen sisällä (ilman niitä 1–8 tuntia). Ilman tätä boost kestää 8 tuntia, jos rajat sallivat, muuten säätimen keston."
+        },
+        "temperature": {
+          "name": "Lämpötila",
+          "description": "Valinnainen: boost-lämpötila °C:na säätimen ilmoittamien rajojen sisällä (ilman niitä 5–30 °C 0,5 asteen portain). Ilman tätä käytetään säätimen boost-lämpötilaa."
+        },
+        "validate_only": {
+          "name": "Vain tarkistus",
+          "description": "Tarkistaa huoneet ja arvot ja vastaa lähettämättä mitään."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Aseta yhdyskäytävän kello",
+      "description": "Asettaa yhdyskäytävän päivämäärän ja kellonajan Home Assistantin nykyiseen aikaan; yhdyskäytävälle, joka ilmoittaa kellonsa kirjoitettavaksi. Kello luetaan ensin tuoreena. Muutos hylätään, kun yhdyskäytävä ilmoittaa aikansa epäselvässä muodossa tai poikkeaa lähes tasatunteja (todennäköisesti toinen aikakäytäntö), koska väärä kello siirtää jokaista aikaohjelmaa. Aika lähetetään kerran ja luetaan takaisin. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Sen yhdyskäytävän laite, jonka kello asetetaan."
+        },
+        "confirm": {
+          "name": "Vahvista",
+          "description": "Oltava päällä: väärä aika siirtää lämmitysjärjestelmän jokaista aikaohjelmaa."
+        },
+        "validate_only": {
+          "name": "Vain tarkistus",
+          "description": "Lukee ja tarkistaa kellon ja vastaa asetettavalla ajalla ja nykyisellä poikkeamalla lähettämättä mitään."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Hae latausaseman latausloki",
+      "description": "Vastaa latausaseman lataustapahtumilla valitulta jaksolta (enintään kuusi kuukautta; ilman päivämääriä viimeiset 30 päivää): kunkin latauksen alku, loppu, latausaika, energia ja laskettu keskiteho. Kortti-, käyttäjä- ja tunnistautumistietoja ei koskaan sisällytetä. Toimii vain, kun latausaseman asetus Lue lataushistoria on käytössä; yksi pyyntö kutsua kohden.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Sen latausaseman laite, jonka lataustapahtumat luetaan."
+        },
+        "start": {
+          "name": "Alkupäivä",
+          "description": "Jakson ensimmäinen päivä (paikallista aikaa). Ilman tätä: 30 päivää ennen loppupäivää."
+        },
+        "end": {
+          "name": "Loppupäivä",
+          "description": "Jakson viimeinen päivä (paikallista aikaa). Ilman tätä: tänään."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Aseta CAN-väylän loma",
+      "description": "Asettaa tai lopettaa CAN-väylällä olevan iCom-järjestelmän yhden lämmityspiirin loman. Jakso kirjoitetaan ensin ja luetaan takaisin; vasta sitten loma kytketään päälle ja luetaan takaisin. Jos päälle kytkeminen epäonnistuu, jakso jää asetetuksi. Loman lopettaminen vain kytkee sen pois päältä. Vain yhdyskäytävälle, joka ilmoittaa piirin molemmat loma-arvot kirjoitettaviksi. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
+      "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "iCom-järjestelmän yhdyskäytävän laite."
+        },
+        "circuit": {
+          "name": "Lämmityspiiri",
+          "description": "Lämmityspiiri, esimerkiksi hc1."
+        },
+        "start_date": {
+          "name": "Ensimmäinen päivä",
+          "description": "Loman ensimmäinen päivä (tarvitaan loman asettamiseen)."
+        },
+        "end_date": {
+          "name": "Paluupäivä",
+          "description": "Päivä, jonka alkaessa (klo 00.00) loma päättyy; tarvitaan loman asettamiseen. Yhden päivän lomaa varten valitse ensimmäinen päivä uudelleen."
+        },
+        "active": {
+          "name": "Loma päällä",
+          "description": "Päällä asettaa jakson ja kytkee loman päälle; pois lopettaa loman ja säilyttää jakson."
         }
       }
     }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from time import time
@@ -9,7 +10,15 @@ from time import time
 from .exceptions import PointTError, ProtocolError
 
 type JsonScalar = str | int | float | bool | None
+# P03.2: item statuses of a cloud that got no answer in time from the gateway.
+NO_ANSWER_IN_TIME_STATUSES = frozenset({408, 499})
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
+
+
+def no_answer_in_time(status: int | None) -> bool:
+    """No answer of the gateway in time: a gateway timeout (504), or the cloud
+    got no answer in time itself (408, 499), which counts the same."""
+    return status == 504 or status in NO_ANSWER_IN_TIME_STATUSES
 
 
 class Brand(StrEnum):
@@ -62,6 +71,10 @@ class Gateway:
     device_type: str | None = None
     model: str | None = None
     firmware_version: str | None = None
+    # Only whether the gateway list reports these fields as set (None: not
+    # reported). Never their values; not part of the identity of a gateway.
+    user_password_set: bool | None = field(default=None, compare=False)
+    gateway_password_set: bool | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,11 +103,17 @@ class ResourceMetadata:
     # A4/#73: values a flow reports below its sensor's measuring range
     # ("lowflow"); they are in ``numeric_error_values`` as well.
     below_range_values: tuple[int | float, ...] = ()
+    # P10.2: values the state list declares as "off" (a switched-off
+    # setpoint); they are not in ``numeric_error_values``.
+    off_values: tuple[int | float, ...] = ()
     step_size: float | None = None
     step_size_valid: bool = True
     used: bool | None = None
     available: bool | None = None
     availability_flags_valid: bool = True
+    # Metadata fields of the wrong type, treated as not reported (for
+    # example "minValue" as text, "writeable" as "true").
+    metadata_issues: tuple[str, ...] = ()
 
 
 # O25: equal metadata objects are shared between resources and polls; the
@@ -138,6 +157,9 @@ class Resource:
     has_values: bool = False
     unknown_fields: frozenset[str] = frozenset()
     program_fields: dict[str, JsonValue] = field(default_factory=dict)
+    # L-50: the short state text an operation mode carries (``infoText``,
+    # for example "off" when hot water is switched off at the appliance).
+    info_text: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "metadata", shared_metadata(self.metadata))
@@ -154,6 +176,8 @@ class BatchItemResult:
     error: PointTError | None = field(default=None, compare=False)
     server_status: int | None = None
     gateway_status: int | None = None
+    # Redacted error fields of a failed item (see redaction.safe_error_details).
+    error_details: Mapping[str, object] | None = field(default=None, compare=False)
 
     @property
     def ok(self) -> bool:
@@ -167,6 +191,9 @@ class BatchItemResult:
             return None
         if isinstance(self.error, ProtocolError):
             return "malformed"
+        if self.status in NO_ANSWER_IN_TIME_STATUSES:
+            # P03.2: the cloud got no answer in time for this item.
+            return f"item_{self.status}"
         if self.status is None or not 500 <= self.status <= 599:
             return None
         if self.server_status is not None and 500 <= self.server_status <= 599:

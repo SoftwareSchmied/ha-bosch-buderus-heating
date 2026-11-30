@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -31,6 +32,10 @@ from custom_components.bosch_buderus_heating.discovery import (
     DiscoveryDiagnostics,
     DiscoveryPathSource,
     async_discover_resources,
+)
+from custom_components.bosch_buderus_heating.discovery_containers import (
+    is_section,
+    section_children,
 )
 from custom_components.bosch_buderus_heating.discovery_zones import (
     IDENTICAL_DEVICE_REFUSED,
@@ -445,8 +450,17 @@ async def test_heat_sources_outside_the_hs_scheme_get_no_direct_reads():
     )
 
     assert report.completed
-    assert not any(c.startswith("/heatSources/") for c in report.direct_probes)
-    assert set(report.direct_probes) == {"/heatingCircuits/hc2"} | {
+    # P19: a refused section that is no circuit gets only the direct reads
+    # of its known readings (``section_children``), never those of a circuit.
+    sections = {c for c in report.direct_probes if is_section(c)}
+    for container in sections:
+        assert set(report.direct_probes[container].paths) <= set(
+            section_children(container)
+        )
+    assert not any(
+        c.startswith("/heatSources/") for c in set(report.direct_probes) - sections
+    )
+    assert set(report.direct_probes) - sections == {"/heatingCircuits/hc2"} | {
         c for c in report.direct_probes if c.startswith("/zones/")
     }
 
@@ -554,9 +568,19 @@ async def test_the_start_up_discovery_passes_the_allowance(hass):
         gateway=Gateway("gateway"),
         registered_start_counter_paths=(),
         discovery_diagnostics=DiscoveryDiagnostics(),
+        resources={},
+        data={},
         startup_data=None,
         rrc_evidence=lambda: (),
         _shared_pause_remaining=lambda: 0,
+        _partial_started=None,
+        _partial_shown=False,
+        _program_search_wanted=False,
+        _discovery_progress=lambda found: None,
+        last_failed_refresh=SimpleNamespace(cycle_failure=lambda *_: None),
+    )
+    coordinator._async_discover_data_once = partial(
+        BoschBuderusDataUpdateCoordinator._async_discover_data_once, coordinator
     )
     with (
         patch(

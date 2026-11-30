@@ -179,3 +179,56 @@ def test_query_normalisation_is_sorted_text() -> None:
         ("date", "2030-01-01"),
         ("next", "2"),
     )
+
+
+async def test_a_payload_read_answers_as_sent_with_a_validated_query() -> None:
+    """P14.6: the hourly energy values page with a ``next`` beside the
+    records; the answer comes back as sent. The query is validated like
+    every other, a server error is read again once, and an error names the
+    path without its query."""
+    seen: list[tuple[str, dict[str, str]]] = []
+    failures = [503]
+
+    async def hourly(request: web.Request) -> web.Response:
+        seen.append((request.path, dict(request.query)))
+        if request.query.get("next") == "99":
+            return web.Response(status=404)
+        if request.query.get("next") == "48" and failures:
+            return web.Response(status=failures.pop())
+        return web.json_response(
+            {"values": [{"d": "01-01-2030", "h": "0", "eCh": 0.5}], "next": 24}
+        )
+
+    route = [("GET", "/gateways/{id}/resource/{tail:.*}", hourly)]
+    async with serve(route) as url, aiohttp.ClientSession() as session:
+        client = PointTClient(session, "token", base_url=url, retry_policy=NO_WAIT)
+        first = await client.get_resource_payload("gw", "/energy/historyHourly")
+        following = await client.get_resource_payload(
+            "gw", "/energy/historyHourly", {"next": 24}
+        )
+        retried = await client.get_resource_payload(
+            "gw", "/energy/historyHourly", {"next": 48}
+        )
+        with pytest.raises(ResourceNotFound) as missing:
+            await client.get_resource_payload(
+                "gw", "/energy/historyHourly", {"next": 99}
+            )
+        for query in ({"page": 1}, {"next": -1}, {"next": "2"}, {"next": 10**7}):
+            with pytest.raises(ValueError):
+                await client.get_resource_payload("gw", "/energy/historyHourly", query)
+
+    assert first == following == retried
+    assert first == {
+        "values": [{"d": "01-01-2030", "h": "0", "eCh": 0.5}],
+        "next": 24,
+    }
+    path = "/gateways/gw/resource/energy/historyHourly"
+    assert seen == [
+        (path, {}),
+        (path, {"next": "24"}),
+        (path, {"next": "48"}),
+        (path, {"next": "48"}),
+        (path, {"next": "99"}),
+    ]
+    assert "?" not in str(missing.value) and "99" not in str(missing.value)
+    assert "next" not in str(client.metrics.snapshot())

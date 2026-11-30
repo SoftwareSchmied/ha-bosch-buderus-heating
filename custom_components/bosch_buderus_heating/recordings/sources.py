@@ -7,8 +7,8 @@ checks, one after another and within ``READ_SECONDS``.
 
 Cloud: the ``interval`` form through the coordinator's client, with the
 integration's pacing, sign-in and pause rules; a rate limit pauses the
-whole cloud access (the transport does that). The bulk form of the
-manufacturer's app (``query=all&sampleRate=all``) was refused with 403 for
+whole cloud access (the transport does that). The bulk form
+(``query=all&sampleRate=all``) was refused with 403 for
 a real account, as a resource read and inside a bulk read, so it is not
 used.
 
@@ -27,7 +27,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Any, Final, Protocol
 
-from ..local_api.catalog import make_request
+from ..local_api.catalog import make_request, request_for_path
 from ..local_api.errors import LocalResourceError
 from ..local_api.models import Recording
 from ..local_read import ReadProblem, ReadResult, ReadState
@@ -42,6 +42,7 @@ from ..pointt.exceptions import (
     RefreshRefused,
     ResourceError,
     ServiceUnavailable,
+    SignInRateLimited,
     SignInUnavailable,
     SourceStopped,
     TransportError,
@@ -92,7 +93,13 @@ async def read_local(
     driver: LocalDriver, series: Series, query: dict[str, str]
 ) -> Answer:
     try:
-        request = make_request(series.path, query=query)
+        request = (
+            # A heat source's or a circuit's path fills the placeholder of
+            # its template.
+            request_for_path(series.path, query=query)
+            if series.heat_source is not None or series.circuit is not None
+            else make_request(series.path, query=query)
+        )
     except LocalResourceError:
         return Answer(Outcome.FAILED)
     try:
@@ -130,6 +137,11 @@ async def read_cloud(
         return Answer(Outcome.NOT_FOUND)
     except ResourceForbidden:
         return Answer(Outcome.FORBIDDEN)
+    except SignInRateLimited as err:
+        # P03-F2: the sign-in service's own pause holds the token back; no
+        # limit of the heating cloud, so the next run goes on.
+        _log_cloud(err)
+        return Answer(Outcome.UNREACHABLE)
     except RateLimited:
         return Answer(Outcome.RATE_LIMITED)
     except (

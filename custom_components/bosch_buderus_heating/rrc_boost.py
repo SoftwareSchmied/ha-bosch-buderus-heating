@@ -19,6 +19,14 @@ Limits come only from the metadata of ``boostTemperature`` and
 ``boostDuration`` (S3). A structure with fields not known here is shown but
 never written, since writing it would drop them.
 
+The action ``start_room_boost`` (P12.6, ``room_start``) starts the boost
+for the rooms it names, with an optional duration and temperature. The rooms
+must be in ``allowedZones`` and in the zone list; a running boost is never
+changed. Each value is checked against the limits its leaf reports; a leaf
+without usable limits leaves the action with 1 to 8 hours and 5 to 30 °C in
+steps of 0.5. Without a duration the action uses 8 hours, or the
+controller's duration when the reported limits do not allow 8 hours.
+
 Pure: no Home Assistant import. Expected, untested on hardware.
 """
 
@@ -31,6 +39,7 @@ from typing import Final, Literal
 from weakref import WeakKeyDictionary
 
 from . import rrc
+from .numbers import finite_number as _number
 from .pointt import Resource, WriteValidationError
 from .pointt.models import JsonValue
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
@@ -50,6 +59,14 @@ _DURATION_RANGE: Final = (0.0, 48.0)
 NO_ZONES: Final = "rrc_boost_no_zones"
 UNSUPPORTED_SHAPE: Final = "rrc_boost_unsupported_shape"
 RUNNING: Final = "rrc_boost_running"
+# P12.6: the refusals of the room boost action.
+ROOM_NO_ZONES: Final = "rrc_boost_action_no_zones"
+ROOM_RUNNING: Final = "rrc_boost_action_running"
+ZONE_NOT_ALLOWED: Final = "rrc_boost_zone_not_allowed"
+VALUE_NOT_ALLOWED: Final[Mapping[str, str]] = {
+    "temperature": "rrc_boost_temperature_not_allowed",
+    "duration": "rrc_boost_duration_not_allowed",
+}
 
 type Setting = Literal["temperature", "duration"]
 
@@ -99,25 +116,23 @@ class Limits:
     maximum: float
     step: float
 
-    def check(self, value: float) -> None:
+    def fits(self, value: float) -> bool:
         """S3/S4: inside the range and on the grid counted from the minimum;
         never rounded."""
-        if (
-            not math.isfinite(value)
-            or not self.minimum <= value <= self.maximum
-            or not math.isclose(
+        return (
+            math.isfinite(value)
+            and self.minimum <= value <= self.maximum
+            and math.isclose(
                 (ticks := (value - self.minimum) / self.step),
                 round(ticks),
                 abs_tol=1e-7,
             )
-        ):
+        )
+
+    def check(self, value: float) -> None:
+        """``fits`` or a refusal."""
+        if not self.fits(value):
             raise WriteValidationError("The boost value is outside its limits")
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 def _zones(value: object) -> tuple[int, ...] | None:
@@ -286,6 +301,85 @@ def started(
         if preset.temperature is None
         else float(preset.temperature),
         duration=boost.duration if preset.duration is None else int(preset.duration),
+    )
+
+
+# P12.6: the limits of the action where a leaf reports none.
+FALLBACK_LIMITS: Final[Mapping[Setting, Limits]] = {
+    "temperature": Limits(5.0, 30.0, 0.5),
+    "duration": Limits(1.0, 8.0, 1.0),
+}
+DEFAULT_DURATION: Final = 8
+
+
+class RoomBoostRefused(Exception):
+    """A room boost refused before sending: the message key and the zones or
+    the limits it names."""
+
+    def __init__(
+        self,
+        key: str,
+        *,
+        zones: tuple[int, ...] = (),
+        limits: Limits | None = None,
+    ) -> None:
+        super().__init__(key)
+        self.key = key
+        self.zones = zones
+        self.limits = limits
+
+
+def action_limits(resource: Resource | None, setting: Setting) -> Limits:
+    """The reported limits of a setting, else those of ``FALLBACK_LIMITS``."""
+    return limits(resource, setting) or FALLBACK_LIMITS[setting]
+
+
+def room_start(
+    boost: Boost,
+    zones: Iterable[int],
+    existing_zones: Iterable[int] | None,
+    *,
+    temperature: float | None,
+    duration: float | None,
+    temperature_limits: Limits,
+    duration_limits: Limits,
+) -> Boost:
+    """The structure of a start for the given rooms (P12.6).
+
+    Refused when the boost runs, without a room, with a room that the boost
+    may not heat or that is not in the zone list, and with a value outside
+    its limits. A missing temperature keeps the controller's; a missing
+    duration is 8 hours where the limits allow it, else the controller's.
+    """
+    if boost.on:
+        raise RoomBoostRefused(ROOM_RUNNING)
+    wanted = tuple(dict.fromkeys(zones))
+    if not wanted:
+        raise RoomBoostRefused(ROOM_NO_ZONES)
+    allowed = set(boost.allowed_zones or ()) & set(existing_zones or ())
+    refused = tuple(zone for zone in wanted if zone not in allowed)
+    if refused:
+        raise RoomBoostRefused(ZONE_NOT_ALLOWED, zones=refused)
+    if temperature is None:
+        temperature = boost.temperature
+    if duration is None:
+        duration = (
+            DEFAULT_DURATION
+            if duration_limits.fits(DEFAULT_DURATION)
+            else boost.duration
+        )
+    for setting, value, bounds in (
+        ("temperature", temperature, temperature_limits),
+        ("duration", duration, duration_limits),
+    ):
+        if not bounds.fits(value):
+            raise RoomBoostRefused(VALUE_NOT_ALLOWED[setting], limits=bounds)
+    return replace(
+        boost,
+        mode="on",
+        zones=tuple(sorted(wanted)),
+        temperature=float(temperature),
+        duration=int(duration),
     )
 
 

@@ -9,8 +9,10 @@ and numbers of the contract (``rrc_contract_absence``). This module adds the
 events calendar and the boost entities: a switch and two numbers over the
 one structure ``boostShortcut`` (``rrc_boost``). The numbers send nothing
 themselves (AWAY-06): while the boost is off they keep a preset that the
-switch sends with the next start; while it runs they refuse a change. All
-of it is expected, untested on hardware.
+switch sends with the next start; while it runs they refuse a change. The
+switch also starts the boost for chosen rooms for the action
+``start_room_boost`` (P12.6, ``rrc_boost_action``). All of it is
+expected, untested on hardware.
 """
 
 from __future__ import annotations
@@ -40,16 +42,21 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import rrc, rrc_boost, rrc_events
 from .const import DOMAIN
-from .control import track_rrc_entities
+from .control import refuse_in_hold, track_rrc_entities
 from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
+from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
 from .number_temperature import TemperatureNumber
 from .platform_scope import DiscoveryLifecycle
-from .pointt import Resource, WriteValidationError
-from .rrc_boost import BOOST_PATH, Boost, Preset, Setting
-from .rrc_event_calendar import RrcEventCalendar, async_run_rrc_write
+from .pointt import PointTError, Resource, WriteValidationError, refusal_from
+from .rrc_boost import BOOST_PATH, Boost, Preset, RoomBoostRefused, Setting
+from .rrc_event_calendar import (
+    RrcEventCalendar,
+    async_read_lists,
+    async_run_rrc_write,
+)
 from .rrc_platforms import Tracker
 from .write_policies import context_of
 from .writes import ContractRejected, ControlContext, ControlLocked
@@ -181,8 +188,15 @@ class _BoostEntity(CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
         )
         self._attr_name = control_name(coordinator, BOOST_PATH, name)
 
-    def _fresh(self, path: str) -> Resource | None:
-        snapshot = (self.coordinator.data or {}).get(path)
+    def _fresh(self, path: str, *, held: bool = False) -> Resource | None:
+        # ``held`` for the display: over a short cloud blip the last reading
+        # stays shown (cloud_hold). A change checks the current readings and
+        # reads the boost again on the gateway.
+        snapshot = (
+            held_snapshot(self.coordinator, path)
+            if held
+            else (self.coordinator.data or {}).get(path)
+        )
         if (
             snapshot is None
             or not snapshot.available
@@ -193,13 +207,13 @@ class _BoostEntity(CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
 
     @property
     def _boost(self) -> Boost | None:
-        return rrc_boost.parse(self._fresh(BOOST_PATH))
+        return rrc_boost.parse(self._fresh(BOOST_PATH, held=True))
 
     @property
     def available(self) -> bool:
-        resource = self._fresh(BOOST_PATH)
+        resource = self._fresh(BOOST_PATH, held=True)
         return (
-            super().available
+            cloud_usable(self.coordinator)
             and resource is not None
             and resource.metadata.writable
             and rrc_boost.parse(resource) is not None
@@ -209,8 +223,10 @@ class _BoostEntity(CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
     def device_info(self) -> DeviceInfo:
         return device_info_for_resource(self.coordinator, BOOST_PATH)
 
-    def _limits_of(self, setting: Setting) -> rrc_boost.Limits | None:
-        return rrc_boost.limits(self._fresh(_LIMIT_PATHS[setting]), setting)
+    def _limits_of(
+        self, setting: Setting, *, held: bool = False
+    ) -> rrc_boost.Limits | None:
+        return rrc_boost.limits(self._fresh(_LIMIT_PATHS[setting], held=held), setting)
 
 
 class RrcBoostSwitch(_BoostEntity, SwitchEntity):
@@ -295,7 +311,7 @@ class RrcBoostSwitch(_BoostEntity, SwitchEntity):
         """
         coordinator = self.coordinator
         gateway_id = coordinator.gateway.gateway_id
-        shown = self._boost
+        shown = rrc_boost.parse(self._fresh(BOOST_PATH))
         targets: list[Boost] = []
 
         async def operation() -> tuple[Resource, ...]:
@@ -342,6 +358,133 @@ class RrcBoostSwitch(_BoostEntity, SwitchEntity):
         await async_run_rrc_write(coordinator, BOOST_PATH, operation, late_check=late)
         return bool(targets)
 
+    async def async_start_rooms(
+        self,
+        zones: Mapping[int, str],
+        *,
+        temperature: float | None,
+        duration: float | None,
+        validate_only: bool,
+    ) -> dict[str, object]:
+        """P12.6: start the boost for the given rooms (zone ID -> entity ID).
+
+        One bulk read of the boost, the zone list and the two limit leaves
+        (S5), the checks of ``rrc_boost.room_start``, then one PUT and the
+        read-back. HTTP 400 means that the controller does not let a room
+        boost (any more): the boost is read again with the next cycle.
+        """
+        coordinator = self.coordinator
+        gateway_id = coordinator.gateway.gateway_id
+        planned: list[Boost] = []
+        paths = (BOOST_PATH, rrc.ZONE_LIST, *_LIMIT_PATHS.values())
+
+        async def operation() -> tuple[Resource, ...]:
+            readings = await async_read_lists(coordinator, paths)
+            current = readings[BOOST_PATH]
+            issue = rrc_boost.write_issue(current)
+            if issue is not None:
+                raise _refusal(issue)
+            boost = rrc_boost.parse(current)
+            zone_list = readings[rrc.ZONE_LIST]
+            existing = rrc.listed_ids(zone_list) if zone_list is not None else None
+            if current is None or boost is None or existing is None:
+                raise WriteValidationError("The boost or the zone list is unreadable")
+            target = rrc_boost.room_start(
+                boost,
+                zones,
+                existing,
+                temperature=temperature,
+                duration=duration,
+                temperature_limits=rrc_boost.action_limits(
+                    readings[_LIMIT_PATHS["temperature"]], "temperature"
+                ),
+                duration_limits=rrc_boost.action_limits(
+                    readings[_LIMIT_PATHS["duration"]], "duration"
+                ),
+            )
+            planned.append(target)
+            if validate_only:
+                return (current,)
+
+            async def preflight() -> Boost:
+                return target
+
+            async def send(prepared: Boost) -> None:
+                try:
+                    await coordinator.client.put_resource_json(
+                        gateway_id, BOOST_PATH, prepared.body()
+                    )
+                except PointTError as err:
+                    refused = refusal_from(err)
+                    if refused is None:
+                        raise
+                    if refused.status == 400:
+                        # The controller lets one of the rooms boost no
+                        # more: read the boost again soon, send nothing.
+                        coordinator._read_soon_after_write(BOOST_PATH)
+                        raise RoomBoostRefused(
+                            rrc_boost.ZONE_NOT_ALLOWED, zones=prepared.zones
+                        ) from err
+                    raise refused from err
+
+            async def confirm(prepared: Boost) -> tuple[Resource, ...] | None:
+                read = await coordinator.client.get_resource(gateway_id, BOOST_PATH)
+                parsed = rrc_boost.parse(read)
+                return (
+                    (read,) if parsed is not None and parsed.shows(prepared) else None
+                )
+
+            return await coordinator.rrc_struct_writes.async_write(
+                preflight=preflight,
+                send=send,
+                confirm=confirm,
+                on_sent=lambda: coordinator.note_rrc_write_sent(BOOST_PATH),
+            )
+
+        def late(resource: Resource) -> bool:
+            parsed = rrc_boost.parse(resource)
+            return bool(planned) and parsed is not None and parsed.shows(planned[0])
+
+        try:
+            await async_run_rrc_write(
+                coordinator, BOOST_PATH, operation, late_check=late
+            )
+        except RoomBoostRefused as err:
+            raise _room_refusal(err, zones) from err
+        target = planned[0]
+        return {
+            "zones": [zones[zone] for zone in target.zones],
+            "duration": target.duration,
+            "temperature": target.temperature,
+            "confirmed": not validate_only,
+        }
+
+
+def _number_text(value: float) -> str:
+    return f"{value:g}"
+
+
+def _room_refusal(
+    err: RoomBoostRefused, zones: Mapping[int, str]
+) -> ServiceValidationError:
+    """The message of a refused room boost, with the rooms or limits."""
+    placeholders: dict[str, str] = {}
+    if err.zones:
+        placeholders["zones"] = ", ".join(
+            zones.get(zone, str(zone)) for zone in err.zones
+        )
+    if err.limits is not None:
+        placeholders.update(
+            minimum=_number_text(err.limits.minimum),
+            maximum=_number_text(err.limits.maximum),
+            step=_number_text(err.limits.step),
+        )
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key=err.key,
+        translation_placeholders=placeholders,
+    )
+
 
 @dataclass(frozen=True, slots=True)
 class _PresetData(ExtraStoredData):
@@ -380,7 +523,7 @@ class RrcBoostNumber(_BoostEntity, RestoreEntity, TemperatureNumber):
 
     @property
     def _limits(self) -> rrc_boost.Limits | None:
-        return self._limits_of(self.entity_description.setting)
+        return self._limits_of(self.entity_description.setting, held=True)
 
     @property
     def available(self) -> bool:
@@ -419,8 +562,10 @@ class RrcBoostNumber(_BoostEntity, RestoreEntity, TemperatureNumber):
 
     async def async_set_native_value(self, value: float) -> None:
         """Keep the value for the next start; nothing is sent (AWAY-06)."""
+        # A held cloud blip shows the entity as available: the usual message.
+        refuse_in_hold(self.coordinator)
         setting = self.entity_description.setting
-        limits = self._limits
+        limits = self._limits_of(setting)
         resource = self._fresh(BOOST_PATH)
         boost = rrc_boost.parse(resource)
         try:

@@ -14,6 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth_lifecycle import (
     connection_backoff,
+    connection_bacon_backoff,
     connection_resources,
     entry_refresh_in_progress,
     forget_connection_auth,
@@ -32,6 +33,7 @@ from .configuration import (
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
 from .data import tokens_to_data
+from .icom_access import is_icom_connection
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens, PointTClient
 from .repair_scope import repair_data, repair_id
@@ -312,6 +314,30 @@ class ConfigurationManagement:
             raise ConfigurationError("local_setup_not_enabled")
 
     @callback
+    def update_icom_fingerprint(
+        self, connection_id: str, renewed: tuple[str, str]
+    ) -> ConfigurationSnapshot | None:
+        """Store the version reading a running iCom access recognises its gateway by.
+
+        Called after a check by values confirmed the gateway again with another
+        version reading (for example after a firmware update). Changes only the
+        stored reading of an access recognised by values; None otherwise.
+        """
+        before = self.current()
+        if connection_id not in before.connections:
+            return None
+        data = before.to_data()
+        raw = cast(JsonObject, cast(JsonObject, data["connections"])[connection_id])
+        access = raw.get("icom_access")
+        if not isinstance(access, dict) or access.get("identity") != "values":
+            return None
+        path, value = renewed
+        if access.get("fingerprint") == {"path": path, "value": value}:
+            return None
+        access["fingerprint"] = {"path": path, "value": value}
+        return self._save(data, before.to_options())
+
+    @callback
     def commit_local_access(
         self, before: ConfigurationSnapshot, proposed: ConfigurationSnapshot
     ) -> ConfigurationSnapshot:
@@ -421,6 +447,29 @@ class ConfigurationManagement:
             raise ConfigurationError("invalid_local_interval")
         data, options = before.to_data(), before.to_options()
         section(options, "connections")[edit.connection_id]["local_interval"] = seconds
+        return self._save(data, options)
+
+    def set_icom_host(
+        self, edit: ConnectionEdit, host: str, port: int
+    ) -> ConfigurationSnapshot:
+        """P16.3: the new address of an iCom gateway, proved by the caller.
+
+        Only the address changes; the passwords and the identity stay.
+        """
+        from .icom_setup import normalize_icom_host
+
+        before = self._checked(edit)
+        connection = before.connections[edit.connection_id]
+        if connection.kind != LOCAL_KIND or not is_icom_connection(
+            connection.to_data()
+        ):
+            raise ConfigurationError("unsupported_connection")
+        data, options = before.to_data(), before.to_options()
+        record = section(data, "connections")[edit.connection_id]
+        endpoint = cast(dict[str, Any], record["endpoint"])
+        endpoint["host"] = normalize_icom_host(host)
+        endpoint["port"] = port
+        record["config_revision"] = cast(int, record["config_revision"]) + 1
         return self._save(data, options)
 
     @callback
@@ -634,6 +683,7 @@ class ConfigurationManagement:
             if binding.adapter == "pointt":
                 target = section(options, "targets")[binding.target_id]
                 if binding_options[key]["enabled"] and any(
+                    # P16.1: an iCom access keeps its plant as well.
                     other.target_id == binding.target_id and other.adapter == LOCAL_KIND
                     for other in before.bindings.values()
                 ):
@@ -736,18 +786,22 @@ class ConfigurationManagement:
             enabled or not visible
         ):
             ensure_current()
-            backoff.raise_if_active()
+            # X108: the additional cloud has its own pause.
+            bacon_backoff = connection_bacon_backoff(
+                self.hass, before.owner_id, edit.connection_id
+            )
+            bacon_backoff.raise_if_active()
             try:
                 visible_devices, account = await discover(
                     session,
                     tokens,
-                    backoff=backoff,
+                    backoff=bacon_backoff,
                     request_semaphore=resources.semaphore,
                     request_guard=ensure_current,
                 )
             except BaconError as error:
                 if error.category == "rate_limited":
-                    backoff.activate(error.retry_after)
+                    bacon_backoff.activate(error.retry_after)
                 raise
             if account != selected.get("bacon_account"):
                 raise ConfigurationError("reauth_wrong_account")

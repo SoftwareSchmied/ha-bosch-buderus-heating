@@ -64,6 +64,12 @@ def wallbox_cloud():
             raise ResourceNotFound(path, 404)
         return copy.deepcopy(data["leaves"][path])
 
+    async def gateway_state(gateway, path):
+        calls.append(("GET", path))
+        if path not in data.get("gateway", {}):
+            raise ResourceNotFound(path, 404)
+        return copy.deepcopy(data["gateway"][path])
+
     async def post(gateway, command, body):
         calls.append(("POST", command, body))
         if command == "limit":
@@ -80,6 +86,10 @@ def wallbox_cloud():
         ),
         patch(ROOT + ".PointTClient.get_wallbox_section", side_effect=section),
         patch(ROOT + ".PointTClient.get_wallbox_leaf", side_effect=leaf),
+        patch(
+            ROOT + ".PointTClient.get_wallbox_gateway_state",
+            side_effect=gateway_state,
+        ),
         patch(ROOT + ".PointTClient.post_wallbox_command", side_effect=post),
         patch(ROOT + ".PointTClient.put_wallbox_setting", side_effect=put),
         patch(ROOT + "._async_load_startup_data", AsyncMock()),
@@ -100,7 +110,12 @@ async def _discover(hass, config):
 async def test_controls_appear_disabled_with_names_and_work_once_enabled(
     hass, wallbox_cloud
 ):
-    _data, calls = wallbox_cloud
+    data, calls = wallbox_cloud
+    # P19.4: the gateway answers both connection states.
+    data["gateway"] = {
+        path: {"id": path, "value": "connected"}
+        for path in ("/gateway/wifi/state", "/gateway/eth0/state")
+    }
     hass.config.language = "de"
     config = entry(hass)
     assert await hass.config_entries.async_setup(config.entry_id)
@@ -113,9 +128,12 @@ async def test_controls_appear_disabled_with_names_and_work_once_enabled(
         for item in registry.entities.values()
         if item.unique_id.startswith(GW + ":wallbox:cp0:")
     }
-    # Every entity of the catalog exists with this full synthetic wallbox.
-    assert {spec.key for spec in SPECS} <= set(entries)
-    for spec in SPECS:
+    # Every entity of the catalog exists with this full synthetic wallbox,
+    # except the charging mode of software older than 4.0.0 (P19.2).
+    catalog = [spec for spec in SPECS if spec.key != "charging_mode"]
+    assert {spec.key for spec in catalog} <= set(entries)
+    assert "charging_mode" not in entries
+    for spec in catalog:
         item = entries[spec.key]
         assert item.domain == spec.platform.value
         assert (item.disabled_by is None) is spec.enabled, spec.key
@@ -190,3 +208,83 @@ async def test_wallbox_options_step(hass, wallbox_cloud):
     assert "Garage" not in diagnostics
     assert await hass.config_entries.async_unload(config.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_software_below_4_gets_the_charging_mode_selection(hass, wallbox_cloud):
+    data, calls = wallbox_cloud
+    data["info"]["values"]["softwareVersion"] = "3.9.0"
+    hass.config.language = "de"
+    config = entry(hass)
+    assert await hass.config_entries.async_setup(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    await _discover(hass, config)
+    registry = er.async_get(hass)
+    entries = {
+        item.unique_id.rsplit(":", 1)[-1]: item
+        for item in registry.entities.values()
+        if item.unique_id.startswith(GW + ":wallbox:cp0:")
+    }
+    item = entries["charging_mode"]
+    assert item.domain == "select"
+    assert item.translation_key == "wallbox_charging_mode"
+    # X67: enabled by default.
+    assert item.disabled_by is None
+    assert "boost" not in entries
+    assert "charging_strategy" not in entries
+    # Both values are read below 4.0.0 as well.
+    assert ("GET", "telemetry/forceActive") in calls
+    assert ("GET", "conf/chargingStrategy") in calls
+    registry.async_update_entity(item.entity_id, disabled_by=None)
+    assert await hass.config_entries.async_reload(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    await _discover(hass, config)
+    state = hass.states.get(item.entity_id)
+    assert state.state == "manual"
+    assert state.attributes["options"] == ["manual", "boost", "solar"]
+    assert state.attributes["friendly_name"] == "Wallbox Ladebetriebsart"
+    assert not any(call[0] in ("POST", "PUT") for call in calls)
+    assert await hass.config_entries.async_unload(config.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_the_connection_states_are_disabled_diagnostic_sensors(
+    hass, wallbox_cloud
+):
+    data, calls = wallbox_cloud
+    data["gateway"] = {
+        "/gateway/wifi/state": {"id": "/gateway/wifi/state", "value": "connected"}
+    }
+    hass.config.language = "de"
+    config = entry(hass)
+    assert await hass.config_entries.async_setup(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    await _discover(hass, config)
+    registry = er.async_get(hass)
+    entries = {
+        item.unique_id.rsplit(":", 1)[-1]: item
+        for item in registry.entities.values()
+        if item.unique_id.startswith(GW + ":wallbox:cp0:")
+    }
+    item = entries["wifi_state"]
+    assert item.domain == "sensor"
+    assert item.disabled_by is not None
+    assert item.entity_category == "diagnostic"
+    assert item.translation_key == "wallbox_wifi_state"
+    # The LAN state answered 404: no sensor.
+    assert "lan_state" not in entries
+    asked = [call[1] for call in calls if call[1].startswith("/gateway/")]
+    assert sorted(set(asked)) == ["/gateway/eth0/state", "/gateway/wifi/state"]
+    registry.async_update_entity(item.entity_id, disabled_by=None)
+    assert await hass.config_entries.async_reload(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    await _discover(hass, config)
+    state = hass.states.get(item.entity_id)
+    assert state.state == "connected"
+    assert state.attributes["friendly_name"] == "Wallbox WLAN-Status"
+    diagnostics = json.dumps(await async_get_config_entry_diagnostics(hass, config))
+    assert '"connected"' not in diagnostics
+    assert await hass.config_entries.async_unload(config.entry_id)

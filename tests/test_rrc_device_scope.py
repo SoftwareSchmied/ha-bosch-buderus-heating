@@ -15,8 +15,14 @@ from datetime import UTC, datetime
 
 import pytest
 
-from custom_components.bosch_buderus_heating import rrc, rrc_contracts, rrc_devices
+from custom_components.bosch_buderus_heating import (
+    rrc,
+    rrc_contract_energy,
+    rrc_contracts,
+    rrc_devices,
+)
 from custom_components.bosch_buderus_heating.discovery import (
+    MAX_EXTRA_PROBES,
     MAX_RRC_DEVICE_PROBES,
     DiscoveryDiagnostics,
     DiscoveryPathSource,
@@ -246,14 +252,22 @@ async def test_issue122_shape_reads_programs_and_spares_the_budget() -> None:
     cloud = RrcCloud(tree)
     cloud.down["/zones/zn1/item0"] = 403  # refused as on the real controller
     report = DiscoveryDiagnostics()
+    # P14.5: the probes of the energy view come last; on a tree of this size
+    # some of them use the allowance outside the shared budget, as in the
+    # coordinator.
     found = await async_discover_resources(
-        cloud, "gw", diagnostics=report, gateway=Gateway("gw")
+        cloud,
+        "gw",
+        diagnostics=report,
+        gateway=Gateway("gw"),
+        maximum_extra_probes=MAX_EXTRA_PROBES,
     )
     assert "/programs/list" in found
     assert report.paths["/programs/list"].discovered
     assert report.device_profile == "rrc2"
     assert report.rrc_evidence == ("zones",)
     assert report.stop_reason == "complete"
+    assert report.extra_probes_requested <= 1 + len(rrc_contract_energy.ENERGY_CHILDREN)
     devices = {path for path in requested(cloud) if path.startswith("/devices")}
     settings = rrc.device_setting_paths(tree["/devices/list"])
     limited = [
@@ -554,6 +568,32 @@ def test_device_list_fields_are_parsed_strictly() -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("S8O8Y2hlIDE=", "Küche 1"),  # Base64 of the name given in the app
+        ("Bad oben", "Bad oben"),  # plain text stays as it is
+        ("", None),
+        ("   ", None),
+        ("x" * 65, None),
+        (7, None),
+        (None, None),
+    ],
+)
+def test_a_listed_name_names_a_new_device(name: object, expected: str | None) -> None:
+    """X96: the decoded name of the list entry, like the zone names; without
+    a printable one the type and list ID."""
+    entry: dict[str, object] = {"id": 2, "type": "thermostat_valve", "zone": 1}
+    if name is not None:
+        entry["name"] = name
+    devices = rrc_devices.parse_devices(device_list([entry]))
+    assert devices is not None
+    assert devices[0].name == expected
+    assert rrc_devices.device_name(devices[0], "en") == (
+        expected or "Radiator thermostat 2"
+    )
+
+
+@pytest.mark.parametrize(
     "resource",
     [
         device_list([{"id": 1}, {"id": 1}]),  # duplicate IDs
@@ -602,6 +642,9 @@ def test_device_ids_come_only_from_the_list() -> None:
         "/gateway/installer/phone",
         "/system/location/coordinates",
         "/system/autoAway/users/list",
+        "/system/autoAway/users/us1",
+        "/system/autoAway/users/us1/name",
+        "/system/autoAway/users/us12/name",
     ],
 )
 def test_keys_and_personal_data_are_never_read(path: str) -> None:

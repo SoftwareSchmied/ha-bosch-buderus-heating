@@ -6,15 +6,19 @@ remain authoritative.
 
 ## Entities
 
-- **System fault** is on for a fault, critical fault, or notification whose
-  class is unknown. Warnings and maintenance alone leave it off. A numeric
-  class 18 or 20 is a maintenance message on every gateway. On a room
-  controller, a notification meant for the installer also leaves it off (see
+- **System fault** is on for a fault, critical fault, or a room controller's
+  notification whose class is unknown. Warnings and maintenance alone leave
+  it off. How a numeric class is read depends on the kind of gateway (see
+  [notification classes](#notification-classes)). On a room controller, a
+  notification meant for the installer also leaves it off (see
   [display levels on room controllers](#display-levels-on-room-controllers)).
 - **Active faults** counts the notifications represented by System fault and
   exposes bounded details in its `faults` attribute.
 - **Active notifications** counts every current warning, maintenance message,
-  fault, critical fault, and unknown notification.
+  fault, critical fault, and unknown notification. Its `faults` attribute
+  also lists the history entries the gateway reports, after the current ones
+  (see [current and history entries](#current-and-history-entries)), and
+  `history_count` counts them.
 - **System notifications** emits `appeared` and `resolved` events. It stays
   available during a cloud outage, because an event has no value that could
   be outdated, and without the cloud it reports the events of the local error
@@ -34,26 +38,109 @@ Maintenance due and Refill needed; see
 [room controllers](room-controllers.md#system-faults-and-maintenance). The
 texts are expected, untested on a real controller.
 
+Fault code 3161 reads "Battery of a radio device low (seen on a CR 20 RF)".
+It is documented on a CR 20 RF: a user replaced its batteries and the code
+left the active faults.
+
 A maintenance message, warning or information without a text of its own is
 named by its kind, for example "Maintenance message (code 1234)" or
-"Warning (code 5000)", never "Unknown fault". Only a fault or a notification
-of an unknown class reads "Unknown fault (code …)".
+"Warning (code 5000)", never "Unknown fault". Only a fault or a room
+controller's notification of an unknown class reads "Unknown fault (code …)".
+Since 0.9.3-beta.8 a row of a device's error list that names an error type
+instead of a numeric code reads "Device error (…)" with that type, for
+example "Device error (defectiveTempSensor)", and has no link to the code
+search.
+
+### Notification classes
+
+A notification carries its class (`fc`), either as a name such as `WARNING`
+or `FATAL`, or as a number. Names keep their meaning everywhere. Numbers are
+read per kind of gateway (0.9.3-beta.7):
+
+| Class | K30, K40, iCom, WDDW2 and water softeners | Room controllers (RRC 2.0) |
+|---|---|---|
+| 1–6 | fault (`locking`) | fault at display level 8 |
+| 7–12 | fault (`blocking`) | fault at display level 8 |
+| 13–16 | warning | fault at display level 8 |
+| 17–20 | maintenance message | 18 and 20 maintenance; 17 and 19 a fault at display level 8 |
+| 21 and above | fault (`generic_error`) | fault at display level 8 |
+| missing, no number, 0 or below | warning, marked `class_unknown` | unknown (counts as a problem) |
+
+On every gateway but a room controller, the display level does not change
+the class: the real fault 6249 of a K40 came with class 12 and display level
+4 and is a fault. A notification without a usable class is a warning there:
+it is listed in **Active notifications** and raises an event with severity
+`warning`, but does not turn on System fault. Its entry carries
+`class_unknown: true`, its summary reads "Warning, class unknown (code …)" and
+it keeps the link to the code search. Notifications stored by an earlier
+version take their new class with the first complete read, without a new
+event.
+
+### Current and history entries
+
+Some gateways also list notifications that have ended, marked with the field
+`act`: `A` is current, `H` is history. A history entry stays listed in the
+`faults` attribute of **Active notifications** with `state: history`, but it
+does not count in its state, does not turn on System fault, raises no event
+and does not show in the bell notification. A current notification that turns
+into a history entry raises one `resolved` event; one that is current again
+raises `appeared` again, as a new incident: `first_seen` is when Home
+Assistant saw it current again and `occurred_at` the time of its new entry,
+not those of the entry that ended. Versions before 0.9.3-beta.7 showed
+history entries as current: after the update, each of them ends once with a
+`resolved` event. When the cloud and the
+[local error list](#local-error-list) both report an entry, it is current while
+either of them reports it as current: it ends once both list it as history (or
+the cloud no longer lists it), and a fault that recurs on either of them
+appears again at once. Without the cloud, or while the cloud has no fault
+source of its own (see [local error list](#local-error-list)), the local
+list's `act` alone decides.
+
+- iCom gateways (KM200 and others): only `A` is current; any other value is
+  history.
+- Every other gateway except room controllers (K30, K40, WDDW2, water
+  softeners): `H` is history; `A` or no `act` is current. Any other value
+  stays current, and the entry carries `unknown_act` with the value as
+  reported (or `other` for a value that is no short text or number).
+- Room controllers: `act` is ignored; every entry is current.
+
+Each entry also names its display level as `display_level`: `user` (8),
+`installer` (4), `expert` (2), `hidden` (0) or `unknown` (missing or another
+value). The display level is information only and never hides a
+notification. The diagnostics count the history entries under `history` and
+the current notifications below the user's level under
+`below_user_display_level`, on every gateway. Unlike the HomeCom Easy and
+MyBuderus apps, which only show notifications meant for the user (display
+level 8), the integration lists every notification and marks its display
+level. Except on room controllers (see
+[below](#display-levels-on-room-controllers)), a notification at another level
+still counts as a problem: the real fault 6249 of a K40 came with level 4.
+
+### Summary alarm of an iCom system on a CAN bus
+
+An iCom gateway that reports the bus CAN has no notification list; its
+system reports a summary alarm (`/systemStates/summaryAlarm`). Only the
+exact value `ON` is an active fault: one fault without a code, with the
+summary "Summary alarm of the system: the details are on the controller's
+display". Any other value (also `on` or `OFF`), an empty one or a
+missing reading is no fault, and two readings without the alarm end it.
+There is nothing to acknowledge. No other gateway reads this path (expected,
+untested on a real installation).
 
 ### Display levels on room controllers
 
 *Expected, untested.* A notification carries a display level: 8 is meant for
 the user, 0 is not displayed, 2 is meant for experts and 4 for installers. On
 a room controller of the RRC 2.0 platform, a notification with a numeric
-class below 18 and an explicit level 0, 2 or 4 counts as **information**:
-**Active notifications** and the diagnostics still list it (the diagnostics
-count it as `below_user_display_level`), and System notifications reports
-it, but it does not turn on System fault, does not count as an active fault
-and does not show in the bell notification. A notification without a display
-level, or with another one, keeps counting as a problem. Known classes keep
-their meaning: class 12 stays a fault and 18 or 20 maintenance at any level.
-Other gateways do not read the display level this way; the real fault 6249
-of a K40 came with level 4. Which levels a TC100.2 or a CT200 sends still has
-to be confirmed on a real controller.
+class other than 18 and 20 and an explicit level 0, 2 or 4 counts as
+**information**: **Active notifications** and the diagnostics still list it
+(the diagnostics count it as `below_user_display_level`), and System
+notifications reports it, but it does not turn on System fault, does not
+count as an active fault and does not show in the bell notification. A
+notification without a display level, or with another one, keeps counting as
+a problem. Class 12 follows this rule like every other number; named classes
+keep their meaning, and 18 or 20 stay maintenance at any level. Which levels a TC100.2 or a CT200 sends still
+has to be confirmed on a real controller.
 
 ## Where do I find faults?
 
@@ -74,6 +161,8 @@ Open the **Active faults** entity (German: "Aktive Störungen") and expand
 | `summary` | Short description for verified codes; otherwise the kind of message with its code, such as "Unknown fault (code …)" or "Maintenance message (code …)", without an invented explanation |
 | `first_seen` | When Home Assistant first saw the fault |
 | `occurred_at`, `time_source` | Time reported by the system, if any, and where the time comes from |
+| `display_level`, `state` | Display level (`user`, `installer`, `expert`, `hidden`, `unknown`) and `active` or `history` |
+| `class_unknown`, `unknown_act` | Only when set: no usable class (a marked warning), an unknown `act` value |
 
 `status` repeats the summary of the first entry. **Active notifications** has
 the same attribute for all current notifications, including warnings and
@@ -144,7 +233,37 @@ automation:
 ### Decoding codes
 
 For verified codes, `summary` already contains a short description. Unknown
-codes are shown without an invented explanation. Look them up in the official
+codes are shown without an invented explanation.
+
+Since 0.9.3-beta.7 these codes have a short, independently worded summary
+of their documented meaning, each only on the kind of gateway it belongs to:
+
+- 5061 on every gateway: a critical safety fault of the heat pump (leave the
+  installation room, do not switch electrical devices there, keep vents
+  clear, call a qualified installer). It is always **critical**, whatever its
+  class or display level.
+- Heat pump codes with origin 8 on K30, K40 and iCom gateways: 1018, 5011,
+  5012, 5014, 5017, 5018, 5050, 5051, 5056, 5057, 5059 (flammable gas
+  escaping), 5060 (emergency operation with the electric heater), 5062,
+  5063, 5065, 5068, 5070 (permanent safety shutdown) and 5071.
+- Single-room control on K30, K40 and iCom gateways: 1300–1304, 1311–1314,
+  1321–1324, 1331–1334, 1341–1344 and 1351–1354. These are always warnings;
+  codes between the groups keep their class and get no summary.
+- Room controllers (RRC 2.0), except with display code A84: 1180, 2983, 5103,
+  5135, 5152, 5165, 5453, 5480, 5481, 5485, 5489 and 5514; all but 5489 add
+  "contact a qualified installer if needed".
+- Water softeners: display codes E1 to E10 (expected, untested).
+- Water heaters (WDDW2): the display codes with one meaning on every kind of
+  water heater that uses them: E01 to E05, E07 to E11, E13 to E22, E24, EA2
+  to EA5, A0, A2 to A6, A8, A9, AA, AD, BB, BC, C1 to C3, C5, C7 to C9, CA,
+  CE, CF, E0, E5, E7, E9, EA, EB, ED, EE, EF, F2, F3, F9 and FA (expected,
+  untested). The gateway does
+  not say which kind of water heater it is, so a code with different
+  meanings on different kinds (for example E1 or A1) keeps no summary.
+
+The stage still follows the class (see
+[notification classes](#notification-classes)), except for 5061 and the
+single-room groups. Look them up in the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/),
 which lists possible causes and remedies, or in the troubleshooting chapter of
 your appliance's installation and service manual, which has the complete list.
@@ -153,8 +272,11 @@ The appliance display remains authoritative.
 For a fault with a code that has no verified summary, the fault entities carry
 the attribute `code_search_url` with the link of that search: the fault binary
 sensor, the entries of the fault list sensor and the fault event. The
-attribute is missing for verified codes and for maintenance, warning and
-information messages. The integration keeps no code table of the manufacturer.
+summaries added in 0.9.3-beta.7 (listed above) keep the link as well, also
+for a warning or maintenance message, and so does a warning whose class is
+unknown. The attribute is missing for the earlier verified codes (such as
+6249) and for other maintenance, warning and information messages. The
+integration keeps no code table of the manufacturer.
 
 ## Home Assistant bell notifications
 
@@ -265,7 +387,18 @@ complete readings. A late or repeated local reading is no new evidence and
 changes nothing, and a local access that is not ready confirms nothing until its
 next new reading. While one source still reports a fault, the display counts as confirmed.
 The local list never stands in for an unreadable cloud read: it covers only the
-system-wide error list, not the cloud's other fault sources.
+system-wide error list, not the cloud's other fault sources. If the cloud has
+no fault source of its own, because it has never delivered one (it refuses or
+does not offer its error list) or its sources no longer exist (see
+[fault sources that no longer exist](#fault-sources-that-no-longer-exist)),
+the local list is the only source of these faults: as without the cloud, a
+fault it reported ends once the list marks it as history or no longer lists it
+in two new readings, and a fault only the cloud knew stays. A cloud error list
+that has only got no answer so far (a server error, a request limit, no answer
+in time or a sign-in that is due) still counts while the cloud keeps reading
+it: until it answers, refuses or is not found, the local list alone ends
+nothing, so a fault the cloud then still reports as current does not end in
+between and appear again.
 
 The local list takes part while it delivers new readings. After 15 minutes
 without one (or three local query intervals, if that is longer), for example
@@ -341,7 +474,11 @@ under `local_error_list` (`not_attached`, `success`, `partial`, `no_answer`,
 ## Timing and reliability
 
 PointT is checked every five minutes during normal operation and every minute
-while any notification is active. A new notification is emitted once. An
+while a fault is active (with the cloud-friendly profile every two minutes).
+Since 0.9.3-beta.8 only a real fault counts for this (a fault, a critical or
+an unknown notification); a maintenance, warning or information message
+alone keeps the five minutes, so a lasting maintenance notice no longer
+reads the fault sources every minute for weeks. A new notification is emitted once. An
 existing notification must be absent from two consecutive complete successful
 reads before `resolved` is emitted.
 
@@ -362,8 +499,10 @@ Without a valid baseline, an unreadable response leaves the aggregate state
 unavailable instead of reporting that the system is healthy.
 
 During a short cloud outage the fault entities keep the last state that a
-complete read confirmed, as long as the requests only get no answer: for
-15 minutes after that read (3 minutes while a notification is active), see
+complete read confirmed, as long as the requests only get no answer (also
+HTTP 408 or 499, no answer in time, like a gateway timeout): for
+15 minutes after that read (3 minutes while a fault is active, 6 with the
+cloud-friendly profile), see
 [validity of readings](reading-validity.md#display-values-of-several-readings).
 Nothing is resolved or announced meanwhile. The first cycle that answers
 again reads the fault sources at once, after its other readings. An explicit
@@ -371,12 +510,31 @@ answer such as 403, invalid entries, a rejected sign-in or a stopped cloud
 connection end that state at once, and the entities are unavailable until
 the next complete read.
 
-A gateway timeout (504) of the fault sources pauses them for 15 minutes only
-when other readings of the same cycle answered. When they are read after the
-other readings and keep failing with any server error (5xx) while those
-answered, they are paused for 15 minutes as well, also when several fault
-sources fail together. A fault source whose single read still answered keeps
-its normal interval.
+A gateway timeout (504) or no answer in time (408, 499) of the fault sources
+pauses them for 15 minutes only when other readings of the same cycle answered. When they are read after the
+other readings and keep failing with any server error (5xx) or without an
+answer in time (HTTP 408 or 499) while those answered, they are paused for 15
+minutes as well, also when several fault sources fail together. A fault
+source whose single read still answered keeps its normal interval, and the
+cycle reads its other readings as usual.
+
+The discovery also reads the fault sources of the components it found (for
+example `/heatSources/hs1/activefailure`). Until 0.9.3-beta.7 such a source
+whose read got no answer (a server error, a timeout or left out of the
+answer) was only read again at the next discovery; only a rate limit read it
+again after its pause. Since 0.9.3-beta.8 it is read again 15 minutes later,
+then after one more hour and after six more hours, and from then on every six
+hours until it answers or the next discovery (a restart, a firmware change or
+a rescan) reads it itself. Up to the third of these later reads, the local
+error list of an iCom gateway does not end a fault alone, since that source
+may still report it. From the third later read without an answer on, the
+local list decides alone again; the six-hourly reads go on but never hold
+back the end of a fault. A source that answers at one of them takes part
+again like any other. A rate limit still reads it right after its pause, and
+an explicit answer such as 403 or 404 keeps the 24-hour pause. The gateway's
+`runtime` in the diagnostics shows `fault_sources_waiting`,
+`fault_sources_retry_in_seconds`, `fault_source_reads_without_answer` and
+`fault_sources_counted_as_waiting`.
 
 Baselines saved by older versions have no source evidence. Their existing
 faults remain conservatively retained until reobserved, after which normal
@@ -399,8 +557,14 @@ keep every fault from ending. It is no longer required when:
   client error such as 404) no longer finds it, neither as a resource nor as
   a fault source of the discovered components.
 
-A 5xx answer, a timeout, a lost permission (403) or a discovery that ended
-early or with such an answer never counts. Any successful read of the source
+Since 0.9.3-beta.8 a lasting refusal (HTTP 403) of a component's fault
+source, a heat source's `activefailure` or a device's error list, counts like
+404: a run of 403 or 404 answers for at least 24 hours (and at least two
+reads) retires it. Before, such a source stayed required for good, and
+System fault, Active faults and Active notifications stayed unavailable even
+after restarts. A 403 of the system's own list (`/notifications`), a 5xx
+answer, a timeout or a discovery that ended early or with such an answer
+never counts. Any successful read of the source
 ends a run of 404 answers. When a source is no longer required, Home
 Assistant shows a repair notice and the log has a warning. Faults that only
 this source reported then end after the next two complete reads with a
@@ -468,8 +632,8 @@ automation:
 
 ### Push a maintenance message
 
-Maintenance messages (for example a numeric class 18 or 20) do not turn on
-System fault. To get them on the phone, filter the events by severity:
+Maintenance messages (for example a numeric class 17 to 20, or 18 and 20 on
+a room controller) do not turn on System fault. To get them on the phone, filter the events by severity:
 
 ```yaml
 automation:
@@ -508,8 +672,10 @@ see [fault sources that no longer exist](#fault-sources-that-no-longer-exist).
 Historical failure lists are capability-probed at startup but are not polled
 repeatedly because no history entity currently consumes them.
 
-Known code summaries are short, independently worded, and limited to verified
-cases. Unknown codes remain visible without an invented interpretation. For
+Known code summaries are short and independently worded: for verified cases
+and, since 0.9.3-beta.7, for codes whose meaning is documented (no
+manufacturer wording). Unknown codes remain visible without an invented
+interpretation. For
 detailed service information, use the appliance display and the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/).
 

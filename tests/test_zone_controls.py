@@ -139,7 +139,7 @@ async def test_zone_manual_setpoint_between_two_steps_sends_nothing(environment,
 
 async def test_zone_manual_setpoint_without_a_step_takes_half_degrees(environment):
     """Without an advertised step the zone takes 0.5 steps counted from the
-    minimum, as the manufacturer's app sets it."""
+    minimum."""
     coordinator, client, _ = environment
     resource = replace(NUMBER, metadata=replace(NUMBER.metadata, step_size=None))
     coordinator.data = snapshots(resource)
@@ -306,9 +306,12 @@ def test_other_zone_families_and_commands_are_not_enabled(path):
 
 
 @pytest.mark.parametrize("language,needle", [("de", "einstellen"), ("en", "Set ")])
-async def test_controls_are_distinct_from_unchanged_readings_and_translated(
+async def test_controls_are_named_like_their_readings_and_translated(
     hass, environment, language, needle, enable_custom_integrations
 ):
+    """A control shows and changes the value of its reading and has its name
+    (the reading says "(state)" once both are set up, see test_state_twins);
+    since X114 the entity ID of a new control comes from this name too."""
     coordinator, _, _ = environment
     hass.config.language = language
     coordinator.data = snapshots(*RESOURCES)
@@ -317,8 +320,10 @@ async def test_controls_are_distinct_from_unchanged_readings_and_translated(
         sensor = BoschBuderusSensor(
             coordinator, build_sensor_descriptions({resource.path: resource})[0]
         )
-        assert needle in control.name
-        assert control.name != sensor.name and control.unique_id != sensor.unique_id
+        assert needle not in control.name
+        assert control.name == sensor.name
+        assert control.unique_id == f"{sensor.unique_id}:control"
+        assert control.suggested_object_id == control.name
     translations = await async_get_translations(hass, language, "entity", {DOMAIN})
     prefix = f"component.{DOMAIN}.entity.select.zone_operation_mode.state."
     assert [translations[prefix + value] for value in ("off", "manual", "auto")] == (

@@ -3,6 +3,8 @@
   "ct200": {
    "cycle_requests": [
     "/devices/device1/thermostat/childLock/enabled",
+    "/devices/device10/wth/childLock/enabled",
+    "/devices/device10/wth/offset",
     "/devices/device2/etrv/childLock/enabled",
     "/devices/device2/etrv/maxValvePosition",
     "/devices/device2/etrv/offset",
@@ -66,6 +68,8 @@
     "/devices/device8/etrv/valvePosition",
     "/devices/device8/etrv/valveState",
     "/devices/device8/etrv/whisperMode/enabled",
+    "/devices/device9/bwth/childLock/enabled",
+    "/devices/device9/bwth/offset",
     "/devices/list",
     "/dhwCircuits/dhw1/operationMode",
     "/gateway/hmip/versionApplication",
@@ -445,6 +449,18 @@
      "original_name": "Battery low",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device9:battery",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": "connectivity",
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway reachable",
+     "translation_key": "gateway_reachable",
+     "unique_id": "gateway-one:gateway_reachable",
      "unit": null
     },
     {
@@ -974,6 +990,23 @@
      "original_icon": "mdi:thermometer-plus",
      "original_name": "Temperature offset",
      "translation_key": "rrc_temperature_offset",
+     "unique_id": "gateway-one:devices:device10:wth:offset:control",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "max": 2.0,
+      "min": -2.0,
+      "mode": "box",
+      "step": 0.5
+     },
+     "device_class": "temperature_delta",
+     "disabled_by": "integration",
+     "domain": "number",
+     "entity_category": "config",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset",
+     "translation_key": "rrc_temperature_offset",
      "unique_id": "gateway-one:devices:device2:etrv:offset:control",
      "unit": "\u00b0C"
     },
@@ -1081,6 +1114,23 @@
     },
     {
      "capabilities": {
+      "max": 2.0,
+      "min": -2.0,
+      "mode": "box",
+      "step": 0.5
+     },
+     "device_class": "temperature_delta",
+     "disabled_by": "integration",
+     "domain": "number",
+     "entity_category": "config",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset",
+     "translation_key": "rrc_temperature_offset",
+     "unique_id": "gateway-one:devices:device9:bwth:offset:control",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
       "max": 30.0,
       "min": 5.0,
       "mode": "box",
@@ -1108,7 +1158,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 10 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn10:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1125,7 +1175,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 11 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn11:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1142,7 +1192,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 1 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1159,7 +1209,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 2 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn2:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1176,7 +1226,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 3 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn3:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1193,7 +1243,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 4 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn4:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1210,7 +1260,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 5 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn5:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1227,7 +1277,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 6 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn6:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1244,7 +1294,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 7 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn7:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1261,7 +1311,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 8 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn8:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1278,7 +1328,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 9 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn9:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1421,7 +1471,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": "mdi:water-boiler",
-     "original_name": "DHW 1: Operating mode",
+     "original_name": "Hot water 1 \u2013 Operating mode",
      "translation_key": "hot_water_operation_mode",
      "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode:control",
      "unit": null
@@ -1452,7 +1502,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1460,7 +1511,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Select heating schedule",
+     "original_name": "Raum 10 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn10:clockProgram:control",
      "unit": null
@@ -1477,7 +1528,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Set heating mode",
+     "original_name": "Raum 10 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn10:userMode:control",
      "unit": null
@@ -1508,7 +1559,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1516,7 +1568,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Select heating schedule",
+     "original_name": "Raum 11 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn11:clockProgram:control",
      "unit": null
@@ -1533,7 +1585,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Set heating mode",
+     "original_name": "Raum 11 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn11:userMode:control",
      "unit": null
@@ -1564,7 +1616,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1572,7 +1625,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Select heating schedule",
+     "original_name": "Raum 1 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:clockProgram:control",
      "unit": null
@@ -1589,7 +1642,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Set heating mode",
+     "original_name": "Raum 1 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn1:userMode:control",
      "unit": null
@@ -1620,7 +1673,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1628,7 +1682,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Select heating schedule",
+     "original_name": "Raum 2 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn2:clockProgram:control",
      "unit": null
@@ -1645,7 +1699,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Set heating mode",
+     "original_name": "Raum 2 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn2:userMode:control",
      "unit": null
@@ -1676,7 +1730,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1684,7 +1739,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Select heating schedule",
+     "original_name": "Raum 3 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn3:clockProgram:control",
      "unit": null
@@ -1701,7 +1756,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Set heating mode",
+     "original_name": "Raum 3 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn3:userMode:control",
      "unit": null
@@ -1732,7 +1787,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1740,7 +1796,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Select heating schedule",
+     "original_name": "Raum 4 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram:control",
      "unit": null
@@ -1757,7 +1813,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Set heating mode",
+     "original_name": "Raum 4 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn4:userMode:control",
      "unit": null
@@ -1788,7 +1844,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1796,7 +1853,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Select heating schedule",
+     "original_name": "Raum 5 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn5:clockProgram:control",
      "unit": null
@@ -1813,7 +1870,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Set heating mode",
+     "original_name": "Raum 5 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn5:userMode:control",
      "unit": null
@@ -1844,7 +1901,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1852,7 +1910,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Select heating schedule",
+     "original_name": "Raum 6 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:clockProgram:control",
      "unit": null
@@ -1869,7 +1927,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Set heating mode",
+     "original_name": "Raum 6 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn6:userMode:control",
      "unit": null
@@ -1900,7 +1958,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1908,7 +1967,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Select heating schedule",
+     "original_name": "Raum 7 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn7:clockProgram:control",
      "unit": null
@@ -1925,7 +1984,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Set heating mode",
+     "original_name": "Raum 7 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn7:userMode:control",
      "unit": null
@@ -1956,7 +2015,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -1964,7 +2024,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Select heating schedule",
+     "original_name": "Raum 8 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn8:clockProgram:control",
      "unit": null
@@ -1981,7 +2041,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Set heating mode",
+     "original_name": "Raum 8 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn8:userMode:control",
      "unit": null
@@ -2012,7 +2072,8 @@
        "21",
        "22",
        "23",
-       "24"
+       "24",
+       "0"
       ]
      },
      "device_class": null,
@@ -2020,7 +2081,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Select heating schedule",
+     "original_name": "Raum 9 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:clockProgram:control",
      "unit": null
@@ -2037,7 +2098,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Set heating mode",
+     "original_name": "Raum 9 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn9:userMode:control",
      "unit": null
@@ -2136,6 +2197,37 @@
     },
     {
      "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
+     "unique_id": "gateway-one:devices:device10:wth:childLock:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device10:wth:offset",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
       "state_class": "measurement"
      },
      "device_class": null,
@@ -2187,14 +2279,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Room controller \u2013 Child lock",
-     "translation_key": null,
+     "original_name": "Room controller \u2013 Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device1:thermostat:childLock:enabled",
      "unit": null
     },
@@ -2211,14 +2308,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device2:etrv:childLock:enabled",
      "unit": null
     },
@@ -2245,7 +2347,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device2:etrv:offset",
      "unit": "\u00b0C"
@@ -2259,7 +2361,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device2:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -2305,8 +2407,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2343,14 +2450,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device3:etrv:childLock:enabled",
      "unit": null
     },
@@ -2377,7 +2489,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device3:etrv:offset",
      "unit": "\u00b0C"
@@ -2391,7 +2503,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device3:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -2437,8 +2549,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2475,14 +2592,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device4:etrv:childLock:enabled",
      "unit": null
     },
@@ -2509,7 +2631,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device4:etrv:offset",
      "unit": "\u00b0C"
@@ -2523,7 +2645,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device4:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -2569,8 +2691,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2607,14 +2734,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device5:etrv:childLock:enabled",
      "unit": null
     },
@@ -2641,7 +2773,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device5:etrv:offset",
      "unit": "\u00b0C"
@@ -2655,7 +2787,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device5:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -2701,8 +2833,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2739,14 +2876,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device6:etrv:childLock:enabled",
      "unit": null
     },
@@ -2773,7 +2915,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device6:etrv:offset",
      "unit": "\u00b0C"
@@ -2787,7 +2929,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device6:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -2833,8 +2975,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2871,14 +3018,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device7:etrv:childLock:enabled",
      "unit": null
     },
@@ -2905,7 +3057,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device7:etrv:offset",
      "unit": "\u00b0C"
@@ -2919,7 +3071,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device7:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -2965,8 +3117,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -3003,14 +3160,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
-     "original_name": "Child lock",
-     "translation_key": null,
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device8:etrv:childLock:enabled",
      "unit": null
     },
@@ -3037,7 +3199,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:thermometer-plus",
-     "original_name": "Temperature offset",
+     "original_name": "Temperature offset (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device8:etrv:offset",
      "unit": "\u00b0C"
@@ -3051,7 +3213,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:window-open-variant",
-     "original_name": "Open window detection sensitivity",
+     "original_name": "Open window detection sensitivity (state)",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device8:etrv:openWindowDetection:sensitivity",
      "unit": "\u00b0C"
@@ -3097,8 +3259,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -3119,6 +3286,37 @@
      "translation_key": null,
      "unique_id": "gateway-one:devices:device8:versionFirmware",
      "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
+     "unique_id": "gateway-one:devices:device9:bwth:childLock:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device9:bwth:offset",
+     "unit": "\u00b0C"
     },
     {
      "capabilities": {
@@ -3162,9 +3360,21 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Operation mode",
+     "original_name": "Hot water 1 \u2013 Operation mode (state)",
      "translation_key": "hot_water_operation_mode",
      "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway \u2013 HmIP application version",
+     "translation_key": null,
+     "unique_id": "gateway-one:gateway:hmip:versionApplication",
      "unit": null
     },
     {
@@ -3232,14 +3442,16 @@
      "unit": null
     },
     {
-     "capabilities": null,
+     "capabilities": {
+      "state_class": "measurement"
+     },
      "device_class": "temperature",
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "sensor",
-     "entity_category": "diagnostic",
+     "entity_category": null,
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Supply Temperature Setpoint",
-     "translation_key": null,
+     "original_name": "Heating circuit 1 \u2013 Supply temperature setpoint",
+     "translation_key": "rrc_supply_temperature_setpoint",
      "unique_id": "gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint",
      "unit": "\u00b0C"
     },
@@ -3267,7 +3479,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:map-marker-radius-outline",
-     "original_name": "System \u2013 Automatic absence",
+     "original_name": "System \u2013 Automatic absence (state)",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:system:autoAway:enabled",
      "unit": null
@@ -3275,11 +3487,8 @@
     {
      "capabilities": {
       "options": [
-       "off",
        "on",
-       "stop",
-       "start",
-       "false"
+       "off"
       ]
      },
      "device_class": "enum",
@@ -3287,7 +3496,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:home-export-outline",
-     "original_name": "System \u2013 Away mode",
+     "original_name": "System \u2013 Away mode (state)",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:system:awayMode:enabled",
      "unit": null
@@ -3301,10 +3510,30 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:home-thermometer-outline",
-     "original_name": "System \u2013 Away temperature",
+     "original_name": "System \u2013 Away temperature (state)",
      "translation_key": null,
      "unique_id": "gateway-one:system:awayMode:temperature",
      "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "options": [
+       "ems",
+       "opentherm",
+       "irts",
+       "on_off",
+       "hiu"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:connection",
+     "original_name": "Heat generator connection",
+     "translation_key": "rrc_appliance_connection",
+     "unique_id": "gateway-one:system:info:appliance_connection",
+     "unit": null
     },
     {
      "capabilities": {
@@ -3329,7 +3558,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Selected heating schedule",
+     "original_name": "Raum 10 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn10:clockProgram",
      "unit": null
@@ -3343,7 +3572,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Manual heating setpoint",
+     "original_name": "Raum 10 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn10:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -3423,7 +3652,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Heating mode",
+     "original_name": "Raum 10 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn10:userMode",
      "unit": null
@@ -3451,7 +3680,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Selected heating schedule",
+     "original_name": "Raum 11 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn11:clockProgram",
      "unit": null
@@ -3465,7 +3694,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Manual heating setpoint",
+     "original_name": "Raum 11 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn11:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -3545,7 +3774,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Heating mode",
+     "original_name": "Raum 11 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn11:userMode",
      "unit": null
@@ -3573,7 +3802,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Selected heating schedule",
+     "original_name": "Raum 1 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:clockProgram",
      "unit": null
@@ -3587,7 +3816,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Manual heating setpoint",
+     "original_name": "Raum 1 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -3667,7 +3896,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Heating mode",
+     "original_name": "Raum 1 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn1:userMode",
      "unit": null
@@ -3695,7 +3924,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Selected heating schedule",
+     "original_name": "Raum 2 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn2:clockProgram",
      "unit": null
@@ -3709,7 +3938,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Manual heating setpoint",
+     "original_name": "Raum 2 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn2:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -3789,7 +4018,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Heating mode",
+     "original_name": "Raum 2 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn2:userMode",
      "unit": null
@@ -3817,7 +4046,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Selected heating schedule",
+     "original_name": "Raum 3 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn3:clockProgram",
      "unit": null
@@ -3831,7 +4060,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Manual heating setpoint",
+     "original_name": "Raum 3 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn3:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -3880,6 +4109,20 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
+     "original_name": "Raum 3 \u2013 Room temperature",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn3:temperatureActual",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": null,
+     "domain": "sensor",
+     "entity_category": null,
+     "original_icon": null,
      "original_name": "Raum 3 \u2013 Active heating setpoint",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn3:temperatureHeatingSetpoint",
@@ -3897,7 +4140,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Heating mode",
+     "original_name": "Raum 3 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn3:userMode",
      "unit": null
@@ -3925,7 +4168,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Selected heating schedule",
+     "original_name": "Raum 4 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram",
      "unit": null
@@ -3939,7 +4182,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Manual heating setpoint",
+     "original_name": "Raum 4 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -4019,7 +4262,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Heating mode",
+     "original_name": "Raum 4 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn4:userMode",
      "unit": null
@@ -4047,7 +4290,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Selected heating schedule",
+     "original_name": "Raum 5 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn5:clockProgram",
      "unit": null
@@ -4061,7 +4304,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Manual heating setpoint",
+     "original_name": "Raum 5 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn5:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -4141,7 +4384,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Heating mode",
+     "original_name": "Raum 5 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn5:userMode",
      "unit": null
@@ -4169,7 +4412,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Selected heating schedule",
+     "original_name": "Raum 6 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:clockProgram",
      "unit": null
@@ -4183,7 +4426,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Manual heating setpoint",
+     "original_name": "Raum 6 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -4232,6 +4475,20 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
+     "original_name": "Raum 6 \u2013 Room temperature",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn6:temperatureActual",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": null,
+     "domain": "sensor",
+     "entity_category": null,
+     "original_icon": null,
      "original_name": "Raum 6 \u2013 Active heating setpoint",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:temperatureHeatingSetpoint",
@@ -4249,7 +4506,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Heating mode",
+     "original_name": "Raum 6 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn6:userMode",
      "unit": null
@@ -4277,7 +4534,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Selected heating schedule",
+     "original_name": "Raum 7 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn7:clockProgram",
      "unit": null
@@ -4291,7 +4548,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Manual heating setpoint",
+     "original_name": "Raum 7 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn7:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -4371,7 +4628,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Heating mode",
+     "original_name": "Raum 7 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn7:userMode",
      "unit": null
@@ -4399,7 +4656,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Selected heating schedule",
+     "original_name": "Raum 8 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn8:clockProgram",
      "unit": null
@@ -4413,7 +4670,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Manual heating setpoint",
+     "original_name": "Raum 8 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn8:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -4493,7 +4750,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Heating mode",
+     "original_name": "Raum 8 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn8:userMode",
      "unit": null
@@ -4521,7 +4778,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Selected heating schedule",
+     "original_name": "Raum 9 \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:clockProgram",
      "unit": null
@@ -4535,7 +4792,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Manual heating setpoint",
+     "original_name": "Raum 9 \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -4584,6 +4841,20 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
+     "original_name": "Raum 9 \u2013 Room temperature",
+     "translation_key": null,
+     "unique_id": "gateway-one:zones:zn9:temperatureActual",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": null,
+     "domain": "sensor",
+     "entity_category": null,
+     "original_icon": null,
      "original_name": "Raum 9 \u2013 Active heating setpoint",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:temperatureHeatingSetpoint",
@@ -4601,7 +4872,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Heating mode",
+     "original_name": "Raum 9 \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn9:userMode",
      "unit": null
@@ -4609,7 +4880,19 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock",
+     "translation_key": "rrc_child_lock",
+     "unique_id": "gateway-one:devices:device10:wth:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4621,7 +4904,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4633,7 +4916,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4645,7 +4928,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4657,7 +4940,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4669,7 +4952,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4681,7 +4964,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4693,7 +4976,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4705,7 +4988,19 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock",
+     "translation_key": "rrc_child_lock",
+     "unique_id": "gateway-one:devices:device9:bwth:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:map-marker-radius-outline",
@@ -4719,9 +5014,9 @@
      "device_class": null,
      "disabled_by": null,
      "domain": "switch",
-     "entity_category": null,
+     "entity_category": "config",
      "original_icon": "mdi:home-export-outline",
-     "original_name": "System: Away mode",
+     "original_name": "System \u2013 Away mode",
      "translation_key": "away_mode",
      "unique_id": "gateway-one:system:awayMode:enabled:control",
      "unit": null
@@ -4877,8 +5172,8 @@
     }
    ],
    "setup_calls": {
-    "bulk": 21,
-    "single": 7
+    "bulk": 23,
+    "single": 8
    },
    "setup_requests": [
     "/devices",
@@ -4888,6 +5183,7 @@
     "/devices/device10/versionFirmware",
     "/devices/device10/wth/childLock/enabled",
     "/devices/device10/wth/offset",
+    "/devices/device11/repeater/toggle",
     "/devices/device11/versionFirmware",
     "/devices/device12/versionFirmware",
     "/devices/device2/etrv/childLock/enabled",
@@ -4896,6 +5192,7 @@
     "/devices/device2/etrv/openWindowDetection/sensitivity",
     "/devices/device2/etrv/status",
     "/devices/device2/etrv/temperatureActual",
+    "/devices/device2/etrv/valveCalibration",
     "/devices/device2/etrv/valvePosition",
     "/devices/device2/etrv/valveState",
     "/devices/device2/etrv/whisperMode/enabled",
@@ -4906,6 +5203,7 @@
     "/devices/device3/etrv/openWindowDetection/sensitivity",
     "/devices/device3/etrv/status",
     "/devices/device3/etrv/temperatureActual",
+    "/devices/device3/etrv/valveCalibration",
     "/devices/device3/etrv/valvePosition",
     "/devices/device3/etrv/valveState",
     "/devices/device3/etrv/whisperMode/enabled",
@@ -4916,6 +5214,7 @@
     "/devices/device4/etrv/openWindowDetection/sensitivity",
     "/devices/device4/etrv/status",
     "/devices/device4/etrv/temperatureActual",
+    "/devices/device4/etrv/valveCalibration",
     "/devices/device4/etrv/valvePosition",
     "/devices/device4/etrv/valveState",
     "/devices/device4/etrv/whisperMode/enabled",
@@ -4926,6 +5225,7 @@
     "/devices/device5/etrv/openWindowDetection/sensitivity",
     "/devices/device5/etrv/status",
     "/devices/device5/etrv/temperatureActual",
+    "/devices/device5/etrv/valveCalibration",
     "/devices/device5/etrv/valvePosition",
     "/devices/device5/etrv/valveState",
     "/devices/device5/etrv/whisperMode/enabled",
@@ -4936,6 +5236,7 @@
     "/devices/device6/etrv/openWindowDetection/sensitivity",
     "/devices/device6/etrv/status",
     "/devices/device6/etrv/temperatureActual",
+    "/devices/device6/etrv/valveCalibration",
     "/devices/device6/etrv/valvePosition",
     "/devices/device6/etrv/valveState",
     "/devices/device6/etrv/whisperMode/enabled",
@@ -4946,6 +5247,7 @@
     "/devices/device7/etrv/openWindowDetection/sensitivity",
     "/devices/device7/etrv/status",
     "/devices/device7/etrv/temperatureActual",
+    "/devices/device7/etrv/valveCalibration",
     "/devices/device7/etrv/valvePosition",
     "/devices/device7/etrv/valveState",
     "/devices/device7/etrv/whisperMode/enabled",
@@ -4956,6 +5258,7 @@
     "/devices/device8/etrv/openWindowDetection/sensitivity",
     "/devices/device8/etrv/status",
     "/devices/device8/etrv/temperatureActual",
+    "/devices/device8/etrv/valveCalibration",
     "/devices/device8/etrv/valvePosition",
     "/devices/device8/etrv/valveState",
     "/devices/device8/etrv/whisperMode/enabled",
@@ -4993,6 +5296,18 @@
     "/dhwCircuits/dhw1/volumeFlow",
     "/dhwCircuits/dhw1/waterTotalConsumption",
     "/dhwCircuits/waterTotalConsumption",
+    "/energy",
+    "/energy/currency",
+    "/energy/electricity/annualGoal",
+    "/energy/electricity/dayAverage",
+    "/energy/electricity/monthAverage",
+    "/energy/electricity/price",
+    "/energy/gas/annualGoal",
+    "/energy/gas/price",
+    "/energy/gas/type",
+    "/energy/gas/unit",
+    "/energy/offset",
+    "/energy/oil/annualGoal",
     "/events",
     "/events/list1",
     "/events/list2",
@@ -5001,13 +5316,17 @@
     "/gateway/dataProcessing/status",
     "/gateway/hmip",
     "/gateway/hmip/versionApplication",
+    "/gateway/hmip/versionOS",
     "/gateway/leds/inactivityTimeout",
     "/gateway/productType",
+    "/gateway/ui/icons",
     "/gateway/update",
     "/gateway/update/state",
     "/gateway/versionFirmware",
     "/gateway/versionFirmwareBuild",
     "/gateway/versionHardware",
+    "/gateway/wifi/versionFirmware",
+    "/gateway/wifi/versionFirmwareBuild",
     "/heatSources",
     "/heatSources/Source/eHeater/status",
     "/heatSources/actualModulation",
@@ -5017,7 +5336,10 @@
     "/heatSources/chStatus",
     "/heatSources/compressor/status",
     "/heatSources/currentEmergencyMode",
+    "/heatSources/eHeater/powerElecActual",
     "/heatSources/electricityTotalConsumption",
+    "/heatSources/enabled",
+    "/heatSources/fallbackOperation/status",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hybrid/activeHeatSource",
     "/heatSources/hybrid/bivalentSetpoint",
@@ -5033,6 +5355,7 @@
     "/heatSources/poolStatus",
     "/heatSources/poolTemperature",
     "/heatSources/pvContactState",
+    "/heatSources/refillNeeded",
     "/heatSources/smartFunction/active",
     "/heatSources/smartFunction/enabled",
     "/heatSources/standbyMode",
@@ -5161,7 +5484,6 @@
     "/system/appliance/versionFirmware",
     "/system/autoAway",
     "/system/autoAway/enabled",
-    "/system/autoAway/users",
     "/system/awayMode",
     "/system/awayMode/enabled",
     "/system/awayMode/temperature",
@@ -5175,6 +5497,8 @@
     "/system/holidayModes",
     "/system/iSRC/installationStatus",
     "/system/iSRC/supportStatus",
+    "/system/info",
+    "/system/interfaces/ems/connectionType",
     "/system/lowNoise/duration",
     "/system/lowNoise/mode",
     "/system/powerGuard/active",
@@ -5421,6 +5745,7 @@
     "/dhwCircuits/dhw1/chargeRemainingTime",
     "/dhwCircuits/dhw1/currentSetpoint",
     "/dhwCircuits/dhw1/currentTemperatureLevel",
+    "/dhwCircuits/dhw1/name",
     "/dhwCircuits/dhw1/operationMode",
     "/dhwCircuits/dhw1/overallStatus",
     "/dhwCircuits/dhw1/reduceTempOnAlarm",
@@ -5464,6 +5789,7 @@
     "/heatingCircuits/hc1/heatCoolMode",
     "/heatingCircuits/hc1/manualRoomSetpoint",
     "/heatingCircuits/hc1/maxFlowTemp",
+    "/heatingCircuits/hc1/name",
     "/heatingCircuits/hc1/operationMode",
     "/heatingCircuits/hc1/overallStatus",
     "/heatingCircuits/hc1/switchProgramMode",
@@ -5506,6 +5832,30 @@
     },
     {
      "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Hot water 1 \u2013 Holiday mode active",
+     "translation_key": "holiday_active",
+     "unique_id": "gateway-one:dhwCircuits:dhw1:holiday_active",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": "connectivity",
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway reachable",
+     "translation_key": "gateway_reachable",
+     "unique_id": "gateway-one:gateway_reachable",
+     "unit": null
+    },
+    {
+     "capabilities": null,
      "device_class": "running",
      "disabled_by": null,
      "domain": "binary_sensor",
@@ -5514,6 +5864,18 @@
      "original_name": "Heat pump \u2013 Defrost active (calculated)",
      "translation_key": "calculated_defrost_active",
      "unique_id": "gateway-one:heatSources:calculated_defrost_active",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Heating circuit 1 \u2013 Holiday mode active",
+     "translation_key": "holiday_active",
+     "unique_id": "gateway-one:heatingCircuits:hc1:holiday_active",
      "unit": null
     },
     {
@@ -5561,6 +5923,10 @@
       ],
       "max_temp": 30.0,
       "min_temp": 5.0,
+      "preset_modes": [
+       "none",
+       "boost"
+      ],
       "target_temp_step": 0.5
      },
      "device_class": null,
@@ -5571,6 +5937,22 @@
      "original_name": "Heating circuit 1",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:climate",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "event_types": [
+       "dhw_charge_finished"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "event",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Hot water 1 \u2013 Charge (calculated)",
+     "translation_key": "calculated_dhw_charge",
+     "unique_id": "gateway-one:dhwCircuits:calculated_dhw_charge",
      "unit": null
     },
     {
@@ -5611,14 +5993,14 @@
       "max": 2880.0,
       "min": 60.0,
       "mode": "box",
-      "step": 15
+      "step": 60.0
      },
      "device_class": null,
      "disabled_by": null,
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:timer-outline",
-     "original_name": "DHW 1: Extra hot water duration",
+     "original_name": "Hot water 1 \u2013 Extra hot water duration",
      "translation_key": "extra_hot_water_duration",
      "unique_id": "gateway-one:dhwCircuits:dhw1:chargeDuration:control",
      "unit": "min"
@@ -5635,7 +6017,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Extra hot water target",
+     "original_name": "Hot water 1 \u2013 Extra hot water target",
      "translation_key": "extra_hot_water_setpoint",
      "unique_id": "gateway-one:dhwCircuits:dhw1:singleChargeSetpoint:control",
      "unit": "\u00b0C"
@@ -5652,7 +6034,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Start threshold Eco+",
+     "original_name": "Hot water 1 \u2013 Start threshold Eco+",
      "translation_key": "hot_water_eco_plus",
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:eco:control",
      "unit": "\u00b0C"
@@ -5669,7 +6051,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Start threshold Comfort",
+     "original_name": "Hot water 1 \u2013 Start threshold Comfort",
      "translation_key": "hot_water_comfort",
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high:control",
      "unit": "\u00b0C"
@@ -5686,7 +6068,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Start threshold Eco",
+     "original_name": "Hot water 1 \u2013 Start threshold Eco",
      "translation_key": "hot_water_eco",
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:low:control",
      "unit": "\u00b0C"
@@ -5699,11 +6081,11 @@
       "step": 1.0
      },
      "device_class": "duration",
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "HC 1: Boost duration",
+     "original_name": "Heating circuit 1 \u2013 Boost duration",
      "translation_key": "heating_circuit_boost_duration",
      "unique_id": "gateway-one:heatingCircuits:hc1:boostDuration:control",
      "unit": "h"
@@ -5720,7 +6102,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Manual setpoint",
+     "original_name": "Heating circuit 1 \u2013 Manual setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:heatingCircuits:hc1:manualRoomSetpoint:control",
      "unit": "\u00b0C"
@@ -5737,7 +6119,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Flow temperature limit",
+     "original_name": "Heating circuit 1 \u2013 Flow temperature limit",
      "translation_key": "maximum_supply_temperature",
      "unique_id": "gateway-one:heatingCircuits:hc1:maxFlowTemp:control",
      "unit": "\u00b0C"
@@ -5754,7 +6136,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Heating temperature",
+     "original_name": "Heating circuit 1 \u2013 Heating temperature",
      "translation_key": "heating_temperature",
      "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2:control",
      "unit": "\u00b0C"
@@ -5771,7 +6153,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Setback temperature",
+     "original_name": "Heating circuit 1 \u2013 Setback temperature",
      "translation_key": "reduced_temperature",
      "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:eco:control",
      "unit": "\u00b0C"
@@ -5791,7 +6173,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "DHW 1: Operating mode",
+     "original_name": "Hot water 1 \u2013 Operating mode",
      "translation_key": "hot_water_operation_mode",
      "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode:control",
      "unit": null
@@ -5809,7 +6191,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Heat pump: Auxiliary heater",
+     "original_name": "Heat pump \u2013 Auxiliary heater",
      "translation_key": "auxiliary_heater_operation_mode",
      "unique_id": "gateway-one:heatSources:additionalHeater:operationMode:control",
      "unit": null
@@ -5827,7 +6209,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "HC 1: Operating mode",
+     "original_name": "Heating circuit 1 \u2013 Operating mode",
      "translation_key": "heating_circuit_operation_mode",
      "unique_id": "gateway-one:heatingCircuits:hc1:operationMode:control",
      "unit": null
@@ -5845,7 +6227,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "System: Season switching",
+     "original_name": "System \u2013 Season switching",
      "translation_key": "season_switching",
      "unique_id": "gateway-one:system:seasonOptimizer:mode:control",
      "unit": null
@@ -5863,7 +6245,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "System: Silent mode",
+     "original_name": "System \u2013 Silent mode",
      "translation_key": "silent_mode",
      "unique_id": "gateway-one:system:silentMode:enabled:control",
      "unit": null
@@ -5948,7 +6330,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Extra hot water",
+     "original_name": "Hot water 1 \u2013 Extra hot water (state)",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:dhwCircuits:dhw1:charge",
      "unit": null
@@ -5962,7 +6344,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Extra hot water duration",
+     "original_name": "Hot water 1 \u2013 Extra hot water duration (state)",
      "translation_key": null,
      "unique_id": "gateway-one:dhwCircuits:dhw1:chargeDuration",
      "unit": "min"
@@ -6030,7 +6412,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Operation mode",
+     "original_name": "Hot water 1 \u2013 Operation mode (state)",
      "translation_key": "hot_water_operation_mode",
      "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode",
      "unit": null
@@ -6049,7 +6431,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Temperature reduction during fault",
+     "original_name": "Hot water 1 \u2013 Temperature reduction during fault (state)",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:dhwCircuits:dhw1:reduceTempOnAlarm",
      "unit": null
@@ -6063,7 +6445,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Extra hot water setpoint",
+     "original_name": "Hot water 1 \u2013 Extra hot water setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:dhwCircuits:dhw1:singleChargeSetpoint",
      "unit": "\u00b0C"
@@ -6115,7 +6497,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Start threshold Eco+",
+     "original_name": "Hot water 1 \u2013 Start threshold Eco+ (state)",
      "translation_key": null,
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:eco",
      "unit": "\u00b0C"
@@ -6129,7 +6511,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Start threshold Comfort",
+     "original_name": "Hot water 1 \u2013 Start threshold Comfort (state)",
      "translation_key": null,
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high",
      "unit": "\u00b0C"
@@ -6143,7 +6525,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Hot water 1 \u2013 Start threshold Eco",
+     "original_name": "Hot water 1 \u2013 Start threshold Eco (state)",
      "translation_key": null,
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:low",
      "unit": "\u00b0C"
@@ -6419,7 +6801,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Heat pump \u2013 System supply temperature",
+     "original_name": "Heat pump \u2013 System supply temperature (T0)",
      "translation_key": null,
      "unique_id": "gateway-one:gateway:supply_temperature",
      "unit": "\u00b0C"
@@ -6625,8 +7007,7 @@
        "ch_dhw",
        "ch_frost",
        "dhw_frost",
-       "ch_dhw_frost",
-       ""
+       "ch_dhw_frost"
       ]
      },
      "device_class": "enum",
@@ -6652,7 +7033,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heat pump \u2013 Auxiliary heater operation mode",
+     "original_name": "Heat pump \u2013 Auxiliary heater operation mode (state)",
      "translation_key": "auxiliary_heater_operation_mode",
      "unique_id": "gateway-one:heatSources:additionalHeater:operationMode",
      "unit": null
@@ -7285,7 +7666,8 @@
       "options": [
        "air_water",
        "brine_water",
-       "exhaust_air"
+       "exhaust_air_water",
+       "water_water"
       ]
      },
      "device_class": "enum",
@@ -7392,6 +7774,8 @@
        "boiler_gas",
        "boiler_unknown",
        "hybrid",
+       "hybrid_gas",
+       "hybrid_oil",
        "eBoiler"
       ]
      },
@@ -7606,7 +7990,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Boost duration",
+     "original_name": "Heating circuit 1 \u2013 Boost duration (state)",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:boostDuration",
      "unit": "h"
@@ -7618,7 +8002,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Boost",
+     "original_name": "Heating circuit 1 \u2013 Boost (state)",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:boostMode",
      "unit": null
@@ -7729,7 +8113,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Manual setpoint",
+     "original_name": "Heating circuit 1 \u2013 Manual setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:manualRoomSetpoint",
      "unit": "\u00b0C"
@@ -7743,7 +8127,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Maximum supply temperature",
+     "original_name": "Heating circuit 1 \u2013 Maximum supply temperature (state)",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:maxFlowTemp",
      "unit": "\u00b0C"
@@ -7761,7 +8145,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Operation mode",
+     "original_name": "Heating circuit 1 \u2013 Operation mode (state)",
      "translation_key": "heating_circuit_operation_mode",
      "unique_id": "gateway-one:heatingCircuits:hc1:operationMode",
      "unit": null
@@ -7825,7 +8209,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Heating temperature",
+     "original_name": "Heating circuit 1 \u2013 Heating temperature (state)",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2",
      "unit": "\u00b0C"
@@ -7839,7 +8223,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Setback temperature",
+     "original_name": "Heating circuit 1 \u2013 Setback temperature (state)",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:eco",
      "unit": "\u00b0C"
@@ -7857,6 +8241,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Outdoor unit software version",
+     "translation_key": "outdoor_unit_software_version",
+     "unique_id": "gateway-one:outdoor_unit_software_version",
+     "unit": null
+    },
+    {
      "capabilities": {
       "options": [
        "off",
@@ -7870,7 +8266,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "System \u2013 Away mode",
+     "original_name": "System \u2013 Away mode (state)",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:system:awayMode:enabled",
      "unit": null
@@ -8016,7 +8412,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "System \u2013 Season switching",
+     "original_name": "System \u2013 Season switching (state)",
      "translation_key": "season_optimizer_mode",
      "unique_id": "gateway-one:system:seasonOptimizer:mode",
      "unit": null
@@ -8056,7 +8452,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "System \u2013 Silent mode enabled",
+     "original_name": "System \u2013 Silent mode enabled (state)",
      "translation_key": "on_off_state",
      "unique_id": "gateway-one:system:silentMode:enabled",
      "unit": null
@@ -8068,6 +8464,7 @@
        "heatpump_cascade",
        "boiler_single",
        "hybrid",
+       "ehybrid",
        "unknown"
       ]
      },
@@ -8129,7 +8526,7 @@
      "domain": "switch",
      "entity_category": null,
      "original_icon": "mdi:water-boiler",
-     "original_name": "DHW 1: Extra hot water",
+     "original_name": "Hot water 1 \u2013 Extra hot water",
      "translation_key": "extra_hot_water",
      "unique_id": "gateway-one:dhwCircuits:dhw1:charge:control",
      "unit": null
@@ -8141,7 +8538,7 @@
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:water-boiler",
-     "original_name": "DHW 1: Reduce on alarm",
+     "original_name": "Hot water 1 \u2013 Reduce on alarm",
      "translation_key": "reduce_temperature_on_alarm",
      "unique_id": "gateway-one:dhwCircuits:dhw1:reduceTempOnAlarm:control",
      "unit": null
@@ -8149,11 +8546,11 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "HC 1: Boost",
+     "original_name": "Heating circuit 1 \u2013 Boost",
      "translation_key": "heating_circuit_boost",
      "unique_id": "gateway-one:heatingCircuits:hc1:boostMode:control",
      "unit": null
@@ -8163,9 +8560,9 @@
      "device_class": null,
      "disabled_by": null,
      "domain": "switch",
-     "entity_category": null,
+     "entity_category": "config",
      "original_icon": "mdi:home-export-outline",
-     "original_name": "System: Away mode",
+     "original_name": "System \u2013 Away mode",
      "translation_key": "away_mode",
      "unique_id": "gateway-one:system:awayMode:enabled:control",
      "unit": null
@@ -8192,7 +8589,7 @@
     }
    ],
    "setup_calls": {
-    "bulk": 15,
+    "bulk": 16,
     "single": 0
    },
    "setup_requests": [
@@ -8325,6 +8722,7 @@
     "/heatSources/currentSupplySetpoint",
     "/heatSources/dhw",
     "/heatSources/eHeater",
+    "/heatSources/eHeater/powerElecActual",
     "/heatSources/electricityConsumption",
     "/heatSources/electricityTotalConsumption",
     "/heatSources/emStatus",
@@ -8334,6 +8732,7 @@
     "/heatSources/emon/dhwConsumption",
     "/heatSources/emon/poolConsumption",
     "/heatSources/emon/totalConsumption",
+    "/heatSources/fallbackOperation/status",
     "/heatSources/flameStatus",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hs1",
@@ -8440,6 +8839,7 @@
     "/solarCircuits/sc1",
     "/solarCircuits/sc1/collectorTemperature",
     "/solarCircuits/sc1/dhwTankBottomTemperature",
+    "/solarCircuits/sc1/dhwTankTemperature",
     "/solarCircuits/sc1/maxCylinderTemperature",
     "/solarCircuits/sc1/maxTemperatureReached",
     "/solarCircuits/sc1/pumpModulation",
@@ -8561,6 +8961,18 @@
     },
     {
      "capabilities": null,
+     "device_class": "connectivity",
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway reachable",
+     "translation_key": "gateway_reachable",
+     "unique_id": "gateway-one:gateway_reachable",
+     "unit": null
+    },
+    {
+     "capabilities": null,
      "device_class": "problem",
      "disabled_by": null,
      "domain": "binary_sensor",
@@ -8638,7 +9050,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Set manual heating setpoint",
+     "original_name": "Wohnzimmer \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -8649,7 +9061,8 @@
        "1",
        "2",
        "3",
-       "4"
+       "4",
+       "0"
       ]
      },
      "device_class": null,
@@ -8657,7 +9070,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Select heating schedule",
+     "original_name": "Wohnzimmer \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:clockProgram:control",
      "unit": null
@@ -8674,7 +9087,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Set heating mode",
+     "original_name": "Wohnzimmer \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn1:userMode:control",
      "unit": null
@@ -8685,7 +9098,8 @@
        "1",
        "2",
        "3",
-       "4"
+       "4",
+       "0"
       ]
      },
      "device_class": null,
@@ -8693,7 +9107,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Flur \u2013 Select heating schedule",
+     "original_name": "Flur \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram:control",
      "unit": null
@@ -8710,7 +9124,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Flur \u2013 Set heating mode",
+     "original_name": "Flur \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn4:userMode:control",
      "unit": null
@@ -8783,6 +9197,26 @@
     },
     {
      "capabilities": {
+      "options": [
+       "ems",
+       "opentherm",
+       "irts",
+       "on_off",
+       "hiu"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:connection",
+     "original_name": "Heat generator connection",
+     "translation_key": "rrc_appliance_connection",
+     "unique_id": "gateway-one:system:info:appliance_connection",
+     "unit": null
+    },
+    {
+     "capabilities": {
       "state_class": "measurement"
      },
      "device_class": null,
@@ -8790,7 +9224,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Selected heating schedule",
+     "original_name": "Wohnzimmer \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:clockProgram",
      "unit": null
@@ -8804,7 +9238,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Manual heating setpoint",
+     "original_name": "Wohnzimmer \u2013 Manual heating setpoint (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating",
      "unit": "\u00b0C"
@@ -8849,7 +9283,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Heating mode",
+     "original_name": "Wohnzimmer \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn1:userMode",
      "unit": null
@@ -8863,7 +9297,7 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Flur \u2013 Selected heating schedule",
+     "original_name": "Flur \u2013 Selected heating schedule (state)",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram",
      "unit": null
@@ -8894,25 +9328,41 @@
      "domain": "sensor",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Flur \u2013 Heating mode",
+     "original_name": "Flur \u2013 Heating mode (state)",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn4:userMode",
      "unit": null
     }
    ],
    "setup_calls": {
-    "bulk": 6,
+    "bulk": 7,
     "single": 0
    },
    "setup_requests": [
     "/devices",
     "/devices/list",
     "/dhwCircuits",
+    "/energy",
+    "/energy/currency",
+    "/energy/electricity/annualGoal",
+    "/energy/electricity/dayAverage",
+    "/energy/electricity/monthAverage",
+    "/energy/electricity/price",
+    "/energy/gas/annualGoal",
+    "/energy/gas/price",
+    "/energy/gas/type",
+    "/energy/gas/unit",
+    "/energy/offset",
+    "/energy/oil/annualGoal",
     "/events",
     "/events/list1",
     "/events/list2",
     "/events/list3",
     "/gateway",
+    "/gateway/hmip/versionApplication",
+    "/gateway/hmip/versionOS",
+    "/gateway/wifi/versionFirmware",
+    "/gateway/wifi/versionFirmwareBuild",
     "/heatSources",
     "/heatingCircuits",
     "/holidayMode/activated",
@@ -8935,6 +9385,7 @@
     "/pv",
     "/solarCircuits",
     "/system",
+    "/system/info",
     "/ventilation",
     "/zones",
     "/zones/configuration",

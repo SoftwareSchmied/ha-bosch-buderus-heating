@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import math
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -157,11 +158,11 @@ async def _response(response: aiohttp.ClientResponse) -> AuthOutcome:
         problem=AuthProblem.RESPONSE_UNCERTAIN,
         retry_after_seconds=delay,
     )
+    # The media type and character set are not checked: the body itself must
+    # be a JSON object in UTF-8 with a token, which the parser checks.
     if (
         response.status != 200
-        or response.content_type != "application/json"
         or response.headers.get("Content-Encoding", "identity").lower() != "identity"
-        or (response.charset is not None and response.charset.lower() != "utf-8")
         or (
             response.content_length is not None
             and response.content_length > MAX_AUTH_BODY
@@ -187,6 +188,124 @@ async def _response(response: aiohttp.ClientResponse) -> AuthOutcome:
     return AuthOutcome(AuthState.RECEIVED, credentials)
 
 
+class _Attempt:
+    """X106: one request on the sign-in port; the HTTP library never repeats
+    it. ``started``: the request headers may have reached the gateway."""
+
+    def __init__(
+        self,
+        is_current: Callable[[], bool],
+        budget: LocalReadBudget | None,
+        lease: BudgetLease | None,
+    ) -> None:
+        self.is_current, self.budget, self.lease = is_current, budget, lease
+        self.started = False
+        self._attempted = False
+        self.trace = aiohttp.TraceConfig()
+        self.trace.on_request_headers_sent.append(self._headers_sent)
+
+    async def once(
+        self, request: aiohttp.ClientRequest, handler: aiohttp.ClientHandlerType
+    ) -> aiohttp.ClientResponse:
+        _current(self.is_current)
+        if self._attempted:
+            raise StaleLocalRequest()
+        self._attempted = True
+        return await handler(request)
+
+    async def _headers_sent(
+        self,
+        session: aiohttp.ClientSession,
+        trace_context: SimpleNamespace,
+        params: aiohttp.TraceRequestHeadersSentParams,
+    ) -> None:
+        _current(self.is_current)
+        if self.budget is not None:
+            assert self.lease is not None
+            await self.budget.start_http(self.lease, self.is_current)
+        self.started = True
+
+
+@asynccontextmanager
+async def _sign_in_response(
+    context: ProbeContext,
+    binding: CertificateBinding,
+    attempt: _Attempt,
+    *,
+    method: str,
+    path: str,
+    data: dict[str, str] | None,
+    headers: dict[str, str],
+) -> AsyncIterator[aiohttp.ClientResponse]:
+    """The response of one request on the sign-in port, within the overall
+    time; the certificate is checked before anything is sent."""
+    async with asyncio.timeout(PROBE_TIMEOUT):
+        _current(attempt.is_current)
+        async with asyncio.timeout(REQUEST_TIMEOUT):
+            peer = await _inspect(
+                context,
+                PortRole.AUTHENTICATION,
+                attempt.is_current,
+                binding.sha256,
+                budget=attempt.budget,
+                lease=attempt.lease,
+            )
+        async with (
+            # Every request with credentials shares the session hardening of
+            # the resource reads.
+            create_local_session(trace_configs=[attempt.trace]) as session,
+            session.request(
+                method,
+                URL.build(
+                    scheme="https",
+                    host=peer.peer,
+                    port=PortRole.AUTHENTICATION.port,
+                    path=path,
+                ),
+                data=data,
+                headers=headers,
+                ssl=aiohttp.Fingerprint(binding.sha256),
+                server_hostname=context.endpoint.host.partition("%")[0],
+                allow_redirects=False,
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                middlewares=(attempt.once,),
+            ) as response,
+        ):
+            yield response
+
+
+_TRANSPORT_PROBLEMS = {
+    TransportFailure.TLS_CHANGED: AuthProblem.CERTIFICATE_CHANGED,
+    TransportFailure.TLS: AuthProblem.TLS,
+    TransportFailure.TIMEOUT: AuthProblem.TIMEOUT,
+    TransportFailure.DNS: AuthProblem.DNS,
+    TransportFailure.INTERFACE: AuthProblem.INTERFACE,
+    TransportFailure.BODY_TOO_LARGE: AuthProblem.INVALID_RESPONSE,
+    TransportFailure.INVALID_RESPONSE: AuthProblem.INVALID_RESPONSE,
+}
+# The failures of a request on the sign-in port that give a problem code.
+_REQUEST_FAILURES = (
+    StaleLocalRequest,
+    LocalTransportError,
+    TimeoutError,
+    aiohttp.ClientError,
+    OSError,
+)
+
+
+def _request_problem(err: BaseException) -> AuthProblem:
+    """The problem code of a failed request on the sign-in port."""
+    if isinstance(err, StaleLocalRequest):
+        return AuthProblem.CONTEXT_CHANGED
+    if isinstance(err, LocalTransportError):
+        return _TRANSPORT_PROBLEMS.get(err.failure, AuthProblem.CONNECTION)
+    if isinstance(err, TimeoutError):
+        return AuthProblem.TIMEOUT
+    if isinstance(err, aiohttp.ServerFingerprintMismatch):
+        return AuthProblem.CERTIFICATE_CHANGED
+    return AuthProblem.CONNECTION
+
+
 async def _request_local_token(
     context: ProbeContext,
     label: LabelCredentials,
@@ -206,102 +325,40 @@ async def _request_local_token(
     """
     if binding.context != context or binding.role != PortRole.AUTHENTICATION:
         raise ValueError("authentication_binding_required")
-    started = False
-    attempted = False
+    attempt = _Attempt(is_current, budget, lease)
     outcome: AuthOutcome | None = None
-
-    async def once(
-        request: aiohttp.ClientRequest, handler: aiohttp.ClientHandlerType
-    ) -> aiohttp.ClientResponse:
-        nonlocal attempted
-        _current(is_current)
-        if attempted:
-            raise StaleLocalRequest()
-        attempted = True
-        return await handler(request)
-
-    async def headers_sent(
-        session: aiohttp.ClientSession,
-        trace_context: SimpleNamespace,
-        params: aiohttp.TraceRequestHeadersSentParams,
-    ) -> None:
-        nonlocal started
-        _current(is_current)
-        if budget is not None:
-            assert lease is not None
-            await budget.start_http(lease, is_current)
-        started = True
-
-    trace = aiohttp.TraceConfig()
-    trace.on_request_headers_sent.append(headers_sent)
     problem = AuthProblem.CONNECTION
     try:
-        async with asyncio.timeout(PROBE_TIMEOUT):
-            _current(is_current)
-            async with asyncio.timeout(REQUEST_TIMEOUT):
-                peer = await _inspect(
-                    context,
-                    PortRole.AUTHENTICATION,
-                    is_current,
-                    binding.sha256,
-                    budget=budget,
-                    lease=lease,
-                )
-            async with (
-                # The token POST carries the label credentials, so it shares
-                # every session hardening of the resource reads.
-                create_local_session(trace_configs=[trace]) as session,
-                session.post(
-                    URL.build(
-                        scheme="https",
-                        host=peer.peer,
-                        port=PortRole.AUTHENTICATION.port,
-                        path="/auth/token",
-                    ),
-                    data=label.form(),
-                    headers={"Accept-Encoding": "identity"},
-                    ssl=aiohttp.Fingerprint(binding.sha256),
-                    server_hostname=context.endpoint.host.partition("%")[0],
-                    allow_redirects=False,
-                    timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-                    middlewares=(once,),
-                ) as response,
+        async with _sign_in_response(
+            context,
+            binding,
+            attempt,
+            method="POST",
+            path="/auth/token",
+            data=label.form(),
+            headers={"Accept-Encoding": "identity"},
+        ) as response:
+            outcome = await _response(response)
+            if on_response is not None:
+                # Persist before asynchronous session cleanup can be cancelled.
+                await on_response(outcome)
+            elif budget is not None and (
+                outcome.retry_after_seconds is not None
+                or outcome.problem == AuthProblem.RATE_LIMITED
             ):
-                outcome = await _response(response)
-                if on_response is not None:
-                    # Persist before asynchronous session cleanup can be cancelled.
-                    await on_response(outcome)
-                elif budget is not None and (
-                    outcome.retry_after_seconds is not None
-                    or outcome.problem == AuthProblem.RATE_LIMITED
-                ):
-                    await budget.pause(
-                        outcome.retry_after_seconds
-                        if outcome.retry_after_seconds is not None
-                        else 60,
-                        "rate_limited",
-                    )
+                await budget.pause(
+                    outcome.retry_after_seconds
+                    if outcome.retry_after_seconds is not None
+                    else 60,
+                    "rate_limited",
+                )
         return outcome
-    except StaleLocalRequest:
-        problem = AuthProblem.CONTEXT_CHANGED
-    except LocalTransportError as err:
-        problem = {
-            TransportFailure.TLS_CHANGED: AuthProblem.CERTIFICATE_CHANGED,
-            TransportFailure.TLS: AuthProblem.TLS,
-            TransportFailure.TIMEOUT: AuthProblem.TIMEOUT,
-            TransportFailure.DNS: AuthProblem.DNS,
-            TransportFailure.INTERFACE: AuthProblem.INTERFACE,
-        }.get(err.failure, AuthProblem.CONNECTION)
-    except TimeoutError:
-        problem = AuthProblem.TIMEOUT
-    except aiohttp.ServerFingerprintMismatch:
-        problem = AuthProblem.CERTIFICATE_CHANGED
-    except aiohttp.ClientError, OSError:
-        problem = AuthProblem.CONNECTION
+    except _REQUEST_FAILURES as err:
+        problem = _request_problem(err)
     # Never throw away a valid response just because session cleanup failed.
     return outcome or AuthOutcome(
-        AuthState.UNCERTAIN if started else AuthState.NOT_SENT,
-        problem=AuthProblem.RESPONSE_UNCERTAIN if started else problem,
+        AuthState.UNCERTAIN if attempt.started else AuthState.NOT_SENT,
+        problem=AuthProblem.RESPONSE_UNCERTAIN if attempt.started else problem,
     )
 
 
@@ -332,7 +389,9 @@ async def request_local_token(
                 budget=budget,
                 lease=lease,
             )
-    except BudgetDeferred:
+    except BudgetDeferred, LocalBudgetError:
+        # X106: also a budget closed while Home Assistant stops, as for the
+        # token list: nothing was sent.
         problem = AuthProblem.BUDGET_BUSY
     except StaleLocalRequest:
         problem = AuthProblem.CONTEXT_CHANGED
@@ -525,110 +584,47 @@ async def _bearer_exchange(
     The certificate is checked before anything is sent; ``sent`` tells
     whether the request headers may have reached the gateway.
     """
-    started = False
-    attempted = False
+    attempt = _Attempt(is_current, budget, lease)
     reply: _Reply | None = None
-
-    async def once(
-        request: aiohttp.ClientRequest, handler: aiohttp.ClientHandlerType
-    ) -> aiohttp.ClientResponse:
-        nonlocal attempted
-        _current(is_current)
-        if attempted:
-            raise StaleLocalRequest()
-        attempted = True
-        return await handler(request)
-
-    async def headers_sent(
-        session: aiohttp.ClientSession,
-        trace_context: SimpleNamespace,
-        params: aiohttp.TraceRequestHeadersSentParams,
-    ) -> None:
-        nonlocal started
-        _current(is_current)
-        if budget is not None:
-            assert lease is not None
-            await budget.start_http(lease, is_current)
-        started = True
-
-    trace = aiohttp.TraceConfig()
-    trace.on_request_headers_sent.append(headers_sent)
     problem = AuthProblem.CONNECTION
     try:
-        async with asyncio.timeout(PROBE_TIMEOUT):
-            _current(is_current)
-            async with asyncio.timeout(REQUEST_TIMEOUT):
-                peer = await _inspect(
-                    context,
-                    PortRole.AUTHENTICATION,
-                    is_current,
-                    binding.sha256,
-                    budget=budget,
-                    lease=lease,
+        async with _sign_in_response(
+            context,
+            binding,
+            attempt,
+            method="GET" if form is None else "POST",
+            path=path,
+            data=form,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept-Encoding": "identity",
+            },
+        ) as response:
+            status = response.status
+            delay = (
+                _retry_after(response.headers.get("Retry-After"))
+                if status in (429, 503)
+                else None
+            )
+            if budget is not None and (status == 429 or status >= 500):
+                await budget.pause(
+                    60 if delay is None else delay,
+                    "rate_limited" if status == 429 else "service_unavailable",
                 )
-            async with (
-                create_local_session(trace_configs=[trace]) as session,
-                session.request(
-                    "GET" if form is None else "POST",
-                    URL.build(
-                        scheme="https",
-                        host=peer.peer,
-                        port=PortRole.AUTHENTICATION.port,
-                        path=path,
-                    ),
-                    data=form,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Accept-Encoding": "identity",
-                    },
-                    ssl=aiohttp.Fingerprint(binding.sha256),
-                    server_hostname=context.endpoint.host.partition("%")[0],
-                    allow_redirects=False,
-                    timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-                    middlewares=(once,),
-                ) as response,
-            ):
-                status = response.status
-                delay = (
-                    _retry_after(response.headers.get("Retry-After"))
-                    if status in (429, 503)
-                    else None
+            body = None
+            if status == 200 and form is None:
+                body = await read_response_body(
+                    response, MAX_TOKEN_LIST_BODY, is_current
                 )
-                if budget is not None and (status == 429 or status >= 500):
-                    await budget.pause(
-                        60 if delay is None else delay,
-                        "rate_limited" if status == 429 else "service_unavailable",
-                    )
-                body = None
-                if status == 200 and form is None:
-                    body = await read_response_body(
-                        response, MAX_TOKEN_LIST_BODY, is_current
-                    )
-                else:
-                    response.close()
-                reply = _Reply(True, status, body, delay)
-    except StaleLocalRequest:
-        problem = AuthProblem.CONTEXT_CHANGED
+            else:
+                response.close()
+            reply = _Reply(True, status, body, delay)
     except BudgetDeferred, LocalBudgetError:
         problem = AuthProblem.BUDGET_BUSY
-    except LocalTransportError as err:
-        problem = {
-            TransportFailure.TLS_CHANGED: AuthProblem.CERTIFICATE_CHANGED,
-            TransportFailure.TLS: AuthProblem.TLS,
-            TransportFailure.TIMEOUT: AuthProblem.TIMEOUT,
-            TransportFailure.DNS: AuthProblem.DNS,
-            TransportFailure.INTERFACE: AuthProblem.INTERFACE,
-            TransportFailure.BODY_TOO_LARGE: AuthProblem.INVALID_RESPONSE,
-            TransportFailure.INVALID_RESPONSE: AuthProblem.INVALID_RESPONSE,
-        }.get(err.failure, AuthProblem.CONNECTION)
-    except TimeoutError:
-        problem = AuthProblem.TIMEOUT
-    except aiohttp.ServerFingerprintMismatch:
-        problem = AuthProblem.CERTIFICATE_CHANGED
-    except aiohttp.ClientError, OSError:
-        problem = AuthProblem.CONNECTION
+    except _REQUEST_FAILURES as err:
+        problem = _request_problem(err)
     # A collected answer stands even if the session cleanup failed.
-    return reply or _Reply(started, problem=problem)
+    return reply or _Reply(attempt.started, problem=problem)
 
 
 def _token_list(reply: _Reply) -> TokenListOutcome:

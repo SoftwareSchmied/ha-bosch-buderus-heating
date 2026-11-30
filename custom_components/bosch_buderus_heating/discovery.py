@@ -5,15 +5,21 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
+from time import monotonic, time
 
-from . import rrc_contracts
+from . import hybrid_low_noise, rrc_contracts
+from .device_family import BUS_PATH, bus_of
 from .discovery_containers import (
+    MAX_SECTION_PROBES,
+    REFUSED_STATUSES,
     ContainerProbe,
     ContainerProbes,
     DirectProbeDiagnostic,
     known_child_suffixes,
+    section_children,
 )
 from .discovery_zones import (
     IDENTICAL_DEVICE_REFUSED,
@@ -23,11 +29,20 @@ from .discovery_zones import (
 )
 from .holidays import HOLIDAY_RESOURCE_PATHS
 from .icom_profile import is_icom_gateway
+from .item_errors import ItemErrorLog
+from .legacy_bus_controls import BUS_CAN, can_discovery_reads
 from .legacy_holidays import (
     ICOM_FIELDS,
     ICOM_HOLIDAY_ROOT,
     WDDW2_HOLIDAY_PATH,
     is_icom_slot,
+)
+from .module_probes import (
+    LIMIT_POLICY,
+    MAX_MODULE_PROBES,
+    SYSTEM_INFO_PATH,
+    ModuleProbes,
+    result_class,
 )
 from .pointt import (
     AuthenticationError,
@@ -41,12 +56,17 @@ from .pointt import (
     Resource,
     ResourceError,
     ServiceUnavailable,
+    SignInUnavailable,
     TransportError,
     UnexpectedHttpStatus,
 )
 from .pointt.const import MAX_BULK_PATHS
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
-from .resource_catalog import is_never_read
+from .resource_catalog import (
+    MODULE_VERSION_PATHS,
+    is_never_read,
+    is_private_resource,
+)
 from .rrc import (
     DEVICE_LIST,
     PRODUCT_TYPE_PATH,
@@ -65,7 +85,11 @@ from .rrc import (
     profile_evidence,
 )
 from .rrc_contract_absence import EVENT_LISTS
+from .rrc_contract_energy import is_unread_energy_entry
+from .rrc_service_values import hybrid_paths
+from .softener_log import SOFTENER_LOG_SUFFIX
 from .startup_data import LICENSE_PATH, StartupGatewayData, is_startup_path
+from .system_components import load_table
 from .variable_tariff import ICOM_TARIFF_PATHS
 from .water_softener import (
     SOFTENER_CAPABILITIES,
@@ -98,6 +122,10 @@ MAX_DISCOVERY_RESOURCES = 512
 # This many in a row, without any working answer in between, are treated as an
 # outage of the cloud itself and end the discovery like a request-wide error.
 MAX_CONSECUTIVE_FALLBACK_5XX = 3
+# The same for roots and optional paths of a gateway that answers 5xx for
+# the ones it does not have, while the cloud demonstrably answers (a resource
+# in the same bulk answer): that many in a row end the discovery.
+MAX_CONSECUTIVE_MISSING_5XX = 10
 # #113 (RRC-01): the RRC lists come first, before every other pending path.
 # The zone list shows RRC zones early, and the program list is the only source
 # of the program selection. On a large tree the budget would otherwise end
@@ -117,6 +145,9 @@ MAX_RRC_DEVICE_SETTING_PROBES = 192
 # at most this many per discovery. A discovery that stays within the
 # shared budget never uses it. Only the start-up discovery passes it.
 MAX_EXTRA_PROBES = 400
+# P19: the read policy of a refused direct read of a section or an unlisted
+# directory: answered, so it does not make the tree look incomplete.
+SECTION_REFUSED_POLICY = "optional_refused"
 
 
 class DiscoveryPathSource(StrEnum):
@@ -168,15 +199,38 @@ class DiscoveryDiagnostics:
     extra_probe_limit: int = 0
     extra_probes_requested: int = 0
     resource_limit_scope: str | None = None
+    # A first discovery that showed its partial result while it ran.
+    partial_publications: int = 0
+    # The failed bulk items; kept over a rediscovery (see reset), because a
+    # gateway that refuses every discovery is seen only through repeats.
+    item_errors: ItemErrorLog = field(default_factory=ItemErrorLog)
+    # The targeted reads (``module_probes``): what the rules saw and read,
+    # and the results kept for the diagnostics (None before they ran).
+    module_probes: dict[str, object] | None = None
+    module_probe_results: tuple[dict[str, object], ...] | None = None
+    # Per container the circuits it lists or how its read failed.
+    listing_refs: dict[str, object] = field(default_factory=dict)
+    # Components at a place that stands for an area, and whether it was found.
+    area_check: dict[str, object] = field(default_factory=dict)
+    # The batch (1 = first) in which ``/system/info`` was requested.
+    system_info_bulk: int | None = None
+    duration_seconds: float | None = None
 
     def reset(self) -> None:
         """Clear a previous run before rediscovery."""
         self.paths.clear()
+        self.module_probes = None
+        self.module_probe_results = None
+        self.listing_refs = {}
+        self.area_check = {}
+        self.system_info_bulk = None
+        self.duration_seconds = None
         self.direct_probes.clear()
         self.direct_probes_over_limit = 0
         self.extra_probe_limit = 0
         self.extra_probes_requested = 0
         self.resource_limit_scope = None
+        self.partial_publications = 0
         self.completed = False
         self.stop_reason = "running"
         self.depth_limit_reached = False
@@ -197,6 +251,8 @@ class DiscoveryDiagnostics:
         self.bulk_calls += 1
         for path in paths:
             self.paths[path].bulk_result = "pending"
+        if SYSTEM_INFO_PATH in paths and self.system_info_bulk is None:
+            self.system_info_bulk = self.bulk_calls
 
     def bulk_failed(self, paths: tuple[str, ...], error: PointTError) -> None:
         """Record a request-wide error for exactly the submitted batch."""
@@ -209,6 +265,61 @@ class DiscoveryDiagnostics:
         item = self.paths[result.path]
         item.bulk_result = _result_category(result)
         item.discovered = result.resource is not None
+        self.item_errors.record((result,))
+
+    def access_refusal(self) -> int | None:
+        """428 or 423 when the cloud refused the data itself (#146, P01.8).
+
+        Like ``precondition_required``, for both refusals: no path was
+        discovered and the refused items are more than the other failures
+        that are no routine refusal (403, 404, 406).
+        """
+        from .access_precondition import REFUSAL_STATUSES, refusal_status
+
+        if any(item.discovered for item in self.paths.values()):
+            return None
+        statuses: list[int | None] = []
+        for item in self.paths.values():
+            refused = next(
+                (
+                    code
+                    for code in REFUSAL_STATUSES
+                    if item.bulk_result == f"http_{code}"
+                ),
+                None,
+            )
+            if refused is not None:
+                statuses.append(refused)
+            elif item.failed:
+                result = item.fallback_result or item.bulk_result
+                statuses.append(
+                    int(result[5:])
+                    if result in ("http_403", "http_404", "http_406")
+                    else None
+                )
+        return refusal_status(statuses)
+
+    def precondition_required(self) -> bool:
+        """Whether the cloud refused the data itself with 428 (#146).
+
+        True when no path was discovered, at least one answered 428 and the
+        other failures that are no routine refusal (403, 404, 406) are fewer
+        than the 428 ones: then a missing precondition explains the outcome,
+        not an outage.
+        """
+        if any(item.discovered for item in self.paths.values()):
+            return False
+        refused = other = 0
+        for item in self.paths.values():
+            if item.bulk_result == "http_428":
+                refused += 1
+            elif item.failed and (item.fallback_result or item.bulk_result) not in (
+                "http_403",
+                "http_404",
+                "http_406",
+            ):
+                other += 1
+        return refused > other
 
     def fallback_started(self, path: str, reason: str) -> None:
         """Record one logical individual read, excluding transport retries."""
@@ -234,7 +345,9 @@ class DiscoveryDiagnostics:
             item for item in items if item.source is DiscoveryPathSource.OPTIONAL
         )
         forbidden = sum(
-            "http_403" in (item.bulk_result, item.fallback_result) for item in items
+            "http_403" in (item.bulk_result, item.fallback_result)
+            and item.read_policy != SECTION_REFUSED_POLICY
+            for item in items
         )
         return {
             "device_profile": self.device_profile,
@@ -244,6 +357,7 @@ class DiscoveryDiagnostics:
             "depth_limit_reached": self.depth_limit_reached,
             "attempts_scope": "logical_resource_reads",
             "bulk_calls": self.bulk_calls,
+            "partial_publications": self.partial_publications,
             "paths_scheduled": len(items),
             "paths_requested": sum(
                 item.bulk_result != "not_attempted" for item in items
@@ -281,6 +395,11 @@ class DiscoveryDiagnostics:
                 )
             ),
             **self._direct_probe_snapshot(),
+            "duration_seconds": self.duration_seconds,
+            "system_info_bulk": self.system_info_bulk,
+            "listing_refs": dict(self.listing_refs),
+            "area_check": dict(self.area_check),
+            "module_probes": self.module_probes,
         }
 
     def _direct_probe_snapshot(self) -> dict[str, object]:
@@ -329,6 +448,8 @@ class DiscoveryDiagnostics:
         nothing but refusals, or refused zones point to the scope or the
         rights of the account.
         """
+        if self.precondition_required():
+            return "precondition_required"
         if self.stop_reason == "http_403" or (
             forbidden
             and (
@@ -354,6 +475,7 @@ _NOT_READ_POLICIES = frozenset(
         "rrc_device_setting_limit",
         "rrc_event_entry",
         "optional_5xx_assumed_missing",
+        LIMIT_POLICY,
     }
 )
 
@@ -472,6 +594,22 @@ OPAQUE_CONTAINER_CHILDREN: dict[str, tuple[str, ...]] = {
     ),
 }
 
+# P19: readings whose directory the cloud often does not list: the electric
+# power of the auxiliary heater and the fallback operation of a hybrid system.
+# They are read once every other path of the discovery is read, so they never
+# take the place of another read, by the rules of the sections' direct reads
+# (``section_children``); a 403 or 404 answer leaves nothing.
+LATE_CONTAINER_CHILDREN: dict[str, tuple[str, ...]] = {
+    "/heatSources": (
+        "/heatSources/eHeater/powerElecActual",
+        "/heatSources/fallbackOperation/status",
+    ),
+}
+
+_LATE_PATHS = frozenset(
+    path for children in LATE_CONTAINER_CHILDREN.values() for path in children
+)
+
 _HEATING_CIRCUIT_PATH = re.compile(r"^/heatingCircuits/hc[^/]+$", re.IGNORECASE)
 _DHW_CIRCUIT_PATH = re.compile(r"^/dhwCircuits/dhw[^/]+$", re.IGNORECASE)
 _HEAT_SOURCE_PATH = re.compile(r"^/heatSources/hs[^/]+$", re.IGNORECASE)
@@ -545,6 +683,12 @@ _DHW_CIRCUIT_OPTIONAL_SUFFIXES = (
     "/waterTotalConsumption",
 )
 
+# P06.7: an iCom gateway's active hot water program, read once per hot
+# water circuit also where the circuit does not list it (like the app); an
+# answer without it (404) is noted and not asked again until the next search.
+# Other gateways only read it where it is listed.
+_ICOM_DHW_CIRCUIT_SUFFIXES = ("/activeSwitchProgram",)
+
 _HEAT_SOURCE_OPTIONAL_SUFFIXES = (
     "/actualPower",
     "/brineCircuit/collectorInflowTemp",
@@ -563,6 +707,7 @@ _SOLAR_CIRCUIT_OPTIONAL_SUFFIXES = (
     "/maxTemperatureReached",
     "/pumpModulation",
     "/solarYield",
+    "/dhwTankTemperature",
 )
 
 _VENTILATION_ZONE_OPTIONAL_SUFFIXES = (
@@ -646,6 +791,109 @@ async def async_discover_resources(
     rediscovery: bool = False,
     rrc_evidence: tuple[str, ...] = (),
     maximum_extra_probes: int = 0,
+    on_progress: Callable[[dict[str, Resource]], None] | None = None,
+    module_probe_limit: int = MAX_MODULE_PROBES,
+    known_values: Mapping[str, Resource] | None = None,
+) -> dict[str, Resource]:
+    """Follow PointT references without escaping configured safety bounds.
+
+    See ``_async_discover`` for the parameters. ``known_values``: values
+    read outside the discovery that the targeted reads use (the number of
+    refrigerant circuits is read once after the discovery). Afterwards, also
+    after an error, the report holds the targeted reads (``module_probes``),
+    the lists of the containers, the area check and the duration.
+    """
+    report = diagnostics or DiscoveryDiagnostics()
+    probes = ModuleProbes(
+        load_table(), never_read=is_never_read, limit=module_probe_limit
+    )
+    try:
+        for path, resource in (known_values or {}).items():
+            probes.observe(path, resource, None)
+    except Exception:  # the targeted reads never stop a discovery
+        _probes_failed(probes)
+    started = monotonic()
+    try:
+        return await _async_discover(
+            client,
+            gateway_id,
+            roots=roots,
+            maximum_depth=maximum_depth,
+            maximum_resources=maximum_resources,
+            report=report,
+            startup_data=startup_data,
+            gateway=gateway,
+            rediscovery=rediscovery,
+            rrc_evidence=rrc_evidence,
+            maximum_extra_probes=maximum_extra_probes,
+            on_progress=on_progress,
+            probes=probes,
+        )
+    finally:
+        try:
+            _finish_module_probes(report, probes, monotonic() - started)
+        except Exception:  # the report of the targeted reads is optional
+            _LOGGER.debug("Targeted reads not reportable", exc_info=True)
+
+
+def _probes_failed(probes: ModuleProbes) -> None:
+    """An unexpected error of the targeted reads ends only them (inactive
+    reason `error`); the discovery goes on as without them."""
+    _LOGGER.debug("Targeted reads stopped after an error", exc_info=True)
+    probes.deactivate("error")
+
+
+def _answered_circuit(probes: ModuleProbes, path: str) -> str | None:
+    try:
+        return probes.circuit_answered(path)
+    except Exception:  # the targeted reads never stop a discovery
+        _probes_failed(probes)
+        return None
+
+
+def _finish_module_probes(
+    report: DiscoveryDiagnostics, probes: ModuleProbes, duration: float
+) -> None:
+    """Keep what the targeted reads saw and read in the report."""
+
+    def outcome(path: str) -> str:
+        item = report.paths.get(path)
+        if item is None:
+            return "skipped"
+        return result_class(
+            item.bulk_result, item.fallback_result, item.discovered, item.read_policy
+        )
+
+    def found(area: str) -> bool:
+        return any(
+            item.discovered and (path == area or path.startswith(f"{area}/"))
+            for path, item in report.paths.items()
+        )
+
+    report.module_probes = probes.snapshot(outcome)
+    report.module_probe_results = (
+        probes.results(outcome, int(time())) if probes.evaluated else None
+    )
+    report.listing_refs = probes.listing_refs()
+    report.area_check = probes.area_check(found)
+    report.duration_seconds = round(duration, 1)
+
+
+async def _async_discover(
+    client: PointTClient,
+    gateway_id: str,
+    *,
+    roots: tuple[str, ...],
+    maximum_depth: int,
+    maximum_resources: int,
+    report: DiscoveryDiagnostics,
+    startup_data: StartupGatewayData | None,
+    gateway: Gateway | None,
+    rediscovery: bool,
+    rrc_evidence: tuple[str, ...],
+    maximum_extra_probes: int,
+    on_progress: Callable[[dict[str, Resource]], None] | None,
+    probes: ModuleProbes,
 ) -> dict[str, Resource]:
     """Follow PointT references without escaping configured safety bounds.
 
@@ -657,15 +905,29 @@ async def async_discover_resources(
     ``maximum_extra_probes``: the allowance outside ``maximum_resources``
     for optional probes and direct reads below refused containers, used
     only once ``maximum_resources`` is used up.
+    ``on_progress`` is called with the resources found so far after each
+    answered block of reads; it must not change them.
+    ``probes``: the targeted reads (``module_probes``); they are read after
+    every other path, and ``/system/info`` is read in the first batch.
     """
     if maximum_depth < 0 or maximum_resources < 1:
         raise ValueError("Discovery bounds must be positive")
 
-    report = diagnostics or DiscoveryDiagnostics()
     report.reset()
     report.extra_probe_limit = max(0, maximum_extra_probes)
     discovered: dict[str, Resource] = {}
     softener_profile = is_water_softener(gateway, discovered)
+    if softener_profile:
+        probes.deactivate("water_softener")
+    icom_gateway = is_icom_gateway(gateway)
+    # P06.7: path -> depth of the reads planned for after every other path.
+    icom_dhw_reads: dict[str, int] = {}
+    # P14: path -> depth of a contract's paths read after every other path.
+    late_reads: dict[str, int] = {}
+    if icom_gateway:
+        probes.deactivate("icom")
+    if rediscovery:
+        probes.deactivate("search_for_missing_parts")
     # A known family changes probes, not the permission to follow advertised
     # references. Unknown gateways may advertise a softener circuit as well.
     allowed_roots = roots if rediscovery else (*roots, SOFTENER_ROOT)
@@ -694,6 +956,14 @@ async def async_discover_resources(
         optional_pending,
         device_pending,
     )
+    # ``/system/info`` is read in the first batch, right after the roots, so
+    # the components are known early. Its later place among the references
+    # stays empty (``info_slot``): every other path keeps its batch.
+    first_batch: set[str] = set()
+    info_slot = False
+    # The targeted reads are being read: an error then ends only them.
+    probe_phase = False
+    probe_stop: str | None = None
     device_settings: set[str] = set()
 
     def outside_device_scope(path: str) -> bool:
@@ -715,6 +985,11 @@ async def async_discover_resources(
     zone_sides: set[str] = set()
     # #131: the direct reads below refused or incomplete containers.
     direct_paths: set[str] = set()
+    # P19: the direct reads below refused sections (``section_children``).
+    section_paths: set[str] = set()
+    # P19-F3: refused containers, for the contract leaves of a room
+    # controller recognised after them.
+    refused_containers: set[str] = set()
 
     # Directories the extra allowance read: what they list is read from it too.
     extra_parents: set[str] = set()
@@ -763,6 +1038,10 @@ async def async_discover_resources(
             # AWAY-01: the event lists are the only source of the events.
             report.paths[path].read_policy = "rrc_event_entry"
             return
+        if rrc_profile and is_unread_energy_entry(path):
+            # P39: the energy history is read by its own import only.
+            report.paths[path].read_policy = "rrc_energy_history"
+            return
         if path == LICENSE_PATH:
             report.paths[path].read_policy = "omitted_license"
             if startup_data is not None:
@@ -773,6 +1052,15 @@ async def async_discover_resources(
             startup_data.schedule(
                 path, depth, advertised=source is DiscoveryPathSource.REFERENCE
             )
+            return
+        if (
+            path == SYSTEM_INFO_PATH
+            and path in first_batch
+            and path in processed
+            and source is DiscoveryPathSource.REFERENCE
+            and not info_slot
+        ):
+            hold_info_slot(depth)
             return
         if path in processed or path in identical.skipped:
             return
@@ -786,6 +1074,8 @@ async def async_discover_resources(
         target = (
             priority_pending
             if path in priority_paths or path in zone_sides
+            else referenced_pending
+            if path in first_batch
             else device_pending
             if path in device_settings
             else queues[1 + _source_priority(report.paths[path].source)]
@@ -794,6 +1084,74 @@ async def async_discover_resources(
             if queue is not target:
                 queue.pop(path, None)
         target[path] = depth
+
+    def hold_info_slot(depth: int) -> None:
+        nonlocal info_slot
+        info_slot = True
+        referenced_pending[SYSTEM_INFO_PATH] = depth
+
+    def schedule_module_probes() -> bool:
+        """Plan the targeted reads once every other path is read (so they
+        never take the place of another read); True when new ones were
+        queued."""
+        nonlocal probe_phase
+        if any(queues[:-1]):
+            return False
+        # P06.7: the iCom hot water reads not planned or read meanwhile.
+        first = {
+            path: depth
+            for path, depth in icom_dhw_reads.items()
+            if path not in report.paths
+        }
+        if icom_gateway and not rediscovery and _can_bus(discovered):
+            # P17b (P17.2): the readings of a CAN system, after every other
+            # path; the active hot water program once its name is known.
+            first.update(
+                (path, path.count("/") - 1)
+                for path in can_discovery_reads(discovered)
+                if path not in report.paths
+            )
+        icom_dhw_reads.clear()
+        for path, depth in first.items():
+            schedule(path, depth, DiscoveryPathSource.OPTIONAL)
+        if any(queues):
+            # X128: in a round of their own, before the reads below refused
+            # sections and the late paths: a failed request here fails the
+            # discovery, which is repeated, instead of leaving them unread.
+            return True
+        # P14: the paths of a contract that reads last; P19: the reads below
+        # refused sections and the readings the cloud does not list.
+        pending = {
+            path: depth
+            for path, depth in late_reads.items()
+            if path not in report.paths
+        }
+        late_reads.clear()
+        for path, depth in pending.items():
+            schedule(path, depth, DiscoveryPathSource.OPTIONAL)
+        if any(path in section_paths or path in _LATE_PATHS for path in pending):
+            # P19: like the targeted reads, a failed request now stops only
+            # the reads that are left; what was found stays.
+            probe_phase = True
+        try:
+            new = probes.plan(report.paths.__contains__)
+            over_limit = probes.over_limit
+        except Exception:  # the targeted reads never stop a discovery
+            _probes_failed(probes)
+            new, over_limit = [], {}
+        if new:
+            probe_phase = True
+        for over in over_limit:
+            if over not in report.paths:
+                report.scheduled(over, DiscoveryPathSource.OPTIONAL)
+                report.paths[over].read_policy = LIMIT_POLICY
+        for planned in new:
+            schedule(
+                planned.path,
+                planned.path.count("/") - 1,
+                DiscoveryPathSource.OPTIONAL,
+            )
+        return any(queues)
 
     def schedule_direct(probes: list[ContainerProbe]) -> None:
         """#130: children of a container read without its directory."""
@@ -807,6 +1165,30 @@ async def async_discover_resources(
                 else DiscoveryPathSource.OPTIONAL,
             )
         report.direct_probes_over_limit = len(containers.over_limit)
+
+    def schedule_section(container: str, status: int | None) -> None:
+        """P19: the known readings below a refused section directory, read
+        directly as optional reads; a 403 or 404 answer leaves nothing."""
+        if status not in REFUSED_STATUSES:
+            return
+        planned: list[str] = []
+        for child in section_children(container):
+            if child in report.paths or is_private_resource(child):
+                continue
+            if len(section_paths) >= MAX_SECTION_PROBES:
+                report.scheduled(child, DiscoveryPathSource.OPTIONAL)
+                report.paths[child].read_policy = LIMIT_POLICY
+                continue
+            section_paths.add(child)
+            direct_paths.add(child)
+            # Read once every other path is read, like the targeted reads.
+            late_reads.setdefault(child, child.count("/") - 1)
+            planned.append(child)
+        if planned:
+            record = report.direct_probes.setdefault(
+                container, DirectProbeDiagnostic(reason=f"http_{status}")
+            )
+            record.paths.extend(planned)
 
     def enable_rrc_lists(depth: int) -> None:
         nonlocal rrc_enabled, allowed_roots
@@ -825,6 +1207,7 @@ async def async_discover_resources(
         if rrc_profile:
             return
         rrc_profile = True
+        probes.deactivate("room_controller")
         priority_paths = RRC_PRIORITY_PATHS
         if not softener_profile:
             report.device_profile = "rrc2"
@@ -840,6 +1223,10 @@ async def async_discover_resources(
                     del queue[pending_path]
                     report.paths[pending_path].read_policy = "rrc_event_entry"
                     depth_limited.discard(pending_path)
+                elif is_unread_energy_entry(pending_path):
+                    del queue[pending_path]
+                    report.paths[pending_path].read_policy = "rrc_energy_history"
+                    depth_limited.discard(pending_path)
         report.depth_limit_reached = bool(depth_limited)
         if startup_data is not None:
             for withdrawn in startup_data.withdraw(_outside_rrc_device_scope):
@@ -849,12 +1236,25 @@ async def async_discover_resources(
             root == "/devices" or root.startswith("/devices/") for root in roots
         ):
             schedule(DEVICE_LIST, depth, DiscoveryPathSource.CATALOG)
+        if any(root == "/gateway" or root.startswith("/gateway/") for root in roots):
+            # The versions of the Wi-Fi and HomematicIP modules, also when
+            # the gateway does not list them (only with the gateway's tree).
+            for version in MODULE_VERSION_PATHS:
+                schedule(version, 2, DiscoveryPathSource.OPTIONAL)
         enable_contract_paths(depth)
 
     def enable_contract_paths(depth: int) -> None:
         """W2/W5: the roots and optional leaves the contracts add on an RRC
-        controller; none without such contracts."""
+        controller; none without such contracts. A contract that reads last
+        (P14, ``/energy``) has its root and fixed leaves read once every
+        other path is read, so they never take the place of another read."""
         nonlocal allowed_roots
+        late = {
+            root
+            for contract in rrc_contracts.registry().contracts
+            if contract.read_last
+            for root in contract.extra_roots
+        }
         for extra in rrc_contracts.extra_roots():
             if rediscovery and not any(
                 root == extra or root.startswith(f"{extra}/") for root in roots
@@ -862,13 +1262,18 @@ async def async_discover_resources(
                 continue
             if extra not in allowed_roots:
                 allowed_roots = (*allowed_roots, extra)
+            if extra in late:
+                late_reads.setdefault(extra, 0)
+                for child in rrc_contracts.optional_children(extra):
+                    late_reads.setdefault(child, 1)
+                continue
             schedule(extra, 0, DiscoveryPathSource.CATALOG)
             # Its fixed leaves (W2: the event lists) are read also when the
             # root itself does not answer or does not name them.
             for child in rrc_contracts.optional_children(extra):
                 schedule(child, 1, DiscoveryPathSource.OPTIONAL)
-        # Containers read before the controller was recognised.
-        for container in tuple(discovered):
+        # Containers read or refused before the controller was recognised.
+        for container in (*discovered, *sorted(refused_containers)):
             for child in rrc_contracts.optional_children(container):
                 schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
 
@@ -877,6 +1282,7 @@ async def async_discover_resources(
             is_never_read(path)
             or (rrc_profile and _outside_rrc_device_scope(path))
             or (rrc_profile and is_unread_event_entry(path))
+            or (rrc_profile and is_unread_energy_entry(path))
         ):
             return  # nothing below a path that is not read is probed either
         if ZONE.match(path):
@@ -893,12 +1299,31 @@ async def async_discover_resources(
                     depth + 1,
                     DiscoveryPathSource.CATALOG,
                 )
+            # P17.4: the regeneration log, optional (a 404 leaves nothing).
+            schedule(
+                f"{path}/{SOFTENER_LOG_SUFFIX}", depth + 1, DiscoveryPathSource.OPTIONAL
+            )
         if _HEATING_CIRCUIT_PATH.fullmatch(path):
             for suffix in _HEATING_CIRCUIT_CATALOG_SUFFIXES:
                 schedule(f"{path}{suffix}", depth + 1, DiscoveryPathSource.CATALOG)
         if rrc_profile:
             for child in rrc_contracts.optional_children(path):
                 schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
+        if (
+            icom_gateway
+            and not rediscovery
+            and _DHW_CIRCUIT_PATH.fullmatch(path)
+            and path != "/dhwCircuits/list"
+        ):
+            # P06.7: read after every other path (like the targeted reads),
+            # so it never takes the place of another read.
+            for suffix in _ICOM_DHW_CIRCUIT_SUFFIXES:
+                icom_dhw_reads.setdefault(f"{path}{suffix}", depth + 1)
+        for late in LATE_CONTAINER_CHILDREN.get(path, ()):
+            if late not in report.paths:
+                # Its failures count as missing like those of a section.
+                section_paths.add(late)
+                late_reads.setdefault(late, depth + 1)
         for fallback in _optional_children(path):
             if (
                 softener_profile
@@ -918,6 +1343,9 @@ async def async_discover_resources(
         enable_rrc_profile(evidence, 1)
     for root in roots:
         schedule(root, 0, DiscoveryPathSource.ROOT)
+    if "/system" in roots and not softener_profile and not rediscovery:
+        first_batch.add(SYSTEM_INFO_PATH)
+        schedule(SYSTEM_INFO_PATH, 1, DiscoveryPathSource.OPTIONAL)
     if is_icom_gateway(gateway) and not rediscovery:
         # The variable tariff of an iCom gateway: two leaves, probed once.
         for tariff_path in ICOM_TARIFF_PATHS:
@@ -929,7 +1357,7 @@ async def async_discover_resources(
     extra_reads = 0
     # #131: the shared budget is used up; only the extra allowance reads.
     extra_mode = False
-    while any(queues):
+    while any(queues) or schedule_module_probes():
         # W6: the setting leaves of listed devices come after every other path
         # and have their own cap (MAX_RRC_DEVICE_SETTING_PROBES, applied when
         # they are scheduled) instead of a share of the overall budget, so a
@@ -980,6 +1408,11 @@ async def async_discover_resources(
                 )
             elif device_frontier:
                 frontier_entries = admitted(device_pending, capacity)
+        if SYSTEM_INFO_PATH in frontier_entries and SYSTEM_INFO_PATH in processed:
+            # The empty place of ``/system/info``, read in the first batch.
+            del frontier_entries[SYSTEM_INFO_PATH]
+            for queue in queues:
+                queue.pop(SYSTEM_INFO_PATH, None)
         if not frontier_entries:
             continue  # only paths an identical device was refused left
         # SYSTEM-12: a batch of probes that the 5xx rule may take as missing
@@ -1044,12 +1477,19 @@ async def async_discover_resources(
             )
         except PointTError as err:
             report.bulk_failed(frontier, err)
+            if probe_phase and not isinstance(err, AuthenticationError):
+                # Only the targeted reads stop; what was found stays.
+                probe_stop = _error_category(err)
+                break
             raise
         for result in results:
             report.bulk_result(result)
         if any(result.status == 429 for result in results):
             report.stop_reason = "rate_limited"
-            raise RateLimited(retry_after=None)
+            if not probe_phase:
+                raise RateLimited(retry_after=None)
+            probe_stop = "rate_limited"
+            results = tuple(result for result in results if result.status != 429)
         answering: bool | None = None
         if sentinel is not None:
             answering = any(
@@ -1057,35 +1497,77 @@ async def async_discover_resources(
                 for result in results
             )
             results = tuple(result for result in results if result.path != sentinel)
+        elif probe_phase:
+            # Every other path was read: the cloud answers (the rule for
+            # optional paths, ten 5xx answers in a row, applies).
+            answering = True
         if any(result.resource is not None for result in results):
             # A bulk answer with resources shows that the cloud is answering.
             consecutive_5xx = 0
-        results, consecutive_5xx = await _recover_invalid_bulk_results(
-            client,
-            gateway_id,
-            results,
-            diagnostics=report,
-            consecutive_5xx=consecutive_5xx,
-            rrc_profile=rrc_profile,
-            answering=answering,
-        )
+        try:
+            results, consecutive_5xx = await _recover_invalid_bulk_results(
+                client,
+                gateway_id,
+                results,
+                diagnostics=report,
+                consecutive_5xx=consecutive_5xx,
+                rrc_profile=rrc_profile,
+                answering=answering,
+                sections=section_paths,
+            )
+        except PointTError as err:
+            if not probe_phase or isinstance(err, AuthenticationError):
+                raise
+            # Only the targeted reads stop; the batch's own answers stay.
+            probe_stop = _error_category(err)
+            results = tuple(result for result in results if result.resource is not None)
         for result in results:
             depth = frontier_entries[result.path]
             resource = result.resource
             identical.answered(result.path, result.status)
+            try:
+                probes.observe(result.path, resource, result.status)
+            except Exception:  # the targeted reads never stop a discovery
+                _probes_failed(probes)
             if resource is None:
+                if (
+                    result.status == 403
+                    and result.path in section_paths
+                    and report.paths[result.path].source is DiscoveryPathSource.OPTIONAL
+                ):
+                    # P19: a refused direct read below a refused section, or
+                    # of an unlisted directory, is an answer like 404: the
+                    # tree is not taken as incomplete for it (FAULT-2).
+                    report.paths[result.path].read_policy = SECTION_REFUSED_POLICY
                 schedule_direct(containers.refused(result.path, result.status, depth))
+                schedule_direct(
+                    containers.program_list_missing(result.path, result.status, depth)
+                )
+                schedule_section(result.path, result.status)
+                if result.status in REFUSED_STATUSES:
+                    # P19-F3: a refused container keeps the fixed leaves a
+                    # contract reads below it (the night tariff below
+                    # /system/energyTariff) also when the room controller is
+                    # recognised only afterwards; once recognised, they are
+                    # scheduled with the reference already.
+                    refused_containers.add(result.path)
                 _LOGGER.debug(
-                    "Ignoring PointT discovery item %s: status=%s, error=%s (%s)",
+                    "Ignoring PointT discovery item %s: status=%s, error=%s (%s)%s",
                     resource_path_template(result.path),
                     result.status,
                     type(result.error).__name__ if result.error else "none",
                     result.error or "no parsed resource",
+                    f", details={dict(result.error_details)}"
+                    if result.error_details
+                    else "",
                 )
                 continue
             discovered[result.path] = resource
             if extra_mode and not device_frontier:
                 extra_parents.add(result.path)
+            if (circuit := _answered_circuit(probes, result.path)) is not None:
+                # R5: a hot water circuit the gateway does not list answers.
+                schedule_direct(containers.probe_answered(circuit, depth - 1))
             if resource.path == ZONE_LIST and listed_ids(resource) is not None:
                 enable_rrc_profile("zones", depth + 1)
                 enable_rrc_lists(depth + 1)
@@ -1103,6 +1585,13 @@ async def async_discover_resources(
                         continue
                     device_settings.add(child)
                     schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
+            if rrc_profile:
+                # L-25: the hybrid service values, only for the type Hybrid.
+                for child in hybrid_paths(resource):
+                    schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
+                # P11.11: the low-noise mode, on any hybrid.
+                for child in hybrid_low_noise.probe_paths(resource):
+                    schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
             if resource.path == ZONE_LIST or rrc_enabled:
                 for child in listed_paths(resource):
                     schedule(child, depth + 1, DiscoveryPathSource.REFERENCE)
@@ -1114,6 +1603,7 @@ async def async_discover_resources(
             ):
                 softener_profile = True
                 report.device_profile = "water_softener"
+                probes.deactivate("water_softener")
                 schedule(SOFTENER_ROOT, 0, DiscoveryPathSource.CATALOG)
                 schedule_children(f"{SOFTENER_ROOT}/sw1", 1)
             schedule_children(result.path, depth)
@@ -1130,9 +1620,21 @@ async def async_discover_resources(
                 schedule(child, depth + 1, DiscoveryPathSource.REFERENCE)
                 schedule_children(child, depth + 1)
             schedule_direct(containers.listed(result.path, resource, depth))
+        if on_progress is not None:
+            on_progress(discovered)
+        if probe_stop is not None:
+            break
     else:
         report.completed = not report.depth_limit_reached
         report.stop_reason = "complete" if report.completed else "depth_limit"
+    if probe_stop is None and probe_phase and report.stop_reason == "resource_limit":
+        probe_stop = "resource_limit"
+    if probe_stop is not None:
+        # Every other path was read; only the targeted reads stopped.
+        report.resource_limit_scope = None
+        report.completed = not report.depth_limit_reached
+        report.stop_reason = "complete" if report.completed else "depth_limit"
+        probes.interrupt(probe_stop)
     return discovered
 
 
@@ -1145,6 +1647,7 @@ async def _recover_invalid_bulk_results(
     consecutive_5xx: int = 0,
     rrc_profile: bool = False,
     answering: bool | None = None,
+    sections: Collection[str] = (),
 ) -> tuple[tuple[BatchItemResult, ...], int]:
     """Retry every recoverable discovery item once with an individual read.
 
@@ -1185,6 +1688,18 @@ async def _recover_invalid_bulk_results(
             )
         ):
             diagnostics.paths[result.path].read_policy = "rrc_5xx_assumed_missing"
+            recovered.append(result)
+            continue
+
+        if (
+            answering is not False
+            and result.path in sections
+            and diagnostics.paths[result.path].source is DiscoveryPathSource.OPTIONAL
+        ):
+            # P19: a reading below a refused section that fails (a timeout or
+            # a server error) while the cloud answers counts as missing,
+            # without an individual read; the next discovery reads it again.
+            diagnostics.paths[result.path].read_policy = "optional_5xx_assumed_missing"
             recovered.append(result)
             continue
 
@@ -1239,9 +1754,36 @@ async def _recover_invalid_bulk_results(
                     BatchItemResult(gateway_id, result.path, status, error=err)
                 )
                 continue
+            if status >= 500 and result.path == SYSTEM_INFO_PATH:
+                # The component list is optional: like a tariff leaf, its 5xx
+                # neither counts towards the outage series nor ends it.
+                diagnostics.paths[
+                    result.path
+                ].read_policy = "optional_5xx_assumed_missing"
+                recovered.append(
+                    BatchItemResult(gateway_id, result.path, status, error=err)
+                )
+                continue
             if status >= 500:
                 consecutive_5xx += 1
-                if consecutive_5xx >= MAX_CONSECUTIVE_FALLBACK_5XX:
+                limit = MAX_CONSECUTIVE_FALLBACK_5XX
+                if (
+                    not rrc_profile
+                    and answering is True
+                    and diagnostics.paths[result.path].source
+                    in (DiscoveryPathSource.ROOT, DiscoveryPathSource.OPTIONAL)
+                ):
+                    # A gateway that answers 5xx for a root or an optional
+                    # path it does not have (504 for /ventilation, 500 for
+                    # /pool) while the bulk answer brought resources: the
+                    # cloud answers, so a few such paths are taken as
+                    # missing, as on a room controller. A root is searched
+                    # again after the start.
+                    diagnostics.paths[
+                        result.path
+                    ].read_policy = "optional_5xx_assumed_missing"
+                    limit = MAX_CONSECUTIVE_MISSING_5XX
+                if consecutive_5xx >= limit:
                     _LOGGER.debug(
                         "Ending PointT discovery after %d individual reads in a "
                         "row answered HTTP 5xx",
@@ -1347,8 +1889,14 @@ def _outside_rrc_device_scope(path: str) -> bool:
     return path.startswith("/devices/") and not in_device_scope(path)
 
 
+def _can_bus(resources: Mapping[str, Resource]) -> bool:
+    """P17b: whether the discovered ``/system/bus`` names the CAN bus."""
+    bus = resources.get(BUS_PATH)
+    return bus is not None and bus_of(bus.value) == BUS_CAN
+
+
 def _optional_children(path: str) -> tuple[str, ...]:
-    """Return narrowly curated app paths below one discovered container."""
+    """Return narrowly curated optional paths below one discovered container."""
     fixed = OPAQUE_CONTAINER_CHILDREN.get(path, ())
     if path == "/system":
         fixed = (*fixed, ICOM_HOLIDAY_ROOT, WDDW2_HOLIDAY_PATH)
@@ -1416,6 +1964,8 @@ def _error_category(error: PointTError) -> str:
         return "rate_limited"
     if isinstance(error, RequestTimeout):
         return "timeout"
+    if isinstance(error, SignInUnavailable):
+        return "sign_in_unavailable"
     if isinstance(error, ServiceUnavailable):
         return "service_unavailable"
     if isinstance(error, TransportError):

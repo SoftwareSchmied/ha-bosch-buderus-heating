@@ -24,10 +24,13 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from ..auxiliary_heater_note import auxiliary_heater_note
+from ..burner_share import hybrid_plant
 from ..device import device_info_for_resource, grouped_entity_name
 from ..platform_scope import DiscoveryLifecycle
+from .gating import heat_pump_source, heat_pump_source_basis
 from .manager import RecordingsManager, manager_for
-from .measures import EntitySpec, entity_name
+from .measures import EntitySpec, boiler_heat, boiler_measure, entity_name
 from .series import Quantity
 
 if TYPE_CHECKING:
@@ -38,6 +41,7 @@ _KINDS: dict[Quantity, tuple[SensorDeviceClass | None, str | None, int]] = {
     Quantity.DURATION: (SensorDeviceClass.DURATION, UnitOfTime.HOURS, 1),
     Quantity.TEMPERATURE: (SensorDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS, 1),
     Quantity.VOLUME: (SensorDeviceClass.WATER, UnitOfVolume.LITERS, 0),
+    Quantity.GAS: (SensorDeviceClass.GAS, UnitOfVolume.CUBIC_METERS, 3),
     Quantity.COUNT: (None, None, 0),
 }
 
@@ -87,6 +91,9 @@ class RecordingPeriodSensor(SensorEntity):
             "derived_from",
             "method",
             "counter_history_start",
+            "heat_generator",
+            "parts_missing",
+            "calculated_electric_heater_share_percent",
         }
     )
 
@@ -99,8 +106,9 @@ class RecordingPeriodSensor(SensorEntity):
         self._manager, self._spec = manager, spec
         measure = spec.measure
         language = coordinator.hass.config.language
+        boiler = boiler_heat(measure) and hybrid_plant(coordinator)
         self._attr_name = grouped_entity_name(
-            coordinator, measure.anchor, entity_name(language, spec)
+            coordinator, measure.anchor, entity_name(language, spec, boiler=boiler)
         )
         self._attr_unique_id = unique_id(coordinator.gateway.gateway_id, spec)
         self._attr_device_info = device_info_for_resource(coordinator, measure.anchor)
@@ -128,18 +136,52 @@ class RecordingPeriodSensor(SensorEntity):
 
     @property
     def available(self) -> bool:
-        return self._manager.shown(self._spec) is not None
+        # H-B3-7: a value that does not exist (yet) is "unknown"; "unavailable"
+        # only when the source cannot be reached: no value shown and no source
+        # attempt attached to the recordings.
+        return (
+            self._manager.shown(self._spec) is not None
+            or self._manager.coordinator() is not None
+        )
 
     @property
     def native_value(self) -> float | None:
         shown = self._manager.shown(self._spec)
         return shown.value if shown is not None else None
 
+    def _heat_pump_recorded(self) -> bool:
+        """A hybrid system whose heat pump's own heat is shown apart: its own
+        counters show it, or a series of its heat source has answered. A
+        hybrid system known only from its plant kind, without an answered
+        series, keeps the gateway's heat as it was."""
+        coordinator = self._manager.coordinator()
+        source = heat_pump_source(coordinator)
+        if source is None:
+            return False
+        return heat_pump_source_basis(
+            coordinator
+        ) == "counters" or self._manager.heat_source_answered(source)
+
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         shown = self._manager.shown(self._spec)
         measure = self._spec.measure
         attributes: dict[str, Any] = {"method": self._spec.method}
+        if (
+            measure.kind == "heat"
+            and measure.heat_source is None
+            and measure.mode in ("total", "ch", "dhw")
+            and self._heat_pump_recorded()
+        ):
+            # A hybrid system: the gateway's heat is the boiler's; the heat
+            # pump's own heat is recorded under its heat source.
+            attributes["heat_generator"] = "boiler"
+        if boiler_measure(measure):
+            # P15.2: the burner and the boiler's own (auxiliary) electricity.
+            attributes["heat_generator"] = "boiler"
+        if measure.kind in ("heat", "eheater"):
+            # A cascade whose auxiliary heater is not in these values says so.
+            attributes.update(auxiliary_heater_note(self._manager.coordinator()))
         if shown is None:
             return attributes
         if shown.source == "counters":
@@ -162,4 +204,10 @@ class RecordingPeriodSensor(SensorEntity):
         if shown.history_start is not None:
             # A value from the counters covers the period only from here on.
             attributes["counter_history_start"] = shown.history_start.isoformat()
+        if shown.parts_missing:
+            # Parts without any data in the period, counted as 0.
+            attributes["parts_missing"] = list(shown.parts_missing)
+        if shown.heater_share is not None:
+            # P15.3: heater / (compressor + heater), calculated.
+            attributes["calculated_electric_heater_share_percent"] = shown.heater_share
         return attributes

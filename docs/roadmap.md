@@ -2,10 +2,16 @@
 
 ## Published releases
 
-Since 2026-11-14, **0.9.1 is Stable/Latest**. It fixes the cloud sign-in of
-0.9.0 ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127)),
-shows and revokes old tokens on a local gateway, follows a gateway to a new
-address and names the heat generator models. 0.9.0 adds the local access to
+Since 2026-11-30, **0.9.3 is Stable/Latest**. The [CHANGELOG](../CHANGELOG.md)
+lists what each release contains. 0.9.3 adds the local access for iCom
+gateways, also without a cloud account, gives entities the entity IDs of
+their current names, enables everyday controls by default and adds more
+functions for room controllers, hybrid systems, hot water and holidays. 0.9.2
+(2026-11-19) added calculated values, the heat pump's own recordings and
+controls for more device families. 0.9.1 (2026-11-14) fixed the cloud sign-in of
+0.9.0 ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127));
+since then the integration shows and revokes old tokens on a local gateway,
+follows a gateway to a new address and names the heat generator models. 0.9.0 adds the local access to
 K40/K40RF gateways, operation without the cloud, the room controllers of the
 RRC 2.0 platform, the weekly schedule editor and the firmware entity; the
 [CHANGELOG](../CHANGELOG.md) lists what was confirmed on real devices. The
@@ -56,7 +62,8 @@ Stable 0.8.2 includes the Midea/RWH water heaters, Midea Climate Series,
 seven Air purifier families, Dry 4000i/6000i/8000i, read-only PointT wallboxes,
 zone controls, RRC editing of existing weekly-program points and additional
 holiday formats introduced in Beta.6. These new families still need physical-device confirmation.
-P15, consumption history and regeneration logs, was cancelled.
+Consumption history came later: plant recordings, the water consumption of a
+softener, the wallbox history and the regeneration log of a softener (0.9.3-beta.7).
 
 ## Added in Beta.7
 
@@ -115,16 +122,18 @@ non-functional entities.
    Unsupported paths are discarded after the initial probe. Silent Mode,
    auxiliary-heater operation mode, and maximum supply temperature are
    additionally available as strictly capability-gated controls.
-2. Tariff offers from the separate shared-energy service. This is distinct
-   from the read-only variable-tariff state already exposed by the gateway.
+2. Tariff offers and prices from the separate shared-energy service. This is
+   distinct from the variable-tariff state already exposed by the gateway and
+   from the optimised hours of an iCom heat pump, which are read since 0.9.3-beta.7.
 3. Promote optional resources from understood diagnostics to normal entities
    as their schemas and semantics are confirmed on real installations.
 4. Additional schedule schemas, new programs and new switch points only after
    their contracts and safe round trips have been verified. Editing existing
    supported RRC weekly-program points is already included in Beta.6.
 
-Consumption history, historical `/recordings` imports and regeneration logs
-are not planned under the current scope because P15 was cancelled. Wallbox
+Consumption history is included: plant recordings with their import into the
+statistics, the water consumption and the regeneration log of a softener and
+the wallbox history. Wallbox
 controls (start, pause, charging current, boost, charging mode, solar,
 overload and price settings) follow in 0.9.2-beta.2, expected but untested on
 a real wallbox; access control, RFID, charge logs and energy history stay

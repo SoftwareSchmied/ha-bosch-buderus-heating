@@ -24,6 +24,9 @@ RRC_READ_BACK_DELAYS: Final[tuple[float, ...]] = (1.0, 2.0, 4.0, 8.0)
 # The schedule of every other gateway: 0.5, 1 and 2 seconds.
 DEFAULT_READ_BACK_DELAY: Final = 0.5
 DEFAULT_READ_BACK_ATTEMPTS: Final = 3
+# P03.4: a water softener confirms a command late: read back after 2, 4 and
+# 8 seconds (14 s in all), never write twice.
+SOFTENER_READ_BACK_DELAYS: Final[tuple[float, ...]] = (2.0, 4.0, 8.0)
 
 # A contract rule: the resource to write, the requested wire value and the
 # current readings the coordinator holds (fresh snapshots and the live reads
@@ -53,15 +56,29 @@ class ControlContext:
     """
 
     rrc_plant: bool = False
-    # VER-03: on an RRC plant, the heat source type reads as a heat pump or
-    # a hybrid plant (``/heatSources/type``); a policy with
-    # ``heat_pump_options`` then always offers them.
+    # VER-03, P09.4: on an RRC plant, the heat source type reads as a heat
+    # pump alone (``/heatSources/type``; a hybrid plant does not count); a
+    # policy with ``heat_pump_options`` then always offers them.
     heat_pump: bool = False
     # False until a finished discovery got a definite answer for the room
     # controller evidence (``circuit_controls.room_controller_check_complete``):
     # the generic heating circuit settings wait for it, so a room controller
     # recognised late never shows them for a moment.
     room_controller_checked: bool = True
+    # The gateway is an iCom gateway (``icom_profile.is_icom_gateway``: its
+    # reported device type only, never a model name).
+    icom: bool = False
+    # An iCom system whose component list (``/system/info``) names the
+    # controller HMI800 HP Light (``legacy_holidays.icom_components``).
+    hmi800_hp_light: bool = False
+    # The device family and the bus of the system; None until they are set
+    # from the reported device type and ``/system/bus``.
+    family: str | None = None
+    bus: str | None = None
+    # P11.9: an XCU hybrid manager on a K30/K40 whose gateway firmware is
+    # older than 14.00.00 (``hybrid_gateway_update``): its strategy and
+    # prices are not offered. None while that gateway firmware is not known.
+    hybrid_update_required: bool | None = False
 
 
 # A gateway whose room controller check is still open.
@@ -115,6 +132,10 @@ class EnumWritePolicy:
     # whose context reads as a heat pump (VER-03), whatever the current
     # value is.
     heat_pump_options: tuple[str, ...] = ()
+    # P11.8: ``fallback_options`` without ``allowedValues`` or with an empty
+    # list, whatever the current value is (a value that is none of them
+    # shows as unknown).
+    fallback_any_current: bool = False
     # Advertised placeholders left out of the options, such as "" (never
     # written); fewer than ``min_options`` usable options leave no control.
     ignored_options: frozenset[str] = frozenset()
@@ -126,8 +147,14 @@ class EnumWritePolicy:
     equivalent_reads: Mapping[str, frozenset[str]] = field(
         default_factory=_no_equivalents, hash=False
     )
+    # P03.4: a read-back schedule of its own, before the one of the context.
+    read_back_delays: tuple[float, ...] | None = None
     value_check: ValueCheck | None = None
     read_back_check: ReadBackCheck | None = None
+    # X109: a command that is sent on every request, also while the reading
+    # already shows its value (a regeneration start of a water softener);
+    # every other control sends nothing for a value it already shows.
+    always_send: bool = False
     # The flags of a contract setting (``writes._contract_availability_issue``):
     # ``available`` false gives no control (an existing entity goes
     # unavailable); ``available`` true with ``used`` false keeps the control
@@ -154,6 +181,10 @@ class EnumWritePolicy:
     # it as well. The control itself stays (the ConnectKey zones, whose
     # entities follow rules of their own).
     write_flags: bool = False
+    # As ``NumberWritePolicy.create_entity``: False writes the path only
+    # through an entity of its own, never as a generic selection (P14.9:
+    # the currency, shown decoded, and the night tariff switch).
+    create_entity: bool = True
 
     @property
     def switch_values(self) -> tuple[str, str] | None:
@@ -218,9 +249,27 @@ class NumberWritePolicy:
     sentinel_value: float | None = None
     # Readings that confirm a write besides the equal one.
     confirm_if: ConfirmCheck | None = None
+    # After writing ``sentinel_value``: the read-back that confirms it,
+    # judged on the whole reading (for example a value within its limits),
+    # the reading the write started from (None for the answer of the request
+    # itself) and the current readings of the write's request (X71).
+    # With it the sentinel is always sent once (a current reading never
+    # stands for it), and only this rule confirms it, not an equal reading.
+    sentinel_confirms: (
+        Callable[[Resource, Resource | None, Mapping[str, Resource]], bool] | None
+    ) = None
     # The resource types the control accepts. A whole number the gateway
     # reports as ``integerValue`` needs it named (``system_controls_extra``).
     resource_types: frozenset[str] = frozenset({"floatValue"})
+    # As ``EnumWritePolicy.read_back_delays``.
+    read_back_delays: tuple[float, ...] | None = None
+    # P10.3: an off command of the control of ``command_of`` (the policy the
+    # path assesses to): it writes only this value, past the limits, the
+    # grid and the floor, and only while its ``value_check`` allows it (an
+    # iCom heating circuit without the mode "off" is switched off with the
+    # setpoint 0). The control itself never writes it.
+    off_value: float | None = None
+    command_of: NumberWritePolicy | None = None
 
 
 type WritePolicy = EnumWritePolicy | NumberWritePolicy

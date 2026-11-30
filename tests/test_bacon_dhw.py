@@ -145,7 +145,16 @@ def test_unknown_and_other_families_do_not_match(model):
     assert dhw.family(Device("test", model=model)) is None
 
 
-@pytest.mark.parametrize("value", [True, "48", 48.0, -1, 101, 32767, -32768])
+@pytest.mark.parametrize("value", [48.5, 48.0, 0.5])
+def test_a_current_temperature_with_decimals_counts(value):
+    """X97: a reading with decimals is valid, as for the air conditioners."""
+    account, heater, data = configured()
+    data["sensor"]["items"][0].update(timestamp=3, currentTemp=value)
+    emit(account, "topics/sensor", data["sensor"])
+    assert heater.native_current_temperature == value
+
+
+@pytest.mark.parametrize("value", [True, "48", -1, -0.5, 100.5, 101, 32767, -32768])
 def test_invalid_current_temperature_is_never_zero(value):
     account, heater, data = configured()
     data["sensor"]["items"][0].update(timestamp=3, currentTemp=value)
@@ -153,7 +162,9 @@ def test_invalid_current_temperature_is_never_zero(value):
     assert heater.native_current_temperature is None
 
 
-@pytest.mark.parametrize("unit", ["C", "°C", "degC", "Celsius"])
+@pytest.mark.parametrize(
+    "unit", ["C", "°C", "degC", "Celsius", "ºC", "celsius", "DEGC", " °c"]
+)
 def test_every_celsius_spelling_of_the_device_families_is_accepted(unit):
     account, heater, data = configured()
     data["metadata"]["topics"]["sensor"]["currentTemp"]["unit"] = unit
@@ -248,6 +259,48 @@ async def test_invalid_target_rejected_before_network(value):
     account._mqtt.publish.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("minimum", "fahrenheit", "written"),
+    [(35, 130, 55), (33, 130, 53), (33, 140, 58), (35, 136, 60)],
+)
+async def test_a_fahrenheit_target_takes_the_nearest_step_from_the_minimum(
+    minimum, fahrenheit, written
+):
+    """Home Assistant hands over a target set in °F converted into °C; the
+    step grid counts from the minimum the device reports."""
+    from homeassistant.const import UnitOfTemperature
+    from homeassistant.util.unit_conversion import TemperatureConverter
+    from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+
+    account, heater, data = configured()
+    data["metadata"]["shadows"]["state"]["tempSetpoint"]["min"] = minimum
+    emit(account, "topics/meta", data["metadata"])
+    # The current target on the grid of that minimum.
+    data["shadow"]["version"] += 1
+    data["shadow"]["state"]["reported"]["tempSetpoint"] = 48 if minimum == 33 else 50
+    emit(account, "shadows/state/get/accepted", data["shadow"])
+    writes = responding(account, data)
+    heater.hass = SimpleNamespace(config=SimpleNamespace(units=US_CUSTOMARY_SYSTEM))
+    await heater.async_set_temperature(
+        temperature=TemperatureConverter.convert(
+            fahrenheit, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+        )
+    )
+    assert writes == [{"tempSetpoint": written}]
+
+
+async def test_a_fahrenheit_target_without_usable_limits_is_refused():
+    from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+
+    account, heater, data = configured()
+    data["metadata"]["shadows"]["state"]["tempSetpoint"].pop("max")
+    emit(account, "topics/meta", data["metadata"])
+    heater.hass = SimpleNamespace(config=SimpleNamespace(units=US_CUSTOMARY_SYSTEM))
+    with pytest.raises(ServiceValidationError):
+        await heater.async_set_temperature(temperature=54.44)
+    account._mqtt.publish.assert_not_called()
+
+
 async def test_combined_settings_and_huge_integer_do_not_partially_write():
     account, heater, _ = configured()
     with pytest.raises(ServiceValidationError) as error:
@@ -267,7 +320,10 @@ async def test_unconfirmed_changes_never_appear_successful(outcome):
     with pytest.raises(HomeAssistantError) as error:
         await heater.async_set_temperature(temperature=55)
     assert error.value.translation_key == "bacon_command_failed"
-    assert writes == [{"tempSetpoint": 55}]
+    # X70: the open field is taken back once; the command is never repeated.
+    withdrawn = outcome in ("desired", "retained", "timeout")
+    expected = [{"tempSetpoint": 55}] + [{"tempSetpoint": None}] * withdrawn
+    assert writes == expected
     if outcome in ("desired", "disconnect"):
         # No newer full state arrives: the outcome stays unconfirmed.
         assert not heater.available
@@ -277,7 +333,7 @@ async def test_unconfirmed_changes_never_appear_successful(outcome):
         # C50: the immediate state read shows the actual, unchanged value.
         assert heater.available and not heater.device.uncertain
         assert heater.native_target_temperature == 50
-    assert writes == [{"tempSetpoint": 55}]
+    assert writes == expected
 
 
 @pytest.mark.parametrize(

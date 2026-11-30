@@ -7,6 +7,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
+from time import monotonic
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.core import CALLBACK_TYPE, callback
@@ -34,6 +35,7 @@ from .counter_selection import CounterGuard, counter_source_store
 from .discovery import error_category
 from .discovery_inventory import DiscoveryInventory, discovery_inventory
 from .icom_profile import is_icom_gateway
+from .icom_write import WriteRoute, write_route
 from .local_selection import LocalSelection
 from .log_helpers import log_failure
 from .managed_aircon import ManagedAirconCoordinator
@@ -106,6 +108,12 @@ class PointTSource:
     def ensure_current(self) -> None:
         if not self.current():
             raise SourceStopped()
+
+    def publish_partial(self, coordinator: ManagedPointTCoordinator) -> None:
+        """A first discovery shows what it found so far: its entities appear
+        now, the rest follows through the coordinator's listeners."""
+        if self.context is not None and self.context.publish(coordinator):
+            self._published = True
 
     def authentication_failed(self) -> None:
         if self.current():
@@ -229,6 +237,9 @@ class PointTSource:
                     connection.hass, connection.entry, coordinators=(coordinator,)
                 )
                 coordinator.inventory = inventory
+                # A first start (nothing stored for the gateway) shows its
+                # entities step by step; with an inventory it does as before.
+                coordinator.progressive_discovery = not inventory.resources(gateway_id)
                 # A retained view of this binding saves its fault baseline
                 # first, so the cloud continues from it (review P49b).
                 self._faults_from = await connection.runtime.async_settle_faults(
@@ -281,6 +292,13 @@ class PointTSource:
                         coordinator,
                         ManagedWallboxCoordinator | ManagedAirconCoordinator,
                     ):
+                        precondition = coordinator.gateway_access.precondition
+                        if precondition.active:
+                            # #146: the cloud refuses the data (428); the next
+                            # start waits for the growing pause, not a minute.
+                            raise SourceFailure(
+                                retry_after=precondition.remaining(monotonic())
+                            )
                         raise SourceFailure()
         finally:
             connection.startup_finished(self.binding_id)
@@ -609,11 +627,14 @@ class ManagedPointTCoordinator(
     B04: the source stops it (``async_stop_source``), not the entry's unload.
     """
 
+    # P16b/P16c: a plant without a cloud account; it writes only locally.
+    local_control: bool = False
+
     def __init__(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
     ) -> None:
         self.source = source
-        self._updates = SourceUpdates(source)
+        self._updates = SourceUpdates(source, self)
         connection = source.connection
         super().__init__(
             connection.hass,
@@ -648,6 +669,16 @@ class ManagedPointTCoordinator(
         self._hold_task: asyncio.Task[None] | None = None
         # True while entities refresh for new paired local readings.
         self.local_refreshing = False
+        # X16: during such a refresh the paths whose reading changed; None
+        # (every entity looks again) in every other update pass.
+        self.local_changed_paths: frozenset[str] | None = None
+        self._local_pass_context: tuple[bool, bool] | None = None
+
+    def _partial_allowed(self) -> bool:
+        return self.source.current()
+
+    def _publish_partial(self) -> None:
+        self.source.publish_partial(self)
 
     def schedule_inventory_expiry(self, *, recheck: bool = False) -> None:
         """P49b (S1): when the stored inventory of this dormant view passes
@@ -703,11 +734,42 @@ class ManagedPointTCoordinator(
         else:
             self._local_fault_failure.succeeded()
         if selection.changed() or faults_changed:
+            # X16: only the entities of the changed paths look again, as long
+            # as nothing else that decides what they show changed.
+            context = (self.cloud_unavailable(), self.counter_cloud_unavailable())
+            narrowed = (
+                not faults_changed
+                and context == self._local_pass_context
+                and selection.changed_paths is not None
+            )
+            self._local_pass_context = context
+            self.local_changed_paths = selection.changed_paths if narrowed else None
             self.local_refreshing = True
             try:
                 self.async_update_listeners()
             finally:
                 self.local_refreshing = False
+                self.local_changed_paths = None
+
+    def write_route(self) -> WriteRoute | None:
+        """P16c: the ways of the next change of a plant with an iCom access.
+
+        The way follows the readings: the local access first with "local
+        values" on and the access ready, else the cloud first; a cloud known
+        to be unusable is not tried. A plant without a cloud (P16b) writes
+        only locally. None without an iCom access: the cloud as before.
+        """
+        source = self.source
+        runtime = getattr(getattr(source, "connection", None), "runtime", None)
+        target_id = getattr(getattr(source, "binding", None), "target_id", None)
+        if runtime is None or not isinstance(target_id, str):
+            return None
+        return write_route(
+            runtime,
+            target_id,
+            cloud_down=self.cloud_unavailable(),
+            cloud=not self.local_control,
+        )
 
     def _local_faults_updated(self, selection: LocalSelection) -> bool:
         """P42: the local error list feeds the same fault tracker.
@@ -853,6 +915,8 @@ class ManagedPointTCoordinator(
         if not self.local_retained:
             return
         self.local_retained = False
+        # P16c.3: the view ends; no local reading of its controls any more.
+        self.close_local_controls()
         if self._remove_local_listener is not None:
             self._remove_local_listener()
             self._remove_local_listener = None
@@ -893,6 +957,11 @@ class ManagedPointTCoordinator(
         self.last_exception = UpdateFailed("The cloud source is unavailable")
         if retain and not self.local_retained:
             return  # released while stopping; the release closed everything
+        if retain:
+            # P16c.3 (review 6, M2): kept for local readings, for example
+            # while the cloud needs a new sign-in: the controls of an iCom
+            # gateway go on through its local access.
+            self.open_local_controls()
         DataUpdateCoordinator.async_update_listeners(self)
         if not retain:
             await self.faults.async_close()

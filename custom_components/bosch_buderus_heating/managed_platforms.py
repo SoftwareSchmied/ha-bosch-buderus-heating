@@ -21,11 +21,12 @@ from .configuration import ConfigurationError
 from .configuration_migration import legacy_cloud_connection_id
 from .connection_inventory import RetainedEntity
 from .connection_runtime import RepeatedFailure, SourceContext
-from .const import DOMAIN
+from .const import DOMAIN, PLATFORMS
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .entity_use import entity_use
 from .managed_bacon import BaconDeviceAccess
 from .platform_scope import EntityBuilder, Listener, PlatformScope
+from .state_twins import READ_PLATFORMS, note_entity
 from .wallbox import WallboxCoordinator
 
 if TYPE_CHECKING:
@@ -41,6 +42,9 @@ _SUSPEND_WAIT_SECONDS = 5.0
 _READ_ONLY_PLATFORMS = frozenset(
     {Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT}
 )
+# K-E3: the most loop turns a reading platform lets the other platforms of a
+# source build first (they only need their turn; nothing is waited for).
+_CONTROL_TURNS = 20
 
 
 @dataclass(slots=True)
@@ -75,6 +79,8 @@ class ManagedPlatforms:
         self.owner = owner
         self._platforms: dict[Platform, _Platform] = {}
         self._closed = False
+        # K-E3: every platform registered (or their setups ran).
+        self._registered = asyncio.Event()
 
     def register(self, name: Platform, build: EntityBuilder) -> None:
         if self._closed or name in self._platforms:
@@ -84,6 +90,29 @@ class ManagedPlatforms:
         self._platforms[name] = controller
         self.owner.entry.async_on_unload(controller.stop)
         controller.changed()
+        if set(PLATFORMS) <= set(self._platforms):
+            self._registered.set()
+
+    def platforms_forwarded(self) -> None:
+        """Every platform setup ran (one that failed never registers)."""
+        self._registered.set()
+
+    async def controls_first(self, key: str) -> None:
+        """K-E3: the other platforms of source ``key`` build their entities
+        before a reading platform adds its own, so that a reading knows
+        whether a control of its value exists (its name then says "(state)")
+        before Home Assistant writes its first state. Only the platforms'
+        own turns are given; a platform that does not build in them does
+        not hold the readings back (the name follows when it comes)."""
+        await self._registered.wait()
+        for _ in range(_CONTROL_TURNS):
+            if all(
+                controller.built(key)
+                for name, controller in tuple(self._platforms.items())
+                if name not in READ_PLATFORMS
+            ):
+                return
+            await asyncio.sleep(0)
 
     async def suspend(self) -> None:
         """C57: before Home Assistant unloads the platforms, no source adds an
@@ -91,6 +120,7 @@ class ManagedPlatforms:
 
         The entities stay: unloading the platforms removes them.
         """
+        self._registered.set()
         for controller in self._platforms.values():
             controller.suspend()
         jobs = [
@@ -119,6 +149,7 @@ class ManagedPlatforms:
 
     async def close(self) -> None:
         self._closed = True
+        self._registered.set()
         for controller in self._platforms.values():
             controller.stop()
         await asyncio.gather(*(p.close() for p in self._platforms.values()))
@@ -156,6 +187,17 @@ class _Platform:
     @property
     def jobs(self) -> tuple[asyncio.Task[None], ...]:
         return tuple(self._jobs.values())
+
+    def built(self, key: str) -> bool:
+        """K-E3: whether this platform built its entities of source ``key``
+        (or has none to build)."""
+        if self._closed or self._suspended:
+            return True
+        desired = self._sources().get(key)
+        if desired is None:
+            return True
+        attached = self._active.get(key)
+        return attached is not None and attached.source.value is desired.value
 
     def _sources(self) -> dict[str, _Source]:
         if self._closed:
@@ -220,6 +262,8 @@ class _Platform:
         for target_id, view in runtime.target_views().items():
             if not isinstance(view, BoschBuderusDataUpdateCoordinator) or (
                 self.name not in _READ_ONLY_PLATFORMS
+                # P16b.2: an iCom system with local control offers controls.
+                and getattr(view, "offers_controls", False) is not True
             ):
                 continue
 
@@ -416,6 +460,8 @@ class _Platform:
                             raise ConfigurationError("entity_source_identity_conflict")
                         # G3/O51: also an entity the registry keeps disabled.
                         use.note(self.name, entity)
+                        # K-E3: a reading next to a control says "(state)".
+                        note_entity(self.name, entity)
                         if identity not in attached.seen:
                             attached.seen.add(identity)
                             attached.pending.append(entity)
@@ -433,6 +479,9 @@ class _Platform:
                 if attached.active:
                     return  # pending; added once the other source is gone
                 continue
+            if self.name in READ_PLATFORMS:
+                # K-E3: the controls of the source first (state_twins).
+                await self.owner.platforms.controls_first(key)
             entities, attached.pending = attached.pending, []
             if not attached.active or not attached.source.scope.current():
                 continue

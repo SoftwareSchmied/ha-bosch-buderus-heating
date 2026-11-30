@@ -21,13 +21,23 @@ heating mode, also when the mode is read-only; then it only shows the zone.
 | `auto` | Auto | the program's `currentRoomSetpoint`; a target set here goes to `temporaryRoomSetpoint` and lasts until the next switch point |
 
 - **Side:** the `heating` leaves normally; the `cooling` leaves while the
-  zone's heating circuit reports `currentSuWiMode` `cooling`. Without
-  readable cooling leaves the climate is then unavailable.
+  zone's heating circuit reports `currentSuWiMode` `cooling`. Without a
+  readable cooling mode the climate stays shown with its room temperature,
+  without a mode and without any change (`write_lock` `mode`). A mode that
+  is not known or not advertised is shown the same way.
 - **Heating circuit of a zone:** taken from the radio devices of the zone
   (`zoneId` and `assignedHC`). Devices naming different circuits, or a
   circuit the installation does not have, leave the zone without one; when
   no device names the zone, an installation with exactly one heating circuit
-  uses that one. Without a circuit the zone stays on the heating side.
+  uses that one. Without a circuit the zone stays on the heating side only
+  while no circuit (and not the global season) reports cooling and every
+  season reading is valid. If one reports cooling, or a season reading is
+  not valid, the side is unknown: the climate shows the heating side's mode
+  with `zone_side` `unknown` and `write_lock` `season`, and sends
+  nothing, so a target never lands in the unused heating settings. A zone is
+  shown while its mode or its room temperature can be read. The
+  zone's own select and number controls of the cooling side still work. The
+  diagnostics show this as `circuit_unknown_cooling`.
 - **Changes:** right before its one request each change reads the zone's
   mode, the target, and the circuit's `currentSuWiMode` and `controlType`
   again on the gateway; if one of them changed since it was shown, nothing
@@ -109,6 +119,31 @@ setpoint. The climate shows the program target of `auto` from
 a temperature in one call is refused unsent when the target of the new mode is
 not known yet; set the mode first, then the temperature.
 
+## Child lock and humidity
+
+The child lock of a zone, `/zones/zone<N>/childLock`, is a text with the two
+values `active` and `inactive`. Its reading shows these as **Active** and
+**Inactive** in every shipped language (it showed the raw text before). The
+lock has exactly two states, so I added a switch: **Child
+lock**, a configuration entity that is created **enabled**. It exists only
+when the controller reports the path as writable, advertises exactly the
+two values `active` and `inactive` and reads one of them; without that path
+nothing is created. Turning it on or off follows the write contract of the
+other controls: a fresh read, exactly one PUT, a read-back, no retry. This is
+a new write function. Confirmed on an MX400 with RT10RF zones (reported by
+petergoris-netizen in #131 with 0.9.3-beta.1): the child lock switch and the
+handling of the humidity placeholders.
+
+A zone, a radio device or a heating circuit without a humidity sensor can
+still report the humidity path, with a value that is no humidity: the error
+marker the controller declares for the resource, or a number of zero or
+less or above 100 (for example `0`, `-1` or `255`). These values show as unknown, in the
+humidity sensors and in the zone climate. A humidity sensor that is first
+created while its resource reports such a value is created **disabled**;
+sensors that exist already keep their name, entity ID and state of
+activation. The diagnostics give the kind of the current reading
+(`humidity_reading`), never the value.
+
 ## Discovery on large zone controllers
 
 A zone controller with many zones and radio devices used up the discovery
@@ -167,8 +202,8 @@ heating circuit or another zone.
 The numeric control uses the current `stepSize`, or 0.5 °C when it is
 absent. Invalid advertised steps block the control. Since 0.9.2 the step is
 a rule of the write: a value between two steps, counted from the minimum, is
-refused before anything is sent. Without `stepSize` the step is 0.5 °C, the
-one the manufacturer's app uses for the zone setpoint. The zone climate puts
+refused before anything is sent. Without `stepSize` the step is 0.5 °C.
+The zone climate puts
 a value converted from °F on the nearest step.
 Error markers, invalid samples, compound responses, missing bounds and
 unexpected units block writes. The narrow reviewed unit is `C`; no
@@ -190,9 +225,13 @@ limits follow the existing integration behavior.
 Regular polling can add a control when valid metadata arrives later.
 Invalid or stale responses disable its operation. A successful update
 restores the same entity. New controls have their own `:control` identity
-and names such as “Heating: Set manual temperature”. Existing reading
-identities, names and default activation remain unchanged. User-defined
-names and disabled states are not migrated or overwritten.
+and the name of the value they show and change, such as “Heating: Manual
+setpoint”; the reading of the same value says “(state)”. Since 0.9.3-beta.7
+these names no longer start with “Set”; since 0.9.3-beta.8 the entity IDs
+follow them (see [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)),
+unless you set them yourself. Existing reading identities and
+default activation remain unchanged. User-defined names and disabled states
+are not migrated or overwritten.
 
 Diagnostics schema 18 uses the existing control section to show eligibility,
 known options, bounds, UI step and rejection reasons. Since 0.9.2 the
@@ -241,7 +280,15 @@ außerdem eine Klimaentität (Betriebsart, Zieltemperatur, Raumtemperatur,
 Feuchte). Im Automatikbetrieb schreibt sie den vorübergehenden Sollwert bis
 zum nächsten Schaltpunkt; die Taste „Vorübergehenden Sollwert aufheben“
 schreibt -1. Die Kühlseite gilt, solange der Heizkreis
-der Zone die Kühlsaison meldet. Vor jeder Änderung lese ich Betriebsart,
+der Zone die Kühlsaison meldet. Lässt sich der Heizkreis einer Zone nicht
+bestimmen und meldet ein Heizkreis (oder die globale Jahreszeit) Kühlen oder
+ist eine Jahreszeit nicht gültig lesbar, ist die Seite unbekannt: die
+Klimaentität zeigt dann die Betriebsart der Heizseite mit `zone_side`
+`unknown` und `write_lock` `season` und sendet nichts, damit ein Sollwert
+nie in die ungenutzten Heizeinstellungen geschrieben wird (Diagnose:
+`circuit_unknown_cooling`). Ohne lesbare Betriebsart der Kühlseite oder mit
+unbekannter Betriebsart bleibt die Zone mit Raumtemperatur sichtbar, ohne
+Betriebsart und ohne Änderung (`write_lock` `mode`). Vor jeder Änderung lese ich Betriebsart,
 Ziel, Jahreszeit und Regelungsart des Heizkreises frisch; danach genau ein
 PUT und Rücklesen. Die Kennzeichen `used`/`available` entscheiden an dieser
 frischen Lesung. Ein Ziel, dessen Kennzeichen mit der Betriebsart wechseln,
@@ -275,6 +322,29 @@ Pfaden weiter; die Suche nach fehlenden Teilen hat dieselbe Grenze. Eine noch
 größere Anlage endet mit `resource_limit` (Diagnose `resource_limit_scope`).
 Alles ist mit automatisierten Tests geprüft, am Gerät noch nicht bestätigt.
 
+Die Kindersicherung einer Zone (`/zones/zone<N>/childLock`) hat die beiden
+Werte `active` und `inactive`; die Lesung zeigt sie in allen
+ausgelieferten Sprachen als „Aktiv“ und „Inaktiv“ (vorher stand der Rohtext
+da). Die Sperre kennt genau zwei Zustände, deshalb gibt es
+seit 0.9.3 den Schalter „Kindersicherung“ (Konfiguration, **standardmäßig
+aktiviert**). Er entsteht nur, wenn der Regler den Pfad schreibbar meldet,
+genau die beiden Werte `active` und `inactive` anbietet und einen davon liest;
+ohne diesen Pfad entsteht nichts. Das Schalten folgt dem Schreibvertrag der
+anderen Bedienelemente (frisch lesen, genau ein PUT, Rücklesen, keine
+Wiederholung). Neue Schreibfunktion. Bestätigt auf einem MX400 mit RT10RF-Zonen (gemeldet von
+petergoris-netizen in #131 mit 0.9.3-beta.1): der Schalter und die
+Behandlung der Feuchte-Platzhalter.
+
+Eine Zone, ein Funkgerät oder ein Heizkreis ohne Feuchtefühler kann den
+Feuchtepfad trotzdem melden, mit einem Wert, der keine Feuchte ist: der
+Fehlerwert, den der Regler für die Ressource angibt, oder eine Zahl null oder
+kleiner oder über 100 (zum Beispiel `0`, `-1` oder `255`). Solche Werte zeigen
+„unbekannt“, in den Feuchtesensoren und im Zonen-Klima. Ein Feuchtesensor, der
+erstmals mit einem solchen Wert angelegt wird, ist **standardmäßig
+deaktiviert**; vorhandene Sensoren behalten Namen, Entity-ID und
+Aktivierungszustand. Die Diagnose nennt die Art der aktuellen Lesung
+(`humidity_reading`), nie den Wert.
+
 Die Auswahl enthält nur die von dieser Ressource angebotenen bekannten
 Optionen `off`, `manual` und `auto`. Teilmengen sind möglich. Unbekannte
 Optionen bleiben gesperrt. Ein unbekannter oder nicht mehr angebotener
@@ -282,7 +352,7 @@ aktueller Modus sperrt das Bedienelement vorübergehend.
 
 Jeder manuelle Sollwert verwendet seine eigenen aktuellen Grenzen und die
 Einheit `C`. Die Schrittweite stammt aus `stepSize`; ohne diese Angabe
-beträgt sie 0,5 °C wie in der Hersteller-App. Eine fehlerhafte Angabe sperrt
+beträgt sie 0,5 °C. Eine fehlerhafte Angabe sperrt
 die Bedienung. Seit 0.9.2 ist die Schrittweite eine Vorgabe für das
 Schreiben: Ein Wert zwischen zwei Schritten, gezählt ab dem Minimum, wird
 vor jeder Anfrage abgewiesen. Die Zonen-Klimaentität legt einen aus °F
@@ -302,8 +372,11 @@ Fehlerbehandlung.
 Fehlende Schreibmetadaten können während des regulären Pollings ein
 Bedienelement nachträglich verfügbar machen. Nach fehlerhaften oder
 veralteten Antworten bleibt es gesperrt, bis gültige Daten eintreffen.
-Die neuen Namen enthalten „einstellen“. Anzeigen, bestehende Kennungen,
-eigene Namen und Deaktivierungen bleiben erhalten.
+Die Bedienelemente heißen wie der Wert, den sie anzeigen und ändern; der
+Lesewert desselben Werts trägt „(Status)“. Seit 0.9.3-beta.7 enthalten die
+Namen kein „einstellen“ mehr; die Entitäts-IDs bleiben die der früheren
+Namen, auch bei einer Neuinstallation. Anzeigen, bestehende Kennungen, eigene
+Namen und Deaktivierungen bleiben erhalten.
 
 Die bestehende Steuerungsdiagnose in Schema 18 zeigt Eignung, Optionen,
 Grenzen, Anzeigeschritt und Ablehnungsgrund ohne Messwerte, unbekannte

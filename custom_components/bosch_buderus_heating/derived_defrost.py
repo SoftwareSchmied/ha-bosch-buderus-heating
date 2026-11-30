@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Final
-from weakref import WeakKeyDictionary
+from weakref import WeakKeyDictionary, ref
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -180,12 +180,16 @@ class DefrostMonitor:
     def __init__(
         self, coordinator: BoschBuderusDataUpdateCoordinator, store: DerivedStore
     ) -> None:
-        self._coordinator = coordinator
+        # Weak: the monitor never keeps a coordinator alive (_MONITORS), so it
+        # stays registered for as long as its coordinator lives.
+        self._coordinator_ref = ref(coordinator)
         self._store = store
         self._key = f"{coordinator.gateway.gateway_id}:{_STORE_SUFFIX}"
         self._listeners: list[Callable[[], None]] = []
         self._event_listeners: list[Callable[[dict[str, Any]], None]] = []
         self._unsubscribe: CALLBACK_TYPE | None = None
+        # The platform scopes that use the monitor.
+        self._users = 0
         self.active: bool | None = None
         self.source: Input | None = None
         self.totals: dict[str, float] = dict.fromkeys(_TOTAL_FIELDS.values(), 0.0)
@@ -199,6 +203,13 @@ class DefrostMonitor:
         self._pending: list[dict[str, Any]] = []
 
     @property
+    def _coordinator(self) -> BoschBuderusDataUpdateCoordinator:
+        coordinator = self._coordinator_ref()
+        if coordinator is None:
+            raise RuntimeError("The coordinator of the defrost monitor is gone")
+        return coordinator
+
+    @property
     def loaded(self) -> bool:
         return self._loaded
 
@@ -207,17 +218,23 @@ class DefrostMonitor:
         return self._current is not None and self._current.ended_at is None
 
     def subscribe(self, entry: DiscoveryLifecycle) -> None:
-        """Follow the coordinator's updates for the lifetime of ``entry``."""
-        if self._unsubscribe is not None:
-            return
-        remove = self._coordinator.async_add_listener(self.update)
+        """Follow the coordinator's updates while ``entry`` uses the monitor.
 
-        def unsubscribe() -> None:
-            remove()
-            self._unsubscribe = None
+        The binary sensor, sensor and event platforms share the monitor, each
+        with a scope of its own: it follows as long as one of them uses it,
+        also while only one platform attaches its entities again.
+        """
+        if self._unsubscribe is None:
+            self._unsubscribe = self._coordinator.async_add_listener(self.update)
+        self._users += 1
 
-        self._unsubscribe = unsubscribe
-        entry.async_on_unload(unsubscribe)
+        def release() -> None:
+            self._users -= 1
+            if self._users == 0 and self._unsubscribe is not None:
+                unsubscribe, self._unsubscribe = self._unsubscribe, None
+                unsubscribe()
+
+        entry.async_on_unload(release)
 
     async def async_load(self) -> None:
         if self._loaded:

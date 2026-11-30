@@ -2,15 +2,19 @@
 
 Weekly program names (A and B) only where the gateway reports the name
 writable with a known coding (``valueConfig``), and never on an iCom gateway
-(its app does not write names). Disabled by default: changing a name has not
-been confirmed on a real installation. The display name of a wallbox comes
-from the wallbox entities (disabled by default as well).
+(names are not written there). P06.8: on a K30/K40 gateway (not a room
+controller) also the names of the heating and hot water circuits, by the
+same rules. The program names are enabled by default (X67); the circuit
+names stay disabled, a name shown on the control unit itself. Changing a
+name has not been confirmed on a real installation. The display name of a
+wallbox comes from the wallbox entities (disabled by default).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 
 from homeassistant.components.text import TextEntity, TextEntityDescription, TextMode
 from homeassistant.const import EntityCategory, Platform
@@ -40,7 +44,9 @@ from .pointt import (
 from .program_names import (
     config_issue,
     decoded_name,
+    is_circuit_name_path,
     is_name_path,
+    k30_k40_gateway,
     value_config,
 )
 from .resource_catalog import resource_name
@@ -52,6 +58,14 @@ from .writes import ControlContext, WriteBusy
 @dataclass(frozen=True, kw_only=True)
 class ProgramNameDescription(TextEntityDescription):
     resource_path: str
+
+
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -69,34 +83,48 @@ def _setup_entities(
     track_wallbox_entities(Platform.TEXT, entry, async_add_entities)
     for coordinator in entry.coordinators:
         if is_icom_gateway(coordinator.gateway):
-            # KC2: the app of an iCom gateway does not write names.
+            # KC2: no name control (programs, circuits) on an iCom gateway;
+            # the HomeCom Easy and MyBuderus apps do not rename programs
+            # there either.
             continue
         track_control_entities(
             entry,
             coordinator,
             async_add_entities,
-            descriptions,
+            partial(
+                descriptions,
+                circuit_names=k30_k40_gateway(coordinator.gateway.device_type),
+            ),
             ProgramNameText,
         )
 
 
 def descriptions(
-    resources: Mapping[str, Resource], context: ControlContext | None = None
+    resources: Mapping[str, Resource],
+    context: ControlContext | None = None,
+    *,
+    circuit_names: bool = False,
 ) -> tuple[ProgramNameDescription, ...]:
-    """A name control per writable name with a known coding."""
+    """A name control per writable name with a known coding; circuit names
+    only where ``circuit_names`` allows them and not on a room controller."""
+    circuits = circuit_names and not (context is not None and context.rrc_plant)
     return tuple(
         ProgramNameDescription(
             key=path.strip("/").replace("/", ":"),
             resource_path=path,
-            translation_key="switch_program_name",
+            translation_key=(
+                "switch_program_name" if is_name_path(path) else "circuit_name"
+            ),
             entity_category=EntityCategory.CONFIG,
-            entity_registry_enabled_default=False,
+            # X67: the program names A and B are enabled by default, the
+            # circuit names stay disabled.
+            entity_registry_enabled_default=is_name_path(path),
             mode=TextMode.TEXT,
             native_min=0,
             native_max=max(1, config.max_length),
         )
         for path, resource in resources.items()
-        if is_name_path(path)
+        if (is_name_path(path) or (circuits and is_circuit_name_path(path)))
         and resource.metadata.writable
         and config_issue(resource) is None
         and (config := value_config(resource)) is not None

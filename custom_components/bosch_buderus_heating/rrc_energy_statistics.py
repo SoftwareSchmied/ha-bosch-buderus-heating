@@ -19,6 +19,15 @@ gateway (``async_gateway_digest``), never its identifier.
 An empty import state (a new entry, an unreadable store) first reads the
 last recorded row of every statistic and continues from there.
 
+Gas is imported in kWh whatever unit the controller shows (P14.1); a first
+filling reads the whole history (P14.2) and, once after the update and
+whenever the correction factor changes, the history is read again and every
+sum is written anew, continuing from a recorded row before its first day
+(``_replace``). Completed days with hourly values are written hour by hour
+(P14.6). The costs of the electricity and fuel values are statistics of
+their own in the currency the controller names, else the one of Home
+Assistant (P14.8).
+
 Everything is expected, untested on real hardware (W5-E1).
 """
 
@@ -27,6 +36,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import re
+from bisect import bisect_right
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any, Final
@@ -39,15 +50,30 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .hybrid_controls import (
+    ELECTRICITY_PATH as HYBRID_ELECTRICITY_PATH,
+)
+from .hybrid_controls import (
+    GAS_PATH as HYBRID_GAS_PATH,
+)
+from .hybrid_controls import (
+    OIL_PATH as HYBRID_OIL_PATH,
+)
+from .hybrid_controls import (
+    heat_source_fuel,
+)
 from .log_helpers import log_failure
 from .name_translations import name_part
-from .pointt import ResourceError, UnexpectedHttpStatus
+from .pointt import Resource, ResourceError, UnexpectedHttpStatus
+from .rrc_contract_energy import decode_currency
 from .rrc_energy import (
+    COST_GROUPS,
     ENTRIES_PATH,
     FIRMWARE_PATH,
     GAS_UNIT_PATH,
     HEAT_SOURCE_TYPE_PATH,
     HISTORY_PATH,
+    HOURLY_PATH,
     KEY_BY_SLUG,
     KEYS,
     EnergyKey,
@@ -55,9 +81,12 @@ from .rrc_energy import (
     HistoryState,
     Rows,
     continue_from,
+    cost_slug,
+    fuel_per_kwh,
     history_items,
-    importable,
+    hourly_page,
     run_cycle,
+    valid_price,
 )
 from .write_policies import context_of
 
@@ -71,6 +100,17 @@ START_DELAY: Final = timedelta(minutes=15)
 # Waiting for the cloud, the recorder or the controller's recognition.
 RETRY_DELAY: Final = timedelta(hours=1)
 STORE_VERSION: Final = 1
+# U1/P14.5-P14.9: the settings of the energy view (``rrc_contract_energy``).
+OFFSET_PATH: Final = "/energy/offset"
+ELECTRICITY_PRICE_PATH: Final = "/energy/electricity/price"
+GAS_PRICE_PATH: Final = "/energy/gas/price"
+GAS_TYPE_PATH: Final = "/energy/gas/type"
+CURRENCY_PATH: Final = "/energy/currency"
+# Every statistic of the import: the history values and their costs.
+STATISTIC_SLUGS: Final = (
+    *(key.slug for key in KEYS),
+    *(cost_slug(slug) for slug in COST_GROUPS),
+)
 _HISTORIES: WeakKeyDictionary[BoschBuderusDataUpdateCoordinator, EnergyHistory] = (
     WeakKeyDictionary()
 )
@@ -79,6 +119,83 @@ _HISTORIES: WeakKeyDictionary[BoschBuderusDataUpdateCoordinator, EnergyHistory] 
 def statistic_name(key: EnergyKey, language: str) -> str:
     """The name of one statistic in the Home Assistant system language."""
     return name_part(language, key.name_key)
+
+
+def _text(resource: Resource | None) -> str | None:
+    if resource is None or not resource.has_value:
+        return None
+    return resource.value if isinstance(resource.value, str) else None
+
+
+def _is_hybrid(resources: Mapping[str, Resource]) -> bool:
+    text = _text(resources.get(HEAT_SOURCE_TYPE_PATH))
+    return text is not None and re.sub(r"[^a-z]", "", text.casefold()).startswith(
+        "hybrid"
+    )
+
+
+def energy_prices(
+    resources: Mapping[str, Resource], gas_unit: str | None
+) -> dict[str, float]:
+    """P14.8: the price per kWh of electricity and of fuel now.
+
+    A hybrid plant (heat source type ``Hybrid…``) prices with its energy
+    tariffs, the fuel by the heat source type: oil per litre, gas per kWh
+    whatever gas unit the energy view shows. Any other plant prices with
+    the prices of the energy view; its fuel price is for the gas unit the
+    controller shows, so one kWh is converted to that unit first
+    (``fuel_per_kwh``). A missing or implausible price, or a unit that
+    cannot be converted, leaves that group out.
+    """
+    hybrid = _is_hybrid(resources)
+    if hybrid:
+        fuel = "oil" if heat_source_fuel(resources) == "oil" else "gas"
+        electricity = resources.get(HYBRID_ELECTRICITY_PATH)
+        fuel_price = resources.get(
+            HYBRID_OIL_PATH if fuel == "oil" else HYBRID_GAS_PATH
+        )
+    else:
+        fuel = "gas"
+        electricity = resources.get(ELECTRICITY_PRICE_PATH)
+        fuel_price = resources.get(GAS_PRICE_PATH)
+    prices: dict[str, float] = {}
+    for group, resource in (("electricity", electricity), ("fuel", fuel_price)):
+        if resource is None or not resource.has_value:
+            continue
+        price = valid_price(resource.value)
+        if price is None:
+            continue
+        if group == "fuel" and not (hybrid and fuel == "gas"):
+            factor = fuel_per_kwh(gas_unit, _text(resources.get(GAS_TYPE_PATH)), fuel)
+            if factor is None:
+                continue
+            price = price * factor
+        prices[group] = price
+    return prices
+
+
+def energy_currency(
+    resources: Mapping[str, Resource], fallback: str
+) -> tuple[str, str]:
+    """The currency of the costs and where it comes from: the controller
+    (``/energy/currency``) or Home Assistant's own."""
+    resource = resources.get(CURRENCY_PATH)
+    text = decode_currency(resource.value) if resource and resource.has_value else None
+    if text is not None:
+        return text, "controller"
+    return fallback, "home_assistant"
+
+
+def energy_offset(
+    resources: Mapping[str, Resource],
+) -> tuple[object, float | None, float | None] | None:
+    """P14.7: the correction factor as read (value, minimum, maximum), or
+    None while it is not read."""
+    resource = resources.get(OFFSET_PATH)
+    if resource is None or not resource.has_value:
+        return None
+    metadata = resource.metadata
+    return resource.value, metadata.minimum, metadata.maximum
 
 
 def gateway_digest(key: str, gateway_id: str) -> str:
@@ -130,9 +247,13 @@ async def async_remove_energy_store(
 
 
 def row_day(start: float, zone: tzinfo) -> date:
-    """The day of a row written by ``day_start`` (also for half-hour zones)."""
+    """The day of a row written by ``day_start`` or ``row_start``: a daily
+    row and every hourly one, also the last hour of a day and in a zone a
+    half or three quarters of an hour off the UTC hours."""
     return (
-        (dt_util.utc_from_timestamp(start) + timedelta(hours=1)).astimezone(zone).date()
+        (dt_util.utc_from_timestamp(start) + timedelta(minutes=30))
+        .astimezone(zone)
+        .date()
     )
 
 
@@ -145,21 +266,22 @@ async def async_last_rows(
 
     instance = get_instance(hass)
     found: dict[str, tuple[date, float | None]] = {}
-    for key in KEYS:
-        wanted = statistic_id(digest, key.slug)
+    for slug in STATISTIC_SLUGS:
+        wanted = statistic_id(digest, slug)
+        temperature = slug in KEY_BY_SLUG and KEY_BY_SLUG[slug].kind == "temperature"
         rows = await instance.async_add_executor_job(
             get_last_statistics,
             hass,
             1,
             wanted,
             False,
-            {"mean"} if key.kind == "temperature" else {"sum"},
+            {"mean"} if temperature else {"sum"},
         )
         for row in rows.get(wanted, ()):
             start = row.get("start")
             if isinstance(start, int | float):
                 total = row.get("sum")
-                found[key.slug] = (
+                found[slug] = (
                     row_day(start, zone),
                     float(total) if isinstance(total, int | float) else None,
                 )
@@ -176,8 +298,28 @@ def day_start(day: date, zone: tzinfo) -> datetime:
     return start.replace(minute=0, second=0, microsecond=0)
 
 
+def row_start(day: date, zone: tzinfo) -> datetime:
+    """The start of a row: ``day_start`` of a day, or the top of the UTC
+    hour of a local hour (P14.6, a naive local datetime). A local hour that
+    does not exist (the start of summer time) falls on the next one. A start
+    with its own time zone (a recorded row) is taken as it is."""
+    if not isinstance(day, datetime):
+        return day_start(day, zone)
+    start = day if day.tzinfo is not None else day.replace(tzinfo=zone)
+    return start.astimezone(dt_util.UTC).replace(minute=0, second=0, microsecond=0)
+
+
+def _recorded_start(value: object) -> datetime | None:
+    """The start of a recorded row (a timestamp or a datetime) in UTC."""
+    if isinstance(value, datetime):
+        return value.astimezone(dt_util.UTC)
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return dt_util.utc_from_timestamp(value)
+    return None
+
+
 class _CloudSource:
-    """The three reads of a cycle through the coordinator's client."""
+    """The reads of a cycle through the coordinator's client."""
 
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         self._client = coordinator.client
@@ -222,6 +364,23 @@ class _CloudSource:
         )
         return resource.value if isinstance(resource.value, str) else None
 
+    async def hourly(self, after: int | None) -> tuple[list[object], int | None]:
+        try:
+            payload = await self._client.get_resource_payload(
+                self._gateway_id,
+                HOURLY_PATH,
+                {"next": after} if after is not None else None,
+            )
+        except ResourceError as err:
+            if err.status in (400, 404):
+                raise HistoryRefused(f"HTTP {err.status}") from err
+            raise
+        except UnexpectedHttpStatus as err:
+            if err.status == 400:
+                raise HistoryRefused("HTTP 400") from err
+            raise
+        return hourly_page(payload)
+
 
 class EnergyHistory:
     """The history import of one RRC controller."""
@@ -247,6 +406,11 @@ class EnergyHistory:
         self._running = False
         self._stopped = False
         self.waiting: str | None = "not_started"
+        # P14.8: what the last cycle priced with (groups, currency source).
+        self.price_groups: tuple[str, ...] = ()
+        self.currency_source: str | None = None
+        # P14.3: called after every cycle that ran (the calculated values).
+        self.cycle_listeners: list[Callable[[], None]] = []
 
     # ------------------------------------------------------------ lifecycle
     async def async_start(self) -> None:
@@ -281,6 +445,10 @@ class EnergyHistory:
         if self._unsub is not None:
             self._unsub()
             self._unsub = None
+        # The import refers to its coordinator, so the registry would keep
+        # an unloaded coordinator alive: it leaves the registry here.
+        if _HISTORIES.get(self._coordinator) is self:
+            del _HISTORIES[self._coordinator]
 
     @callback
     def _schedule(self, when: datetime) -> None:
@@ -349,14 +517,31 @@ class EnergyHistory:
                     return
                 continue_from(state, last_rows)
             today = now.astimezone(zone).date()
+            resources = self._coordinator.resources
+            currency, self.currency_source = energy_currency(
+                resources, self._hass.config.currency
+            )
+
+            def prices(gas_unit: str | None) -> dict[str, float]:
+                # Asked once the gas unit of this cycle is known.
+                found = energy_prices(resources, gas_unit)
+                self.price_groups = tuple(sorted(found))
+                return found
+
+            async def replace(rows: Rows) -> Mapping[str, float]:
+                return await self._replace(rows, zone, currency)
+
             result = await run_cycle(
                 state,
                 _CloudSource(self._coordinator),
                 today=today,
                 now=now,
                 firmware=self._resource_text(FIRMWARE_PATH),
-                write=lambda rows: self._write(rows, zone),
+                write=lambda rows: self._write(rows, zone, currency),
                 heat_source_type=self._resource_text(HEAT_SOURCE_TYPE_PATH),
+                offset=energy_offset(resources),
+                prices=prices,
+                replace=replace,
             )
             if result.retry_after is not None or result.reason == "rate_limited":
                 # The whole cloud access pauses, as for every other answer.
@@ -369,6 +554,8 @@ class EnergyHistory:
             if result.retry_after is not None:
                 delay = max(delay, timedelta(seconds=result.retry_after))
             self._schedule(now + delay)
+            for listener in tuple(self.cycle_listeners):
+                listener()
         except Exception as err:
             log_failure(
                 _LOGGER,
@@ -401,7 +588,7 @@ class EnergyHistory:
                 error=err,
             )
 
-    def _write(self, rows: Rows, zone: tzinfo) -> None:
+    def _write(self, rows: Rows, zone: tzinfo, currency: str) -> None:
         """Add the rows of one answer to the recorder."""
         from homeassistant.components.recorder.models import (
             StatisticData,
@@ -414,10 +601,17 @@ class EnergyHistory:
 
         language = self._hass.config.language
         for slug, items in rows.items():
-            key = KEY_BY_SLUG[slug]
-            if not importable(key, self.state) or not items:
+            if not items:
                 continue
-            temperature = key.kind == "temperature"
+            key = KEY_BY_SLUG.get(slug)
+            temperature = key is not None and key.kind == "temperature"
+            if key is not None:
+                name = statistic_name(key, language)
+                unit: str | None = "°C" if temperature else "kWh"
+                unit_class: str | None = "temperature" if temperature else "energy"
+            else:  # P14.8: the costs of a value, in the currency
+                name = name_part(language, f"name_part_energy_history_{slug}")
+                unit, unit_class = currency, None
             metadata = StatisticMetaData(
                 mean_type=(
                     StatisticMeanType.ARITHMETIC
@@ -425,24 +619,85 @@ class EnergyHistory:
                     else StatisticMeanType.NONE
                 ),
                 has_sum=not temperature,
-                name=statistic_name(key, language),
+                name=name,
                 source=DOMAIN,
                 statistic_id=statistic_id(self._digest, slug),
-                unit_class="temperature" if temperature else "energy",
-                unit_of_measurement="°C" if temperature else "kWh",
+                unit_class=unit_class,
+                unit_of_measurement=unit,
             )
+            # Two local hours on one UTC hour (summer time): the later wins.
+            by_start: dict[datetime, float] = {}
+            for day, value in items:
+                by_start[row_start(day, zone)] = value
             statistics = [
-                StatisticData(
-                    start=day_start(day, zone),
-                    mean=value,
-                    min=value,
-                    max=value,
-                )
+                StatisticData(start=start, mean=value, min=value, max=value)
                 if temperature
-                else StatisticData(start=day_start(day, zone), sum=value, state=value)
-                for day, value in items
+                else StatisticData(start=start, sum=value, state=value)
+                for start, value in sorted(by_start.items())
             ]
             async_add_external_statistics(self._hass, metadata, statistics)
+
+    async def _replace(
+        self, rows: Rows, zone: tzinfo, currency: str
+    ) -> Mapping[str, float]:
+        """Write the rows of a second reading in place of the recorded ones.
+
+        Each sum continues from the recorded row before its first day (a day
+        the controller no longer keeps), so no sum runs backwards; without
+        such a row it starts at zero. A recorded row after that the new rows
+        leave out (an hour of a day now written as one row, a day the
+        controller no longer has) gets the new sum before it, so no row keeps
+        a sum of the earlier import. The rows of a statistic go to the
+        recorder in one import.
+        """
+        from homeassistant.components.recorder.statistics import (
+            statistics_during_period,
+        )
+        from homeassistant.helpers.recorder import get_instance
+
+        instance = get_instance(self._hass)
+        baselines: dict[str, float] = {}
+        shifted: Rows = {}
+        for slug, items in rows.items():
+            if not items:
+                continue
+            key = KEY_BY_SLUG.get(slug)
+            if key is not None and key.kind == "temperature":
+                shifted[slug] = items
+                continue
+            wanted = statistic_id(self._digest, slug)
+            found = await instance.async_add_executor_job(
+                statistics_during_period,
+                self._hass,
+                datetime(2000, 1, 1, tzinfo=dt_util.UTC),
+                None,
+                {wanted},
+                "hour",
+                None,
+                {"sum"},
+            )
+            recorded = [
+                (start, float(total))
+                for row in found.get(wanted, ())
+                if (start := _recorded_start(row.get("start"))) is not None
+                and isinstance(total := row.get("sum"), int | float)
+            ]
+            first = min(row_start(day, zone) for day, _value in items)
+            earlier = [total for start, total in recorded if start < first]
+            baseline = earlier[-1] if earlier else 0.0
+            if baseline:
+                baselines[slug] = baseline
+            new = {
+                row_start(day, zone): round(value + baseline, 6) for day, value in items
+            }
+            starts = sorted(new)
+            for start, _total in recorded:
+                if start >= first and start not in new:
+                    before = starts[bisect_right(starts, start) - 1]
+                    new[start] = new[before]
+            shifted[slug] = sorted(new.items())
+        self._write(shifted, zone, currency)
+        return baselines
 
     # ---------------------------------------------------------- diagnostics
     def diagnostics(self) -> dict[str, object]:
@@ -461,9 +716,44 @@ class EnergyHistory:
             "last_cycle_requests": state.last_requests,
             "imported_days": state.imported_days,
             "days_behind": (today - state.last_day).days if state.last_day else None,
-            "statistics": sorted(
-                slug for slug in state.active if importable(KEY_BY_SLUG[slug], state)
+            "statistics": sorted(state.active),
+            # P14.2: whether a first filling has reached the running day, and
+            # the age of the oldest imported day (a number, never a date).
+            "first_fill_complete": state.caught_up,
+            "oldest_day_age_days": (
+                (today - state.first_day).days if state.first_day else None
             ),
+            # P14.1/P14.2/P14.7: the second reading of the whole history.
+            "reload": {
+                "done": state.reloaded,
+                "running": state.rebuild is not None,
+                "reason": state.rebuild_reason,
+                "days_read": (
+                    state.rebuild.imported_days if state.rebuild is not None else 0
+                ),
+                "completed": state.rebuilds,
+            },
+            # P14.7: the correction factor applied to the boiler values.
+            "offset_applied_percent": state.offset_percent,
+            "offset_invalid": state.offset_invalid,
+            # P14.8: which prices the costs use, never a price.
+            "costs": {
+                "statistics": sorted(cost_slug(slug) for slug in state.cost_active),
+                "price_groups": list(self.price_groups),
+                "currency_source": self.currency_source,
+                "reason": None if self.price_groups else "price_missing",
+            },
+            # P14.6: the hourly values.
+            "hourly_days": len(state.hourly),
+            "hourly_pages_last_cycle": state.hourly_pages,
+            # Days of the last hourly read whose hours did not add up to
+            # their daily value: they stay one row each.
+            "hourly_mismatch_days": state.hourly_mismatches,
+            "hourly_reason": "hourly_mismatch" if state.hourly_mismatches else None,
+            "hourly_refused": state.hourly_refused is not None,
+            # X96: the budget ended between two hourly pages; the next cycle
+            # goes on there.
+            "hourly_resume_pending": state.hourly_resume is not None,
             # Days with older keys wait for the plant type: since how long
             # it has been answered with 5xx (a duration, never a date).
             "heat_source_type_unreadable_seconds": (
@@ -473,6 +763,8 @@ class EnergyHistory:
             ),
             "heat_source_type_failed_cycles": state.heat_source_errors,
             "gas_unit_confirmed": state.gas_unit_confirmed,
+            # P14.1: the unit the controller shows, as a token only.
+            "gas_unit": state.gas_unit,
             "invalid_records": state.invalid_records,
             "records_seen": state.records_seen,
             "changes_outside_window": state.old_changes,

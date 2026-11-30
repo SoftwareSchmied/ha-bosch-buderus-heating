@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating.discovery import (
 from custom_components.bosch_buderus_heating.holidays import HOLIDAY_RESOURCE_PATHS
 from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
+    Gateway,
     InvalidBatchEnvelope,
     InvalidPayload,
     RateLimited,
@@ -41,7 +42,9 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
 )
 
 
-async def test_malformed_reference_uses_fallback_without_losing_other_roots():
+async def test_malformed_reference_is_dropped_without_losing_other_roots():
+    """X91: an invalid reference names nothing to read; the root stays
+    readable without a fallback read, and the other roots stay."""
     from custom_components.bosch_buderus_heating.pointt.parsers import (
         parse_batch_response,
     )
@@ -82,11 +85,10 @@ async def test_malformed_reference_uses_fallback_without_losing_other_roots():
         roots=("/heatingCircuits", "/notifications"),
         diagnostics=report,
     )
-    assert set(result) == {"/heatingCircuits", "/notifications"}
+    assert "/notifications" in result
+    assert result.get("/heatingCircuits", Resource("/heatingCircuits")).references == ()
     assert report.completed
-    client.get_resource.assert_awaited_once_with(
-        "gateway", "/heatingCircuits", fallback_reason="malformed"
-    )
+    client.get_resource.assert_not_awaited()
 
 
 async def test_discovery_stops_on_item_rate_limit_before_fallback() -> None:
@@ -275,7 +277,8 @@ async def test_discovery_recovers_all_bounded_roots_without_a_global_fallback_ca
     )
 
 
-@pytest.mark.parametrize("maximum_resources", [6, 512])
+# 7: the roots, /system/info (read in the first batch) and the circuits.
+@pytest.mark.parametrize("maximum_resources", [7, 512])
 async def test_discovery_prioritizes_circuits_before_optional_fallbacks(
     maximum_resources: int,
 ) -> None:
@@ -347,7 +350,7 @@ async def test_discovery_prioritizes_circuits_before_optional_fallbacks(
         "gateway", hc2, fallback_reason="gateway_5xx"
     )
     assert client.get_resources_bulk.await_args_list[:3] == [
-        call("gateway", ("/system", "/heatingCircuits")),
+        call("gateway", ("/system", "/heatingCircuits", "/system/info")),
         call("gateway", (hc1, hc2)),
         call("gateway", (hc1_mode, hc2_mode)),
     ]
@@ -775,7 +778,8 @@ def test_optional_catalog_paths_require_the_expected_live_schema() -> None:
                 metadata=ResourceMetadata(resource_type="floatValue", unit="C"),
             )
         )
-        is PollGroup.STATIC
+        # Strictness A4: read on, once an hour, instead of never again.
+        is PollGroup.HOURLY
     )
     assert supports_entity(
         Resource(
@@ -901,3 +905,251 @@ def test_global_number_of_starts_requires_scalar_schema(
     assert supports_entity(resource) is supported
     assert entity_enabled_by_default(resource.path)
     assert poll_group(resource) is PollGroup.SLOW
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/heatSources/hybrid/activeHeatSource",
+        "/ventilation/zone1/exhaustFanLevel",
+        "/ventilation/zone2/maxIndoorAirQuality",
+        "/ventilation/zone1/maxRelativeHumidity",
+        "/system/powerLimitation/active",
+    ],
+)
+@pytest.mark.parametrize("writable", [False, True])
+def test_live_values_are_read_every_minute(path, writable):
+    """P03.5 (F-06): also when the gateway reports them as writable."""
+    resource = Resource(
+        path,
+        value="on",
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue", writable=writable),
+    )
+    assert poll_group(resource) is PollGroup.FAST
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/system/powerLimitation/reminderLapsed",
+        "/ventilation/zone1/exhaustFanLevelX",
+        "/heatSources/hybrid/activeHeatSources",
+    ],
+)
+def test_neighbours_of_the_live_values_keep_their_group(path):
+    resource = Resource(
+        path,
+        value="on",
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue"),
+    )
+    assert poll_group(resource) is PollGroup.SLOW
+
+
+def _solar_reading(path: str, value: object = 47.5, **metadata: object) -> Resource:
+    fields: dict = {"resource_type": "floatValue", "unit": "C", **metadata}
+    return Resource(path, value, True, metadata=ResourceMetadata(**fields))
+
+
+def test_solar_tank_temperature_is_a_named_enabled_sensor():
+    """The tank temperature of a solar circuit: read optionally, named,
+    enabled and polled like the collector temperature."""
+    path = "/solarCircuits/sc1/dhwTankTemperature"
+    collector = "/solarCircuits/sc1/collectorTemperature"
+
+    assert path in _optional_children("/solarCircuits/sc1")
+    assert "/solarCircuits/sc2/dhwTankTemperature" in _optional_children(
+        "/solarCircuits/sc2"
+    )
+    assert capability_maturity(path) is CapabilityMaturity.UNDERSTOOD
+    assert entity_enabled_by_default(path)
+    assert resource_name(path) == "Speichertemperatur Solar"
+    assert resource_name(path, language="en") == "Solar tank temperature"
+    assert supports_entity(_solar_reading(path))
+    assert supports_entity(_solar_reading(path, 48))
+    assert poll_group(_solar_reading(path)) is poll_group(_solar_reading(collector))
+    # Without a unit or with another unit: no temperature entity.
+    assert not supports_entity(_solar_reading(path, unit=None))
+    assert not supports_entity(_solar_reading(path, unit="%"))
+    assert not supports_entity(
+        _solar_reading(path, "warm", resource_type="stringValue")
+    )
+    # The neighbours keep their names and their activation.
+    assert resource_name(collector) == "Kollektortemperatur"
+    assert entity_enabled_by_default(collector)
+    bottom = "/solarCircuits/sc1/dhwTankBottomTemperature"
+    assert resource_name(bottom, language="en") == "Tank bottom temperature"
+    assert entity_enabled_by_default(bottom)
+    # Only the solar circuit's leaf.
+    assert resource_name("/dhwCircuits/dhw1/dhwTankTemperature", language="en") != (
+        "Solar tank temperature"
+    )
+
+
+@pytest.mark.parametrize("status", [404, 403])
+async def test_solar_tank_temperature_not_found_creates_nothing(status):
+    """404 or 403: no resource, no repeat within the discovery."""
+    sc1 = "/solarCircuits/sc1"
+    path = f"{sc1}/dhwTankTemperature"
+    collector = f"{sc1}/collectorTemperature"
+    resources = {
+        "/solarCircuits": Resource(
+            "/solarCircuits", references=(ResourceReference(sc1),)
+        ),
+        sc1: Resource(sc1, references=(ResourceReference(collector),)),
+        collector: _solar_reading(collector),
+    }
+    client = AsyncMock()
+    client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+        BatchItemResult(gateway, item, 200, resource=resources[item])
+        if item in resources
+        else BatchItemResult(gateway, item, status)
+        for item in paths
+    )
+    report = DiscoveryDiagnostics()
+
+    found = await async_discover_resources(
+        client, "gateway", roots=("/solarCircuits",), diagnostics=report
+    )
+
+    sent = [
+        item
+        for request in client.get_resources_bulk.await_args_list
+        for item in request.args[1]
+    ]
+    assert sent.count(path) == 1
+    assert path not in found
+    assert not report.paths[path].discovered
+    client.get_resource.assert_not_awaited()
+
+
+# ------------------------------------------- Wi-Fi and HmIP module versions
+
+WIFI_VERSION = "/gateway/wifi/versionFirmware"
+WIFI_BUILD = "/gateway/wifi/versionFirmwareBuild"
+HMIP_OS = "/gateway/hmip/versionOS"
+HMIP_APPLICATION = "/gateway/hmip/versionApplication"
+MODULE_VERSIONS = (WIFI_VERSION, WIFI_BUILD, HMIP_OS, HMIP_APPLICATION)
+
+
+def _version(path: str, value: object = "1.2.3") -> Resource:
+    return Resource(
+        path, value, True, metadata=ResourceMetadata(resource_type="stringValue")
+    )
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/gateway/wifi",
+        "/gateway/wifi/ssid",
+        "/gateway/wifi/mac",
+        "/gateway/wifi/ip",
+        "/gateway/wifi/ip/ipv4",
+        "/gateway/wifi/apList",
+        "/gateway/wifi/pairingStatus",
+        # Only the two exact paths are not private.
+        "/gateway/wifi/versionFirmwareX",
+        "/gateway/wifi/versionFirmware/ssid",
+        "/gateway/wifi/versionfirmware",
+        "/gateway/wifiversionFirmware",
+    ],
+)
+def test_the_wifi_branch_stays_private_but_for_its_versions(path):
+    assert is_private_resource(path)
+    assert not supports_entity(_version(path))
+
+
+def test_the_module_versions_are_disabled_diagnostic_text_sensors():
+    english = {
+        WIFI_VERSION: "Wi-Fi firmware version",
+        WIFI_BUILD: "Wi-Fi firmware build",
+        HMIP_OS: "HmIP OS version",
+        HMIP_APPLICATION: "HmIP application version",
+    }
+    german = {
+        WIFI_VERSION: "WLAN-Firmwareversion",
+        WIFI_BUILD: "WLAN-Firmware-Build",
+        HMIP_OS: "HmIP-Betriebssystemversion",
+        HMIP_APPLICATION: "HmIP-Anwendungsversion",
+    }
+    for path in MODULE_VERSIONS:
+        assert not is_private_resource(path), path
+        assert capability_maturity(path) is CapabilityMaturity.UNDERSTOOD
+        assert supports_entity(_version(path))
+        assert supports_entity(_version(path, "x" * 200))
+        assert not entity_enabled_by_default(path)
+        assert resource_name(path, language="en") == english[path]
+        assert resource_name(path) == german[path]
+        # A number or no text: no entity.
+        assert not supports_entity(
+            Resource(
+                path, 3, True, metadata=ResourceMetadata(resource_type="floatValue")
+            )
+        )
+    for path in (WIFI_VERSION, WIFI_BUILD, HMIP_OS):
+        assert poll_group(_version(path)) is PollGroup.STATIC
+
+
+async def _discover_gateway(device_type: str) -> tuple[dict, list[str]]:
+    resources = {
+        "/gateway": Resource(
+            "/gateway", references=(ResourceReference("/gateway/versionFirmware"),)
+        ),
+        "/gateway/versionFirmware": _version("/gateway/versionFirmware"),
+        WIFI_VERSION: _version(WIFI_VERSION, "4.5"),
+        HMIP_APPLICATION: _version(HMIP_APPLICATION, "2.1"),
+    }
+    client = AsyncMock()
+    client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+        BatchItemResult(gateway, item, 200, resource=resources[item])
+        if item in resources
+        else BatchItemResult(gateway, item, 404)
+        for item in paths
+    )
+    found = await async_discover_resources(
+        client,
+        "gateway",
+        roots=("/gateway",),
+        gateway=Gateway("gateway", device_type=device_type),
+    )
+    sent = [
+        item
+        for request in client.get_resources_bulk.await_args_list
+        for item in request.args[1]
+    ]
+    return found, sent
+
+
+async def test_a_room_controller_reads_its_module_versions_once():
+    found, sent = await _discover_gateway("rrc2")
+    for path in MODULE_VERSIONS:
+        assert sent.count(path) == 1, path
+    assert {WIFI_VERSION, HMIP_APPLICATION} <= set(found)
+    assert WIFI_BUILD not in found and HMIP_OS not in found
+
+
+async def test_other_gateways_read_no_module_versions():
+    _found, sent = await _discover_gateway("MX400")
+    assert not set(MODULE_VERSIONS) & set(sent)
+
+
+def test_the_module_version_sensors_are_disabled_diagnostics():
+    from homeassistant.const import EntityCategory
+
+    from custom_components.bosch_buderus_heating.sensor import (
+        build_sensor_descriptions,
+    )
+
+    resources = {path: _version(path) for path in MODULE_VERSIONS}
+    resources["/gateway/wifi/ssid"] = _version("/gateway/wifi/ssid", "network")
+    resources["/gateway/wifi/mac"] = _version("/gateway/wifi/mac", "00:00")
+    descriptions = {
+        item.resource_path: item for item in build_sensor_descriptions(resources)
+    }
+    assert set(descriptions) == set(MODULE_VERSIONS)
+    for description in descriptions.values():
+        assert description.entity_registry_enabled_default is False
+        assert description.entity_category is EntityCategory.DIAGNOSTIC
+        assert description.native_unit_of_measurement is None

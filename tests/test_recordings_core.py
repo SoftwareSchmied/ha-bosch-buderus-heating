@@ -391,7 +391,7 @@ def test_c_zero_is_a_gap_and_future_placeholders_are_skipped() -> None:
     payload = {
         "type": "yRecording",
         "unitOfMeasure": "kWh",
-        "recording": [{"y": 2.0, "c": 1}] * 14 + [{"y": 1.0, "c": 0}] * 16,
+        "recording": [{"y": 2.0, "c": 24}] * 14 + [{"y": 1.0, "c": 0}] * 16,
     }
     cloud = Ledger(HEAT)
     parsed = parse_cloud(payload, HEAT, "2026-11", Z)
@@ -569,7 +569,9 @@ def test_units_are_converted_and_an_unknown_unit_keeps_no_series() -> None:
     )
     assert seconds is not None and seconds.samples[0].y == pytest.approx(0.5)
     assert parse_local(recording(unit="J"), HEAT, Z) is None
-    assert parse_local(recording(unit=None), HEAT, Z) is None
+    # P15.9: an energy recording without a unit is taken as kWh.
+    assert parse_local(recording(unit=None), HEAT, Z) is not None
+    assert parse_local(recording(unit=None), OUTDOOR, Z) is None
     assert parse_local(recording(unit=None), STARTS, Z) is not None
     cloud = {"type": "yRecording", "unitOfMeasure": "GJ", "recording": []}
     assert parse_cloud(cloud, HEAT, "2026", Z) is None

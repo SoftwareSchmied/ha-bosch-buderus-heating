@@ -150,15 +150,15 @@ LOCAL_NAMES = [
     ),
     (
         "SC.HC1.MaxFlowTempSetp",
-        "Maximum supply temperature HC1 (signal)",
-        "Maximale Vorlauftemperatur HK1 (Signal)",
+        "Maximum supply temperature (signal)",
+        "Maximale Vorlauftemperatur (Signal)",
     ),
     (
         "SC.HC1.RTSD.CurrentRoomTempSetp",
-        "Current room setpoint HC1 (signal)",
-        "Aktueller Raum-Sollwert HK1 (Signal)",
+        "Current room setpoint (signal)",
+        "Aktueller Raum-Sollwert (Signal)",
     ),
-    ("SC.HC1.HolidayMode", "Holiday mode HC1", "Urlaubsmodus HK1"),
+    ("SC.HC1.HolidayMode", "Holiday mode", "Urlaubsmodus"),
     (
         "SRC.CHPumpModulation",
         "Primary heating pump modulation (PC0, signal)",

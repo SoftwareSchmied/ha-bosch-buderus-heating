@@ -65,6 +65,53 @@ Ich habe keine realen Geräte-Schreibtests durchgeführt. Die Bestätigung der
 neuen Anzeigen auf einer WDDW2-Anlage steht aus. Discovery-Grenzen, reguläre
 Abfrageintervalle und vorhandene Schreibregeln bleiben erhalten.
 
+### Bedienung (0.9.3-beta.7, erwartet, an keinem echten Gerät getestet)
+
+Meldet die Cloud für das Gateway den Gerätetyp `wddw2`, gibt es zusätzlich
+diese Steuerungen, jeweils nur, wenn das Gerät den Pfad als beschreibbar mit
+passenden Werten oder Grenzen meldet. Seit 0.9.3-beta.8 sind Betriebsart,
+Hand-Sollwert, Boost und Zirkulation standardmäßig aktiviert; Gerät ein/aus,
+Verbrühschutz und Einheitensystem bleiben standardmäßig deaktiviert. Jede
+Änderung liest die Einstellung frisch, sendet genau eine Anfrage und liest sie
+zurück; nichts wird wiederholt.
+
+- **Betriebsart Warmwasserbereiter** (`operationMode`): nur `eco`, `manual`,
+  `smart` und `scheduling`, soweit das Gerät sie auflistet. Der
+  Warmwasserbereiter zeigt diese vier Betriebsarten mit eigenen Namen; `eco`
+  ist hier nicht das „Eco+“ der übrigen Gateways.
+- **Manuelle Temperatur** (`manualsetpoint`, auch `manualSetpoint`) mit den
+  Grenzen und dem Schritt des Geräts (ohne Schritt ganze Grad). Im manuellen
+  Modus stellt auch der Warmwasserbereiter diese Temperatur ein, seit
+  0.9.3-beta.7 auch in diesem Schritt; ein dort in °F gesetztes Ziel geht auf
+  den nächsten Schritt ab dem Minimum.
+- **Boost** (`charge`): eine Auswahl über genau die Werte, die das Gerät
+  auflistet (mindestens zwei, der aktuelle darunter). Listet es genau `start`
+  und `stop`, bleibt der übliche Schalter Extra-Warmwasser.
+- **Warmwasserbereiter ein** (`/system/appliance/enabled`, Konfiguration):
+  schaltet das ganze Gerät aus und ein; ausgeschaltet gibt es kein warmes
+  Wasser.
+- **Zirkulation** (`recirculation/enabled`): das Gerät braucht eine Weile
+  dafür, daher wird nach 2, 4 und 8 Sekunden zurückgelesen.
+- **Sicherheitstemperatur** (`safetyTemperature`, Konfiguration): Achtung,
+  ausgeschaltet entfällt dieser Verbrühungsschutz. Der Binärsensor bleibt.
+- **Einheitensystem** (`/system/systemOfUnits`, Konfiguration): nur die Werte,
+  die das Gerät auflistet. **Warnhinweis:** Danach meldet das Gerät seine Werte
+  in der anderen Einheit. Temperaturen rechnet Home Assistant in die Einheit
+  der Statistik um, die Verbrauchswerte aus den Aufzeichnungen rechne ich
+  immer in feste Einheiten um (Liter, kWh bzw. m³); keine Statistik ändert
+  dadurch ihre Einheit, und es entsteht keine neue Reihe. Anders als die App
+  löscht Home Assistant die Verläufe dabei nicht.
+
+Ein Gerät, das seine Betriebsart nur meldet (nicht beschreibbar, zum Beispiel
+`manual` oder `bath`), zeigt sie im Warmwasserbereiter an, bietet aber keine
+Änderung; `bath` erscheint als eigener Zustand „Bad“ und wird nie angeboten.
+Die festen Temperaturen dieser Stufen (`temperatureLevels/manual` und
+`temperatureLevels/bath`) sind deaktivierte, rein lesende Sensoren. Erwartet,
+an keinem echten Gerät getestet.
+
+Die eigenen Sollwerte je Nutzung (`operationSetpoints`) biete ich noch nicht
+an, weil ihre Form nicht bekannt ist. Programm und Urlaub bleiben wie bisher.
+
 ### Lokale Prüfung am 23.10.2026
 
 Ich habe beide Ausgangsfehler zunächst mit zwei fehlschlagenden
@@ -115,6 +162,49 @@ results without counts.
 I have not performed physical-device write tests. Confirmation of these new
 readings on a WDDW2 installation remains outstanding. Discovery limits,
 regular polling intervals and existing write policies are preserved.
+
+Controls (0.9.3-beta.7, expected, untested on a real device): where the cloud
+reports the device type `wddw2`, these controls are added, each only where
+the device reports its path as writable with matching values or limits.
+Since 0.9.3-beta.8 the mode, the manual setpoint, boost and recirculation
+are enabled by default; the power of the device, the safety temperature and
+the system of units stay disabled by default. Every change reads the setting fresh, sends exactly
+one request and reads it back; nothing is sent again.
+
+- **Water heater mode** (`operationMode`): only `eco`, `manual`, `smart` and
+  `scheduling`, as far as the device lists them. The water heater shows these
+  four modes with their own names; `eco` there is not the "Eco+" of the other
+  gateways.
+- **Manual temperature** (`manualsetpoint`, also `manualSetpoint`) with the
+  device's limits and step (whole degrees without a step). In the manual mode
+  the water heater sets this temperature too, since 0.9.3-beta.7 in the same
+  step; a target set there in °F goes to the nearest step counted from the
+  minimum.
+- **Boost** (`charge`): a selection over exactly the values the device lists
+  (at least two, the current one among them). Where it lists exactly `start`
+  and `stop`, the usual extra hot water switch stays.
+- **Water heater power** (`/system/appliance/enabled`, configuration):
+  switches the whole device off and on; switched off there is no hot water.
+- **Recirculation** (`recirculation/enabled`): the device takes a while, so
+  the read-back waits 2, 4 and 8 seconds.
+- **Safety temperature** (`safetyTemperature`, configuration): note that
+  switched off this protection against scalding is gone. The binary sensor
+  stays.
+- **Unit system** (`/system/systemOfUnits`, configuration): only the values
+  the device lists. **Warning:** afterwards the device reports its values in
+  the other unit. Home Assistant converts temperatures into the unit of their
+  statistics, and I always convert the consumption values of the recordings
+  into fixed units (litres, kWh or m³); no statistic changes its unit and no
+  new series starts. Unlike the app, Home Assistant keeps the history.
+
+A device that only reports its mode (not writable, for example `manual` or
+`bath`) shows it at the water heater without offering a change; `bath` is a
+state of its own ("Bath") and is never offered. The fixed temperatures of
+these levels (`temperatureLevels/manual` and `temperatureLevels/bath`) are
+disabled read-only sensors. Expected, untested on a real device.
+
+The custom setpoints per use (`operationSetpoints`) are not offered yet,
+because their form is not known. Program and holiday stay as they were.
 
 Local validation on 23 October 2026: both initial defects were reproduced by
 two failing regression tests. After the correction, 388 targeted cases and
