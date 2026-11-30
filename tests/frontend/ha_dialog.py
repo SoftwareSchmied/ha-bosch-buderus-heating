@@ -16,7 +16,10 @@ from unittest.mock import AsyncMock
 from homeassistant.setup import async_setup_component
 
 from custom_components.bosch_buderus_heating.coordinator import Freshness
-from custom_components.bosch_buderus_heating.holiday_ui import async_setup_controls_ui
+from custom_components.bosch_buderus_heating.holiday_ui import (
+    async_setup_controls_ui,
+    async_setup_holiday_ui,
+)
 from custom_components.bosch_buderus_heating.pointt import RequestTimeout
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
@@ -269,7 +272,7 @@ async def test_icom_holiday_dialog(
     ):
         assert await async_setup_component(hass, component, {})
     hass.data["onboarding"].onboarded = True
-    await async_setup_controls_ui(hass)
+    await async_setup_holiday_ui(hass)
     await hass.async_block_till_done()
     client = await hass_client()
     first, last = today + timedelta(days=1), today + timedelta(days=6)
@@ -297,7 +300,10 @@ async def test_icom_holiday_dialog(
         if process.returncode is None:
             process.kill()
             await process.wait()
-    assert process.returncode == 0, output.decode()
+    assert process.returncode == 0, (
+        output.decode()
+        + f"\ncreate calls: {coordinator.async_create_holiday.await_args_list}"
+    )
     coordinator.async_create_holiday.assert_awaited_once()
     values = coordinator.async_create_holiday.await_args.args[0]
     assert (values.start_date, values.end_date) == (
