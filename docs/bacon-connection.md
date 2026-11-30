@@ -232,7 +232,13 @@ that the reported state does not show is taken back once with `null` in
 `state.desired` (never after a rejection or without the connection; counted
 as `withdrawn_commands`). A field the unit did not take, for example Turbo while
 Eco is on, then no longer blocks later commands of that field and is not carried
-out much later. Expected, untested on a real unit. Except after a cancellation, a plain state read follows
+out much later. Expected, untested on a real unit. A command a reload, an unload
+or a lost connection stops can send nothing more; its open fields are kept per
+account and device (not over a restart of Home Assistant), and the next command
+of such a field replaces the own open request instead of waiting as `busy`
+(X134). When the unit already shows the new value, the own open request is taken
+back once with `null`. An open request of the same field that another source
+changed since still makes the command wait. Except after a cancellation, a plain state read follows
 at once while the connection still holds the device; its full response clears
 the uncertainty, as any regular read does. Family adapters
 must check state generation and the uncertainty flag before displaying
@@ -464,7 +470,13 @@ in `state.desired` zurück (nie nach einer Ablehnung oder ohne Verbindung;
 Diagnose `withdrawn_commands`). Ein Feld, das das Gerät nicht übernommen hat,
 etwa Turbo bei aktivem Eco, sperrt so keine späteren Befehle dieses Felds mehr
 und wird nicht viel später doch noch ausgeführt. Erwartet, an keinem echten
-Gerät getestet. Zahlen vergleiche ich dabei nach ihrem Wert, 22 und
+Gerät getestet. Stoppt ein Neuladen, ein Entladen oder eine verlorene Verbindung
+einen Befehl, kann nichts mehr gesendet werden; seine offenen Felder merke ich
+mir je Konto und Gerät (nicht über einen Neustart von Home Assistant hinweg).
+Der nächste Befehl eines solchen Felds ersetzt dann die eigene offene Anforderung,
+statt als `busy` zu warten (X134). Zeigt das Gerät den neuen Wert bereits, nehme
+ich die eigene offene Anforderung einmal mit `null` zurück. Hat eine andere
+Bedienung dasselbe Feld inzwischen geändert, wartet der Befehl weiterhin. Zahlen vergleiche ich dabei nach ihrem Wert, 22 und
 22.0 sind also gleich. Ohne belegte serverseitige Konfliktsperre können
 gleichzeitige Änderungen durch andere Bedienungen nicht vollständig
 ausgeschlossen werden. Es gibt keinen allgemeinen Schreibdienst.
