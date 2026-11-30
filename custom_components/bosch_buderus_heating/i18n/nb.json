@@ -26,7 +26,20 @@
       "reopen": "Lukk og åpne dialogen på nytt.",
       "durationOne": "Feriens varighet: 1 dag",
       "durationMany": "Feriens varighet: {days} dager",
-      "normalFrom": "Normal drift fra: {date}"
+      "normalFrom": "Normal drift fra: {date}",
+      "selectRange": "Velg datointervall",
+      "previousMonth": "Forrige måned",
+      "nextMonth": "Neste måned",
+      "lastHolidayDay": "Velg siste feriedag",
+      "firstHolidayDay": "Velg første feriedag",
+      "cancelRange": "Avbryt",
+      "applyRange": "Bruk",
+      "rangeLabel": "Ferieperiode",
+      "invalidRange": "Velg et gyldig datointervall.",
+      "selectCircuit": "Velg minst én krets.",
+      "occupiedDays": "Opptatt",
+      "pastDays": "Tidligere dager",
+      "selectedDays": "Valgt"
     },
     "schedule": {
       "title": "Ukevisning",

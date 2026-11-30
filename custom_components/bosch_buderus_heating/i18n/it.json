@@ -26,7 +26,20 @@
       "reopen": "Chiudi e riapri la finestra di dialogo.",
       "durationOne": "Durata della vacanza: 1 giorno",
       "durationMany": "Durata della vacanza: {days} giorni",
-      "normalFrom": "Funzionamento normale da: {date}"
+      "normalFrom": "Funzionamento normale da: {date}",
+      "selectRange": "Seleziona intervallo di date",
+      "previousMonth": "Mese precedente",
+      "nextMonth": "Mese successivo",
+      "lastHolidayDay": "Seleziona l’ultimo giorno di vacanza",
+      "firstHolidayDay": "Seleziona il primo giorno di vacanza",
+      "cancelRange": "Annulla",
+      "applyRange": "Applica",
+      "rangeLabel": "Periodo di vacanza",
+      "invalidRange": "Seleziona un intervallo valido.",
+      "selectCircuit": "Seleziona almeno un circuito.",
+      "occupiedDays": "Occupato",
+      "pastDays": "Giorni passati",
+      "selectedDays": "Selezionato"
     },
     "schedule": {
       "title": "Vista settimanale",

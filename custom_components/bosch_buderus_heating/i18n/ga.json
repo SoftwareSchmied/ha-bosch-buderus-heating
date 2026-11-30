@@ -26,7 +26,20 @@
       "reopen": "Dún an dialóg agus oscail arís í.",
       "durationOne": "Fad na saoire: 1 lá",
       "durationMany": "Fad na saoire: {days} lá",
-      "normalFrom": "Gnáthoibriú ó: {date}"
+      "normalFrom": "Gnáthoibriú ó: {date}",
+      "selectRange": "Roghnaigh raon dátaí",
+      "previousMonth": "An mhí roimhe seo",
+      "nextMonth": "An chéad mhí eile",
+      "lastHolidayDay": "Roghnaigh lá deireanach na saoire",
+      "firstHolidayDay": "Roghnaigh an chéad lá saoire",
+      "cancelRange": "Cealaigh",
+      "applyRange": "Cuir i bhfeidhm",
+      "rangeLabel": "Tréimhse saoire",
+      "invalidRange": "Roghnaigh raon bailí dátaí.",
+      "selectCircuit": "Roghnaigh ciorcad amháin ar a laghad.",
+      "occupiedDays": "Curtha in áirithe",
+      "pastDays": "Laethanta caite",
+      "selectedDays": "Roghnaithe"
     },
     "schedule": {
       "title": "Amharc seachtainiúil",

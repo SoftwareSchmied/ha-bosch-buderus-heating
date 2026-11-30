@@ -26,7 +26,20 @@
       "reopen": "Zaprite pogovorni okvir in ga znova odprite.",
       "durationOne": "Trajanje počitnic: 1 dan",
       "durationMany": "Trajanje počitnic v dneh: {days}",
-      "normalFrom": "Običajno delovanje od: {date}"
+      "normalFrom": "Običajno delovanje od: {date}",
+      "selectRange": "Izberite časovno obdobje",
+      "previousMonth": "Prejšnji mesec",
+      "nextMonth": "Naslednji mesec",
+      "lastHolidayDay": "Izberite zadnji dan dopusta",
+      "firstHolidayDay": "Izberite prvi dan dopusta",
+      "cancelRange": "Prekliči",
+      "applyRange": "Uporabi",
+      "rangeLabel": "Obdobje dopusta",
+      "invalidRange": "Izberite veljavno časovno obdobje.",
+      "selectCircuit": "Izberite vsaj en krog.",
+      "occupiedDays": "Zasedeno",
+      "pastDays": "Pretekli dnevi",
+      "selectedDays": "Izbrano"
     },
     "schedule": {
       "title": "Tedenski pogled",

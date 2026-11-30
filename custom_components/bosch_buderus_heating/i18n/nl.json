@@ -26,7 +26,20 @@
       "reopen": "Sluit het dialoogvenster en open het opnieuw.",
       "durationOne": "Vakantieduur: 1 dag",
       "durationMany": "Vakantieduur: {days} dagen",
-      "normalFrom": "Normale werking vanaf: {date}"
+      "normalFrom": "Normale werking vanaf: {date}",
+      "selectRange": "Datumbereik selecteren",
+      "previousMonth": "Vorige maand",
+      "nextMonth": "Volgende maand",
+      "lastHolidayDay": "Laatste vakantiedag selecteren",
+      "firstHolidayDay": "Eerste vakantiedag selecteren",
+      "cancelRange": "Annuleren",
+      "applyRange": "Toepassen",
+      "rangeLabel": "Vakantieperiode",
+      "invalidRange": "Selecteer een geldig datumbereik.",
+      "selectCircuit": "Selecteer minstens één circuit.",
+      "occupiedDays": "Bezet",
+      "pastDays": "Verstreken dagen",
+      "selectedDays": "Geselecteerd"
     },
     "schedule": {
       "title": "Weekoverzicht",
