@@ -649,7 +649,7 @@ on its own may set it back later. In the hour that comes twice when the
 summer time ends, a time without a zone is read in the way closer to the time
 of Home Assistant, so a clock that is right is not refused there. The clock
 is set only through the cloud access; a system without a cloud account
-refuses the action (see [iCom local access](icom-local-access.md#writing-beta)).
+refuses the action (see [iCom local access](icom-local-access.md#writing)).
 
 ### Variable electricity tariff
 
@@ -869,7 +869,7 @@ the gateway already holds is not sent again. It is refused unless the
 gateway reports the bus CAN and both values as writable (expected, untested
 on a real installation). The holiday is set only through the cloud access;
 a system without a cloud account refuses the action (see
-[iCom local access](icom-local-access.md#writing-beta)). Since 0.9.3-beta.8,
+[iCom local access](icom-local-access.md#writing)). Since 0.9.3-beta.8,
 with several gateway devices, every device is checked first (the bus, both
 values writable, the dates); one that cannot take the holiday stops the
 action before any device is changed.
@@ -1005,7 +1005,7 @@ The program type is written only by its own confirmed step (see **Program
 type** below), the program and circuit names only by their text entities.
 Time programs are written only through the cloud access, also on an iCom
 gateway with a local access; a system without a cloud account does not write
-them (see [iCom local access](icom-local-access.md#writing-beta)).
+them (see [iCom local access](icom-local-access.md#writing)).
 
 Since 0.9.3-beta.7 a heating program offers only the temperature levels its
 circuit lists, like the app; a circuit that lists no levels keeps `eco` and
@@ -1937,7 +1937,7 @@ In der Stunde, die beim Ende der Sommerzeit doppelt vorkommt, wird eine Zeit
 ohne Zone in der Lesart genommen, die näher an der Zeit von Home Assistant
 liegt; eine richtig gehende Uhr wird dort also nicht abgelehnt. Die Uhr wird
 nur über den Cloud-Zugang gestellt; eine Anlage ohne Cloud-Konto lehnt die
-Aktion ab (siehe [lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
+Aktion ab (siehe [lokaler Zugang für iCom](icom-local-access.de.md#schreiben)).
 
 ### Variabler Stromtarif
 
@@ -2175,7 +2175,7 @@ Gateway schon hat, wird nicht erneut gesendet. Sie wird abgelehnt, solange
 das Gateway nicht den Bus CAN und beide Werte als beschreibbar meldet
 (erwartet, an keiner echten Anlage getestet). Der Urlaub wird nur über den
 Cloud-Zugang gesetzt; eine Anlage ohne Cloud-Konto lehnt die Aktion ab (siehe
-[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)). Seit
+[lokaler Zugang für iCom](icom-local-access.de.md#schreiben)). Seit
 0.9.3-beta.8 prüft die Aktion bei mehreren Gateway-Geräten zuerst jedes
 Gerät (Bus, beide Werte beschreibbar, Daten); kann eines den Urlaub nicht
 übernehmen, endet die Aktion, bevor ein Gerät geändert wird.
@@ -2299,7 +2299,7 @@ bestätigter Schritt (siehe **Programmart** unten), die Programm- und
 Kreisnamen nur ihre Text-Entitäten. Zeitprogramme werden nur über den
 Cloud-Zugang geschrieben, auch an einem iCom-Gateway mit lokalem Zugang; eine
 Anlage ohne Cloud-Konto schreibt sie nicht (siehe
-[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
+[lokaler Zugang für iCom](icom-local-access.de.md#schreiben)).
 
 Seit 0.9.3-beta.7 bietet ein Heizprogramm nur die Temperaturstufen an, die
 sein Kreis listet, wie die App; ein Kreis ohne gelistete Stufen behält `eco`

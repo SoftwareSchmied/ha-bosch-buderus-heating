@@ -1,23 +1,20 @@
-# Lokaler Zugang für iCom-Gateways (Beta)
-
-Beta: Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.
-Ich suche Tester (siehe [Rückmeldung](#rückmeldung)).
+# Lokaler Zugang für iCom-Gateways
 
 iCom-Gateways (KM200, KM100, KM50, IP inside, MB LAN 2 und MB LANi, das
 IVT/Bosch-IP-Modul) lassen sich neben der Cloud auch aus dem Heimnetz lesen.
 Der lokale Zugang liest über die verschlüsselte Weboberfläche des Gateways auf
 Port 80 und liefert Werte wie jeder andere lokale Zugang; er ersetzt die Cloud
 nicht. Änderungen nehmen denselben Weg wie die Werte, und der andere Weg
-übernimmt, wenn der erste sie nicht annehmen kann (Beta, siehe
-[Schreiben](#schreiben-beta)). Ohne Cloud-Konto lässt sich ein iCom-Gateway auch
-allein einrichten (Beta); die Anlage wird dann vollständig vom Gateway gelesen
+übernimmt, wenn der erste sie nicht annehmen kann (siehe
+[Schreiben](#schreiben)). Ohne Cloud-Konto lässt sich ein iCom-Gateway auch
+allein einrichten; die Anlage wird dann vollständig vom Gateway gelesen
 und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-access.md).
 
 ## Voraussetzungen
 
 - Entweder ist das Gateway in dieser Integration über die Cloud-Verbindung
   eingerichtet (der lokale Zugang gehört dann zu dieser Anlage), oder es wird
-  ohne Cloud-Konto eingerichtet (siehe [Ohne Cloud-Konto](#ohne-cloud-konto-beta)).
+  ohne Cloud-Konto eingerichtet (siehe [Ohne Cloud-Konto](#ohne-cloud-konto)).
 - Das **Gateway-Passwort** vom Aufkleber auf dem Gerät (Bindestriche und
   Leerzeichen werden ignoriert) und das **private Passwort** (das persönliche
   Passwort des Gateways, 4 bis 16 Zeichen, Groß- und Kleinschreibung zählt):
@@ -111,7 +108,7 @@ und **iCom-Zugangsdaten ändern** wählst.
 Die lokalen Werte sind nach der Einrichtung **eingeschaltet**: Die vorhandenen
 Entitäten zeigen den aktuellen lokalen Wert eines Werts, den beide Zugänge
 liefern, und Änderungen gehen zuerst über den lokalen Zugang, solange er bereit
-ist (siehe [Schreiben](#schreiben-beta)). Ohne bereiten lokalen Zugang bleibt
+ist (siehe [Schreiben](#schreiben)). Ohne bereiten lokalen Zugang bleibt
 die Cloud zuerst. Willst du die Cloud-Werte behalten, schalte unter dem Zugang
 **Lokale Werte für vorhandene Entitäten** aus; eine gespeicherte Wahl
 bleibt. Ein mit einer früheren Version eingerichteter iCom-Zugang, bei dem
@@ -135,7 +132,7 @@ Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
 dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt.
 
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
-[Ohne Cloud-Konto](#ohne-cloud-konto-beta)).
+[Ohne Cloud-Konto](#ohne-cloud-konto)).
 
 ## Schonender Zugriff
 
@@ -222,9 +219,9 @@ Antwortet das Gateway gar nicht mehr, schalte den Zugang unter **Verbindungen**
 aus, unterbrich kurz die Stromversorgung des Gateways und schalte den Zugang
 wieder ein.
 
-## Ohne Cloud-Konto (Beta)
+## Ohne Cloud-Konto
 
-Beta: erwartet, an keinem echten Gateway getestet. Wähle beim Hinzufügen der
+Erwartet, an keinem echten Gateway getestet. Wähle beim Hinzufügen der
 Integration **Nur lokaler Zugang**, dann **iCom-Gateway**, und gib die Adresse
 des Gateways (oder lass sie leer, um zu suchen, siehe unten), seine
 **Gateway-ID** vom Aufkleber und beide Passwörter ein. Es wird kein Cloud-Konto
@@ -269,9 +266,9 @@ Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
 Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt, läuft die Anlage auf
 dieselbe Weise weiter.
 
-**Lokale Bedienung (Beta).** Die Anlage bekommt die Bedienelemente einer
+**Lokale Bedienung.** Die Anlage bekommt die Bedienelemente einer
 Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede
-Änderung nimmt den lokalen Weg aus [Schreiben](#schreiben-beta): direkt vorher
+Änderung nimmt den lokalen Weg aus [Schreiben](#schreiben): direkt vorher
 gelesen, einmal gesendet, erst erledigt, wenn eine spätere Lesung den neuen
 Wert zeigt. Wie ihre Werte gehen auch ihre Änderungen nur über den lokalen
 Zugang; es gibt keine Cloud, die übernehmen könnte. **Anlage bedienen** in den
@@ -289,9 +286,9 @@ keine Wahl **Lokale Werte für vorhandene Entitäten**: Ihre Werte und
 Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
 getestet.
 
-## Schreiben (Beta)
+## Schreiben
 
-Beta: erwartet, an keinem echten Gateway getestet. Eine Änderung nimmt
+Erwartet, an keinem echten Gateway getestet. Eine Änderung nimmt
 denselben Weg wie die Werte:
 
 - Ist **Lokale Werte für vorhandene Entitäten** eingeschaltet (Standard bei
@@ -370,7 +367,7 @@ während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
 
 ## Gateway finden
 
-Beta: erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
+Erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
 die Adresse leer, sucht die Integration das Gateway im Heimnetz: Jedes Gerät,
 das eine Weboberfläche unter einer privaten oder Link-Local-IPv4-Adresse
 ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach der eigenen Kennung des
@@ -404,7 +401,7 @@ empfehlenswert.
 
 ## Störungen
 
-Beta: erwartet, an keinem echten Gateway getestet. Der lokale Zugang liest auch
+Erwartet, an keinem echten Gateway getestet. Der lokale Zugang liest auch
 die Störungsliste des Gateways und speist sie in dieselbe Störungsverfolgung
 wie die Cloud: Dieselbe Störung aus beiden ist eine Störung, ein als Verlauf
 markierter Eintrag bleibt Verlauf, eine aktuelle Störung, die das Gateway in
@@ -442,7 +439,7 @@ antwortet, zählt sie wieder.
   ein Passwort, einen Schlüssel, eine Adresse oder eine Gateway-Kennung oder
   Seriennummer.
 - Der Zugang schreibt nur Einstellungen der Anlage, wenn eine Änderung den
-  lokalen Weg nimmt (siehe [Schreiben](#schreiben-beta)), und nie die eigenen
+  lokalen Weg nimmt (siehe [Schreiben](#schreiben)), und nie die eigenen
   Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr).
 
 ## Was Dialog und Status sagen
@@ -463,7 +460,7 @@ antwortet, zählt sie wieder.
 
 ## Zurück auf 0.9.2
 
-Die stabile Version 0.9.2 kennt den lokalen iCom-Zugang nicht. Sie hält ihn
+Version 0.9.2 kennt den lokalen iCom-Zugang nicht. Sie hält ihn
 für den Zugang eines K40-Gateways ohne Token und lädt den ganzen Eintrag nicht,
 auch nicht seinen Cloud-Zugang. Entferne den iCom-Zugang deshalb vorher unter
 **Konfigurieren → Verbindungen** (Zugang öffnen, **Zugang entfernen**) oder
@@ -473,9 +470,8 @@ der nur den iCom-Zugang hat, lässt sich mit 0.9.2 nicht verwenden.
 ## Rückmeldung
 
 Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt und nur gegen ein
-simuliertes Gateway geprüft. Wenn du ein iCom-Gateway hast, probiere die Beta
-bitte aus ([Testversionen erhalten](setup.md#deutsch-installation)) und
-schreib mir in einem
+simuliertes Gateway geprüft. Wenn etwas nicht wie beschrieben funktioniert,
+schreib mir bitte in einem
 [Issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81),
 was passiert ist, mit der Diagnose der Integration im Anhang. Besonders

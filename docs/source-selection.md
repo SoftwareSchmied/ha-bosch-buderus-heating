@@ -151,13 +151,13 @@ confirms a write. Local readings are never used to check, draft or confirm
 such a write, and controls such as climate, water heater, number, select,
 switch and time keep showing cloud values.
 
-An iCom gateway is the exception (beta): with **Use local values for existing
+An iCom gateway is the exception: with **Use local values for existing
 entities** on and the local access ready, or while the cloud is known to be
 unavailable, a change goes through the local access first, and the way that sends it also reads it before and confirms it
 by reading back; a system without a cloud account writes only through the
 local access. Holiday periods, time programs, the gateway clock and the
 holiday of a heating circuit on a CAN bus stay with the cloud. See
-[writing](icom-local-access.md#writing-beta).
+[writing](icom-local-access.md#writing).
 
 After a confirmed write, a local reading of the same circuit (for example every
 reading under `/heatingCircuits/hc1` after a change of its manual room setpoint)
@@ -294,7 +294,7 @@ local readings, under its gateway ID (the same ID the cloud uses), with the
 manufacturer and controller model its gateway reported during the setup. An
 iCom gateway set up this way is the exception: it is read in full from the
 gateway and controlled through its local access
-([beta](icom-local-access.md#without-a-cloud-account-beta)).
+([without a cloud account](icom-local-access.md#without-a-cloud-account)).
 
 #### Adding the cloud later
 
@@ -346,7 +346,7 @@ entities stay in Home Assistant:
   access is switched off the entities are unavailable, and they show local
   readings again once it is switched on; a system with an iCom local access
   instead continues as a system without a cloud account
-  ([beta](icom-local-access.md#without-a-cloud-account-beta));
+  ([without a cloud account](icom-local-access.md#without-a-cloud-account));
 - every other system keeps its entities without current values;
 - after a new sign-in that selects the same system, the cloud takes over the
   same entities again and continues the fault list from the local one; a

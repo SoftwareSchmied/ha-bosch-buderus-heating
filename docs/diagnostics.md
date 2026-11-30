@@ -1856,7 +1856,7 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   `rate_limited`) and `next_root_check_in_seconds` (`null` when no check is
   planned).
 
-## iCom local access (beta)
+## iCom local access
 
 An iCom gateway's local access (see [iCom local access](icom-local-access.md))
 reports under `connections[].local[]` like the other local accesses, with the
