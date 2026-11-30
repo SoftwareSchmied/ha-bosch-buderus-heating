@@ -123,9 +123,14 @@ of a hybrid system) are read the same way on every plant with
 counts as an answer, so the tree is not taken as incomplete for it. A timeout
 or server error for one of these readings while the cloud answers counts as
 missing without a single read of its own, and a request for them that fails
-as a whole ends only these last reads; what the discovery found stays. None
-of them is read again while running; the next discovery (a restart, a
-firmware change or a requested search) reads them once more. A directory
+as a whole ends only these last reads; what the discovery found stays. The
+readings such a failed request (a timeout, a server error or a rate limit)
+left unread, and those still waiting behind it, are searched again on the
+schedule of the search for missing parts (after 5, 15 and 60 minutes, then
+less often, for at most a day, with the usual log warning); a 403 or 404
+answer then ends their search. Otherwise none of them is read again while
+running; the next discovery (a restart, a firmware change or a requested
+search) reads them once more. A directory
 that answers 404 gets no such reads. A reading that answered once and is
 missing at a later start is searched again like every previously known part
 (with the usual log warning). On my plant this means up to 32 more reads per
@@ -184,7 +189,9 @@ inventory), I read a few known paths of such an area, by fixed rules:
 - An error of a targeted read (HTTP 5xx, 429, 428, a timeout) never ends the
   discovery and keeps every reading it found: ten single reads in a row
   that answer HTTP 5xx, a rate limit or a timeout end only the targeted
-  reads, and a 428 answer raises no repair. A rate limit pauses the cloud
+  reads, and a 428 answer raises no repair. The targeted reads a failed
+  request left unread are searched again like the late reads below refused
+  directories (see above); the rules themselves are not evaluated again. A rate limit pauses the cloud
   access as any 429 does, so the updates within that pause fail as usual;
   the fault sources that are read right after the discovery and were held
   back by the pause are read in the first update after it.

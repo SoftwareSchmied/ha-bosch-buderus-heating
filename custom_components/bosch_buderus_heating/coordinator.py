@@ -955,6 +955,10 @@ class BoschBuderusDataUpdateCoordinator(
         # P46: resources discovered before, and the search for missing ones.
         self.inventory: DiscoveryInventory | None = None
         self.discovery_recovery = DiscoveryRecovery()
+        # X128: the late reads of the last discovery that the search for
+        # missing parts looks for (none known before); an answer without
+        # data ends their search.
+        self._late_search: set[str] = set()
         # Fault sources of the last discovery whose read met a rate limit:
         # read once more after the next cycle that returned data. X55: also
         # those that got no answer (a server error, a timeout, left out),
@@ -5602,6 +5606,22 @@ class BoschBuderusDataUpdateCoordinator(
                 is_transient_result(reason)
             ):
                 missing[root] = reason
+        # X128: the late reads (below refused sections, the readings the cloud
+        # does not list, the targeted reads) that a failed request left
+        # unread are searched again on the same schedule, not only after the
+        # next start. A part known before keeps its own rule.
+        self._late_search = set()
+        for path in self.discovery_diagnostics.late_unread:
+            if (
+                path in self.resources
+                or path in missing
+                or path == LICENSE_PATH
+                or is_startup_path(path)
+                or not _late_unanswered(reason := self._missing_reason(path))
+            ):
+                continue
+            missing[path] = reason
+            self._late_search.add(path)
         # #113 (RRC-01): RRC zones without their program list offer no program
         # selection. A list that failed or was not read is searched again on
         # its own, within the same bounded schedule as every other part.
@@ -5753,6 +5773,18 @@ class BoschBuderusDataUpdateCoordinator(
                 self.discovery_diagnostics, self._room_controller_evidence
             ):
                 self.room_controller_checked = True
+        for path in [
+            path
+            for path in recovery.missing
+            if path in self._late_search and path not in found
+        ]:
+            item = report.paths.get(path)
+            if item is not None and not _late_unanswered(
+                item.fallback_result or item.bulk_result
+            ):
+                # X128: the cloud answered the late read without data
+                # (refused or not there); it is not searched again.
+                del recovery.missing[path]
         recovery.finish(
             found, now_monotonic, result="success" if found else "nothing_found"
         )
@@ -7150,6 +7182,17 @@ def _known_probe_values(
     except Exception:  # a value the rules miss only means no targeted read
         _LOGGER.debug("Values for targeted reads not available", exc_info=True)
     return found
+
+
+def _late_unanswered(reason: str) -> bool:
+    """X128: a late read that got no answer: not sent, a rate limit, no
+    answer at all or a temporary error (not a refusal or a missing path)."""
+    return reason in (
+        "not_attempted",
+        "pending",
+        "rate_limited",
+        "http_429",
+    ) or is_transient_result(reason)
 
 
 def _keep_module_probes(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
