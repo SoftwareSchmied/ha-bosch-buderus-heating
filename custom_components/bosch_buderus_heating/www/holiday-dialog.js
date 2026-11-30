@@ -15,6 +15,11 @@ const holidayLanguage = (language, texts, aliases) => {
   }
   return "en";
 };
+// HA 2026.5 does not give the flow form its domain; the options flow handler
+// is then the config entry the server named in the selector.
+const holidayOwnFlow = (flow, config) =>
+  flow?.domain === "bosch_buderus_heating" ||
+  (!!config?.entry_id && flow?.step?.handler === config.entry_id);
 const holidayText = (hass, config, key) => {
   const texts = config?.texts || {};
   const code = holidayLanguage(hass?.language, texts, config?.aliases);
@@ -321,7 +326,7 @@ class BoschBuderusHolidayDelete extends HTMLElement {
     }
     const message = this.shadowRoot.querySelector("p");
     const error = holidayText(this.hass, this._config, "deleteFailed");
-    if (!form || flow?.domain !== "bosch_buderus_heating" ||
+    if (!form || !holidayOwnFlow(flow, this._config) ||
         !["holiday", "legacy_holiday"].includes(flow.step?.step_id) || !flow.flowConfig?.handleFlowStep) {
       message.textContent = error;
       return;

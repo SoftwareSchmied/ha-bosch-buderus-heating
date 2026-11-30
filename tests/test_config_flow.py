@@ -267,8 +267,14 @@ async def test_create_and_edit_share_the_same_native_form_fields(
         marker.schema: selector.serialize()
         for marker, selector in creating["data_schema"].schema.items()
     }
+    # The entry lets the button recognise its flow where HA gives no domain.
     assert existing_fields.pop("holiday_delete") == {
-        "selector": {"bosch-buderus-holiday-delete": dialog_config("holiday")}
+        "selector": {
+            "bosch-buderus-holiday-delete": {
+                **dialog_config("holiday"),
+                "entry_id": entry.entry_id,
+            }
+        }
     }
     if not date_only:
         for field in ("holiday_start", "holiday_end"):

@@ -40,9 +40,22 @@ class HolidayDeleteSelector(BooleanSelector):
 
     selector_type = "bosch-buderus-holiday-delete"
 
+    def __init__(self, entry_id: str = "") -> None:
+        super().__init__()
+        # The button recognises its own flow by the options flow handler,
+        # since older frontends do not tell the flow form its domain.
+        self.entry_id = entry_id
+
     @override
     def serialize(self) -> dict[str, Any]:
-        return {"selector": {self.selector_type: dialog_config("holiday")}}
+        return {
+            "selector": {
+                self.selector_type: {
+                    **dialog_config("holiday"),
+                    "entry_id": self.entry_id,
+                }
+            }
+        }
 
 
 class HolidayDateTimeSelector(TextSelector):
