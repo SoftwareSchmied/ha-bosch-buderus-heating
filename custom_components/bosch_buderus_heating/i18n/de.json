@@ -36,10 +36,10 @@
       "applyRange": "Übernehmen",
       "rangeLabel": "Urlaubszeitraum",
       "invalidRange": "Bitte einen gültigen Zeitraum auswählen.",
+      "selectCircuit": "Mindestens einen Kreis auswählen.",
       "occupiedDays": "Belegt",
       "pastDays": "Vergangen",
-      "selectedDays": "Ausgewählt",
-      "selectCircuit": "Mindestens einen Kreis auswählen."
+      "selectedDays": "Ausgewählt"
     },
     "schedule": {
       "title": "Wochenansicht",

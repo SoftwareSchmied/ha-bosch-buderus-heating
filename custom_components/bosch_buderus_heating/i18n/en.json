@@ -36,10 +36,10 @@
       "applyRange": "Apply",
       "rangeLabel": "Holiday period",
       "invalidRange": "Select a valid date range.",
+      "selectCircuit": "Select at least one circuit.",
       "occupiedDays": "Occupied",
       "pastDays": "Past",
-      "selectedDays": "Selected",
-      "selectCircuit": "Select at least one circuit."
+      "selectedDays": "Selected"
     },
     "schedule": {
       "title": "Weekly view",
