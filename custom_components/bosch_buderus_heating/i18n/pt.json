@@ -26,7 +26,20 @@
       "reopen": "Feche e volte a abrir a caixa de diálogo.",
       "durationOne": "Duração das férias: 1 dia",
       "durationMany": "Duração das férias: {days} dias",
-      "normalFrom": "Funcionamento normal a partir de: {date}"
+      "normalFrom": "Funcionamento normal a partir de: {date}",
+      "selectRange": "Selecionar intervalo de datas",
+      "previousMonth": "Mês anterior",
+      "nextMonth": "Mês seguinte",
+      "lastHolidayDay": "Selecionar o último dia de férias",
+      "firstHolidayDay": "Selecionar o primeiro dia de férias",
+      "cancelRange": "Cancelar",
+      "applyRange": "Aplicar",
+      "rangeLabel": "Período de férias",
+      "invalidRange": "Selecione um intervalo válido.",
+      "selectCircuit": "Selecione pelo menos um circuito.",
+      "occupiedDays": "Ocupado",
+      "pastDays": "Dias passados",
+      "selectedDays": "Selecionado"
     },
     "schedule": {
       "title": "Vista semanal",
