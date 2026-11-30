@@ -1834,6 +1834,8 @@ class BoschBuderusOptionsFlow(
                                 values, **{wire_field: getattr(current, wire_field)}
                             )
 
+                # PR #156: changed whole days start no earlier than the
+                # gateway's today, as in the range calendar; nothing is sent.
                 if date_only and is_icom_slot(choice.configuration.source_path):
                     assert isinstance(start, date) and not isinstance(start, datetime)
                     assert isinstance(end, date) and not isinstance(end, datetime)
@@ -2214,11 +2216,16 @@ class BoschBuderusOptionsFlow(
             suggestions.update(holiday_start="", holiday_end="")
         else:
             suggestions.update(_holiday_date_suggestions(choice))
+        # PR #156: on an iCom gateway the circuit choice hides the fields of
+        # the circuits not chosen. A hidden fixed temperature without a valid
+        # stored value must not keep HA's form from being sent (it requires
+        # every required field); the server keeps the stored value then.
+        hideable = is_icom_slot(configuration.source_path) and not (
+            configuration.dates_only
+        )
         if not configuration.dates_only:
             assignment_selector = (
-                HolidayAssignmentSelector
-                if is_icom_slot(configuration.source_path)
-                else SelectSelector
+                HolidayAssignmentSelector if hideable else SelectSelector
             )
             fields[
                 vol.Required(
@@ -2257,8 +2264,13 @@ class BoschBuderusOptionsFlow(
                 <= configuration.fix_temperature_max
                 else vol.UNDEFINED
             )
+            temperature_marker = (
+                vol.Optional
+                if hideable and temperature_default is vol.UNDEFINED
+                else vol.Required
+            )
             fields[
-                vol.Required(
+                temperature_marker(
                     CONF_HOLIDAY_FIX_TEMPERATURE,
                     default=temperature_default,
                 )
@@ -2343,7 +2355,8 @@ def _creation_capacity(
 def _holiday_calendar_config(
     choice: _HolidayChoice, *, creating: bool
 ) -> dict[str, Any]:
-    """Inclusive occupied dates for the selected gateway, except its own slot."""
+    """The days of the gateway's other holidays (last day included, marked
+    only), its today and the first day of the edited holiday."""
     occupied = [
         {
             "start": period.start.date().isoformat(),
@@ -2364,19 +2377,20 @@ def _holiday_calendar_config(
 def _holiday_calendar_available(
     choice: _HolidayChoice, start: date, last: date, *, creating: bool
 ) -> bool:
-    """Check the whole inclusive interval, not just its endpoints."""
-    calendar = _holiday_calendar_config(choice, creating=creating)
+    """Whole days from the gateway's today on, the last day included.
+
+    An already started holiday keeps its first day. Days of another holiday
+    are only marked in the calendar, not refused: two holidays may cover
+    different circuits on the same days.
+    """
     today = choice.calendar_today
-    # An already started holiday can retain its original first day.
-    own_start = choice.period.start.date()
-    if today is not None and start < today and (creating or start != own_start):
+    if (
+        today is not None
+        and start < today
+        and (creating or start != choice.period.start.date())
+    ):
         return False
-    if today is not None and last < today:
-        return False
-    return start <= last and not any(
-        item["start"] <= last.isoformat() and item["end"] >= start.isoformat()
-        for item in calendar["occupied"]
-    )
+    return start <= last and (today is None or today <= last)
 
 
 def _holiday_date_suggestions(choice: _HolidayChoice) -> dict[str, str]:
