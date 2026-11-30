@@ -1730,12 +1730,6 @@ class RecordingsManager:
             value = result.get(kind)
             if not isinstance(value, int | float):
                 continue
-            if kind == "change" and measure.kind == "heat" and value < 0:
-                # A heat counter falls by the heat a defrost takes back
-                # (``counter_monotonic``): a period without a charge only
-                # shows that withdrawal, no heat produced. The plant's own
-                # recording has 0 for such a day, and so has this value.
-                value = 0.0
             if kind == "change" and spec.period is not Period.YESTERDAY:
                 await self._async_counter_start(
                     instance, entity_id, measure, first, after, zone, now
