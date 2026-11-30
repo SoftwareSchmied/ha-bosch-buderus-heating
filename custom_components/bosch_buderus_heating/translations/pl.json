@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Co najmniej jeden wybór nie jest już obsługiwany przez instalację grzewczą. Zamknij okno, odśwież integrację i spróbuj ponownie.",
       "holiday_end_not_after_start": "Koniec musi być po początku. Wybierz późniejszy koniec.",
       "holiday_end_before_start": "Koniec nie może być przed początkiem. Dla jednego dnia wybierz tę samą datę.",
+      "holiday_first_day_past": "Pierwszy dzień już minął. Wybierz dzisiejszy lub późniejszy dzień.",
+      "holiday_last_day_past": "Ostatni dzień już minął. Wybierz dzisiejszy lub późniejszy dzień.",
       "rrc_time": "Wybierz godzinę w krokach pięciominutowych, bez sekund.",
       "rrc_temperature": "Wprowadź temperaturę od 5 do 30 °C w krokach co 0,5 °C.",
       "rrc_point_invalid": "Sprawdź godzinę i temperaturę. Dwa punkty przełączenia tego samego dnia nie mogą mieć tej samej godziny.",

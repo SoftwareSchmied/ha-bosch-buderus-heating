@@ -3,7 +3,9 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 
-const { HOLIDAY_URL, HOLIDAY_TOKEN, HOLIDAY_TODAY, HOLIDAY_OCCUPIED, HOLIDAY_FIRST, HOLIDAY_LAST } = process.env;
+const {
+  HOLIDAY_URL, HOLIDAY_TOKEN, HOLIDAY_TODAY, HOLIDAY_YESTERDAY, HOLIDAY_OCCUPIED, HOLIDAY_FIRST, HOLIDAY_LAST,
+} = process.env;
 
 const months = (from, to) =>
   (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
@@ -67,7 +69,8 @@ const months = (from, to) =>
     assert.equal(await range.count(), 2);
     // One picker for both dates: the end's own field is hidden.
     // HA sets the field name as a property only: mark the fields to find them.
-    await page.evaluate(() => {
+    // (again after each answer of the server: HA may draw the fields anew).
+    const markFields = () => page.evaluate(() => {
       const mark = (root) => {
         for (const node of root.querySelectorAll("*")) {
           if (node.localName === "ha-selector" && node.name) node.dataset.field = node.name;
@@ -76,8 +79,12 @@ const months = (from, to) =>
       };
       mark(document);
     });
+    await markFields();
     const host = (name) => page.locator(`ha-selector[data-field="${name}"]`);
-    const shown = (name) => host(name).evaluate((el) => getComputedStyle(el).display !== "none");
+    const shown = async (name) => {
+      await markFields();
+      return host(name).evaluate((el) => getComputedStyle(el).display !== "none");
+    };
     assert.equal(await shown("holiday_end"), false);
     assert.equal(await shown("holiday_start"), true);
     // No circuit chosen yet: the mode fields wait for one.
@@ -120,6 +127,28 @@ const months = (from, to) =>
     await picker.locator(".apply").click();
     await picker.locator("dialog").waitFor({ state: "hidden" });
     assert.match(await open.textContent(), / – /);
+
+    // A dialog left open over midnight: the first day is now yesterday. The
+    // server refuses it with its own message at the visible calendar field.
+    await picker.evaluate((element, day) => {
+      element.value = day;
+      element.dispatchEvent(new CustomEvent("value-changed", {
+        detail: { value: day }, bubbles: true, composed: true,
+      }));
+    }, HOLIDAY_YESTERDAY);
+    await page.getByRole("button", { name: "Absenden", exact: true }).click();
+    const past = page.getByText("Der erste Tag liegt in der Vergangenheit. Bitte wähle heute oder einen späteren Tag.");
+    await past.waitFor();
+    assert.equal(await past.isVisible(), true);
+    assert.equal(await shown("holiday_start"), true);
+    // The calendar then picks the first day again.
+    await open.click();
+    shownMonth = 0;
+    assert.match(await picker.locator(".hint").textContent(), /Ersten Urlaubstag/);
+    await (await day(HOLIDAY_FIRST)).click();
+    await (await day(HOLIDAY_LAST)).click();
+    await picker.locator(".apply").click();
+    await picker.locator("dialog").waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Absenden", exact: true }).click();
     await range.first().waitFor({ state: "detached" });
     assert.deepEqual(errors, []);

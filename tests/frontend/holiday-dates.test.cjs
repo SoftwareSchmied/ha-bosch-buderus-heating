@@ -242,18 +242,26 @@ const assert = require("node:assert/strict");
       return [holiday_start, holiday_end];
     }), ["2030-11-08", "2030-11-12"]);
 
-    // A holiday that is over gets new dates from its first day on; a
-    // started one keeps its first day, only its last day is picked.
-    const setDates = (start, end) => page.evaluate(([start, end]) => {
+    // A holiday that is over, or a first day that became past while the
+    // dialog stayed open, gets a new first day; a started holiday keeps its
+    // own first day, only its last day is picked.
+    const setDates = (start, end, original) => page.evaluate(([start, end, original]) => {
       const root = document.querySelector("ha-form").shadowRoot;
-      root.querySelector('[data-name="holiday_start"]').shadowRoot.firstChild.value = start;
-      root.querySelector('[data-name="holiday_end"]').shadowRoot.firstChild.value = end;
-    }, [start, end]);
-    await setDates("2030-10-01", "2030-10-03");
+      for (const [name, value] of [["holiday_start", start], ["holiday_end", end]]) {
+        const field = root.querySelector(`[data-name="${name}"]`).shadowRoot.firstChild;
+        field._config.calendar.original_start = original;
+        field.value = value;
+      }
+    }, [start, end, original]);
+    await setDates("2030-10-01", "2030-10-03", "2030-10-01");
     await startHost.locator(".open").click();
     assert.match(await startHost.locator(".hint").textContent(), /Ersten Urlaubstag/);
     await startHost.locator(".cancel").click();
-    await setDates("2030-11-01", "2030-11-08");
+    await setDates("2030-11-01", "2030-11-08", null);
+    await startHost.locator(".open").click();
+    assert.match(await startHost.locator(".hint").textContent(), /Ersten Urlaubstag/);
+    await startHost.locator(".cancel").click();
+    await setDates("2030-11-01", "2030-11-08", "2030-11-01");
     await startHost.locator(".open").click();
     assert.match(await startHost.locator(".hint").textContent(), /Letzten Urlaubstag/);
     await startHost.locator(".cancel").click();

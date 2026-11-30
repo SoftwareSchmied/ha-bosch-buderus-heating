@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Ní thacaíonn an córas téimh le rogha amháin ar a laghad a thuilleadh. Dún an dialóg, athnuaigh an comhtháthú, agus déan iarracht arís.",
       "holiday_end_not_after_start": "Caithfidh an deireadh a bheith tar éis an tosaithe. Roghnaigh deireadh níos déanaí.",
       "holiday_end_before_start": "Ní féidir leis an deireadh a bheith roimh an tús. Le haghaidh lá amháin, roghnaigh an dáta céanna.",
+      "holiday_first_day_past": "Tá an chéad lá caite cheana. Roghnaigh an lá inniu nó lá níos déanaí.",
+      "holiday_last_day_past": "Tá an lá deireanach caite cheana. Roghnaigh an lá inniu nó lá níos déanaí.",
       "rrc_time": "Roghnaigh am i gcéimeanna cúig nóiméad, gan soicindí.",
       "rrc_temperature": "Cuir isteach teocht ó 5 go 30 °C i gcéimeanna 0.5 °C.",
       "rrc_point_invalid": "Seiceáil an t-am agus an teocht. Ní féidir an t-am céanna a bheith ag dhá phointe lasctha ar an lá céanna.",

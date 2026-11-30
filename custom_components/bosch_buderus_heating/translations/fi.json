@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Lämmitysjärjestelmä ei enää tue vähintään yhtä valintaa. Sulje ikkuna, päivitä integraatio ja yritä uudelleen.",
       "holiday_end_not_after_start": "Päättymisen on oltava alkamisen jälkeen. Valitse myöhäisempi päättymisaika.",
       "holiday_end_before_start": "Päättyminen ei voi olla ennen alkua. Valitse yhden päivän lomalle sama päivämäärä.",
+      "holiday_first_day_past": "Ensimmäinen päivä on jo mennyt. Valitse tämä päivä tai myöhempi päivä.",
+      "holiday_last_day_past": "Viimeinen päivä on jo mennyt. Valitse tämä päivä tai myöhempi päivä.",
       "rrc_time": "Valitse aika viiden minuutin portain, ilman sekunteja.",
       "rrc_temperature": "Syötä lämpötila 5–30 °C 0,5 °C:n portain.",
       "rrc_point_invalid": "Tarkista aika ja lämpötila. Kahdella saman päivän kytkentäpisteellä ei voi olla samaa aikaa.",

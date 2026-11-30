@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Au moins une sélection n'est plus prise en charge par l'installation de chauffage. Fermez la boîte de dialogue, actualisez l'intégration et réessayez.",
       "holiday_end_not_after_start": "La fin doit être postérieure au début. Veuillez choisir une fin plus tardive.",
       "holiday_end_before_start": "La fin ne peut pas précéder le début. Pour une seule journée, choisissez la même date.",
+      "holiday_first_day_past": "Le premier jour est déjà passé. Veuillez choisir aujourd'hui ou un jour ultérieur.",
+      "holiday_last_day_past": "Le dernier jour est déjà passé. Veuillez choisir aujourd'hui ou un jour ultérieur.",
       "rrc_time": "Choisissez une heure par pas de cinq minutes, sans secondes.",
       "rrc_temperature": "Saisissez une température de 5 à 30 °C par pas de 0,5 °C.",
       "rrc_point_invalid": "Vérifiez l'heure et la température. Deux points de commutation le même jour ne peuvent pas avoir la même heure.",

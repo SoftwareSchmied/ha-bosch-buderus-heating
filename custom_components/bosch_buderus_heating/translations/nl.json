@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Minstens één selectie wordt niet meer ondersteund door de verwarmingsinstallatie. Sluit het dialoogvenster, vernieuw de integratie en probeer het opnieuw.",
       "holiday_end_not_after_start": "Het einde moet na het begin liggen. Kies een later einde.",
       "holiday_end_before_start": "Het einde mag niet voor het begin liggen. Kies voor één dag dezelfde datum.",
+      "holiday_first_day_past": "De eerste dag ligt in het verleden. Kies vandaag of een latere dag.",
+      "holiday_last_day_past": "De laatste dag ligt in het verleden. Kies vandaag of een latere dag.",
       "rrc_time": "Kies een tijd in stappen van vijf minuten, zonder seconden.",
       "rrc_temperature": "Voer een temperatuur in van 5 tot 30 °C in stappen van 0,5 °C.",
       "rrc_point_invalid": "Controleer de tijd en de temperatuur. Twee schakelpunten op dezelfde dag mogen niet dezelfde tijd hebben.",

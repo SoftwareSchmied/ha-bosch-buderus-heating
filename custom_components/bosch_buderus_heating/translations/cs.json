@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Alespoň jedna volba již není topnou soustavou podporována. Zavřete okno, obnovte integraci a zkuste to znovu.",
       "holiday_end_not_after_start": "Konec musí být po začátku. Zvolte pozdější konec.",
       "holiday_end_before_start": "Konec nesmí být před začátkem. Pro jeden den zvolte stejné datum.",
+      "holiday_first_day_past": "První den je v minulosti. Zvolte prosím dnešní nebo pozdější den.",
+      "holiday_last_day_past": "Poslední den je v minulosti. Zvolte prosím dnešní nebo pozdější den.",
       "rrc_time": "Zvolte čas v pětiminutových krocích, bez sekund.",
       "rrc_temperature": "Zadejte teplotu od 5 do 30 °C v krocích po 0,5 °C.",
       "rrc_point_invalid": "Zkontrolujte čas a teplotu. Dva spínací body ve stejný den nemohou mít stejný čas.",

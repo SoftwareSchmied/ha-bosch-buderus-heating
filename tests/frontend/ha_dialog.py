@@ -278,6 +278,7 @@ async def test_icom_holiday_dialog(
         HOLIDAY_URL=str(client.make_url("/")),
         HOLIDAY_TOKEN=hass_access_token,
         HOLIDAY_TODAY=today.isoformat(),
+        HOLIDAY_YESTERDAY=(today - timedelta(days=1)).isoformat(),
         HOLIDAY_OCCUPIED=occupied.isoformat(),
         HOLIDAY_FIRST=first.isoformat(),
         HOLIDAY_LAST=last.isoformat(),

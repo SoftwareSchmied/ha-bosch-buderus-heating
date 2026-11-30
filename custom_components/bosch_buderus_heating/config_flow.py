@@ -1836,19 +1836,25 @@ class BoschBuderusOptionsFlow(
 
                 # PR #156: changed whole days start no earlier than the
                 # gateway's today, as in the range calendar; nothing is sent.
-                if date_only and is_icom_slot(choice.configuration.source_path):
-                    assert isinstance(start, date) and not isinstance(start, datetime)
-                    assert isinstance(end, date) and not isinstance(end, datetime)
-                    if (
+                # The message stands at the first day, whose field shows the
+                # calendar (the last day's field is hidden).
+                if (
+                    date_only
+                    and is_icom_slot(choice.configuration.source_path)
+                    and (
                         creating
                         or any(
                             suggested_values[field] != original_dates[field]
                             for field in ("holiday_start", "holiday_end")
                         )
-                    ) and not _holiday_calendar_available(
-                        choice, start, end - timedelta(days=1), creating=creating
-                    ):
-                        raise WriteValidationError("Holiday dates are unavailable")
+                    )
+                    and (
+                        day_error := _holiday_day_error(
+                            choice, start, end, creating=creating
+                        )
+                    )
+                ):
+                    raise HolidayDayPastError(day_error)
 
                 validation_error = "write_validation_failed"
                 # P08.9: a controller that keeps the circuits shows no field.
@@ -1920,6 +1926,8 @@ class BoschBuderusOptionsFlow(
                     await choice.coordinator.async_update_holiday(
                         holiday_id, values, expected=current
                     )
+            except HolidayDayPastError as err:
+                errors = {"holiday_start": err.translation_key}
             except HolidayTimeRangeError as err:
                 # PR #149: whole days may end on their start day.
                 errors = {
@@ -2374,23 +2382,40 @@ def _holiday_calendar_config(
     }
 
 
-def _holiday_calendar_available(
-    choice: _HolidayChoice, start: date, last: date, *, creating: bool
-) -> bool:
-    """Whole days from the gateway's today on, the last day included.
+def _holiday_day_error(
+    choice: _HolidayChoice,
+    start: date | datetime,
+    end: date | datetime,
+    *,
+    creating: bool,
+) -> str | None:
+    """PR #156: whole days from the gateway's today on, as in the calendar.
 
+    ``end`` is the exclusive end; its day before is the last holiday day.
     An already started holiday keeps its first day. Days of another holiday
     are only marked in the calendar, not refused: two holidays may cover
-    different circuits on the same days.
+    different circuits on the same days. Returns the error of the first
+    day's field, else None.
     """
+    if isinstance(start, datetime) or isinstance(end, datetime):
+        # Whole days only. A check that is never skipped (unlike an assert).
+        raise WriteValidationError("Holiday dates are not whole days")
     today = choice.calendar_today
-    if (
-        today is not None
-        and start < today
-        and (creating or start != choice.period.start.date())
-    ):
-        return False
-    return start <= last and (today is None or today <= last)
+    if today is None:
+        return None
+    if start < today and (creating or start != choice.period.start.date()):
+        return "holiday_first_day_past"
+    if end - timedelta(days=1) < today:
+        return "holiday_last_day_past"
+    return None
+
+
+class HolidayDayPastError(WriteValidationError):
+    """A changed holiday day lies before the gateway's today."""
+
+    def __init__(self, translation_key: str) -> None:
+        super().__init__("A holiday day lies before today")
+        self.translation_key = translation_key
 
 
 def _holiday_date_suggestions(choice: _HolidayChoice) -> dict[str, str]:

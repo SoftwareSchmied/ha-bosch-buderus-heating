@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Pelo menos uma seleção já não é suportada pelo sistema de aquecimento. Feche a caixa de diálogo, atualize a integração e tente novamente.",
       "holiday_end_not_after_start": "O fim tem de ser posterior ao início. Escolha um fim mais tardio.",
       "holiday_end_before_start": "O fim não pode ser anterior ao início. Para um único dia, escolha a mesma data.",
+      "holiday_first_day_past": "O primeiro dia já passou. Escolha hoje ou um dia posterior.",
+      "holiday_last_day_past": "O último dia já passou. Escolha hoje ou um dia posterior.",
       "rrc_time": "Escolha uma hora em passos de cinco minutos, sem segundos.",
       "rrc_temperature": "Introduza uma temperatura de 5 a 30 °C em passos de 0,5 °C.",
       "rrc_point_invalid": "Verifique a hora e a temperatura. Dois pontos de comutação no mesmo dia não podem ter a mesma hora.",
