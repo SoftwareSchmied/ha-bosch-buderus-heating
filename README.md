@@ -15,8 +15,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
 </p>
 
-Bosch/Buderus Home Comfort (formerly Bosch/Buderus Heating) is an unofficial
-Home Assistant integration. Entities follow what each system reports, so only
+Bosch/Buderus Home Comfort (formerly Bosch/Buderus Heating) is a Home Assistant
+integration. Entities follow what each system reports, so only
 supported readings and controls appear.
 
 The cloud access (sign-in of the Bosch or Buderus app, PointT) works for all
