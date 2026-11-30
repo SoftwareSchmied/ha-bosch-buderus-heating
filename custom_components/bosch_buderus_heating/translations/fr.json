@@ -1115,6 +1115,13 @@
           "wallbox_history": "Désactivé par défaut. Environ toutes les 30 minutes (60 minutes dans le profil économe pour le cloud), la dernière charge (début, fin, durée, énergie) et l'énergie de ce mois provenant du réseau et du solaire sont lues. Les noms de cartes, d'utilisateurs ou d'authentification ne sont jamais lus."
         }
       },
+      "wallbox_choice": {
+        "title": "Sélectionner la borne de recharge",
+        "description": "Chaque borne de recharge a ses propres réglages.",
+        "data": {
+          "wallbox": "Borne de recharge"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Résultat",
         "description": "Les réglages de la borne de recharge sont enregistrés."

@@ -1115,6 +1115,13 @@
           "wallbox_history": "Disattivato per impostazione predefinita. Circa ogni 30 minuti (ogni 60 minuti nel profilo leggero per il cloud) vengono letti l'ultima ricarica (inizio, fine, durata, energia) e l'energia di questo mese dalla rete e dal solare. Nomi di schede, utenti o autenticazione non vengono mai letti."
         }
       },
+      "wallbox_choice": {
+        "title": "Seleziona wallbox",
+        "description": "Ogni wallbox ha le proprie impostazioni.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Risultato",
         "description": "Le impostazioni della wallbox sono state salvate."

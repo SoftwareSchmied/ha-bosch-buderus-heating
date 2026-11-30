@@ -117,6 +117,7 @@ NEXT_STEPS: Final = frozenset(
         "switch_program_week_read_only",
         "switch_program_week_rrc_dhw",
         "switch_programs",
+        "wallbox_choice",
     }
 )
 

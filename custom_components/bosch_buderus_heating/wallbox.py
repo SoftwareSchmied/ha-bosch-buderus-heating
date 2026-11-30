@@ -50,6 +50,7 @@ from .wallbox_leaves import (
     flag_text,
     parse_leaf,
 )
+from .wallbox_options import coordinator_settings
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -462,11 +463,10 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         return snapshots
 
     async def _read_history(self) -> None:
-        entry = self.config_entry
         await self.history.read_due(
             self.client,
             self.gateway.gateway_id,
-            enabled=history_enabled(entry.options if entry is not None else None),
+            enabled=history_enabled(coordinator_settings(self)),
             local_now=dt_util.now(),
             tolerance=POLL_DUE_TOLERANCE_SECONDS,
         )

@@ -1115,6 +1115,13 @@
           "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read."
         }
       },
+      "wallbox_choice": {
+        "title": "Select wallbox",
+        "description": "Each wallbox has its own settings.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Result",
         "description": "The wallbox settings are saved."

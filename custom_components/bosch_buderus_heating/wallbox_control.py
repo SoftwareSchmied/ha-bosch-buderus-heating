@@ -52,6 +52,11 @@ from .wallbox_leaves import (
     firmware_reaches,
     parse_leaf,
 )
+from .wallbox_options import OPTION_AUTHENTICATE as OPTION_AUTHENTICATE
+from .wallbox_options import (
+    OPTION_AUTHENTICATION_NAME as OPTION_AUTHENTICATION_NAME,
+)
+from .wallbox_options import coordinator_settings
 from .write_window import ensure_send_window, send_window
 from .writes import WriteBusy, WriteDeadlineExceeded
 
@@ -64,8 +69,6 @@ READ_BACK_DELAYS: Final = (2.0,) * 10
 COMMAND_SPACING: Final = 5.0
 LOCK_TIMEOUT: Final = 30.0
 TRANSACTION_DEADLINE: Final = 150.0
-OPTION_AUTHENTICATE: Final = "wallbox_authentication"
-OPTION_AUTHENTICATION_NAME: Final = "wallbox_authentication_name"
 MINIMUM_CURRENT: Final = 6
 MAXIMUM_HARDWARE_CURRENT: Final = 63
 
@@ -643,8 +646,8 @@ async def _transaction(
 
 
 def _option(coordinator: WallboxCoordinator, key: str) -> object:
-    entry = coordinator.config_entry
-    return entry.options.get(key) if entry is not None else None
+    """X118: the setting of this wallbox, else the one of the entry."""
+    return coordinator_settings(coordinator).get(key)
 
 
 def authentication_name(coordinator: WallboxCoordinator) -> str:

@@ -235,6 +235,16 @@ authentication is refused or unclear, no start is sent. The
 optional authentication name is the name the vendor app uses; it stays in
 the entry options and never appears in diagnostics.
 
+**Several wallboxes (X118):** with more than one wallbox, **Settings →
+Wallbox** first asks which wallbox, then shows the same form for it.
+Authentication before a start, the authentication name and **Read charging
+history** then apply to that wallbox only. They are kept per wallbox in the
+entry options under an opaque key (never the wallbox ID); a wallbox without
+its own settings, such as one added later, uses the setting of the entry,
+which is what the form saves with a single wallbox. Like the authentication
+name, these settings never appear in the diagnostics. Tested with simulated
+wallboxes only.
+
 **Refusals:** a command or setting the wallbox refuses with a client
 error (HTTP 4xx) shows the message that the change was refused and nothing
 was changed (since 0.9.3-beta.8; before, the general failure message); it is
@@ -549,6 +559,17 @@ Authentifizierung abgelehnt oder bleibt sie unklar, wird kein Start
 gesendet. Der optionale Authentifizierungsname ist der Name, den die
 Hersteller-App verwendet; er bleibt in den Optionen des Eintrags und
 erscheint nie in der Diagnose.
+
+**Mehrere Wallboxen (X118):** Mit mehr als einer Wallbox fragt
+**Einstellungen → Wallbox** zuerst nach der Wallbox und zeigt dann dasselbe
+Formular für sie. Authentifizierung vor einem Start, Authentifizierungsname
+und **Ladeverlauf lesen** gelten dann nur für diese Wallbox. Sie werden je
+Wallbox in den Optionen des Eintrags unter einem undurchsichtigen Schlüssel
+gespeichert (nie die Wallbox-ID); eine Wallbox ohne eigene Einstellungen,
+etwa eine später hinzugekommene, nutzt die Einstellung des Eintrags, die das
+Formular bei nur einer Wallbox speichert. Wie der Authentifizierungsname
+erscheinen diese Einstellungen nie in der Diagnose. Nur mit simulierten
+Wallboxen getestet.
 
 **Ablehnungen:** Lehnt die Wallbox einen Befehl oder eine Einstellung mit
 einem Client-Fehler (HTTP 4xx) ab, erscheint die Meldung, dass die Änderung
