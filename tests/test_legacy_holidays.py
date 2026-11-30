@@ -19,7 +19,6 @@ from custom_components.bosch_buderus_heating.binary_sensor import (
 from custom_components.bosch_buderus_heating.calendar import BoschBuderusHolidayCalendar
 from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.discovery import _optional_children
-from custom_components.bosch_buderus_heating.ha_schema import validation as vol
 from custom_components.bosch_buderus_heating.holiday_writes import (
     HolidayChangedError,
     HolidayTimeRangeError,
@@ -2277,26 +2276,49 @@ async def test_calendar_leap_day_and_month_change(
     assert (values.start_date, values.end_date) == ("2032-02-29", "2032-03-01")
 
 
-async def test_hidden_icom_fields_without_a_value_do_not_block_the_form(
+async def test_a_hidden_stored_fixed_temperature_is_kept_when_saving(
     hass, enable_custom_integrations
 ):
-    """PR #156: the circuit choice may hide the fixed temperature; without a
-    valid stored value it is optional, the server keeps the stored value.
-    (A mode outside the offered ones never gets this far: such a slot is not
-    offered at all.)"""
+    """PR #156: the circuit choice may hide the fixed temperature. Without the
+    fixed-temperature mode the stored value (here outside the reported
+    limits) is kept and not refused; a new value must fit the limits."""
     resources = {
         **RESOURCES,
+        f"{FREE}/hcMode": replace(RESOURCES[f"{FREE}/hcMode"], value="ECO"),
         f"{FREE}/fixTemperature": replace(
             RESOURCES[f"{FREE}/fixTemperature"], value=99
         ),
     }
-    entry, _coordinator = flow_entry(hass, resources)
+    entry, coordinator = flow_entry(hass, resources)
     result = await _open_slot(hass, entry, creating=True)
-    markers = {str(marker): marker for marker in result["data_schema"].schema}
-    assert isinstance(markers["holiday_fix_temperature"], vol.Optional)
-    assert type(markers["holiday_dhw_mode"]) is vol.Required
-    assert type(markers["holiday_heating_mode"]) is vol.Required
-    assert type(markers["holiday_assigned_to"]) is vol.Required
+    draft = _holiday_form_input(result)
+    # HA fills the empty required field with its minimum, as the browser does.
+    draft.setdefault("holiday_fix_temperature", 10)
+    draft.update(
+        holiday_start="2030-11-01",
+        holiday_end="2030-11-02",
+        holiday_assigned_to=["hc2"],
+    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert (values.heating_mode, values.fix_temperature) == ("ECO", 99)
+    # A new value must still fit the limits (the form already refuses it).
+    from homeassistant.data_entry_flow import InvalidData
+
+    entry, coordinator = flow_entry(hass, resources)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(
+        holiday_start="2030-11-01",
+        holiday_end="2030-11-02",
+        holiday_assigned_to=["hc2"],
+        holiday_heating_mode="fix_temperature",
+        holiday_fix_temperature=30,
+    )
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    coordinator.async_create_holiday.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
