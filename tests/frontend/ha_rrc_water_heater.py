@@ -71,6 +71,9 @@ async def test_room_controller_hot_water_frontend(
         "labs",
         "logger",
         "persistent_notification",
+        # The 2026.5 more-info dialog asks the sensor integration for its
+        # numeric device classes; a real installation always has it loaded.
+        "sensor",
     ):
         assert await async_setup_component(hass, component, frontend_config)
     hass.data["onboarding"].onboarded = True
