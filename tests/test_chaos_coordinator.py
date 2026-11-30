@@ -543,6 +543,9 @@ class CloudPlant(RuleBasedStateMachine):
         """All of the cloud answers, the pauses are over: everything is back."""
         self.cloud.heal()
         self._settle()
+        # A start still under way (slow answers) needs turns of the loop, not
+        # only a later clock: wait for the source as after a start or reload.
+        self.bridge.run(self._started)
         if self._sign_in_rejected():
             # Only the user can sign in again: Home Assistant asks for it.
             flows = [
