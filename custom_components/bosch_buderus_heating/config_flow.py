@@ -2200,9 +2200,7 @@ class BoschBuderusOptionsFlow(
                 (
                     HolidayDateRangeSelector(
                         last=last,
-                        calendar=_holiday_calendar_config(
-                            choice, creating=creating
-                        ),
+                        calendar=_holiday_calendar_config(choice, creating=creating),
                     )
                     if is_icom_slot(configuration.source_path)
                     else HolidayDateSelector(last=last)
