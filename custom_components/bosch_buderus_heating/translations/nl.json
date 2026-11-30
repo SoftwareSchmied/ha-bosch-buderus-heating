@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway zonder cloudaccount",
-        "description": "Werkt naar verwachting, nog niet getest met een echte gateway. Home Assistant leest de gateway alleen via je thuisnetwerk; er wordt geen cloudaccount gebruikt. De installatie krijgt dezelfde apparaten en entiteiten als met een cloudtoegang; registraties, de lijst met firmware-updates en de geoptimaliseerde tariefuren hebben de cloud nodig. Ook instellingen worden via de lokale toegang gewijzigd. Voer het adres van de gateway in, de gateway-ID en beide wachtwoorden. De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
+        "description": "Home Assistant leest de gateway alleen via je thuisnetwerk; er wordt geen cloudaccount gebruikt. De installatie krijgt dezelfde apparaten en entiteiten als met een cloudtoegang; registraties, de lijst met firmware-updates en de geoptimaliseerde tariefuren hebben de cloud nodig. Ook instellingen worden via de lokale toegang gewijzigd. Voer het adres van de gateway in, de gateway-ID en beide wachtwoorden. De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
         "data": {
           "host": "Adres",
           "gateway_id": "Gateway-ID",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokale toegang tot een iCom-gateway",
-        "description": "Leest de waarden van een iCom-gateway (bijvoorbeeld KM200, IP inside, MB LAN 2 of een IP-module) uit je thuisnetwerk. Wijzigingen nemen dezelfde weg als de waarden: met lokale waarden ingeschakeld eerst via de lokale toegang, anders eerst via de cloud; de andere weg neemt het over als de eerste de wijziging niet kan aannemen. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway.",
+        "description": "Leest de waarden van een iCom-gateway (bijvoorbeeld KM200, IP inside, MB LAN 2 of een IP-module) uit je thuisnetwerk. Wijzigingen nemen dezelfde weg als de waarden: met lokale waarden ingeschakeld eerst via de lokale toegang, anders eerst via de cloud; de andere weg neemt het over als de eerste de wijziging niet kan aannemen. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
         "data": {
           "host": "IP-adres of hostnaam",
           "gateway_password": "Gatewaywachtwoord (etiket op het apparaat)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokale toegang tot een iCom-gateway",
-        "description": "Wijzigt de toegangsgegevens van de iCom-gateway van deze installatie. Deze installatie heeft geen cloud: de waarden worden alleen via deze lokale toegang gelezen en de wijzigingen alleen via deze toegang verstuurd. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway.",
+        "description": "Wijzigt de toegangsgegevens van de iCom-gateway van deze installatie. Deze installatie heeft geen cloud: de waarden worden alleen via deze lokale toegang gelezen en de wijzigingen alleen via deze toegang verstuurd. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
         "data": {
           "host": "IP-adres of hostnaam",
           "gateway_password": "Gatewaywachtwoord (etiket op het apparaat)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Resultaat",
-        "description": "De lokale toegang is opgeslagen. Hij leest rustig, ongeveer elke twee minuten. Je bestaande entiteiten tonen nu de waarden ervan, en wijzigingen gaan eerst via deze toegang zolang hij klaar is; schakel onder de verbinding de lokale waarden voor deze installatie uit om de cloud eerst te houden. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway."
+        "description": "De lokale toegang is opgeslagen. Hij leest rustig, ongeveer elke twee minuten. Je bestaande entiteiten tonen nu de waarden ervan, en wijzigingen gaan eerst via deze toegang zolang hij klaar is; schakel onder de verbinding de lokale waarden voor deze installatie uit om de cloud eerst te houden."
       },
       "result_icom_local_only_connected": {
         "title": "Resultaat",
-        "description": "De nieuwe toegangsgegevens zijn opgeslagen; de lokale toegang van deze installatie gebruikt ze vanaf nu. Hij leest rustig, ongeveer elke twee minuten. Wijzigingen gaan via deze toegang zolang hij klaar is. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway."
+        "description": "De nieuwe toegangsgegevens zijn opgeslagen; de lokale toegang van deze installatie gebruikt ze vanaf nu. Hij leest rustig, ongeveer elke twee minuten. Wijzigingen gaan via deze toegang zolang hij klaar is."
       },
       "rrc_special_days": {
         "title": "Bijzondere dagen",

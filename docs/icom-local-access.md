@@ -203,7 +203,7 @@ access on again.
 
 ## Without a cloud account
 
-Expected to work, not yet tested on a real gateway. When adding the
+When adding the
 integration, choose **Local access only**, then **iCom gateway**, and enter the
 gateway's address (or leave it empty to search, see below), its **gateway ID**
 from the sticker and both passwords. No cloud account is used, and nothing is
@@ -224,8 +224,7 @@ with the same names and IDs, so a cloud access added later continues them.
 Adding the cloud access later (**Connect cloud access** in the entry's options)
 joins the system after a comparison of its readings through the running iCom
 access with the cloud's; only a clear contradiction refuses (see
-[adding the cloud later](source-selection.md#adding-the-cloud-later); expected,
-untested on a real installation). The
+[adding the cloud later](source-selection.md#adding-the-cloud-later)). The
 integration runs its normal discovery and polling against the gateway's own
 tree, through the local access: one request at a time, with the gap, the pauses
 and the stop described in [Gentle access](#gentle-access); the access itself
@@ -263,12 +262,11 @@ system shows the holidays of the gateway but offers no change; a change asked
 for anyway (for example with the calendar action) is refused with the same
 message before any request. Such a system has no choice of **Use
 local values for existing entities**: its readings and changes always take
-the local access. Expected to work, not yet tested on a real gateway.
+the local access.
 
 ## Writing
 
-Expected to work, not yet tested on a real gateway. A change takes the
-same way as the readings:
+A change takes the same way as the readings:
 
 - With **Use local values for existing entities** on (the default for an
   iCom access) and the local access ready (running, the gateway recognised, no pause, no new passwords
@@ -339,7 +337,7 @@ reasons of the last ten changes; never a value, path, address or ID.
 
 ## Finding the gateway
 
-Expected to work, not yet tested on a real gateway. If you leave the
+If you leave the
 address empty in the setup, the integration looks for the gateway in the home
 network: every device that announces a web interface (mDNS) at a private or
 link-local IPv4 address gets one request without any data for the gateway's
@@ -366,7 +364,7 @@ again. A fixed address (a reservation in the router) is still recommended.
 
 ## Faults
 
-Expected to work, not yet tested on a real gateway. The local access also
+The local access also
 reads the gateway's fault list and feeds it into the same fault tracking as the
 cloud: the same fault from both is one fault, an entry marked as history stays
 history, a current fault the gateway moves to its history ends (and appears
@@ -430,12 +428,12 @@ only the iCom access cannot be used with 0.9.2.
 
 ## Reporting
 
-The protocol is implemented from public descriptions and checked against a
-simulated gateway only. If something does not work as described, please tell me in an
+The protocol is implemented from public descriptions. If something does not
+work as described, please tell me in an
 [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81)
-what happened, with the diagnostics of the integration attached. Of particular
-interest: whether the setup's ID check passes (and by which way, see
+what happened, with the diagnostics of the integration attached. Helpful in
+such a report: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
 long the gateway runs without a hang; whether a change takes the expected way
 (see the diagnostics); for a system without a cloud account also how long the
@@ -453,4 +451,4 @@ described in [What it needs](#what-it-needs): the current app asks for it
 while you pair the gateway, or use the old device app (for example MyDevice or
 EasyRemote) with the phone in the same Wi-Fi as the gateway. The password is
 also used by the gateway's cloud connection and by other apps, so a failed
-change could cut that connection; this is not yet confirmed on a real gateway.
+change could cut that connection.

@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "Gateway iCom sem conta na cloud",
-        "description": "Espera-se que funcione, mas ainda não foi testado com um gateway real. O Home Assistant lê o gateway apenas através da sua rede doméstica; não é utilizada nenhuma conta na cloud. A instalação recebe os mesmos dispositivos e entidades que com um acesso à cloud; os registos, a lista de atualizações de firmware e as horas de tarifa otimizadas precisam da cloud. As definições também são alteradas através do acesso local. Introduza o endereço do gateway, o respetivo ID do gateway e ambas as palavras-passe. As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
+        "description": "O Home Assistant lê o gateway apenas através da sua rede doméstica; não é utilizada nenhuma conta na cloud. A instalação recebe os mesmos dispositivos e entidades que com um acesso à cloud; os registos, a lista de atualizações de firmware e as horas de tarifa otimizadas precisam da cloud. As definições também são alteradas através do acesso local. Introduza o endereço do gateway, o respetivo ID do gateway e ambas as palavras-passe. As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço",
           "gateway_id": "ID do gateway",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Acesso local a um gateway iCom",
-        "description": "Lê os valores de um gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP) a partir da rede doméstica. As alterações seguem o mesmo caminho que os valores: com os valores locais ativados, primeiro o acesso local, caso contrário primeiro a nuvem; a outra via assume a alteração quando a primeira não a pode aceitar. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
+        "description": "Lê os valores de um gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP) a partir da rede doméstica. As alterações seguem o mesmo caminho que os valores: com os valores locais ativados, primeiro o acesso local, caso contrário primeiro a nuvem; a outra via assume a alteração quando a primeira não a pode aceitar. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço IP ou nome de anfitrião",
           "gateway_password": "Palavra-passe do gateway (etiqueta do aparelho)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Acesso local a um gateway iCom",
-        "description": "Altera os dados de acesso do gateway iCom desta instalação. Esta instalação não tem nuvem: os seus valores são lidos e as suas alterações enviadas apenas através deste acesso local. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
+        "description": "Altera os dados de acesso do gateway iCom desta instalação. Esta instalação não tem nuvem: os seus valores são lidos e as suas alterações enviadas apenas através deste acesso local. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço IP ou nome de anfitrião",
           "gateway_password": "Palavra-passe do gateway (etiqueta do aparelho)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Resultado",
-        "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As entidades existentes mostram agora os seus valores e as alterações passam primeiro por ele enquanto estiver pronto; para manter a nuvem primeiro, desative os valores locais desta instalação na ligação. Espera-se que funcione, mas ainda não foi testado com um gateway real."
+        "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As entidades existentes mostram agora os seus valores e as alterações passam primeiro por ele enquanto estiver pronto; para manter a nuvem primeiro, desative os valores locais desta instalação na ligação."
       },
       "result_icom_local_only_connected": {
         "title": "Resultado",
-        "description": "Os novos dados de acesso foram guardados; o acesso local desta instalação passa a usá-los. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As alterações passam por ele enquanto estiver pronto. Espera-se que funcione, mas ainda não foi testado com um gateway real."
+        "description": "Os novos dados de acesso foram guardados; o acesso local desta instalação passa a usá-los. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As alterações passam por ele enquanto estiver pronto."
       },
       "rrc_special_days": {
         "title": "Dias especiais",

@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "Geata iCom gan chuntas néil",
-        "description": "Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor. Ní léann Home Assistant an geata ach thar do líonra baile; ní úsáidtear aon chuntas néil. Faigheann an córas na gléasanna agus na heintitis chéanna agus a gheobhadh sé le rochtain néil; teastaíonn an néal le haghaidh taifeadtaí, liosta nuashonruithe na dochtearraí agus uaireanta optamaithe na taraife. Athraítear socruithe tríd an rochtain áitiúil freisin. Cuir isteach seoladh an gheata, a ID geata agus an dá phasfhocal. Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
+        "description": "Ní léann Home Assistant an geata ach thar do líonra baile; ní úsáidtear aon chuntas néil. Faigheann an córas na gléasanna agus na heintitis chéanna agus a gheobhadh sé le rochtain néil; teastaíonn an néal le haghaidh taifeadtaí, liosta nuashonruithe na dochtearraí agus uaireanta optamaithe na taraife. Athraítear socruithe tríd an rochtain áitiúil freisin. Cuir isteach seoladh an gheata, a ID geata agus an dá phasfhocal. Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
         "data": {
           "host": "Seoladh",
           "gateway_id": "ID an gheata",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Rochtain áitiúil ar gheata iCom",
-        "description": "Léann sé luachanna geata iCom (mar shampla KM200, IP inside, MB LAN 2 nó modúl IP) ó do líonra baile. Téann athruithe an bealach céanna leis na luachanna: le luachanna áitiúla ar siúl, tríd an rochtain áitiúil ar dtús, nó tríd an scamall ar dtús murab amhlaidh; glacann an bealach eile leis an athrú nuair nach féidir leis an gcéad cheann glacadh leis. Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor.",
+        "description": "Léann sé luachanna geata iCom (mar shampla KM200, IP inside, MB LAN 2 nó modúl IP) ó do líonra baile. Téann athruithe an bealach céanna leis na luachanna: le luachanna áitiúla ar siúl, tríd an rochtain áitiúil ar dtús, nó tríd an scamall ar dtús murab amhlaidh; glacann an bealach eile leis an athrú nuair nach féidir leis an gcéad cheann glacadh leis. Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
         "data": {
           "host": "Seoladh IP nó óstainm",
           "gateway_password": "Pasfhocal an gheata (lipéad an ghléis)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Rochtain áitiúil ar gheata iCom",
-        "description": "Athraíonn sé sonraí rochtana gheata iCom an chórais seo. Níl scamall ag an gcóras seo: léitear a luachanna agus seoltar a athruithe tríd an rochtain áitiúil seo amháin. Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor.",
+        "description": "Athraíonn sé sonraí rochtana gheata iCom an chórais seo. Níl scamall ag an gcóras seo: léitear a luachanna agus seoltar a athruithe tríd an rochtain áitiúil seo amháin. Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
         "data": {
           "host": "Seoladh IP nó óstainm",
           "gateway_password": "Pasfhocal an gheata (lipéad an ghléis)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Toradh",
-        "description": "Sábháladh an rochtain áitiúil. Léann sí go réidh, thart ar gach dhá nóiméad. Taispeánann na heintitis atá ann cheana a luachanna anois, agus téann athruithe tríthi ar dtús fad atá sí réidh; chun an néal a choinneáil ar dtús, cas as luachanna áitiúla an chórais seo faoin nasc. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor."
+        "description": "Sábháladh an rochtain áitiúil. Léann sí go réidh, thart ar gach dhá nóiméad. Taispeánann na heintitis atá ann cheana a luachanna anois, agus téann athruithe tríthi ar dtús fad atá sí réidh; chun an néal a choinneáil ar dtús, cas as luachanna áitiúla an chórais seo faoin nasc."
       },
       "result_icom_local_only_connected": {
         "title": "Toradh",
-        "description": "Sábháladh na sonraí rochtana nua; úsáideann rochtain áitiúil an chórais seo iad as seo amach. Léann sí go réidh, thart ar gach dhá nóiméad. Téann athruithe tríthi fad atá sí réidh. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor."
+        "description": "Sábháladh na sonraí rochtana nua; úsáideann rochtain áitiúil an chórais seo iad as seo amach. Léann sí go réidh, thart ar gach dhá nóiméad. Téann athruithe tríthi fad atá sí réidh."
       },
       "rrc_special_days": {
         "title": "Laethanta speisialta",

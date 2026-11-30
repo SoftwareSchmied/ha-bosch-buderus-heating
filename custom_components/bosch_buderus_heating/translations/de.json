@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "iCom-Gateway ohne Cloud-Konto",
-        "description": "Erwartet, an keinem echten Gateway getestet. Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Auch Einstellungen werden über den lokalen Zugang geändert. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
+        "description": "Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Auch Einstellungen werden über den lokalen Zugang geändert. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-ID",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokaler Zugang zu einem iCom-Gateway",
-        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Änderungen nehmen denselben Weg wie die Werte: mit eingeschalteten lokalen Werten zuerst den lokalen Zugang, sonst zuerst die Cloud; der andere Weg übernimmt, wenn der erste die Änderung nicht annehmen kann. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Änderungen nehmen denselben Weg wie die Werte: mit eingeschalteten lokalen Werten zuerst den lokalen Zugang, sonst zuerst die Cloud; der andere Weg übernimmt, wenn der erste die Änderung nicht annehmen kann. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "IP-Adresse oder Hostname",
           "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokaler Zugang zu einem iCom-Gateway",
-        "description": "Ändert die Zugangsdaten des iCom-Gateways dieser Anlage. Diese Anlage hat keine Cloud: Werte und Änderungen laufen nur über diesen lokalen Zugang. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "description": "Ändert die Zugangsdaten des iCom-Gateways dieser Anlage. Diese Anlage hat keine Cloud: Werte und Änderungen laufen nur über diesen lokalen Zugang. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "IP-Adresse oder Hostname",
           "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Ergebnis",
-        "description": "Der lokale Zugang wurde gespeichert. Er liest in ruhigem Takt, etwa alle zwei Minuten. Die vorhandenen Entitäten zeigen jetzt seine Werte, und Änderungen gehen zuerst über ihn, solange er bereit ist; soll die Cloud zuerst bleiben, schalte unter der Verbindung die lokalen Werte für diese Anlage aus. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
+        "description": "Der lokale Zugang wurde gespeichert. Er liest in ruhigem Takt, etwa alle zwei Minuten. Die vorhandenen Entitäten zeigen jetzt seine Werte, und Änderungen gehen zuerst über ihn, solange er bereit ist; soll die Cloud zuerst bleiben, schalte unter der Verbindung die lokalen Werte für diese Anlage aus."
       },
       "result_icom_local_only_connected": {
         "title": "Ergebnis",
-        "description": "Die neuen Zugangsdaten wurden gespeichert; der lokale Zugang dieser Anlage nutzt sie ab jetzt. Er liest in ruhigem Takt, etwa alle zwei Minuten. Änderungen gehen über ihn, solange er bereit ist. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
+        "description": "Die neuen Zugangsdaten wurden gespeichert; der lokale Zugang dieser Anlage nutzt sie ab jetzt. Er liest in ruhigem Takt, etwa alle zwei Minuten. Änderungen gehen über ihn, solange er bereit ist."
       },
       "rrc_special_days": {
         "title": "Sondertage",

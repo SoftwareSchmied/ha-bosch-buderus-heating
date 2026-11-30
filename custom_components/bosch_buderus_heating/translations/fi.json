@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "iCom-yhdyskäytävä ilman pilvitiliä",
-        "description": "Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä. Home Assistant lukee yhdyskäytävää vain kotiverkkosi kautta; pilvitiliä ei käytetä. Järjestelmä saa samat laitteet ja entiteetit kuin pilviyhteydellä; tallenteet, laiteohjelmistopäivitysten luettelo ja optimoidut tariffitunnit edellyttävät pilveä. Myös asetuksia muutetaan paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, yhdyskäytävän tunnus ja molemmat salasanat. Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
+        "description": "Home Assistant lukee yhdyskäytävää vain kotiverkkosi kautta; pilvitiliä ei käytetä. Järjestelmä saa samat laitteet ja entiteetit kuin pilviyhteydellä; tallenteet, laiteohjelmistopäivitysten luettelo ja optimoidut tariffitunnit edellyttävät pilveä. Myös asetuksia muutetaan paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, yhdyskäytävän tunnus ja molemmat salasanat. Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
         "data": {
           "host": "Osoite",
           "gateway_id": "Yhdyskäytävän tunnus",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Paikallinen yhteys iCom-yhdyskäytävään",
-        "description": "Lukee iCom-yhdyskäytävän (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli) arvot kotiverkosta. Muutokset kulkevat samaa reittiä kuin arvot: kun paikalliset arvot ovat käytössä, ensin paikallisen yhteyden kautta, muuten ensin pilven kautta; toinen reitti ottaa muutoksen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä.",
+        "description": "Lukee iCom-yhdyskäytävän (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli) arvot kotiverkosta. Muutokset kulkevat samaa reittiä kuin arvot: kun paikalliset arvot ovat käytössä, ensin paikallisen yhteyden kautta, muuten ensin pilven kautta; toinen reitti ottaa muutoksen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "gateway_password": "Yhdyskäytävän salasana (laitteen tarra)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Paikallinen yhteys iCom-yhdyskäytävään",
-        "description": "Muuttaa tämän järjestelmän iCom-yhdyskäytävän käyttötietoja. Tällä järjestelmällä ei ole pilveä: sen arvot luetaan ja sen muutokset lähetetään vain tämän paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä.",
+        "description": "Muuttaa tämän järjestelmän iCom-yhdyskäytävän käyttötietoja. Tällä järjestelmällä ei ole pilveä: sen arvot luetaan ja sen muutokset lähetetään vain tämän paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "gateway_password": "Yhdyskäytävän salasana (laitteen tarra)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Tulos",
-        "description": "Paikallinen käyttö tallennettiin. Se lukee rauhallisesti, noin kahden minuutin välein. Nykyiset entiteetit näyttävät nyt sen arvot, ja muutokset kulkevat ensin sen kautta, kun se on valmiina; jos haluat pitää pilven ensimmäisenä, poista yhteyden alta paikalliset arvot käytöstä tältä järjestelmältä. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä."
+        "description": "Paikallinen käyttö tallennettiin. Se lukee rauhallisesti, noin kahden minuutin välein. Nykyiset entiteetit näyttävät nyt sen arvot, ja muutokset kulkevat ensin sen kautta, kun se on valmiina; jos haluat pitää pilven ensimmäisenä, poista yhteyden alta paikalliset arvot käytöstä tältä järjestelmältä."
       },
       "result_icom_local_only_connected": {
         "title": "Tulos",
-        "description": "Uudet käyttötiedot tallennettiin, ja järjestelmän paikallinen yhteys käyttää niitä tästä lähtien. Se lukee rauhallisesti, noin kahden minuutin välein. Muutokset kulkevat sen kautta, kun se on valmiina. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä."
+        "description": "Uudet käyttötiedot tallennettiin, ja järjestelmän paikallinen yhteys käyttää niitä tästä lähtien. Se lukee rauhallisesti, noin kahden minuutin välein. Muutokset kulkevat sen kautta, kun se on valmiina."
       },
       "rrc_special_days": {
         "title": "Erikoispäivät",

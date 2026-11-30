@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway uden cloudkonto",
-        "description": "Forventes at fungere, men er endnu ikke testet på en rigtig gateway. Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
+        "description": "Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-id",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokal adgang til en iCom-gateway",
-        "description": "Læser værdierne fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul) i hjemmenetværket. Ændringer tager samme vej som værdierne: med lokale værdier slået til først via den lokale adgang, ellers først via skyen; den anden vej overtager, når den første ikke kan modtage ændringen. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
+        "description": "Læser værdierne fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul) i hjemmenetværket. Ændringer tager samme vej som værdierne: med lokale værdier slået til først via den lokale adgang, ellers først via skyen; den anden vej overtager, når den første ikke kan modtage ændringen. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "gateway_password": "Gateway-adgangskode (mærkat på enheden)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokal adgang til en iCom-gateway",
-        "description": "Ændrer adgangsdataene for iCom-gatewayen i dette anlæg. Anlægget har ingen sky: dets værdier læses, og dets ændringer sendes kun via denne lokale adgang. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
+        "description": "Ændrer adgangsdataene for iCom-gatewayen i dette anlæg. Anlægget har ingen sky: dets værdier læses, og dets ændringer sendes kun via denne lokale adgang. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "gateway_password": "Gateway-adgangskode (mærkat på enheden)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Resultat",
-        "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Dine eksisterende entiteter viser nu dens værdier, og ændringer går først via den, så længe den er klar; vil du beholde skyen først, skal du slå lokale værdier fra for anlægget under forbindelsen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
+        "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Dine eksisterende entiteter viser nu dens værdier, og ændringer går først via den, så længe den er klar; vil du beholde skyen først, skal du slå lokale værdier fra for anlægget under forbindelsen."
       },
       "result_icom_local_only_connected": {
         "title": "Resultat",
-        "description": "De nye adgangsdata er gemt; anlæggets lokale adgang bruger dem fra nu af. Den læser i roligt tempo, cirka hvert andet minut. Ændringer går via den, så længe den er klar. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
+        "description": "De nye adgangsdata er gemt; anlæggets lokale adgang bruger dem fra nu af. Den læser i roligt tempo, cirka hvert andet minut. Ændringer går via den, så længe den er klar."
       },
       "rrc_special_days": {
         "title": "Særlige dage",

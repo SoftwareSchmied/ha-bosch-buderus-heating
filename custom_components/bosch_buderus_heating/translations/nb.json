@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway uten skykonto",
-        "description": "Forventes å fungere, men er ennå ikke testet på en ekte gateway. Home Assistant leser gatewayen bare via hjemmenettverket ditt; ingen skykonto brukes. Anlegget får de samme enhetene og entitetene som med skytilgang; registreringer, listen over fastvareoppdateringer og de optimaliserte tarifftimene krever skyen. Også innstillinger endres via den lokale tilgangen. Oppgi gatewayens adresse, gateway-ID-en og begge passordene. Passordene blir i denne oppføringen og sendes aldri noe sted.",
+        "description": "Home Assistant leser gatewayen bare via hjemmenettverket ditt; ingen skykonto brukes. Anlegget får de samme enhetene og entitetene som med skytilgang; registreringer, listen over fastvareoppdateringer og de optimaliserte tarifftimene krever skyen. Også innstillinger endres via den lokale tilgangen. Oppgi gatewayens adresse, gateway-ID-en og begge passordene. Passordene blir i denne oppføringen og sendes aldri noe sted.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-ID",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokal tilgang til en iCom-gateway",
-        "description": "Leser verdiene fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hjemmenettverket. Endringer tar samme vei som verdiene: med lokale verdier slått på først via den lokale tilgangen, ellers først via skyen; den andre veien tar over når den første ikke kan ta imot endringen. Oppgi adressen til gatewayen, gatewaypassordet fra etiketten og det private passordet (gatewayens personlige passord, satt ved paring i den nåværende appen eller i den gamle enhetsappen). Passordene blir i denne oppføringen og sendes aldri noe sted. Forventes å fungere, men er ennå ikke testet på en ekte gateway.",
+        "description": "Leser verdiene fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hjemmenettverket. Endringer tar samme vei som verdiene: med lokale verdier slått på først via den lokale tilgangen, ellers først via skyen; den andre veien tar over når den første ikke kan ta imot endringen. Oppgi adressen til gatewayen, gatewaypassordet fra etiketten og det private passordet (gatewayens personlige passord, satt ved paring i den nåværende appen eller i den gamle enhetsappen). Passordene blir i denne oppføringen og sendes aldri noe sted.",
         "data": {
           "host": "IP-adresse eller vertsnavn",
           "gateway_password": "Gatewaypassord (etikett på enheten)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokal tilgang til en iCom-gateway",
-        "description": "Endrer tilgangsdataene for iCom-gatewayen i dette anlegget. Anlegget har ingen sky: verdiene leses og endringene sendes bare via denne lokale tilgangen. Oppgi adressen til gatewayen, gatewaypassordet fra etiketten og det private passordet (gatewayens personlige passord, satt ved paring i den nåværende appen eller i den gamle enhetsappen). Passordene blir i denne oppføringen og sendes aldri noe sted. Forventes å fungere, men er ennå ikke testet på en ekte gateway.",
+        "description": "Endrer tilgangsdataene for iCom-gatewayen i dette anlegget. Anlegget har ingen sky: verdiene leses og endringene sendes bare via denne lokale tilgangen. Oppgi adressen til gatewayen, gatewaypassordet fra etiketten og det private passordet (gatewayens personlige passord, satt ved paring i den nåværende appen eller i den gamle enhetsappen). Passordene blir i denne oppføringen og sendes aldri noe sted.",
         "data": {
           "host": "IP-adresse eller vertsnavn",
           "gateway_password": "Gatewaypassord (etikett på enheten)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Resultat",
-        "description": "Den lokale tilgangen ble lagret. Den leser i rolig tempo, omtrent hvert annet minutt. De eksisterende entitetene viser nå verdiene, og endringer går først via den så lenge den er klar; vil du beholde skyen først, slår du av lokale verdier for anlegget under tilkoblingen. Forventes å fungere, men er ennå ikke testet på en ekte gateway."
+        "description": "Den lokale tilgangen ble lagret. Den leser i rolig tempo, omtrent hvert annet minutt. De eksisterende entitetene viser nå verdiene, og endringer går først via den så lenge den er klar; vil du beholde skyen først, slår du av lokale verdier for anlegget under tilkoblingen."
       },
       "result_icom_local_only_connected": {
         "title": "Resultat",
-        "description": "De nye tilgangsdataene ble lagret; anleggets lokale tilgang bruker dem fra nå av. Den leser i rolig tempo, omtrent hvert annet minutt. Endringer går via den så lenge den er klar. Forventes å fungere, men er ennå ikke testet på en ekte gateway."
+        "description": "De nye tilgangsdataene ble lagret; anleggets lokale tilgang bruker dem fra nå av. Den leser i rolig tempo, omtrent hvert annet minutt. Endringer går via den så lenge den er klar."
       },
       "rrc_special_days": {
         "title": "Spesialdager",

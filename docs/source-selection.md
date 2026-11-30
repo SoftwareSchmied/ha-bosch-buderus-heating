@@ -311,7 +311,7 @@ that do not include such a system are saved as before, without any request:
   account is compared by the readings an iCom setup compares (versions, type,
   outdoor temperature, pressure, starts), read now through its running iCom
   access and from the cloud: as at the setup of an iCom access, only a clear
-  contradiction refuses (expected, untested on a real installation);
+  contradiction refuses;
 - the local access must be switched on, running and reachable (an iCom access
   also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,

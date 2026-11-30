@@ -221,7 +221,7 @@ wieder ein.
 
 ## Ohne Cloud-Konto
 
-Erwartet, an keinem echten Gateway getestet. Wähle beim Hinzufügen der
+Wähle beim Hinzufügen der
 Integration **Nur lokaler Zugang**, dann **iCom-Gateway**, und gib die Adresse
 des Gateways (oder lass sie leer, um zu suchen, siehe unten), seine
 **Gateway-ID** vom Aufkleber und beide Passwörter ein. Es wird kein Cloud-Konto
@@ -283,13 +283,11 @@ keine Änderung an; eine trotzdem verlangte Änderung (etwa mit der
 Kalender-Aktion) wird vor jeder Anfrage mit derselben Meldung abgelehnt. Eine
 solche Anlage hat
 keine Wahl **Lokale Werte für vorhandene Entitäten**: Ihre Werte und
-Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
-getestet.
+Änderungen nehmen immer den lokalen Zugang.
 
 ## Schreiben
 
-Erwartet, an keinem echten Gateway getestet. Eine Änderung nimmt
-denselben Weg wie die Werte:
+Eine Änderung nimmt denselben Weg wie die Werte:
 
 - Ist **Lokale Werte für vorhandene Entitäten** eingeschaltet (Standard bei
   einem iCom-Zugang) und der lokale Zugang bereit (läuft, Gateway erkannt, keine Pause, keine neuen
@@ -367,7 +365,7 @@ während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
 
 ## Gateway finden
 
-Erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
+Lässt du bei der Einrichtung
 die Adresse leer, sucht die Integration das Gateway im Heimnetz: Jedes Gerät,
 das eine Weboberfläche unter einer privaten oder Link-Local-IPv4-Adresse
 ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach der eigenen Kennung des
@@ -401,7 +399,7 @@ empfehlenswert.
 
 ## Störungen
 
-Erwartet, an keinem echten Gateway getestet. Der lokale Zugang liest auch
+Der lokale Zugang liest auch
 die Störungsliste des Gateways und speist sie in dieselbe Störungsverfolgung
 wie die Cloud: Dieselbe Störung aus beiden ist eine Störung, ein als Verlauf
 markierter Eintrag bleibt Verlauf, eine aktuelle Störung, die das Gateway in
@@ -469,13 +467,12 @@ der nur den iCom-Zugang hat, lässt sich mit 0.9.2 nicht verwenden.
 
 ## Rückmeldung
 
-Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt und nur gegen ein
-simuliertes Gateway geprüft. Wenn etwas nicht wie beschrieben funktioniert,
+Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt. Wenn etwas nicht wie beschrieben funktioniert,
 schreib mir bitte in einem
 [Issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81),
-was passiert ist, mit der Diagnose der Integration im Anhang. Besonders
-interessant: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
+was passiert ist, mit der Diagnose der Integration im Anhang. Hilfreich in
+einem solchen Bericht: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
 `identity_method` in der Diagnose), welche Werte
 erscheinen und wie lange das Gateway ohne Hänger läuft; ob eine Änderung den
 erwarteten Weg nimmt (siehe Diagnose); bei einer Anlage ohne Cloud-Konto auch,
@@ -493,5 +490,4 @@ Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
 App fragt beim Koppeln des Gateways danach, oder du nutzt die alte Geräte-App
 (zum Beispiel MyDevice oder EasyRemote) mit dem Handy im selben WLAN wie das
 Gateway. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
-Apps; eine fehlgeschlagene Änderung könnte diese Verbindung trennen. Das ist
-an keinem echten Gateway bestätigt.
+Apps; eine fehlgeschlagene Änderung könnte diese Verbindung trennen.
