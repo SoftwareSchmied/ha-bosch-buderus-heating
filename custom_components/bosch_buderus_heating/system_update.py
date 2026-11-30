@@ -9,9 +9,10 @@ sensor (disabled, diagnostic) shows only the result of the last update
 (successful, failed or cancelled) and, as a bounded attribute, the result,
 previous software version, status code, time and number of log entries of
 each module. The gateway ID, the module and distribution IDs and the log
-texts never become a state or an attribute; the diagnostics and the log of
-the integration never show the report either (they export allowlisted
-fields only).
+texts never become a state or an attribute, nor a log record of the
+integration. X126: the diagnostics show the last log lines of the report,
+reduced by an allowlist (``safe_log_line``) and bounded; never an ID of the
+report.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import Final
 
 from .pointt import Resource
 from .pointt.models import JsonValue
+from .pointt.redaction import safe_log_line
 
 STATUS_PATH: Final = "/system/update/status"
 REPORT_PATH: Final = "/system/update/report"
@@ -48,6 +50,8 @@ _STORED_MODULE_FIELDS: Final = (
 _STATUS_IDENTIFIERS: Final = frozenset({"recipeId", "reciepeId", "updateId"})
 # At most this many modules in the attribute.
 MAX_MODULES: Final = 8
+# X126: at most the last this many log lines in the diagnostics.
+MAX_LOG_LINES: Final = 50
 _VERSION = re.compile(r"[A-Za-z0-9._+-]{1,32}")
 _DIGITS = re.compile(r"\d{1,13}")
 # Times before 2000 or after 2100 are no times of an update.
@@ -148,4 +152,43 @@ def report_attributes(resource: Resource) -> dict[str, object]:
     return {
         "module_count": len(modules),
         "modules": [_module(item) for item in modules[:MAX_MODULES]],
+    }
+
+
+def log_diagnostics(resource: Resource | None) -> dict[str, object] | None:
+    """X126: the last log lines of the report for the diagnostics, or None
+    without a report.
+
+    The lines of all modules in the order of the report; of them the last
+    ``MAX_LOG_LINES``, each reduced by ``safe_log_line`` (at most 200
+    characters) with the number of its module in the report (never its ID)
+    and its time to the second. A line without text or with nothing harmless
+    left is not shown and counts as removed.
+    """
+    if resource is None or resource.path != REPORT_PATH:
+        return None
+    entries: list[tuple[int, JsonValue]] = []
+    for number, module in enumerate(_modules(resource), start=1):
+        logs = module.get("logs")
+        if isinstance(logs, list):
+            entries.extend((number, item) for item in logs)
+    considered = entries[-MAX_LOG_LINES:]
+    lines: list[dict[str, object]] = []
+    for number, item in considered:
+        if not isinstance(item, Mapping):
+            continue
+        text = safe_log_line(item.get("msg"))
+        if text is not None:
+            lines.append(
+                {
+                    "module": number,
+                    "time": _time(item.get("timeStampMs")),
+                    "text": text,
+                }
+            )
+    return {
+        "log_lines_total": len(entries),
+        "log_lines_considered": len(considered),
+        "log_lines_removed": len(considered) - len(lines),
+        "log_lines": lines,
     }

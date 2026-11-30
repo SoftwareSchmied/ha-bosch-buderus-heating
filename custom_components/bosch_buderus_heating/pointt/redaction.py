@@ -2,7 +2,9 @@
 
 Diagnostics export only allowlisted fields. There is deliberately no generic
 helper that tries to remove secrets from arbitrary data or free text: such a
-denylist can never be complete.
+denylist can never be complete. The few free texts a diagnostics report
+carries (error texts, the log lines of a software update) keep only what an
+allowlist recognises as harmless.
 """
 
 from __future__ import annotations
@@ -10,6 +12,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+import string
+import unicodedata
 from collections.abc import Mapping
 
 
@@ -284,3 +288,206 @@ def safe_error_details(item: object) -> dict[str, object] | None:
             elif (reduced := _safe_detail(raw)) is not None:
                 details[name] = reduced
     return details or None
+
+
+# X126: the log lines of a software update report, for the diagnostics only
+# (never a log record, a state or an attribute). Allowlist: a part of a line
+# stays only when it is recognised as harmless (a plain word, a short number,
+# a version, a time, a date or punctuation). A recognised address, link or
+# identifier is replaced by its kind; anything else by "[redacted]".
+LOG_LINE_LIMIT = 200
+_LOG_INPUT_LIMIT = 2000
+_LOG_URL = re.compile(r"(?i)(?:\b[a-z][a-z0-9+.-]{1,15}://|\bwww\.)\S*")
+_LOG_EMAIL = re.compile(r"\S*@\S*")
+_LOG_UUID = re.compile(r"(?i)(?<![0-9a-z])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+_LOG_IPV4 = re.compile(
+    r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2}|:\d{1,5})?(?![0-9.])"
+)
+_LOG_IPV6 = re.compile(_TEXT_IPV6.pattern + r"(?:%[0-9A-Za-z_.-]{1,16})?")
+# A keyword that names an identifier: the value after it goes, also when it
+# looks harmless, and so do the parts with a digit that follow it (a serial
+# number written in groups). These take the value after a space as well.
+_LOG_NAMED = re.compile(
+    r"(?i)\b(serial(?:[ _-]?(?:number|no|nr))?|s/n|sn|imei|uuid|guid|"
+    r"(?:gateway|device|module|recipe|distribution(?:set)?|update|user|account"
+    r"|client|session|installation|product|hardware)[ _-]?id|"
+    r"token|secret|password|passwd|pwd|bearer|cookie|signature|ssid)"
+    r"(\s*[:=#]\s*|\s+)"
+    r"(?!\[(?:url|email|ip|mac|id|redacted)\])"
+    r"(\S+(?:\s+(?=\S*\d)(?!\[)\S+)*)"
+)
+# Shorter or more general keywords: only with ":", "=" or "#" before the value.
+_LOG_NAMED_SET = re.compile(
+    r"(?i)\b(id|mac|ip|host(?:name)?|login|e-?mail|key|pin|auth\w*)"
+    r"(\s*[:=#]\s*)"
+    r"(?!\[(?:url|email|ip|mac|id|redacted)\])"
+    r"(\S+(?:\s+(?=\S*\d)(?!\[)\S+)*)"
+)
+# A keyword whose value is a text of several words (a name, a place): the
+# value goes up to the next comma, semicolon or closing bracket.
+_LOG_NAMED_TEXT = re.compile(
+    r"(?i)\b(user(?:name)?|account|name|owner|location|address|addr|street"
+    r"|city|customer|contact|installer)"
+    r"(\s*[:=#]\s*)"
+    r"(?!\[(?:url|email|ip|mac|id|redacted)\])"
+    r"([^,;)\[\]]+)"
+)
+_LOG_MARKS = frozenset({"[url]", "[email]", "[ip]", "[mac]", "[id]", "[redacted]"})
+_LOG_SPACES = re.compile(r"[\t\n\r\v\f]")
+_LOG_WORD_PART = r"(?:[A-Z]{1,12}|[A-Za-z][a-z]{0,23}(?:[A-Z][a-z]{1,23})*)"
+_LOG_WORD = re.compile(
+    rf"{_LOG_WORD_PART}(?:[-_']{_LOG_WORD_PART}){{0,4}}(?:[-_]\d{{1,4}})?"
+    r"|[A-Za-z]{1,3}|(?:[A-Za-z]\.){1,3}[A-Za-z]?"
+)
+_LOG_NUMBER = re.compile(r"\d{1,5}")
+# A number with decimals or a unit: a measure, never part of a serial number.
+_LOG_MEASURE = re.compile(
+    r"(?i)\d{1,5}(?:[.,]\d{1,3})?(?:%|ms|s|sec|min|h|b|kb|mb|gb|kib|mib|bytes|x)"
+    r"|\d{1,5}[.,]\d{1,3}"
+)
+_LOG_CODE = re.compile(
+    r"(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{2,5}|0x[0-9A-Fa-f]{1,4}"
+)
+_LOG_FRACTION = re.compile(r"\d{1,3}/\d{1,3}|[A-Za-z]{1,3}/[A-Za-z]{1,3}")
+_LOG_JOINED = re.compile(r"([=,;])")
+# A version with at most seven digits (a dotted serial number has more).
+_LOG_VERSION = re.compile(
+    r"[vV]?\d{1,3}(?:\.\d{1,4}){1,3}(?:[-+][A-Za-z]{1,10}\d{0,2})?"
+)
+_LOG_STRUCTURED = re.compile(
+    # A time of day, a date with or without its time.
+    r"\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d{1,6})?)?"
+    r"|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:[.,]\d{1,6})?)?"
+    r"(?:Z|[+-]\d{2}:?\d{2})?)?"
+)
+_LOG_PUNCTUATION = string.punctuation
+
+
+def _log_token(token: str) -> tuple[str, int]:
+    """A token as shown and its weight for a run of numbers: the number of
+    letters and digits of a short number or code (0 for anything else)."""
+    if token in _LOG_MARKS:
+        return token, 0
+    if not token.isascii() or not token.isprintable():
+        return "[redacted]", 0
+    measure = token.strip(_LOG_PUNCTUATION.replace("%", ""))
+    if _LOG_MEASURE.fullmatch(measure) and sum(char.isdigit() for char in measure) <= 6:
+        return token, 0
+    core = token.strip(_LOG_PUNCTUATION)
+    if not core:
+        return (token, 0) if len(token) <= 8 else ("[redacted]", 0)
+    if _LOG_JOINED.search(core):
+        # key=value, a list with commas: each part on its own; parts with
+        # digits that make six or more characters together are one [id].
+        pieces: list[str] = []
+        sizes: list[int] = []
+        for index, piece in enumerate(_LOG_JOINED.split(token)):
+            if index % 2 or not piece:
+                pieces.append(piece)
+                continue
+            reduced, size = _log_token(piece)
+            pieces.append(reduced)
+            if size:
+                sizes.append(size)
+        if len(sizes) >= 2 and sum(sizes) >= 6:
+            return "[id]", 0
+        return "".join(pieces), 0
+    if _LOG_WORD.fullmatch(core) and len(core) <= 40:
+        return token, 0
+    if _LOG_STRUCTURED.fullmatch(core) or _LOG_FRACTION.fullmatch(core):
+        return token, 0
+    if _LOG_VERSION.fullmatch(core) and sum(char.isdigit() for char in core) <= 7:
+        return token, 0
+    if _LOG_NUMBER.fullmatch(core) or _LOG_CODE.fullmatch(core):
+        return token, sum(char.isalnum() for char in core)
+    if sum(char.isalnum() for char in core) >= 6 and any(
+        char.isdigit() for char in core
+    ):
+        return "[id]", 0
+    return "[redacted]", 0
+
+
+def safe_log_line(value: object) -> str | None:
+    """A log line of a software update reduced to what is known to be
+    harmless, at most ``LOG_LINE_LIMIT`` characters; None for no text or a
+    line with nothing harmless left.
+
+    Links (whole, with their query and tokens), e-mail addresses, IPv4 and
+    IPv6 addresses, MAC addresses and UUIDs become ``[url]``, ``[email]``,
+    ``[ip]``, ``[mac]`` and ``[id]``; the value after a keyword that names an
+    identifier (serial number, gateway ID, token, password, ...) becomes
+    ``[id]``. Of the rest only plain words, short numbers and codes (at most
+    five characters), versions, times, dates and punctuation stay; several
+    short numbers or codes in a row with six or more characters in all (a
+    serial number in groups) become ``[id]``, a longer run with a digit as
+    well, anything else (other characters, control characters, paths, opaque
+    runs) ``[redacted]``.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value
+    if len(text) > _LOG_INPUT_LIMIT:
+        # The part cut off at the end is dropped whole, never shown in part.
+        text = re.sub(r"\S*$", "", text[:_LOG_INPUT_LIMIT])
+    text = unicodedata.normalize("NFKC", text)
+    text = _LOG_SPACES.sub(" ", text)
+    text = "".join(
+        " " if unicodedata.category(char) in ("Zs", "Zl", "Zp") else char
+        for char in text
+    )
+    for pattern, mark in (
+        (_LOG_URL, "[url]"),
+        (_LOG_EMAIL, "[email]"),
+        (_LOG_UUID, "[id]"),
+        (_TEXT_MAC, "[mac]"),
+        (_LOG_IPV4, "[ip]"),
+        (_LOG_IPV6, "[ip]"),
+    ):
+        text = pattern.sub(f" {mark} ", text)
+    text = _LOG_NAMED_TEXT.sub(lambda match: f"{match[1]}{match[2]} [redacted] ", text)
+    for pattern in (_LOG_NAMED, _LOG_NAMED_SET):
+        text = pattern.sub(lambda match: f"{match[1]}{match[2]} [id] ", text)
+    shown: list[str] = []
+    run: list[int] = []  # the positions in ``shown`` of the current run
+    weight = 0
+    for token in text.split(" "):
+        if not token:
+            continue
+        reduced, size = _log_token(token)
+        if size:
+            run.append(len(shown))
+            weight += size
+            shown.append(reduced)
+            continue
+        if reduced == token and not token.strip(_LOG_PUNCTUATION) and run:
+            shown.append(reduced)  # punctuation between the parts of a run
+            continue
+        _close_run(shown, run, weight)
+        run, weight = [], 0
+        shown.append(reduced)
+    _close_run(shown, run, weight)
+    kept = [token for token in shown if token]
+    collapsed: list[str] = []
+    for token in kept:
+        if not (collapsed and token in _LOG_MARKS and collapsed[-1] == token):
+            collapsed.append(token)
+    if not any(
+        token not in _LOG_MARKS and any(char.isalnum() for char in token)
+        for token in collapsed
+    ):
+        return None
+    line = " ".join(collapsed)
+    if len(line) > LOG_LINE_LIMIT:
+        line = _CUT_MARK.sub("", line[:LOG_LINE_LIMIT]).rstrip()
+    return line or None
+
+
+def _close_run(shown: list[str], run: list[int], weight: int) -> None:
+    """Several short numbers or codes in a row with six or more characters in
+    all become one ``[id]`` (the punctuation between them goes as well)."""
+    if len(run) < 2 or weight < 6:
+        return
+    first, last = run[0], run[-1]
+    shown[first] = "[id]"
+    for index in range(first + 1, last + 1):
+        shown[index] = ""
