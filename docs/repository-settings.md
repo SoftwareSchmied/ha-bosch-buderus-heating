@@ -11,9 +11,13 @@ document.
 - HACS archive: `bosch_buderus_heating.zip`.
 - GitHub description:
 
-  > Unofficial Home Assistant integration for compatible Bosch and Buderus heating, cooling, hot water, air treatment and water softeners, plus read-only wallbox monitoring.
+  > Home Assistant integration for compatible Bosch and Buderus (also IVT, Junkers, Worcester, Nefit, e.l.m. leblanc and Vulcano) heating and hot water: gateways K30/K40/K40RF, internet modules MX300/MX400, iCom gateways (KM200, KM100, KM50, MB LAN 2), RRC room controllers (TC100.2, CT200), plus local access (K40, iCom).
 
-The description is updated directly in GitHub. The display-name change
+The description is updated directly in GitHub. From 0.9.3 on it no longer
+calls the project unofficial and names the local access for K40 and iCom
+gateways (see the
+[wording amendment](adr/0001-project-identity-and-license.md#wording-amendment-2026-11-30)).
+The display-name change
 is included in stable 0.8.2, following its introduction in Beta.7. The repository,
 URLs, domain and archive name remain unchanged. See
 [Project identity](adr/0001-project-identity-and-license.md#display-name-amendment-2026-10-25).
