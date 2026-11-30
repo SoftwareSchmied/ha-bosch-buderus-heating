@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "Entity-IDs behalten, weil die neue vergeben ist",
-      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität. Du kannst diesen Hinweis ignorieren."
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entity-IDs an die aktuellen Namen angepasst ({page}/{pages})",
+      "description": "{count} Entity-IDs trugen noch die alten Namen ihrer Entitäten und passen jetzt zu den aktuellen Namen, wie bei einer Neuinstallation (alt → neu): {entities}. Einstellungen, Verlauf und Statistiken sind mitgezogen. Automationen, Skripte, Dashboards und Vorlagen, die eine alte Entity-ID nutzen, brauchen die neue. Das Energie-Dashboard passt Home Assistant nicht an: Wähle dort die Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und Statistik bleiben erhalten. Selbst geänderte Entity-IDs bleiben, wie sie sind. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entity-IDs behalten, weil die neue vergeben ist ({page}/{pages})",
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
     }
   },
   "exceptions": {

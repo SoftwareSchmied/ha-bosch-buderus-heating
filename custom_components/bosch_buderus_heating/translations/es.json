@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "ID de entidad conservados porque el nuevo está ocupado",
-      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad (antiguo → deseado): {entities}. Conservan sus ID de entidad y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad. Puedes ignorar este aviso."
+      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad o el nuevo ID de entidad ya tiene un historial propio (antiguo → deseado): {entities}. Conservan sus ID de entidad, su historial y sus estadísticas y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad; Home Assistant no une dos historiales y mantiene el anterior bajo el ID de entidad antiguo. Puedes ignorar este aviso."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID de entidad adaptados a los nombres actuales ({page}/{pages})",
+      "description": "{count} ID de entidad aún llevaban los nombres antiguos de sus entidades y ahora corresponden a los nombres actuales, como en una instalación nueva (antiguo → nuevo): {entities}. Los ajustes, el historial y las estadísticas se han movido con ellos. Las automatizaciones, los scripts, los paneles y las plantillas que usan un ID de entidad antiguo necesitan el nuevo. Home Assistant no actualiza el panel de energía: vuelve a seleccionar allí las fuentes de energía y los dispositivos con un ID de entidad cambiado; el historial y las estadísticas se conservan. Los ID de entidad que cambiaste tú mismo se quedan como están. Puedes ignorar este aviso."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID de entidad conservados porque el nuevo está ocupado ({page}/{pages})",
+      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad o el nuevo ID de entidad ya tiene un historial propio (antiguo → deseado): {entities}. Conservan sus ID de entidad, su historial y sus estadísticas y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad; Home Assistant no une dos historiales y mantiene el anterior bajo el ID de entidad antiguo. Puedes ignorar este aviso."
     }
   },
   "exceptions": {

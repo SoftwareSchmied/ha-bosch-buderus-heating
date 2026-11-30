@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "ID-ji entitet ohranjeni, ker je novi zaseden",
-      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta (stari → želeni): {entities}. Ohranijo svoje ID-je entitet in še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete. To obvestilo lahko prezrete."
+      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta ali ima nov ID entitete že svojo zgodovino (stari → želeni): {entities}. Ohranijo svoje ID-je entitet, zgodovino in statistiko ter še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete; Home Assistant dveh zgodovin ne združi in dosedanjo ohrani pod starim ID-jem entitete. To obvestilo lahko prezrete."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID-ji entitet prilagojeni trenutnim imenom ({page}/{pages})",
+      "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. Home Assistant ne posodobi nadzorne plošče za energijo: tam znova izberite vire energije in naprave s spremenjenim ID-jem entitete; zgodovina in statistika ostaneta ohranjeni. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID-ji entitet ohranjeni, ker je novi zaseden ({page}/{pages})",
+      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta ali ima nov ID entitete že svojo zgodovino (stari → želeni): {entities}. Ohranijo svoje ID-je entitet, zgodovino in statistiko ter še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete; Home Assistant dveh zgodovin ne združi in dosedanjo ohrani pod starim ID-jem entitete. To obvestilo lahko prezrete."
     }
   },
   "exceptions": {

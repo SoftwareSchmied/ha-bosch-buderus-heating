@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "Identifiants d'entité conservés car le nouveau est déjà pris",
-      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité. Vous pouvez ignorer cet avis."
+      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant ou le nouvel identifiant a déjà son propre historique (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité, leur historique et leurs statistiques et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité ; Home Assistant ne fusionne pas deux historiques et conserve l'historique précédent sous l'ancien identifiant. Vous pouvez ignorer cet avis."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Identifiants d'entité adaptés aux noms actuels ({page}/{pages})",
+      "description": "{count} identifiants d'entité portaient encore les anciens noms de leurs entités et correspondent désormais aux noms actuels, comme lors d'une nouvelle installation (ancien → nouveau) : {entities}. Les réglages, l'historique et les statistiques les ont suivis. Les automatisations, scripts, tableaux de bord et modèles qui utilisent un ancien identifiant d'entité ont besoin du nouveau. Home Assistant ne met pas à jour le tableau de bord Énergie : sélectionnez-y à nouveau les sources d'énergie et les appareils dont l'identifiant d'entité a changé ; l'historique et les statistiques sont conservés. Les identifiants d'entité que vous avez modifiés vous-même restent inchangés. Vous pouvez ignorer cet avis."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Identifiants d'entité conservés car le nouveau est déjà pris ({page}/{pages})",
+      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant ou le nouvel identifiant a déjà son propre historique (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité, leur historique et leurs statistiques et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité ; Home Assistant ne fusionne pas deux historiques et conserve l'historique précédent sous l'ancien identifiant. Vous pouvez ignorer cet avis."
     }
   },
   "exceptions": {

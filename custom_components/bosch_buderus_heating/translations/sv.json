@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "Entitets-ID:n behölls eftersom det nya är upptaget",
-      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t (gammal → önskad): {entities}. De behåller sina entitets-ID:n och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar. Du kan ignorera det här meddelandet."
+      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t eller det nya entitets-ID:t redan har en egen historik (gammal → önskad): {entities}. De behåller sina entitets-ID:n, sin historik och statistik och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar; Home Assistant slår inte ihop två historiker och behåller den tidigare under det gamla entitets-ID:t. Du kan ignorera det här meddelandet."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entitets-ID:n anpassade till de aktuella namnen ({page}/{pages})",
+      "description": "{count} entitets-ID:n bar fortfarande de gamla namnen på sina entiteter och stämmer nu med de aktuella namnen, som vid en ny installation (gammal → ny): {entities}. Inställningar, historik och statistik följde med. Automationer, skript, instrumentpaneler och mallar som använder ett gammalt entitets-ID behöver det nya. Home Assistant uppdaterar inte energipanelen: välj där om energikällorna och enheterna med ändrat entitets-ID; historik och statistik finns kvar. Entitets-ID:n som du själv har ändrat förblir som de är. Du kan ignorera det här meddelandet."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entitets-ID:n behölls eftersom det nya är upptaget ({page}/{pages})",
+      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t eller det nya entitets-ID:t redan har en egen historik (gammal → önskad): {entities}. De behåller sina entitets-ID:n, sin historik och statistik och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar; Home Assistant slår inte ihop två historiker och behåller den tidigare under det gamla entitets-ID:t. Du kan ignorera det här meddelandet."
     }
   },
   "exceptions": {

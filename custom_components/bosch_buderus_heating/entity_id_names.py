@@ -15,6 +15,15 @@ there, the area). An entity ID set in Home Assistant stays. The registry
 entry stays the same, so settings, history and statistics go with it. A
 repair notice lists every change (old \N{RIGHTWARDS ARROW} new), another one
 every entity ID that stays because the one of the current name is taken.
+With more than ``PAGE`` changes a notice comes in numbered parts (X129).
+
+Taken is also an entity ID with a history or statistics of its own in the
+recorder (an entity that had it before and was removed): Home Assistant
+does not merge two histories, it would keep the history of the entity under
+its old entity ID and continue the other one (X129). The recorder is asked
+once per entity ID before the move; an entity ID the round itself moved away
+in this run counts as free (the recorder moves its history in its own
+queue), and without a recorder, or when it cannot answer, nothing is taken.
 
 How it works: before any entity of the entry is added, the names Home
 Assistant made the entity IDs of are noted in a private file per entry
@@ -29,6 +38,7 @@ come back by then keeps its entity ID.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
@@ -47,6 +57,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
+from homeassistant.helpers.recorder import DATA_INSTANCE
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -64,6 +75,10 @@ WINDOW: Final = timedelta(days=30)
 SWEEP: Final = timedelta(hours=1)
 RENAMED_ISSUE: Final = "entity_ids_renamed"
 KEPT_ISSUE: Final = "entity_ids_kept"
+# X129: at most this many changes per notice; more come in numbered parts.
+PAGE: Final = 50
+# Entity IDs per question to the recorder.
+_ASK_CHUNK: Final = 200
 _NAME_FIELDS: Final = frozenset({"object_id_base", "original_name"})
 # The parts Home Assistant puts in front of the name, as in
 # ``given_entity_ids``; "user_device" is the device name set in Home
@@ -260,6 +275,11 @@ class EntityIdNames:
         self._scheduled = False
         self._closed = False
         self._changed = False
+        # X129: whether an entity ID has a history of its own in the recorder,
+        # the entity IDs still to ask for, and whether a question runs.
+        self._recorded: dict[str, bool] = {}
+        self._ask: set[str] = set()
+        self._asking = False
 
     def data(self) -> dict[str, Any]:
         return {
@@ -381,6 +401,8 @@ class EntityIdNames:
         if not self.pending:
             self.close()
             return
+        if self._ask:
+            self._ask_recorder()
         self._watch_states(registry)
 
     def _resolve(self, registry: er.EntityRegistry, noted: Noted) -> str:
@@ -432,6 +454,14 @@ class EntityIdNames:
             else:
                 self.kept.append((item.entity_id, target))
                 return _DONE
+        recorded = self._recorded_before(target)
+        if recorded is None:
+            return _WAIT  # the recorder is asked; runs again with its answer
+        if recorded:
+            # X129: Home Assistant would keep the history under the old
+            # entity ID and continue the other one under the new.
+            self.kept.append((item.entity_id, target))
+            return _DONE
         try:
             registry.async_update_entity(item.entity_id, new_entity_id=target)
         except ValueError as err:
@@ -450,6 +480,41 @@ class EntityIdNames:
             self._changed = True
             return _MOVED_WAITING
         return _MOVED
+
+    def _recorded_before(self, entity_id: str) -> bool | None:
+        """Whether the entity ID has a history of its own in the recorder;
+        None while the recorder is still to answer."""
+        if entity_id in self._moved_from or DATA_INSTANCE not in self.hass.data:
+            return False
+        if (recorded := self._recorded.get(entity_id)) is None:
+            self._ask.add(entity_id)
+        return recorded
+
+    @callback
+    def _ask_recorder(self) -> None:
+        if self._asking or self._closed:
+            return
+        self._asking = True
+        self.entry.async_create_background_task(
+            self.hass, self._async_ask(), f"{DOMAIN} entity ID history"
+        )
+
+    async def _async_ask(self) -> None:
+        asked = frozenset(self._ask)
+        try:
+            found = await _async_recorded(self.hass, asked)
+        except Exception as err:  # as without a recorder: nothing is taken
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "The recorder could not say which entity IDs have a history",
+                error=err,
+            )
+            found = frozenset()
+        self._recorded.update((entity_id, entity_id in found) for entity_id in asked)
+        self._ask -= asked
+        self._asking = False
+        self._schedule()
 
     def _note_renamed(self, old: str, new: str) -> None:
         """One change in the notice; a second move of the same entity
@@ -503,11 +568,12 @@ class EntityIdNames:
     @callback
     def _watch_states(self, registry: er.EntityRegistry) -> None:
         """Run again when a waiting entity writes its state (it is added) or
-        an entity that moved away removes its old state."""
+        an entity that moved away removes its old state. A disabled entity
+        writes no state (enabled, its entry loads again)."""
         watched = frozenset(
             item.entity_id
             for noted in self.pending
-            if (item := registry.async_get(noted.id)) is not None
+            if (item := registry.async_get(noted.id)) is not None and not item.disabled
         ) | {
             entity_id
             for entity_id in self._moved_from
@@ -524,26 +590,47 @@ class EntityIdNames:
 
     @callback
     def _show_notices(self) -> None:
+        """One notice per kind; with more than ``PAGE`` changes in numbered
+        parts (X129), the first part under the ID of the single notice."""
+        issues = ir.async_get(self.hass)
         for issue, pairs in ((RENAMED_ISSUE, self.renamed), (KEPT_ISSUE, self.kept)):
-            issue_id = f"{issue}_{self.entry.entry_id}"
-            if not pairs or not self.open:
-                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
-                continue
-            ir.async_create_issue(
-                self.hass,
-                DOMAIN,
-                issue_id,
-                is_fixable=False,
-                is_persistent=False,
-                severity=ir.IssueSeverity.WARNING,
-                # Removing the entry removes its notices.
-                data={"entry_id": self.entry.entry_id},
-                translation_key=issue,
-                translation_placeholders={
-                    "count": str(len(pairs)),
-                    "entities": ", ".join(old + _ARROW + new for old, new in pairs),
-                },
+            first = f"{issue}_{self.entry.entry_id}"
+            pages = (
+                [pairs[start : start + PAGE] for start in range(0, len(pairs), PAGE)]
+                if self.open
+                else []
             )
+            for domain, issue_id in tuple(issues.issues):
+                part = issue_id.removeprefix(f"{first}_")
+                if (
+                    domain == DOMAIN
+                    and part != issue_id
+                    and part.isdigit()
+                    and int(part) > len(pages)
+                ):
+                    ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            if not pages:
+                ir.async_delete_issue(self.hass, DOMAIN, first)
+                continue
+            for number, page in enumerate(pages, 1):
+                placeholders = {
+                    "count": str(len(pairs)),
+                    "entities": ", ".join(old + _ARROW + new for old, new in page),
+                }
+                if len(pages) > 1:
+                    placeholders |= {"page": str(number), "pages": str(len(pages))}
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    first if number == 1 else f"{first}_{number}",
+                    is_fixable=False,
+                    is_persistent=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    # Removing the entry removes its notices.
+                    data={"entry_id": self.entry.entry_id},
+                    translation_key=issue if len(pages) == 1 else f"{issue}_pages",
+                    translation_placeholders=placeholders,
+                )
 
 
 @callback
@@ -564,6 +651,46 @@ def _free(hass: HomeAssistant, registry: er.EntityRegistry, entity_id: str) -> b
     return not registry.async_is_registered(entity_id) and hass.states.async_available(
         entity_id
     )
+
+
+async def _async_recorded(
+    hass: HomeAssistant, entity_ids: frozenset[str]
+) -> frozenset[str]:
+    """The entity IDs with states or statistics of their own in the recorder;
+    none without a recorder or without its database."""
+    if DATA_INSTANCE not in hass.data or not entity_ids:
+        return frozenset()
+    from homeassistant.helpers.recorder import get_instance
+
+    instance = get_instance(hass)
+    # Shielded: an unloaded entry must never cancel the recorder's future.
+    if not await asyncio.shield(instance.async_db_ready):
+        return frozenset()
+    return await instance.async_add_executor_job(
+        _recorded_ids, hass, sorted(entity_ids)
+    )
+
+
+def _recorded_ids(hass: HomeAssistant, entity_ids: list[str]) -> frozenset[str]:
+    """In the recorder's executor: the entity IDs with a row in the states or
+    statistics metadata (what keeps Home Assistant from moving a history)."""
+    from homeassistant.components.recorder.statistics import get_metadata
+    from homeassistant.helpers.recorder import get_instance, session_scope
+
+    instance = get_instance(hass)
+    found: set[str] = set()
+    for start in range(0, len(entity_ids), _ASK_CHUNK):
+        chunk = entity_ids[start : start + _ASK_CHUNK]
+        found.update(get_metadata(hass, statistic_ids=set(chunk)))
+        with session_scope(hass=hass, read_only=True) as session:
+            found.update(
+                entity_id
+                for entity_id, metadata_id in instance.states_meta_manager.get_many(
+                    chunk, session, False
+                ).items()
+                if metadata_id is not None
+            )
+    return frozenset(found)
 
 
 async def async_start_entity_id_names(

@@ -128,8 +128,11 @@ included. Where the integration names the device differently now, the new
 device name comes with it. The registry entry stays the same, so settings,
 area, history and long-term statistics move with the entity. An entity ID you
 set yourself stays, and so does an entity ID whose new one another entity
-already has. A repair notice lists every change (old → new) and, separately,
-every entity ID that stayed because its new one is taken. Automations,
+already has or already has a history or statistics of its own (for example
+of an entity removed earlier; Home Assistant does not merge two histories). A
+repair notice lists every change (old → new) and, separately, every entity ID
+that stayed because its new one is taken; with more than 50 entries a notice
+comes in numbered parts. Automations,
 scripts, dashboards and templates that use an old entity ID need the new one.
 Home Assistant does not update the Energy dashboard when an entity ID
 changes: choose the energy sources and devices with a changed entity ID there
@@ -153,9 +156,11 @@ dem Bereich, sowie ihrer Nummer wie `_2`), wechselt auf die Entity-ID ihres
 aktuellen Namens, auch deaktivierte Entitäten; ein neuer Gerätename der
 Integration kommt dabei mit. Der Registry-Eintrag bleibt derselbe, Einstellungen,
 Bereich, Verlauf und Langzeitstatistik ziehen mit. Selbst gesetzte Entity-IDs
-bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität hat. Eine
-Reparaturmeldung listet jede Änderung (alt → neu) und getrennt jede wegen
-Belegung behaltene Entity-ID. Automationen, Skripte, Dashboards und Vorlagen mit
+bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität oder schon
+einen eigenen Verlauf hat (etwa von einer früher entfernten Entität; Home
+Assistant führt zwei Verläufe nicht zusammen). Eine Reparaturmeldung listet jede
+Änderung (alt → neu) und getrennt jede wegen Belegung behaltene Entity-ID; ab
+mehr als 50 Einträgen kommt eine Meldung in nummerierten Teilen. Automationen, Skripte, Dashboards und Vorlagen mit
 einer alten Entity-ID brauchen die neue. Das Energie-Dashboard passt Home
 Assistant bei einer geänderten Entity-ID nicht an: Wähle dort die
 Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und

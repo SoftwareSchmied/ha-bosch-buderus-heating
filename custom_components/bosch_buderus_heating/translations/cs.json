@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "ID entit ponechána, protože nové je obsazené",
-      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita (staré → požadované): {entities}. Ponechávají si svá ID entit a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity. Toto upozornění můžete ignorovat."
+      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita nebo už má nové ID entity vlastní historii (staré → požadované): {entities}. Ponechávají si svá ID entit, historii i statistiky a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity; Home Assistant dvě historie nespojuje a dosavadní ponechá pod starým ID entity. Toto upozornění můžete ignorovat."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID entit upravena podle aktuálních názvů ({page}/{pages})",
+      "description": "{count} ID entit ještě neslo staré názvy svých entit a nyní odpovídá aktuálním názvům, jako u nové instalace (staré → nové): {entities}. Nastavení, historie a statistiky se přesunuly s nimi. Automatizace, skripty, dashboardy a šablony, které používají staré ID entity, potřebují nové. Home Assistant neupraví energetický panel: energetické zdroje a zařízení se změněným ID entity tam vyberte znovu; historie a statistiky zůstanou zachovány. ID entit, která jste změnili sami, zůstávají beze změny. Toto upozornění můžete ignorovat."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID entit ponechána, protože nové je obsazené ({page}/{pages})",
+      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita nebo už má nové ID entity vlastní historii (staré → požadované): {entities}. Ponechávají si svá ID entit, historii i statistiky a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity; Home Assistant dvě historie nespojuje a dosavadní ponechá pod starým ID entity. Toto upozornění můžete ignorovat."
     }
   },
   "exceptions": {
