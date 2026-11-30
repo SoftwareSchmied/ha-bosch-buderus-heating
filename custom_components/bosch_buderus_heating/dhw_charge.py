@@ -6,7 +6,11 @@ hot water side (``derived_activity``: the 3-way valve, the refrigerant
 circuit status or the compressor status). A defrost during a charge neither
 ends nor starts it; the charge counts it. A charge counts from the first
 reading that shows it to the first one that no longer does, so its duration
-is good to about one polling interval. A charge already running when Home
+is good to about one polling interval. The 3-way valve stays on hot water for
+a moment after the hot water stage of a defrost (up to about a minute after
+the refrigerant circuit has left the defrost): a charge that starts with the
+first reading after a defrost and shows for no longer than ``DEFROST_TAIL`` is
+that stage, not a charge, and gives no event. A charge already running when Home
 Assistant starts, or one whose readings were missing for longer than
 ``GAP``, is not counted: its start is unknown.
 
@@ -78,6 +82,10 @@ EVENT_TYPE: Final = "dhw_charge_finished"
 EVENT_KEY: Final = "calculated_dhw_charge"
 # The longest gap of the readings that a charge may span.
 GAP: Final = timedelta(minutes=15)
+# The valve's hot water time after a defrost's hot water stage (observed 21 to
+# 28 s, up to a minute) plus a reading: a charge right after a defrost seen
+# for no longer is that stage (see the module's description).
+DEFROST_TAIL: Final = timedelta(minutes=2)
 # How long after the end the counters may take to show the last energy.
 SETTLE: Final = timedelta(minutes=10)
 MAX_SETTLE: Final = timedelta(minutes=30)
@@ -181,6 +189,8 @@ class _Charge:
     temperature_end: float | None = None
     defrosts: int = 0
     defrosting: bool = False
+    # Started with the first reading after a defrost (``DEFROST_TAIL``).
+    after_defrost: bool = False
     ended_at: datetime | None = None
     # The last counters read while the charge settles.
     end: Counters | None = None
@@ -198,6 +208,8 @@ class DhwChargeMonitor:
         self._current: _Charge | None = None
         self._last_known: bool | None = None
         self._last_known_at: datetime | None = None
+        # The last known reading was one of a defrost.
+        self._after_defrost = False
         self.last: dict[str, Any] | None = None
 
     @property
@@ -269,6 +281,14 @@ class DhwChargeMonitor:
                 current.defrosting = False
                 current.last_seen = now
                 current.trace.used.update(trace.used)
+            elif (
+                charging is False
+                and current.after_defrost
+                and current.last_seen - current.started_at <= DEFROST_TAIL
+            ):
+                # The valve's time on hot water after a defrost: no charge.
+                _LOGGER.debug("Hot water stage of a defrost; no charge")
+                self._current = current = None
             elif charging is False:
                 current.defrosting = False
                 current.ended_at = now
@@ -291,8 +311,10 @@ class DhwChargeMonitor:
             self._start(now, trace)
         if defrosting:
             self._last_known, self._last_known_at = self.running, now
+            self._after_defrost = True
         elif charging is not None:
             self._last_known, self._last_known_at = charging, now
+            self._after_defrost = False
 
     def _temperature(self, trace: Trace) -> float | None:
         return number(trace.note(read(self._coordinator, TEMPERATURE)))
@@ -301,6 +323,7 @@ class DhwChargeMonitor:
         current = _Charge(now, now, COUNTERS_MISSING, trace)
         current.start = dhw_counters(self._coordinator, current.trace)
         current.temperature_start = self._temperature(current.trace)
+        current.after_defrost = self._after_defrost
         self._current = current
 
     def _settled(self, current: _Charge, now: datetime) -> bool:
