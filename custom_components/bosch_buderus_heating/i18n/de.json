@@ -26,7 +26,20 @@
       "reopen": "Bitte schließe den Dialog und öffne ihn erneut.",
       "durationOne": "Urlaubsdauer: 1 Tag",
       "durationMany": "Urlaubsdauer: {days} Tage",
-      "normalFrom": "Normalbetrieb ab: {date}"
+      "normalFrom": "Normalbetrieb ab: {date}",
+      "selectRange": "Zeitraum auswählen",
+      "previousMonth": "Vorheriger Monat",
+      "nextMonth": "Nächster Monat",
+      "lastHolidayDay": "Letzten Urlaubstag auswählen",
+      "firstHolidayDay": "Ersten Urlaubstag auswählen",
+      "cancelRange": "Abbrechen",
+      "applyRange": "Übernehmen",
+      "rangeLabel": "Urlaubszeitraum",
+      "invalidRange": "Bitte einen gültigen Zeitraum auswählen.",
+      "selectCircuit": "Mindestens einen Kreis auswählen.",
+      "occupiedDays": "Belegt",
+      "pastDays": "Vergangen",
+      "selectedDays": "Ausgewählt"
     },
     "schedule": {
       "title": "Wochenansicht",

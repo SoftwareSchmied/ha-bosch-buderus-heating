@@ -26,7 +26,20 @@
       "reopen": "Please close and reopen the dialog.",
       "durationOne": "Holiday duration: 1 day",
       "durationMany": "Holiday duration: {days} days",
-      "normalFrom": "Normal operation from: {date}"
+      "normalFrom": "Normal operation from: {date}",
+      "selectRange": "Select date range",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "lastHolidayDay": "Select last holiday day",
+      "firstHolidayDay": "Select first holiday day",
+      "cancelRange": "Cancel",
+      "applyRange": "Apply",
+      "rangeLabel": "Holiday period",
+      "invalidRange": "Select a valid date range.",
+      "selectCircuit": "Select at least one circuit.",
+      "occupiedDays": "Occupied",
+      "pastDays": "Past",
+      "selectedDays": "Selected"
     },
     "schedule": {
       "title": "Weekly view",

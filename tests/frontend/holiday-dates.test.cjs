@@ -139,6 +139,114 @@ const assert = require("node:assert/strict");
     await dateInput("holiday_end").fill("2030-07-30");
     assert.deepEqual(await summary("holiday_end"), []);
 
+    // The iCom availability calendar uses two native form values, but
+    // renders one range picker. Use the same shadow boundaries as HA.
+    await page.evaluate(() => {
+      const form = document.createElement("ha-form");
+      document.querySelector("ha-form").replaceWith(form);
+      form.attachShadow({ mode: "open" });
+      form.data = {
+        holiday_start: "2030-11-18",
+        holiday_end: "2030-11-22",
+        holiday_assigned_to: ["hc2", "dhw1"],
+        holiday_heating_mode: "eco",
+      };
+      form.addEventListener("value-changed", (event) => {
+        const host = event.composedPath().find((node) => node.localName === "ha-selector");
+        if (!host) return;
+        form.data = { ...form.data, [host.dataset.name]: event.detail.value };
+        form.dispatchEvent(new CustomEvent("value-changed", {
+          detail: { value: form.data }, bubbles: true, composed: true,
+        }));
+      });
+      const addField = (name, type, config = {}) => {
+        const host = document.createElement("ha-selector");
+        host.name = name;
+        host.style.display = "block";
+        host.dataset.name = name;
+        host.attachShadow({ mode: "open" });
+        form.shadowRoot.append(host);
+        if (!type) return host;
+        const field = document.createElement("ha-selector-" + type);
+        host.shadowRoot.append(field);
+        field.hass = { language: "de", locale: { language: "de" } };
+        field.label = name;
+        field.selector = { [type]: { ...window.dialog, ...config } };
+        field.value = form.data[name];
+        return host;
+      };
+      const range = "bosch-buderus-holiday-date-range";
+      const calendar = {
+        today: "2030-11-05",
+        occupied: [
+          { start: "2030-11-10", end: "2030-11-16" },
+          { start: "2030-12-01", end: "2030-12-03" },
+        ],
+        original_start: "2030-11-18",
+      };
+      addField("holiday_start", range, { last: false, calendar });
+      addField("holiday_end", range, { last: true, calendar });
+      addField("holiday_assigned_to", "bosch-buderus-holiday-assignment", {
+        options: [{ value: "hc2", label: "Heizkreis 2" }, { value: "dhw1", label: "Warmwasser 1" }],
+      });
+      for (const name of ["holiday_heating_mode", "holiday_fix_temperature", "holiday_dhw_mode"]) {
+        const host = addField(name);
+        host.shadowRoot.append(document.createElement("div"));
+        host.shadowRoot.firstChild.textContent = name;
+      }
+    });
+    const startHost = page.locator('[data-name="holiday_start"]');
+    const endHost = page.locator('[data-name="holiday_end"]');
+    await endHost.waitFor({ state: "hidden" });
+    await startHost.locator(".open").click();
+    const day = (n) => startHost.locator(".days button").filter({ hasText: new RegExp("^" + n + "$") });
+    assert.equal(await day(4).isDisabled(), true);
+    assert.equal(await day(10).isDisabled(), true);
+    assert.equal(await day(10).getAttribute("class"), "occupied");
+    assert.equal(await day(18).getAttribute("class"), "edge");
+    await day(8).click();
+    assert.equal(await day(17).isDisabled(), true);
+    await day(9).click();
+    await startHost.locator(".cancel").click();
+    assert.equal(await page.evaluate(() => document.querySelector("ha-form").data.holiday_start), "2030-11-18");
+
+    // Cross-month range: the interval cannot cross a blocked day.
+    await startHost.locator(".open").click();
+    await day(28).click();
+    await startHost.locator(".next").click();
+    assert.equal(await day(4).isDisabled(), true);
+    await startHost.locator(".prev").click();
+    await day(30).click();
+    await startHost.locator(".apply").click();
+    assert.deepEqual(await page.evaluate(() => {
+      const { holiday_start, holiday_end } = document.querySelector("ha-form").data;
+      return [holiday_start, holiday_end];
+    }), ["2030-11-28", "2030-11-30"]);
+
+    // Changing circuits never clears the hidden mode values.
+    const assignment = page.locator('[data-name="holiday_assigned_to"]');
+    const heatingMode = page.locator('[data-name="holiday_heating_mode"]');
+    const fixed = page.locator('[data-name="holiday_fix_temperature"]');
+    const waterMode = page.locator('[data-name="holiday_dhw_mode"]');
+    await fixed.waitFor({ state: "hidden" });
+    await assignment.locator('input[value="hc2"]').uncheck();
+    await heatingMode.waitFor({ state: "hidden" });
+    assert.equal(await waterMode.isVisible(), true);
+    await assignment.locator('input[value="hc2"]').check();
+    await heatingMode.waitFor({ state: "visible" });
+    await page.evaluate(() => {
+      const form = document.querySelector("ha-form");
+      form.data.holiday_heating_mode = "fix_temperature";
+      form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: form.data } }));
+    });
+    await fixed.waitFor({ state: "visible" });
+    await assignment.locator('input[value="dhw1"]').uncheck();
+    await waterMode.waitFor({ state: "hidden" });
+    await assignment.locator('input[value="hc2"]').uncheck();
+    await fixed.waitFor({ state: "hidden" });
+    assert.equal(await assignment.locator("ha-selector-bosch-buderus-holiday-assignment").evaluate(el => el.reportValidity()), false);
+    assert.equal(await page.evaluate(() => document.querySelector("ha-form").data.holiday_heating_mode), "fix_temperature");
+
     assert.deepEqual(errors, []);
     console.log("holiday dates: ok");
   } finally {
