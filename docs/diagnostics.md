@@ -4,6 +4,13 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
+update report was read: its last log lines, reduced by an allowlist (described
+below). The paths of the auxiliary heater power
+(`/heatSources/eHeater/powerElecActual`) and the fallback operation
+(`/heatSources/fallbackOperation/status`) keep their names instead of showing
+as `/heatSources/{hs}/...`; other names below `/heatSources` stay hidden.
+
 Schema 51 (0.9.3-beta.8) adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
 
@@ -649,7 +656,7 @@ from before the last restart), `installed_version`, `update_version`,
 ID or a link; a version that does not look like one shows as `other`. The
 request metrics count these reads as `firmware_updates`.
 
-`system_update_logs` (0.9.3, schema number unchanged) appears for a gateway
+`system_update_logs` (schema 52, 0.9.3) appears for a gateway
 whose software update report (`/system/update/report`) was read. It holds
 the last 50 log lines of the report, at most 200 characters each:
 `log_lines` with `module` (the position of the module in the report, never
@@ -916,7 +923,7 @@ entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 entity category, why it is disabled and the kind of its state. It contains no
 reading, name, entity ID, unique ID or serial number, and no firmware text
 except the software version of a component device (below). Its schema number
-is the one of the report of the integration (51 since 0.9.3-beta.8).
+is the one of the report of the integration (52 since 0.9.3).
 
 The report of an optional component device (0.9.3-beta.6, see
 [System components](system-components.md#component-devices-optional)) adds
