@@ -1,6 +1,7 @@
 // Called by ha_dialog.py against its isolated Home Assistant test server.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const readline = require("node:readline");
 
 (async () => {
@@ -14,7 +15,7 @@ const readline = require("node:readline");
       viewport: { width: 1000, height: 1100 },
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", collectPageError(errors));
     page.on("console", (message) => {
       if (message.type() === "error") console.log(message.text());
     });

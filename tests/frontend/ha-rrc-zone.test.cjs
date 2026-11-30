@@ -2,6 +2,7 @@
 const { chromium } = require("playwright");
 const { expect } = require("playwright/test");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 
 const url = process.env.ZONE_URL;
 const manual = process.env.ZONE_MANUAL;
@@ -39,7 +40,7 @@ async function openMoreInfo(page, index) {
       viewport: { width: 1000, height: 1000 },
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", collectPageError(errors));
     await page.addInitScript(
       ({ url, token }) => {
         localStorage.setItem(

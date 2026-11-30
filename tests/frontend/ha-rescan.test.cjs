@@ -1,6 +1,7 @@
 // Run by ha_rescan.py against an isolated Home Assistant test server.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const path = require("node:path");
 
 (async () => {
@@ -15,7 +16,7 @@ const path = require("node:path");
   const errors = [];
   const consoleErrors = [];
   page.setDefaultTimeout(30000);
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", collectPageError(errors));
   page.on("console", message => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
