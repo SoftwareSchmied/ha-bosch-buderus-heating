@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Conectar Home Comfort",
-        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Lee; solo una pasarela iCom acepta además a través de él cambios en sus controles (sin programas horarios ni vacaciones). Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube (beta) y entonces se maneja también a través de su acceso local.",
+        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Lee; solo una pasarela iCom acepta además a través de él cambios en sus controles (sin programas horarios ni vacaciones). Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube y entonces se maneja también a través de su acceso local.",
         "menu_options": {
           "cloud": "Acceso a la nube",
           "cloud_local": "Acceso a la nube y local (recomendado)",
@@ -16,7 +16,7 @@
         "description": "¿Qué pasarela hay en tu red doméstica?",
         "menu_options": {
           "local_only_k40": "K40 o MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "Pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP, beta)"
+          "p16_icom_local": "Pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Lee el mensaje de abajo e inténtalo de nuevo cuando estés listo. No se crea ni se sustituye ningún token de forma automática."
       },
       "p16_icom_local": {
-        "title": "Pasarela iCom sin cuenta en la nube (beta)",
-        "description": "Beta: se espera que funcione, pero aún no se ha probado con una pasarela real. Home Assistant lee la pasarela solo a través de tu red doméstica; no se usa ninguna cuenta en la nube. La instalación recibe los mismos dispositivos y entidades que con un acceso a la nube; los registros, la lista de actualizaciones de firmware y las horas de tarifa optimizadas necesitan la nube. Los ajustes también se cambian a través del acceso local. Introduce la dirección de la pasarela, su ID de pasarela y ambas contraseñas. Las contraseñas se quedan en esta entrada y no se envían a ningún sitio.",
+        "title": "Pasarela iCom sin cuenta en la nube",
+        "description": "Se espera que funcione, pero aún no se ha probado con una pasarela real. Home Assistant lee la pasarela solo a través de tu red doméstica; no se usa ninguna cuenta en la nube. La instalación recibe los mismos dispositivos y entidades que con un acceso a la nube; los registros, la lista de actualizaciones de firmware y las horas de tarifa optimizadas necesitan la nube. Los ajustes también se cambian a través del acceso local. Introduce la dirección de la pasarela, su ID de pasarela y ambas contraseñas. Las contraseñas se quedan en esta entrada y no se envían a ningún sitio.",
         "data": {
           "host": "Dirección",
           "gateway_id": "ID de la pasarela",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Valores locales para las entidades existentes",
-        "description": "Mientras la nube funciona, esta opción decide si los sensores existentes usan el valor local de una magnitud que ofrecen ambos accesos. Sin la nube se usan siempre los valores locales. Los ajustes y el manejo siguen pasando por la nube, salvo en una pasarela iCom (beta): con esta opción, un cambio pasa primero por el acceso local y, si no, primero por la nube, y la otra vía lo asume cuando la primera no puede aceptarlo. Los ID de entidad, los nombres y el historial no cambian.",
+        "description": "Mientras la nube funciona, esta opción decide si los sensores existentes usan el valor local de una magnitud que ofrecen ambos accesos. Sin la nube se usan siempre los valores locales. Los ajustes y el manejo siguen pasando por la nube, salvo en una pasarela iCom: con esta opción, un cambio pasa primero por el acceso local y, si no, primero por la nube, y la otra vía lo asume cuando la primera no puede aceptarlo. Los ID de entidad, los nombres y el historial no cambian.",
         "data": {
           "enabled": "Usar valores locales"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Acceso local a una pasarela iCom",
-        "description": "Lee los valores de una pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP) desde tu red doméstica. Los cambios toman el mismo camino que los valores (beta): con los valores locales activados, primero el acceso local; si no, primero la nube; la otra vía los asume cuando la primera no puede aceptar el cambio. Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
+        "description": "Lee los valores de una pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP) desde tu red doméstica. Los cambios toman el mismo camino que los valores: con los valores locales activados, primero el acceso local; si no, primero la nube; la otra vía los asume cuando la primera no puede aceptar el cambio. Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
         "data": {
           "host": "Dirección IP o nombre de host",
           "gateway_password": "Contraseña de la pasarela (etiqueta del aparato)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Acceso local a una pasarela iCom",
-        "description": "Cambia los datos de acceso de la pasarela iCom de esta instalación. Esta instalación no tiene nube: sus valores se leen y sus cambios se envían solo a través de este acceso local (los cambios están en beta). Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
+        "description": "Cambia los datos de acceso de la pasarela iCom de esta instalación. Esta instalación no tiene nube: sus valores se leen y sus cambios se envían solo a través de este acceso local. Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
         "data": {
           "host": "Dirección IP o nombre de host",
           "gateway_password": "Contraseña de la pasarela (etiqueta del aparato)",

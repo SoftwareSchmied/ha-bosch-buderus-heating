@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Połącz Home Comfort",
-        "description": "Wybierz, w jaki sposób Home Assistant łączy się z Twoją instalacją.\n\n**Dostęp przez chmurę** loguje się na Twoje konto. Udostępnia sterowanie, programy czasowe, urlopy i informacje o instalacji.\n\n**Dostęp lokalny** łączy się z bramką w Twojej sieci domowej. Odczytuje; tylko bramka iCom przyjmuje przez niego także zmiany swojego sterowania (bez programów czasowych i urlopów). Wiele odczytów aktualizuje częściej i może dodać odczyty techniczne, których chmura nie udostępnia, takie jak obieg czynnika chłodniczego, pompy i sygnały wewnętrzne.\n\nKażdy dostęp ma odczyty, których drugi nie ma. Jeśli możliwe są oba, zalecany jest **dostęp przez chmurę i lokalny**. Bramę iCom można też skonfigurować lokalnie bez konta w chmurze (beta); wtedy steruje się nią również przez jej dostęp lokalny.",
+        "description": "Wybierz, w jaki sposób Home Assistant łączy się z Twoją instalacją.\n\n**Dostęp przez chmurę** loguje się na Twoje konto. Udostępnia sterowanie, programy czasowe, urlopy i informacje o instalacji.\n\n**Dostęp lokalny** łączy się z bramką w Twojej sieci domowej. Odczytuje; tylko bramka iCom przyjmuje przez niego także zmiany swojego sterowania (bez programów czasowych i urlopów). Wiele odczytów aktualizuje częściej i może dodać odczyty techniczne, których chmura nie udostępnia, takie jak obieg czynnika chłodniczego, pompy i sygnały wewnętrzne.\n\nKażdy dostęp ma odczyty, których drugi nie ma. Jeśli możliwe są oba, zalecany jest **dostęp przez chmurę i lokalny**. Bramę iCom można też skonfigurować lokalnie bez konta w chmurze; wtedy steruje się nią również przez jej dostęp lokalny.",
         "menu_options": {
           "cloud": "Dostęp przez chmurę",
           "cloud_local": "Dostęp przez chmurę i lokalny (zalecane)",
@@ -16,7 +16,7 @@
         "description": "Która bramka znajduje się w Twojej sieci domowej?",
         "menu_options": {
           "local_only_k40": "K40 lub MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "Bramka iCom (na przykład KM200, IP inside, MB LAN 2 lub moduł IP, beta)"
+          "p16_icom_local": "Bramka iCom (na przykład KM200, IP inside, MB LAN 2 lub moduł IP)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Sprawdź poniższy komunikat i spróbuj ponownie, gdy będziesz gotowy. Żaden token nie jest tworzony ani zastępowany automatycznie."
       },
       "p16_icom_local": {
-        "title": "Bramka iCom bez konta w chmurze (beta)",
-        "description": "Beta: oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie. Home Assistant odczytuje bramę wyłącznie przez sieć domową; konto w chmurze nie jest używane. Instalacja otrzymuje te same urządzenia i encje co przy dostępie przez chmurę; zapisy instalacji, lista aktualizacji oprogramowania układowego i zoptymalizowane godziny taryfowe wymagają chmury. Ustawienia również są zmieniane przez dostęp lokalny. Podaj adres bramy, jej ID bramy i oba hasła. Hasła pozostają w tym wpisie i nigdzie nie są wysyłane.",
+        "title": "Bramka iCom bez konta w chmurze",
+        "description": "Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie. Home Assistant odczytuje bramę wyłącznie przez sieć domową; konto w chmurze nie jest używane. Instalacja otrzymuje te same urządzenia i encje co przy dostępie przez chmurę; zapisy instalacji, lista aktualizacji oprogramowania układowego i zoptymalizowane godziny taryfowe wymagają chmury. Ustawienia również są zmieniane przez dostęp lokalny. Podaj adres bramy, jej ID bramy i oba hasła. Hasła pozostają w tym wpisie i nigdzie nie są wysyłane.",
         "data": {
           "host": "Adres",
           "gateway_id": "ID bramki",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Wartości lokalne dla istniejących encji",
-        "description": "Dopóki chmura działa, ta opcja decyduje, czy istniejące czujniki używają lokalnej wartości wielkości dostarczanej przez oba dostępy. Bez chmury zawsze używane są wartości lokalne. Ustawienia i sterowanie nadal przechodzą przez chmurę, z wyjątkiem bramy iCom (beta): przy tej opcji zmiana idzie najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę, a druga droga przejmuje ją, gdy pierwsza nie może jej przyjąć. Identyfikatory encji, nazwy i historia pozostają bez zmian.",
+        "description": "Dopóki chmura działa, ta opcja decyduje, czy istniejące czujniki używają lokalnej wartości wielkości dostarczanej przez oba dostępy. Bez chmury zawsze używane są wartości lokalne. Ustawienia i sterowanie nadal przechodzą przez chmurę, z wyjątkiem bramy iCom: przy tej opcji zmiana idzie najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę, a druga droga przejmuje ją, gdy pierwsza nie może jej przyjąć. Identyfikatory encji, nazwy i historia pozostają bez zmian.",
         "data": {
           "enabled": "Używaj wartości lokalnych"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Dostęp lokalny do bramki iCom",
-        "description": "Odczytuje wartości z bramy iCom (na przykład KM200, IP inside, MB LAN 2 lub modułu IP) w sieci domowej. Zmiany idą tą samą drogą co wartości (beta): przy włączonych wartościach lokalnych najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę; druga droga przejmuje zmianę, gdy pierwsza nie może jej przyjąć. Podaj adres bramy, hasło bramy z naklejki oraz hasło prywatne (osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji lub w starej aplikacji urządzenia). Hasła pozostają w tym wpisie i nigdzie nie są wysyłane. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie.",
+        "description": "Odczytuje wartości z bramy iCom (na przykład KM200, IP inside, MB LAN 2 lub modułu IP) w sieci domowej. Zmiany idą tą samą drogą co wartości: przy włączonych wartościach lokalnych najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę; druga droga przejmuje zmianę, gdy pierwsza nie może jej przyjąć. Podaj adres bramy, hasło bramy z naklejki oraz hasło prywatne (osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji lub w starej aplikacji urządzenia). Hasła pozostają w tym wpisie i nigdzie nie są wysyłane. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie.",
         "data": {
           "host": "Adres IP lub nazwa hosta",
           "gateway_password": "Hasło bramki (naklejka na urządzeniu)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Dostęp lokalny do bramki iCom",
-        "description": "Zmienia dane dostępowe bramy iCom tej instalacji. Ta instalacja nie ma chmury: jej wartości są odczytywane, a zmiany wysyłane wyłącznie przez ten dostęp lokalny (zmiany w wersji beta). Podaj adres bramy, hasło bramy z naklejki oraz hasło prywatne (osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji lub w starej aplikacji urządzenia). Hasła pozostają w tym wpisie i nigdzie nie są wysyłane. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie.",
+        "description": "Zmienia dane dostępowe bramy iCom tej instalacji. Ta instalacja nie ma chmury: jej wartości są odczytywane, a zmiany wysyłane wyłącznie przez ten dostęp lokalny. Podaj adres bramy, hasło bramy z naklejki oraz hasło prywatne (osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji lub w starej aplikacji urządzenia). Hasła pozostają w tym wpisie i nigdzie nie są wysyłane. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie.",
         "data": {
           "host": "Adres IP lub nazwa hosta",
           "gateway_password": "Hasło bramki (naklejka na urządzeniu)",
