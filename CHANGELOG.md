@@ -5,7 +5,7 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
-## [0.9.3] - YYYY-MM-DD
+## [0.9.3] - 2026-11-30
 
 > [!IMPORTANT]
 > **Before you update**
@@ -40,6 +40,7 @@ Unless an item says otherwise, I tested it with simulated gateways and answers o
 - **Hot water:** a temperature control for the active level, a scalding notice above 60 °C, the active hot water program A or B, and the event *Charge (calculated)* for every finished hot water charge of a heat pump, with its heat, electricity and COP from the hot water counters.
 - **Heating circuits and schedules:** the thermostat offers the circuit's boost as the preset *Boost*. **Active schedule** offers every listed program; mixed level/temperature programs, the program type and K30/K40 circuit names can be changed. A cooling K30/K40 circuit shows and controls its cooling side.
 - **Holidays:** *Holiday mode active* per heating and hot water circuit. The dialog shows the length of a holiday and when normal operation returns, keeps whole days with the last day as the end, and offers quarter hours. On iCom a new holiday can reuse an ended slot and gets sensible defaults; on gateways such as a KM200 the dates go first and the circuits follow, and a slot without a delete resource can be deleted. The diagnostics trace the last iCom holiday change (field names, stage and result codes only). Thank you, CHLINDE, for pull request #149, the suggestions and the analysis and tests on a KM200 with iCom; I ported these parts onto this version.
+- iCom holidays: one calendar picks the first and last day, marks the days of other holidays and locks past days; the heating, fixed temperature and hot water settings appear only for the chosen circuits. Thanks to @CHLINDE for pull request #156.
 - **Boilers on K30/K40:** a calculated boiler efficiency.
 - **HTTP 428 from the cloud.** A gateway whose data the cloud refuses with HTTP 428 gets a repair notice (in all 19 languages) that names the fitting app, asks to check the pairing there and names a missing personal password; it is asked again after 5, 15 and 30 minutes and then hourly. On an iCom gateway the integration reads a few single readings of the system meanwhile, checks the main paths hourly and discovers the whole system by itself once the cloud answers them again, without a reload; a rate limit of a single reading in these checks pauses the cloud requests like any other rate limit. Thanks to Chrissieoda for the report in #146.
 - **Readings of refused directories.** When the cloud refuses a directory below `/heatSources` or `/system` that is no circuit (for example `/heatSources/compressor` or `/system/powerConstraints`), its known readings are read one by one once per discovery: the compressor electric power and the auxiliary heater power (enabled, named like the local readings), the power constraint states, the fallback operation and further hybrid, auxiliary heater, heating circuit and night tariff readings. The discovery also reads up to 48 known paths of areas the gateway does not list.

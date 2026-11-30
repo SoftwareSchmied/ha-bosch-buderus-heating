@@ -2,7 +2,7 @@
 
 ## Published releases
 
-Since YYYY-MM-DD, **0.9.3 is Stable/Latest**. The [CHANGELOG](../CHANGELOG.md)
+Since 2026-11-30, **0.9.3 is Stable/Latest**. The [CHANGELOG](../CHANGELOG.md)
 lists what each release contains. 0.9.3 adds the local access for iCom
 gateways, also without a cloud account, gives entities the entity IDs of
 their current names, enables everyday controls by default and adds more

@@ -25,14 +25,14 @@ the observations on the real installation. -->
 I am preparing **0.9.3 as the stable release**; it becomes Stable/Latest
 instead of 0.9.2. It collects everything of 0.9.3-beta.1 to beta.8 and the
 fixes after them, described for users of 0.9.2 in one
-[CHANGELOG section](../CHANGELOG.md#093---yyyy-mm-dd). The notes open with a
+[CHANGELOG section](../CHANGELOG.md#093---2026-11-30). The notes open with a
 "Before you update" box for 0.9.2, 0.9.1 and 0.8.x users; `scripts/release_notes.py`
 adds one line after the summary that asks for a star on GitHub, which the
 CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0
 as the minimum stay; updating from 0.9.x needs no new setup. The diagnostics
 use schema 52.
 
-Automated checks on the release state (YYYY-MM-DD, run locally unless noted):
+Automated checks on the release state (2026-11-30, run locally unless noted):
 
 | Check | Environment | Result |
 |---|---|---|
@@ -62,7 +62,7 @@ devices, and the handling of HTTP 428 on an affected gateway.
    is current with `main`.
 2. All required checks of the PR are green (quality, dependency audit,
    hassfest, HACS, analyze, compatibility, frontend, minimum version).
-   The release date YYYY-MM-DD stands in the CHANGELOG heading,
+   The release date 2026-11-30 stands in the CHANGELOG heading,
    `docs/roadmap.md`, `docs/specification-status.md` and the CHANGELOG link
    above; if the release is published on another day, change it in all four
    places first.
