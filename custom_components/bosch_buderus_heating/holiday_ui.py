@@ -22,14 +22,12 @@ _LOGGER = logging.getLogger(__name__)
 class HolidayAssignmentSelector(SelectSelector):
     """Keep native selection validation while controlling mode visibility."""
 
-    selector_type = "bosch-buderus-holiday-assignment"
-
     @override
     def serialize(self) -> dict[str, Any]:
         native = super().serialize()
         return {
             "selector": {
-                self.selector_type: {
+                "bosch-buderus-holiday-assignment": {
                     **native["selector"]["select"],
                     **dialog_config("holiday"),
                 }

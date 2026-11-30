@@ -774,10 +774,9 @@ async def test_legacy_native_dialog_has_dates_no_clock_or_name_and_saves(
         for marker, selector in result["data_schema"].schema.items()
     }
     assert "holiday_name" not in fields
-    assert (
-        fields["holiday_assigned_to"].selector_type
-        == "bosch-buderus-holiday-assignment"
-    )
+    assert "bosch-buderus-holiday-assignment" in fields[
+        "holiday_assigned_to"
+    ].serialize()["selector"]
     # X57.1: whole days, the last day with the length of the holiday.
     assert (
         fields["holiday_start"].selector_type == "bosch-buderus-holiday-date-range"

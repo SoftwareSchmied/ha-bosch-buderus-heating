@@ -106,7 +106,7 @@ def test_assignment_selector_preserves_native_validation_and_options():
     }
     native = SelectSelector(config)
     custom = HolidayAssignmentSelector(config)
-    serialized = custom.serialize()["selector"][custom.selector_type]
+    serialized = custom.serialize()["selector"]["bosch-buderus-holiday-assignment"]
     for key, value in native.serialize()["selector"]["select"].items():
         assert serialized[key] == value
     assert custom(["hc2"]) == native(["hc2"])
