@@ -8,6 +8,9 @@ Versioning after its first tagged preview.
 ### Changed
 
 - **Repair notices of changed entity IDs:** with more than 50 entries, the notice of entity IDs changed to the current names and the one of kept entity IDs come in numbered parts of 50 (*(1/3)* and so on) instead of one very long list.
+### Added
+
+- **Names for more cloud readings:** seven readings the cloud offers on some plants have a name of their own in every language, a reviewed unit and a default instead of a disabled reading without a name: *Auxiliary heater modulation* (%), *Fallback operation* (the text as reported; before no entity at all), *Hybrid control type* (disabled), *Low loss header temperature* (°C), *Outdoor unit system pressure* and, per heating circuit, *Target supply temperature* and *Heating supply setpoint* (°C). A reading in another unit or form gives no entity. An existing entity keeps its entity ID and settings; only its name changes. Apart from the target supply temperature, their meaning is expected, untested on a real installation. Checked with simulated cloud answers.
 
 ### Fixed
 
