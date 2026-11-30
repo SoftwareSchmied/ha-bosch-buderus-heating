@@ -26,7 +26,20 @@
       "reopen": "Stäng och öppna dialogrutan igen.",
       "durationOne": "Semesterns längd: 1 dag",
       "durationMany": "Semesterns längd: {days} dagar",
-      "normalFrom": "Normal drift från: {date}"
+      "normalFrom": "Normal drift från: {date}",
+      "selectRange": "Välj datumintervall",
+      "previousMonth": "Föregående månad",
+      "nextMonth": "Nästa månad",
+      "lastHolidayDay": "Välj sista semesterdagen",
+      "firstHolidayDay": "Välj första semesterdagen",
+      "cancelRange": "Avbryt",
+      "applyRange": "Verkställ",
+      "rangeLabel": "Semesterperiod",
+      "invalidRange": "Välj ett giltigt datumintervall.",
+      "selectCircuit": "Välj minst en krets.",
+      "occupiedDays": "Upptaget",
+      "pastDays": "Tidigare dagar",
+      "selectedDays": "Valt"
     },
     "schedule": {
       "title": "Veckovy",
