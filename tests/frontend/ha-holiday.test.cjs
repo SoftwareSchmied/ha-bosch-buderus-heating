@@ -7,6 +7,9 @@ const {
   HOLIDAY_URL, HOLIDAY_TOKEN, HOLIDAY_TODAY, HOLIDAY_YESTERDAY, HOLIDAY_OCCUPIED, HOLIDAY_FIRST, HOLIDAY_LAST,
 } = process.env;
 
+// HA's flow button: "Weiter" before the last step, else "Absenden"/"Senden".
+const SUBMIT = /^(Weiter|Absenden|Senden|Speichern|OK)$/;
+
 const months = (from, to) =>
   (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
   Number(to.slice(5, 7)) - Number(from.slice(5, 7));
@@ -48,11 +51,27 @@ const months = (from, to) =>
     await page.getByText("Urlaubszeiten verwalten", { exact: true }).click();
     // Choosing "Neue Urlaubszeit" in HA's own dropdown is not under test:
     // hand the choice to the flow form as the dropdown would.
-    await page.getByText("Urlaub", { exact: true }).first().waitFor();
+    const findForm = () => page.evaluate(() => {
+      const find = (root) => {
+        for (const node of root.querySelectorAll("*")) {
+          if (node.localName === "ha-form" &&
+              (node.schema || []).some((item) => item.name === "holiday_period")) return true;
+          if (node.shadowRoot && find(node.shadowRoot)) return true;
+        }
+        return false;
+      };
+      return find(document);
+    });
+    for (let i = 0; i < 100 && !(await findForm()); i++) await page.waitForTimeout(200);
+    if (!(await findForm())) {
+      console.log("DIALOG:", await page.locator("ha-dialog, dialog-data-entry-flow").first().innerText().catch(() => "-"));
+      throw new Error("no holiday selection form");
+    }
     await page.evaluate(() => {
       const find = (root) => {
         for (const node of root.querySelectorAll("*")) {
-          if (node.localName === "ha-form") return node;
+          if (node.localName === "ha-form" &&
+              (node.schema || []).some((item) => item.name === "holiday_period")) return node;
           const inner = node.shadowRoot && find(node.shadowRoot);
           if (inner) return inner;
         }
@@ -62,10 +81,15 @@ const months = (from, to) =>
         detail: { value: { holiday_period: "create" } }, bubbles: true, composed: true,
       }));
     });
-    await page.getByRole("button", { name: /^(Weiter|Absenden)$/ }).click();
+    await page.getByRole("button", { name: SUBMIT }).click();
 
     const range = page.locator("ha-selector-bosch-buderus-holiday-date-range");
-    await range.first().waitFor();
+    try {
+      await range.first().waitFor({ state: "attached", timeout: 15000 });
+    } catch (error) {
+      console.log("DIALOG:", await page.locator("dialog-data-entry-flow").first().innerText().catch(() => "-"));
+      throw error;
+    }
     assert.equal(await range.count(), 2);
     // One picker for both dates: the end's own field is hidden.
     // HA sets the field name as a property only: mark the fields to find them.
@@ -85,23 +109,25 @@ const months = (from, to) =>
       await markFields();
       return host(name).evaluate((el) => getComputedStyle(el).display !== "none");
     };
-    assert.equal(await shown("holiday_end"), false);
+    await host("holiday_end").waitFor({ state: "hidden" });
     assert.equal(await shown("holiday_start"), true);
-    // No circuit chosen yet: the mode fields wait for one.
-    assert.equal(await shown("holiday_heating_mode"), false);
-    assert.equal(await shown("holiday_dhw_mode"), false);
-    assert.equal(await shown("holiday_fix_temperature"), false);
+    // A new holiday starts with every circuit: both mode fields show; ECO:
+    // the fixed temperature (without a valid stored value) stays hidden.
     const assignment = page.locator("ha-selector-bosch-buderus-holiday-assignment");
     const circuit = (value) => assignment.locator(`input[value="${value}"]`);
-    await circuit("hc2").check();
+    assert.equal(await circuit("hc2").isChecked(), true);
+    assert.equal(await circuit("dhw1").isChecked(), true);
     await host("holiday_heating_mode").waitFor({ state: "visible" });
-    assert.equal(await shown("holiday_dhw_mode"), false);
-    // ECO: the fixed temperature (without a valid stored value) stays hidden.
-    assert.equal(await shown("holiday_fix_temperature"), false);
-    await circuit("dhw1").check();
     await host("holiday_dhw_mode").waitFor({ state: "visible" });
+    assert.equal(await shown("holiday_fix_temperature"), false);
+    // Only the heating circuit: the hot water field hides, its value stays.
     await circuit("dhw1").uncheck();
     await host("holiday_dhw_mode").waitFor({ state: "hidden" });
+    await circuit("hc2").uncheck();
+    await host("holiday_heating_mode").waitFor({ state: "hidden" });
+    await assignment.getByText("Bitte wähle mindestens einen Kreis.").waitFor();
+    await circuit("hc2").check();
+    await host("holiday_heating_mode").waitFor({ state: "visible" });
 
     const picker = range.first();
     const open = picker.locator(".open");
@@ -136,7 +162,7 @@ const months = (from, to) =>
         detail: { value: day }, bubbles: true, composed: true,
       }));
     }, HOLIDAY_YESTERDAY);
-    await page.getByRole("button", { name: "Absenden", exact: true }).click();
+    await page.getByRole("button", { name: SUBMIT }).click();
     const past = page.getByText("Der erste Tag liegt in der Vergangenheit. Bitte wähle heute oder einen späteren Tag.");
     await past.waitFor();
     assert.equal(await past.isVisible(), true);
@@ -149,8 +175,23 @@ const months = (from, to) =>
     await (await day(HOLIDAY_LAST)).click();
     await picker.locator(".apply").click();
     await picker.locator("dialog").waitFor({ state: "hidden" });
-    await page.getByRole("button", { name: "Absenden", exact: true }).click();
-    await range.first().waitFor({ state: "detached" });
+    await page.getByRole("button", { name: SUBMIT }).click();
+    try {
+      await range.first().waitFor({ state: "detached", timeout: 15000 });
+    } catch (error) {
+      console.log("ALERTS:", await page.evaluate(() => {
+        const found = [];
+        const walk = (root) => {
+          for (const node of root.querySelectorAll("*")) {
+            if (node.localName === "ha-alert") found.push(node.textContent.trim());
+            if (node.shadowRoot) walk(node.shadowRoot);
+          }
+        };
+        walk(document);
+        return found.join(" | ");
+      }));
+      throw error;
+    }
     assert.deepEqual(errors, []);
     console.log("HOLIDAY_CREATED");
   } finally {
