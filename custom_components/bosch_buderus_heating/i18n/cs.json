@@ -26,7 +26,20 @@
       "reopen": "Zavřete prosím dialog a znovu jej otevřete.",
       "durationOne": "Délka dovolené: 1 den",
       "durationMany": "Délka dovolené ve dnech: {days}",
-      "normalFrom": "Běžný provoz od: {date}"
+      "normalFrom": "Běžný provoz od: {date}",
+      "selectRange": "Vyberte rozsah dat",
+      "previousMonth": "Předchozí měsíc",
+      "nextMonth": "Následující měsíc",
+      "lastHolidayDay": "Vyberte poslední den dovolené",
+      "firstHolidayDay": "Vyberte první den dovolené",
+      "cancelRange": "Zrušit",
+      "applyRange": "Použít",
+      "rangeLabel": "Období dovolené",
+      "invalidRange": "Vyberte platný rozsah dat.",
+      "selectCircuit": "Vyberte alespoň jeden okruh.",
+      "occupiedDays": "Obsazeno",
+      "pastDays": "Minulé dny",
+      "selectedDays": "Vybráno"
     },
     "schedule": {
       "title": "Týdenní přehled",
