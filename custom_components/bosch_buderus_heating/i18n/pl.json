@@ -26,7 +26,20 @@
       "reopen": "Zamknij okno i otwórz je ponownie.",
       "durationOne": "Długość urlopu: 1 dzień",
       "durationMany": "Długość urlopu w dniach: {days}",
-      "normalFrom": "Normalna praca od: {date}"
+      "normalFrom": "Normalna praca od: {date}",
+      "selectRange": "Wybierz zakres dat",
+      "previousMonth": "Poprzedni miesiąc",
+      "nextMonth": "Następny miesiąc",
+      "lastHolidayDay": "Wybierz ostatni dzień urlopu",
+      "firstHolidayDay": "Wybierz pierwszy dzień urlopu",
+      "cancelRange": "Anuluj",
+      "applyRange": "Zastosuj",
+      "rangeLabel": "Okres urlopu",
+      "invalidRange": "Wybierz prawidłowy zakres dat.",
+      "selectCircuit": "Wybierz co najmniej jeden obieg.",
+      "occupiedDays": "Zajęte",
+      "pastDays": "Minione dni",
+      "selectedDays": "Wybrane"
     },
     "schedule": {
       "title": "Widok tygodniowy",
