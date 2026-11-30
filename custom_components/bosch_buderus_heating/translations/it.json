@@ -158,7 +158,7 @@
       },
       "p16_icom_local": {
         "title": "Gateway iCom senza account cloud",
-        "description": "Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale. Home Assistant legge il gateway solo tramite la tua rete domestica; non viene usato alcun account cloud. L'impianto ottiene gli stessi dispositivi e le stesse entità di un accesso cloud; le registrazioni, l'elenco degli aggiornamenti firmware e le ore tariffarie ottimizzate richiedono il cloud. Anche le impostazioni vengono modificate tramite l'accesso locale. Inserisci l'indirizzo del gateway, il suo ID gateway ed entrambe le password. Le password restano in questa voce e non vengono inviate da nessuna parte.",
+        "description": "Home Assistant legge il gateway solo tramite la tua rete domestica; non viene usato alcun account cloud. L'impianto ottiene gli stessi dispositivi e le stesse entità di un accesso cloud; le registrazioni, l'elenco degli aggiornamenti firmware e le ore tariffarie ottimizzate richiedono il cloud. Anche le impostazioni vengono modificate tramite l'accesso locale. Inserisci l'indirizzo del gateway, il suo ID gateway ed entrambe le password. Le password restano in questa voce e non vengono inviate da nessuna parte.",
         "data": {
           "host": "Indirizzo",
           "gateway_id": "ID del gateway",
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Accesso locale a un gateway iCom",
-        "description": "Legge i valori di un gateway iCom (ad esempio KM200, IP inside, MB LAN 2 o un modulo IP) dalla rete domestica. Le modifiche seguono la stessa via dei valori: con i valori locali attivi prima l'accesso locale, altrimenti prima il cloud; l'altra via subentra quando la prima non può accettare la modifica. Inserisci l'indirizzo del gateway, la password del gateway riportata sull'etichetta e la password privata (la password personale del gateway, impostata durante l'associazione nell'app attuale o nella vecchia app del dispositivo). Le password restano in questa voce e non vengono inviate da nessuna parte. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale.",
+        "description": "Legge i valori di un gateway iCom (ad esempio KM200, IP inside, MB LAN 2 o un modulo IP) dalla rete domestica. Le modifiche seguono la stessa via dei valori: con i valori locali attivi prima l'accesso locale, altrimenti prima il cloud; l'altra via subentra quando la prima non può accettare la modifica. Inserisci l'indirizzo del gateway, la password del gateway riportata sull'etichetta e la password privata (la password personale del gateway, impostata durante l'associazione nell'app attuale o nella vecchia app del dispositivo). Le password restano in questa voce e non vengono inviate da nessuna parte.",
         "data": {
           "host": "Indirizzo IP o nome host",
           "gateway_password": "Password del gateway (etichetta del dispositivo)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Accesso locale a un gateway iCom",
-        "description": "Modifica i dati di accesso del gateway iCom di questo impianto. Questo impianto non ha cloud: i suoi valori vengono letti e le sue modifiche inviate solo tramite questo accesso locale. Inserisci l'indirizzo del gateway, la password del gateway riportata sull'etichetta e la password privata (la password personale del gateway, impostata durante l'associazione nell'app attuale o nella vecchia app del dispositivo). Le password restano in questa voce e non vengono inviate da nessuna parte. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale.",
+        "description": "Modifica i dati di accesso del gateway iCom di questo impianto. Questo impianto non ha cloud: i suoi valori vengono letti e le sue modifiche inviate solo tramite questo accesso locale. Inserisci l'indirizzo del gateway, la password del gateway riportata sull'etichetta e la password privata (la password personale del gateway, impostata durante l'associazione nell'app attuale o nella vecchia app del dispositivo). Le password restano in questa voce e non vengono inviate da nessuna parte.",
         "data": {
           "host": "Indirizzo IP o nome host",
           "gateway_password": "Password del gateway (etichetta del dispositivo)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Risultato",
-        "description": "L'accesso locale è stato salvato. Legge con calma, circa ogni due minuti. Le entità esistenti mostrano ora i suoi valori e le modifiche passano prima da esso finché è pronto; per mantenere prima il cloud, disattiva i valori locali di questo impianto nella connessione. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale."
+        "description": "L'accesso locale è stato salvato. Legge con calma, circa ogni due minuti. Le entità esistenti mostrano ora i suoi valori e le modifiche passano prima da esso finché è pronto; per mantenere prima il cloud, disattiva i valori locali di questo impianto nella connessione."
       },
       "result_icom_local_only_connected": {
         "title": "Risultato",
-        "description": "I nuovi dati di accesso sono stati salvati; l'accesso locale di questo impianto li usa da ora in poi. Legge con calma, circa ogni due minuti. Le modifiche passano da esso finché è pronto. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale."
+        "description": "I nuovi dati di accesso sono stati salvati; l'accesso locale di questo impianto li usa da ora in poi. Legge con calma, circa ogni due minuti. Le modifiche passano da esso finché è pronto."
       },
       "rrc_special_days": {
         "title": "Giorni speciali",
