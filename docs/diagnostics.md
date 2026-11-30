@@ -614,6 +614,10 @@ the search for them went:
 - `state`: `none` (nothing known before and nothing missing), `complete`
   (nothing missing), `pending`, `recovered` or `given_up`;
 - `reference_resources`, `missing_at_start`, `missing` and `recovered`: counts;
+- the parts include the late reads of the last discovery (below refused
+  directories, the readings the cloud does not list, the targeted reads)
+  that a failed request left unread; `missing_reasons` shows the category of
+  that request, or `not_attempted` for those that were still waiting;
 - `missing_templates`: path templates without installation IDs, for example
   `/system` or `/heatingCircuits/{hc}`, at most 20;
 - `missing_reasons`: counts per result category of the start-up discovery, for
