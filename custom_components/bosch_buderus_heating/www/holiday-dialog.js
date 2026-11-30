@@ -611,3 +611,150 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
 if (!customElements.get("ha-selector-bosch-buderus-holiday-date-range")) {
   customElements.define("ha-selector-bosch-buderus-holiday-date-range", BoschBuderusHolidayDateRange);
 }
+
+// Only the circuit selector in an iCom holiday form controls visibility.
+// Hidden fields stay mounted, with their values and native validation intact.
+class BoschBuderusHolidayAssignment extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host { display:block; }
+        .label { display:block; margin-bottom:8px; }
+        label { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; }
+        input { width:20px; height:20px; accent-color:var(--primary-color, #03a9f4); margin:0; }
+        .helper { color:var(--secondary-text-color); font-size:.85em; }
+        .error { color:var(--error-color); font-size:.85em; }
+        .error:empty, .helper:empty { display:none; }
+      </style>
+      <span class="label" id="label"></span>
+      <div class="options" role="group" aria-labelledby="label"></div>
+      <div class="helper"></div><div class="error" role="alert"></div>`;
+    this._options = [];
+    this._hidden = new Map();
+    this._value = [];
+    this._onFormChange = () => this._schedule();
+  }
+  connectedCallback() {
+    this._schedule();
+  }
+  disconnectedCallback() {
+    this._form?.removeEventListener("value-changed", this._onFormChange);
+    this._observer?.disconnect();
+    cancelAnimationFrame(this._frame);
+    for (const [field, display] of this._hidden || []) field.style.display = display;
+    this._hidden?.clear();
+    this._form = undefined;
+  }
+  set value(value) {
+    this._value = Array.isArray(value) ? [...value] : [];
+    this._updateChecks();
+    this._schedule();
+  }
+  get value() { return this._value; }
+  set selector(value) {
+    const config = value?.["bosch-buderus-holiday-assignment"];
+    this._config = config;
+    this._options = Array.isArray(config?.options) ? config.options : [];
+    const container = this.shadowRoot.querySelector(".options");
+    container.replaceChildren();
+    for (const option of this._options) {
+      const row = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = typeof option === "string" ? option : option.value;
+      const label = document.createElement("span");
+      label.textContent = typeof option === "string" ? option : option.label;
+      row.append(input, label);
+      container.append(row);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+      });
+      input.addEventListener("change", () => {
+        this.value = [...container.querySelectorAll("input:checked")].map((el) => el.value);
+        this.dispatchEvent(new CustomEvent("value-changed", {
+          detail: { value: this._value }, bubbles: true, composed: true,
+        }));
+      });
+    }
+    this._updateChecks();
+    this._schedule();
+  }
+  set label(value) { this.shadowRoot.querySelector(".label").textContent = value || ""; }
+  set helper(value) { this.shadowRoot.querySelector(".helper").textContent = value || ""; }
+  set disabled(value) { this._disabled = Boolean(value); this._updateChecks(); }
+  set required(value) { this._required = Boolean(value); }
+  focus() { this.shadowRoot.querySelector("input")?.focus(); }
+  reportValidity() {
+    const valid = this._value.length > 0;
+    this.shadowRoot.querySelector(".error").textContent = valid ? "" : holidayText(this._hass, this._config, "selectCircuit");
+    return valid;
+  }
+  set hass(value) { this._hass = value; }
+  _updateChecks() {
+    for (const input of this.shadowRoot.querySelectorAll("input")) {
+      input.checked = this._value.includes(input.value);
+      input.disabled = this._disabled || false;
+    }
+    if (this._value.length) this.shadowRoot.querySelector(".error").textContent = "";
+  }
+  _schedule() {
+    if (!this.isConnected) return;
+    cancelAnimationFrame(this._frame);
+    this._frame = requestAnimationFrame(() => this._sync());
+  }
+  _sync() {
+    if (!this.isConnected) return;
+    let form;
+    for (let node = this; node; node = node.parentElement || node.getRootNode()?.host) {
+      if (node.localName === "ha-form") { form = node; break; }
+    }
+    if (!form?.shadowRoot) return;
+    if (form !== this._form) {
+      this._form?.removeEventListener("value-changed", this._onFormChange);
+      this._observer?.disconnect();
+      for (const [field, display] of this._hidden) field.style.display = display;
+      this._hidden.clear();
+      this._form = form;
+      form.addEventListener("value-changed", this._onFormChange);
+      this._observer = new MutationObserver(this._onFormChange);
+      this._observer.observe(form.shadowRoot, { childList: true, subtree: true });
+    }
+    const selected = Array.isArray(this._value) ? this._value : [];
+    const has = (prefix) => selected.some((item) => String(item).toLowerCase().startsWith(prefix));
+    const heating = has("hc");
+    const dhw = has("dhw");
+    const fields = [...form.shadowRoot.querySelectorAll("ha-selector")];
+    const nameOf = (field) => field.name || field.schema?.name;
+    const heatingField = fields.find((field) => nameOf(field) === "holiday_heating_mode");
+    const mode = String(form.data?.holiday_heating_mode ?? heatingField?.value ?? "").toLowerCase();
+    const visibility = {
+      holiday_heating_mode: heating,
+      holiday_fix_temperature: heating && ["fix_temp", "fix_temperature"].includes(mode),
+      holiday_dhw_mode: dhw,
+      holiday_thermal_disinfection: dhw,
+      holiday_ventilation_mode: has("vent"),
+    };
+    for (const [field, display] of this._hidden) {
+      if (!fields.includes(field)) {
+        field.style.display = display;
+        this._hidden.delete(field);
+      }
+    }
+    for (const field of fields) {
+      const name = nameOf(field);
+      if (!Object.hasOwn(visibility, name)) continue;
+      if (!visibility[name] && !this._hidden.has(field)) {
+        this._hidden.set(field, field.style.display);
+        field.style.display = "none";
+      } else if (visibility[name] && this._hidden.has(field)) {
+        field.style.display = this._hidden.get(field);
+        this._hidden.delete(field);
+      }
+    }
+  }
+}
+if (!customElements.get("ha-selector-bosch-buderus-holiday-assignment")) {
+  customElements.define("ha-selector-bosch-buderus-holiday-assignment", BoschBuderusHolidayAssignment);
+}

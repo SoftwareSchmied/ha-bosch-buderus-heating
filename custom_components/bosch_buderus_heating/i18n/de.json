@@ -38,7 +38,8 @@
       "invalidRange": "Bitte einen gültigen Zeitraum auswählen.",
       "occupiedDays": "Belegt",
       "pastDays": "Vergangen",
-      "selectedDays": "Ausgewählt"
+      "selectedDays": "Ausgewählt",
+      "selectCircuit": "Mindestens einen Kreis auswählen."
     },
     "schedule": {
       "title": "Wochenansicht",

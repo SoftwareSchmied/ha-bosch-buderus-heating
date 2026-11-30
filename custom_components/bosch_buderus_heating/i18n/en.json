@@ -38,7 +38,8 @@
       "invalidRange": "Select a valid date range.",
       "occupiedDays": "Occupied",
       "pastDays": "Past",
-      "selectedDays": "Selected"
+      "selectedDays": "Selected",
+      "selectCircuit": "Select at least one circuit."
     },
     "schedule": {
       "title": "Weekly view",

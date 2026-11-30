@@ -92,6 +92,7 @@ from .enum_translation import writable_enum_options
 from .ha_schema import validation as vol
 from .holiday_ui import (
     DELETE_FIELD,
+    HolidayAssignmentSelector,
     HolidayDateRangeSelector,
     HolidayDateSelector,
     HolidayDateTimeSelector,
@@ -2212,11 +2213,16 @@ class BoschBuderusOptionsFlow(
         else:
             suggestions.update(_holiday_date_suggestions(choice))
         if not configuration.dates_only:
+            assignment_selector = (
+                HolidayAssignmentSelector
+                if is_icom_slot(configuration.source_path)
+                else SelectSelector
+            )
             fields[
                 vol.Required(
                     CONF_HOLIDAY_ASSIGNED_TO, default=list(current.assigned_to)
                 )
-            ] = SelectSelector(
+            ] = assignment_selector(
                 SelectSelectorConfig(
                     options=[
                         SelectOptionDict(
