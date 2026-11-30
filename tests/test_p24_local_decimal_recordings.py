@@ -267,8 +267,10 @@ async def test_the_hours_missed_with_beta8_are_read_again(
     """The night of 29 to 30 November: beta.8 is installed at 18:29 and
     takes no hour with decimals (``invalid_value``); yesterday stays at
     the 28th. With the fix the start run reads the whole history again
-    (``sampleRate=all``: the hours of the last days), and even without a
-    restart the hourly run reads the last two days: no hour is missing."""
+    (``sampleRate=all``: the hours of the last days). Without a restart
+    the path, failing since its answers had no valid value (X140, state
+    ``invalid``), is read again a day later with its whole history: no
+    hour is missing."""
     clock = Clock(local(2026, 11, 29, 17) + timedelta(minutes=20))
     entry = MockConfigEntry(domain=DOMAIN, data={})
     driver = BytesDriver(clock)
@@ -325,8 +327,16 @@ async def test_the_hours_missed_with_beta8_are_read_again(
         shown = ask(current)
         assert any(query == {"sampleRate": "all"} for query in driver.requests)
     else:
+        assert current.local_paths[HEAT.path][0] == "invalid"
         clock.now = clock.now.replace(minute=20) + timedelta(hours=1)
         await current.async_run("hourly")
+        assert current.local_paths[HEAT.path][0] == "invalid"  # not read yet
+        # A day after it failed (the first hourly run of beta.8, 19:20).
+        clock.now = local(2026, 11, 30, 19) + timedelta(minutes=50)
+        asked = len(driver.requests)
+        await current.async_run("hourly")
+        assert current.local_paths[HEAT.path][0] == "ok"
+        assert {"sampleRate": "all"} in driver.requests[asked:]
     clock.now = clock.now.replace(minute=20) + timedelta(hours=1)
     await current.async_run("hourly")
     ledger = current.ledgers["total_heat"]
