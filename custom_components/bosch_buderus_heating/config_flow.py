@@ -92,6 +92,7 @@ from .enum_translation import writable_enum_options
 from .ha_schema import validation as vol
 from .holiday_ui import (
     DELETE_FIELD,
+    HolidayDateRangeSelector,
     HolidayDateSelector,
     HolidayDateTimeSelector,
     HolidayDeleteSelector,
@@ -2195,11 +2196,13 @@ class BoschBuderusOptionsFlow(
             # operation returns; whole days offer the days from the start on.
             last = field == "holiday_end"
             fields[vol.Required(field)] = (
-                HolidayDateSelector(
-                    last=last,
-                    calendar=_holiday_calendar_config(choice, creating=creating)
+                (
+                    HolidayDateRangeSelector(
+                        last=last,
+                        calendar=_holiday_calendar_config(choice, creating=creating),
+                    )
                     if is_icom_slot(configuration.source_path)
-                    else None,
+                    else HolidayDateSelector(last=last)
                 )
                 if configuration.date_time_mode == "date"
                 else HolidayDateTimeSelector(creating=creating, last=last)

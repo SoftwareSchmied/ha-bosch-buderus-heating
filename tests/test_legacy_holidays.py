@@ -775,8 +775,10 @@ async def test_legacy_native_dialog_has_dates_no_clock_or_name_and_saves(
     }
     assert "holiday_name" not in fields
     # X57.1: whole days, the last day with the length of the holiday.
-    assert fields["holiday_start"].selector_type == "bosch-buderus-holiday-date"
-    assert fields["holiday_end"].serialize()["selector"]["bosch-buderus-holiday-date"][
+    assert (
+        fields["holiday_start"].selector_type == "bosch-buderus-holiday-date-range"
+    )
+    assert fields["holiday_end"].serialize()["selector"]["bosch-buderus-holiday-date-range"][
         "last"
     ]
     assert ("holiday_delete" in fields) is (not creating)

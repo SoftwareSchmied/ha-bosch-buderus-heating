@@ -85,6 +85,12 @@ class HolidayDateSelector(TextSelector):
         }
 
 
+class HolidayDateRangeSelector(HolidayDateSelector):
+    """Two server fields shown together in one date-range picker."""
+
+    selector_type = "bosch-buderus-holiday-date-range"
+
+
 class HolidayFormSchema(vol.Schema):
     """Allow opening confirmation without validating an unsaved draft."""
 
