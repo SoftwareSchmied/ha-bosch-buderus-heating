@@ -2224,16 +2224,13 @@ class BoschBuderusOptionsFlow(
             suggestions.update(holiday_start="", holiday_end="")
         else:
             suggestions.update(_holiday_date_suggestions(choice))
-        # PR #156: on an iCom gateway the circuit choice hides the fields of
-        # the circuits not chosen. A hidden fixed temperature without a valid
-        # stored value must not keep HA's form from being sent (it requires
-        # every required field); the server keeps the stored value then.
-        hideable = is_icom_slot(configuration.source_path) and not (
-            configuration.dates_only
-        )
         if not configuration.dates_only:
+            # PR #156: on an iCom gateway the circuit choice hides the fields
+            # of the circuits not chosen; their values stay.
             assignment_selector = (
-                HolidayAssignmentSelector if hideable else SelectSelector
+                HolidayAssignmentSelector
+                if is_icom_slot(configuration.source_path)
+                else SelectSelector
             )
             fields[
                 vol.Required(
@@ -2272,13 +2269,8 @@ class BoschBuderusOptionsFlow(
                 <= configuration.fix_temperature_max
                 else vol.UNDEFINED
             )
-            temperature_marker = (
-                vol.Optional
-                if hideable and temperature_default is vol.UNDEFINED
-                else vol.Required
-            )
             fields[
-                temperature_marker(
+                vol.Required(
                     CONF_HOLIDAY_FIX_TEMPERATURE,
                     default=temperature_default,
                 )
