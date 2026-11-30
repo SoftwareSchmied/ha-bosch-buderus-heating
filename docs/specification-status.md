@@ -8,7 +8,7 @@ not merely planned architecture.
 Status updated on **2026-11-30**. The current stable release, its
 locally tested controls and remaining work are listed below.
 
-Since YYYY-MM-DD, **0.9.3 is the current stable release.** It brings together
+Since 2026-11-30, **0.9.3 is the current stable release.** It brings together
 the 0.9.3 pre-releases from 2026-11-20 on. What each release and
 pre-release contains, and what was tested on real devices, is in the
 [CHANGELOG](../CHANGELOG.md); the installations reported so far are in
