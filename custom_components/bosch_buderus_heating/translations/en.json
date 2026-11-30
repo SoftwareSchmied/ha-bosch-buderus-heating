@@ -1283,6 +1283,8 @@
       "write_validation_failed": "At least one selection is no longer supported by the heating system. Close the dialog, refresh the integration, and try again.",
       "holiday_end_not_after_start": "The end must be after the start. Please choose a later end.",
       "holiday_end_before_start": "The end must not be before the start. For a single day, choose the same date.",
+      "holiday_first_day_past": "The first day is in the past. Please choose today or a later day.",
+      "holiday_last_day_past": "The last day is in the past. Please choose today or a later day.",
       "rrc_time": "Choose a time in five-minute steps, without seconds.",
       "rrc_temperature": "Enter a temperature from 5 to 30 °C in 0.5 °C steps.",
       "rrc_point_invalid": "Check the time and temperature. Two switch points on the same day cannot have the same time.",

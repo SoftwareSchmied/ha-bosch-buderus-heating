@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Aspoň jedna voľba už nie je vykurovacím systémom podporovaná. Zatvorte okno, obnovte integráciu a skúste to znova.",
       "holiday_end_not_after_start": "Koniec musí byť po začiatku. Vyberte neskorší koniec.",
       "holiday_end_before_start": "Koniec nesmie byť pred začiatkom. Pre jeden deň zvoľte rovnaký dátum.",
+      "holiday_first_day_past": "Prvý deň je v minulosti. Zvoľte dnešný alebo neskorší deň.",
+      "holiday_last_day_past": "Posledný deň je v minulosti. Zvoľte dnešný alebo neskorší deň.",
       "rrc_time": "Vyberte čas v päťminútových krokoch, bez sekúnd.",
       "rrc_temperature": "Zadajte teplotu od 5 do 30 °C v krokoch po 0,5 °C.",
       "rrc_point_invalid": "Skontrolujte čas a teplotu. Dva spínacie body v rovnaký deň nemôžu mať rovnaký čas.",

@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Minst ett val stöds inte längre av värmesystemet. Stäng dialogrutan, uppdatera integrationen och försök igen.",
       "holiday_end_not_after_start": "Slutet måste ligga efter starten. Välj ett senare slut.",
       "holiday_end_before_start": "Slutet får inte ligga före starten. Välj samma datum för en enda dag.",
+      "holiday_first_day_past": "Den första dagen har redan passerat. Välj i dag eller en senare dag.",
+      "holiday_last_day_past": "Den sista dagen har redan passerat. Välj i dag eller en senare dag.",
       "rrc_time": "Välj en tid i femminutersteg, utan sekunder.",
       "rrc_temperature": "Ange en temperatur från 5 till 30 °C i steg om 0,5 °C.",
       "rrc_point_invalid": "Kontrollera tiden och temperaturen. Två växlingspunkter samma dag kan inte ha samma tid.",

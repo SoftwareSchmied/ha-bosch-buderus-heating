@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Ogrevalni sistem vsaj ene izbire ne podpira več. Zaprite pogovorni okvir, osvežite integracijo in poskusite znova.",
       "holiday_end_not_after_start": "Konec mora biti po začetku. Izberite poznejši konec.",
       "holiday_end_before_start": "Konec ne sme biti pred začetkom. Za en sam dan izberite enak datum.",
+      "holiday_first_day_past": "Prvi dan je že minil. Izberite današnji ali poznejši dan.",
+      "holiday_last_day_past": "Zadnji dan je že minil. Izberite današnji ali poznejši dan.",
       "rrc_time": "Izberite čas v korakih po pet minut, brez sekund.",
       "rrc_temperature": "Vnesite temperaturo od 5 do 30 °C v korakih po 0,5 °C.",
       "rrc_point_invalid": "Preverite čas in temperaturo. Dve preklopni točki istega dne ne smeta imeti enakega časa.",

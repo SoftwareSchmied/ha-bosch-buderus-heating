@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Sustav grijanja više ne podržava barem jedan odabir. Zatvorite dijalog, osvježite integraciju i pokušajte ponovno.",
       "holiday_end_not_after_start": "Kraj mora biti nakon početka. Odaberite kasniji kraj.",
       "holiday_end_before_start": "Kraj ne smije biti prije početka. Za jedan dan odaberite isti datum.",
+      "holiday_first_day_past": "Prvi dan je već prošao. Odaberite današnji ili neki kasniji dan.",
+      "holiday_last_day_past": "Posljednji dan je već prošao. Odaberite današnji ili neki kasniji dan.",
       "rrc_time": "Odaberite vrijeme u koracima od pet minuta, bez sekundi.",
       "rrc_temperature": "Unesite temperaturu od 5 do 30 °C u koracima od 0,5 °C.",
       "rrc_point_invalid": "Provjerite vrijeme i temperaturu. Dvije točke uklapanja istog dana ne mogu imati isto vrijeme.",

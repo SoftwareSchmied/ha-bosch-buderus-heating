@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Almeno una selezione non è più supportata dall'impianto di riscaldamento. Chiudi la finestra, aggiorna l'integrazione e riprova.",
       "holiday_end_not_after_start": "La fine deve essere successiva all'inizio. Scegli una fine più tarda.",
       "holiday_end_before_start": "La fine non può precedere l'inizio. Per un solo giorno scegli la stessa data.",
+      "holiday_first_day_past": "Il primo giorno è già passato. Scegli oggi o un giorno successivo.",
+      "holiday_last_day_past": "L'ultimo giorno è già passato. Scegli oggi o un giorno successivo.",
       "rrc_time": "Scegli un orario a passi di cinque minuti, senza secondi.",
       "rrc_temperature": "Inserisci una temperatura da 5 a 30 °C a passi di 0,5 °C.",
       "rrc_point_invalid": "Controlla l'orario e la temperatura. Due punti di commutazione nello stesso giorno non possono avere lo stesso orario.",

@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Mindst ét valg understøttes ikke længere af varmeanlægget. Luk dialogen, opdatér integrationen, og prøv igen.",
       "holiday_end_not_after_start": "Slutningen skal ligge efter starten. Vælg en senere slutning.",
       "holiday_end_before_start": "Slutningen må ikke ligge før starten. Vælg samme dato for en enkelt dag.",
+      "holiday_first_day_past": "Den første dag ligger i fortiden. Vælg i dag eller en senere dag.",
+      "holiday_last_day_past": "Den sidste dag ligger i fortiden. Vælg i dag eller en senere dag.",
       "rrc_time": "Vælg et tidspunkt i trin på fem minutter uden sekunder.",
       "rrc_temperature": "Indtast en temperatur fra 5 til 30 °C i trin på 0,5 °C.",
       "rrc_point_invalid": "Kontrollér tidspunktet og temperaturen. To koblingspunkter på samme dag kan ikke have det samme tidspunkt.",

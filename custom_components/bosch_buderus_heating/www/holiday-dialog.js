@@ -518,7 +518,10 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
     this._end = this._fields.holiday_end?.value || "";
     // A started holiday keeps its first day: only its last day is picked.
     // A holiday that is over gets new dates from its first day on.
+    // A first day in the past that is not the holiday's own (a dialog left
+    // open over midnight) is picked again.
     this._selectEnd = Boolean(this._start && this._past(this._start) &&
+      this._start === this._config?.calendar?.original_start &&
       this._end && !this._past(this._end));
     const anchor = this._selectEnd ? this._config?.calendar?.today :
       this._start || this._end || this._config?.calendar?.today;

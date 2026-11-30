@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Mindestens eine Auswahl wird von der Heizungsanlage nicht mehr unterstützt. Schließe den Dialog, aktualisiere die Integration und versuche es erneut.",
       "holiday_end_not_after_start": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende.",
       "holiday_end_before_start": "Das Ende darf nicht vor dem Beginn liegen. Für einen einzelnen Tag wähle dasselbe Datum.",
+      "holiday_first_day_past": "Der erste Tag liegt in der Vergangenheit. Bitte wähle heute oder einen späteren Tag.",
+      "holiday_last_day_past": "Der letzte Tag liegt in der Vergangenheit. Bitte wähle heute oder einen späteren Tag.",
       "rrc_time": "Bitte wähle eine Uhrzeit in Schritten von fünf Minuten, ohne Sekunden.",
       "rrc_temperature": "Bitte gib eine Temperatur von 5 bis 30 °C in Schritten von 0,5 °C ein.",
       "rrc_point_invalid": "Bitte prüfe Uhrzeit und Temperatur. Zwei Schaltpunkte am selben Tag dürfen nicht dieselbe Uhrzeit haben.",
