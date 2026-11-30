@@ -12,10 +12,16 @@ a registered entity keeps its settings and history.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
+from datetime import timedelta
 
 import pytest
 
 from custom_components.bosch_buderus_heating import i18n
+from custom_components.bosch_buderus_heating.coordinator import (
+    POLL_INTERVALS,
+    POLL_INTERVALS_CLOUD_FRIENDLY,
+)
 from custom_components.bosch_buderus_heating.i18n import localize
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
 from custom_components.bosch_buderus_heating.resource_catalog import (
@@ -194,15 +200,50 @@ def test_the_unique_id_stays_the_one_of_the_unnamed_reading() -> None:
 
 
 def test_the_poll_groups() -> None:
-    """Operating values with the fast group, the target of a circuit and the
-    setting of the hybrid control with the slow one."""
+    """Operating values and the two supply targets of a circuit with the fast
+    group (P47B, decision 38 B), the setting of the hybrid control with the
+    slow one."""
     assert poll_group(_number(MODULATION, 40, "%")) is PollGroup.FAST
     assert poll_group(_text(FALLBACK)) is PollGroup.FAST
     assert poll_group(_number(HEADER)) is PollGroup.FAST
     assert poll_group(_number(ODU_PRESSURE, 1.6, "bar")) is PollGroup.FAST
     assert poll_group(_number(FLOW_SETPOINT)) is PollGroup.FAST
-    assert poll_group(_number(TARGET)) is PollGroup.SLOW
+    assert poll_group(_number(TARGET)) is PollGroup.FAST
     assert poll_group(_text(CONTROL_TYPE)) is PollGroup.SLOW
+
+
+def _writable(resource: Resource) -> Resource:
+    return replace(resource, metadata=replace(resource.metadata, writable=True))
+
+
+@pytest.mark.parametrize("circuit", ["hc1", "hc2", "hc4"])
+@pytest.mark.parametrize("writable", [False, True])
+@pytest.mark.parametrize(
+    "context",
+    [{}, {"rrc_plant": True}, {"icom": True}],
+    ids=["heat_pump", "rrc", "icom"],
+)
+def test_the_supply_target_is_read_with_the_heating_supply_setpoint(
+    circuit: str, writable: bool, context: dict[str, bool]
+) -> None:
+    """P47B: the target supply temperature of a circuit is polled in the
+    group of its heating supply setpoint (every minute; with the controls
+    where both are reported writable), not with the slow readings."""
+    target = _number(f"/heatingCircuits/{circuit}/targetSupplyTemp", 34.0)
+    setpoint = _number(f"/heatingCircuits/{circuit}/heatingFlowSetpoint", 34.0)
+    if writable:
+        target, setpoint = _writable(target), _writable(setpoint)
+    group = poll_group(setpoint, **context)
+    assert group is (PollGroup.CONTROL if writable else PollGroup.FAST)
+    assert poll_group(target, **context) is group
+
+
+def test_the_supply_target_is_read_every_minute() -> None:
+    """The fast group reads every 60 s (120 s with the cloud-friendly
+    profile): 56 (28) more reads an hour per circuit than the slow group."""
+    target = poll_group(_number(TARGET))
+    assert POLL_INTERVALS[target] == timedelta(seconds=60)
+    assert POLL_INTERVALS_CLOUD_FRIENDLY[target] == timedelta(minutes=2)
 
 
 # ------------------------------------------------- another shape: no entity

@@ -552,7 +552,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Auxiliary heater power (from 0.9.3-beta.8, only where the cloud answers it; with a local access as above) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
 | Auxiliary heater modulation (up to 0.9.3 a disabled reading without a name; only where the cloud answers it in %; expected, untested on a real installation) | Diagnostic sensor, % | `/heatSources/additionalHeater/powerElecActualModulation` | No | No | 60 s |
 | Fallback operation (as above; the text as reported) | Diagnostic sensor | `/heatSources/fallbackOperation/status` | No | No | 60 s |
-| Hybrid control type (disabled; as above; the text as reported) | Diagnostic sensor | `/heatSources/hybrid/controlType` | No | No | 5 min |
+| Hybrid control type (disabled; as above; the text as reported) | Diagnostic sensor | `/heatSources/hybrid/controlType` | No | No | 15 min |
 | Low loss header temperature (as above; °C) | Diagnostic sensor, °C | `/heatSources/hybrid/llhTemperature` | No | No | 60 s |
 | Outdoor unit system pressure (as above; a pressure unit) | Diagnostic sensor, bar | `/heatSources/hybrid/oduSystemPressure` | No | No | 60 s |
 | Power constraint states (from 0.9.3-beta.8, only where the cloud answers them): the domains a power limitation affects and every other power constraint state, with the names, states and defaults of the same [local readings](#readings-only-the-local-access-provides) (silent mode and utility power block enabled, all others disabled; the meaning of the states is expected, untested on a real installation); with a local access the existing local entity stays and the cloud reading is its second source | Sensor, state | `/system/powerConstraints/affectedDomain/…`, `/system/powerConstraints/…/status` | No | No | 60 s (`…/status`), 15 min (domains) |
@@ -1001,7 +1001,7 @@ no entity; a configured name is added dynamically.
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
 | Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes; whole degrees (Celsius) | 5 min; staggered read-back after change |
-| Target supply temperature (up to 0.9.3 a disabled reading without a name; only where the circuit reports it in °C) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 5 min |
+| Target supply temperature (up to 0.9.3 a disabled reading without a name; only where the circuit reports it in °C) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 60 s, with the heating supply setpoint (15 min up to 0.9.3) |
 | Heating supply setpoint (as above; expected, untested on a real installation) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/heatingFlowSetpoint` | No | No | 60 s |
 | Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
 | Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
