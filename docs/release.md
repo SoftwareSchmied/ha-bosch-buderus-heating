@@ -36,14 +36,14 @@ Automated checks on the release state (2026-11-30, run locally unless noted):
 
 | Check | Environment | Result |
 |---|---|---|
-| Full suite with coverage, current version | Home Assistant 2026.11.3, local, four parallel workers | pending |
-| Full suite, minimum version | Home Assistant 2026.5.4, local, four parallel workers | pending |
+| Full suite with coverage, current version | Home Assistant 2026.11.3, local, four parallel workers | 24646 passed, 6 skipped (the long chaos tests apart); coverage 97.18 % |
+| Full suite, minimum version | Home Assistant 2026.5.4, local, four parallel workers | 24641 passed, 11 skipped (the long chaos tests apart) |
 | Compatibility suite | Home Assistant 2026.9.2, CI | pending |
-| Strict Mypy, Ruff lint and formatting | local | pending |
-| Dependency audit and hassfest | local | pending |
-| Frontend tests and dialog browser tests | Home Assistant 2026.11.3 and 2026.5.4 with their frontends, local | pending |
-| Release tests | local, clean clone | pending: the box test of stable release notes, the star line after the summary, release notes from this version's CHANGELOG section below 125,000 characters |
-| Release archive and SHA-256 | local build on a clean clone | pending: built twice for version 0.9.3 without tests or bytecode, with the same result |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 404 files; Ruff clean, 1192 files formatted |
+| Dependency audit and hassfest | local | no known vulnerabilities in 37 packages; hassfest of Home Assistant 2026.12.0b2 without findings |
+| Frontend tests and dialog browser tests | Home Assistant 2026.11.3 and 2026.5.4 with their frontends, local | dialog browser tests: 14 passed on each version (frontend 20261028.8 and 20260429.4); frontend tests (`npm test`): all six files passed |
+| Release tests | local, clean clone | release, repository and baseline tests: 77 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 36,614 characters |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.3 without tests or bytecode, with the same result: 462 files, SHA-256 `4c3e1722dc55fc2b252270a88de5dd6f4de91823fb9797de87e612097b5d81dd` |
 | GitHub checks | PR and release workflow | pending: all required checks of the PR must pass before the merge |
 
 Checks on a real installation with the candidate before the version change
