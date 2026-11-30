@@ -16,6 +16,10 @@ _DIRECTION = re.compile(
 )
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _VERSION_FAMILY = r"\d+\.\d+\.x"
+STAR_LINE = (
+    "⭐ If this release is useful to you, a star on GitHub helps other owners "
+    "find the integration."
+)
 
 
 def _other_release_names(changelog: str, version: str) -> list[str]:
@@ -59,8 +63,36 @@ def cross_section_references(changelog: str, version: str, notes: str) -> list[s
     ]
 
 
+def _is_stable(version: str) -> bool:
+    return "-" not in version
+
+
+def add_star_line(notes: str) -> str:
+    """Return ``notes`` with the star request as its own paragraph.
+
+    The line follows the first paragraph after the "Before you update" box
+    (the summary), or the first paragraph when there is no box, and always
+    stands before the first list or heading. Notes that already carry the
+    line are returned unchanged.
+    """
+    paragraphs = notes.strip().split("\n\n")
+    if any(paragraph.strip() == STAR_LINE for paragraph in paragraphs):
+        return f"{notes.strip()}\n"
+    index = 0
+    while index < len(paragraphs) and paragraphs[index].startswith(">"):
+        index += 1
+    if index < len(paragraphs) and not paragraphs[index].startswith(("#", "- ")):
+        index += 1
+    paragraphs.insert(index, STAR_LINE)
+    return "\n\n".join(paragraphs) + "\n"
+
+
 def extract_release_notes(changelog: str, version: str) -> str:
-    """Return the non-empty, self-contained changelog section of a version."""
+    """Return the non-empty, self-contained changelog section of a version.
+
+    The notes of a stable version also ask for a star on GitHub, in one line
+    after the summary; the CHANGELOG itself and pre-releases stay without it.
+    """
     lines = changelog.splitlines()
     start: int | None = None
     end = len(lines)
@@ -87,6 +119,8 @@ def extract_release_notes(changelog: str, version: str) -> str:
             f"CHANGELOG.md section for version {version!r} points to other "
             f"sections, which its release notes do not contain: {references[0]!r}"
         )
+    if _is_stable(version):
+        return add_star_line(notes)
     return f"{notes}\n"
 
 
