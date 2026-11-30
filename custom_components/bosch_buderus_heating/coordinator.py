@@ -6232,6 +6232,14 @@ class BoschBuderusDataUpdateCoordinator(
             probe.record_failure(_pointt_result(err))
             return {}
         self.gateway_access.item_errors.record(results)
+        if any(result.status == 429 for result in results):
+            # X122: a rate limit of a single reading pauses the cloud
+            # requests like one of the whole request; nothing is used.
+            self._activate_rate_limit_backoff(
+                RateLimited(retry_after=None), monotonic()
+            )
+            probe.record_failure("rate_limited")
+            return {}
         found = {
             result.path: result.resource
             for result in results
@@ -6291,6 +6299,14 @@ class BoschBuderusDataUpdateCoordinator(
             probe.record_root_check(monotonic(), _pointt_result(err))
             return
         self.gateway_access.item_errors.record(results)
+        if any(result.status == 429 for result in results):
+            # X122: a rate limit of a single root pauses the cloud requests
+            # like one of the whole request; no discovery is planned.
+            self._activate_rate_limit_backoff(
+                RateLimited(retry_after=None), monotonic()
+            )
+            probe.record_root_check(monotonic(), "rate_limited")
+            return
         if any(result.resource is not None for result in results):
             probe.record_root_check(monotonic(), "answered")
             self._rescan_due = monotonic()
