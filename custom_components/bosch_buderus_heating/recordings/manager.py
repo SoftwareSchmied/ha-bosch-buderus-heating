@@ -20,8 +20,10 @@ Reads (``async_run``):
   answers fail (another error, no recording) is tried again once a day too
   (one that answered before only after ``LOCAL_FAILURES`` failures in a
   row), so it neither blocks the others nor makes every run read the whole
-  history; one whose history does not come within ``READ_SECONDS`` is read
-  by its last two days only. After a day without local answers the whole
+  history; an answer without any valid value counts as such a failure
+  (state ``invalid``, read again after every start too); one whose
+  history does not come within ``READ_SECONDS`` is read by its last two
+  days only. After a day without local answers the whole
   history is read again. A run without anything to read locally, with the
   local access answering, never falls back to the cloud.
 - The cloud only without a working local access and only for the nine
@@ -107,6 +109,7 @@ from .measures import (
 from .parse import (
     HOUR,
     MAX_KWH_PER_HOUR,
+    Parsed,
     Rate,
     add_months,
     cloud_unit,
@@ -157,6 +160,10 @@ CLOUD_FAILURES_PER_RUN: Final = 3
 # Failed reads in a row after which a local path that answered before is
 # treated as failing (tried again once a day).
 LOCAL_FAILURES: Final = 2
+# The state of a local path whose answers hold no valid value at all (X140):
+# failing like another failed read, but read again once after every start
+# too (an update may have fixed the reading).
+INVALID: Final = "invalid"
 # Older days whose hours the cloud is asked for (hourly statistics).
 CLOUD_HOUR_DAYS: Final = 7
 RECHECK_MISSING: Final = timedelta(days=1)
@@ -301,6 +308,8 @@ class RecordingsManager:
         self._full_read: set[str] = set()
         self._slow: set[str] = set()
         self._local_failures: dict[str, int] = {}
+        # Local paths in the state ``INVALID`` read since the start.
+        self._invalid_read: set[str] = set()
         self._full_done = False
         self.time_zone_on_the_hour: bool | None = None
         self._detected = False
@@ -789,7 +798,9 @@ class RecordingsManager:
             local = self.local_paths.get(series.path)
             cloud = self.cloud_paths.get(series.path)
             # A path failing after it answered keeps what was read.
-            if (local and local[0] in ("ok", "failed")) or (cloud and cloud[0] == "ok"):
+            if (local and local[0] in ("ok", "failed", INVALID)) or (
+                cloud and cloud[0] == "ok"
+            ):
                 keys.append(series.key)
         return tuple(keys)
 
@@ -961,10 +972,14 @@ class RecordingsManager:
                 continue
             if (
                 known is not None
-                and state in ("missing", "failed")
+                and state in ("missing", "failed", INVALID)
                 and now.timestamp() - float(known[1]) < RECHECK_MISSING.total_seconds()
+                # An answer without a valid value: once again after a start.
+                and not (state == INVALID and path not in self._invalid_read)
             ):
                 continue
+            if state == INVALID:
+                self._invalid_read.add(path)
             history = path not in self._full_read
             if state == "ok" and not history and series.key not in wanted:
                 continue  # V5: hourly only what something needs
@@ -1068,6 +1083,14 @@ class RecordingsManager:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
                 return False
+            if without_value(parsed):
+                # X140: no slot is a valid value. A failed read, not a
+                # recording; what was read before stays, the counts show in
+                # the diagnostics (a series that never answered gets none).
+                if (ledger := self.ledgers.get(series.key)) is not None:
+                    ledger.note_issues(parsed)
+                self._local_failed(series, now, INVALID)
+                return False
             self._note_assumed(path, parsed)
             self._ledger(series).merge(
                 parsed,
@@ -1094,14 +1117,26 @@ class RecordingsManager:
             self._local_failed(series, now)
         return False
 
-    def _local_failed(self, series: Series, now: datetime) -> None:
+    def _local_failed(
+        self, series: Series, now: datetime, state: str = "failed"
+    ) -> None:
         """A failed read: tried again once a day; a path that answered
-        before only after ``LOCAL_FAILURES`` failures in a row."""
+        before only after ``LOCAL_FAILURES`` failures in a row. ``state``:
+        ``INVALID`` for an answer without a valid value (logged once)."""
         path = series.path
         known = self.local_paths.get(path)
         count = self._local_failures.get(path, 0) + 1
         if known is None or known[0] != "ok" or count >= LOCAL_FAILURES:
-            self.local_paths[path] = ["failed", now.timestamp()]
+            if state == INVALID:
+                self._invalid_read.add(path)
+                if known is None or known[0] != INVALID:
+                    _LOGGER.warning(
+                        "The plant's recording %s answers locally without a"
+                        " valid value; it is read again once a day and after"
+                        " the next start",
+                        series.key,
+                    )
+            self.local_paths[path] = [state, now.timestamp()]
             self._local_failures.pop(path, None)
         else:
             self._local_failures[path] = count
@@ -2213,6 +2248,13 @@ def _unit_text(value: object) -> str | None:
     return value[:UNIT_TEXT_LENGTH]
 
 
+def without_value(parsed: Parsed) -> bool:
+    """An answer in which no slot is a valid value (X140): nothing taken and
+    at least one slot that is no pair of numbers. An empty answer, gaps and
+    slots of another form (``count_form``) are no such answer."""
+    return not parsed.samples and parsed.issues.get("invalid_value", 0) > 0
+
+
 def _paths(value: object) -> dict[str, list[Any]]:
     if not isinstance(value, dict):
         return {}
@@ -2222,7 +2264,7 @@ def _paths(value: object) -> dict[str, list[Any]]:
         if key in BY_PATH
         and isinstance(item, list)
         and len(item) == 2
-        and item[0] in ("ok", "missing", "unit", "failed")
+        and item[0] in ("ok", "missing", "unit", "failed", INVALID)
         and isinstance(item[1], int | float)
     }
 
