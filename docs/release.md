@@ -30,7 +30,7 @@ fixes after them, described for users of 0.9.2 in one
 adds one line after the summary that asks for a star on GitHub, which the
 CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0
 as the minimum stay; updating from 0.9.x needs no new setup. The diagnostics
-use schema 51.
+use schema 52.
 
 Automated checks on the release state (YYYY-MM-DD, run locally unless noted):
 

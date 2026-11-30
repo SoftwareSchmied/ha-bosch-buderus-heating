@@ -141,7 +141,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 51
+DIAGNOSTICS_SCHEMA_VERSION = 52
 _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
