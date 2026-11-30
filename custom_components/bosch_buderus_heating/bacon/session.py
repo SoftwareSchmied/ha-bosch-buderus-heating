@@ -56,6 +56,11 @@ STABLE_CONNECTION = MAINTENANCE_INTERVAL
 RENEWAL_MIN_INTERVAL = 300
 # Failures of a periodic device list that still end the connection.
 FATAL_SYNC_ERRORS = frozenset({"authentication", "account_changed", "source_stopped"})
+# X134: own command fields left open in the cloud's requested state, because
+# the command ended without taking them back: a reload or an unload stopped
+# it, or the connection was gone. Per account and device; a reload starts a
+# new session, so they are kept here (not over a restart of Home Assistant).
+_LEFT_OPEN: dict[tuple[str, str], dict[str, Any]] = {}
 # Shared pauses also block the state reads of the same round.
 _PAUSES = frozenset({"paused", "rate_limited"})
 WriteValidator = Callable[[Device, dict[str, Any]], bool]
@@ -853,6 +858,11 @@ class BaconAccount:
             except (TypeError, ValueError, RecursionError) as err:
                 raise BaconError("invalid_payload") from err
             baseline = await self.read_state(serial)
+            assert self.client.subject is not None
+            own = (self.client.subject, serial)
+            left = _still_open(_LEFT_OPEN.pop(own, {}), baseline)
+            if left:
+                _LEFT_OPEN[own] = left
             if (
                 not self.available(serial)
                 or self.carried(serial)
@@ -863,8 +873,13 @@ class BaconAccount:
             # X70: only an open change of a field this command touches makes it
             # wait. An open change of another field, for example a comfort
             # function the unit did not take, never blocks other commands.
+            # X134: an own field left open before a reload is no other
+            # request; this command replaces it.
+            superseded = {key: left[key] for key in desired if key in left}
             pending = {
-                key: value for key, value in baseline.desired.items() if key in desired
+                key: value
+                for key, value in baseline.desired.items()
+                if key in desired and key not in superseded
             }
             if not _contains(baseline.reported, pending):
                 raise BaconError("busy")
@@ -876,6 +891,10 @@ class BaconAccount:
             if len(encoded.encode()) > MAX_BYTES:
                 raise BaconError("invalid_payload")
             if not trigger and _contains(baseline.reported, desired):
+                if superseded:
+                    # The unit already shows the value: take back the old
+                    # request instead of sending the same value again.
+                    await self._settle(serial, superseded)
                 return baseline
             self._rejected.discard(serial)
             assert self.client.subject is not None
@@ -888,6 +907,8 @@ class BaconAccount:
                     # A lost PUBACK is ambiguous. Never publish the command twice.
                     with contextlib.suppress(aiomqtt.MqttError):
                         await self._publish(serial, "shadows/state/update", encoded)
+                    # The new value replaces the old open request.
+                    _forget(own, superseded)
                     while True:
                         self._changed.clear()
                         if (
@@ -926,18 +947,54 @@ class BaconAccount:
                         await self._changed.wait()
             except asyncio.CancelledError:
                 device.uncertain = True
+                # X134: a stop sends nothing more; the open fields are
+                # replaced by the next command of the same field.
+                self._leave_open(serial, self._open_fields(serial, desired, trigger))
                 self._notify(serial)
                 raise
             except (TimeoutError, BaconError) as err:
                 device.uncertain = True
                 self._notify(serial)
-                await self._withdraw(serial, desired, trigger=trigger)
+                self._leave_open(
+                    serial, await self._withdraw(serial, desired, trigger=trigger)
+                )
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
 
+    def _open_fields(
+        self, serial: str, desired: dict[str, Any], trigger: bool
+    ) -> dict[str, Any]:
+        """The fields of a command the reported state does not show."""
+        if serial in self._rejected:
+            # A rejected command changed nothing.
+            return {}
+        state = self.devices[serial].state
+        reported = state.reported if state is not None else {}
+        return {
+            key: value
+            for key, value in desired.items()
+            if trigger or not _contains(reported, {key: value})
+        }
+
+    def _leave_open(self, serial: str, fields: dict[str, Any]) -> None:
+        """X134: remember own fields that stay open in the requested state."""
+        if fields and self.client.subject is not None:
+            _LEFT_OPEN.setdefault((self.client.subject, serial), {}).update(fields)
+
+    async def _settle(self, serial: str, fields: dict[str, Any]) -> None:
+        """X134: take back own open fields the unit already shows otherwise."""
+        assert self.client.subject is not None
+        own = (self.client.subject, serial)
+        encoded = json.dumps({"state": {"desired": dict.fromkeys(fields)}})
+        with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
+            async with asyncio.timeout(self._timeout):
+                await self._publish(serial, "shadows/state/update", encoded)
+                self.withdrawn_commands += 1
+                _forget(own, fields)
+
     async def _withdraw(
         self, serial: str, desired: dict[str, Any], *, trigger: bool = False
-    ) -> None:
+    ) -> dict[str, Any]:
         """X70: take back the open fields of an unconfirmed command.
 
         A field the unit did not take stays in the requested state of the
@@ -948,28 +1005,25 @@ class BaconAccount:
         nothing, and without the connection nothing is sent. This is no
         retransmission of the command. An unconfirmed trigger is taken back
         as a whole: the unit may report its value already.
+
+        Returns the fields that stay open (X134): all open fields when nothing
+        could be sent, none once the withdrawal went out.
         """
-        device = self.devices[serial]
+        open_fields = self._open_fields(serial, desired, trigger)
         if (
-            serial in self._rejected
+            not open_fields
             or not self.connected
             or self._mqtt is None
             or serial not in self._claimed
         ):
-            return
-        reported = device.state.reported if device.state is not None else {}
-        open_fields = {
-            key: None
-            for key, value in desired.items()
-            if trigger or not _contains(reported, {key: value})
-        }
-        if not open_fields:
-            return
-        encoded = json.dumps({"state": {"desired": open_fields}})
+            return open_fields
+        encoded = json.dumps({"state": {"desired": dict.fromkeys(open_fields)}})
         with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
             async with asyncio.timeout(self._timeout):
                 await self._publish(serial, "shadows/state/update", encoded)
                 self.withdrawn_commands += 1
+                return {}
+        return open_fields
 
     async def _clarify(self, serial: str) -> None:
         """C50: a plain state read settles an unconfirmed outcome quickly.
@@ -1134,6 +1188,39 @@ class BaconAccount:
             # P18.3: where the daily energy imports stand, per family.
             "bacon_history": history.diagnostics(self.client),
         }
+
+
+def _still_open(left: dict[str, Any], baseline: Shadow) -> dict[str, Any]:
+    """X134: own open fields the requested state still holds unchanged.
+
+    A field the unit took meanwhile, one removed from the requested state or
+    one another source changed since is no longer ours.
+    """
+    return {
+        key: value
+        for key, value in left.items()
+        if key in baseline.desired
+        and _equal(baseline.desired[key], value)
+        and not _contains(baseline.reported, {key: value})
+    }
+
+
+def _forget(own: tuple[str, str], fields: dict[str, Any]) -> None:
+    left = _LEFT_OPEN.get(own)
+    if left is None:
+        return
+    for key in fields:
+        left.pop(key, None)
+    if not left:
+        del _LEFT_OPEN[own]
+
+
+def _equal(actual: object, value: object) -> bool:
+    if isinstance(actual, dict) and isinstance(value, dict):
+        return actual.keys() == value.keys() and all(
+            _equal(actual[key], value[key]) for key in value
+        )
+    return _same(actual, value)
 
 
 def _contains(actual: dict[str, Any], desired: dict[str, Any]) -> bool:

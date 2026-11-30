@@ -107,6 +107,8 @@ class Broker(Backend):
         # Reasons for the next connections before falling back to connack.
         self.connacks = []
         self.suback = 1
+        # Fields the unit does not take; they stay open in the requested state.
+        self.refused = set()
 
     @property
     def routes(self):
@@ -211,7 +213,15 @@ class Broker(Backend):
                         if name.endswith("/update"):
                             desired = json.loads(body[5 + size :])["state"]["desired"]
                             self.writes.append((serial, desired))
-                            shadow["state"]["reported"].update(desired)
+                            requested = shadow["state"].setdefault("desired", {})
+                            for key, value in desired.items():
+                                if value is None:
+                                    requested.pop(key, None)
+                                elif key in self.refused:
+                                    requested[key] = value
+                                else:
+                                    requested.pop(key, None)
+                                    shadow["state"]["reported"][key] = value
                             shadow["version"] += 1
                             shadow["timestamp"] += 1
                         gate = self.reply_gates.get((serial, name.rsplit("/", 1)[-1]))
@@ -483,6 +493,39 @@ async def test_stopping_a_pending_write_never_confirms_or_replays(hass, stage):
         assert view(owner, B).available(B)
         assert not old.available(A)
         assert len(broker.connections) == 1
+
+
+async def test_a_reload_during_an_unconfirmed_write_leaves_no_busy_field(hass):
+    """X134: stopping the device sources while the unit has not taken a
+    setpoint leaves its request open in the cloud; the next session's
+    command of that field replaces it instead of failing as busy."""
+    broker = Broker()
+    broker.refused = {"tempSetpoint"}
+    async with connected(hass, broker) as (_, cloud, owner, _):
+        await eventually(lambda: ready(owner, A) and ready(owner, B))
+        account = view(owner).account
+        command = asyncio.create_task(
+            view(owner).write_state(A, {"tempSetpoint": 55}, lambda *_: True)
+        )
+        await eventually(lambda: (A, {"tempSetpoint": 55}) in broker.writes)
+        manager = owner.connections.management
+        for serial in (A, B):
+            manager.set_binding_enabled(
+                manager.edit(cloud), binding(owner, serial), False
+            )
+        with pytest.raises(BaconError, match="source_stopped"):
+            await command
+        await eventually(lambda: account._task.done())
+        shadow = broker.data[A]["shadow"]
+        assert shadow["state"]["desired"] == {"tempSetpoint": 55}
+        broker.refused.clear()
+        manager.set_binding_enabled(manager.edit(cloud), binding(owner, A), True)
+        await eventually(lambda: ready(owner, A))
+        assert view(owner).account is not account
+        result = await view(owner).write_state(A, {"tempSetpoint": 45}, lambda *_: True)
+        assert result.reported["tempSetpoint"] == 45
+        assert shadow["state"]["desired"] == {}
+        assert broker.writes == [(A, {"tempSetpoint": 55}), (A, {"tempSetpoint": 45})]
 
 
 @pytest.mark.parametrize(

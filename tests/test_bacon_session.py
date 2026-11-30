@@ -1338,6 +1338,97 @@ async def test_a_failed_withdrawal_is_not_counted_and_not_repeated():
     assert account.diagnostics()["withdrawn_commands"] == 0
 
 
+async def unconfirmed_heat(account, shadow):
+    """Start a command the unit does not take; return once it went out."""
+    sent = asyncio.Event()
+    serve = shadow.publish
+
+    async def publish(name, payload, **kwargs):
+        await serve(name, payload, **kwargs)
+        if name.endswith("/update"):
+            sent.set()
+
+    account._mqtt.publish.side_effect = publish
+    command = asyncio.create_task(
+        account.write_state("serial-A", {"mode": "heat"}, lambda d, v: True)
+    )
+    await sent.wait()
+    return command
+
+
+def successor(shadow):
+    """A new session of the same account after a reload, on the same cloud."""
+    account = environment()
+    shadow.account = account
+    account._mqtt.publish.side_effect = shadow.publish
+    return account
+
+
+@pytest.mark.parametrize("stop", ["unload", "cancel"])
+async def test_a_reload_during_an_unconfirmed_command_leaves_no_busy_field(stop):
+    """X134: the unit has not taken the mode yet when a reload stops the
+    command. Its open request stays in the cloud, as nothing can be sent any
+    more; the next session's command of that field replaces it instead of
+    waiting for it as busy."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    if stop == "unload":
+        await account.close()
+        with pytest.raises(BaconError, match="command_unconfirmed"):
+            await command
+    else:
+        command.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await command
+    assert shadow.desired == {"mode": "heat"}
+    assert account.withdrawn_commands == 0
+    # After the reload the unit takes requests again.
+    shadow.accepts = bool
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    assert result.reported["mode"] == "dry"
+    assert shadow.desired == {}
+    assert shadow.updates == [{"mode": "heat"}, {"mode": "dry"}]
+    # Nothing of the old command is left over for a later one.
+    assert await account.write_state("serial-A", {"mode": "auto"}, lambda d, v: True)
+
+
+async def test_a_left_request_changed_by_another_source_still_waits():
+    """X134: only the own value left open is replaced. When another source
+    has requested another value of the field since, a command still waits."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    shadow.desired = {"mode": "fan"}
+    account = successor(shadow)
+    with pytest.raises(BaconError, match="busy"):
+        await account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    assert shadow.desired == {"mode": "fan"}
+    assert shadow.updates == [{"mode": "heat"}]
+
+
+async def test_a_left_request_of_a_value_the_unit_shows_is_taken_back():
+    """X134: the new command asks for the value the unit already shows. It
+    sends no command, but takes back the old open request once, so the unit
+    does not carry it out much later."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    await account.close()
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await command
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "cool"}, lambda d, v: True)
+    assert result.reported["mode"] == "cool"
+    assert shadow.desired == {}
+    assert shadow.updates == [{"mode": "heat"}, {"mode": None}]
+    assert account.withdrawn_commands == 1
+
+
 @pytest.mark.parametrize("reports", [True, False])
 async def test_a_trigger_is_sent_although_reported_and_needs_a_new_report(reports):
     """X109: a command button sends its value also while it is reported;
