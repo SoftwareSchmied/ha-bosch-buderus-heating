@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Téitheoir cúnta blocáilte ag an úsáideoir",
     "Maintenance request": "Iarratas cothabhála",
     "First maintenance request": "An chéad iarratas cothabhála",
-    "Locking fault": "Locht glasála"
+    "Locking fault": "Locht glasála",
+    "set up by a newer version, not used here": "socraithe ag leagan níos nuaí, gan úsáid anseo"
   }
 }

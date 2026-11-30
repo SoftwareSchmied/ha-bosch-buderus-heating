@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Prídavný ohrev zablokovaný používateľom",
     "Maintenance request": "Požiadavka na údržbu",
     "First maintenance request": "Prvá požiadavka na údržbu",
-    "Locking fault": "Porucha s uzamknutím"
+    "Locking fault": "Porucha s uzamknutím",
+    "set up by a newer version, not used here": "nastavené novšou verziou, tu sa nepoužíva"
   }
 }

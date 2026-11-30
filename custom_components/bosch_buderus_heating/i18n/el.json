@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Βοηθητική θέρμανση αποκλεισμένη από τον χρήστη",
     "Maintenance request": "Αίτημα συντήρησης",
     "First maintenance request": "Πρώτο αίτημα συντήρησης",
-    "Locking fault": "Βλάβη με κλείδωμα"
+    "Locking fault": "Βλάβη με κλείδωμα",
+    "set up by a newer version, not used here": "ρυθμίστηκε από νεότερη έκδοση, δεν χρησιμοποιείται εδώ"
   }
 }

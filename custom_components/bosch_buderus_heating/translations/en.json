@@ -1787,6 +1787,10 @@
       "title": "Setup not finished",
       "description": "The entry \"{title}\" has no access yet. Select **Configure** on it and then \"Set up local access\" (or connect a cloud access)."
     },
+    "unknown_local_access": {
+      "title": "Local access of a newer version",
+      "description": "The entry \"{title}\" has a local access that a newer version of this integration set up. This version does not know this kind of access: it stays saved but unused, and the other accesses keep working. Update the integration to use it again, or remove the access under **Configure → Connections**."
+    },
     "local_only_entities_continued": {
       "title": "Entities now read from the local access",
       "description": "{count} entities in use now show their reading from the local access, with the cloud reading as the second source: {entities}. Their entity IDs, settings and history stay, so automations, scripts and dashboards keep working. Their names, categories and states now follow the local reading. You can ignore this notice; it disappears after the next restart."

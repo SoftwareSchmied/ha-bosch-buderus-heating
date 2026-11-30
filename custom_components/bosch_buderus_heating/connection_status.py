@@ -40,6 +40,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "access_denied": "Zugriff verweigert, Rechte am Gateway prüfen",
         "disabled": "deaktiviert",
         "unused": "keiner Anlage zugeordnet",
+        "newer_access": "von einer neueren Version eingerichtet, hier nicht genutzt",
         "starting": "startet",
         "not_loaded": "nicht geladen",
         "cloud": "Cloud-Zugang",
@@ -73,6 +74,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "access_denied": "access denied, check the rights on the gateway",
         "disabled": "disabled",
         "unused": "not used by any appliance",
+        "newer_access": "set up by a newer version, not used here",
         "starting": "starting",
         "not_loaded": "not loaded",
         "cloud": "Cloud access",
@@ -174,6 +176,9 @@ def access_status(entry: ConfigEntry[Any], connection_id: str) -> AccessStatus:
     connection = snapshot.connections.get(connection_id)
     if connection is None:
         return AccessStatus("not_loaded")
+    if getattr(connection, "unknown_access", None) is not None:
+        # X119: a kind of local access of a later version, kept unused.
+        return AccessStatus("newer_access")
     phase = connections.connection_phase(connection_id)
     bindings = [
         key
@@ -413,6 +418,7 @@ async def test_connection(
         "not_loaded",
         "starting",
         "unused",
+        "newer_access",
     ):
         return "not_running", {}
     connection = connections.snapshot.connections.get(key)

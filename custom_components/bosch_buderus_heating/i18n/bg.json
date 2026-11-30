@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Допълнителният нагревател е блокиран от потребителя",
     "Maintenance request": "Заявка за поддръжка",
     "First maintenance request": "Първа заявка за поддръжка",
-    "Locking fault": "Повреда със заключване"
+    "Locking fault": "Повреда със заключване",
+    "set up by a newer version, not used here": "настроен от по-нова версия, тук не се използва"
   }
 }

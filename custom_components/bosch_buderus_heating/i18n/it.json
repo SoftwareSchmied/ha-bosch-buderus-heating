@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Riscaldatore ausiliario bloccato dall'utente",
     "Maintenance request": "Richiesta di manutenzione",
     "First maintenance request": "Prima richiesta di manutenzione",
-    "Locking fault": "Anomalia con interblocco"
+    "Locking fault": "Anomalia con interblocco",
+    "set up by a newer version, not used here": "configurato da una versione più recente, non usato qui"
   }
 }

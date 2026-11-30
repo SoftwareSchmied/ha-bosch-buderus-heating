@@ -1787,6 +1787,10 @@
       "title": "Oppsettet er ikke fullført",
       "description": "Oppføringen «{title}» har ingen tilgang ennå. Velg **Konfigurer** på den og deretter «Sett opp lokal tilgang» (eller koble til en skytilgang)."
     },
+    "unknown_local_access": {
+      "title": "Lokal tilgang fra en nyere versjon",
+      "description": "Oppføringen «{title}» har en lokal tilgang som en nyere versjon av denne integrasjonen har satt opp. Denne versjonen kjenner ikke denne typen tilgang: den forblir lagret, men brukes ikke, og de andre tilgangene fortsetter å virke. Oppdater integrasjonen for å bruke den igjen, eller fjern tilgangen under **Konfigurer → Tilkoblinger**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteter leser nå via den lokale tilgangen",
       "description": "{count} entiteter i bruk viser nå verdien sin via den lokale tilgangen, med skyverdien som andre kilde: {entities}. Entitets-ID-ene, innstillingene og historikken deres beholdes, så automatiseringer, skript og dashbord fortsetter å virke. Navn, kategorier og tilstander følger nå den lokale verdien. Du kan ignorere denne meldingen; den forsvinner etter neste omstart."

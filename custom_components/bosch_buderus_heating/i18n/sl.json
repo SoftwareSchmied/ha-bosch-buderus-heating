@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Dodatni grelnik blokiral uporabnik",
     "Maintenance request": "Zahteva za vzdrževanje",
     "First maintenance request": "Prva zahteva za vzdrževanje",
-    "Locking fault": "Blokirna napaka"
+    "Locking fault": "Blokirna napaka",
+    "set up by a newer version, not used here": "nastavila novejša različica, tukaj ni v uporabi"
   }
 }

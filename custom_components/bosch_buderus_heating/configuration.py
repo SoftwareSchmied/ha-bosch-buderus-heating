@@ -28,6 +28,9 @@ MAX_JSON_BYTES = 4 * 1024 * 1024
 MAX_IDENTIFIER_LENGTH = 1024
 CLOUD_KIND = "singlekey_cloud"
 LOCAL_KIND = "k40_local"
+# X119: the marker of a kind of local access, as "local_access" (K40 with a
+# confirmed certificate) and "icom_access" (iCom gateway).
+_ACCESS_MARKER = re.compile(r"[a-z][a-z0-9_]{0,56}_access")
 POLLING_PROFILES = frozenset({"standard", "cloud_friendly"})
 
 
@@ -178,6 +181,9 @@ class StoredConnection:
     _json: str = field(repr=False)
     # A local access to an iCom gateway (encrypted local HTTP).
     icom: bool = field(default=False, repr=False)
+    # X119: the marker of a kind of local access this version does not know
+    # (written by a later version): kept as stored, but never started.
+    unknown_access: str | None = field(default=None, repr=False)
 
     def to_data(self) -> JsonObject:
         """Return a detached copy, never a public diagnostic representation."""
@@ -273,6 +279,21 @@ def local_values_choice_applies(
     )
 
 
+def unknown_access_marker(raw: Mapping[str, object]) -> str | None:
+    """The marker of a kind of local access this version does not know.
+
+    A later version may add a kind of local access with a marker of its own,
+    like "local_access" and "icom_access". A known marker always wins; of
+    several unknown ones the first in sorted order is named.
+    """
+    if ICOM_ACCESS_KEY in raw or "local_access" in raw:
+        return None
+    return next(
+        (key for key in sorted(raw) if _ACCESS_MARKER.fullmatch(key) is not None),
+        None,
+    )
+
+
 def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
     kind = require_identifier(raw.get("kind"))
     epoch = _counter(raw.get("auth_epoch"))
@@ -298,6 +319,11 @@ def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
             load_local_access(raw)
         except ValueError as error:
             raise ConfigurationError(str(error)) from None
+    elif kind == LOCAL_KIND and unknown_access_marker(raw) is not None:
+        # X119: a kind of local access of a later version. It is kept, unused,
+        # instead of making the whole entry unreadable; nothing of it is read.
+        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
+            raise ConfigurationError("unsupported_local_storage_version")
     elif kind == LOCAL_KIND:
         credentials = _object(raw.get("credentials"))
         if not isinstance(credentials.get("token"), str) or not credentials["token"]:
@@ -322,6 +348,7 @@ def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
         revision,
         _encoded(raw),
         icom=kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw,
+        unknown_access=unknown_access_marker(raw) if kind == LOCAL_KIND else None,
     )
 
 

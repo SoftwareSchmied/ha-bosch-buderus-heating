@@ -1787,6 +1787,10 @@
       "title": "Configuratie niet voltooid",
       "description": "De invoer \"{title}\" heeft nog geen toegang. Kies **Configureren** bij deze invoer en daarna \"Lokale toegang instellen\" (of verbind een cloudtoegang)."
     },
+    "unknown_local_access": {
+      "title": "Lokale toegang van een nieuwere versie",
+      "description": "De invoer \"{title}\" heeft een lokale toegang die een nieuwere versie van deze integratie heeft ingesteld. Deze versie kent dit soort toegang niet: hij blijft opgeslagen, maar wordt niet gebruikt, en de andere toegangen blijven werken. Werk de integratie bij om hem weer te gebruiken, of verwijder de toegang onder **Configureren → Verbindingen**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteiten lezen nu via de lokale toegang",
       "description": "{count} gebruikte entiteiten tonen hun waarde nu via de lokale toegang, met de cloudwaarde als tweede bron: {entities}. Hun entiteits-ID's, instellingen en geschiedenis blijven behouden, dus automatiseringen, scripts en dashboards blijven werken. Hun namen, categorieën en toestanden volgen nu de lokale waarde. Je kunt deze melding negeren; ze verdwijnt na de volgende herstart."

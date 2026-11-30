@@ -1787,6 +1787,10 @@
       "title": "Einrichtung nicht abgeschlossen",
       "description": "Der Eintrag „{title}“ hat noch keinen Zugang. Wähle bei ihm **Konfigurieren** und dann „Lokalen Zugang einrichten“ (oder verbinde einen Cloud-Zugang)."
     },
+    "unknown_local_access": {
+      "title": "Lokaler Zugang einer neueren Version",
+      "description": "Der Eintrag „{title}“ hat einen lokalen Zugang, den eine neuere Version dieser Integration eingerichtet hat. Diese Version kennt diese Art von Zugang nicht: Er bleibt gespeichert, wird aber nicht genutzt, und die anderen Zugänge arbeiten weiter. Aktualisiere die Integration, um ihn wieder zu nutzen, oder entferne den Zugang unter **Konfigurieren → Verbindungen**."
+    },
     "local_only_entities_continued": {
       "title": "Entitäten lesen jetzt über den lokalen Zugang",
       "description": "{count} genutzte Entitäten zeigen ihren Wert jetzt über den lokalen Zugang, mit dem Cloud-Wert als zweiter Quelle: {entities}. Entity-IDs, Einstellungen und Verlauf bleiben, Automationen, Skripte und Dashboards funktionieren also weiter. Name, Kategorie und Zustände folgen jetzt dem lokalen Wert. Du kannst diesen Hinweis ignorieren; er verschwindet nach dem nächsten Neustart."

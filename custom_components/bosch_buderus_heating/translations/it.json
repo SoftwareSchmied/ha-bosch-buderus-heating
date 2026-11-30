@@ -1787,6 +1787,10 @@
       "title": "Configurazione non terminata",
       "description": "La voce \"{title}\" non ha ancora nessun accesso. Seleziona **Configura** su di essa e poi \"Configura l'accesso locale\" (oppure collega un accesso cloud)."
     },
+    "unknown_local_access": {
+      "title": "Accesso locale di una versione più recente",
+      "description": "La voce \"{title}\" ha un accesso locale configurato da una versione più recente di questa integrazione. Questa versione non conosce questo tipo di accesso: resta salvato ma non viene usato, e gli altri accessi continuano a funzionare. Aggiorna l'integrazione per usarlo di nuovo, oppure rimuovi l'accesso in **Configura → Connessioni**."
+    },
     "local_only_entities_continued": {
       "title": "Le entità ora leggono tramite l'accesso locale",
       "description": "{count} entità in uso mostrano ora il loro valore tramite l'accesso locale, con il valore del cloud come seconda fonte: {entities}. I loro ID entità, impostazioni e cronologia restano, quindi automazioni, script e dashboard continuano a funzionare. I loro nomi, categorie e stati seguono ora il valore locale. Puoi ignorare questo avviso; scompare dopo il prossimo riavvio."

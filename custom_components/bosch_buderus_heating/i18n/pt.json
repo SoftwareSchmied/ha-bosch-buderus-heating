@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Aquecedor auxiliar bloqueado pelo utilizador",
     "Maintenance request": "Pedido de manutenção",
     "First maintenance request": "Primeiro pedido de manutenção",
-    "Locking fault": "Avaria com bloqueio"
+    "Locking fault": "Avaria com bloqueio",
+    "set up by a newer version, not used here": "configurado por uma versão mais recente, não utilizado aqui"
   }
 }

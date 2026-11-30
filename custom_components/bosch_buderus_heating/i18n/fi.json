@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Käyttäjä on estänyt lisälämmittimen",
     "Maintenance request": "Huoltopyyntö",
     "First maintenance request": "Ensimmäinen huoltopyyntö",
-    "Locking fault": "Lukitseva vika"
+    "Locking fault": "Lukitseva vika",
+    "set up by a newer version, not used here": "uudemman version määrittämä, ei käytössä tässä"
   }
 }

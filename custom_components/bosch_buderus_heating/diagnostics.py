@@ -331,6 +331,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             "starts": state.connection_starts(key),
             "request_metrics": {},
         }
+        if (unknown := getattr(record, "unknown_access", None)) is not None:
+            # X119: the marker of a kind of local access of a later version,
+            # kept unused; a fixed key name, never a value of it.
+            report["unknown_access"] = unknown
         if record.kind == CLOUD_KIND:
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
