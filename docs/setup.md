@@ -979,8 +979,9 @@ gateway with 428, the integration reads 15 single readings of the system
 water circuit) once in one bulk request, with each new attempt after the
 pause. Readings that answer with data are used: their entities appear and the
 notice goes. While the integration runs on these single readings, it reads
-the main paths again once an hour in one request; once they answer (for
-example after the pairing was fixed in the app), it discovers the whole
+the main paths again once an hour in one request; once they answer with
+data (an empty list is no data; for example after the pairing was fixed in
+the app), it discovers the whole
 system by itself, without a reload. If that discovery is refused with 428
 again and the single readings get no answer (a timeout, a rate limit or only
 empty values), the single readings in use stay, no notice appears and the

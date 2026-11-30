@@ -1,10 +1,12 @@
-"""X128 (rest): a failed request in the late discovery round.
+"""X128 (rest): a failed request in the late discovery round and the hourly
+check of the main paths.
 
-The late reads (below refused sections, the readings the cloud does not list,
-the targeted reads) that a failed request left unread are searched again on
-the schedule of the search for missing parts, not only after the next start.
-A late read the cloud then answers without data (refused or not there) is not
-searched any more.
+(1) The late reads (below refused sections, the readings the cloud does not
+list, the targeted reads) that a failed request left unread are searched
+again on the schedule of the search for missing parts, not only after the
+next start. A late read the cloud then answers without data (refused or not
+there) is not searched any more. (2) On single readings (X111), a main path
+that answers with an empty list is no data: no discovery is planned for it.
 
 The cycles are real: a coordinator refreshes against a synthetic cloud with a
 clock the tests move. Every value is synthetic.
@@ -14,6 +16,9 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating.access_precondition import (
+    ROOT_CHECK_PATHS,
+)
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -27,8 +32,19 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
+from custom_components.bosch_buderus_heating.pointt.parsers import (
+    parse_batch_response,
+)
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_precondition_428 import clock
+from tests.test_precondition_icom_probe import (
+    ANSWERING,
+    _coordinator,
+    _probe_report,
+    _recovering_cloud,
+    _root_checks,
+    _run,
+)
 from tests.test_x128_can_round import (
     CAN_READS,
     GATEWAY_ID,
@@ -40,6 +56,7 @@ from tests.test_x128_can_round import (
 
 HEATER_POWER = "/heatSources/eHeater/powerElecActual"
 FALLBACK = "/heatSources/fallbackOperation/status"
+HOUR = 3600.0
 
 
 def _cloud_with_heater(fail_with: frozenset[str] = LATE) -> CanCloud:
@@ -149,4 +166,65 @@ async def test_a_start_without_a_failed_late_round_plans_no_search(
         assert HEATER_POWER in coordinator.resources
         assert coordinator.discovery_recovery.state == "none"
         assert coordinator.discovery_recovery.missing == {}
+    await coordinator.async_shutdown()
+
+
+async def test_main_paths_that_answer_empty_lists_plan_no_discovery(
+    hass: HomeAssistant,
+) -> None:
+    client = _recovering_cloud()
+    answer = client.get_resources_bulk.side_effect
+
+    def empty_roots(gateway, paths):
+        if tuple(paths) == ROOT_CHECK_PATHS:
+            return parse_batch_response(
+                [
+                    {
+                        "gatewayId": gateway,
+                        "resourcePaths": [
+                            {
+                                "resourcePath": path,
+                                "serverStatus": 200,
+                                "gatewayResponse": {
+                                    "status": 200,
+                                    "payload": {
+                                        "id": path,
+                                        "type": "refEnum",
+                                        "references": [],
+                                    },
+                                },
+                            }
+                            for path in paths
+                        ],
+                    }
+                ],
+                gateway_id=gateway,
+                requested_paths=paths,
+            )
+        return answer(gateway, paths)
+
+    client.get_resources_bulk.side_effect = empty_roots
+    # The empty lists are parsed as resources: only their content counts.
+    parsed = empty_roots("gateway-one", ROOT_CHECK_PATHS)
+    assert all(item.resource is not None for item in parsed)
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        assert set(coordinator.resources) == ANSWERING
+        start = client.get_resources_bulk.await_count
+        await _run(coordinator, now, HOUR)
+        assert _root_checks(client) == 1
+        report = _probe_report(hass, coordinator)
+        assert report["root_check_result"] == "no_data"
+        assert report["reading_single_readings"] is True
+        assert coordinator.rescan_result is None
+        # No discovery: only the check and the readings in use were read.
+        assert all(
+            tuple(call[0][1]) == ROOT_CHECK_PATHS or set(call[0][1]) <= ANSWERING
+            for call in client.get_resources_bulk.await_args_list[start:]
+        )
+        assert set(coordinator.resources) == ANSWERING
+        # The next check follows an hour later, as after a refusal.
+        await _run(coordinator, now, HOUR)
+        assert _root_checks(client) == 2
     await coordinator.async_shutdown()

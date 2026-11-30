@@ -13,6 +13,8 @@ Versioning after its first tagged preview.
 - **Air conditioners and other cloud devices: no lasting "busy" after a reload.** When a reload or an unload stopped a command the unit had not taken yet, its request stayed open in the cloud, and every later command of that field was refused as busy. The next command of that field now replaces my own open request; when the unit already shows the new value, the old request is taken back instead. An open request of another source, such as the app, still makes a command wait. Tested with a simulated cloud only.
 
 - **Discovery:** readings of the last discovery round (below refused directories, readings the cloud does not list, targeted reads) that a failed request (a timeout, a server error or a rate limit) left unread are searched again after 5, 15 and 60 minutes and then less often, for at most a day, instead of only at the next start. A reading the cloud then refuses or does not have is not searched any more.
+- **Single readings (HTTP 428):** main paths that answer with an empty list no longer start a full discovery every hour; they count as no data, like a refusal.
+
 ## [0.9.3] - 2026-11-30
 
 > [!IMPORTANT]

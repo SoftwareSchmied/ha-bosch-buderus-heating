@@ -1859,7 +1859,8 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   of the gateway). While they are in use, the integration reads the main
   paths (`/gateway`, `/system`, `/heatingCircuits`, `/dhwCircuits`,
   `/heatSources`) again once an hour in one bulk request; when one answers
-  with data, the full discovery runs in the same cycle and keeps the single
+  with data (a main path that lists nothing counts as `no_data`), the full
+  discovery runs in the same cycle and keeps the single
   readings it does not report. `reading_single_readings` (the gateway runs
   on the single readings now), `root_checks` (checks so far),
   `root_check_result` (`answered`, `http_428`, `http_423`, `no_data` or
