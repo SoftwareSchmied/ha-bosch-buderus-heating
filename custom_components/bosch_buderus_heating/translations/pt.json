@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "IDs de entidade mantidos porque o novo já está ocupado",
-      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade. Pode ignorar este aviso."
+      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade ou o novo ID de entidade já tem um histórico próprio (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade, o histórico e as estatísticas e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade; o Home Assistant não junta dois históricos e mantém o anterior sob o ID de entidade antigo. Pode ignorar este aviso."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "IDs de entidade adaptados aos nomes atuais ({page}/{pages})",
+      "description": "{count} IDs de entidade ainda tinham os nomes antigos das suas entidades e agora correspondem aos nomes atuais, como numa instalação nova (antigo → novo): {entities}. As definições, o histórico e as estatísticas acompanharam-nos. Automatizações, scripts, painéis e modelos que usam um ID de entidade antigo precisam do novo. O Home Assistant não atualiza o painel de energia: volte a selecionar aí as fontes de energia e os dispositivos com um ID de entidade alterado; o histórico e as estatísticas mantêm-se. Os IDs de entidade que alterou manualmente mantêm-se. Pode ignorar este aviso."
+    },
+    "entity_ids_kept_pages": {
+      "title": "IDs de entidade mantidos porque o novo já está ocupado ({page}/{pages})",
+      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade ou o novo ID de entidade já tem um histórico próprio (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade, o histórico e as estatísticas e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade; o Home Assistant não junta dois históricos e mantém o anterior sob o ID de entidade antigo. Pode ignorar este aviso."
     }
   },
   "exceptions": {

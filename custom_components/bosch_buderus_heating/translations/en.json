@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "Entity IDs kept because the new one is taken",
-      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID (old → wanted): {entities}. They keep their entity IDs and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity. You can ignore this notice."
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID or the new entity ID already has a history of its own (old → wanted): {entities}. They keep their entity IDs, history and statistics and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity; Home Assistant does not merge two histories and keeps the earlier one under the old entity ID. You can ignore this notice."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entity IDs changed to the current names ({page}/{pages})",
+      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Home Assistant does not update the Energy dashboard: choose the energy sources and devices with a changed entity ID there again; their history and statistics stay. Entity IDs you changed yourself stay as they are. You can ignore this notice."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entity IDs kept because the new one is taken ({page}/{pages})",
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID or the new entity ID already has a history of its own (old → wanted): {entities}. They keep their entity IDs, history and statistics and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity; Home Assistant does not merge two histories and keeps the earlier one under the old entity ID. You can ignore this notice."
     }
   },
   "exceptions": {

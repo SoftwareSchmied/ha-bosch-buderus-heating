@@ -5,7 +5,13 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Changed
+
+- **Repair notices of changed entity IDs:** with more than 50 entries, the notice of entity IDs changed to the current names and the one of kept entity IDs come in numbered parts of 50 (*(1/3)* and so on) instead of one very long list.
+
 ### Fixed
+
+- **Entity IDs that follow the current names (update from 0.9.2):** an entity ID whose new form already has a history or statistics of its own in Home Assistant, for example from an entity removed earlier, now stays as it is and is listed in the notice of kept entity IDs. Before, the entity moved there anyway: Home Assistant does not merge two histories, so its history and statistics stayed under the old entity ID and the entity continued the other ones. Checked with simulated entities and a test recorder.
 
 - **A reading the cloud answers twice in one bulk answer:** when a bulk answer names the same reading twice with different content, neither is taken; the reading is handled like one the answer left out (a single read may recover it, the last good value stays within its validity limit). Before, the last entry won. Two equal entries count as one answer. Checked with simulated cloud answers.
 - **Hot water charges:** a charge already running when Home Assistant starts no longer counts from the end of a defrost that interrupts it, and a charge right after a defrost during which Home Assistant started gives no event either. Their start is unknown, as for a charge running at the start without a defrost.

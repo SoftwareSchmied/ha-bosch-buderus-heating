@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "Identyfikatory encji zachowane, bo nowy jest zajęty",
-      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator (stary → żądany): {entities}. Zachowują swoje identyfikatory encji i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji. Możesz zignorować to powiadomienie."
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Identyfikatory encji dopasowane do obecnych nazw ({page}/{pages})",
+      "description": "{count} identyfikatorów encji nadal zawierało stare nazwy swoich encji, a teraz odpowiada obecnym nazwom, jak przy nowej instalacji (stary → nowy): {entities}. Ustawienia, historia i statystyki zostały przeniesione razem z nimi. Automatyzacje, skrypty, pulpity i szablony, które używają starego identyfikatora encji, potrzebują nowego. Home Assistant nie aktualizuje pulpitu energii: wybierz tam ponownie źródła energii i urządzenia ze zmienionym identyfikatorem encji; historia i statystyki zostają zachowane. Identyfikatory encji zmienione przez Ciebie pozostają bez zmian. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Identyfikatory encji zachowane, bo nowy jest zajęty ({page}/{pages})",
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
     }
   },
   "exceptions": {

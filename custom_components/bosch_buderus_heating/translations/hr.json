@@ -1809,7 +1809,15 @@
     },
     "entity_ids_kept": {
       "title": "ID-ovi entiteta zadržani jer je novi zauzet",
-      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta i nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta. Ovu obavijest možete zanemariti."
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID-ovi entiteta prilagođeni trenutačnim nazivima ({page}/{pages})",
+      "description": "{count} ID-ova entiteta još je nosilo stare nazive svojih entiteta i sada odgovara trenutačnim nazivima, kao kod nove instalacije (stari → novi): {entities}. Postavke, povijest i statistika premješteni su s njima. Automatizacije, skripte, nadzorne ploče i predlošci koji koriste stari ID entiteta trebaju novi. Home Assistant ne ažurira nadzornu ploču za energiju: ondje ponovno odaberite izvore energije i uređaje s promijenjenim ID-om entiteta; povijest i statistika ostaju sačuvani. ID-ovi entiteta koje ste sami promijenili ostaju kakvi jesu. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID-ovi entiteta zadržani jer je novi zauzet ({page}/{pages})",
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
     }
   },
   "exceptions": {
