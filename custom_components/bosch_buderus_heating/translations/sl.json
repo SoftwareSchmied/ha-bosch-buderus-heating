@@ -1787,6 +1787,10 @@
       "title": "Nastavitev ni dokončana",
       "description": "Vnos »{title}« še nima nobenega dostopa. Pri njem izberite **Konfiguriraj** in nato »Nastavi lokalni dostop« (ali povežite dostop prek oblaka)."
     },
+    "unknown_local_access": {
+      "title": "Lokalni dostop novejše različice",
+      "description": "Vnos »{title}« ima lokalni dostop, ki ga je nastavila novejša različica te integracije. Ta različica te vrste dostopa ne pozna: ostane shranjen, vendar se ne uporablja, drugi dostopi pa delujejo naprej. Posodobite integracijo, da ga znova uporabite, ali odstranite dostop v **Konfiguriraj → Povezave**."
+    },
     "local_only_entities_continued": {
       "title": "Entitete zdaj berejo prek lokalnega dostopa",
       "description": "{count} uporabljenih entitet zdaj prikazuje svojo vrednost prek lokalnega dostopa, vrednost iz oblaka pa je drugi vir: {entities}. Njihovi ID-ji entitet, nastavitve in zgodovina ostanejo, zato avtomatizacije, skripte in nadzorne plošče še naprej delujejo. Njihova imena, kategorije in stanja zdaj sledijo lokalni vrednosti. To obvestilo lahko prezrete; izgine po naslednjem ponovnem zagonu."

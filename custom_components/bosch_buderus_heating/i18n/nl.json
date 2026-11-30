@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Bijverwarming door de gebruiker geblokkeerd",
     "Maintenance request": "Onderhoudsverzoek",
     "First maintenance request": "Eerste onderhoudsverzoek",
-    "Locking fault": "Vergrendelende storing"
+    "Locking fault": "Vergrendelende storing",
+    "set up by a newer version, not used here": "ingesteld door een nieuwere versie, hier niet gebruikt"
   }
 }

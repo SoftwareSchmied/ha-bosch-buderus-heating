@@ -1787,6 +1787,10 @@
       "title": "Konfigurationen är inte klar",
       "description": "Posten “{title}” har ännu ingen åtkomst. Välj **Konfigurera** på den och sedan “Konfigurera lokal åtkomst” (eller anslut en molnåtkomst)."
     },
+    "unknown_local_access": {
+      "title": "Lokal åtkomst från en nyare version",
+      "description": "Posten “{title}” har en lokal åtkomst som en nyare version av den här integrationen har konfigurerat. Den här versionen känner inte till den här typen av åtkomst: den förblir sparad men används inte, och de andra åtkomsterna fortsätter att fungera. Uppdatera integrationen för att använda den igen, eller ta bort åtkomsten under **Konfigurera → Anslutningar**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteter läser nu via den lokala åtkomsten",
       "description": "{count} entiteter som används visar nu sitt värde via den lokala åtkomsten, med molnvärdet som andra källa: {entities}. Deras entitets-ID:n, inställningar och historik finns kvar, så automationer, skript och instrumentpaneler fortsätter att fungera. Deras namn, kategorier och tillstånd följer nu det lokala värdet. Du kan ignorera det här meddelandet; det försvinner efter nästa omstart."

@@ -1787,6 +1787,10 @@
       "title": "Níl an socrú críochnaithe",
       "description": "Níl aon rochtain ag an iontráil “{title}” go fóill. Roghnaigh **Cumraigh** uirthi agus ansin “Socraigh rochtain áitiúil” (nó ceangail rochtain néil)."
     },
+    "unknown_local_access": {
+      "title": "Rochtain áitiúil ó leagan níos nuaí",
+      "description": "Tá rochtain áitiúil ag an iontráil “{title}” a shocraigh leagan níos nuaí den chomhtháthú seo. Ní aithníonn an leagan seo an cineál rochtana seo: fanann sí sábháilte ach ní úsáidtear í, agus leanann na rochtana eile ag obair. Nuashonraigh an comhtháthú chun í a úsáid arís, nó bain an rochtain faoi **Cumraigh → Naisc**."
+    },
     "local_only_entities_continued": {
       "title": "Léitear na haonáin anois ón rochtain áitiúil",
       "description": "Taispeánann {count} eintiteas atá in úsáid a luach anois tríd an rochtain áitiúil, agus luach an scamaill mar an dara foinse: {entities}. Fanann a n-aitheantais eintitis, a socruithe agus a stair, mar sin leanann uathoibrithe, scripteanna agus deaise ag obair. Leanann a n-ainmneacha, a gcatagóirí agus a staideanna an luach áitiúil anois. Is féidir leat neamhaird a dhéanamh den fhógra seo; imíonn sé tar éis an chéad atosú eile."

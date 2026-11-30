@@ -1787,6 +1787,10 @@
       "title": "Asennus ei ole valmis",
       "description": "Merkinnällä ”{title}” ei ole vielä yhteyttä. Valitse sen kohdalla **Määritä** ja sen jälkeen ”Määritä paikallinen yhteys” (tai yhdistä pilviyhteys)."
     },
+    "unknown_local_access": {
+      "title": "Uudemman version paikallinen yhteys",
+      "description": "Merkinnällä ”{title}” on paikallinen yhteys, jonka tämän integraation uudempi versio on määrittänyt. Tämä versio ei tunne tätä yhteystyyppiä: yhteys pysyy tallennettuna, mutta sitä ei käytetä, ja muut yhteydet toimivat edelleen. Päivitä integraatio, jotta voit käyttää sitä taas, tai poista yhteys kohdassa **Määritä → Yhteydet**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteetit lukevat nyt paikallisen yhteyden kautta",
       "description": "{count} käytössä olevaa entiteettiä näyttää nyt arvonsa paikallisen yhteyden kautta, ja pilven arvo on toinen lähde: {entities}. Niiden entiteettitunnukset, asetukset ja historia säilyvät, joten automaatiot, skriptit ja kojelaudat toimivat edelleen. Niiden nimet, luokat ja tilat seuraavat nyt paikallista arvoa. Voit ohittaa tämän ilmoituksen; se katoaa seuraavan uudelleenkäynnistyksen jälkeen."

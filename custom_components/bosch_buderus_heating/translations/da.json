@@ -1787,6 +1787,10 @@
       "title": "Opsætningen er ikke færdig",
       "description": "Posten \"{title}\" har endnu ingen adgang. Vælg **Konfigurer** på den og derefter \"Opsæt lokal adgang\" (eller forbind en cloudadgang)."
     },
+    "unknown_local_access": {
+      "title": "Lokal adgang fra en nyere version",
+      "description": "Posten \"{title}\" har en lokal adgang, som en nyere version af denne integration har oprettet. Denne version kender ikke denne type adgang: den forbliver gemt, men bruges ikke, og de øvrige adgange fortsætter med at virke. Opdater integrationen for at bruge den igen, eller fjern adgangen under **Konfigurer → Forbindelser**."
+    },
     "local_only_entities_continued": {
       "title": "Enheder læser nu via den lokale adgang",
       "description": "{count} enheder i brug viser nu deres værdi via den lokale adgang, med cloud-værdien som anden kilde: {entities}. Deres enheds-id'er, indstillinger og historik bevares, så automatiseringer, scripts og dashboards fortsat virker. Deres navne, kategorier og tilstande følger nu den lokale værdi. Du kan ignorere denne meddelelse; den forsvinder efter næste genstart."

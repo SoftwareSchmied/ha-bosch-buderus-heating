@@ -1787,6 +1787,10 @@
       "title": "Konfiguracja nie została zakończona",
       "description": "Wpis „{title}” nie ma jeszcze żadnego dostępu. Wybierz przy nim **Konfiguruj**, a następnie „Skonfiguruj dostęp lokalny” (albo połącz dostęp przez chmurę)."
     },
+    "unknown_local_access": {
+      "title": "Dostęp lokalny z nowszej wersji",
+      "description": "Wpis „{title}” ma dostęp lokalny skonfigurowany przez nowszą wersję tej integracji. Ta wersja nie zna tego rodzaju dostępu: pozostaje on zapisany, ale nie jest używany, a pozostałe dostępy działają dalej. Zaktualizuj integrację, aby znów z niego korzystać, albo usuń dostęp w **Konfiguruj → Połączenia**."
+    },
     "local_only_entities_continued": {
       "title": "Encje są teraz odczytywane przez dostęp lokalny",
       "description": "{count} używanych encji pokazuje teraz swoją wartość przez dostęp lokalny, a wartość z chmury jest drugim źródłem: {entities}. Ich identyfikatory encji, ustawienia i historia pozostają, więc automatyzacje, skrypty i pulpity działają dalej. Ich nazwy, kategorie i stany wynikają teraz z wartości lokalnej. Możesz zignorować to powiadomienie; zniknie po następnym ponownym uruchomieniu."

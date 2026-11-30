@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Tilleggsvarme sperret av brukeren",
     "Maintenance request": "Vedlikeholdsforespørsel",
     "First maintenance request": "Første vedlikeholdsforespørsel",
-    "Locking fault": "Låsende feil"
+    "Locking fault": "Låsende feil",
+    "set up by a newer version, not used here": "satt opp av en nyere versjon, ikke i bruk her"
   }
 }

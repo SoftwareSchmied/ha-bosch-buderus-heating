@@ -1787,6 +1787,10 @@
       "title": "Nastavení není dokončeno",
       "description": "Položka „{title}“ zatím nemá žádný přístup. Vyberte u ní **Konfigurovat** a potom „Nastavit místní přístup“ (nebo připojte cloudový přístup)."
     },
+    "unknown_local_access": {
+      "title": "Místní přístup z novější verze",
+      "description": "Položka „{title}“ má místní přístup, který nastavila novější verze této integrace. Tato verze tento druh přístupu nezná: zůstává uložený, ale nepoužívá se, a ostatní přístupy fungují dál. Chcete-li ho znovu používat, aktualizujte integraci, nebo přístup odeberte v **Konfigurovat → Připojení**."
+    },
     "local_only_entities_continued": {
       "title": "Entity nyní čtou přes místní přístup",
       "description": "{count} používaných entit nyní zobrazuje svou hodnotu přes místní přístup, hodnota z cloudu je druhým zdrojem: {entities}. Jejich ID entit, nastavení a historie zůstávají, takže automatizace, skripty a dashboardy dál fungují. Jejich názvy, kategorie a stavy se nyní řídí místní hodnotou. Toto upozornění můžete ignorovat; po příštím restartu zmizí."

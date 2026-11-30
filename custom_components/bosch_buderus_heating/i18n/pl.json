@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Dogrzewacz zablokowany przez użytkownika",
     "Maintenance request": "Żądanie konserwacji",
     "First maintenance request": "Pierwsze żądanie konserwacji",
-    "Locking fault": "Usterka ryglująca"
+    "Locking fault": "Usterka ryglująca",
+    "set up by a newer version, not used here": "skonfigurowany przez nowszą wersję, tutaj nieużywany"
   }
 }

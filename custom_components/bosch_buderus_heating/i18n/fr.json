@@ -898,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Chauffage d'appoint bloqué par l'utilisateur",
     "Maintenance request": "Demande de maintenance",
     "First maintenance request": "Première demande de maintenance",
-    "Locking fault": "Défaut verrouillant"
+    "Locking fault": "Défaut verrouillant",
+    "set up by a newer version, not used here": "configuré par une version plus récente, non utilisé ici"
   }
 }

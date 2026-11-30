@@ -1787,6 +1787,10 @@
       "title": "Konfiguracija nije dovršena",
       "description": "Unos „{title}” još nema pristup. Odaberite na njemu **Konfiguriraj**, a zatim „Postavljanje lokalnog pristupa” (ili povežite pristup putem oblaka)."
     },
+    "unknown_local_access": {
+      "title": "Lokalni pristup novije verzije",
+      "description": "Unos „{title}” ima lokalni pristup koji je postavila novija verzija ove integracije. Ova verzija ne poznaje tu vrstu pristupa: ostaje spremljen, ali se ne koristi, a ostali pristupi rade dalje. Ažurirajte integraciju kako biste ga ponovno koristili ili uklonite pristup pod **Konfiguriraj → Veze**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteti sada čitaju putem lokalnog pristupa",
       "description": "{count} korištenih entiteta sada prikazuje svoju vrijednost putem lokalnog pristupa, a vrijednost iz oblaka je drugi izvor: {entities}. Njihovi ID-ovi entiteta, postavke i povijest ostaju, pa automatizacije, skripte i nadzorne ploče i dalje rade. Njihovi nazivi, kategorije i stanja sada slijede lokalnu vrijednost. Ovu obavijest možete zanemariti; nestaje nakon sljedećeg ponovnog pokretanja."

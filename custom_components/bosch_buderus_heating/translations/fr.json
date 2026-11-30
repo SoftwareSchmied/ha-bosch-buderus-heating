@@ -1787,6 +1787,10 @@
       "title": "Configuration non terminée",
       "description": "L'entrée « {title} » n'a pas encore d'accès. Sélectionnez **Configurer** sur celle-ci, puis « Configurer l'accès local » (ou connectez un accès cloud)."
     },
+    "unknown_local_access": {
+      "title": "Accès local d'une version plus récente",
+      "description": "L'entrée « {title} » possède un accès local configuré par une version plus récente de cette intégration. Cette version ne connaît pas ce type d'accès : il reste enregistré mais n'est pas utilisé, et les autres accès continuent de fonctionner. Mettez à jour l'intégration pour l'utiliser à nouveau, ou supprimez l'accès sous **Configurer → Connexions**."
+    },
     "local_only_entities_continued": {
       "title": "Les entités sont désormais lues via l'accès local",
       "description": "{count} entités utilisées affichent désormais leur valeur via l'accès local, la valeur du cloud servant de seconde source : {entities}. Leurs identifiants d'entité, réglages et historique sont conservés, donc les automatisations, scripts et tableaux de bord continuent de fonctionner. Leurs noms, catégories et états suivent désormais la valeur locale. Vous pouvez ignorer cet avis ; il disparaît après le prochain redémarrage."

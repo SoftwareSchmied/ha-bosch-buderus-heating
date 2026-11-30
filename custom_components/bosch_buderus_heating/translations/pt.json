@@ -1787,6 +1787,10 @@
       "title": "Configuração não concluída",
       "description": "A entrada \"{title}\" ainda não tem nenhum acesso. Selecione **Configurar** nela e depois \"Configurar o acesso local\" (ou ligue um acesso à cloud)."
     },
+    "unknown_local_access": {
+      "title": "Acesso local de uma versão mais recente",
+      "description": "A entrada \"{title}\" tem um acesso local configurado por uma versão mais recente desta integração. Esta versão não conhece este tipo de acesso: fica guardado, mas não é utilizado, e os outros acessos continuam a funcionar. Atualize a integração para o voltar a utilizar ou remova o acesso em **Configurar → Ligações**."
+    },
     "local_only_entities_continued": {
       "title": "As entidades leem agora através do acesso local",
       "description": "{count} entidades em uso mostram agora o seu valor através do acesso local, com o valor da nuvem como segunda fonte: {entities}. Os seus IDs de entidade, definições e histórico mantêm-se, por isso automatizações, scripts e painéis continuam a funcionar. Os seus nomes, categorias e estados seguem agora o valor local. Pode ignorar este aviso; desaparece após o próximo reinício."
