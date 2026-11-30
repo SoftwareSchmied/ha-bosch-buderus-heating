@@ -65,15 +65,22 @@ class HolidayDateSelector(TextSelector):
 
     selector_type = "bosch-buderus-holiday-date"
 
-    def __init__(self, *, last: bool) -> None:
+    def __init__(
+        self, *, last: bool, calendar: dict[str, Any] | None = None
+    ) -> None:
         super().__init__()
         self._last = last
+        self._calendar = calendar
 
     @override
     def serialize(self) -> dict[str, Any]:
         return {
             "selector": {
-                self.selector_type: {"last": self._last, **dialog_config("holiday")}
+                self.selector_type: {
+                    "last": self._last,
+                    **({"calendar": self._calendar} if self._calendar else {}),
+                    **dialog_config("holiday"),
+                }
             }
         }
 

@@ -187,11 +187,42 @@ class BoschBuderusHolidayDate extends HTMLElement {
         input:disabled { opacity: .5; }
         .summary { margin: 8px 0 0; color: var(--secondary-text-color, #666); }
         .summary:empty { display: none; }
+        .calendar-toggle { margin-top: 6px; }
+        .calendar { margin-top: 8px; border: 1px solid var(--divider-color); padding: 8px; border-radius: 8px; }
+        .calendar[hidden], .calendar-toggle[hidden] { display: none; }
+        .month { display: flex; align-items: center; justify-content: space-between; }
+        .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 8px; }
+        .days button { min-height: 36px; border: 0; border-radius: 4px; background: transparent; color: var(--primary-text-color); font: inherit; }
+        .days button:disabled { opacity: .45; }
+        .days button.occupied { background: var(--error-color, #db4437); color: white; opacity: .85; }
+        .days button.selected { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, white); }
+        .days span { text-align: center; font-size: .85em; }
+        .calendar button:focus-visible { outline: 2px solid var(--primary-color); }
+        .calendar button { cursor: pointer; }
+        .calendar button:disabled { cursor: default; }
       </style>
       <span class="label"></span>
       <input type="date">
+      <button class="calendar-toggle" type="button" aria-expanded="false" hidden>▦</button>
+      <div class="calendar" hidden>
+        <div class="month"><button type="button" class="prev">‹</button><strong></strong><button type="button" class="next">›</button></div>
+        <div class="days"></div>
+      </div>
       <div class="summary" aria-live="polite"></div>`;
     this._date = this.shadowRoot.querySelector("input");
+    this._calendar = this.shadowRoot.querySelector(".calendar");
+    this._toggle = this.shadowRoot.querySelector(".calendar-toggle");
+    this._toggle.addEventListener("click", () => this._openCalendar());
+    this.shadowRoot.querySelector(".prev").addEventListener("click", () => this._moveMonth(-1));
+    this.shadowRoot.querySelector(".next").addEventListener("click", () => this._moveMonth(1));
+    this.shadowRoot.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target instanceof HTMLButtonElement) event.stopPropagation();
+      if (event.key === "Escape" && !this._calendar.hidden) {
+        event.stopPropagation();
+        this._closeCalendar();
+        this._toggle.focus();
+      }
+    });
     this._date.addEventListener("input", () => {
       this._value = this._date.value;
       this.dispatchEvent(new CustomEvent("value-changed", {
@@ -210,19 +241,84 @@ class BoschBuderusHolidayDate extends HTMLElement {
   set selector(value) {
     this._config = value?.["bosch-buderus-holiday-date"];
     this._last = Boolean(this._config?.last);
+    this._toggle.hidden = !this._config?.calendar;
+    if (!this._config?.calendar) this._closeCalendar();
     this._labels();
     this._summary();
   }
   set hass(value) { this._hass = value; this._labels(); this._summary(); }
   set label(value) { this._label = value || ""; this._labels(); }
   set required(value) { this._date.required = Boolean(value); }
-  set disabled(value) { this._date.disabled = Boolean(value); }
+  set disabled(value) { this._date.disabled = this._toggle.disabled = Boolean(value); }
   _labels() {
     this.shadowRoot.querySelector(".label").textContent = this._label || "";
     this._date.setAttribute("aria-label", this._label || "");
+    this._toggle.setAttribute("aria-label", this._label || holidayText(this._hass, this._config, "date"));
   }
   focus() { this._date.focus(); }
   reportValidity() { return this._date.reportValidity(); }
+  _isoDay(day) {
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  }
+  _occupied(start, end = start) {
+    return (this._config?.calendar?.occupied || []).some((period) => period.start <= end && period.end >= start);
+  }
+  _available(day, first) {
+    const today = this._config?.calendar?.today;
+    return (!today || day >= today) && !this._occupied(day) &&
+      (!this._last || !first || (day >= first && !this._occupied(first, day)));
+  }
+  _closeCalendar() {
+    this._calendar.hidden = true;
+    this._toggle.setAttribute("aria-expanded", "false");
+  }
+  _openCalendar() {
+    if (!this._calendar.hidden) { this._closeCalendar(); return; }
+    const anchor = holidayDay(this._value) || holidayDay(this._form?.data?.holiday_start) ||
+      holidayDay(this._config?.calendar?.today) || new Date();
+    this._month = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    this._calendar.hidden = false;
+    this._toggle.setAttribute("aria-expanded", "true");
+    this._renderCalendar();
+  }
+  _moveMonth(delta) {
+    this._month.setMonth(this._month.getMonth() + delta);
+    this._renderCalendar();
+  }
+  _renderCalendar() {
+    if (this._calendar.hidden || !this._month) return;
+    const language = this._hass?.locale?.language || this._hass?.language;
+    const monthFormat = new Intl.DateTimeFormat(language, { month: "long", year: "numeric" });
+    const dayFormat = new Intl.DateTimeFormat(language, { dateStyle: "full" });
+    const weekFormat = new Intl.DateTimeFormat(language, { weekday: "short" });
+    const year = this._month.getFullYear(), month = this._month.getMonth();
+    this._calendar.querySelector("strong").textContent = monthFormat.format(this._month);
+    this._calendar.querySelector(".prev").setAttribute("aria-label", monthFormat.format(new Date(year, month - 1, 1)));
+    this._calendar.querySelector(".next").setAttribute("aria-label", monthFormat.format(new Date(year, month + 1, 1)));
+    const grid = this._calendar.querySelector(".days");
+    grid.replaceChildren();
+    for (let i = 0; i < 7; i++) {
+      grid.append(Object.assign(document.createElement("span"), { textContent: weekFormat.format(new Date(2024, 0, i + 1)) }));
+    }
+    const offset = (this._month.getDay() + 6) % 7;
+    for (let i = 0; i < offset; i++) grid.append(document.createElement("span"));
+    const first = this._form?.data?.holiday_start || "";
+    for (let day = 1; day <= new Date(year, month + 1, 0).getDate(); day++) {
+      const date = new Date(year, month, day), iso = this._isoDay(date);
+      const button = Object.assign(document.createElement("button"), { type: "button", textContent: String(day) });
+      button.setAttribute("aria-label", dayFormat.format(date));
+      button.disabled = !this._available(iso, first);
+      if (this._occupied(iso)) button.className = "occupied";
+      else if (iso === this._value) button.className = "selected";
+      button.addEventListener("click", () => {
+        this._date.value = iso;
+        this._date.dispatchEvent(new Event("input"));
+        this._closeCalendar();
+        this._toggle.focus();
+      });
+      grid.append(button);
+    }
+  }
   get _wholeDays() { return true; }
   connectedCallback() {
     // The selector may be set before or after the field joins the form.
@@ -242,11 +338,23 @@ class BoschBuderusHolidayDate extends HTMLElement {
   }
   _summary(data) {
     const box = this.shadowRoot.querySelector(".summary");
+    const calendar = this._config?.calendar;
+    const today = calendar?.today || "";
+    const firstDay = String((data || this._form?.data)?.holiday_start || "");
+    const original = this._config?.calendar?.original_start;
+    this._date.min = !this._last && original && original < today ? original :
+      this._last && firstDay > today ? firstDay : today;
+    const first = this._last ? firstDay : this._value;
+    const last = this._value;
+    const invalid = calendar && this._value && (this._occupied(first || last, last) ||
+      (this._value < today && (this._last || this._value !== original)));
+    this._date.setCustomValidity(invalid ? this._label || holidayText(this._hass, this._config, "date") : "");
+    this._renderCalendar();
     if (!this._last) { box.textContent = ""; return; }
     // The field's own value is the newest; the form holds the first day.
     const current = { ...(data || this._form?.data || {}), holiday_end: this._value };
-    const first = String(current.holiday_start || "").split("T")[0];
-    this._date.min = first;
+    const lower = String(current.holiday_start || "").split("T")[0];
+    if (lower > this._date.min) this._date.min = lower;
     box.replaceChildren(...holidaySummary(this._hass, this._config, current, this._wholeDays)
       .map((line) => Object.assign(document.createElement("div"), { textContent: line })));
   }

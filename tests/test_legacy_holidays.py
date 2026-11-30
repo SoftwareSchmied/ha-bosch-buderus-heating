@@ -2127,3 +2127,35 @@ async def test_an_unchosen_heating_circuit_writes_no_heating_settings(
     )
     assert state[f"{SLOT}/hcMode"].value == "FIX_TEMPERATURE"
     assert state[f"{SLOT}/fixTemperature"].value == 17
+
+
+@pytest.mark.parametrize(
+    "start,last",
+    [
+        ("2030-10-25", "2030-10-29"),
+        ("2030-10-27", "2030-10-27"),
+        ("2020-01-01", "2020-01-02"),
+    ],
+)
+async def test_calendar_rejects_unavailable_dates(
+    hass, enable_custom_integrations, freezer, start, last
+):
+    freezer.move_to("2030-10-25 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start=start, holiday_end=last)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert result["errors"] == {"base": "invalid_holiday_details"}
+    coordinator.async_create_holiday.assert_not_awaited()
+
+
+async def test_calendar_excludes_edited_slot(hass, enable_custom_integrations, freezer):
+    freezer.move_to("2030-10-25 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-10-26", holiday_end="2030-10-29")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_updated"
+    coordinator.async_update_holiday.assert_awaited_once()
