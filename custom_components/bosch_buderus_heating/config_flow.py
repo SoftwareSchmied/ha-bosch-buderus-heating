@@ -2305,7 +2305,9 @@ class BoschBuderusOptionsFlow(
             "holiday_thermal_disinfection",
         )
         if not creating and configuration.can_delete:
-            fields[vol.Optional(DELETE_FIELD)] = HolidayDeleteSelector()
+            fields[vol.Optional(DELETE_FIELD)] = HolidayDeleteSelector(
+                self._entry.entry_id
+            )
         schema = self.add_suggested_values_to_schema(
             vol.Schema(fields), {**suggestions, **(suggested_values or {})}
         )

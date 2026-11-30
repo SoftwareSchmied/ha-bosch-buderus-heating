@@ -84,6 +84,7 @@ class ControlsSelector(ObjectSelector):
         *,
         active: str = "",
         invalid: list[str] | None = None,
+        entry_id: str = "",
     ) -> None:
         super().__init__()
         self.rows = rows
@@ -92,6 +93,9 @@ class ControlsSelector(ObjectSelector):
         # rejected fields must come with the step itself.
         self.active = active
         self.invalid = invalid or []
+        # The dialog recognises its own flow by the options flow handler,
+        # since older frontends do not tell the flow form its domain.
+        self.entry_id = entry_id
 
     @override
     def serialize(self) -> dict[str, Any]:
@@ -102,6 +106,7 @@ class ControlsSelector(ObjectSelector):
                     "status": self.status,
                     "active": self.active,
                     "invalid": self.invalid,
+                    "entry_id": self.entry_id,
                     **dialog_config("controls"),
                 }
             }
@@ -673,7 +678,13 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                 {
                     vol.Required(
                         "controls", default={"changes": draft}
-                    ): ControlsSelector(rows, status, active=active, invalid=invalid)
+                    ): ControlsSelector(
+                        rows,
+                        status,
+                        active=active,
+                        invalid=invalid,
+                        entry_id=self._entry.entry_id,
+                    )
                 }
             ),
             errors=errors,
