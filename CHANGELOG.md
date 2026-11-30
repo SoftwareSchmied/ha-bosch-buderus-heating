@@ -11,6 +11,7 @@ Versioning after its first tagged preview.
 ### Added
 
 - **Names for more cloud readings:** seven readings the cloud offers on some plants have a name of their own in every language, a reviewed unit and a default instead of a disabled reading without a name: *Auxiliary heater modulation* (%), *Fallback operation* (the text as reported; before no entity at all), *Hybrid control type* (disabled), *Low loss header temperature* (°C), *Outdoor unit system pressure* and, per heating circuit, *Target supply temperature* and *Heating supply setpoint* (°C). A reading in another unit or form gives no entity. An existing entity keeps its entity ID and settings; only its name changes. Apart from the target supply temperature, their meaning is expected, untested on a real installation. Checked with simulated cloud answers.
+- **A local access of a later version no longer stops the entry:** if a later version sets up a kind of local access this version does not know and you go back to this version, the entry still loads. That access stays saved but unused, a repair note names it, its access menu offers only switching it off and removing it, and the other accesses keep working. Before, such an access made the whole entry unreadable, including its cloud access. Checked with simulated entries.
 
 ### Fixed
 

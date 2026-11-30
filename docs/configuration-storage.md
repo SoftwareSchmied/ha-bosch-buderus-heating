@@ -50,6 +50,13 @@ gateway without its token, and 0.9.2 then does not load the entry at all,
 including its cloud access. Before you go back to 0.9.2, remove the iCom
 access under **Configure → Connections**, or restore the backup made before
 the update (see [iCom local access](icom-local-access.md#going-back-to-092)).
+From 0.9.4 on, a kind of local access that the running version does not know
+no longer stops the entry: a local connection whose marker is unknown (a key
+ending in `_access` next to the known `local_access` and `icom_access`) is
+kept as stored but never started. A repair note names it, its access menu
+offers only switching it off and removing it, and the other accesses keep
+working. A later kind of local access therefore keeps `kind: k40_local` and
+brings a marker of its own; a known marker always wins.
 This covers only the configuration entry: a later version may also change
 other data stored by the integration, so make a backup before you go back to
 an earlier version, also within 0.9.x.
