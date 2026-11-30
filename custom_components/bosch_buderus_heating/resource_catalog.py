@@ -1958,11 +1958,15 @@ _FAST_LIVE_PATTERN = re.compile(
 # the water and gas flow and fan speed of a hot water appliance, the supply,
 # return and flue gas temperatures of an iCom system, the flow temperature
 # of the auxiliary heater and the air temperatures of a ventilation unit.
+# X123 (P47B): the supply target of a heating circuit follows the heating
+# curve like its heating supply setpoint and is read with it; reported
+# writable, both are read with the controls.
 _FAST_MEASURED_PATTERN = re.compile(
     r"/dhwCircuits/[^/]+/(?:outTemp|volumeFlow|numberOfShowersAvailable"
     r"|sensor/(?:waterFlow|gasFlow|fanSpeed))"
     r"|/system/sensors/temperatures/(?:supply_t1|return|chimney)"
     r"|/heatSources/additionalHeater/flowTemp"
+    r"|/heatingCircuits/[^/]+/targetSupplyTemp"
     r"|/ventilation/[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)"
 )
 
