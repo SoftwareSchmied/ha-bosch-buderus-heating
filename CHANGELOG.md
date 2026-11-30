@@ -8,6 +8,7 @@ Versioning after its first tagged preview.
 ### Fixed
 
 - **A reading the cloud answers twice in one bulk answer:** when a bulk answer names the same reading twice with different content, neither is taken; the reading is handled like one the answer left out (a single read may recover it, the last good value stays within its validity limit). Before, the last entry won. Two equal entries count as one answer. Checked with simulated cloud answers.
+- **Hot water charges:** a charge already running when Home Assistant starts no longer counts from the end of a defrost that interrupts it, and a charge right after a defrost during which Home Assistant started gives no event either. Their start is unknown, as for a charge running at the start without a defrost.
 
 ## [0.9.3] - 2026-11-30
 

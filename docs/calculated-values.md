@@ -176,7 +176,9 @@ Limits:
 - Charges are counted only while Home Assistant runs. A charge already
   running at a start, or one whose readings are missing for more than
   15 minutes (an outage), is not counted, because its start or end is
-  unknown; a shorter gap keeps the charge.
+  unknown; a shorter gap keeps the charge. A defrost does not change that:
+  such a charge does not count from the defrost's end, nor does a charge
+  right after a defrost during which Home Assistant started.
 - The duration is good to about one polling interval. The counters change
   only every few minutes and in 0.01 kWh steps, so a short charge has a
   coarse COP. Because the hot water counters count hot water only, the event
@@ -200,8 +202,11 @@ in der das 3-Wege-Ventil danach noch auf Warmwasser steht (höchstens
 2 Minuten nach dem Ende der Abtauung). Fehlen die
 Zähler zu Beginn oder am Ende, ändern sie sich unplausibel oder gibt es einen
 Brenneranteil ohne Zähler der Wärmepumpe, sind Energie und COP `null` und
-`reason` nennt den Grund. Eine Ladung, deren Werte länger als 15 Minuten
-fehlen (Ausfall), wird nicht gemeldet. Erwartet, an keiner echten Anlage über
+`reason` nennt den Grund. Eine Ladung, die beim Start von Home Assistant
+schon läuft, wird nicht gemeldet, auch nicht ab dem Ende einer Abtauung, die
+sie unterbricht; ebenso wenig eine Ladung direkt nach einer Abtauung, während
+der Home Assistant gestartet ist. Eine Ladung, deren Werte länger als
+15 Minuten fehlen (Ausfall), wird nicht gemeldet. Erwartet, an keiner echten Anlage über
 viele Ladungen getestet.
 
 ## Net heat counters
