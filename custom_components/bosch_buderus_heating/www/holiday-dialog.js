@@ -392,6 +392,10 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
         .days button.inside { background:var(--primary-color); color:var(--text-primary-color,#fff); opacity:.7; }
         .days button.edge { background:var(--primary-color); color:var(--text-primary-color,#fff); }
         .days button.occupied { background:var(--error-color,#db4437); color:white; opacity:.85; }
+        .days button.occupied.edge, .days button.occupied.inside { background:var(--primary-color);
+          color:var(--text-primary-color,#fff); box-shadow:inset 0 0 0 2px var(--error-color,#db4437); }
+        .days button.occupied.inside { opacity:.7; }
+        .days button.occupied.edge { opacity:1; }
         .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:.8em; margin:8px 0; }
         .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-inline-end:4px; background:var(--secondary-text-color); opacity:.45; }
         .legend .busy::before { background:var(--error-color,#db4437); opacity:1; }
@@ -403,9 +407,9 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
         button:focus-visible { outline:2px solid var(--primary-color); }
         button:disabled { opacity:.45; cursor:default; }
       </style>
-      <span class="label"></span><button type="button" class="open" aria-haspopup="dialog"></button><div class="summary"></div>
-      <dialog><div class="nav"><button type="button" class="prev">‹</button>
-      <strong class="month"></strong><button type="button" class="next">›</button></div>
+      <span class="label" id="label"></span><button type="button" class="open" id="open" aria-haspopup="dialog" aria-labelledby="label open"></button><div class="summary"></div>
+      <dialog aria-labelledby="month"><div class="nav"><button type="button" class="prev">‹</button>
+      <strong class="month" id="month"></strong><button type="button" class="next">›</button></div>
       <div class="hint" aria-live="polite"></div><div class="range"></div>
       <div class="days"></div><div class="legend"><span class="busy"></span><span class="past"></span><span class="chosen"></span></div><div class="actions">
       <button type="button" class="cancel"></button><button type="button" class="apply"></button>
@@ -512,7 +516,10 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
     this._fields = this._pair();
     this._start = this._fields.holiday_start?.value || "";
     this._end = this._fields.holiday_end?.value || "";
-    this._selectEnd = Boolean(this._start && this._past(this._start));
+    // A started holiday keeps its first day: only its last day is picked.
+    // A holiday that is over gets new dates from its first day on.
+    this._selectEnd = Boolean(this._start && this._past(this._start) &&
+      this._end && !this._past(this._end));
     const anchor = this._selectEnd ? this._config?.calendar?.today :
       this._start || this._end || this._config?.calendar?.today;
     const date = anchor ? this._date(anchor) : new Date();
@@ -527,8 +534,10 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
     const today = this._config?.calendar?.today;
     return Boolean(today && day < today);
   }
+  // Days of another holiday are marked, not refused: two holidays may
+  // cover different circuits on the same days.
   _validRange(start, end) {
-    if (!start || !end || end < start || this._occupied(start, end)) return false;
+    if (!start || !end || end < start) return false;
     const original = this._config?.calendar?.original_start;
     return !this._past(end) && (!this._past(start) || start === original);
   }
@@ -575,13 +584,16 @@ class BoschBuderusHolidayDateRange extends HTMLElement {
       button.textContent = String(day);
       button.setAttribute("aria-label", this._format(iso));
       const occupied = this._occupied(iso);
-      button.disabled = this._past(iso) || occupied ||
+      button.disabled = this._past(iso) ||
         (this._selectEnd && iso >= this._start && !this._validRange(this._start, iso));
+      const edge = iso === this._start || iso === this._end;
+      const inside = Boolean(this._start && this._end && iso > this._start && iso < this._end);
+      button.className = [edge ? "edge" : inside ? "inside" : "", occupied ? "occupied" : ""]
+        .filter(Boolean).join(" ");
+      button.setAttribute("aria-pressed", String(edge || inside));
       if (occupied) {
-        button.className = "occupied";
         button.setAttribute("aria-label", `${this._format(iso)}: ${this._text("occupiedDays")}`);
-      } else if (iso === this._start || iso === this._end) button.className = "edge";
-      else if (this._start && this._end && iso > this._start && iso < this._end) button.className = "inside";
+      }
       button.addEventListener("click", () => {
         if (button.disabled) return;
         if (!this._selectEnd || iso < this._start) {
@@ -673,6 +685,8 @@ class BoschBuderusHolidayAssignment extends HTMLElement {
       });
       input.addEventListener("change", () => {
         this.value = [...container.querySelectorAll("input:checked")].map((el) => el.value);
+        // HA's flow form never asks a field for its validity: say it here.
+        this.reportValidity();
         this.dispatchEvent(new CustomEvent("value-changed", {
           detail: { value: this._value }, bubbles: true, composed: true,
         }));

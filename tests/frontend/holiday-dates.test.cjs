@@ -200,21 +200,27 @@ const assert = require("node:assert/strict");
     await endHost.waitFor({ state: "hidden" });
     await startHost.locator(".open").click();
     const day = (n) => startHost.locator(".days button").filter({ hasText: new RegExp("^" + n + "$") });
+    // Past days are refused; the days of another holiday are only marked,
+    // since two holidays may cover different circuits on the same days.
     assert.equal(await day(4).isDisabled(), true);
-    assert.equal(await day(10).isDisabled(), true);
+    assert.equal(await day(5).isDisabled(), false);
+    assert.equal(await day(10).isDisabled(), false);
     assert.equal(await day(10).getAttribute("class"), "occupied");
     assert.equal(await day(18).getAttribute("class"), "edge");
+    assert.equal(await day(18).getAttribute("aria-pressed"), "true");
     await day(8).click();
-    assert.equal(await day(17).isDisabled(), true);
+    assert.equal(await day(17).isDisabled(), false);
+    assert.equal(await day(7).isDisabled(), false);
     await day(9).click();
     await startHost.locator(".cancel").click();
     assert.equal(await page.evaluate(() => document.querySelector("ha-form").data.holiday_start), "2030-11-18");
 
-    // Cross-month range: the interval cannot cross a blocked day.
+    // Cross-month range, also across the days of another holiday.
     await startHost.locator(".open").click();
     await day(28).click();
     await startHost.locator(".next").click();
-    assert.equal(await day(4).isDisabled(), true);
+    assert.equal(await day(2).getAttribute("class"), "occupied");
+    assert.equal(await day(4).isDisabled(), false);
     await startHost.locator(".prev").click();
     await day(30).click();
     await startHost.locator(".apply").click();
@@ -222,6 +228,35 @@ const assert = require("node:assert/strict");
       const { holiday_start, holiday_end } = document.querySelector("ha-form").data;
       return [holiday_start, holiday_end];
     }), ["2030-11-28", "2030-11-30"]);
+
+    // A range over occupied days keeps both marks and is applied.
+    await startHost.locator(".open").click();
+    await day(8).click();
+    await day(12).click();
+    assert.equal(await day(8).getAttribute("class"), "edge");
+    assert.equal(await day(10).getAttribute("class"), "inside occupied");
+    assert.equal(await day(12).getAttribute("class"), "edge occupied");
+    await startHost.locator(".apply").click();
+    assert.deepEqual(await page.evaluate(() => {
+      const { holiday_start, holiday_end } = document.querySelector("ha-form").data;
+      return [holiday_start, holiday_end];
+    }), ["2030-11-08", "2030-11-12"]);
+
+    // A holiday that is over gets new dates from its first day on; a
+    // started one keeps its first day, only its last day is picked.
+    const setDates = (start, end) => page.evaluate(([start, end]) => {
+      const root = document.querySelector("ha-form").shadowRoot;
+      root.querySelector('[data-name="holiday_start"]').shadowRoot.firstChild.value = start;
+      root.querySelector('[data-name="holiday_end"]').shadowRoot.firstChild.value = end;
+    }, [start, end]);
+    await setDates("2030-10-01", "2030-10-03");
+    await startHost.locator(".open").click();
+    assert.match(await startHost.locator(".hint").textContent(), /Ersten Urlaubstag/);
+    await startHost.locator(".cancel").click();
+    await setDates("2030-11-01", "2030-11-08");
+    await startHost.locator(".open").click();
+    assert.match(await startHost.locator(".hint").textContent(), /Letzten Urlaubstag/);
+    await startHost.locator(".cancel").click();
 
     // Changing circuits never clears the hidden mode values.
     const assignment = page.locator('[data-name="holiday_assigned_to"]');
