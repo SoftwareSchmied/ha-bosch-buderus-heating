@@ -62,9 +62,13 @@ _DIAGNOSTIC_STATIC_CHILDREN: dict[str, frozenset[str]] = {
             "chstatus",
             "compressor",
             "currentemergencymode",
+            # X130: the auxiliary heater and the fallback operation, read
+            # also when the cloud does not list them (P19).
+            "eheater",
             "electricitytotalconsumption",
             "emon",
             "emstatus",
+            "fallbackoperation",
             "flamestatus",
             "gastotalconsumption",
             "hybrid",
