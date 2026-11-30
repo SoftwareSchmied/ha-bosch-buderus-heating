@@ -4,6 +4,12 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Without a new schema number (0.9.4), an entry under `connections[]` adds
+`unknown_access` for a local access of a kind this version does not know (set
+up by a later version, see
+[configuration storage](configuration-storage.md)): the name of its marker,
+such as `later_access`, never a value of it. Its `phase` is `unsupported`.
+
 Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
 update report was read: its last log lines, reduced by an allowlist (described
 below). The paths of the auxiliary heater power
