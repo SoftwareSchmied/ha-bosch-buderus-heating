@@ -1097,22 +1097,35 @@ async def _async_discover(
         nonlocal probe_phase
         if any(queues[:-1]):
             return False
-        # P06.7: the iCom hot water reads not planned or read meanwhile; P14:
-        # the paths of a contract that reads last.
-        pending = {
+        # P06.7: the iCom hot water reads not planned or read meanwhile.
+        first = {
             path: depth
-            for path, depth in (*icom_dhw_reads.items(), *late_reads.items())
+            for path, depth in icom_dhw_reads.items()
             if path not in report.paths
         }
         if icom_gateway and not rediscovery and _can_bus(discovered):
             # P17b (P17.2): the readings of a CAN system, after every other
             # path; the active hot water program once its name is known.
-            pending.update(
+            first.update(
                 (path, path.count("/") - 1)
                 for path in can_discovery_reads(discovered)
                 if path not in report.paths
             )
         icom_dhw_reads.clear()
+        for path, depth in first.items():
+            schedule(path, depth, DiscoveryPathSource.OPTIONAL)
+        if any(queues):
+            # X128: in a round of their own, before the reads below refused
+            # sections and the late paths: a failed request here fails the
+            # discovery, which is repeated, instead of leaving them unread.
+            return True
+        # P14: the paths of a contract that reads last; P19: the reads below
+        # refused sections and the readings the cloud does not list.
+        pending = {
+            path: depth
+            for path, depth in late_reads.items()
+            if path not in report.paths
+        }
         late_reads.clear()
         for path, depth in pending.items():
             schedule(path, depth, DiscoveryPathSource.OPTIONAL)
