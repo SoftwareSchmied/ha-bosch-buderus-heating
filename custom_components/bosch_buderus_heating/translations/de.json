@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest; nur ein iCom-Gateway nimmt über ihn auch Änderungen seiner Bedienung an (keine Zeitprogramme, keine Urlaube). Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten (Beta) und wird dann auch über seinen lokalen Zugang bedient.",
+        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest; nur ein iCom-Gateway nimmt über ihn auch Änderungen seiner Bedienung an (keine Zeitprogramme, keine Urlaube). Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten und wird dann auch über seinen lokalen Zugang bedient.",
         "menu_options": {
           "cloud": "Cloud-Zugang",
           "cloud_local": "Cloud und lokaler Zugang (empfohlen)",
@@ -16,7 +16,7 @@
         "description": "Welches Gateway ist in deinem Heimnetz?",
         "menu_options": {
           "local_only_k40": "K40 oder MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "iCom-Gateway (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul, Beta)"
+          "p16_icom_local": "iCom-Gateway (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Prüfe den Hinweis unten und versuche es anschließend erneut. Es wird kein Token automatisch erstellt oder ersetzt."
       },
       "p16_icom_local": {
-        "title": "iCom-Gateway ohne Cloud-Konto (Beta)",
-        "description": "Beta: erwartet, an keinem echten Gateway getestet. Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Auch Einstellungen werden über den lokalen Zugang geändert. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
+        "title": "iCom-Gateway ohne Cloud-Konto",
+        "description": "Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Auch Einstellungen werden über den lokalen Zugang geändert. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-ID",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Lokale Werte für vorhandene Entitäten",
-        "description": "Solange die Cloud läuft, entscheidet diese Option, ob vorhandene Sensoren den lokalen Wert einer Messgröße verwenden, die beide Zugänge liefern. Ohne Cloud werden immer die lokalen Werte verwendet. Einstellungen und Bedienung laufen weiter über die Cloud, außer bei einem iCom-Gateway (Beta): Mit dieser Option geht eine Änderung zuerst über den lokalen Zugang, sonst zuerst über die Cloud, und der andere Weg übernimmt, wenn der erste sie nicht annehmen kann. Entitäts-IDs, Namen und Verläufe bleiben unverändert.",
+        "description": "Solange die Cloud läuft, entscheidet diese Option, ob vorhandene Sensoren den lokalen Wert einer Messgröße verwenden, die beide Zugänge liefern. Ohne Cloud werden immer die lokalen Werte verwendet. Einstellungen und Bedienung laufen weiter über die Cloud, außer bei einem iCom-Gateway: Mit dieser Option geht eine Änderung zuerst über den lokalen Zugang, sonst zuerst über die Cloud, und der andere Weg übernimmt, wenn der erste sie nicht annehmen kann. Entitäts-IDs, Namen und Verläufe bleiben unverändert.",
         "data": {
           "enabled": "Lokale Werte verwenden"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokaler Zugang zu einem iCom-Gateway",
-        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Änderungen nehmen denselben Weg wie die Werte (Beta): mit eingeschalteten lokalen Werten zuerst den lokalen Zugang, sonst zuerst die Cloud; der andere Weg übernimmt, wenn der erste die Änderung nicht annehmen kann. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Änderungen nehmen denselben Weg wie die Werte: mit eingeschalteten lokalen Werten zuerst den lokalen Zugang, sonst zuerst die Cloud; der andere Weg übernimmt, wenn der erste die Änderung nicht annehmen kann. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "IP-Adresse oder Hostname",
           "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokaler Zugang zu einem iCom-Gateway",
-        "description": "Ändert die Zugangsdaten des iCom-Gateways dieser Anlage. Diese Anlage hat keine Cloud: Werte und Änderungen laufen nur über diesen lokalen Zugang (Änderungen sind Beta). Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "description": "Ändert die Zugangsdaten des iCom-Gateways dieser Anlage. Diese Anlage hat keine Cloud: Werte und Änderungen laufen nur über diesen lokalen Zugang. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "IP-Adresse oder Hostname",
           "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Ergebnis",
-        "description": "Der lokale Zugang wurde gespeichert. Er liest in ruhigem Takt, etwa alle zwei Minuten. Die vorhandenen Entitäten zeigen jetzt seine Werte, und Änderungen gehen zuerst über ihn, solange er bereit ist; soll die Cloud zuerst bleiben, schalte unter der Verbindung die lokalen Werte für diese Anlage aus. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
+        "description": "Der lokale Zugang wurde gespeichert. Er liest in ruhigem Takt, etwa alle zwei Minuten. Die vorhandenen Entitäten zeigen jetzt seine Werte, und Änderungen gehen zuerst über ihn, solange er bereit ist; soll die Cloud zuerst bleiben, schalte unter der Verbindung die lokalen Werte für diese Anlage aus."
       },
       "result_icom_local_only_connected": {
         "title": "Ergebnis",
-        "description": "Die neuen Zugangsdaten wurden gespeichert; der lokale Zugang dieser Anlage nutzt sie ab jetzt. Er liest in ruhigem Takt, etwa alle zwei Minuten. Änderungen gehen über ihn, solange er bereit ist. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
+        "description": "Die neuen Zugangsdaten wurden gespeichert; der lokale Zugang dieser Anlage nutzt sie ab jetzt. Er liest in ruhigem Takt, etwa alle zwei Minuten. Änderungen gehen über ihn, solange er bereit ist."
       },
       "rrc_special_days": {
         "title": "Sondertage",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Mindestens eine Auswahl wird von der Heizungsanlage nicht mehr unterstützt. Schließe den Dialog, aktualisiere die Integration und versuche es erneut.",
       "holiday_end_not_after_start": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende.",
       "holiday_end_before_start": "Das Ende darf nicht vor dem Beginn liegen. Für einen einzelnen Tag wähle dasselbe Datum.",
+      "holiday_first_day_past": "Der erste Tag liegt in der Vergangenheit. Bitte wähle heute oder einen späteren Tag.",
+      "holiday_last_day_past": "Der letzte Tag liegt in der Vergangenheit. Bitte wähle heute oder einen späteren Tag.",
       "rrc_time": "Bitte wähle eine Uhrzeit in Schritten von fünf Minuten, ohne Sekunden.",
       "rrc_temperature": "Bitte gib eine Temperatur von 5 bis 30 °C in Schritten von 0,5 °C ein.",
       "rrc_point_invalid": "Bitte prüfe Uhrzeit und Temperatur. Zwei Schaltpunkte am selben Tag dürfen nicht dieselbe Uhrzeit haben.",

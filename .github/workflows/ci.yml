@@ -180,7 +180,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate Home Assistant integration
-        uses: home-assistant/actions/hassfest@86d4564712fa02543c808e3a693dd04f9d3f8361
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235
 
   hacs:
     runs-on: ubuntu-latest

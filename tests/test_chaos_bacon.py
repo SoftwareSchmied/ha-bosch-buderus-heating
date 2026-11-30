@@ -88,6 +88,9 @@ class Broker:
         self.data = data
         self.outcome = "reported"
         self.updates: list[dict[str, Any]] = []
+        # X70: a command left unconfirmed is taken back ({field: null}); that
+        # is no second command.
+        self.withdrawals: list[dict[str, Any]] = []
 
     def attach(self) -> None:
         self.account._mqtt = SimpleNamespace(publish=self.publish)
@@ -100,7 +103,10 @@ class Broker:
                 emit(account, "shadows/state/get/accepted", data["shadow"], SERIAL)
             return
         desired = json.loads(payload)["state"]["desired"]
-        self.updates.append(desired)
+        if desired and all(value is None for value in desired.values()):
+            self.withdrawals.append(desired)
+        else:
+            self.updates.append(desired)
         # The shadow of the cloud: its version only grows.
         response = copy.deepcopy(data["shadow"])
         response["version"] += 1
@@ -250,6 +256,12 @@ class AirConditioner(RuleBasedStateMachine):
     def _published_at_most(self, since: int, times: int, what: Any) -> None:
         sent = len(self.broker.updates) - since
         assert sent <= times, f"{what}: {sent} updates published"
+        # A withdrawal takes back only a field a command set.
+        commanded = {field for update in self.broker.updates for field in update}
+        for withdrawal in self.broker.withdrawals:
+            assert set(withdrawal) <= commanded, (
+                f"{what}: withdrawal {withdrawal} of a field never commanded"
+            )
 
     # ------------------------------------------------------------- rules
     @rule(outcome=st.sampled_from(OUTCOMES))

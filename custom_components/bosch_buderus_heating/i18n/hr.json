@@ -26,7 +26,20 @@
       "reopen": "Zatvorite i ponovno otvorite dijalog.",
       "durationOne": "Trajanje odmora: 1 dan",
       "durationMany": "Trajanje odmora u danima: {days}",
-      "normalFrom": "Normalan rad od: {date}"
+      "normalFrom": "Normalan rad od: {date}",
+      "selectRange": "Odaberite raspon datuma",
+      "previousMonth": "Prethodni mjesec",
+      "nextMonth": "Sljedeći mjesec",
+      "lastHolidayDay": "Odaberite posljednji dan odmora",
+      "firstHolidayDay": "Odaberite prvi dan odmora",
+      "cancelRange": "Odustani",
+      "applyRange": "Primijeni",
+      "rangeLabel": "Razdoblje odmora",
+      "invalidRange": "Odaberite valjani raspon datuma.",
+      "selectCircuit": "Odaberite barem jedan krug.",
+      "occupiedDays": "Zauzeto",
+      "pastDays": "Prošli dani",
+      "selectedDays": "Odabrano"
     },
     "schedule": {
       "title": "Tjedni prikaz",

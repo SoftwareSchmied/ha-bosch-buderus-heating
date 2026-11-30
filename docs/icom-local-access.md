@@ -1,23 +1,20 @@
-# Local access for iCom gateways (beta)
-
-Beta: expected to work, but not yet tested on a real gateway. I am looking for
-testers (see [Reporting](#reporting)).
+# Local access for iCom gateways
 
 iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2 and MB LANi, the
 IVT/Bosch IP module) can be read from your home network as well as through
 the cloud. The local access reads over the gateway's own encrypted web
 interface on port 80 and supplies readings like any other local access; it
 does not replace the cloud. Changes take the same way as the readings, and the
-other way takes over when the first cannot take them (beta, see
-[Writing](#writing-beta)). Without a cloud account, an iCom gateway can also be
-set up on its own (beta); the system is then read in full from the gateway and
+other way takes over when the first cannot take them (see
+[Writing](#writing)). Without a cloud account, an iCom gateway can also be
+set up on its own; the system is then read in full from the gateway and
 controlled through it. German version: [icom-local-access.de.md](icom-local-access.de.md).
 
 ## What it needs
 
 - Either the gateway is set up in this integration through the cloud
   connection (the local access then belongs to that system), or it is set up
-  without a cloud account (see [Without a cloud account](#without-a-cloud-account-beta)).
+  without a cloud account (see [Without a cloud account](#without-a-cloud-account)).
 - The **gateway password** from the sticker on the device (dashes and spaces
   are ignored) and the **private password** (the personal password of the
   gateway, 4 to 16 characters, upper and lower case count): the one you set for
@@ -104,7 +101,7 @@ and choose **Change iCom access data**.
 
 Local values are **on** after the setup: the existing entities show the
 current local value of a reading that both accesses provide, and changes go
-through the local access first while it is ready (see [writing](#writing-beta)).
+through the local access first while it is ready (see [writing](#writing)).
 Without a ready local access, the cloud stays first. To keep the cloud values,
 switch off **Use local values for existing entities** under the access; a
 saved choice stays. An iCom access set up with an earlier version, where no
@@ -126,7 +123,7 @@ A value read locally replaces the cloud value only when its type and unit
 agree with the cloud's, and only for readings the pair catalog lists.
 
 For a system without a cloud account the whole tree is read instead (see
-[Without a cloud account](#without-a-cloud-account-beta)).
+[Without a cloud account](#without-a-cloud-account)).
 
 ## Gentle access
 
@@ -204,9 +201,9 @@ If the gateway stops answering altogether, switch the access off under
 **Connections**, interrupt the gateway's power for a moment and switch the
 access on again.
 
-## Without a cloud account (beta)
+## Without a cloud account
 
-Beta: expected to work, not yet tested on a real gateway. When adding the
+When adding the
 integration, choose **Local access only**, then **iCom gateway**, and enter the
 gateway's address (or leave it empty to search, see below), its **gateway ID**
 from the sticker and both passwords. No cloud account is used, and nothing is
@@ -227,8 +224,7 @@ with the same names and IDs, so a cloud access added later continues them.
 Adding the cloud access later (**Connect cloud access** in the entry's options)
 joins the system after a comparison of its readings through the running iCom
 access with the cloud's; only a clear contradiction refuses (see
-[adding the cloud later](source-selection.md#adding-the-cloud-later); expected,
-untested on a real installation). The
+[adding the cloud later](source-selection.md#adding-the-cloud-later)). The
 integration runs its normal discovery and polling against the gateway's own
 tree, through the local access: one request at a time, with the gap, the pauses
 and the stop described in [Gentle access](#gentle-access); the access itself
@@ -251,9 +247,9 @@ firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
 removed, the system continues in the same way.
 
-**Local control (beta).** The system gets the controls a cloud system has
+**Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every
-change takes the local way described in [Writing](#writing-beta): read right
+change takes the local way described in [Writing](#writing): read right
 before, sent once, done only when a later reading shows the new value. Like its
 readings, its changes go only through the local access; there is no cloud to
 take over. **Operate appliance** in the options of the integration offers the
@@ -266,12 +262,11 @@ system shows the holidays of the gateway but offers no change; a change asked
 for anyway (for example with the calendar action) is refused with the same
 message before any request. Such a system has no choice of **Use
 local values for existing entities**: its readings and changes always take
-the local access. Expected to work, not yet tested on a real gateway.
+the local access.
 
-## Writing (beta)
+## Writing
 
-Beta: expected to work, not yet tested on a real gateway. A change takes the
-same way as the readings:
+A change takes the same way as the readings:
 
 - With **Use local values for existing entities** on (the default for an
   iCom access) and the local access ready (running, the gateway recognised, no pause, no new passwords
@@ -342,7 +337,7 @@ reasons of the last ten changes; never a value, path, address or ID.
 
 ## Finding the gateway
 
-Beta: expected to work, not yet tested on a real gateway. If you leave the
+If you leave the
 address empty in the setup, the integration looks for the gateway in the home
 network: every device that announces a web interface (mDNS) at a private or
 link-local IPv4 address gets one request without any data for the gateway's
@@ -369,7 +364,7 @@ again. A fixed address (a reservation in the router) is still recommended.
 
 ## Faults
 
-Beta: expected to work, not yet tested on a real gateway. The local access also
+The local access also
 reads the gateway's fault list and feeds it into the same fault tracking as the
 cloud: the same fault from both is one fault, an entry marked as history stays
 history, a current fault the gateway moves to its history ends (and appears
@@ -403,7 +398,7 @@ still reads that list every six hours, and once it answers, it counts again.
 - The diagnostics of the integration name counts, ages and fixed codes. They
   never contain a password, a key, an address or a gateway ID or serial number.
 - The access writes only settings of the system, when a change takes the local
-  way (see [Writing](#writing-beta)), and never the gateway's own settings
+  way (see [Writing](#writing)), and never the gateway's own settings
   (passwords, firmware, network, clock).
 
 ## What the dialog and the status say
@@ -424,7 +419,7 @@ still reads that list every six hours, and once it answers, it counts again.
 
 ## Going back to 0.9.2
 
-The stable version 0.9.2 does not know the local iCom access. It takes it for
+Version 0.9.2 does not know the local iCom access. It takes it for
 the access of a K40 gateway without a token and does not load the whole
 entry, including its cloud access. Before you go back, remove the iCom access
 under **Configure → Connections** (open the access, **Remove access**), or
@@ -433,13 +428,12 @@ only the iCom access cannot be used with 0.9.2.
 
 ## Reporting
 
-The protocol is implemented from public descriptions and checked against a
-simulated gateway only. If you have an iCom gateway, please try the beta
-([how to get test versions](setup.md#beta-versions)) and tell me in an
+The protocol is implemented from public descriptions. If something does not
+work as described, please tell me in an
 [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81)
-what happened, with the diagnostics of the integration attached. Of particular
-interest: whether the setup's ID check passes (and by which way, see
+what happened, with the diagnostics of the integration attached. Helpful in
+such a report: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
 long the gateway runs without a hang; whether a change takes the expected way
 (see the diagnostics); for a system without a cloud account also how long the
@@ -457,4 +451,4 @@ described in [What it needs](#what-it-needs): the current app asks for it
 while you pair the gateway, or use the old device app (for example MyDevice or
 EasyRemote) with the phone in the same Wi-Fi as the gateway. The password is
 also used by the gateway's cloud connection and by other apps, so a failed
-change could cut that connection; this is not yet confirmed on a real gateway.
+change could cut that connection.

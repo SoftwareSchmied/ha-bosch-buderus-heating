@@ -2,9 +2,13 @@
 
 ## Published releases
 
-Since 2026-11-19, **0.9.2 is Stable/Latest**; 0.9.3 is in its pre-release
-phase since 2026-11-20. The [CHANGELOG](../CHANGELOG.md) lists what each
-release contains. 0.9.1 (2026-11-14) fixed the cloud sign-in of
+Since 2026-11-30, **0.9.3 is Stable/Latest**. The [CHANGELOG](../CHANGELOG.md)
+lists what each release contains. 0.9.3 adds the local access for iCom
+gateways, also without a cloud account, gives entities the entity IDs of
+their current names, enables everyday controls by default and adds more
+functions for room controllers, hybrid systems, hot water and holidays. 0.9.2
+(2026-11-19) added calculated values, the heat pump's own recordings and
+controls for more device families. 0.9.1 (2026-11-14) fixed the cloud sign-in of
 0.9.0 ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127));
 since then the integration shows and revokes old tokens on a local gateway,
 follows a gateway to a new address and names the heat generator models. 0.9.0 adds the local access to

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Připojení Home Comfort",
-        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Čte; pouze brána iCom přes něj přijímá i změny ovládání (bez časových programů a dovolené). Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu (beta) a pak se ovládá i přes svůj místní přístup.",
+        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Čte; pouze brána iCom přes něj přijímá i změny ovládání (bez časových programů a dovolené). Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu a pak se ovládá i přes svůj místní přístup.",
         "menu_options": {
           "cloud": "Cloudový přístup",
           "cloud_local": "Cloudový a místní přístup (doporučeno)",
@@ -16,7 +16,7 @@
         "description": "Která brána je ve vaší domácí síti?",
         "menu_options": {
           "local_only_k40": "K40 nebo MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "Brána iCom (například KM200, IP inside, MB LAN 2 nebo IP modul, beta)"
+          "p16_icom_local": "Brána iCom (například KM200, IP inside, MB LAN 2 nebo IP modul)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Zkontrolujte zprávu níže a zkuste to znovu, až budete připraveni. Žádný token se automaticky nevytvoří ani nenahradí."
       },
       "p16_icom_local": {
-        "title": "Brána iCom bez cloudového účtu (beta)",
-        "description": "Beta: očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový účet se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. I nastavení se mění přes místní přístup. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v tomto záznamu a nikam se neposílají.",
+        "title": "Brána iCom bez cloudového účtu",
+        "description": "Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový účet se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. I nastavení se mění přes místní přístup. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v tomto záznamu a nikam se neposílají.",
         "data": {
           "host": "Adresa",
           "gateway_id": "ID brány",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Místní hodnoty pro existující entity",
-        "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom (beta): s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",
+        "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom: s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",
         "data": {
           "enabled": "Použít místní hodnoty"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Místní přístup k bráně iCom",
-        "description": "Čte hodnoty brány iCom (například KM200, IP inside, MB LAN 2 nebo IP modul) z domácí sítě. Změny jdou stejnou cestou jako hodnoty (beta): se zapnutými místními hodnotami nejprve přes místní přístup, jinak nejprve přes cloud; druhá cesta převezme změnu, když ji první nemůže přijmout. Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
+        "description": "Čte hodnoty brány iCom (například KM200, IP inside, MB LAN 2 nebo IP modul) z domácí sítě. Změny jdou stejnou cestou jako hodnoty: se zapnutými místními hodnotami nejprve přes místní přístup, jinak nejprve přes cloud; druhá cesta převezme změnu, když ji první nemůže přijmout. Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají.",
         "data": {
           "host": "IP adresa nebo název hostitele",
           "gateway_password": "Heslo brány (štítek na zařízení)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Místní přístup k bráně iCom",
-        "description": "Mění přístupové údaje brány iCom této soustavy. Tato soustava nemá cloud: její hodnoty se čtou a její změny se posílají pouze přes tento místní přístup (změny jsou beta). Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
+        "description": "Mění přístupové údaje brány iCom této soustavy. Tato soustava nemá cloud: její hodnoty se čtou a její změny se posílají pouze přes tento místní přístup. Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají.",
         "data": {
           "host": "IP adresa nebo název hostitele",
           "gateway_password": "Heslo brány (štítek na zařízení)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Výsledek",
-        "description": "Místní přístup byl uložen. Čte klidným tempem, zhruba každé dvě minuty. Stávající entity teď zobrazují jeho hodnoty a změny jdou nejprve přes něj, dokud je připraven; chcete-li nechat cloud na prvním místě, vypněte u připojení místní hodnoty pro tuto soustavu. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
+        "description": "Místní přístup byl uložen. Čte klidným tempem, zhruba každé dvě minuty. Stávající entity teď zobrazují jeho hodnoty a změny jdou nejprve přes něj, dokud je připraven; chcete-li nechat cloud na prvním místě, vypněte u připojení místní hodnoty pro tuto soustavu."
       },
       "result_icom_local_only_connected": {
         "title": "Výsledek",
-        "description": "Nové přístupové údaje byly uloženy; místní přístup této soustavy je od teď používá. Čte klidným tempem, zhruba každé dvě minuty. Změny jdou přes něj, dokud je připraven. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
+        "description": "Nové přístupové údaje byly uloženy; místní přístup této soustavy je od teď používá. Čte klidným tempem, zhruba každé dvě minuty. Změny jdou přes něj, dokud je připraven."
       },
       "rrc_special_days": {
         "title": "Zvláštní dny",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Alespoň jedna volba již není topnou soustavou podporována. Zavřete okno, obnovte integraci a zkuste to znovu.",
       "holiday_end_not_after_start": "Konec musí být po začátku. Zvolte pozdější konec.",
       "holiday_end_before_start": "Konec nesmí být před začátkem. Pro jeden den zvolte stejné datum.",
+      "holiday_first_day_past": "První den je v minulosti. Zvolte prosím dnešní nebo pozdější den.",
+      "holiday_last_day_past": "Poslední den je v minulosti. Zvolte prosím dnešní nebo pozdější den.",
       "rrc_time": "Zvolte čas v pětiminutových krocích, bez sekund.",
       "rrc_temperature": "Zadejte teplotu od 5 do 30 °C v krocích po 0,5 °C.",
       "rrc_point_invalid": "Zkontrolujte čas a teplotu. Dva spínací body ve stejný den nemohou mít stejný čas.",

@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
@@ -774,11 +775,15 @@ async def test_legacy_native_dialog_has_dates_no_clock_or_name_and_saves(
         for marker, selector in result["data_schema"].schema.items()
     }
     assert "holiday_name" not in fields
+    assert (
+        "bosch-buderus-holiday-assignment"
+        in fields["holiday_assigned_to"].serialize()["selector"]
+    )
     # X57.1: whole days, the last day with the length of the holiday.
-    assert fields["holiday_start"].selector_type == "bosch-buderus-holiday-date"
-    assert fields["holiday_end"].serialize()["selector"]["bosch-buderus-holiday-date"][
-        "last"
-    ]
+    assert fields["holiday_start"].selector_type == "bosch-buderus-holiday-date-range"
+    assert fields["holiday_end"].serialize()["selector"][
+        "bosch-buderus-holiday-date-range"
+    ]["last"]
     assert ("holiday_delete" in fields) is (not creating)
     draft = _holiday_form_input(result)
     draft.update(holiday_start="2030-11-03", holiday_end="2030-11-01")
@@ -2127,3 +2132,225 @@ async def test_an_unchosen_heating_circuit_writes_no_heating_settings(
     )
     assert state[f"{SLOT}/hcMode"].value == "FIX_TEMPERATURE"
     assert state[f"{SLOT}/fixTemperature"].value == 17
+
+
+@pytest.mark.parametrize(
+    ("start", "last", "error"),
+    [
+        # PR #156: whole days from the gateway's today on, the last day
+        # included; days before it are refused at the first day's field
+        # (it shows the calendar), nothing is sent.
+        ("2030-10-24", "2030-10-27", "holiday_first_day_past"),
+        ("2020-01-01", "2020-01-02", "holiday_first_day_past"),
+        ("2030-10-25", "2030-10-25", None),
+        # The days of another holiday (hm2: 26.-28.10.) stay allowed: two
+        # holidays may cover different circuits on the same days.
+        ("2030-10-25", "2030-10-29", None),
+        ("2030-10-27", "2030-10-27", None),
+        ("2030-10-28", "2030-11-02", None),
+    ],
+)
+async def test_calendar_refuses_past_days_but_not_other_holidays(
+    hass, enable_custom_integrations, freezer, start, last, error
+):
+    freezer.move_to("2030-10-25 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=True)
+    calendar = result["data_schema"].schema
+    selector = next(
+        value for key, value in calendar.items() if key == "holiday_start"
+    ).serialize()["selector"]["bosch-buderus-holiday-date-range"]["calendar"]
+    assert selector == {
+        "today": "2030-10-25",
+        "occupied": [{"start": "2030-10-26", "end": "2030-10-28"}],
+        "original_start": None,
+    }
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start=start, holiday_end=last)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    if error is None:
+        assert await outcome(hass, result) == "holiday_created"
+        coordinator.async_create_holiday.assert_awaited_once()
+    else:
+        assert result["errors"] == {"holiday_start": error}
+        coordinator.async_create_holiday.assert_not_awaited()
+
+
+async def test_calendar_excludes_edited_slot(hass, enable_custom_integrations, freezer):
+    freezer.move_to("2030-10-25 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=False)
+    calendar = result["data_schema"].schema
+    selector = next(
+        value for key, value in calendar.items() if key == "holiday_end"
+    ).serialize()["selector"]["bosch-buderus-holiday-date-range"]
+    assert selector["last"] is True
+    assert selector["calendar"] == {
+        "today": "2030-10-25",
+        "occupied": [],
+        "original_start": "2030-10-26",
+    }
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-10-26", holiday_end="2030-10-29")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_updated"
+    coordinator.async_update_holiday.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("start", "last", "error"),
+    [
+        # A started holiday (26.-28.10., today 27.10.) keeps its first day
+        # and may end today; another day before today is refused.
+        ("2030-10-26", "2030-10-27", None),
+        ("2030-10-26", "2030-10-31", None),
+        ("2030-10-27", "2030-10-30", None),
+        ("2030-10-25", "2030-10-28", "holiday_first_day_past"),
+        ("2030-10-26", "2030-10-26", "holiday_last_day_past"),
+    ],
+)
+async def test_a_started_holiday_keeps_its_first_day(
+    hass, enable_custom_integrations, freezer, start, last, error
+):
+    freezer.move_to("2030-10-27 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start=start, holiday_end=last)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    if error is None:
+        assert await outcome(hass, result) == "holiday_updated"
+        coordinator.async_update_holiday.assert_awaited_once()
+    else:
+        assert result["errors"] == {"holiday_start": error}
+        coordinator.async_update_holiday.assert_not_awaited()
+
+
+async def test_a_started_holiday_saves_other_changes_without_a_date_check(
+    hass, enable_custom_integrations, freezer
+):
+    """Unchanged dates are not checked again, even after their end."""
+    freezer.move_to("2030-11-05 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_dhw_mode="low")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_updated"
+    coordinator.async_update_holiday.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("utc", "accepted"),
+    [("2030-10-24 21:30:00+00:00", True), ("2030-10-24 22:30:00+00:00", False)],
+)
+async def test_calendar_today_is_the_local_date(
+    hass, enable_custom_integrations, freezer, utc, accepted
+):
+    """23:30 in Berlin is still the 24th, 00:30 already the 25th."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to(utc)
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-10-24", holiday_end="2030-10-24")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    if accepted:
+        assert await outcome(hass, result) == "holiday_created"
+    else:
+        assert result["errors"] == {"holiday_start": "holiday_first_day_past"}
+        coordinator.async_create_holiday.assert_not_awaited()
+
+
+async def test_calendar_leap_day_and_month_change(
+    hass, enable_custom_integrations, freezer
+):
+    freezer.move_to("2032-02-28 12:00:00+00:00")
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2032-02-29", holiday_end="2032-03-01")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert (values.start_date, values.end_date) == ("2032-02-29", "2032-03-01")
+
+
+async def test_a_hidden_stored_fixed_temperature_is_kept_when_saving(
+    hass, enable_custom_integrations
+):
+    """PR #156: the circuit choice may hide the fixed temperature. Without the
+    fixed-temperature mode the stored value (here outside the reported
+    limits) is kept and not refused; a new value must fit the limits."""
+    resources = {
+        **RESOURCES,
+        f"{FREE}/hcMode": replace(RESOURCES[f"{FREE}/hcMode"], value="ECO"),
+        f"{FREE}/fixTemperature": replace(
+            RESOURCES[f"{FREE}/fixTemperature"], value=99
+        ),
+    }
+    entry, coordinator = flow_entry(hass, resources)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    # HA fills the empty required field with its minimum, as the browser does.
+    draft.setdefault("holiday_fix_temperature", 10)
+    draft.update(
+        holiday_start="2030-11-01",
+        holiday_end="2030-11-02",
+        holiday_assigned_to=["hc2"],
+    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert (values.heating_mode, values.fix_temperature) == ("ECO", 99)
+    # A new value must still fit the limits (the form already refuses it).
+    from homeassistant.data_entry_flow import InvalidData
+
+    entry, coordinator = flow_entry(hass, resources)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(
+        holiday_start="2030-11-01",
+        holiday_end="2030-11-02",
+        holiday_assigned_to=["hc2"],
+        holiday_heating_mode="fix_temperature",
+        holiday_fix_temperature=30,
+    )
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    coordinator.async_create_holiday.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        (datetime(2030, 10, 26, tzinfo=UTC), date(2030, 10, 27)),
+        (date(2030, 10, 26), datetime(2030, 10, 27, tzinfo=UTC)),
+    ],
+)
+def test_the_whole_day_check_is_never_skipped(start, end):
+    """F9: a time where whole days belong is refused by a real check, not by
+    an assert that python -O would drop; the form shows its general error."""
+    from custom_components.bosch_buderus_heating.config_flow import (
+        _holiday_day_error,
+    )
+
+    choice = SimpleNamespace(
+        calendar_today=date(2030, 10, 25),
+        period=SimpleNamespace(start=datetime(2030, 10, 26, tzinfo=UTC)),
+    )
+    with pytest.raises(WriteValidationError) as caught:
+        _holiday_day_error(choice, start, end, creating=True)
+    assert type(caught.value) is WriteValidationError
+
+
+def test_the_day_check_needs_the_gateway_date():
+    from custom_components.bosch_buderus_heating.config_flow import (
+        _holiday_day_error,
+    )
+
+    choice = SimpleNamespace(calendar_today=None, period=None)
+    assert (
+        _holiday_day_error(choice, date(2020, 1, 1), date(2020, 1, 2), creating=True)
+        is None
+    )

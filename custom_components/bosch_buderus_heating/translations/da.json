@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Forbind Home Comfort",
-        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den læser; kun en iCom-gateway modtager også ændringer af sin styring gennem den (ingen tidsprogrammer, ingen ferie). Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto (beta) og styres så også via sin lokale adgang.",
+        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den læser; kun en iCom-gateway modtager også ændringer af sin styring gennem den (ingen tidsprogrammer, ingen ferie). Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto og styres så også via sin lokale adgang.",
         "menu_options": {
           "cloud": "Cloudadgang",
           "cloud_local": "Cloud- og lokal adgang (anbefalet)",
@@ -16,7 +16,7 @@
         "description": "Hvilken gateway er i dit hjemmenetværk?",
         "menu_options": {
           "local_only_k40": "K40 eller MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul, beta)"
+          "p16_icom_local": "iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Læs meddelelsen nedenfor, og prøv igen, når du er klar. Der oprettes eller erstattes ikke automatisk noget token."
       },
       "p16_icom_local": {
-        "title": "iCom-gateway uden cloudkonto (beta)",
-        "description": "Beta: forventes at fungere, men er endnu ikke testet på en rigtig gateway. Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
+        "title": "iCom-gateway uden cloudkonto",
+        "description": "Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-id",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Lokale værdier til eksisterende entiteter",
-        "description": "Så længe skyen kører, afgør denne indstilling, om eksisterende sensorer bruger den lokale værdi af en måling, som begge adgange leverer. Uden skyen bruges altid de lokale værdier. Indstillinger og betjening går fortsat via skyen, undtagen ved en iCom-gateway (beta): med denne indstilling går en ændring først via den lokale adgang, ellers først via skyen, og den anden vej overtager, når den første ikke kan modtage den. Entitets-id'er, navne og historik forbliver uændrede.",
+        "description": "Så længe skyen kører, afgør denne indstilling, om eksisterende sensorer bruger den lokale værdi af en måling, som begge adgange leverer. Uden skyen bruges altid de lokale værdier. Indstillinger og betjening går fortsat via skyen, undtagen ved en iCom-gateway: med denne indstilling går en ændring først via den lokale adgang, ellers først via skyen, og den anden vej overtager, når den første ikke kan modtage den. Entitets-id'er, navne og historik forbliver uændrede.",
         "data": {
           "enabled": "Brug lokale værdier"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokal adgang til en iCom-gateway",
-        "description": "Læser værdierne fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul) i hjemmenetværket. Ændringer tager samme vej som værdierne (beta): med lokale værdier slået til først via den lokale adgang, ellers først via skyen; den anden vej overtager, når den første ikke kan modtage ændringen. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
+        "description": "Læser værdierne fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul) i hjemmenetværket. Ændringer tager samme vej som værdierne: med lokale værdier slået til først via den lokale adgang, ellers først via skyen; den anden vej overtager, når den første ikke kan modtage ændringen. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "gateway_password": "Gateway-adgangskode (mærkat på enheden)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokal adgang til en iCom-gateway",
-        "description": "Ændrer adgangsdataene for iCom-gatewayen i dette anlæg. Anlægget har ingen sky: dets værdier læses, og dets ændringer sendes kun via denne lokale adgang (ændringer er beta). Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
+        "description": "Ændrer adgangsdataene for iCom-gatewayen i dette anlæg. Anlægget har ingen sky: dets værdier læses, og dets ændringer sendes kun via denne lokale adgang. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "gateway_password": "Gateway-adgangskode (mærkat på enheden)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Resultat",
-        "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Dine eksisterende entiteter viser nu dens værdier, og ændringer går først via den, så længe den er klar; vil du beholde skyen først, skal du slå lokale værdier fra for anlægget under forbindelsen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
+        "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Dine eksisterende entiteter viser nu dens værdier, og ændringer går først via den, så længe den er klar; vil du beholde skyen først, skal du slå lokale værdier fra for anlægget under forbindelsen."
       },
       "result_icom_local_only_connected": {
         "title": "Resultat",
-        "description": "De nye adgangsdata er gemt; anlæggets lokale adgang bruger dem fra nu af. Den læser i roligt tempo, cirka hvert andet minut. Ændringer går via den, så længe den er klar. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
+        "description": "De nye adgangsdata er gemt; anlæggets lokale adgang bruger dem fra nu af. Den læser i roligt tempo, cirka hvert andet minut. Ændringer går via den, så længe den er klar."
       },
       "rrc_special_days": {
         "title": "Særlige dage",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Mindst ét valg understøttes ikke længere af varmeanlægget. Luk dialogen, opdatér integrationen, og prøv igen.",
       "holiday_end_not_after_start": "Slutningen skal ligge efter starten. Vælg en senere slutning.",
       "holiday_end_before_start": "Slutningen må ikke ligge før starten. Vælg samme dato for en enkelt dag.",
+      "holiday_first_day_past": "Den første dag ligger i fortiden. Vælg i dag eller en senere dag.",
+      "holiday_last_day_past": "Den sidste dag ligger i fortiden. Vælg i dag eller en senere dag.",
       "rrc_time": "Vælg et tidspunkt i trin på fem minutter uden sekunder.",
       "rrc_temperature": "Indtast en temperatur fra 5 til 30 °C i trin på 0,5 °C.",
       "rrc_point_invalid": "Kontrollér tidspunktet og temperaturen. To koblingspunkter på samme dag kan ikke have det samme tidspunkt.",

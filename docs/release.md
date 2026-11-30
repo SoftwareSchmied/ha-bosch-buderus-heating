@@ -17,6 +17,65 @@ command. The dialogs rely on parts of the frontend that can change between
 releases (the flow form, the dialog and its close button); a difference
 shows here before users see it.
 
+## 0.9.3 verification
+
+<!-- Fill in at the release: the date, the numbers of the final checks and
+the observations on the real installation. -->
+
+I am preparing **0.9.3 as the stable release**; it becomes Stable/Latest
+instead of 0.9.2. It collects everything of 0.9.3-beta.1 to beta.8 and the
+fixes after them, described for users of 0.9.2 in one
+[CHANGELOG section](../CHANGELOG.md#093---2026-11-30). The notes open with a
+"Before you update" box for 0.9.2, 0.9.1 and 0.8.x users; `scripts/release_notes.py`
+adds one line after the summary that asks for a star on GitHub, which the
+CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0
+as the minimum stay; updating from 0.9.x needs no new setup. The diagnostics
+use schema 52.
+
+Automated checks on the release state (2026-11-30, run locally unless noted):
+
+| Check | Environment | Result |
+|---|---|---|
+| Full suite with coverage, current version | Home Assistant 2026.11.3, local, four parallel workers | 24646 passed, 6 skipped (the long chaos tests apart); coverage 97.18 % |
+| Full suite, minimum version | Home Assistant 2026.5.4, local, four parallel workers | 24641 passed, 11 skipped (the long chaos tests apart) |
+| Compatibility suite | Home Assistant 2026.9.2, CI | pending |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 404 files; Ruff clean, 1192 files formatted |
+| Dependency audit and hassfest | local | no known vulnerabilities in 37 packages; hassfest of Home Assistant 2026.12.0b2 without findings |
+| Frontend tests and dialog browser tests | Home Assistant 2026.11.3 and 2026.5.4 with their frontends, local | dialog browser tests: 14 passed on each version (frontend 20261028.8 and 20260429.4); frontend tests (`npm test`): all six files passed |
+| Release tests | local, clean clone | release, repository and baseline tests: 77 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 36,614 characters |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.3 without tests or bytecode, with the same result: 462 files, SHA-256 `4c3e1722dc55fc2b252270a88de5dd6f4de91823fb9797de87e612097b5d81dd` |
+| GitHub checks | PR and release workflow | pending: all required checks of the PR must pass before the merge |
+
+Checks on a real installation with the candidate before the version change
+(Home Assistant 2026.11, installed after a full Home Assistant backup, reading
+only, without changes to the heating system): pending.
+
+Not yet confirmed on real hardware: the iCom local access on a real gateway
+(readings, changes and the setup without a cloud account), most new controls
+of room controllers, hybrid systems, wallboxes and the additional cloud
+devices, and the handling of HTTP 428 on an affected gateway.
+
+### 0.9.3 release checklist
+
+1. The open dependency updates are merged into `main` first, and `main` into
+   the release branch; the final checks run on that state, so the pull request
+   is current with `main`.
+2. All required checks of the PR are green (quality, dependency audit,
+   hassfest, HACS, analyze, compatibility, frontend, minimum version).
+   The release date 2026-11-30 stands in the CHANGELOG heading,
+   `docs/roadmap.md`, `docs/specification-status.md` and the CHANGELOG link
+   above; if the release is published on another day, change it in all four
+   places first.
+3. Squash-merge the PR into `main`.
+4. Create the annotated tag `v0.9.3` on the squash commit in `main`, not on
+   the feature branch; the release workflow refuses a tag that is not on
+   `main` or not annotated.
+5. Check the published release: it is Latest and not a pre-release, its
+   notes are the CHANGELOG section with the star line after the summary, and
+   the archive and its SHA-256 match the local build.
+6. Update the GitHub description as written in
+   [repository settings](repository-settings.md#project-name-and-description).
+
 ## 0.9.2 verification
 
 I am preparing **0.9.2 as the stable release**; it becomes Stable/Latest
@@ -1112,8 +1171,10 @@ the integration directory, in the plain order of their POSIX paths, so Linux,
 macOS and Windows produce the same entries in the same order.
 
 `scripts/release_notes.py` takes the release notes from the CHANGELOG section
-of the version. It stops when the section points to another section with
-"below" or "above" (for example "the notes of alpha.1 below"), because the
+of the version. For a stable version (no `-` in the version) it adds one line
+after the summary that asks for a star on GitHub; the CHANGELOG and the notes
+of pre-releases stay without it. It stops when the section points to another
+section with "below" or "above" (for example "the notes of alpha.1 below"), because the
 published notes contain only this one section. Describe such content in the
 section itself or link to it.
 

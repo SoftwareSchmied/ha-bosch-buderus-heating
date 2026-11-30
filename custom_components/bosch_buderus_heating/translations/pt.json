@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Ligar o Home Comfort",
-        "description": "Escolha como o Home Assistant se liga à sua instalação.\n\n**Acesso à cloud** inicia sessão na sua conta. Oferece controlos, programas horários, férias e informações da instalação.\n\n**Acesso local** liga-se ao gateway na sua rede doméstica. Lê; apenas um gateway iCom aceita também através dele alterações dos seus controlos (sem programas horários nem férias). Atualiza muitos valores com mais frequência e pode acrescentar valores técnicos que a cloud não oferece, como o circuito do fluido refrigerante, as bombas e os sinais internos.\n\nCada acesso tem valores que o outro não tem. Se ambos forem possíveis, recomenda-se **acesso à cloud e local**. Um gateway iCom também pode ser configurado localmente sem conta na cloud (beta) e é então também controlado através do respetivo acesso local.",
+        "description": "Escolha como o Home Assistant se liga à sua instalação.\n\n**Acesso à cloud** inicia sessão na sua conta. Oferece controlos, programas horários, férias e informações da instalação.\n\n**Acesso local** liga-se ao gateway na sua rede doméstica. Lê; apenas um gateway iCom aceita também através dele alterações dos seus controlos (sem programas horários nem férias). Atualiza muitos valores com mais frequência e pode acrescentar valores técnicos que a cloud não oferece, como o circuito do fluido refrigerante, as bombas e os sinais internos.\n\nCada acesso tem valores que o outro não tem. Se ambos forem possíveis, recomenda-se **acesso à cloud e local**. Um gateway iCom também pode ser configurado localmente sem conta na cloud e é então também controlado através do respetivo acesso local.",
         "menu_options": {
           "cloud": "Acesso à cloud",
           "cloud_local": "Acesso à cloud e local (recomendado)",
@@ -16,7 +16,7 @@
         "description": "Que gateway está na sua rede doméstica?",
         "menu_options": {
           "local_only_k40": "K40 ou MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "Gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP, beta)"
+          "p16_icom_local": "Gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Verifique a mensagem abaixo e tente novamente quando estiver pronto. Nenhum token é criado ou substituído automaticamente."
       },
       "p16_icom_local": {
-        "title": "Gateway iCom sem conta na cloud (beta)",
-        "description": "Beta: espera-se que funcione, mas ainda não foi testado com um gateway real. O Home Assistant lê o gateway apenas através da sua rede doméstica; não é utilizada nenhuma conta na cloud. A instalação recebe os mesmos dispositivos e entidades que com um acesso à cloud; os registos, a lista de atualizações de firmware e as horas de tarifa otimizadas precisam da cloud. As definições também são alteradas através do acesso local. Introduza o endereço do gateway, o respetivo ID do gateway e ambas as palavras-passe. As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
+        "title": "Gateway iCom sem conta na cloud",
+        "description": "O Home Assistant lê o gateway apenas através da sua rede doméstica; não é utilizada nenhuma conta na cloud. A instalação recebe os mesmos dispositivos e entidades que com um acesso à cloud; os registos, a lista de atualizações de firmware e as horas de tarifa otimizadas precisam da cloud. As definições também são alteradas através do acesso local. Introduza o endereço do gateway, o respetivo ID do gateway e ambas as palavras-passe. As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço",
           "gateway_id": "ID do gateway",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Valores locais para entidades existentes",
-        "description": "Enquanto a nuvem funciona, esta opção decide se os sensores existentes usam o valor local de uma grandeza fornecida pelos dois acessos. Sem a nuvem, são sempre usados os valores locais. As definições e o comando continuam a passar pela nuvem, exceto num gateway iCom (beta): com esta opção, uma alteração passa primeiro pelo acesso local, caso contrário primeiro pela nuvem, e a outra via assume-a quando a primeira não a pode aceitar. Os IDs de entidade, os nomes e o histórico permanecem inalterados.",
+        "description": "Enquanto a nuvem funciona, esta opção decide se os sensores existentes usam o valor local de uma grandeza fornecida pelos dois acessos. Sem a nuvem, são sempre usados os valores locais. As definições e o comando continuam a passar pela nuvem, exceto num gateway iCom: com esta opção, uma alteração passa primeiro pelo acesso local, caso contrário primeiro pela nuvem, e a outra via assume-a quando a primeira não a pode aceitar. Os IDs de entidade, os nomes e o histórico permanecem inalterados.",
         "data": {
           "enabled": "Utilizar valores locais"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Acesso local a um gateway iCom",
-        "description": "Lê os valores de um gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP) a partir da rede doméstica. As alterações seguem o mesmo caminho que os valores (beta): com os valores locais ativados, primeiro o acesso local, caso contrário primeiro a nuvem; a outra via assume a alteração quando a primeira não a pode aceitar. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
+        "description": "Lê os valores de um gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP) a partir da rede doméstica. As alterações seguem o mesmo caminho que os valores: com os valores locais ativados, primeiro o acesso local, caso contrário primeiro a nuvem; a outra via assume a alteração quando a primeira não a pode aceitar. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço IP ou nome de anfitrião",
           "gateway_password": "Palavra-passe do gateway (etiqueta do aparelho)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Acesso local a um gateway iCom",
-        "description": "Altera os dados de acesso do gateway iCom desta instalação. Esta instalação não tem nuvem: os seus valores são lidos e as suas alterações enviadas apenas através deste acesso local (alterações em beta). Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
+        "description": "Altera os dados de acesso do gateway iCom desta instalação. Esta instalação não tem nuvem: os seus valores são lidos e as suas alterações enviadas apenas através deste acesso local. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço IP ou nome de anfitrião",
           "gateway_password": "Palavra-passe do gateway (etiqueta do aparelho)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Resultado",
-        "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As entidades existentes mostram agora os seus valores e as alterações passam primeiro por ele enquanto estiver pronto; para manter a nuvem primeiro, desative os valores locais desta instalação na ligação. Espera-se que funcione, mas ainda não foi testado com um gateway real."
+        "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As entidades existentes mostram agora os seus valores e as alterações passam primeiro por ele enquanto estiver pronto; para manter a nuvem primeiro, desative os valores locais desta instalação na ligação."
       },
       "result_icom_local_only_connected": {
         "title": "Resultado",
-        "description": "Os novos dados de acesso foram guardados; o acesso local desta instalação passa a usá-los. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As alterações passam por ele enquanto estiver pronto. Espera-se que funcione, mas ainda não foi testado com um gateway real."
+        "description": "Os novos dados de acesso foram guardados; o acesso local desta instalação passa a usá-los. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As alterações passam por ele enquanto estiver pronto."
       },
       "rrc_special_days": {
         "title": "Dias especiais",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Pelo menos uma seleção já não é suportada pelo sistema de aquecimento. Feche a caixa de diálogo, atualize a integração e tente novamente.",
       "holiday_end_not_after_start": "O fim tem de ser posterior ao início. Escolha um fim mais tardio.",
       "holiday_end_before_start": "O fim não pode ser anterior ao início. Para um único dia, escolha a mesma data.",
+      "holiday_first_day_past": "O primeiro dia já passou. Escolha hoje ou um dia posterior.",
+      "holiday_last_day_past": "O último dia já passou. Escolha hoje ou um dia posterior.",
       "rrc_time": "Escolha uma hora em passos de cinco minutos, sem segundos.",
       "rrc_temperature": "Introduza uma temperatura de 5 a 30 °C em passos de 0,5 °C.",
       "rrc_point_invalid": "Verifique a hora e a temperatura. Dois pontos de comutação no mesmo dia não podem ter a mesma hora.",

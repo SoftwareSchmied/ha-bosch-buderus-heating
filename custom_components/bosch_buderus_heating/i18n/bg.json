@@ -26,7 +26,20 @@
       "reopen": "Моля, затворете и отворете диалоговия прозорец отново.",
       "durationOne": "Продължителност на ваканцията: 1 ден",
       "durationMany": "Продължителност на ваканцията: {days} дни",
-      "normalFrom": "Нормална работа от: {date}"
+      "normalFrom": "Нормална работа от: {date}",
+      "selectRange": "Изберете период",
+      "previousMonth": "Предишен месец",
+      "nextMonth": "Следващ месец",
+      "lastHolidayDay": "Изберете последния ден от ваканцията",
+      "firstHolidayDay": "Изберете първия ден от ваканцията",
+      "cancelRange": "Отказ",
+      "applyRange": "Приложи",
+      "rangeLabel": "Период на ваканцията",
+      "invalidRange": "Изберете валиден период.",
+      "selectCircuit": "Изберете поне един кръг.",
+      "occupiedDays": "Заето",
+      "pastDays": "Минали дни",
+      "selectedDays": "Избрано"
     },
     "schedule": {
       "title": "Седмичен изглед",

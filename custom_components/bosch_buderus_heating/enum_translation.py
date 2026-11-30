@@ -105,6 +105,9 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "forcedCool": "forced_cool",
     },
     "pv_contact_state": {"off": "inactive", "on": "active"},
+    # X125: the gateway and system update states of a running, failed and
+    # finished update show as the update states running, failed, success.
+    "update_status": {"run": "running", "failure": "failed", "done": "success"},
     # Home Assistant state keys are lower case.
     "hybrid_active_heat_source": {
         "additionalHeater_only": "additional_heater_only",

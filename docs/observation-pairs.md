@@ -84,8 +84,8 @@ Readings that can be adjusted, climate and hot-water entities and all controls
 keep showing the cloud value while the cloud answers. On an iCom gateway with
 this option on, changes go through the local access first while it is ready,
 and during a longer cloud outage
-the controls read their values there (beta, see
-[writing](icom-local-access.md#writing-beta)). Type and unit must match the
+the controls read their values there (see
+[writing](icom-local-access.md#writing)). Type and unit must match the
 cloud resource that created the entity. Equivalent spellings of the same unit
 count as equal (`C` and `°C`, `min` and `mins`, `wh` and `Wh`); values with
 different units such as W and kW are never converted automatically.

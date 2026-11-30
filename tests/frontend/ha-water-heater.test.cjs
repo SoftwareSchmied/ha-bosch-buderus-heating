@@ -2,6 +2,7 @@
 const { chromium } = require("playwright");
 const { expect } = require("playwright/test");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const readline = require("node:readline");
 
 (async () => {
@@ -13,7 +14,7 @@ const readline = require("node:readline");
         viewport: { width: language === "de" ? 1000 : 390, height: 1000 },
       });
       const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("pageerror", collectPageError(errors));
       await page.addInitScript(
         ({ url, token, language }) => {
           localStorage.setItem(

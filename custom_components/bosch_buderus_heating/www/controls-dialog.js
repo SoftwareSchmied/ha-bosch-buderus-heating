@@ -31,6 +31,11 @@ const pluralOne = (language, count) => {
   }
 };
 // HA answers 404 for a flow it no longer knows.
+// HA 2026.5 does not give the flow form its domain; the options flow handler
+// is then the config entry the server named in the selector.
+const ownFlow = (flow, config) =>
+  flow?.domain === "bosch_buderus_heating" ||
+  (!!config?.entry_id && flow?.step?.handler === config.entry_id);
 const flowGone = (err) => err?.status_code === 404 || err?.status === 404;
 const controlsLanguage = (language, texts, aliases) => {
   const tag = String(language || "")
@@ -115,7 +120,7 @@ class BoschBuderusControls extends HTMLElement {
         event.defaultPrevented ||
         event.isComposing ||
         !this.isConnected ||
-        flow?.domain !== "bosch_buderus_heating" ||
+        !ownFlow(flow, this._config) ||
         flow.step?.step_id !== "operate"
       )
         return;
@@ -440,7 +445,7 @@ class BoschBuderusControls extends HTMLElement {
     const flow = this._ancestor("step-flow-form");
     const error = this.shadowRoot.querySelector(".error");
     if (
-      flow?.domain !== "bosch_buderus_heating" ||
+      !ownFlow(flow, this._config) ||
       flow.step?.step_id !== "operate" ||
       !flow.flowConfig?.handleFlowStep
     ) {

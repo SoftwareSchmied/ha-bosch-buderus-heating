@@ -3,7 +3,9 @@
 ``finite``, ``finite_number`` and ``finite_number_or_text`` are the one check
 of a number in a reading: never a boolean, never NaN or infinity, and never a
 whole number beyond the range of a float (an integer of 400 digits gives no
-error, only no number).
+error, only no number). The local data port's numbers are exact (``Decimal``,
+``local_api.json``): ``finite_number`` and ``finite_number_or_text`` take them
+as a float, ``finite`` does not (it promises an int or float).
 
 ``snap_to_grid`` moves a value set in another unit onto the device's grid.
 Home Assistant converts a target set in °F into the device's unit (70 °F is
@@ -19,6 +21,7 @@ Pure logic without Home Assistant imports.
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from typing import Final, TypeGuard
 
 # The tolerance of a comparison with a limit (float noise of a conversion).
@@ -37,7 +40,13 @@ def finite(value: object) -> TypeGuard[int | float]:
 
 
 def finite_number(value: object) -> float | None:
-    """The value as a float when it is a ``finite`` number, else None."""
+    """The value as a float when it is a ``finite`` number or a finite
+    ``Decimal`` a float can hold, else None."""
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            return None
+        number = float(value)
+        return number if math.isfinite(number) else None
     return float(value) if finite(value) else None
 
 

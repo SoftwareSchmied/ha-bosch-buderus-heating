@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connecter Home Comfort",
-        "description": "Choisissez comment Home Assistant se connecte à votre installation.\n\nL'**accès cloud** se connecte à votre compte. Il propose des commandes, des programmes horaires, les vacances et des informations sur l'installation.\n\nL'**accès local** se connecte à la passerelle de votre réseau domestique. Il lit ; seule une passerelle iCom accepte aussi par lui des modifications de ses commandes (ni programmes horaires ni vacances). Il actualise de nombreuses valeurs plus souvent et peut ajouter des valeurs techniques que le cloud ne propose pas, comme le circuit frigorifique, les pompes et les signaux internes.\n\nChaque accès fournit des valeurs que l'autre n'a pas. Si les deux sont possibles, l'**accès cloud et local** est recommandé. Une passerelle iCom peut aussi être configurée en local sans compte cloud (bêta) ; elle est alors aussi commandée via son accès local.",
+        "description": "Choisissez comment Home Assistant se connecte à votre installation.\n\nL'**accès cloud** se connecte à votre compte. Il propose des commandes, des programmes horaires, les vacances et des informations sur l'installation.\n\nL'**accès local** se connecte à la passerelle de votre réseau domestique. Il lit ; seule une passerelle iCom accepte aussi par lui des modifications de ses commandes (ni programmes horaires ni vacances). Il actualise de nombreuses valeurs plus souvent et peut ajouter des valeurs techniques que le cloud ne propose pas, comme le circuit frigorifique, les pompes et les signaux internes.\n\nChaque accès fournit des valeurs que l'autre n'a pas. Si les deux sont possibles, l'**accès cloud et local** est recommandé. Une passerelle iCom peut aussi être configurée en local sans compte cloud ; elle est alors aussi commandée via son accès local.",
         "menu_options": {
           "cloud": "Accès cloud",
           "cloud_local": "Accès cloud et local (recommandé)",
@@ -16,7 +16,7 @@
         "description": "Quelle passerelle se trouve dans votre réseau domestique ?",
         "menu_options": {
           "local_only_k40": "K40 ou MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "Passerelle iCom (par exemple KM200, IP inside, MB LAN 2 ou un module IP, bêta)"
+          "p16_icom_local": "Passerelle iCom (par exemple KM200, IP inside, MB LAN 2 ou un module IP)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Consultez le message ci-dessous et réessayez quand vous êtes prêt. Aucun jeton n'est créé ou remplacé automatiquement."
       },
       "p16_icom_local": {
-        "title": "Passerelle iCom sans compte cloud (bêta)",
-        "description": "Bêta : fonctionnement attendu, mais pas encore testé sur une vraie passerelle. Home Assistant lit la passerelle uniquement via votre réseau domestique ; aucun compte cloud n'est utilisé. L'installation obtient les mêmes appareils et entités qu'avec un accès cloud ; les enregistrements, la liste des mises à jour du micrologiciel et les heures tarifaires optimisées nécessitent le cloud. Les réglages sont eux aussi modifiés via l'accès local. Saisissez l'adresse de la passerelle, son ID de passerelle et les deux mots de passe. Les mots de passe restent dans cette entrée et ne sont envoyés nulle part.",
+        "title": "Passerelle iCom sans compte cloud",
+        "description": "Home Assistant lit la passerelle uniquement via votre réseau domestique ; aucun compte cloud n'est utilisé. L'installation obtient les mêmes appareils et entités qu'avec un accès cloud ; les enregistrements, la liste des mises à jour du micrologiciel et les heures tarifaires optimisées nécessitent le cloud. Les réglages sont eux aussi modifiés via l'accès local. Saisissez l'adresse de la passerelle, son ID de passerelle et les deux mots de passe. Les mots de passe restent dans cette entrée et ne sont envoyés nulle part.",
         "data": {
           "host": "Adresse",
           "gateway_id": "ID de passerelle",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Valeurs locales pour les entités existantes",
-        "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées. Les réglages et les commandes passent toujours par le cloud, sauf pour une passerelle iCom (bêta) : avec cette option, une modification passe d'abord par l'accès local, sinon d'abord par le cloud, et l'autre voie prend le relais lorsque la première ne peut pas l'accepter. Les identifiants d'entité, les noms et l'historique restent inchangés.",
+        "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées. Les réglages et les commandes passent toujours par le cloud, sauf pour une passerelle iCom : avec cette option, une modification passe d'abord par l'accès local, sinon d'abord par le cloud, et l'autre voie prend le relais lorsque la première ne peut pas l'accepter. Les identifiants d'entité, les noms et l'historique restent inchangés.",
         "data": {
           "enabled": "Utiliser les valeurs locales"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Accès local à une passerelle iCom",
-        "description": "Lit les valeurs d'une passerelle iCom (par exemple KM200, IP inside, MB LAN 2 ou un module IP) depuis votre réseau domestique. Les modifications prennent le même chemin que les valeurs (bêta) : avec les valeurs locales activées, d'abord l'accès local, sinon d'abord le cloud ; l'autre voie prend le relais lorsque la première ne peut pas accepter la modification. Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle.",
+        "description": "Lit les valeurs d'une passerelle iCom (par exemple KM200, IP inside, MB LAN 2 ou un module IP) depuis votre réseau domestique. Les modifications prennent le même chemin que les valeurs : avec les valeurs locales activées, d'abord l'accès local, sinon d'abord le cloud ; l'autre voie prend le relais lorsque la première ne peut pas accepter la modification. Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part.",
         "data": {
           "host": "Adresse IP ou nom d'hôte",
           "gateway_password": "Mot de passe de la passerelle (étiquette de l'appareil)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Accès local à une passerelle iCom",
-        "description": "Modifie les données d'accès de la passerelle iCom de cette installation. Cette installation n'a pas de cloud : ses valeurs sont lues et ses modifications envoyées uniquement par cet accès local (modifications en bêta). Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle.",
+        "description": "Modifie les données d'accès de la passerelle iCom de cette installation. Cette installation n'a pas de cloud : ses valeurs sont lues et ses modifications envoyées uniquement par cet accès local. Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part.",
         "data": {
           "host": "Adresse IP ou nom d'hôte",
           "gateway_password": "Mot de passe de la passerelle (étiquette de l'appareil)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Résultat",
-        "description": "L'accès local a été enregistré. Il lit à un rythme prudent, environ toutes les deux minutes. Vos entités existantes affichent maintenant ses valeurs, et les modifications passent d'abord par lui tant qu'il est prêt ; pour garder le cloud en premier, désactivez les valeurs locales de cette installation sous la connexion. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle."
+        "description": "L'accès local a été enregistré. Il lit à un rythme prudent, environ toutes les deux minutes. Vos entités existantes affichent maintenant ses valeurs, et les modifications passent d'abord par lui tant qu'il est prêt ; pour garder le cloud en premier, désactivez les valeurs locales de cette installation sous la connexion."
       },
       "result_icom_local_only_connected": {
         "title": "Résultat",
-        "description": "Les nouvelles données d'accès ont été enregistrées ; l'accès local de cette installation les utilise désormais. Il lit à un rythme prudent, environ toutes les deux minutes. Les modifications passent par lui tant qu'il est prêt. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle."
+        "description": "Les nouvelles données d'accès ont été enregistrées ; l'accès local de cette installation les utilise désormais. Il lit à un rythme prudent, environ toutes les deux minutes. Les modifications passent par lui tant qu'il est prêt."
       },
       "rrc_special_days": {
         "title": "Jours spéciaux",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Au moins une sélection n'est plus prise en charge par l'installation de chauffage. Fermez la boîte de dialogue, actualisez l'intégration et réessayez.",
       "holiday_end_not_after_start": "La fin doit être postérieure au début. Veuillez choisir une fin plus tardive.",
       "holiday_end_before_start": "La fin ne peut pas précéder le début. Pour une seule journée, choisissez la même date.",
+      "holiday_first_day_past": "Le premier jour est déjà passé. Veuillez choisir aujourd'hui ou un jour ultérieur.",
+      "holiday_last_day_past": "Le dernier jour est déjà passé. Veuillez choisir aujourd'hui ou un jour ultérieur.",
       "rrc_time": "Choisissez une heure par pas de cinq minutes, sans secondes.",
       "rrc_temperature": "Saisissez une température de 5 à 30 °C par pas de 0,5 °C.",
       "rrc_point_invalid": "Vérifiez l'heure et la température. Deux points de commutation le même jour ne peuvent pas avoir la même heure.",

@@ -84,6 +84,10 @@ ventilation systems.
 3. **Counters of the integration**: where neither recording has a value,
    the period entities use the change of the integration's own counter
    entity over the period (from Home Assistant's long-term statistics).
+   A heat counter falls by the heat a defrost takes back, so a period with
+   defrosts and no heat produced (hot water on a day without a charge) can
+   show slightly less than 0 kWh; this way the values of all periods add up
+   to the change of the counter.
 
 The recordings are read only for a plant that offers a reading they belong
 to: an energy counter collection, the starts or working time of the heat

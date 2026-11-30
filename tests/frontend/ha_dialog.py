@@ -16,7 +16,10 @@ from unittest.mock import AsyncMock
 from homeassistant.setup import async_setup_component
 
 from custom_components.bosch_buderus_heating.coordinator import Freshness
-from custom_components.bosch_buderus_heating.holiday_ui import async_setup_controls_ui
+from custom_components.bosch_buderus_heating.holiday_ui import (
+    async_setup_controls_ui,
+    async_setup_holiday_ui,
+)
 from custom_components.bosch_buderus_heating.pointt import RequestTimeout
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
@@ -225,3 +228,90 @@ async def test_component_devices_dialog(
     devices = dr.async_entries_for_config_entry(registry, entry.entry_id)
     assert [component_identifier(device) for device in devices] == [None]
     assert hass.config_entries.options.async_progress() == []
+
+
+async def test_icom_holiday_dialog(
+    recorder_mock,
+    hass,
+    hass_client,
+    hass_access_token,
+    enable_custom_integrations,
+):
+    """PR #156: the iCom holiday form in the real frontend, one range picker
+    for both dates, the mode fields of the chosen circuits only, and a hidden
+    field without a valid stored value does not block sending the form."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    from tests.test_legacy_holidays import FREE, RESOURCES, SLOT, flow_entry
+
+    hass.config.language = "de"
+    today = dt_util.now().date()
+    occupied = today + timedelta(days=3)
+    resources = {
+        **RESOURCES,
+        f"{SLOT}/startStop": replace(
+            RESOURCES[f"{SLOT}/startStop"],
+            value=f"{occupied}/{occupied + timedelta(days=2)}",
+        ),
+        f"{FREE}/hcMode": replace(RESOURCES[f"{FREE}/hcMode"], value="ECO"),
+        f"{FREE}/fixTemperature": replace(
+            RESOURCES[f"{FREE}/fixTemperature"], value=99
+        ),
+    }
+    _entry, coordinator = flow_entry(hass, resources)
+    for component in (
+        "homeassistant",
+        "frontend",
+        "config",
+        "brands",
+        "labs",
+        "logger",
+        "persistent_notification",
+    ):
+        assert await async_setup_component(hass, component, {})
+    hass.data["onboarding"].onboarded = True
+    await async_setup_holiday_ui(hass)
+    await hass.async_block_till_done()
+    client = await hass_client()
+    first, last = today + timedelta(days=1), today + timedelta(days=6)
+    environment = dict(
+        os.environ,
+        HOLIDAY_URL=str(client.make_url("/")),
+        HOLIDAY_TOKEN=hass_access_token,
+        HOLIDAY_TODAY=today.isoformat(),
+        HOLIDAY_YESTERDAY=(today - timedelta(days=1)).isoformat(),
+        HOLIDAY_OCCUPIED=occupied.isoformat(),
+        HOLIDAY_FIRST=first.isoformat(),
+        HOLIDAY_LAST=last.isoformat(),
+    )
+    process = await asyncio.create_subprocess_exec(
+        "node",
+        str(Path(__file__).with_name("ha-holiday.test.cjs")),
+        env=environment,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    try:
+        async with asyncio.timeout(90):
+            output, _ = await process.communicate()
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+    assert process.returncode == 0, (
+        output.decode()
+        + f"\ncreate calls: {coordinator.async_create_holiday.await_args_list}"
+    )
+    coordinator.async_create_holiday.assert_awaited_once()
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert (values.start_date, values.end_date) == (
+        first.isoformat(),
+        last.isoformat(),
+    )
+    assert values.assigned_to == ("hc2",)
+    assert values.heating_mode == "ECO"
+    # Hidden and without a valid value: the stored values stay.
+    assert values.fix_temperature == 99
+    assert values.dhw_mode == "OFF"

@@ -1847,7 +1847,8 @@ async def _hourly_pages(
     may go on on the next page. X96: the next cycle goes on at the page that
     day began on and takes the days from it on, so the days on later pages
     get their hours too; after the last page the next cycle starts again at
-    the first.
+    the first. X127: a refused resume page is no refusal of the hourly
+    values; the pages start again at the first in the same cycle.
     """
     state.hourly_pages = 0
     state.hourly_mismatches = 0
@@ -1863,6 +1864,8 @@ async def _hourly_pages(
     after: int | None = None
     # A day before the resume day ended on an earlier page: never taken in part.
     from_day: date | None = None
+    # X127: whether the next request asks for the stored resume page.
+    resuming = state.hourly_resume is not None
     if state.hourly_resume is not None:
         after, from_day = state.hourly_resume
     first_page: dict[date, int | None] = {}
@@ -1882,12 +1885,22 @@ async def _hourly_pages(
             state.hourly_resume = (begun, last) if begun is not None else None
             break
         except HistoryRefused, ResourceError:
-            state.hourly_refused = state.firmware
             state.hourly_resume = None
+            if resuming:
+                # X127: a refused resume page may be one the controller no
+                # longer has (its pages moved on); the resume point goes and
+                # the pages start again at the first. Only a refusal of a
+                # page this cycle was led to stops them until the firmware
+                # changes.
+                resuming = False
+                after = from_day = None
+                continue
+            state.hourly_refused = state.firmware
             return
         except ServiceUnavailable, UnexpectedHttpStatus:
             return  # perhaps passing; the next cycle asks again
         assert isinstance(answer, tuple)
+        resuming = False
         items, after = answer
         state.hourly_pages += 1
         legacy = await legacy_for(items)

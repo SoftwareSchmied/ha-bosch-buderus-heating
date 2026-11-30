@@ -26,7 +26,20 @@
       "reopen": "Sulje ikkuna ja avaa se uudelleen.",
       "durationOne": "Loman kesto: 1 päivä",
       "durationMany": "Loman kesto: {days} päivää",
-      "normalFrom": "Normaali toiminta alkaen: {date}"
+      "normalFrom": "Normaali toiminta alkaen: {date}",
+      "selectRange": "Valitse ajanjakso",
+      "previousMonth": "Edellinen kuukausi",
+      "nextMonth": "Seuraava kuukausi",
+      "lastHolidayDay": "Valitse viimeinen lomapäivä",
+      "firstHolidayDay": "Valitse ensimmäinen lomapäivä",
+      "cancelRange": "Peruuta",
+      "applyRange": "Käytä",
+      "rangeLabel": "Lomajakso",
+      "invalidRange": "Valitse kelvollinen ajanjakso.",
+      "selectCircuit": "Valitse vähintään yksi piiri.",
+      "occupiedDays": "Varattu",
+      "pastDays": "Menneet päivät",
+      "selectedDays": "Valittu"
     },
     "schedule": {
       "title": "Viikkonäkymä",

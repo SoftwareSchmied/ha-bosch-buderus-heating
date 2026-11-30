@@ -48,8 +48,8 @@ that system. A token the attempt created on the gateway is revoked again first
 (the gateway's token list is limited); the note says when that did not work. It is stored as a local installation
 with the gateway's local identity, the reported brand and controller model
 (never serial numbers) and shown read-only from its local readings; an iCom
-gateway set up this way is controlled through its local access instead (beta,
-see [iCom local access](icom-local-access.md#without-a-cloud-account-beta)). Removing its
+gateway set up this way is controlled through its local access instead (see
+[iCom local access](icom-local-access.md#without-a-cloud-account)). Removing its
 local access keeps the entry and the system; the local setup can run again.
 
 The cloud access can join such a system later in the same entry, after a fresh

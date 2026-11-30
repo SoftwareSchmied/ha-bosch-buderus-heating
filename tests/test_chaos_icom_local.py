@@ -156,6 +156,14 @@ class IcomSystem(RuleBasedStateMachine):
         gateway.fail_after = None
         gateway.max_concurrent = 0
 
+    async def _release(self) -> None:
+        """Requests that wait on the gateway end (on the loop of the test);
+        otherwise each ends only at the timeout of the client."""
+        self._heal()
+        self.gateway._released.set()
+        await asyncio.sleep(0)
+        self.gateway._released.clear()
+
     async def _until(self, predicate: Any, seconds: float) -> bool:
         """Whether ``predicate`` holds within ``seconds`` of real time while
         the loop runs (a loaded machine does not cut the wait short)."""
@@ -382,7 +390,7 @@ class IcomSystem(RuleBasedStateMachine):
                     view = view_of(self.entry)
                     assert view.control_status()[0] == "auth_required"
                 else:
-                    self._heal()
+                    self.bridge.run(self._release)
                     if not self.bridge.run(self._recovered):
                         missing = sorted(self.baseline - self._available())
                         raise AssertionError(
@@ -415,9 +423,11 @@ class IcomSystem(RuleBasedStateMachine):
 
 def _settings() -> settings:
     if CHAOS:
+        # Every step runs in real time: 300 examples ran past the timeout of
+        # an hour, 80 took about as long next to the other chaos tests.
         return settings(
             settings.default,
-            max_examples=int(os.environ.get("BBH_CHAOS_EXAMPLES", "300")),
+            max_examples=int(os.environ.get("BBH_CHAOS_EXAMPLES", "60")),
             stateful_step_count=40,
             suppress_health_check=(HealthCheck.too_slow,),
         )
@@ -800,7 +810,10 @@ def _both_settings() -> settings:
     shrinking it (every step runs in real time)."""
     if CHAOS:
         return settings(
-            _settings(), phases=(Phase.explicit, Phase.reuse, Phase.generate)
+            _settings(),
+            # Its 300 examples take about half an hour.
+            max_examples=int(os.environ.get("BBH_CHAOS_EXAMPLES", "300")),
+            phases=(Phase.explicit, Phase.reuse, Phase.generate),
         )
     return _settings()
 

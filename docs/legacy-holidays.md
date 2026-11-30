@@ -22,6 +22,15 @@ same start and end. Below the last day the dialog shows the length of the
 holiday (three days) and the day normal operation returns (29 October). ICOM has no clock fields, quarter-hour requirement or
 writable custom holiday name.
 
+On an iCom gateway the dialog picks both dates in one calendar. Days before
+today's date on the gateway cannot be chosen and are refused again before
+anything is sent; a holiday that has already started keeps its first day.
+The days of the gateway's other holidays are marked but can be chosen, since
+two holidays may cover different circuits on the same days. The heating
+setting appears only when a heating circuit is chosen, the constant
+temperature only with a constant-temperature mode, and the hot water setting
+only when a hot water circuit is chosen. Hidden fields keep their values.
+
 The unused-slot markers `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` and `2017-01-01/2017-01-01` do not become calendar
 events. Missing, invalid or unavailable dates do not make a slot free. These
@@ -263,6 +272,11 @@ the end in the dialog, the repeated read-back after a 404, the slots without
 modes of circuits not chosen. My port of these parts is expected to work the
 same way, untested on a real installation.
 
+In pull request #156 CHLINDE added the shared date-range calendar with the
+marked days and the fields for the chosen circuits, and checked the dialog on
+a KM200. I took it over into 0.9.3 with one change: the days of another
+holiday stay selectable. This change is untested on a real installation.
+
 ## Deutsch
 
 Ich habe ICOM-Urlaubszeiten und den WDDW2-Urlaubsmodus in die vorhandene
@@ -278,6 +292,16 @@ denselben Beginn und dasselbe Ende. Unter dem letzten Tag zeigt der Dialog
 die Urlaubsdauer (drei Tage) und den Tag, ab dem wieder Normalbetrieb gilt
 (29. Oktober). Uhrzeiten, Viertelstunden und frei
 wählbare Urlaubsnamen sind für dieses Format nicht vorgesehen.
+
+Bei einem iCom-Gateway wählt der Dialog beide Tage in einem Kalender. Tage vor
+dem heutigen Datum des Gateways lassen sich nicht wählen und werden vor dem
+Senden noch einmal abgelehnt; ein schon begonnener Urlaub behält seinen ersten
+Tag. Die Tage der anderen Urlaube des Gateways sind markiert, lassen sich aber
+wählen, weil zwei Urlaube an denselben Tagen für verschiedene Kreise gelten
+können. Die Heizungseinstellung erscheint nur, wenn ein Heizkreis gewählt ist,
+die konstante Temperatur nur mit einer Betriebsart mit konstanter Temperatur
+und die Warmwassereinstellung nur, wenn ein Warmwasserkreis gewählt ist.
+Ausgeblendete Felder behalten ihre Werte.
 
 Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
 aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit jeder
@@ -403,6 +427,12 @@ den letzten Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem
 404, Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem
 Kalender und die Betriebsarten nicht gewählter Kreise. Meine Übernahme ist
 erwartet gleichwertig, an keiner echten Anlage getestet.
+
+Im Pull Request #156 hat CHLINDE den gemeinsamen Kalender für beide Tage mit
+den markierten Tagen und die Felder für die gewählten Kreise ergänzt und den
+Dialog an einem KM200 geprüft. Ich habe ihn in 0.9.3 mit einer Änderung
+übernommen: Die Tage eines anderen Urlaubs bleiben wählbar. Diese Änderung ist
+an keiner echten Anlage getestet.
 
 CHLINDE hat außerdem zwei Eigenheiten eines KM200 mit iCom getestet: Eine
 Kreisliste, die vor dem Zeitraum an einen freien Platz geht, beantwortet das

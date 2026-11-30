@@ -4,6 +4,13 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
+update report was read: its last log lines, reduced by an allowlist (described
+below). The paths of the auxiliary heater power
+(`/heatSources/eHeater/powerElecActual`) and the fallback operation
+(`/heatSources/fallbackOperation/status`) keep their names instead of showing
+as `/heatSources/{hs}/...`; other names below `/heatSources` stay hidden.
+
 Schema 51 (0.9.3-beta.8) adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
 
@@ -649,6 +656,25 @@ from before the last restart), `installed_version`, `update_version`,
 ID or a link; a version that does not look like one shows as `other`. The
 request metrics count these reads as `firmware_updates`.
 
+`system_update_logs` (schema 52, 0.9.3) appears for a gateway
+whose software update report (`/system/update/report`) was read. It holds
+the last 50 log lines of the report, at most 200 characters each:
+`log_lines` with `module` (the position of the module in the report, never
+its ID), `time` (to the second, UTC) and `text`, and the counts
+`log_lines_total`, `log_lines_considered` and `log_lines_removed` (lines
+without text or with nothing harmless left). Each line is reduced by an
+allowlist: plain words, short numbers and codes, versions, times, dates and
+punctuation stay; links (with their query), e-mail addresses, IPv4, IPv6 and
+MAC addresses and UUIDs become `[url]`, `[email]`, `[ip]`, `[mac]` and
+`[id]`; the value after a keyword such as serial number, gateway ID, token,
+password, user or location becomes `[id]` or `[redacted]`; longer numbers,
+several numbers in a row and anything else (other characters, control
+characters, paths) become `[id]` or `[redacted]`. With such lines the
+`privacy` block names `contains_raw_resource_values` with the scope
+`allowlisted_technical_metadata`. The log lines never appear in the log of
+the integration, a state or an attribute, and the stored inventory keeps only
+their number.
+
 The discovered resources are kept per gateway in
 `.storage/bosch_buderus_heating.discovery_inventory.<entry>`, only on the Home
 Assistant host and deleted together with the integration entry. The file is
@@ -897,7 +923,7 @@ entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 entity category, why it is disabled and the kind of its state. It contains no
 reading, name, entity ID, unique ID or serial number, and no firmware text
 except the software version of a component device (below). Its schema number
-is the one of the report of the integration (51 since 0.9.3-beta.8).
+is the one of the report of the integration (52 since 0.9.3).
 
 The report of an optional component device (0.9.3-beta.6, see
 [System components](system-components.md#component-devices-optional)) adds
@@ -1837,7 +1863,7 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   `rate_limited`) and `next_root_check_in_seconds` (`null` when no check is
   planned).
 
-## iCom local access (beta)
+## iCom local access
 
 An iCom gateway's local access (see [iCom local access](icom-local-access.md))
 reports under `connections[].local[]` like the other local accesses, with the

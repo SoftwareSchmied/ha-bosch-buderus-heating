@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Home Comfort",
-        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It reads; only an iCom gateway also takes changes of its controls through it (no time programs, no holidays). It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account (beta) and is then also controlled through its local access.",
+        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It reads; only an iCom gateway also takes changes of its controls through it (no time programs, no holidays). It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account and is then also controlled through its local access.",
         "menu_options": {
           "cloud": "Cloud access",
           "cloud_local": "Cloud and local access (recommended)",
@@ -16,7 +16,7 @@
         "description": "Which gateway is in your home network?",
         "menu_options": {
           "local_only_k40": "K40 or MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module, beta)"
+          "p16_icom_local": "iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Check the message below and try again when ready. No token is automatically created or replaced."
       },
       "p16_icom_local": {
-        "title": "iCom gateway without a cloud account (beta)",
-        "description": "Beta: expected to work, not yet tested on a real gateway. Home Assistant reads the gateway over your home network only; no cloud account is used. The system gets the same devices and entities as with a cloud access; recordings, the firmware update list and the optimised tariff hours need the cloud. Its settings are changed through the local access as well. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
+        "title": "iCom gateway without a cloud account",
+        "description": "Home Assistant reads the gateway over your home network only; no cloud account is used. The system gets the same devices and entities as with a cloud access; recordings, the firmware update list and the optimised tariff hours need the cloud. Its settings are changed through the local access as well. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
         "data": {
           "host": "Address",
           "gateway_id": "Gateway ID",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Local values for existing entities",
-        "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used. Settings and controls keep using the cloud, except on an iCom gateway (beta): with this option on, a change goes through the local access first, otherwise through the cloud first, and the other way takes over when the first cannot take it. Entity IDs, names and history stay unchanged.",
+        "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used. Settings and controls keep using the cloud, except on an iCom gateway: with this option on, a change goes through the local access first, otherwise through the cloud first, and the other way takes over when the first cannot take it. Entity IDs, names and history stay unchanged.",
         "data": {
           "enabled": "Use local values"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Local access to an iCom gateway",
-        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Changes take the same way as the readings (beta): with local values switched on, the local access first, otherwise the cloud first; the other way takes over when the first cannot take the change. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
+        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Changes take the same way as the readings: with local values switched on, the local access first, otherwise the cloud first; the other way takes over when the first cannot take the change. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere.",
         "data": {
           "host": "IP address or hostname",
           "gateway_password": "Gateway password (device sticker)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Local access to an iCom gateway",
-        "description": "Changes the access data of the iCom gateway of this system. This system has no cloud: its values are read and its changes are sent through this local access only (changes are beta). Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
+        "description": "Changes the access data of the iCom gateway of this system. This system has no cloud: its values are read and its changes are sent through this local access only. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere.",
         "data": {
           "host": "IP address or hostname",
           "gateway_password": "Gateway password (device sticker)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Result",
-        "description": "The local access was saved. It reads at a gentle pace, about every two minutes. Your existing entities now show its values, and changes go through it first while it is ready; to keep the cloud first, switch off local values for this system under the connection. Expected to work, but not yet tested on a real gateway."
+        "description": "The local access was saved. It reads at a gentle pace, about every two minutes. Your existing entities now show its values, and changes go through it first while it is ready; to keep the cloud first, switch off local values for this system under the connection."
       },
       "result_icom_local_only_connected": {
         "title": "Result",
-        "description": "The new access data were saved; the local access of this system uses them from now on. It reads at a gentle pace, about every two minutes. Changes go through it while it is ready. Expected to work, but not yet tested on a real gateway."
+        "description": "The new access data were saved; the local access of this system uses them from now on. It reads at a gentle pace, about every two minutes. Changes go through it while it is ready."
       },
       "rrc_special_days": {
         "title": "Special days",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "At least one selection is no longer supported by the heating system. Close the dialog, refresh the integration, and try again.",
       "holiday_end_not_after_start": "The end must be after the start. Please choose a later end.",
       "holiday_end_before_start": "The end must not be before the start. For a single day, choose the same date.",
+      "holiday_first_day_past": "The first day is in the past. Please choose today or a later day.",
+      "holiday_last_day_past": "The last day is in the past. Please choose today or a later day.",
       "rrc_time": "Choose a time in five-minute steps, without seconds.",
       "rrc_temperature": "Enter a temperature from 5 to 30 °C in 0.5 °C steps.",
       "rrc_point_invalid": "Check the time and temperature. Two switch points on the same day cannot have the same time.",

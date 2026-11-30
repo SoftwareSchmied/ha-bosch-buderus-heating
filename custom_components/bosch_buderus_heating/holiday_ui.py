@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, override
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.selector import BooleanSelector, TextSelector
+from homeassistant.helpers.selector import BooleanSelector, SelectSelector, TextSelector
 
 from .ha_schema import validation as vol
 from .i18n import dialog_config
@@ -19,14 +19,43 @@ _REGISTERED = "bosch_buderus_heating.holiday_ui"
 _LOGGER = logging.getLogger(__name__)
 
 
+class HolidayAssignmentSelector(SelectSelector):
+    """Keep native selection validation while controlling mode visibility."""
+
+    @override
+    def serialize(self) -> dict[str, Any]:
+        native = super().serialize()
+        return {
+            "selector": {
+                "bosch-buderus-holiday-assignment": {
+                    **native["selector"]["select"],
+                    **dialog_config("holiday"),
+                }
+            }
+        }
+
+
 class HolidayDeleteSelector(BooleanSelector):
     """Render a button while keeping the action a server-validated boolean."""
 
     selector_type = "bosch-buderus-holiday-delete"
 
+    def __init__(self, entry_id: str = "") -> None:
+        super().__init__()
+        # The button recognises its own flow by the options flow handler,
+        # since older frontends do not tell the flow form its domain.
+        self.entry_id = entry_id
+
     @override
     def serialize(self) -> dict[str, Any]:
-        return {"selector": {self.selector_type: dialog_config("holiday")}}
+        return {
+            "selector": {
+                self.selector_type: {
+                    **dialog_config("holiday"),
+                    "entry_id": self.entry_id,
+                }
+            }
+        }
 
 
 class HolidayDateTimeSelector(TextSelector):
@@ -65,17 +94,28 @@ class HolidayDateSelector(TextSelector):
 
     selector_type = "bosch-buderus-holiday-date"
 
-    def __init__(self, *, last: bool) -> None:
+    def __init__(self, *, last: bool, calendar: dict[str, Any] | None = None) -> None:
         super().__init__()
         self._last = last
+        self._calendar = calendar
 
     @override
     def serialize(self) -> dict[str, Any]:
         return {
             "selector": {
-                self.selector_type: {"last": self._last, **dialog_config("holiday")}
+                self.selector_type: {
+                    "last": self._last,
+                    **({"calendar": self._calendar} if self._calendar else {}),
+                    **dialog_config("holiday"),
+                }
             }
         }
+
+
+class HolidayDateRangeSelector(HolidayDateSelector):
+    """Two server fields shown together in one date-range picker."""
+
+    selector_type = "bosch-buderus-holiday-date-range"
 
 
 class HolidayFormSchema(vol.Schema):

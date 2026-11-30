@@ -155,7 +155,10 @@ readings polled anyway and makes no request of its own.
 A charge runs while the heat source runs and delivers to the hot water side,
 the same rule as the [activity](#activity-of-a-heating-circuit-and-hvac_action).
 A defrost during a charge neither ends nor starts it and is counted in the
-event; the hot water stage of a defrost outside a charge is no charge.
+event; the hot water stage of a defrost outside a charge is no charge, nor
+is the moment the 3-way valve stays on hot water after it (a charge that
+starts with the first reading after a defrost and is gone within 2 minutes;
+a charge that goes on counts from the defrost's end).
 
 | Attribute | Content |
 |---|---|
@@ -191,7 +194,10 @@ berechnet aus den Warmwasser-Zählern der Wärmepumpe (`dhwConsumption` des
 Gateways, bei einer Hybridanlage die eigene Sammlung der Wärmepumpe), ohne
 eigene Abfragen. Eine Ladung läuft, solange die Wärmequelle läuft und in den
 Warmwasserbereich liefert; eine Abtauung während der Ladung beendet sie nicht
-und wird gezählt (`defrosts`), ihr Wärmeeinbruch ist verrechnet. Fehlen die
+und wird gezählt (`defrosts`), ihr Wärmeeinbruch ist verrechnet. Die
+Warmwasser-Stufe einer Abtauung ist keine Ladung, auch nicht die kurze Zeit,
+in der das 3-Wege-Ventil danach noch auf Warmwasser steht (höchstens
+2 Minuten nach dem Ende der Abtauung). Fehlen die
 Zähler zu Beginn oder am Ende, ändern sie sich unplausibel oder gibt es einen
 Brenneranteil ohne Zähler der Wärmepumpe, sind Energie und COP `null` und
 `reason` nennt den Grund. Eine Ladung, deren Werte länger als 15 Minuten
