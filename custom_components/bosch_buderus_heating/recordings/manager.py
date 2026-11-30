@@ -2015,7 +2015,8 @@ class RecordingsManager:
     # ---------------------------------------------------------- internal API
     def daily(self, key: str, start: date, end: date) -> tuple[DailyValue, ...]:
         """Days of a series or measure (electricity: the sum of its parts,
-        only on days every part knows).
+        only on days every part knows; X127: the environmental energy is heat
+        minus electricity).
 
         X98: a day on which one part has no data (``c <= 0``) is a gap, so
         the counters stand in for it as in ``recorded``; never a day with
@@ -2026,6 +2027,13 @@ class RecordingsManager:
         measure = next((item for item in self.measures() if item.key == key), None)
         if measure is None:
             return ()
+        return self._daily(measure, start, end)
+
+    def _daily(
+        self, measure: Measure, start: date, end: date
+    ) -> tuple[DailyValue, ...]:
+        if measure.kind == ENVIRONMENTAL:
+            return self._environmental_daily(measure, start, end)
         rows = [
             self.ledgers[part].daily(start, end)
             for part in measure.parts
@@ -2068,6 +2076,47 @@ class RecordingsManager:
                     items[0].source
                     if len({item.source for item in items}) == 1
                     else "mixed",
+                )
+            )
+        return tuple(found)
+
+    def _environmental_daily(
+        self, measure: Measure, start: date, end: date
+    ) -> tuple[DailyValue, ...]:
+        """X127: the environmental energy of each day, heat minus electricity
+        (the electricity of several parts as its own measure counts it), like
+        ``recorded``: a day either has no data for, or with a negative
+        difference, is a gap; never a sum of heat and electricity."""
+        heat_key, *electricity_parts = measure.parts
+        ledger = self.ledgers.get(heat_key)
+        if ledger is None or not electricity_parts:
+            return ()
+        heat = {item.day: item for item in ledger.daily(start, end)}
+        electricity = {
+            item.day: item
+            for item in self._daily(
+                replace(
+                    measure,
+                    kind="electricity",
+                    parts=tuple(electricity_parts),
+                    primary=RECORDING,
+                ),
+                start,
+                end,
+            )
+        }
+        found: list[DailyValue] = []
+        for day in sorted(heat.keys() & electricity.keys()):
+            warm, used = heat[day], electricity[day]
+            value = warm.y - used.y
+            gap = warm.c <= 0 or used.c <= 0 or value < 0
+            found.append(
+                DailyValue(
+                    day,
+                    0.0 if gap else value,
+                    0.0 if gap else min(warm.c, used.c),
+                    warm.final and used.final,
+                    warm.source if warm.source == used.source else "mixed",
                 )
             )
         return tuple(found)
