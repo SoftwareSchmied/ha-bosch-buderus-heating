@@ -1837,14 +1837,16 @@ class BoschBuderusOptionsFlow(
                 if date_only and is_icom_slot(choice.configuration.source_path):
                     assert isinstance(start, date) and not isinstance(start, datetime)
                     assert isinstance(end, date) and not isinstance(end, datetime)
-                    if creating or any(
-                        suggested_values[field] != original_dates[field]
-                        for field in ("holiday_start", "holiday_end")
+                    if (
+                        creating
+                        or any(
+                            suggested_values[field] != original_dates[field]
+                            for field in ("holiday_start", "holiday_end")
+                        )
+                    ) and not _holiday_calendar_available(
+                        choice, start, end - timedelta(days=1), creating=creating
                     ):
-                        if not _holiday_calendar_available(
-                            choice, start, end - timedelta(days=1), creating=creating
-                        ):
-                            raise WriteValidationError("Holiday dates are unavailable")
+                        raise WriteValidationError("Holiday dates are unavailable")
 
                 validation_error = "write_validation_failed"
                 # P08.9: a controller that keeps the circuits shows no field.
