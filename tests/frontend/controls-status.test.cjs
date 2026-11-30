@@ -126,7 +126,7 @@ const WWW = path.join(__dirname, "../../custom_components/bosch_buderus_heating/
       const selector = document.querySelector("ha-selector-bosch-buderus-controls");
       selector.selector = {
         "bosch-buderus-controls": {
-          ...selector.selector["bosch-buderus-controls"],
+          ...selector._config,
           entry_id: "entry-1",
         },
       };
