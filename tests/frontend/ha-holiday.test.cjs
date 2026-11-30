@@ -2,6 +2,7 @@
 // Home Assistant test server: the iCom holiday form in the real frontend.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 
 const {
   HOLIDAY_URL, HOLIDAY_TOKEN, HOLIDAY_TODAY, HOLIDAY_YESTERDAY, HOLIDAY_OCCUPIED, HOLIDAY_FIRST, HOLIDAY_LAST,
@@ -25,7 +26,7 @@ const months = (from, to) =>
       viewport: { width: 1000, height: 1100 },
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", collectPageError(errors));
     page.on("console", (message) => {
       if (message.type() === "error") console.log(message.text());
     });

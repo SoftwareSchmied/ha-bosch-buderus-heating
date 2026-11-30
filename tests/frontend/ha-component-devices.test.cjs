@@ -2,6 +2,7 @@
 // Home Assistant test server: the optional component devices, on and off.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 
 (async () => {
   const browser = await chromium.launch({
@@ -14,7 +15,7 @@ const assert = require("node:assert/strict");
       viewport: { width: 1000, height: 1100 },
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", collectPageError(errors));
     page.on("console", (message) => {
       if (message.type() === "error") console.log(message.text());
     });
