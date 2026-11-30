@@ -1115,6 +1115,13 @@
           "wallbox_history": "As de réir réamhshocraithe. Thart ar gach 30 nóiméad (gach 60 nóiméad sa phróifíl chairdiúil don scamall) léitear an luchtú deireanach (tús, deireadh, fad, fuinneamh) agus fuinneamh na míosa seo ón ngréasán agus ón ngrian. Ní léitear ainmneacha cártaí, úsáideoirí ná fíordheimhnithe choíche."
         }
       },
+      "wallbox_choice": {
+        "title": "Roghnaigh luchtaire balla",
+        "description": "Tá a shocruithe féin ag gach luchtaire balla.",
+        "data": {
+          "wallbox": "Luchtaire balla"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Toradh",
         "description": "Sábháladh socruithe an luchtaire balla."

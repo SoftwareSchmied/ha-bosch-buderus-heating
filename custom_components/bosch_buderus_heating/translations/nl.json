@@ -1115,6 +1115,13 @@
           "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen."
         }
       },
+      "wallbox_choice": {
+        "title": "Laadpaal selecteren",
+        "description": "Elke laadpaal heeft eigen instellingen.",
+        "data": {
+          "wallbox": "Laadpaal"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultaat",
         "description": "De instellingen van de laadpaal zijn opgeslagen."

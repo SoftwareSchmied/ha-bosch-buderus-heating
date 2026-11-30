@@ -1115,6 +1115,13 @@
           "wallbox_history": "Privzeto izklopljeno. Približno vsakih 30 minut (vsakih 60 minut v profilu, prijaznem do oblaka) se prebereta zadnje polnjenje (začetek, konec, čas, energija) ter energija tega meseca iz omrežja in iz sonca. Imena kartic, uporabnikov ali overitve se nikoli ne berejo."
         }
       },
+      "wallbox_choice": {
+        "title": "Izbira stenske polnilnice",
+        "description": "Vsaka stenska polnilnica ima svoje nastavitve.",
+        "data": {
+          "wallbox": "Stenska polnilnica"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Rezultat",
         "description": "Nastavitve stenske polnilnice so shranjene."

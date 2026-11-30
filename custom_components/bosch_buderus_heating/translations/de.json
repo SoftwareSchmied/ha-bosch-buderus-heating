@@ -1115,6 +1115,13 @@
           "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen."
         }
       },
+      "wallbox_choice": {
+        "title": "Wallbox auswählen",
+        "description": "Jede Wallbox hat ihre eigenen Einstellungen.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Ergebnis",
         "description": "Die Wallbox-Einstellungen sind gespeichert."

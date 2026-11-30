@@ -1115,6 +1115,13 @@
           "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju."
         }
       },
+      "wallbox_choice": {
+        "title": "Odabir zidnog punjača",
+        "description": "Svaki zidni punjač ima vlastite postavke.",
+        "data": {
+          "wallbox": "Zidni punjač"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Rezultat",
         "description": "Postavke zidnog punjača su spremljene."

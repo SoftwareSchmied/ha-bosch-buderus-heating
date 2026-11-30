@@ -1115,6 +1115,13 @@
           "wallbox_history": "Av som standard. Omtrent hvert 30. minutt (hvert 60. minutt i den skyvennlige profilen) leses den siste ladingen (start, slutt, ladetid, energi) og denne månedens energi fra nettet og fra solenergi. Navn på kort, brukere eller autentisering leses aldri."
         }
       },
+      "wallbox_choice": {
+        "title": "Velg ladeboks",
+        "description": "Hver ladeboks har sine egne innstillinger.",
+        "data": {
+          "wallbox": "Ladeboks"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultat",
         "description": "Innstillingene for ladeboksen er lagret."

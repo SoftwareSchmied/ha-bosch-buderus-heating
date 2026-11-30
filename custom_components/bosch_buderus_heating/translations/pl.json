@@ -1115,6 +1115,13 @@
           "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane."
         }
       },
+      "wallbox_choice": {
+        "title": "Wybierz stację ładowania",
+        "description": "Każda stacja ładowania ma własne ustawienia.",
+        "data": {
+          "wallbox": "Stacja ładowania"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Wynik",
         "description": "Ustawienia stacji ładowania zostały zapisane."

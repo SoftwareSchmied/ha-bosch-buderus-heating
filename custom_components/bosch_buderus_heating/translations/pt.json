@@ -1115,6 +1115,13 @@
           "wallbox_history": "Desativado por predefinição. Aproximadamente a cada 30 minutos (a cada 60 minutos no perfil económico para a nuvem) são lidos o último carregamento (início, fim, duração, energia) e a energia deste mês da rede e do solar. Nomes de cartões, utilizadores ou de autenticação nunca são lidos."
         }
       },
+      "wallbox_choice": {
+        "title": "Selecionar posto de carregamento",
+        "description": "Cada posto de carregamento tem as suas próprias definições.",
+        "data": {
+          "wallbox": "Posto de carregamento"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultado",
         "description": "As definições do posto de carregamento foram guardadas."

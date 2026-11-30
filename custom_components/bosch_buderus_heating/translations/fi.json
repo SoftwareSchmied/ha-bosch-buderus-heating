@@ -1115,6 +1115,13 @@
           "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan."
         }
       },
+      "wallbox_choice": {
+        "title": "Valitse latausasema",
+        "description": "Jokaisella latausasemalla on omat asetuksensa.",
+        "data": {
+          "wallbox": "Latausasema"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Tulos",
         "description": "Latausaseman asetukset on tallennettu."

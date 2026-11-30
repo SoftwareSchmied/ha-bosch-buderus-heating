@@ -1115,6 +1115,13 @@
           "wallbox_history": "Desactivado por defecto. Aproximadamente cada 30 minutos (cada 60 minutos en el perfil respetuoso con la nube) se lee la última carga (inicio, fin, duración, energía) y la energía de este mes procedente de la red y de la solar. Nunca se leen nombres de tarjetas, usuarios ni de autenticación."
         }
       },
+      "wallbox_choice": {
+        "title": "Seleccionar punto de recarga",
+        "description": "Cada punto de recarga tiene su propia configuración.",
+        "data": {
+          "wallbox": "Punto de recarga"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultado",
         "description": "Los ajustes del punto de recarga se han guardado."

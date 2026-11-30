@@ -1115,6 +1115,13 @@
           "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou."
         }
       },
+      "wallbox_choice": {
+        "title": "Výběr nabíjecí stanice",
+        "description": "Každá nabíjecí stanice má vlastní nastavení.",
+        "data": {
+          "wallbox": "Nabíjecí stanice"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Výsledek",
         "description": "Nastavení nabíjecí stanice je uloženo."

@@ -1115,6 +1115,13 @@
           "wallbox_history": "Av som standard. Ungefär var 30:e minut (var 60:e minut i molnvänlig profil) läses den senaste laddningen (start, slut, laddtid, energi) samt denna månads energi från nätet och från solenergi. Namn på kort, användare eller autentisering läses aldrig."
         }
       },
+      "wallbox_choice": {
+        "title": "Välj laddbox",
+        "description": "Varje laddbox har sina egna inställningar.",
+        "data": {
+          "wallbox": "Laddbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultat",
         "description": "Laddboxens inställningar har sparats."

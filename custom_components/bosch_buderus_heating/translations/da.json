@@ -1115,6 +1115,13 @@
           "wallbox_history": "Fra som standard. Cirka hvert 30. minut (hvert 60. minut i den cloudvenlige profil) læses den seneste opladning (start, slut, ladetid, energi) samt denne måneds energi fra nettet og fra solenergi. Navne på kort, brugere eller godkendelse læses aldrig."
         }
       },
+      "wallbox_choice": {
+        "title": "Vælg ladeboks",
+        "description": "Hver ladeboks har sine egne indstillinger.",
+        "data": {
+          "wallbox": "Ladeboks"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultat",
         "description": "Ladeboksens indstillinger er gemt."
