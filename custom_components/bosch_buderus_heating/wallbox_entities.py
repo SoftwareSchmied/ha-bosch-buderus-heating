@@ -1,13 +1,14 @@
 """Wallbox controls and the additional wallbox readings.
 
 Controls exist only when the wallbox reports what they need: the firmware
-from which the vendor app offers the function, a single value that answered
+from which the function exists, a single value that answered
 and (for settings) reported itself writeable, and a usable hardware current
 limit for the current controls. Once created, an entity stays; while a rule
-of the vendor app does not allow it (state, role in a load-management
-group, energy manager, missing meter) it is unavailable. Every control is
-disabled by default. Commands have no single value to report writeability;
-they follow the state rules and stay disabled until a user enables them.
+does not allow it (state, role in a load-management
+group, energy manager, missing meter) it is unavailable. The charging
+controls are enabled by default (X67), every other control is disabled by
+default. Commands have no single value to report writeability; they follow
+the state rules.
 """
 
 from __future__ import annotations
@@ -39,14 +40,17 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .control import cloud_down_error
+from .held_readings import cloud_usable
 from .platform_scope import PlatformScope
 from .pointt.exceptions import (
     AuthenticationError,
     PointTError,
     RateLimited,
     WriteNotConfirmed,
+    WriteRejected,
     WriteValidationError,
 )
+from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
 from .wallbox import ENERGY_MANAGER_STATES, LIMITERS, WallboxCoordinator
 from .wallbox_control import (
     FORCE_PATH,
@@ -60,11 +64,14 @@ from .wallbox_control import (
     STATIC_LEAVES,
     STRATEGY_PATH,
     WallboxCloudDown,
+    WallboxLimitSkipped,
+    WallboxModeIncomplete,
     WallboxRejected,
     WallboxView,
     async_pause,
     async_set_boost,
     async_set_current_limit,
+    async_set_legacy_mode,
     async_set_phase_limit,
     async_set_setting,
     async_set_strategy,
@@ -72,7 +79,11 @@ from .wallbox_control import (
     boost_issue,
     brand_excluded,
     hardware_limit,
+    legacy_firmware,
+    legacy_mode,
+    legacy_options,
     limit_issue,
+    mode_issue,
     number_bounds,
     pause_issue,
     setting_issue,
@@ -101,7 +112,7 @@ def cached_view(coordinator: WallboxCoordinator) -> WallboxView:
     single values however old."""
 
     def section(name: Literal["telemetry", "conf", "info"]) -> dict[str, Any]:
-        snapshot = coordinator.data.get(name)
+        snapshot = coordinator.shown_section(name)
         if snapshot is None or not coordinator.section_fresh(name):
             return {}
         return dict(snapshot.values)
@@ -118,6 +129,7 @@ def cached_view(coordinator: WallboxCoordinator) -> WallboxView:
         section("info"),
         leaves,
         coordinator.firmware(),
+        {path: coordinator.connection_state(path) for path in GATEWAY_STATE_PATHS},
     )
 
 
@@ -127,6 +139,16 @@ async def async_wallbox_call(
     """Run a wallbox action and expose only translated, value-free errors."""
     try:
         await action
+    except WallboxModeIncomplete as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wallbox_charging_mode_incomplete",
+        ) from err
+    except WallboxLimitSkipped as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wallbox_charging_mode_limit_skipped",
+        ) from err
     except WallboxRejected as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=err.translation_key
@@ -151,6 +173,11 @@ async def async_wallbox_call(
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
+        ) from err
+    except WriteRejected as err:
+        # X102: the wallbox refused the request; nothing was changed.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_refused"
         ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(
@@ -193,8 +220,8 @@ def _setting_creatable(view: WallboxView, key: str) -> bool:
 
 
 def _overload_creatable(view: WallboxView) -> bool:
-    """Only with all four overload values writeable and a brand the app
-    offers the function for."""
+    """Only with all four overload values writeable and a brand that
+    has the function."""
     return (
         firmware_reaches(view.firmware, FW_OVERLOAD)
         and all(_writeable(view, path) for path in OVERLOAD_PATHS)
@@ -230,22 +257,48 @@ def _leaf_known(path: str) -> Callable[[WallboxView], bool]:
     return lambda view: view.leaves.get(path) is not None
 
 
+# P19.4: the connection states of the gateway.
+WIFI_STATE_PATH, LAN_STATE_PATH = GATEWAY_STATE_PATHS
+
+
+def _state_seen(path: str) -> Callable[[WallboxView], bool]:
+    return lambda view: view.connection.get(path) is not None
+
+
+# P19.1: single values that come before an info field of the same meaning.
+GRID_FRIENDLY_PATH = "info/paragraph14a"
+RELAYS_PATH = "info/relaisAvailable"
+
+
+def _single_or_info(path: str, key: str) -> Callable[[WallboxView], bool]:
+    """A usable single value, else the info field (fallback)."""
+    return lambda view: (
+        view.leaf_value(path) is not None or view.info.get(key) is not None
+    )
+
+
 SPECS: tuple[WallboxEntitySpec, ...] = (
     # Commands.
+    # X67: charging itself (start, pause, current, boost, strategy and the
+    # mode of older firmware) is enabled by default; load management,
+    # phases, lock, name, prices and the solar supplement stay disabled.
     WallboxEntitySpec(
         key="start_charging",
         platform=Platform.BUTTON,
         creatable=lambda view: view.firmware is not None,
+        enabled=True,
     ),
     WallboxEntitySpec(
         key="pause_charging",
         platform=Platform.BUTTON,
         creatable=lambda view: view.firmware is not None,
+        enabled=True,
     ),
     WallboxEntitySpec(
         key="charging_current_limit",
         platform=Platform.NUMBER,
         creatable=lambda view: hardware_limit(view) is not None,
+        enabled=True,
     ),
     WallboxEntitySpec(
         key="boost",
@@ -255,6 +308,7 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
             and hardware_limit(view) is not None
             and view.leaves.get(FORCE_PATH) is not None
         ),
+        enabled=True,
         shows=(FORCE_PATH,),
     ),
     # Settings.
@@ -267,7 +321,18 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
             and _meter_seen(view)
             and _standalone(view)
         ),
+        enabled=True,
         shows=(STRATEGY_PATH, METER_PATH),
+    ),
+    # P19.2: below 4.0.0 boost is a charging mode beside manual and solar.
+    WallboxEntitySpec(
+        key="charging_mode",
+        platform=Platform.SELECT,
+        creatable=lambda view: (
+            legacy_firmware(view) and view.leaves.get(FORCE_PATH) is not None
+        ),
+        enabled=True,
+        shows=(FORCE_PATH, STRATEGY_PATH, METER_PATH),
     ),
     WallboxEntitySpec(
         key="solar_supplement",
@@ -394,6 +459,20 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
         shows=("conf/currency",),
     ),
     WallboxEntitySpec(
+        key="wifi_state",
+        platform=Platform.SENSOR,
+        creatable=_state_seen(WIFI_STATE_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+        shows=(WIFI_STATE_PATH,),
+    ),
+    WallboxEntitySpec(
+        key="lan_state",
+        platform=Platform.SENSOR,
+        creatable=_state_seen(LAN_STATE_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+        shows=(LAN_STATE_PATH,),
+    ),
+    WallboxEntitySpec(
         key="limiter",
         platform=Platform.SENSOR,
         creatable=_seen("telemetry", "limiter_token"),
@@ -424,9 +503,10 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
     WallboxEntitySpec(
         key="grid_friendly_configured",
         platform=Platform.BINARY_SENSOR,
-        creatable=_seen("info", "grid_friendly_configured"),
+        creatable=_single_or_info(GRID_FRIENDLY_PATH, "grid_friendly_configured"),
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
+        shows=(GRID_FRIENDLY_PATH,),
     ),
     WallboxEntitySpec(
         key="grid_friendly_active",
@@ -438,9 +518,10 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
     WallboxEntitySpec(
         key="relays_available",
         platform=Platform.BINARY_SENSOR,
-        creatable=_seen("info", "relays_available"),
+        creatable=_single_or_info(RELAYS_PATH, "relays_available"),
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
+        shows=(RELAYS_PATH,),
     ),
     WallboxEntitySpec(
         key="authentication_required",
@@ -487,8 +568,9 @@ class WallboxEntity(CoordinatorEntity[WallboxCoordinator], Entity):
 
     @property
     def available(self) -> bool:
+        # The last values stay shown over a short cloud blip (cloud_hold).
         return (
-            super().available
+            cloud_usable(self.coordinator)
             and self.coordinator.section_fresh("telemetry")
             and self._usable(self.view)
         )
@@ -507,7 +589,7 @@ def _on_off(value: object) -> bool | None:
 def _authentication_allowed(coordinator: WallboxCoordinator, view: WallboxView) -> bool:
     """A start with the authentication on: allowed by the option, with a
     known firmware (``authenticate`` first from 5.1.0, ``start`` alone
-    below it, as the app)."""
+    below it)."""
     entry = coordinator.config_entry
     return (
         entry is not None
@@ -547,8 +629,9 @@ class WallboxNumber(WallboxEntity, NumberEntity):
         self._attr_mode = NumberMode.BOX
         if key == "charging_current_limit" or self._phase is not None:
             self._attr_device_class = NumberDeviceClass.CURRENT
+            # X102: a box like the other numbers: commands keep five seconds
+            # apart, and a slider sends a change while it is still moved.
             self._attr_native_unit_of_measurement = UnitOfElectricCurrent.AMPERE
-            self._attr_mode = NumberMode.SLIDER
         elif key in ("supplement_limit", "supplement_threshold", "power_limit"):
             self._attr_device_class = NumberDeviceClass.POWER
             self._attr_native_unit_of_measurement = UnitOfPower.WATT
@@ -652,7 +735,7 @@ class WallboxSwitch(WallboxEntity, SwitchEntity):
 
 
 class WallboxSelect(WallboxEntity, SelectEntity):
-    """Normal or solar charging."""
+    """Normal or solar charging; below 4.0.0 also boost (P19.2)."""
 
     def __init__(
         self, coordinator: WallboxCoordinator, spec: WallboxEntitySpec
@@ -661,17 +744,34 @@ class WallboxSelect(WallboxEntity, SelectEntity):
         self._attr_options = ["manual", "solar"]
 
     @property
+    def _legacy(self) -> bool:
+        return self.spec.key == "charging_mode"
+
+    @property
+    def options(self) -> list[str]:
+        if self._legacy:
+            return legacy_options(self.view)
+        return self._attr_options
+
+    @property
     def current_option(self) -> str | None:
+        if self._legacy:
+            return legacy_mode(self.view)
         strategy = self.view.conf.get("charging_strategy")
         return {"default": "manual", "solar-eco": "solar"}.get(
             strategy if isinstance(strategy, str) else ""
         )
 
     def _usable(self, view: WallboxView) -> bool:
+        if self._legacy:
+            return mode_issue(view) is None
         return strategy_issue(view) is None
 
     async def async_select_option(self, option: str) -> None:
-        await self._run(async_set_strategy(self.coordinator, option))
+        if self._legacy:
+            await self._run(async_set_legacy_mode(self.coordinator, option))
+        else:
+            await self._run(async_set_strategy(self.coordinator, option))
 
 
 class WallboxText(WallboxEntity, TextEntity):
@@ -682,7 +782,7 @@ class WallboxText(WallboxEntity, TextEntity):
 
     @property
     def native_max(self) -> int:
-        """32 characters as in the app; a longer name the wallbox reports
+        """32 characters at most; a longer name the wallbox reports
         (up to 128) is still shown, while a write keeps the 32."""
         return max(SETTINGS["label"].max_length, len(self.native_value or ""))
 
@@ -725,6 +825,9 @@ class WallboxReading(WallboxEntity, SensorEntity):
         if key in ("limiter", "energy_manager"):
             reading = view.telemetry.get(key)
             return reading if isinstance(reading, str) else None
+        if key in ("wifi_state", "lan_state"):
+            state = view.connection.get(self.spec.shows[0])
+            return state if isinstance(state, str) else None
         value = view.leaf_value(self.spec.shows[0])
         if key == "external_meter_maximum_current":
             return value if isinstance(value, float) and value >= 0 else None
@@ -741,9 +844,19 @@ class WallboxFlag(WallboxEntity, BinarySensorEntity):
         "authentication_required": ("conf", "authentication"),
     }
 
+    # P19.1: the single value first, the info field as fallback.
+    _SINGLE: ClassVar[dict[str, str]] = {
+        "grid_friendly_configured": GRID_FRIENDLY_PATH,
+        "relays_available": RELAYS_PATH,
+    }
+
     @property
     def is_on(self) -> bool | None:
         view = self.view
+        single = self._SINGLE.get(self.spec.key)
+        value = _on_off(view.leaf_value(single)) if single is not None else None
+        if value is not None:
+            return value
         source = self._SOURCES.get(self.spec.key)
         if source is not None:
             section, key = source

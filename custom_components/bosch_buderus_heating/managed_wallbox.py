@@ -29,7 +29,7 @@ class ManagedWallboxCoordinator(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
     ) -> None:
         self.source = source
-        self._updates = SourceUpdates(source)
+        self._updates = SourceUpdates(source, self)
         connection = source.connection
         super().__init__(
             connection.hass,
@@ -38,6 +38,9 @@ class ManagedWallboxCoordinator(
             connection.entry,
             connection_id=connection.connection_id,
         )
+
+    def _hold_blocked(self) -> bool:
+        return not self.source.current()
 
     def section_fresh(self, section: Section) -> bool:
         return self.source.current() and super().section_fresh(section)

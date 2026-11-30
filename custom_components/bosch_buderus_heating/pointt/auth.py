@@ -15,6 +15,7 @@ from urllib.parse import ParseResult, parse_qs, urlencode, urlparse
 
 import aiohttp
 
+from ..json_answer import load_answer
 from .const import (
     DEFAULT_CONNECT_TIMEOUT,
     DEFAULT_USER_AGENT,
@@ -28,6 +29,7 @@ from .exceptions import (
     AuthenticationError,
     AuthorizationCodeConsumed,
     InvalidPayload,
+    OAuthCodeWithoutAddress,
     OAuthFlowExpired,
     OAuthRedirectError,
     OAuthStateMismatch,
@@ -40,6 +42,7 @@ from .exceptions import (
     UnexpectedHttpStatus,
 )
 from .models import AuthTokens, Brand
+from .redaction import safe_error_text
 from .retry_after import parse_retry_after
 
 
@@ -118,8 +121,66 @@ def _redirect_parameters(brand: Brand, redirect_url: str) -> dict[str, list[str]
     return parse_qs(parsed.query or parsed.fragment, keep_blank_values=True)
 
 
-def parse_redirect_url(brand: Brand, redirect_url: str, *, expected_state: str) -> str:
-    """Validate a full application redirect URL and return its code."""
+# What ends an app address inside a pasted console line: blanks, the quotes
+# Chrome, Edge and Firefox put around it, and angle brackets.
+_QUOTES = (
+    "'\"\x60"
+    "\N{LEFT SINGLE QUOTATION MARK}\N{RIGHT SINGLE QUOTATION MARK}"
+    "\N{SINGLE LOW-9 QUOTATION MARK}\N{LEFT DOUBLE QUOTATION MARK}"
+    "\N{RIGHT DOUBLE QUOTATION MARK}\N{DOUBLE LOW-9 QUOTATION MARK}"
+    "\N{LEFT-POINTING DOUBLE ANGLE QUOTATION MARK}"
+    "\N{RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK}"
+)
+_ADDRESS_END = re.compile(f"[\\s<>{re.escape(_QUOTES)}]")
+# Punctuation that follows an unquoted address in a sentence.
+_SENTENCE_END = ".,;:!?)"
+_LINE_BREAK = re.compile(r"[ \t]*[\r\n]+[ \t]*")
+# The codes of the sign-in service end in "-1". A code cut off before it while
+# copying (only hexadecimal digits, perhaps with the dash) is completed.
+_CUT_CODE = re.compile(r"[0-9A-Fa-f]{32,}-?")
+# A bare authorization code: one token of URL characters, no address.
+_BARE_CODE = re.compile(r"[A-Za-z0-9._~%+=-]{8,}")
+
+
+def redirect_candidates(brand: Brand, text: str) -> list[str]:
+    """Return the app addresses of ``brand`` found in a pasted text.
+
+    The text may be the address alone, the address in quotes or a whole console
+    line such as ``Failed to launch '…' because …``. Line breaks in the pasted
+    text are ignored. Each address is listed once, in the order of the text.
+    """
+    joined = _LINE_BREAK.sub("", text)
+    prefix = re.compile(
+        re.escape(f"{urlparse(brand.redirect_uri).scheme}://"), re.IGNORECASE
+    )
+    found: list[str] = []
+    position = 0
+    while (start := prefix.search(joined, position)) is not None:
+        end = _ADDRESS_END.search(joined, start.end())
+        stop = len(joined) if end is None else end.start()
+        candidate = joined[start.start() : stop].rstrip(_SENTENCE_END)
+        if candidate not in found:
+            found.append(candidate)
+        position = stop
+    return found
+
+
+def is_code_without_address(text: str) -> bool:
+    """Return whether the pasted text is only a code without the app address.
+
+    Without the address the state of the sign-in attempt is missing, and the
+    state check stays mandatory.
+    """
+    value = text.strip().strip(_QUOTES)
+    if "://" in value:
+        return False
+    if _BARE_CODE.fullmatch(value):
+        return True
+    parameters = parse_qs(value.lstrip("?#&"), keep_blank_values=True)
+    return "code" in parameters and "state" not in parameters
+
+
+def _parse_one_redirect(brand: Brand, redirect_url: str, *, expected_state: str) -> str:
     parameters = _redirect_parameters(brand, redirect_url)
     if "error" in parameters:
         raise OAuthRedirectError("Authorization server returned an OAuth error")
@@ -129,7 +190,32 @@ def parse_redirect_url(brand: Brand, redirect_url: str, *, expected_state: str) 
     code = parameters.get("code", [None])[0]
     if not code:
         raise OAuthRedirectError("OAuth redirect did not contain a code")
+    if _CUT_CODE.fullmatch(code):
+        code = f"{code.removesuffix('-')}-1"
     return code
+
+
+def parse_redirect_url(brand: Brand, redirect_url: str, *, expected_state: str) -> str:
+    """Validate the application redirect and return its code.
+
+    ``redirect_url`` is the complete app address or a pasted text that holds
+    it, for example the whole console line. The state of the sign-in attempt
+    must match in every case; a code without the address is refused.
+    """
+    candidates = redirect_candidates(brand, redirect_url)
+    if not candidates:
+        if is_code_without_address(redirect_url):
+            raise OAuthCodeWithoutAddress("Only a code was pasted, not the address")
+        candidates = [redirect_url]
+    first_error: AuthenticationError | None = None
+    for candidate in candidates:
+        try:
+            return _parse_one_redirect(brand, candidate, expected_state=expected_state)
+        except AuthenticationError as err:
+            if first_error is None:
+                first_error = err
+    assert first_error is not None
+    raise first_error
 
 
 @dataclass(slots=True)
@@ -206,8 +292,14 @@ class OAuthClient:
             fallback_refresh_token=None,
         )
 
-    async def refresh(self, refresh_token: str) -> AuthTokens:
-        """Rotate a refresh token and return the new token set."""
+    async def refresh(
+        self, refresh_token: str, *, answer_timeout: float | None = None
+    ) -> AuthTokens:
+        """Rotate a refresh token and return the new token set.
+
+        ``answer_timeout`` replaces the total time for the answer of this request;
+        the time to establish the connection stays the same (X39).
+        """
         return await self._token_request(
             {
                 "grant_type": "refresh_token",
@@ -216,6 +308,13 @@ class OAuthClient:
             },
             refresh_request=True,
             fallback_refresh_token=refresh_token,
+            client_timeout=(
+                self._timeout
+                if answer_timeout is None
+                else aiohttp.ClientTimeout(
+                    connect=DEFAULT_CONNECT_TIMEOUT, total=answer_timeout
+                )
+            ),
         )
 
     async def _token_request(
@@ -224,6 +323,7 @@ class OAuthClient:
         *,
         refresh_request: bool,
         fallback_refresh_token: str | None,
+        client_timeout: aiohttp.ClientTimeout | None = None,
     ) -> AuthTokens:
         headers = {
             "Accept": "application/json",
@@ -234,7 +334,7 @@ class OAuthClient:
                 self._token_url,
                 data=data,
                 headers=headers,
-                timeout=self._timeout,
+                timeout=self._timeout if client_timeout is None else client_timeout,
                 # A redirect would resend the refresh token or the code
                 # verifier to the redirect target, possibly another host.
                 allow_redirects=False,
@@ -258,14 +358,23 @@ class OAuthClient:
                     raise UnexpectedHttpStatus(response.status)
                 raw = await _read_bounded(response, _MAX_TOKEN_RESPONSE)
         except TimeoutError as err:
-            raise RequestTimeout("OAuth token request timed out") from err
+            # X39: only a timeout while connecting proves that the request
+            # never left; after that it may have reached the service.
+            raise RequestTimeout(
+                "OAuth token request timed out",
+                request_sent=not isinstance(err, aiohttp.ConnectionTimeoutError),
+            ) from err
+        except aiohttp.ClientConnectorError as err:
+            raise ServiceUnavailable(request_sent=False) from err
         except aiohttp.ClientError as err:
-            raise ServiceUnavailable() from err
+            # The connection broke after it was established: the request may
+            # have reached the service and only its answer was lost.
+            raise ServiceUnavailable(request_sent=True) from err
         if raw is None:
             raise InvalidPayload("OAuth token response exceeded the size limit")
         try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError, RecursionError) as err:
+            payload = load_answer(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as err:
             raise InvalidPayload("OAuth token response was not valid JSON") from err
 
         if not isinstance(payload, Mapping):
@@ -322,9 +431,6 @@ _DEFINITE_REFRESH_REJECTIONS = frozenset(
 )
 _OAUTH_ERROR = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _CONTENT_TYPE = re.compile(r"[a-z0-9.+-]{1,32}/[a-z0-9.+-]{1,64}")
-# Long opaque runs could be tokens, codes or identifiers; never keep them.
-_OPAQUE_RUN = re.compile(r"[A-Za-z0-9_\-+/=.]{24,}")
-_DESCRIPTION_DISALLOWED = re.compile(r"[^A-Za-z0-9 .,:;()'\[\]_-]")
 
 
 async def _read_rejection(response: aiohttp.ClientResponse) -> TokenEndpointRejection:
@@ -385,16 +491,12 @@ async def _read_bounded(
 
 
 def _safe_description(value: object) -> str | None:
-    """Keep a short human-readable reason; drop anything resembling a secret."""
-    if not isinstance(value, str):
-        return None
-    text = _OPAQUE_RUN.sub("[redacted]", value)
-    if "@" in text:
-        # E-mail addresses or account names are not needed to classify the reason.
-        text = re.sub(r"\S*@\S*", "[redacted]", text)
-    text = _DESCRIPTION_DISALLOWED.sub(" ", text)
-    text = " ".join(text.split())[:120].strip()
-    return text or None
+    """Keep a short human-readable reason; drop anything resembling a secret.
+
+    The same rule as for the error texts of the heating cloud: accounts,
+    network addresses, identifiers with digits and opaque runs never stay.
+    """
+    return safe_error_text(value)
 
 
 def _optional_duration(value: object) -> float | None:

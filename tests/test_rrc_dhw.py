@@ -20,6 +20,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
 from custom_components.bosch_buderus_heating import (
     rrc_contract_dhw,
@@ -54,6 +55,7 @@ from custom_components.bosch_buderus_heating.writes import (
 )
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches, load_tree
 from tests.helpers.rrc_w0_state import w0_state
+from tests.helpers.write_contract import ContractGateway, contract_coordinator
 from tests.test_entry import _entry
 
 PACKAGE = "custom_components.bosch_buderus_heating"
@@ -209,7 +211,10 @@ def test_off_is_confirmed_by_either_spelling() -> None:
     assert policy.confirms("off", "Off")
     assert policy.confirms("Off", "off")
     assert not policy.confirms("high", "Off")
-    assert not DHW_OPERATION_MODE_POLICY.confirms("off", "Off")
+    # P09.8: the same on every other gateway.
+    assert DHW_OPERATION_MODE_POLICY.confirms("off", "Off")
+    assert DHW_OPERATION_MODE_POLICY.confirms("Off", "off")
+    assert not DHW_OPERATION_MODE_POLICY.confirms("high", "Off")
 
 
 def test_unavailable_extra_hot_water_has_no_control_and_unused_one_is_locked() -> None:
@@ -278,12 +283,54 @@ def test_comfort_level_follows_the_advertised_step_on_a_room_controller() -> Non
     validate_control_value(high, 45, GENERIC_CONTEXT)
 
 
+def test_comfort_level_in_half_degrees_without_a_step() -> None:
+    """P09.7: without an advertised step the hot water temperature of a room
+    controller takes 0.5 °C steps from its minimum; other gateways keep
+    their 1 °C grid."""
+    advertised = fixture(HIGH)
+    high = replace(advertised, metadata=replace(advertised.metadata, step_size=None))
+    assessment = assess_control(high, RRC_CONTEXT)
+    assert assessment.eligible and assessment.ui_step == 0.5
+    validate_control_value(high, 52.5, RRC_CONTEXT)
+    validate_control_value(high, 52, RRC_CONTEXT)
+    for refused in (52.3, 52.25):
+        with pytest.raises(WriteValidationError):
+            validate_control_value(high, refused, RRC_CONTEXT)
+    assert rrc_contract_dhw.LEVEL_HIGH_POLICY.step == 0.5
+    with pytest.raises(WriteValidationError):
+        validate_control_value(high, 52.5, GENERIC_CONTEXT)
+    assert assess_control(high, GENERIC_CONTEXT).ui_step == 1.0
+
+
+async def test_comfort_level_half_degree_written_once(hass: HomeAssistant) -> None:
+    """P09.7 in a real setup: 52.5 °C is sent once and confirmed, 52.3 °C is
+    refused before sending."""
+    resources = tree()
+    resources[HIGH] = replace(
+        resources[HIGH], metadata=replace(resources[HIGH].metadata, step_size=None)
+    )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    try:
+        high = _entity_id(hass, "number", _uid(HIGH))
+        assert hass.states.get(high).attributes["step"] == 0.5
+        await _call(hass, "number", "set_value", high, value=52.5)
+        assert cloud.written("PUT") == [("PUT", HIGH, 52.5)]
+        assert float(hass.states.get(high).state) == 52.5
+        with pytest.raises(ServiceValidationError):
+            await _call(hass, "number", "set_value", high, value=52.3)
+        assert cloud.calls["PUT", HIGH] == 1
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 def test_disinfection_time_needs_a_float_value_in_minutes() -> None:
-    """P10: the demo's type "float" has no control (unsupported_resource_type)."""
+    """P10: the documented type "float" has no control (unsupported_resource_type)."""
     good = fixture(TIME)
     assessment = assess_control(good, RRC_CONTEXT)
     assert assessment.policy is rrc_contract_dhw.DISINFECTION_TIME_POLICY
-    assert assessment.eligible and not assessment.enabled_by_default
+    # P09.6 (U-23 q2): enabled by default where it is reported writable.
+    assert assessment.eligible and assessment.enabled_by_default
     float_type = fixture("/dhwCircuits/dhw2/thermalDisinfect/time")
     assert float_type.metadata.resource_type == "float"
     assert (
@@ -343,9 +390,42 @@ def test_extra_hot_water_needs_a_duration(
     assert rrc_contract_dhw.duration_path(EXTRA) == DURATION
 
 
+@pytest.mark.parametrize(
+    ("context", "current", "every_day"),
+    [
+        (RRC_HEAT_PUMP_CONTEXT, "Su", True),
+        (RRC_HEAT_PUMP_CONTEXT, "Ed", True),
+        (RRC_CONTEXT, "Su", False),
+        (RRC_CONTEXT, "Mo", False),
+        # Read now: it stays offered, so the reading has its option.
+        (RRC_CONTEXT, "Ed", True),
+    ],
+)
+def test_every_day_only_on_a_heat_pump_or_while_read(
+    context, current: str, every_day: bool
+) -> None:
+    """P09.5: without a list of days, "every day" only on a heat pump alone
+    (its context) or while the controller reads it; a boiler or a hybrid
+    system gets Monday to Sunday."""
+    day = replace(fixture(DAY), value=current)
+    assessment = assess_control(day, context)
+    assert assessment.eligible
+    assert assessment.options == (
+        rrc_contract_dhw.WEEKDAYS if every_day else rrc_dhw.DAYS
+    )
+    if every_day:
+        validate_control_value(day, "Ed", context)
+    else:
+        with pytest.raises(WriteValidationError):
+            validate_control_value(day, "Ed", context)
+
+
 def test_weekday_offers_the_known_days_only() -> None:
     day = fixture(DAY)
-    assert assess_control(day, RRC_CONTEXT).options == rrc_contract_dhw.WEEKDAYS
+    assert assess_control(day, RRC_CONTEXT).options == rrc_dhw.DAYS
+    assert (
+        assess_control(day, RRC_HEAT_PUMP_CONTEXT).options == rrc_contract_dhw.WEEKDAYS
+    )
     advertised = replace(
         day,
         metadata=replace(
@@ -469,8 +549,25 @@ def test_controller_clock_moves_on_from_its_reading() -> None:
     assert (
         rrc_dhw.controller_now(reading, read_at, read_at + timedelta(hours=2)) is None
     )
+    # P21.7: the other spelling of the gateway clock is read the same way.
     other = item(id="/gateway/dateTime", type="stringValue", value=reading.value)
-    assert rrc_dhw.controller_now(other, read_at, read_at) is None
+    assert rrc_dhw.controller_now(other, read_at, read_at) == datetime.fromisoformat(
+        "2026-11-10T06:30:00+01:00"
+    )
+    foreign = item(id="/system/dateTime", type="stringValue", value=reading.value)
+    assert rrc_dhw.controller_now(foreign, read_at, read_at) is None
+
+
+def test_the_clock_path_of_either_spelling() -> None:
+    """P21.7: the same spellings as the clock deviation of the gateway."""
+    from custom_components.bosch_buderus_heating import gateway_clock
+
+    assert rrc_dhw.CLOCK_PATHS == gateway_clock.CLOCK_PATHS
+    assert rrc_dhw.clock_path(["/gateway/dateTime", "/x"]) == "/gateway/dateTime"
+    assert rrc_dhw.clock_path(["/gateway/dateTime", rrc_dhw.CLOCK_PATH]) == (
+        rrc_dhw.CLOCK_PATH
+    )
+    assert rrc_dhw.clock_path(["/system/dateTime"]) is None
 
 
 def test_result_is_a_short_code_never_free_text() -> None:
@@ -542,10 +639,13 @@ def _uid(path: str, role: str = "control") -> str:
 
 
 LEVEL_UID = _uid(f"{DHW1}/programs/pg1", "level")
-DISABLED = (
+# P09.6: the disinfection controls are enabled by default.
+DISINFECTION_CONTROLS = (
     ("switch", _uid(DISINFECTION)),
     ("select", _uid(DAY)),
     ("time", _uid(TIME)),
+)
+DISABLED = (
     ("sensor", _uid(RESULT, "result")),
     ("sensor", LEVEL_UID),
 )
@@ -566,8 +666,10 @@ async def test_entities_follow_the_controller_flags(hass: HomeAssistant) -> None
             (item.domain, item.unique_id): item
             for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         }
-        # dhw1: all controls, the disinfection ones disabled by default.
+        # dhw1: all controls (P09.6: also the disinfection ones); the
+        # result and the program level are disabled by default.
         for domain, unique_id in (
+            *DISINFECTION_CONTROLS,
             ("switch", _uid(EXTRA)),
             ("number", _uid(DURATION)),
             ("number", _uid(HIGH)),
@@ -628,6 +730,26 @@ async def test_entities_follow_the_controller_flags(hass: HomeAssistant) -> None
         await _teardown(hass, entry, stack)
 
 
+async def test_disinfection_controls_only_where_reported_writable(
+    hass: HomeAssistant,
+) -> None:
+    """P09.6 (U-23 q2): enabled by default, but only where the controller
+    reports the paths as writable; one reported as not writable gets no
+    control at all (its readings stay)."""
+    resources = tree()
+    for path in (DISINFECTION, DAY, TIME):
+        resources[path] = replace(
+            resources[path], metadata=replace(resources[path].metadata, writable=False)
+        )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    try:
+        for domain, unique_id in DISINFECTION_CONTROLS:
+            assert _entity_id(hass, domain, unique_id) is None, unique_id
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_writes_send_the_exact_wire_values_once(hass: HomeAssistant) -> None:
     cloud, clock_ = RrcCloud(tree()), Clock()
     entry, coordinator, sleeps, stack = await _setup(
@@ -672,9 +794,14 @@ async def test_writes_send_the_exact_wire_values_once(hass: HomeAssistant) -> No
 
         day = _entity_id(hass, "select", _uid(DAY))
         assert hass.states.get(day).state == "sunday"
-        await _call(hass, "select", "select_option", day, option="daily")
-        assert cloud.written("PUT")[-1] == ("PUT", DAY, "Ed")
-        assert hass.states.get(day).state == "daily"
+        # P09.5: no heat source type here, so no "every day".
+        assert "daily" not in hass.states.get(day).attributes["options"]
+        with pytest.raises(ServiceValidationError):
+            await _call(hass, "select", "select_option", day, option="daily")
+        assert cloud.calls["PUT", DAY] == 0
+        await _call(hass, "select", "select_option", day, option="monday")
+        assert cloud.written("PUT")[-1] == ("PUT", DAY, "Mo")
+        assert hass.states.get(day).state == "monday"
 
         disinfection = _entity_id(hass, "switch", _uid(DISINFECTION))
         await _call(hass, "switch", "turn_off", disinfection)
@@ -689,6 +816,52 @@ async def test_writes_send_the_exact_wire_values_once(hass: HomeAssistant) -> No
         assert writes["writes_sent"] == writes["writes_confirmed"] == 6
         # Off the grid and a fraction: refused before sending.
         assert writes["writes_rejected"] == 3, writes
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("heat_source", "current", "offered"),
+    [("Heatpump", "Su", True), ("Hybrid", "Su", False), ("Hybrid", "Ed", True)],
+)
+async def test_every_day_on_a_heat_pump_in_real_cycles(
+    hass: HomeAssistant, heat_source: str, current: str, offered: bool
+) -> None:
+    """P09.5: on a heat pump alone "every day" is offered and written as
+    "Ed"; a hybrid system offers it only while the controller reads it."""
+    resources = tree()
+    resources[DAY] = replace(resources[DAY], value=current)
+    resources["/heatSources/type"] = item(
+        id="/heatSources/type", type="stringValue", writeable=0, value=heat_source
+    )
+    sources = resources["/heatSources"]
+    resources["/heatSources"] = replace(
+        sources,
+        references=(*sources.references, ResourceReference("/heatSources/type")),
+    )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(
+        hass, cloud, clock_, enable=(("select", _uid(DAY)),)
+    )
+    try:
+        assert coordinator.control_context().heat_pump is (heat_source == "Heatpump")
+        day = _entity_id(hass, "select", _uid(DAY))
+        assert ("daily" in hass.states.get(day).attributes["options"]) is offered
+        if not offered:
+            with pytest.raises(ServiceValidationError):
+                await _call(hass, "select", "select_option", day, option="daily")
+            assert not cloud.writes
+            return
+        if current == "Ed":
+            assert hass.states.get(day).state == "daily"
+            await _call(hass, "select", "select_option", day, option="monday")
+            assert cloud.written("PUT") == [("PUT", DAY, "Mo")]
+            # Read no more: "every day" is gone with it.
+            assert "daily" not in hass.states.get(day).attributes["options"]
+            return
+        await _call(hass, "select", "select_option", day, option="daily")
+        assert cloud.written("PUT") == [("PUT", DAY, "Ed")]
+        assert hass.states.get(day).state == "daily"
     finally:
         await _teardown(hass, entry, stack)
 
@@ -802,7 +975,7 @@ async def test_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         extra = _entity_id(hass, "switch", _uid(EXTRA))
         with pytest.raises(HomeAssistantError) as refused:
             await _call(hass, "switch", "turn_on", extra)
-        assert refused.value.translation_key == "write_failed"
+        assert refused.value.translation_key == "write_refused"
         assert cloud.calls["PUT", EXTRA] == 1
         cloud.forbidden.discard(EXTRA)
         clock_.now += 1200
@@ -852,7 +1025,7 @@ async def test_malformed_metadata_leaves_no_control(hass: HomeAssistant) -> None
     resources[MODE] = replace(resources[MODE], value="eco")
     cloud, clock_ = RrcCloud(resources), Clock()
     entry, _coordinator, _sleeps, stack = await _setup(
-        hass, cloud, clock_, enable=DISABLED
+        hass, cloud, clock_, enable=(*DISABLED, *DISINFECTION_CONTROLS)
     )
     try:
         assert _entity_id(hass, "number", _uid(DURATION)) is None
@@ -925,6 +1098,60 @@ async def test_result_and_program_level_sensors(hass: HomeAssistant) -> None:
         await coordinator.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(level).state == "unavailable"
+        assert not cloud.writes
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+def _tree_with_lowercase_clock() -> dict[str, Resource]:
+    """P21.7: the gateway reports its clock as ``/gateway/dateTime``."""
+    resources = tree()
+    lower = "/gateway/dateTime"
+    resources[lower] = replace(resources.pop(rrc_dhw.CLOCK_PATH), path=lower)
+    gateway = resources["/gateway"]
+    resources["/gateway"] = replace(
+        gateway,
+        references=tuple(
+            ResourceReference(lower)
+            if reference.path == rrc_dhw.CLOCK_PATH
+            else reference
+            for reference in gateway.references
+        ),
+    )
+    return resources
+
+
+async def test_program_level_with_the_clock_as_date_time(
+    hass: HomeAssistant,
+) -> None:
+    """P21.7: the level follows a clock reported as ``/gateway/dateTime``."""
+    cloud, clock_ = RrcCloud(_tree_with_lowercase_clock()), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(
+        hass, cloud, clock_, enable=DISABLED
+    )
+    try:
+        assert rrc_dhw.CLOCK_PATH not in coordinator.data
+        level = _entity_id(hass, "sensor", LEVEL_UID)
+        entity = hass.data["entity_components"]["sensor"].get_entity(level)
+        assert "/gateway/dateTime" in entity.extra_resource_paths
+        read_at = coordinator.data["/gateway/dateTime"].last_success
+        with patch(
+            f"{PACKAGE}.rrc_dhw_entities.dt_util.utcnow",
+            return_value=read_at + timedelta(minutes=5),
+        ):
+            assert entity.native_value == "high"  # Tuesday 06:35
+        cloud.tree["/gateway/dateTime"] = replace(
+            cloud.tree["/gateway/dateTime"], value="2026-11-10T23:00:00+01:00 Tu"
+        )
+        clock_.now += 600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(level).state == "off"
+        cloud.down["/gateway/dateTime"] = 404
+        clock_.now += 600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(level).state == "unknown"
         assert not cloud.writes
     finally:
         await _teardown(hass, entry, stack)
@@ -1040,7 +1267,7 @@ async def test_eco_levels_keep_their_control_in_real_cycles(
 async def test_a_heat_pump_always_offers_the_eco_levels(
     hass: HomeAssistant,
 ) -> None:
-    """VER-03: on a heat pump or hybrid plant (``/heatSources/type``) Eco
+    """VER-03: on a heat pump alone (``/heatSources/type``) Eco
     and Eco+ stay offered after Comfort, so Eco can be chosen again; the
     mode is then written once as usual. Expected, untested on hardware."""
     resources = tree()
@@ -1077,26 +1304,83 @@ async def test_a_heat_pump_always_offers_the_eco_levels(
         await _teardown(hass, entry, stack)
 
 
+async def test_a_hybrid_system_offers_the_eco_levels_only_while_read(
+    hass: HomeAssistant,
+) -> None:
+    """P09.4: a hybrid system without a list of modes offers off, comfort and
+    own program; Eco and Eco+ join only while the controller reads one of
+    them, as on a boiler. Expected, untested on hardware."""
+    resources = tree()
+    resources["/heatSources/type"] = item(
+        id="/heatSources/type", type="stringValue", writeable=0, value="Hybrid"
+    )
+    sources = resources["/heatSources"]
+    resources["/heatSources"] = replace(
+        sources,
+        references=(*sources.references, ResourceReference("/heatSources/type")),
+    )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    three = ["off", "high", "ownprogram"]
+    five = ["off", "low", "high", "ownprogram", "eco"]
+    try:
+        assert coordinator.control_context() == RRC_CONTEXT
+        heater = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+        select = _entity_id(hass, "select", _uid(MODE))
+        assert hass.states.get(heater).attributes["operation_list"] == three
+        assert hass.states.get(select).attributes["options"] == three
+        with pytest.raises(ServiceValidationError):
+            await _call(
+                hass, "water_heater", "set_operation_mode", heater, operation_mode="eco"
+            )
+        assert not cloud.writes
+        # The controller reads an eco level: all five while it does.
+        cloud._apply(MODE, "low")
+        clock_.now += 600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(heater).attributes["operation_list"] == five
+        assert hass.states.get(select).attributes["options"] == five
+        await _call(hass, "select", "select_option", select, option="high")
+        assert cloud.written("PUT") == [("PUT", MODE, "high")]
+        assert hass.states.get(heater).attributes["operation_list"] == three
+        assert hass.states.get(select).attributes["options"] == three
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 @pytest.mark.parametrize(
-    ("value", "heat_pump"),
+    ("value", "heat_pump", "meaning"),
     [
-        ("Heatpump", True),
-        ("Hybrid", True),
-        ("Hybrid_Gas", True),
-        ("Hybrid_Oil", True),
-        ("Boiler", False),
-        ("NoAppliance", False),
-        (None, False),
+        ("Heatpump", True, "electricity"),
+        # P09.4: a hybrid system is no heat pump for the hot water modes; its
+        # energy values still count as the heat pump's electricity.
+        ("Hybrid", False, "electricity"),
+        ("Hybrid_Gas", False, "electricity"),
+        ("Hybrid_Oil", False, "electricity"),
+        ("Boiler", False, "gas"),
+        ("No_Applicance", False, "gas"),
+        ("NoAppliance", False, "gas"),
+        (None, False, "gas"),
     ],
 )
-def test_the_eco_levels_follow_the_heat_source_type(
-    value: str | None, heat_pump: bool
+async def test_the_eco_levels_follow_the_heat_source_type(
+    hass: HomeAssistant, value: str | None, heat_pump: bool, meaning: str
 ) -> None:
-    """VER-03: only a heat pump context adds the eco levels; a boiler or an
-    unknown type keeps the rule of CIRCUIT-02."""
+    """VER-03, P09.4: only a heat pump alone adds the eco levels; a hybrid
+    system, a boiler or an unknown type keeps the rule of CIRCUIT-02."""
     mode = fixture(MODE)
-    context = RRC_HEAT_PUMP_CONTEXT if heat_pump else RRC_CONTEXT
-    assert legacy_meaning(value) == ("electricity" if heat_pump else "gas")
+    resources = {MODE: mode}
+    if value is not None:
+        resources["/heatSources/type"] = item(
+            id="/heatSources/type", type="stringValue", writeable=0, value=value
+        )
+    room = contract_coordinator(
+        hass, ContractGateway(*resources.values()), device_type="rrc2"
+    )
+    context = room.control_context()
+    assert context == (RRC_HEAT_PUMP_CONTEXT if heat_pump else RRC_CONTEXT)
+    assert legacy_meaning(value) == meaning
     assessment = assess_control(mode, context)
     assert assessment.eligible
     assert assessment.options == (
@@ -1295,3 +1579,215 @@ async def test_disinfection_time_in_five_minute_steps(hass: HomeAssistant) -> No
         assert cloud.written("PUT") == [("PUT", TIME, 365)]
     finally:
         await _teardown(hass, entry, stack)
+
+
+# ------------------------------------- L-50: hot water at the appliance (P05.7)
+APPLIANCE_STATE = ("sensor", _uid(MODE, "appliance_state"))
+
+
+def test_the_parser_keeps_a_short_info_text_of_a_mode() -> None:
+    def mode(**extra: Any) -> Resource:
+        return item(id=MODE, type="stringValue", value="high", **extra)
+
+    assert mode(infoText="off").info_text == "off"
+    assert mode(infoText=" eco ").info_text == "eco"
+    assert mode(infoText="x" * 16).info_text == "x" * 16
+    # A sentence, another type or another path: dropped.
+    assert mode(infoText="x" * 17).info_text is None
+    assert mode(infoText=3).info_text is None
+    assert mode(infoText="").info_text is None
+    assert mode().info_text is None
+    assert "infoText" in mode(infoText="off").unknown_fields
+    other = item(id=HIGH, type="floatValue", value=55, infoText="off")
+    assert other.info_text is None
+    assert mode(infoText="off").value == "high"
+
+
+@pytest.mark.parametrize(
+    ("text", "state"),
+    [
+        ("off", "off"),
+        ("eco", "eco"),
+        ("intelli", "intelli"),
+        ("COMFORT", "comfort"),
+        ("abc", "unknown"),
+    ],
+)
+def test_the_appliance_states(text: str, state: str) -> None:
+    from custom_components.bosch_buderus_heating.rrc_service_values import (
+        appliance_hot_water_state,
+    )
+
+    resource = item(id=MODE, type="stringValue", value="high", infoText=text)
+    assert appliance_hot_water_state(resource) == state
+    assert appliance_hot_water_state(replace(resource, info_text=None)) is None
+
+
+async def test_the_appliance_state_follows_the_mode_reading(
+    hass: HomeAssistant,
+) -> None:
+    """Case 1 to 3 through the setup: a disabled diagnostic sensor and the
+    attribute of the water heater; the mode itself stays as reported."""
+    resources = tree()
+    resources[MODE] = replace(resources[MODE], info_text="off")
+    cloud = RrcCloud(resources)
+    clock = Clock()
+    entry, coordinator, _sleeps, stack = await _setup(
+        hass, cloud, clock, enable=(APPLIANCE_STATE,)
+    )
+    try:
+        registry = er.async_get(hass)
+        entity_id = _entity_id(hass, *APPLIANCE_STATE)
+        assert entity_id is not None
+        registered = registry.async_get(entity_id)
+        assert registered.translation_key == "rrc_appliance_hot_water_state"
+        assert registered.entity_category is not None
+        assert hass.states.get(entity_id).state == "off"
+        heater_id = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+        heater = hass.states.get(heater_id)
+        assert heater.attributes["appliance_hot_water_state"] == "off"
+        assert heater.attributes["hot_water_type"] == "cylinder"
+        mode = heater.state
+        assert mode == resources[MODE].value
+
+        # Another text in the regular cycle: unknown, the mode unchanged.
+        cloud.tree[MODE] = replace(cloud.tree[MODE], info_text="abc")
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "unknown"
+        heater = hass.states.get(heater_id)
+        assert heater.attributes["appliance_hot_water_state"] == "unknown"
+        assert heater.state == mode
+        # No text any more: no attribute and no value.
+        cloud.tree[MODE] = replace(cloud.tree[MODE], info_text=None)
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "unknown"
+        assert "appliance_hot_water_state" not in (
+            hass.states.get(heater_id).attributes
+        )
+        # The text again: shown again.
+        cloud.tree[MODE] = replace(cloud.tree[MODE], info_text="eco")
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "eco"
+        assert cloud.writes == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_without_info_text_there_is_no_appliance_state(
+    hass: HomeAssistant,
+) -> None:
+    """Case 2: the sensor is created only once the controller reported one."""
+    entry, _coordinator, _sleeps, stack = await _setup(hass, RrcCloud(tree()), Clock())
+    try:
+        assert _entity_id(hass, *APPLIANCE_STATE) is None
+        heater_id = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+        assert "appliance_hot_water_state" not in hass.states.get(heater_id).attributes
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("language", "setpoint", "earlier"),
+    [
+        ("en", "Hot water setpoint", "dhw_1_hot_water_temperature"),
+        ("de", "Warmwasser-Sollwert", "ww_1_warmwassertemperatur"),
+        (
+            "sk",
+            "Požadovaná hodnota teplej vody",
+            "tepla_voda_1_teplota_teplej_vody",
+        ),
+    ],
+)
+async def test_the_hot_water_setpoint_is_named_apart_from_the_temperature(
+    hass: HomeAssistant, language: str, setpoint: str, earlier: str
+) -> None:
+    """The comfort level of a room controller is its hot water setpoint; the
+    measured hot water temperature next to it keeps its name. Since X114 the
+    entity ID of the setpoint is the one of this name, not of the earlier
+    one."""
+    hass.config.language = language
+    cloud, clock_ = RrcCloud(tree()), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    try:
+        number_id = _entity_id(hass, "number", _uid(HIGH))
+        # The measured temperature of the first circuit keeps its early ID.
+        sensor_id = _entity_id(
+            hass, "sensor", "gateway-one:gateway:hot_water_temperature"
+        )
+        assert number_id is not None and sensor_id is not None
+        number = hass.states.get(number_id).attributes["friendly_name"]
+        sensor = hass.states.get(sensor_id).attributes["friendly_name"]
+        assert number.endswith(f" \N{EN DASH} {setpoint}")
+        assert number != sensor
+        assert (
+            number.rsplit(" \N{EN DASH} ", 1)[0]
+            == (sensor.rsplit(" \N{EN DASH} ", 1)[0])
+        )
+        assert number_id.endswith("_" + slugify(setpoint))
+        assert not number_id.endswith(earlier)
+        # No two enabled entities of one device show the same name.
+        registry = er.async_get(hass)
+        shown: dict[tuple[str | None, str], list[str]] = {}
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+            state = hass.states.get(item.entity_id)
+            if item.disabled_by is None and state is not None:
+                name = str(state.attributes.get("friendly_name"))
+                shown.setdefault((item.device_id, name), []).append(item.entity_id)
+        assert [ids for ids in shown.values() if len(ids) > 1] == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("language", "before", "after"),
+    [
+        (
+            "en",
+            "sensor.room_controller_hot_water_1_hot_water_temperature_2",
+            "sensor.room_controller_hot_water_1_hot_water_setpoint",
+        ),
+        (
+            "fr",
+            "sensor.regulateur_d_ambiance_eau_chaude_1_temperature_de_l_eau_chaude_2",
+            "sensor.regulateur_d_ambiance_eau_chaude_1_consigne_d_eau_chaude",
+        ),
+        # German had other names for both: no number, the entity ID stays.
+        (
+            "de",
+            "sensor.raumregler_warmwasser_1_warmwassertemperatur",
+            "sensor.raumregler_warmwasser_1_warmwassertemperatur",
+        ),
+    ],
+)
+async def test_the_update_gives_the_hot_water_setpoint_reading_its_own_entity_id(
+    hass: HomeAssistant, language: str, before: str, after: str
+) -> None:
+    """Up to 0.9.3-beta.6 the reading of the hot water setpoint of a room
+    controller had the name of the measured hot water temperature, so Home
+    Assistant gave it that entity ID with "_2". A new installation gives it
+    the entity ID of its name; at the next start an installation from before
+    gets it once, before the entities are added (the registry entry stays)."""
+    hass.config.language = language
+    cloud, clock_ = RrcCloud(tree()), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    reading = _uid(HIGH, "")
+    fresh = _entity_id(hass, "sensor", reading)
+    await _teardown(hass, entry, stack)
+    registry = er.async_get(hass)
+    kept = registry.async_get(fresh).id
+    registry.async_update_entity(fresh, new_entity_id=before)
+    for _ in range(2):
+        stack = cloud_patches(cloud, clock_, RRC_GATEWAY)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert _entity_id(hass, "sensor", reading) == after
+        assert registry.async_get(after).id == kept
+        await _teardown(hass, entry, stack)
+    if language != "de":
+        assert fresh == after

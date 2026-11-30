@@ -38,6 +38,8 @@ from .gateway_exchange import (
     short_id,
 )
 from .ha_schema import validation as vol
+from .icom_address import ISSUE_PREFIX as ICOM_ADDRESS_PREFIX
+from .icom_address import issue_id as icom_issue_id
 from .log_helpers import log_failure
 from .repair_scope import repair_id
 
@@ -88,6 +90,12 @@ async def async_create_fix_flow(
             ):
                 return InvalidRepairFlow()
             return LocalStartRepairFlow(entry_id, binding, problem)
+        if issue_id.startswith(ICOM_ADDRESS_PREFIX):
+            if not isinstance(connection, str) or issue_id != icom_issue_id(
+                entry_id, connection
+            ):
+                return InvalidRepairFlow()
+            return IcomAddressRepairFlow(issue_id)
         if issue_id.startswith(LOCAL_ADDRESS_ISSUE_PREFIX):
             if (
                 not isinstance(connection, str)
@@ -238,6 +246,51 @@ class LocalStartRepairFlow(RepairsFlow):
         if not source.retry_start():
             return self.async_abort(reason="configuration_changed")
         return self.async_create_entry(data={})
+
+
+class IcomAddressRepairFlow(RepairsFlow):
+    """P16.3: save the address an iCom gateway was found at, once confirmed.
+
+    The gateway is proved there once more (its answer decrypts with the
+    stored passwords) right before the address is saved.
+    """
+
+    def __init__(self, issue_id: str) -> None:
+        self._issue_id = issue_id
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        from . import icom_address
+
+        item = icom_address.offered(self.hass, self._issue_id)
+        if item is None:
+            # Kept in memory only, for example gone after a restart.
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+            return self.async_abort(reason="p16_icom_address_expired")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("confirm") is True:
+                outcome = await icom_address.apply(self.hass, self._issue_id)
+                if outcome == "applied":
+                    return self.async_create_entry(data={})
+                return self.async_abort(reason=outcome)
+            errors["base"] = "confirmation_required"
+        return self.async_show_form(
+            step_id="confirm",
+            data_schema=vol.Schema(
+                {vol.Required("confirm", default=False): BooleanSelector()}
+            ),
+            description_placeholders={
+                "address": icom_address.address(item[2], item[3])
+            },
+            errors=errors,
+        )
 
 
 class LocalAddressRepairFlow(RepairsFlow):

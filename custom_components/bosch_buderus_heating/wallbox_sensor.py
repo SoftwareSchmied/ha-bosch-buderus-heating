@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -23,6 +24,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DEFAULT_MANUFACTURER, DOMAIN
 from .device import registered_device
+from .held_readings import cloud_usable
 from .wallbox import STATES, Section, WallboxCoordinator
 
 
@@ -104,16 +106,20 @@ def wallbox_device_info(coordinator: WallboxCoordinator) -> DeviceInfo:
     gateway = coordinator.gateway
     product = coordinator.reading("info", "product")
     software = coordinator.reading("info", "software")
-    info = DeviceInfo(
-        identifiers={(DOMAIN, gateway.gateway_id)},
-        manufacturer=DEFAULT_MANUFACTURER,
-        model=product if isinstance(product, str) else gateway.model,
-        sw_version=software if isinstance(software, str) else gateway.firmware_version,
-    )
+    # The fields are collected first and the device info is built once
+    # (Home Assistant 2026.12 deprecates setting it like a dictionary).
+    fields: dict[str, Any] = {
+        "identifiers": {(DOMAIN, gateway.gateway_id)},
+        "manufacturer": DEFAULT_MANUFACTURER,
+        "model": product if isinstance(product, str) else gateway.model,
+        "sw_version": (
+            software if isinstance(software, str) else gateway.firmware_version
+        ),
+    }
     if not registered_device(coordinator.hass, gateway.gateway_id):
         # C8: a new device is named without the brand.
-        info["name"] = "Wallbox"
-    return info
+        fields["name"] = "Wallbox"
+    return DeviceInfo(**fields)
 
 
 class WallboxSensor(CoordinatorEntity[WallboxCoordinator], SensorEntity):
@@ -137,7 +143,7 @@ class WallboxSensor(CoordinatorEntity[WallboxCoordinator], SensorEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.section_fresh(
+        return cloud_usable(self.coordinator) and self.coordinator.section_fresh(
             self.entity_description.section
         )
 

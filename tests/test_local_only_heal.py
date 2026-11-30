@@ -798,6 +798,30 @@ async def test_a_cloud_entity_with_other_statistics_stays_as_it_is(
     await coordinator.async_shutdown()
 
 
+async def test_a_cloud_entity_in_use_waits_for_its_local_unit(
+    hass: HomeAssistant,
+) -> None:
+    """The fixed form of the compressor speed has no unit of its own: before
+    the first local reading, a cloud entity in use cannot be shown to keep
+    its statistics, so it stays the entity of the reading at this start."""
+    from custom_components.bosch_buderus_heating.local_only_sensor import (
+        keeps_local_entity,
+    )
+
+    coordinator = coordinator_with(hass, [], speed_resource())
+    registry = er.async_get(hass)
+    mine = active_cloud_speed(
+        registry, coordinator.config_entry, UNIT_GATEWAY, "sensor.my_speed"
+    )
+    before = registry_items(registry)
+    assert set(by_path(track(coordinator))) == set()
+    assert registry_items(registry) == before
+    assert registry.async_get(mine).unique_id == cloud_unique_id(UNIT_GATEWAY, SPEED)
+    assert not keeps_local_entity(coordinator, SPEED)
+    assert local_only_heal.diagnostics(coordinator) == counts()
+    await coordinator.async_shutdown()
+
+
 async def test_a_cloud_entity_with_another_unit_stays_as_it_is(
     hass: HomeAssistant,
 ) -> None:
@@ -933,9 +957,13 @@ async def test_the_setup_order_gives_the_same_entities(hass, first) -> None:
 
     backend = RefusedRefrigerantBackend()
     async with running(hass, backend, configure=configure) as (_, _, owner, _):
-        await owner.start_platforms()
+        # The first local reading is there before the platforms are built.
+        # Otherwise the cloud source could add its entities first, and a
+        # cloud entity in use would rightly wait for the unit of that
+        # reading (see test_a_cloud_entity_in_use_waits_for_its_local_unit).
         await local_ready(owner)
         publish_local(owner, 41, "defrost")
+        await owner.start_platforms()
         await eventually(probed)
         # The compressor speed is disabled by default, the status enabled.
         await eventually(lambda: native(owner, "sensor", STATUS_ID) is not None)

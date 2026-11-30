@@ -61,7 +61,8 @@ def test_the_contract_claims_its_paths_alone() -> None:
     rrc_contracts.registry().check_paths(absence_tree())
     assert rrc_contracts.contract_for("/events") == "absence"
     assert rrc_contracts.contract_for("/heatingCircuits/hc1/boostShortcut") == "absence"
-    assert rrc_contracts.extra_roots() == ("/events",)
+    # P14 (U1): the energy settings are an extra root of their own.
+    assert rrc_contracts.extra_roots() == ("/events", "/energy")
     assert rrc_contracts.optional_children("/events") == (
         "/events/list1",
         "/events/list2",
@@ -125,7 +126,8 @@ async def test_away_and_fireplace_write_the_strings_once(hass: HomeAssistant) ->
         assert hass.states.get(away).state == "off"
 
         fireplace = registry.async_get(entity_id(hass, "switch", FIREPLACE_SWITCH))
-        assert fireplace.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        # X67: enabled by default.
+        assert fireplace.disabled_by is None
         assert fireplace.entity_category is EntityCategory.CONFIG
         assert fireplace.original_icon == "mdi:fireplace"
         assert fireplace.translation_key == "rrc_fireplace"

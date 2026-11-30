@@ -87,6 +87,10 @@ async def test_a_dialog_without_its_brand_or_link_aborts(hass) -> None:
     assert shown["type"] is FlowResultType.FORM and shown["step_id"] == "auth"
     # The same link is shown again while it is usable.
     link = shown["description_placeholders"]["authorization_url"]
+    # P13.2: every sign-in form links the guide.
+    assert shown["description_placeholders"]["guide_url"].endswith(
+        "#sign-in-with-singlekey-id"
+    )
     again = flow._show_or_start_authorization()
     assert again["description_placeholders"]["authorization_url"] == link
     flow._oauth_flow = None

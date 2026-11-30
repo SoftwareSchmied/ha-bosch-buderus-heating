@@ -107,7 +107,7 @@ for heating, hot water, and ventilation. The integration probes only the three k
 | `/holidayMode/list` | R | Source and read-back for the Holiday periods calendar |
 | `/holidayMode/configuration` | R | Additional/fallback period configuration source |
 | `/holidayMode/activeModes` | R | Source for the Holiday mode active binary sensor |
-| `/holidayMode/activated`, `/holidayMode/enabled` | R | Optional app fallbacks for the active state |
+| `/holidayMode/activated`, `/holidayMode/enabled` | R | Optional fallbacks for the active state |
 | `/holidayMode` | W (POST) | Create one complete period; never retried automatically |
 | `/holidayMode/{id}` | W (PUT/DELETE) | Update or delete one numeric period; never retried automatically |
 
@@ -129,19 +129,19 @@ of `/holidayMode/list`; a timeout does not cause the mutation to be repeated.
 |---|---|---:|---|
 | `/heatingCircuits` | Available heating circuits | R | Internal: dynamic discovery |
 | `/heatingCircuits/{hc}` | Heating circuit | R | Internal: circuit resources |
-| `.../activeSwitchProgram` | Active schedule | R/W | Sensor; a select with the options A/B only when at least two of A and B are allowed, the current one among them, and every allowed program is readable and valid |
+| `.../activeSwitchProgram` | Active schedule | R/W | Sensor (raw value); a select with every allowed value (A/B first, then further values such as `HP_OPTIMIZED`, "No time program") when at least two are allowed, the current one among them, and every allowed program A/B is readable; a value other than A/B is expected, untested |
 | `.../controlType` | Control type | R/W | Diagnostic; safety-relevant configuration, read-only initially |
 | `.../currentRoomSetpoint` | Desired temperature | R | Temperature sensor |
-| `.../currentSuWiMode` | Current heating/cooling status | R | `off`, `forced`, `cooling` |
+| `.../currentSuWiMode` | Current heating/cooling status | R | `off`, `forced`, `cooling`; on iCom gateways also `idle` (summer mode) |
 | `.../suWiSwitchMode` | Heating/cooling switching | R/W | Read-only sensor initially: `off`, `automatic`, `forced`, `cooling` |
 | `.../heatCoolMode` | Heating/cooling support | R | `heat`, `cool`, `heatCool` |
 | `.../heatingType` | Circuit heating system | R | Diagnostic, for example underfloor heating or radiators |
 | `.../manualRoomSetpoint` | Manual setpoint | R/W | Number in °C |
 | `.../maxFlowTemp` | Maximum supply temperature | R/W | Number control in °C, disabled by default; uses the gateway's live limits within a broad 0–100 °C plausibility envelope |
-| `.../name` | Heating-circuit name | R/W | Decoded sensor only when configured; renaming not offered initially |
+| `.../name` | Heating-circuit name | R/W | Decoded sensor only when configured; on K30/K40 a text control (disabled) where reported writable with a known `valueConfig` coding (expected, untested) |
 | `.../operationMode` | Operation mode | R/W | Select: Off, Manual, Auto |
 | `.../overallStatus` | Operating status | R | Status sensor |
-| `.../switchProgramMode` | Schedule type | R/W | Read-only diagnostic; supports the `level`, `levels`, and `absolute` modes; never written, because it changes the meaning of every switch point |
+| `.../switchProgramMode` | Schedule type | R/W | Diagnostic sensor; supports the `level`, `levels`, and `absolute` modes; changed only in the schedule dialog after an explicit confirmation, because it changes the meaning of every switch point (expected, untested) |
 | `.../switchPrograms` | Available schedules | R | Internal: dynamic discovery |
 | `.../switchPrograms/{program}` | Schedule | R/W | Diagnostic enum sensor; changed as a whole week under Configure > Heating and hot water schedules (raw JSON array, one PUT, read-back) |
 | `.../switchPrograms/name{program}` | Schedule name | R/W | Readable decoded configuration value |
@@ -191,7 +191,8 @@ The `overallStatus` values for hot-water circuits are
 | `.../chargeRemainingTime` | Extra hot-water remaining time | R | Duration sensor in minutes |
 | `.../currentSetpoint` | Current hot-water setpoint | R | Temperature sensor |
 | `.../currentTemperatureLevel` | Current temperature level | R | Status sensor |
-| `.../name` | Hot-water circuit name | R/W | Readable device name; renaming not offered initially |
+| `.../activeSwitchProgram` | Active hot-water schedule | R/W | Where reported (iCom: read once per circuit during the search, 404 = none): sensor and a select of A/B (disabled by default; expected, untested) |
+| `.../name` | Hot-water circuit name | R/W | Readable device name; on K30/K40 a text control (disabled) where reported writable with a known `valueConfig` coding (expected, untested) |
 | `.../operationMode` | Hot-water operation mode | R/W | Select using app names: Off, Eco, Comfort, Auto, Eco+ |
 | `.../overallStatus` | Hot-water status | R | Status sensor |
 | `.../reduceTempOnAlarm` | Reduce temperature on alarm | R/W | Switch, after physical write test |
@@ -228,8 +229,9 @@ PointT codes and app display names for operation mode:
 | `/heatSources/compressor/status` | Compressor status | R | Operating mode including heating, cooling, hot water, defrost, and alarm |
 | `/heatSources/Source/eHeater/status` | Auxiliary-heater status | R | Operating mode including heating, hot water, defrost, and blocked states |
 | `/heatSources/additionalHeater/operationMode` | Auxiliary-heater operation mode | R/W | Select: Off, On, Auto; only for the exact live capability |
-| `/heatSources/hybrid/controlStrategy` | Hybrid control strategy | R/W | Select over the reported values the integration knows (at least two); created disabled, expected but untested on a real installation |
-| `/system/energyTariff/electricity`, `gas`, `oil`, `pv` | Electricity, gas, oil price and feed-in tariff | R/W | Numbers within the reported limits and step, in the reported unit; the oil price only without a gas price; created disabled, expected but untested on a real installation |
+| `/heatSources/hybrid/controlStrategy` | Hybrid control strategy | R/W | Select over the reported values the integration knows (at least two); without a list the two basic strategies (0.9.3-beta.7); created disabled, expected but untested on a real installation |
+| `/system/energyTariff/electricity`, `gas`, `oil`, `pv` | Electricity, gas, oil price and feed-in tariff | R/W | Numbers within the reported limits and step, in the reported unit; gas and oil on a K30/K40 each when reported, on a room controller after the heat source type, else both (0.9.3-beta.7); created disabled, expected but untested on a real installation |
+| `/heatSources/hybrid/lowNoise/shortcut` | Hybrid low-noise mode (room controller) | R/W | Since 0.9.3-beta.7, probed only on a room controller of a hybrid; a sensor, and where writable a mode select and a duration number (both disabled); written as a whole, expected but untested on a real installation |
 | `/heatSources/additionalHeater/primary/status` | Primary auxiliary-heater status | R | Optional operating state |
 | `/heatSources/additionalHeater/primary/type` | Primary auxiliary-heater type | R | Static diagnostic, disabled by default |
 | `/heatSources/currentEmergencyMode` | Emergency mode | R | Optional operating state |
@@ -240,7 +242,7 @@ PointT codes and app display names for operation mode:
 | `/heatSources/{hs}/actualPower` | Current power | R | Instantaneous power in W or kW |
 | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | Brine outlet temperature | R | Fluid entering the ground collector, named from the heating-system perspective |
 | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | Brine inlet temperature | R | Fluid returning to the heat pump, named from the heating-system perspective |
-| `/heatSources/{hs}/defrostActive` | Defrost active | R | Boolean or app status, depending on the gateway |
+| `/heatSources/{hs}/defrostActive` | Defrost active | R | Boolean or status value, depending on the gateway |
 | `/heatSources/{hs}/heatPumpType` | Heat-pump type | R | Diagnostic: air/water, brine/water, or exhaust-air/water |
 | `/heatSources/{hs}/numberOfStarts` | Starts by operation | R | Independent `emonValue` cumulative counters: `total`, `ch`, `cooling`, `dhw`, `pool`; validated whole numbers |
 | `/heatSources/{hs}/powerPercentage` | Current power percentage | R | Instantaneous measurement in % |
@@ -301,25 +303,27 @@ Each available EMON response can contain these subvalues:
 | Raw key | User-facing name | Rule |
 |---|---|---|
 | `compressor` | Heat-pump electricity consumption | Do not call it “compressor energy”; it may include assigned standby consumption |
-| `eheater` | Electric auxiliary-heater consumption | Missing does not mean zero |
+| `eheater` | Electric auxiliary-heater consumption | Missing does not mean zero (exception: a heat source's own collection, see below) |
 | `electricity` | Electricity consumption | Prefer the direct value when available |
 | `outputProduced` | Heat or cooling energy produced | Display as “Cooling energy produced” in the cooling area |
 
 Derived total values:
 
 - **Total electricity consumption:** direct `electricity`, or
-  `compressor + eheater` only when both components are complete.
+  `compressor + eheater` only when both components are complete. A heat
+  source's own collection (`/heatSources/hsN/emon/...`) that reports no
+  `eheater` part at all counts `compressor` alone (a hybrid system's heat
+  pump has no electric heater, #138).
 - **Environmental energy:**
   `outputProduced - compressor - eheater`, only for complete, finite,
   non-negative inputs and a non-negative result, for the total, heating, hot
-  water and pool collections alike (the same calculation the manufacturer's
-  app uses). The entities are named, for example, **Total – Environmental
-  energy (calculated)** so they cannot be confused with a value supplied
-  directly by PointT. A negative result (the parts are read at different
-  times, and standby consumption is allocated per area) is not shown and never
-  starts a new meter cycle. The entities of heating, hot water and pool are
-  created disabled; cooling has none, as its collection has no auxiliary
-  heater and the app shows no environmental energy for it.
+  water and pool collections alike. The entities are named, for example,
+  **Total – Environmental energy (calculated)** so they cannot be confused with
+  a value supplied directly by PointT. A negative result (the parts are read at
+  different times, and standby consumption is allocated per area) is not shown
+  and never starts a new meter cycle. The entities of heating, hot water and
+  pool are created disabled; cooling has none, as its collection has no
+  auxiliary heater.
 - A cooling response with HTTP 200 and only zero-valued counters does not prove
   that cooling equipment exists.
 
@@ -337,7 +341,7 @@ Derived total values:
 | `/system/seasonOptimizer/mode` | Season switching | R/W when advertised | Select with individually advertised options; known codes: `off`, `automatic`, `forcedHeat`, `forcedCool` |
 | `/system/globalSeasonOptimizer/currentMode` | Current heating/cooling status | R | Actual status: `off`, `heating`, `cooling`; legacy mode codes remain recognized; disabled by default |
 | `/system/iSRC/supportStatus` | iSRC support | R | Static diagnostic status, disabled by default |
-| `/system/info` | System information | R | Static text diagnostic sensor with module names and versions; sanitized details as attributes, internal token fields discarded |
+| `/system/info` | System information | R | Static text diagnostic sensor with module names and versions; sanitized details as attributes, internal token fields discarded there. The plant model reads the type number (`Id`) and place (`Tok`) of each row: attribute `components` of the heat generator sensor, diagnostics block `plant` |
 | `/system/silentMode/enabled` | Silent mode | R/W | Select: Off, Automatic, On; only for the exact live capability |
 | `/system/sensors` | System sensors | R | Internal: discovery |
 | `/system/sensors/temperatures` | Temperature sensors | R | Internal: discovery |
@@ -346,6 +350,8 @@ Derived total values:
 | `/system/type` | System type | R | Diagnostic |
 | `/system/variableTariff` | Variable electricity tariff | R | Internal: discovery |
 | `/system/variableTariff/supportStatus` | Variable-tariff support | R | Diagnostic |
+| `/system/variableTariff/ch/midPriceSetpoint`, `ch/lowPriceDelta`, `ch/highPriceDelta` | Variable-tariff heating setpoints | R/W | Since 0.9.3-beta.7 three numbers (mid-price setpoint and the absolute low-price and high-price setpoints) only while all three are writable with limits; the readings stay; created disabled, expected but untested on a real installation |
+| `/system/variableTariff/ch/optimization`, `dhw/optimization`, `dhw/highPriceEnable`, `dhw/lowPriceEnable`, `tariffId` | Variable-tariff switches and tariff | R/W | Since 0.9.3-beta.7 switches with exactly the two advertised values; the tariff a selection only with a list; created disabled, expected but untested on a real installation |
 
 ## Optional path catalog
 
@@ -377,8 +383,10 @@ Historical `/recordings/...` paths and a separate shared-energy tariff service
 also exist. Historical series are not normal current-state
 entities and therefore remain outside this catalog until an opt-in statistics
 import can enforce time ranges, deduplication, and a strict request budget.
-The separate tariff service likewise remains disabled until its response and
-authorization contract are independently verified.
+Of the separate tariff service only the optimised hours of an iCom heat pump
+with the tariff optimisation on are read (since 0.9.3-beta.7, once a day, read only,
+see [heating controls](heating-controls.md#variable-electricity-tariff));
+prices, tariff names and offers are not read.
 
 ## Gateway values
 
@@ -409,10 +417,19 @@ exported. Temporary failures recover automatically; see the
 | `/gateway/versionFirmware` | Firmware version | R | Device information and diagnostic entity |
 | `/gateway/versionHardware` | Hardware version | R | Device information and diagnostic entity |
 | `/gateway/wifi` | Wi-Fi information | R | Do not expose |
+| `/gateway/wifi/versionFirmware` | Wi-Fi firmware version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/wifi/versionFirmwareBuild` | Wi-Fi firmware build | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/hmip/versionOS` | HmIP operating system version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/hmip/versionApplication` | HmIP application version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default |
 | `/gateway/wifi/ip` | IP information | R | Do not expose |
 | `/gateway/wifi/ip/ipv4` | IPv4 address | R | Do not expose |
 | `/gateway/wifi/mac` | MAC address | R | Do not expose |
 | `/gateway/wifi/ssid` | Wi-Fi networks/SSID | R | Do not expose |
+
+Only the two exact version paths below `/gateway/wifi` are shown; the network
+name, addresses, the MAC address, access point lists, the pairing state and
+every other value of that branch stay private (no entity, no diagnostics
+value, no stored value).
 
 ## Write release policy
 

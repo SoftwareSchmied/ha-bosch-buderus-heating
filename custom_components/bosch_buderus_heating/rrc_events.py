@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -47,7 +48,6 @@ _ENTRY_KEYS: Final = frozenset({"id", "name", "start", "end", "type"})
 INVALID_NAME: Final = "rrc_event_invalid_name"
 INVALID_DATES: Final = "rrc_event_invalid_dates"
 OVERLAP: Final = "rrc_event_overlap"
-TYPE_READ_ONLY: Final = "rrc_event_type_read_only"
 REJECTED: Final = "rrc_event_rejected"
 PENDING: Final = "rrc_event_pending"
 LISTS_UNREADABLE: Final = "rrc_event_lists_unreadable"
@@ -96,8 +96,9 @@ class RrcEvent:
 
     @property
     def editable(self) -> bool:
-        """Only absences are changed; weekday events are only deleted."""
-        return self.fields.kind == TYPE_AWAY
+        """P07.5: absences and days run like another weekday are changed,
+        like the app; the type of a listed event is always a known one."""
+        return self.fields.kind in TYPES
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,17 +258,76 @@ def display_name(fields: EventFields) -> str | None:
 
 
 def encode_name(summary: object) -> str:
-    """Trim, check and Base64-encode a new name.
+    """Trim, check and Base64-encode a new event name.
 
-    The controller takes 1 to 32 bytes of printable UTF-8 text.
+    The controller takes 1 to 32 bytes of printable UTF-8 text; a longer
+    event name is refused.
+    """
+    return wire_name(name_text(summary))
+
+
+def wire_name(text: str) -> str:
+    """A checked name as the controller stores it: Base64 of its UTF-8 text
+    (standard alphabet, with padding, no line breaks)."""
+    return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+
+def name_text(summary: object, *, shorten: bool = False) -> str:
+    """Trim and check a name: 1 to 32 bytes of printable UTF-8 text.
+
+    With ``shorten`` (P07.6, program names, like the app) a longer name is
+    cut to at most 32 bytes instead of refused, never inside a character
+    (``shorten_utf8``). An empty or unprintable name is always refused.
     """
     if not isinstance(summary, str):
         raise ContractRejected(INVALID_NAME)
     text = summary.strip()
-    encoded = text.encode("utf-8")
-    if not text or len(encoded) > MAX_NAME_BYTES or not text.isprintable():
+    if shorten:
+        text = shorten_utf8(text, MAX_NAME_BYTES)
+    if not text or len(text.encode("utf-8")) > MAX_NAME_BYTES or not text.isprintable():
         raise ContractRejected(INVALID_NAME)
-    return base64.b64encode(encoded).decode("ascii")
+    return text
+
+
+# The zero width joiner of emoji sequences.
+_ZWJ: Final = chr(0x200D)
+
+
+def _joins(char: str) -> bool:
+    """A character that belongs to the one before it: a combining mark, a
+    variation selector, a skin tone or an emoji tag."""
+    code = ord(char)
+    return (
+        unicodedata.category(char) in ("Mn", "Me", "Mc")
+        or 0xFE00 <= code <= 0xFE0F
+        or 0x1F3FB <= code <= 0x1F3FF
+        or 0xE0020 <= code <= 0xE007F
+    )
+
+
+def _regional(char: str) -> bool:
+    return 0x1F1E6 <= ord(char) <= 0x1F1FF
+
+
+def shorten_utf8(text: str, limit: int) -> str:
+    """``text`` cut to at most ``limit`` bytes of UTF-8, at a boundary
+    between two visible characters: never inside an umlaut or an emoji,
+    and not between an emoji and its joiner, skin tone or variation
+    selector, nor inside a flag. Trailing spaces are dropped."""
+    if len(text.encode("utf-8")) <= limit:
+        return text
+    end = len(text.encode("utf-8")[:limit].decode("utf-8", errors="ignore"))
+    while 0 < end < len(text) and (
+        _joins(text[end])
+        or _ZWJ in (text[end], text[end - 1])
+        or (
+            _regional(text[end])
+            and _regional(text[end - 1])
+            and sum(_regional(char) for char in text[:end]) % 2 == 1
+        )
+    ):
+        end -= 1
+    return text[:end].rstrip()
 
 
 def check_dates(start: date, end: date, today: date) -> None:

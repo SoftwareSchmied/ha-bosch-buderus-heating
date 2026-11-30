@@ -45,7 +45,6 @@ from custom_components.bosch_buderus_heating.pointt import (
     AuthTokens,
     BatchItemResult,
     Gateway,
-    InvalidPayload,
     RateLimited,
     RequestMetrics,
     RequestTimeout,
@@ -234,25 +233,35 @@ def test_optional_non_error_states_preserve_zero(state) -> None:
     assert assessment.reading(None).value == 0
 
 
-@pytest.mark.parametrize(
-    "state",
-    [
-        {},
-        "bad",
-        [None],
-        [{"invalid": True}],
-        [{"invalid": "1234"}],
-        [{"invalid": []}],
-        [{"open": float("inf")}],
-        [{}] * 33,
-    ],
-)
+# P01-F4: a list of more than 32 entries is no longer malformed.
+@pytest.mark.parametrize("state", [{}, "bad"])
 def test_malformed_error_metadata_is_local_and_never_published(state) -> None:
     resource = global_resource(state=state)
     assert resource.metadata.numeric_error_values == ()
     assert (
         assess_start_counter(resource).reading(None).reason == "invalid_error_metadata"
     )
+
+
+@pytest.mark.parametrize(
+    ("state", "markers", "reason"),
+    [
+        ([None], (), None),
+        ([{"invalid": True}], (), None),
+        # The counter reads 1234: the marker given as a text marks it.
+        ([{"invalid": "1234"}], (1234.0,), "device_error_value"),
+        ([{"invalid": []}], (), None),
+        ([{"open": float("inf")}], (), None),
+        ([{"invalid": "private"}, {"open": 99}], (99,), None),
+    ],
+)
+def test_an_unreadable_state_entry_is_left_out(state, markers, reason) -> None:
+    """X91: only the unreadable entry is left out; a marker given as a text
+    that holds a number still marks its value."""
+    resource = global_resource(state=state)
+    assert resource.metadata.numeric_error_states_valid
+    assert resource.metadata.numeric_error_values == markers
+    assert assess_start_counter(resource).reading(None).reason == reason
 
 
 @pytest.mark.parametrize(
@@ -297,8 +306,15 @@ def test_largest_exact_count_and_duplicate_error_markers() -> None:
         (" C ", False),
         ("kWh", False),
         (" kWh ", False),
-        ("OTHER", False),
+        # Strictness A5: words of a plain count, in any letter case.
+        ("OTHER", True),
+        ("count", True),
+        (" Starts ", True),
+        ("pcs", True),
+        ("x", True),
+        ("1", True),
         ("ot her", False),
+        ("h", False),
         ("\u200b", False),
         ("\ufeff", False),
         ("\0", False),
@@ -345,10 +361,12 @@ def test_start_counter_normalizes_surrounding_unit_whitespace(
 
 @pytest.mark.parametrize("path", [GLOBAL, SOURCE])
 @pytest.mark.parametrize("unit", [False, 0, 1, [], {}, [" "]])
-def test_malformed_counter_unit_is_rejected_by_parser(path, unit) -> None:
+def test_malformed_counter_unit_is_not_reported(path, unit) -> None:
+    """Strictness A4: a unit that is no text counts as not reported."""
     factory = global_resource if path == GLOBAL else source_resource
-    with pytest.raises(InvalidPayload, match="Expected a string field"):
-        factory(unitOfMeasure=unit)
+    resource = factory(unitOfMeasure=unit)
+    assert resource.metadata.unit is None
+    assert resource.metadata.metadata_issues == ("unitOfMeasure",)
 
 
 @pytest.mark.parametrize("path", [GLOBAL, SOURCE])

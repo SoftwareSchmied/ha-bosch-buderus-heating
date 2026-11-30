@@ -13,10 +13,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry
+from .aircon_faults import track_aircon_notification_event
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .derived_defrost import events as defrost_events
 from .derived_defrost import track_defrost_entities
 from .device import device_info_for_resource
+from .dhw_charge import track_dhw_charge_event
 from .faults import (
     FaultEventType,
     FaultLifecycleEvent,
@@ -32,6 +34,10 @@ class _NotificationEventData(EventExtraStoredData):
     """Keep the real event timestamp separate from entity availability."""
 
     last_event_timestamp: str | None = None
+
+
+# Read-only platform fed by coordinators: no limit on parallel updates.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -52,6 +58,8 @@ def _setup_entities(
     )
     for coordinator in entry.coordinators:
         track_defrost_entities(entry, coordinator, async_add_entities, defrost_events)
+        track_dhw_charge_event(entry, coordinator, async_add_entities)  # X20.2
+    track_aircon_notification_event(entry, async_add_entities)  # P01.7
 
 
 class BoschBuderusNotificationEvent(
@@ -142,5 +150,7 @@ class BoschBuderusNotificationEvent(
             attributes["subcode"] = fault.subcode
         if fault.occurred_at is not None:
             attributes["occurred_at"] = fault.occurred_at.isoformat()
+        if fault.class_unknown:
+            attributes["class_unknown"] = "true"  # U-02
         self._trigger_event(event.event_type.value, attributes)
         self.async_write_ha_state()

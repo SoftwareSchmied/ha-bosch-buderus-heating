@@ -20,15 +20,17 @@ import asyncio
 import json
 import math
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 from . import rrc
 from .pointt import (
     PointTClient,
+    PointTError,
     ProtocolError,
     Resource,
     WriteValidationError,
+    refusal_from,
 )
 from .pointt.models import JsonValue
 from .rrc_write import RrcStructWrite
@@ -319,8 +321,8 @@ def edit_point(
     return day_points
 
 
-# TP-17: the most switch points a day may have. A constant of the room
-# controller app, not reported by the controller; never more.
+# TP-17: the most switch points a day may have. A fixed limit, not reported
+# by the controller; never more.
 APP_MAX_POINTS_PER_DAY = 6
 
 
@@ -342,15 +344,14 @@ def day_body(
 ) -> list[JsonValue]:
     """TP-17: the new points of one day as ``{d, t, Th}``, sorted.
 
-    At least one and at most ``APP_MAX_POINTS_PER_DAY`` points, each on the
-    5-minute grid from 5 to 30 °C in steps of 0.5, no two at the same time.
-    A point as read keeps its temperature as read; ``name`` is never sent.
+    At most ``APP_MAX_POINTS_PER_DAY`` points, each on the 5-minute grid
+    from 5 to 30 °C in steps of 0.5, no two at the same time. P07.2: a day
+    may be left without points, like the app (``{"value": []}``); what the
+    controller does on such a day is not confirmed. A point as read keeps
+    its temperature as read; ``name`` is never sent.
     """
     if not schedule.editable or day not in DAYS:
         raise WriteValidationError("Unsupported RRC schedule change")
-    if not points:
-        # What an empty day means on the controller is not known.
-        raise ContractRejected("rrc_point_last")
     if len(points) > APP_MAX_POINTS_PER_DAY:
         raise ContractRejected("rrc_point_limit")
     if any(not _valid_point(minute, temperature) for minute, temperature in points):
@@ -380,24 +381,135 @@ def day_change(
     day: str,
     *,
     add: tuple[int, float] | None = None,
-    delete: int | None = None,
+    delete: int | Iterable[int] | None = None,
 ) -> list[tuple[int, float]]:
-    """TP-17: the points of ``day`` with one point added or one deleted
-    (``delete`` is the index in ``schedule.points``)."""
+    """TP-17: the points of ``day`` with one point added, or one or several
+    deleted (P07.2; ``delete`` holds indexes in ``schedule.points``)."""
+    deleted = (
+        frozenset()
+        if delete is None
+        else frozenset((delete,))
+        if isinstance(delete, int)
+        else frozenset(delete)
+    )
+    if any(
+        type(index) is not int
+        or not 0 <= index < len(schedule.points)
+        or schedule.points[index].day != day
+        for index in deleted
+    ):
+        raise WriteValidationError("Unsupported RRC schedule change")
     points = [
         (point.minute, point.temperature)
         for position, point in enumerate(schedule.points)
-        if point.day == day and position != delete
+        if point.day == day and position not in deleted
     ]
-    if delete is not None and (
-        not 0 <= delete < len(schedule.points) or schedule.points[delete].day != day
-    ):
-        raise WriteValidationError("Unsupported RRC schedule change")
     if add is not None:
         if len(points) >= APP_MAX_POINTS_PER_DAY:
             raise ContractRejected("rrc_point_limit")
         points.append(add)
     return points
+
+
+def sorted_week(points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ...]:
+    """The points of a week by weekday (Monday first) and time."""
+    return tuple(
+        sorted(points, key=lambda point: (DAYS.index(point.day), point.minute))
+    )
+
+
+# P07.8: the difference to the week's first switch point from which the
+# dialog points out a large setback with a heat pump, like the app.
+SETBACK_NOTE_KELVIN = 2.0
+
+
+def setback_note(points: Iterable[SwitchPoint], heat_pump: bool) -> bool:
+    """P07.8: whether a heat pump alone (``heat_pump``) gets the efficiency
+    note: a switch point differs from the week's first one (Monday first,
+    then by time) by 2 K or more. Always against the first point, never
+    against the one before."""
+    week = sorted_week(points)
+    if not heat_pump or not week:
+        return False
+    first = week[0].temperature
+    return any(abs(point.temperature - first) >= SETBACK_NOTE_KELVIN for point in week)
+
+
+def copy_day(
+    schedule: Schedule, source: str, targets: Iterable[str]
+) -> tuple[SwitchPoint, ...]:
+    """P07.3: the week with the points of each target day replaced by those
+    of ``source``, like the app; an empty source day empties the targets."""
+    chosen = frozenset(targets)
+    if (
+        not schedule.editable
+        or source not in DAYS
+        or not chosen
+        or any(day not in DAYS or day == source for day in chosen)
+    ):
+        raise WriteValidationError("Unsupported RRC schedule change")
+    copied = schedule.day_points(source)
+    return sorted_week(
+        (
+            *(point for point in schedule.points if point.day not in chosen),
+            *(
+                SwitchPoint(day, point.minute, point.temperature)
+                for day in chosen
+                for point in copied
+            ),
+        )
+    )
+
+
+def week_body(schedule: Schedule, points: Iterable[SwitchPoint]) -> list[JsonValue]:
+    """P07.3: the whole week as ``{d, t, Th}``, sorted by day and time,
+    without ``name``; a point as read keeps its temperature as read.
+
+    The rules of a day hold for every day: at most
+    ``APP_MAX_POINTS_PER_DAY`` points on the 5-minute grid from 5 to 30 °C
+    in steps of 0.5, no two at the same time.
+    """
+    if not schedule.editable:
+        raise WriteValidationError("Unsupported RRC schedule change")
+    week = sorted_week(points)
+    read: dict[tuple[str, int, float], JsonValue] = {}
+    for position, item in enumerate(schedule.encode()):
+        point = schedule.points[position]
+        if isinstance(item, dict):
+            read[(point.day, point.minute, point.temperature)] = item.get("Th")
+    body: list[JsonValue] = []
+    for day in DAYS:
+        own = [point for point in week if point.day == day]
+        if len(own) > APP_MAX_POINTS_PER_DAY:
+            raise ContractRejected("rrc_point_limit")
+        minutes = [point.minute for point in own]
+        if len(set(minutes)) != len(minutes):
+            raise ContractRejected("rrc_point_duplicate")
+        for point in own:
+            if not _valid_point(point.minute, point.temperature):
+                raise WriteValidationError("Unsupported RRC schedule change")
+            body.append(
+                {
+                    "d": day,
+                    "t": point.minute,
+                    "Th": read.get(
+                        (day, point.minute, point.temperature), point.temperature
+                    ),
+                }
+            )
+    return body
+
+
+def week_shows(path: str, desired: Iterable[SwitchPoint]) -> Callable[[Resource], bool]:
+    """Whether a later reading of the week shows exactly ``desired``
+    (compared as ``(d, t, Th)``, in any order)."""
+    wanted = sorted_week(desired)
+
+    def shows(resource: Resource) -> bool:
+        parsed = parse_schedule(resource) if resource.path == path else None
+        return parsed is not None and sorted_week(parsed.points) == wanted
+
+    return shows
 
 
 def day_shows(
@@ -448,10 +560,29 @@ def selection_issue(resource: Resource, programs: Resource | None) -> str | None
     return None
 
 
+# P07.7: the selection that detaches a zone from every heating schedule.
+NO_PROGRAM = 0
+
+
+def detach_offered(resource: Resource) -> bool:
+    """P07.7: whether a zone can be detached from its schedule with 0, like
+    the app: the controller reports the selection writable with a
+    ``minValue`` of 0 or less, or the zone reads 0 already (then choosing it
+    again sends nothing)."""
+    minimum = resource.metadata.minimum
+    return rrc.scalar_value(resource) == NO_PROGRAM or (
+        resource.metadata.writable and minimum is not None and minimum <= NO_PROGRAM
+    )
+
+
 def selection_options(resource: Resource, programs: Resource | None) -> tuple[int, ...]:
+    """The listed program IDs and, where offered (P07.7), 0 last."""
     if selection_issue(resource, programs) is not None or programs is None:
         return ()
-    return rrc.listed_ids(programs) or ()
+    listed = rrc.listed_ids(programs) or ()
+    if detach_offered(resource) and NO_PROGRAM not in listed:
+        return (*listed, NO_PROGRAM)
+    return listed
 
 
 def program_names(
@@ -566,15 +697,17 @@ class RrcProgramService:
 
         async def send(_state: None) -> None:
             # The program number is a float on the wire, as the controller
-            # reports it (``floatValue``).
+            # reports it (``floatValue``); 0 detaches the zone (P07.7).
             await self.client.put_resource_value(gateway_id, path, float(program))
 
         async def confirm(_state: None) -> tuple[Resource, ...] | None:
             confirmed = await self.client.get_resource(gateway_id, path)
             return (programs, confirmed) if shows(confirmed) else None
 
-        return await self._writer().async_write(
-            preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+        return await _refused(
+            self._writer().async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
         )
 
     async def edit(
@@ -610,6 +743,59 @@ class RrcProgramService:
             raise WriteValidationError("Unsupported RRC week")
         body = day_body(original, day, points)
         return await self._write_day(gateway_id, expected, original, day, body, on_sent)
+
+    async def write_week(
+        self,
+        gateway_id: str,
+        expected: Resource,
+        points: Iterable[SwitchPoint],
+        *,
+        on_sent: Callable[[], None] | None = None,
+    ) -> tuple[Resource, ...]:
+        """P07.3: write the whole week once (``PUT /programs/pgN/week``),
+        like the app when a day is copied to other days.
+
+        The week is read fresh and must still show what was shown, so a
+        change made in the app to any day is never overwritten. One PUT,
+        read-back of the week, never a second PUT.
+        """
+        original = parse_schedule(expected)
+        if original is None or WEEK.fullmatch(expected.path) is None:
+            raise WriteValidationError("Unsupported RRC week")
+        body = week_body(original, points)
+        shows = week_shows(expected.path, projection(body))
+        current_week = await self.client.get_resource(gateway_id, expected.path)
+        current = parse_schedule(current_week)
+        if (
+            current is None
+            or current_week.path != expected.path
+            or not current.editable
+            or current.points != original.points
+        ):
+            raise WriteValidationError("RRC schedule changed; reopen the schedule")
+        if shows(current_week):
+            return (current_week,)
+
+        async def preflight() -> None:
+            return None
+
+        async def send(_state: None) -> None:
+            try:
+                await self.client.put_resource_value(gateway_id, expected.path, body)
+            except ProtocolError:
+                # Accepted (2xx) with an answer that cannot be read: only the
+                # read-back tells whether the week was stored.
+                return
+
+        async def confirm(_state: None) -> tuple[Resource, ...] | None:
+            confirmed = await self.client.get_resource(gateway_id, expected.path)
+            return (confirmed,) if shows(confirmed) else None
+
+        return await _refused(
+            self._writer().async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        )
 
     async def _write_day(
         self,
@@ -663,6 +849,19 @@ class RrcProgramService:
                 return (confirmed,)
             return None
 
-        return await self._writer().async_write(
-            preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+        return await _refused(
+            self._writer().async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
         )
+
+
+async def _refused[R](write: Awaitable[R]) -> R:
+    """P03.3: a write the cloud refused (HTTP 4xx) as ``WriteRefused``;
+    nothing changed, nothing is read back or sent again."""
+    try:
+        return await write
+    except PointTError as err:
+        if (refused := refusal_from(err)) is not None:
+            raise refused from err
+        raise

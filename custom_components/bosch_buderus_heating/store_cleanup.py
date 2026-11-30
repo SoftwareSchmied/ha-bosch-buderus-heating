@@ -24,6 +24,8 @@ _LOGGER = logging.getLogger(__name__)
 # The per-entry stores: the prefix before the entry ID and what follows it.
 _ENTRY_FAMILIES = (
     (f"{DOMAIN}.faults.", r"\.[0-9a-f]{16}"),
+    # The empty value of a free iCom holiday slot (icom_holiday_marker).
+    (f"{DOMAIN}.icom_holiday_marker.", r"\.[0-9a-f]{16}"),
     # W5: the energy history import of an RRC controller.
     (f"{DOMAIN}.rrc_energy.", r"\.[0-9a-f]{16}"),
     # The plant's recordings of a gateway (recordings.manager.store_key).
@@ -34,6 +36,12 @@ _ENTRY_FAMILIES = (
     (f"{DOMAIN}.module_fingerprints.", ""),
     (f"{DOMAIN}.gateway_exchange.", ""),
     (f"{DOMAIN}.auth_history.", r"(?:\.[^.]+)?"),
+    # P18.3: the daily energy import of the additional cloud devices.
+    (f"{DOMAIN}.bacon_history.", ""),
+    # X67: the marker of the one-time promotion of defaults.
+    (f"{DOMAIN}.promoted_defaults.", ""),
+    # X114: the entity IDs that follow the current names, with the marker.
+    (f"{DOMAIN}.entity_id_names.", ""),
 )
 _LOCAL_SCHEDULE = re.compile(rf"{re.escape(DOMAIN)}\.local_schedule\.[0-9a-f]{{64}}")
 
@@ -95,9 +103,14 @@ async def async_remove_entry_stores(
     from homeassistant.helpers.storage import Store
 
     from .auth_diagnostics import STORAGE_VERSION, _cloud_connection_ids, _storage_key
+    from .bacon.history import async_remove_history_store
+    from .counter_monotonic import published_counter_store
+    from .default_promotion import async_remove_promotion_marker
     from .derived_store import derived_store
+    from .entity_id_names import async_remove_entity_id_names
     from .estimated_energy import estimated_energy_store
     from .faults import async_remove_fault_store
+    from .icom_holiday_marker import async_remove_icom_holiday_marker
     from .notifications import async_remove_notification_store
     from .recordings.manager import (
         async_offer_statistics_removal,
@@ -108,6 +121,7 @@ async def async_remove_entry_stores(
     gateways = _entry_gateways(entry)
     for gateway_id in gateways:
         await async_remove_fault_store(hass, entry.entry_id, gateway_id)
+        await async_remove_icom_holiday_marker(hass, entry.entry_id, gateway_id)
         await async_remove_notification_store(hass, entry.entry_id, gateway_id)
         await async_remove_energy_store(hass, entry.entry_id, gateway_id)
         await async_remove_recordings_store(hass, entry.entry_id, gateway_id)
@@ -120,6 +134,12 @@ async def async_remove_entry_stores(
         ).async_remove()
     if (scopes := local_schedule_scopes(entry.entry_id, entry.data)) is not None:
         await async_remove_local_schedules(hass, scopes)
+    # P18.3: the daily energy import of the additional cloud devices.
+    await async_remove_history_store(hass, entry.entry_id)
+    # X67: the marker of the one-time promotion of defaults.
+    await async_remove_promotion_marker(hass, entry.entry_id)
+    # X114: the entity IDs that follow the current names.
+    await async_remove_entity_id_names(hass, entry.entry_id)
     others = {
         gateway_id
         for other in hass.config_entries.async_entries(DOMAIN)
@@ -153,6 +173,16 @@ async def async_remove_entry_stores(
                 _LOGGER,
                 logging.WARNING,
                 "Saved calculated values could not be updated",
+                error=err,
+            )
+        try:
+            # X98: the last published counter numbers name the gateway too.
+            await published_counter_store(hass).async_forget_gateways(unused)
+        except Exception as err:  # only a guard against tiny steps back
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "Saved counter numbers could not be updated",
                 error=err,
             )
 

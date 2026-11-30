@@ -3,7 +3,7 @@
 ``heat`` is the mode ``manual``, whose target is ``manualRoomSetpoint``. In
 the mode ``auto`` the program sets the target; a circuit that offers a
 writable ``temporaryRoomSetpoint`` takes a target there for now, and a clear
-button ends it again (the value -1, as the manufacturer's app writes it; when
+button ends it again (the value -1; when
 the advertised limits leave -1 out, the button is created disabled). A
 reading of 0 or more is an active temporary setpoint, a negative one none. A
 room controller's zones have climates of their own (``rrc_climate``); their
@@ -21,13 +21,19 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, replace
+from typing import Any, Final
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.climate import ClimateEntity
+from homeassistant.components.climate.const import (
+    ATTR_HVAC_MODE,
+    PRESET_BOOST,
+    PRESET_NONE,
+    HVACAction,
+    HVACMode,
+)
 from homeassistant.components.climate.const import ClimateEntityFeature as Feature
-from homeassistant.components.climate.const import HVACAction, HVACMode
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
@@ -35,6 +41,11 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import (
+    ExtraStoredData,
+    RestoredExtraData,
+    RestoreEntity,
+)
 from homeassistant.helpers.temperature import display_temp
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util.unit_conversion import (
@@ -42,7 +53,12 @@ from homeassistant.util.unit_conversion import (
     TemperatureDeltaConverter,
 )
 
-from . import rrc
+from . import circuit_controls, rrc, setpoint_off
+from .circuit_controls import (
+    COOLING_LEVEL_POLICY,
+    COOLING_SETPOINT_POLICY,
+    display_minimum,
+)
 from .const import DOMAIN
 from .control import (
     HeldCapabilities,
@@ -51,14 +67,37 @@ from .control import (
     track_control_entities,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
-from .derived_activity import circuit_activity, circuit_input_paths
+from .derived_activity import (
+    COOLING_SEASON,
+    HEATING_SEASON,
+    IDLE_SEASON,
+    circuit_activity,
+    circuit_input_paths,
+    circuit_season,
+)
 from .device import device_info_for_resource, grouped_entity_name
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members, temperature_unit
+from .hc_controls_extra import (
+    BOOST_MODE_POLICY,
+    COOLING_MODE_POLICY,
+    plant_has_heat_pump,
+)
+from .held_readings import local_control_snapshot
 from .i18n import localize
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
-from .unit_contracts import TEMPERATURE_UNITS
+from .pointt.models import JsonScalar
+from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
+from .variable_tariff import (
+    TARIFF_ACTIVE_KEY,
+    TARIFF_ENABLE_PATH,
+    TARIFF_LOCK,
+    tariff_enabled,
+    tariff_locks_write,
+)
+from .write_policies import ValueCheck
 from .writes import (
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -75,19 +114,119 @@ _MODE_PATH = re.compile(r"^(/heatingCircuits/[^/]+)/operationMode$")
 _TEMPORARY_PATH = re.compile(r"^(/heatingCircuits/[^/]+)/temporaryRoomSetpoint$")
 TEMPORARY = "temporaryRoomSetpoint"
 # The value that ends a temporary setpoint; within the advertised limits it
-# must lie on their grid, outside them it is written as the app does.
+# must lie on their grid, outside them it is written all the same.
 CLEAR_VALUE = TEMPORARY_SETPOINT_CLEAR_VALUE
 _SERVICE_KEYS = frozenset(
     {ATTR_TEMPERATURE, ATTR_ENTITY_ID, "device_id", "area_id", "floor_id", "label_id"}
 )
 _MODES = {"off": HVACMode.OFF, "manual": HVACMode.HEAT, "auto": HVACMode.AUTO}
+# P10.1: the modes of the cooling side (``cooling/operationMode``).
+_COOL_MODES = {"off": HVACMode.OFF, "manual": HVACMode.COOL, "auto": HVACMode.AUTO}
+# The sides of a circuit the climate shows.
+HEAT_SIDE = "heating"
+COOL_SIDE = "cooling"
+# The central season switching only guards a write: a reading that is not
+# valid, or a value that is not known, leaves the season unclear. Its
+# cooling values lock nothing; the circuit's own pair decides.
+_SEASON_OPTIMIZERS = (
+    ("/system/seasonOptimizer/mode", {"off", "automatic", "forcedHeat", "forcedCool"}),
+    (
+        "/system/globalSeasonOptimizer/currentMode",
+        {"off", "heating", "cooling", "automatic", "forcedHeat", "forcedCool"},
+    ),
+)
+# P11.1: the settings a change of each side writes; the tariff optimisation
+# locks a side while it locks one of them (``tariff_locks_write``).
+_SIDE_WRITES: Final = {
+    HEAT_SIDE: ("operationMode", "manualRoomSetpoint", "temporaryRoomSetpoint"),
+    COOL_SIDE: (
+        "cooling/operationMode",
+        "cooling/roomTempSetpoint",
+        "cooling/temperatureLevels/on",
+    ),
+}
+# P04-F1: the boost of a circuit, the preset "boost" of its climate.
+_BOOST: Final = "boostMode"
+_BOOST_VALUES: Final = ("on", "off")
+# ``cooling/controlType`` without room temperature control: no cooling target.
+_COOLING_CONSTANT = "constant"
+# U-26: the restored data of an iCom circuit switched off with 0.
+_LAST_MANUAL = "last_manual_setpoint"
+# X94: the restored mode each side had before it was switched off.
+_LAST_ON = "last_on_modes"
+# X94: the mode ``climate.turn_on`` takes without a known last one.
+_TURN_ON_ORDER = (HVACMode.AUTO, HVACMode.HEAT, HVACMode.COOL)
 # A circuit with this control type is not controlled here; the climate then
 # only shows it (expected, untested on a real device).
 _READ_ONLY_CONTROL_TYPES = frozenset({"constants"})
-# Neither a temporary target nor its clearing with these control types; the
-# manufacturer's app locks such settings of a circuit run by a room
-# controller (ISRC).
+
+
+def _off_check(base: ValueCheck | None) -> ValueCheck:
+    """The rule of an off command: ``setpoint_off.icom_off_check``, then the
+    rule of the setpoint's own policy (``base``)."""
+
+    def check(
+        resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
+    ) -> str | None:
+        return setpoint_off.icom_off_check(resource, value, readings) or (
+            base(resource, value, readings) if base is not None else None
+        )
+
+    return check
+
+
+def _restored_on_modes(stored: object) -> dict[str, HVACMode]:
+    """X94: the restored modes other than off by side; anything else is
+    left out."""
+    if not isinstance(stored, Mapping):
+        return {}
+    modes: dict[str, HVACMode] = {}
+    for side, value in stored.items():
+        if side not in (HEAT_SIDE, COOL_SIDE) or not isinstance(value, str):
+            continue
+        try:
+            mode = HVACMode(value)
+        except ValueError:
+            continue
+        if mode != HVACMode.OFF:
+            modes[side] = mode
+    return modes
+
+
+# P10.3: the off commands of an iCom circuit without the mode "off": the
+# setpoint 0 of its current mode, past the limits, the grid and the floor of
+# a temporary setpoint, while the rule of the write allows it. Only the
+# climate writes them; the setpoint's own control never sends 0.
+OFF_MANUAL_POLICY: Final = replace(
+    circuit_controls.MANUAL_SETPOINT_POLICY,
+    off_value=setpoint_off.ICOM_OFF_VALUE,
+    command_of=circuit_controls.MANUAL_SETPOINT_POLICY,
+    value_check=_off_check(circuit_controls.MANUAL_SETPOINT_POLICY.value_check),
+)
+OFF_TEMPORARY_POLICY: Final = replace(
+    HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
+    off_value=setpoint_off.ICOM_OFF_VALUE,
+    command_of=HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
+    value_check=_off_check(None),
+)
+# Neither a temporary target nor its clearing with these control types;
+# such settings of a circuit run by a room controller (ISRC) are locked.
 _NO_TEMPORARY_CONTROL_TYPES = frozenset({"constants", "ISRC"})
+
+
+@dataclass(frozen=True, slots=True)
+class CircuitView:
+    """What the climate shows of a circuit now and why it is locked.
+
+    ``season``: the circuit's season (None: unclear); ``guards``: the season
+    readings a write reads again; ``side``: the side shown; ``lock``: why no
+    change is offered (``season``, ``mode``), else None.
+    """
+
+    season: str | None
+    guards: tuple[Resource, ...]
+    side: str
+    lock: str | None
 
 
 def track_heating_climates(
@@ -132,9 +271,10 @@ def _registered(
 ) -> bool:
     """C70: whether this climate already has a registry entry of this entry.
 
-    In a cooling context the climate is unavailable. A registered one is
+    Without a readable mode the climate is unavailable. A registered one is
     still added, unavailable, so that it does not appear as no longer
-    provided after a restart in summer. A new installation is unchanged.
+    provided after a restart. A cooling or unclear season no longer hides
+    it: it is shown, only its changes are locked.
     """
     registry = er.async_get(coordinator.hass)
     entity_id = registry.async_get_entity_id("climate", DOMAIN, entity.unique_id or "")
@@ -152,17 +292,29 @@ class HeatingCircuitClimate(
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     ClimateEntity,
+    RestoreEntity,
 ):
     """Combine the circuit's own mode, target and optional room measurement.
 
     O101: shown like the sensors, while each reading is within its validity
     limit; changes still need current readings of a ready cloud.
+
+    P10.1: the side shown follows the circuit's season (``circuit_season``).
+    While a circuit of a K30/K40 cools and reports a cooling mode, the
+    climate shows and changes its cooling side; without one the heating side
+    stays controllable. An iCom circuit only shows its cooling side.
     """
 
     _attr_has_entity_name = True
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_precision = 0.1
     _enable_turn_on_off_backwards_compatibility = False
+    # U-26: the last manual setpoint other than 0 of an iCom circuit.
+    _last_manual: float | None = None
+    # X94: the last mode other than off of each side, for turn_on.
+    _last_on: dict[str, HVACMode] | None = None
+    # P10.6: whether a listed zone belongs to the circuit, as last known.
+    _zoned_last = False
 
     def __init__(
         self, coordinator: BoschBuderusDataUpdateCoordinator, root: str
@@ -174,8 +326,12 @@ class HeatingCircuitClimate(
         self._attr_name = grouped_entity_name(
             coordinator, root + "/operationMode", ""
         ).rstrip(" \N{EN DASH}")
-        # The readings the calculated action combines (entity use).
-        self.extra_resource_paths = circuit_input_paths(coordinator, root)
+        # The readings the calculated action combines and the boost of the
+        # preset (entity use).
+        self.extra_resource_paths = (
+            *circuit_input_paths(coordinator, root),
+            root + "/" + _BOOST,
+        )
 
     def _resource(self, suffix: str, *, strict: bool = False) -> Resource | None:
         """A reading within its validity limit; ``strict`` for a change.
@@ -189,8 +345,71 @@ class HeatingCircuitClimate(
         return valid_resource(self.coordinator, path)
 
     @property
+    def _icom(self) -> bool:
+        return context_of(self.coordinator).icom
+
+    @property
     def _mode(self) -> Resource | None:
         return self._checked_mode(strict=False)
+
+    @property
+    def _shown_mode(self) -> Resource | None:
+        """The mode reading as shown, apart from any right to change it.
+
+        Any text of a valid reading of this circuit's mode; a value without a
+        known mode shows no mode. A mode that is not writable, not advertised
+        or not known, or a cooling or unclear season, only locks the changes
+        (``_locked``); every change still uses ``_checked_mode``.
+        """
+        resource = self._resource("operationMode")
+        if (
+            resource is None
+            or resource.metadata.resource_type != "stringValue"
+            or resource.references
+            or not isinstance(resource.value, str)
+            or not resource.value.strip()
+            or assess_control(resource, context_of(self.coordinator)).policy
+            is not HEATING_CIRCUIT_OPERATION_MODE_POLICY
+        ):
+            return None
+        return resource
+
+    @property
+    def _locked(self) -> str | None:
+        """Why the climate is only shown now (``_lock_reason``), else None."""
+        return self._lock_reason(self._view(strict=False))
+
+    def _lock_reason(self, view: CircuitView) -> str | None:
+        """The one place that decides why no change is offered: ``season``
+        while the season is unclear, or while an iCom circuit cools (its
+        changes stay with the controller); ``mode`` while the mode of the side
+        shown cannot be changed (not writable, not advertised, not known);
+        ``tbso`` while the tariff optimisation of an iCom gateway is on and
+        locks a write of the side shown (P11.1: the same rule as for the
+        single controls, ``tariff_locks_write``; the heating side with
+        the off with 0, never the cooling side); None when changes are
+        possible. Further reasons go here."""
+        if view.lock is not None:
+            return view.lock
+        if self._tariff_locks(view.side) and self._tariff_optimisation_on():
+            return TARIFF_LOCK
+        return None
+
+    def _tariff_locks(self, side: str) -> bool:
+        """P11.1: whether the tariff optimisation locks a write of this side."""
+        return any(
+            tariff_locks_write(f"{self.root}/{suffix}") for suffix in _SIDE_WRITES[side]
+        )
+
+    def _tariff_optimisation_on(self) -> bool:
+        """P11.1: the iCom gateway reports its tariff optimisation as on (the
+        last valid reading; each write reads it again with its guards)."""
+        return (
+            self._icom
+            and TARIFF_ENABLE_PATH in self.coordinator.resources
+            and tariff_enabled(valid_resource(self.coordinator, TARIFF_ENABLE_PATH))
+            is True
+        )
 
     def _checked_mode(self, *, strict: bool) -> Resource | None:
         resource = self._resource("operationMode", strict=strict)
@@ -203,26 +422,23 @@ class HeatingCircuitClimate(
                 assessment.eligible
                 and assessment.policy is HEATING_CIRCUIT_OPERATION_MODE_POLICY
                 and assessment.current_value_issue is None
+                and isinstance(resource.value, str)
                 and resource.value in _MODES
             )
             else None
         )
 
-    @property
-    def _heating_context(self) -> tuple[Resource, ...] | None:
-        return self._checked_context(strict=False)
-
-    def _checked_context(self, *, strict: bool) -> tuple[Resource, ...] | None:
-        conditions = []
-        for path, allowed in (
-            (self.root + "/heatCoolMode", {"heat", "heatCool"}),
-            (self.root + "/currentSuWiMode", {"off", "forced"}),
-            ("/system/seasonOptimizer/mode", {"off", "automatic", "forcedHeat"}),
-            (
-                "/system/globalSeasonOptimizer/currentMode",
-                {"off", "heating", "automatic", "forcedHeat"},
-            ),
-        ):
+    def _season(self, *, strict: bool) -> tuple[str | None, tuple[Resource, ...]]:
+        """The circuit's season and the readings it comes from; (None, ())
+        while a reported season reading is not valid or not known."""
+        values: dict[str, object] = {}
+        conditions: list[Resource] = []
+        readings = [
+            (self.root + "/heatCoolMode", None),
+            (self.root + "/currentSuWiMode", None),
+            *_SEASON_OPTIMIZERS,
+        ]
+        for path, allowed in readings:
             if path not in (self.coordinator.data or {}):
                 continue
             resource = (
@@ -236,20 +452,124 @@ class HeatingCircuitClimate(
                 or resource.metadata.unit not in (None, "")
                 or resource.references
                 or not isinstance(resource.value, str)
-                or resource.value not in allowed
+                or (allowed is not None and resource.value not in allowed)
             ):
-                return None
+                return None, ()
+            values[path] = resource.value
             conditions.append(resource)
-        return tuple(conditions)
+        season = circuit_season(
+            values.get(self.root + "/currentSuWiMode"),
+            values.get(self.root + "/heatCoolMode"),
+            icom=self._icom,
+        )
+        return season, tuple(conditions) if season is not None else ()
+
+    def _checked_context(self, *, strict: bool) -> tuple[Resource, ...] | None:
+        """The season readings while the circuit heats or idles (a heating
+        context), else None."""
+        season, conditions = self._season(strict=strict)
+        return conditions if season in (HEATING_SEASON, IDLE_SEASON) else None
+
+    def _view(self, *, strict: bool) -> CircuitView:
+        season, guards = self._season(strict=strict)
+        if season is None:
+            return CircuitView(None, (), HEAT_SIDE, "season")
+        if season == COOLING_SEASON:
+            cooling = self._cooling_mode(strict=strict)
+            # A reported cooling mode without a current, known reading keeps
+            # the cooling side, locked; the heating side is never offered
+            # in its place.
+            reported = self.root + "/cooling/operationMode" in (
+                self.coordinator.data or {}
+            )
+            if cooling is not None or reported:
+                lock = (
+                    "season"
+                    if self._icom
+                    else None
+                    if cooling is not None and self._cooling_mode_writable(cooling)
+                    else "mode"
+                )
+                return CircuitView(season, guards, COOL_SIDE, lock)
+            if self._icom:
+                return CircuitView(season, guards, HEAT_SIDE, "season")
+        lock = None if self._checked_mode(strict=strict) is not None else "mode"
+        return CircuitView(season, guards, HEAT_SIDE, lock)
+
+    # The cooling side (P10.1) ---------------------------------------------
+
+    def _cooling_mode(self, *, strict: bool) -> Resource | None:
+        """A valid reading of the cooling mode with a known value."""
+        resource = self._resource("cooling/operationMode", strict=strict)
+        if (
+            resource is None
+            or resource.metadata.resource_type != "stringValue"
+            or resource.references
+            # A value of another shape (a list, an object) is no mode.
+            or not isinstance(resource.value, str)
+            or resource.value not in _COOL_MODES
+        ):
+            return None
+        return resource
+
+    def _cooling_mode_writable(self, resource: Resource) -> bool:
+        assessment = assess_control(resource, context_of(self.coordinator))
+        return (
+            assessment.eligible
+            and assessment.policy is COOLING_MODE_POLICY
+            and assessment.current_value_issue is None
+        )
+
+    def _cooling_constant(self, *, strict: bool) -> bool:
+        """``cooling/controlType`` ``constant``: cooling without room temperature
+        control, no target. Any other or no value counts as with it."""
+        resource = self._resource("cooling/controlType", strict=strict)
+        return resource is not None and resource.value == _COOLING_CONSTANT
+
+    def _cooling_target(
+        self, *, strict: bool
+    ) -> tuple[Resource, NumberWritePolicy | None] | None:
+        """The cooling target of the current cooling mode and its policy
+        (None: shown only): the cooling setpoint in the mode manual with room
+        temperature control, the cooling level in the mode auto; none
+        otherwise."""
+        mode = self._cooling_mode(strict=strict)
+        if mode is None:
+            return None
+        if mode.value == "manual" and not self._cooling_constant(strict=strict):
+            resource = self._resource("cooling/roomTempSetpoint", strict=strict)
+        elif mode.value == "auto":
+            resource = self._resource("cooling/temperatureLevels/on", strict=strict)
+        else:
+            return None
+        if resource is None:
+            return None
+        policy = number_policy_for_resource(resource, context_of(self.coordinator))
+        if policy not in (COOLING_SETPOINT_POLICY, COOLING_LEVEL_POLICY):
+            policy = None
+        return resource, policy
+
+    def _cooling_guard(self) -> tuple[Resource, ...] | None:
+        """The cooling control type as a guard of a cooling write."""
+        return self._reported_guard("cooling/controlType")
+
+    # Display ----------------------------------------------------------------
 
     @property
     def available(self) -> bool:
-        return self._mode is not None and self._heating_context is not None
+        return self._shown_mode is not None
 
     @property
     def hvac_mode(self) -> HVACMode | None:
-        mode = self._mode
-        return _MODES.get(str(mode.value)) if self.available and mode else None
+        mode = self._shown_mode
+        if mode is None or not isinstance(mode.value, str):
+            return None
+        if self._view(strict=False).side == COOL_SIDE:
+            cooling = self._cooling_mode(strict=False)
+            return _COOL_MODES.get(str(cooling.value)) if cooling else None
+        if self._icom_off_now(mode, strict=False):
+            return HVACMode.OFF
+        return _MODES.get(mode.value.strip().lower())
 
     @property
     def hvac_action(self) -> HVACAction | None:
@@ -265,7 +585,9 @@ class HeatingCircuitClimate(
         strict: bool = False,
         types: frozenset[str] = _READ_ONLY_CONTROL_TYPES,
     ) -> bool:
-        """The circuit reports a control type without control (``types``).
+        """The circuit reports a control type without control (``types``), or
+        one that hands its control elsewhere: ``external``/``two_zone`` on a
+        heat pump (P10.5), ``ISRC`` with a listed zone (P10.6).
 
         Without a current reading the last known value decides, so the lock
         never ends without a reading that ends it (a stale or failed reading
@@ -273,25 +595,52 @@ class HeatingCircuitClimate(
         """
         resource = self._resource("controlType", strict=strict)
         if resource is not None:
-            return resource.value in types
-        path = self.root + "/controlType"
-        snapshot = (self.coordinator.data or {}).get(path)
-        last = (
-            snapshot.resource
-            if snapshot is not None
-            else self.coordinator.resources.get(path)
-        )
-        return last is not None and last.has_value and last.value in types
+            value: object = resource.value
+        else:
+            path = self.root + "/controlType"
+            snapshot = (self.coordinator.data or {}).get(path)
+            last = (
+                snapshot.resource
+                if snapshot is not None
+                else self.coordinator.resources.get(path)
+            )
+            if last is None or not last.has_value:
+                return False
+            value = last.value
+        # A value of another shape (a list, an object) names no control type.
+        return (isinstance(value, str) and value in types) or self._hands_over(value)
 
-    def _control_type_guard(self) -> tuple[Resource, ...] | None:
-        """The circuit's control type as a guard of a write (``expected``).
+    def _hands_over(self, control_type: object) -> bool:
+        """P10.5/P10.6: the circuit is controlled elsewhere."""
+        if (
+            isinstance(control_type, str)
+            and control_type.strip().casefold() in circuit_controls.EXTERNAL_CONTROLS
+        ):
+            return plant_has_heat_pump(self.coordinator)
+        if control_type == circuit_controls.ROOM_CONTROLLER:
+            return self._zoned()
+        return False
+
+    def _zoned(self) -> bool:
+        """P10.6: a listed zone belongs to the circuit, as last read; a zone
+        list that is not valid keeps the last known answer."""
+        readings = dict(self.coordinator.resources)
+        for path, snapshot in (self.coordinator.data or {}).items():
+            readings[path] = snapshot.resource
+        circuits = circuit_controls.zoned_circuits(readings)
+        if circuits is not None:
+            self._zoned_last = self.root in circuits
+        return self._zoned_last
+
+    def _reported_guard(self, suffix: str) -> tuple[Resource, ...] | None:
+        """A reading of the circuit as a guard of a write (``expected``).
 
         The coordinator reads it again on the gateway right before the one
         request; a change since it was shown refuses the write unsent. ``()``
-        for a circuit without a control type (never reported), ``None`` for
-        one without a current reading of it: then nothing is written.
+        for one the circuit never reported, ``None`` for one without a
+        current reading: then nothing is written.
         """
-        path = self.root + "/controlType"
+        path = self.root + "/" + suffix
         snapshot = (self.coordinator.data or {}).get(path)
         if snapshot is None:
             return ()
@@ -299,34 +648,60 @@ class HeatingCircuitClimate(
             not self.coordinator.last_update_success
             or not snapshot.available
             or snapshot.freshness is not Freshness.FRESH
-            or snapshot.resource.path != path
         ):
+            # P16c.3: read through the local access while the cloud is down.
+            local = local_control_snapshot(self.coordinator, path)
+            if local is None:
+                return None
+            snapshot = local
+        if snapshot.resource.path != path:
             return None
         return (snapshot.resource,)
 
+    def _control_type_guard(self) -> tuple[Resource, ...] | None:
+        """The circuit's control type as a guard of a write (``expected``)."""
+        return self._reported_guard("controlType")
+
     @property
     def hvac_modes(self) -> list[HVACMode]:
-        mode = self._mode
-        if self._read_only_control():
+        if not self.available:
+            return []
+        view = self._view(strict=False)
+        if self._read_only_control() or self._lock_reason(view) is not None:
             current = self.hvac_mode
             return [current] if current is not None else []
-        return (
-            [
-                mapped
-                for raw, mapped in _MODES.items()
-                if mode
-                and raw in assess_control(mode, context_of(self.coordinator)).options
-            ]
-            if self.available
-            else []
+        if view.side == COOL_SIDE:
+            cooling = self._cooling_mode(strict=False)
+            options = (
+                assess_control(cooling, context_of(self.coordinator)).options
+                if cooling is not None
+                else ()
+            )
+            return [mapped for raw, mapped in _COOL_MODES.items() if raw in options]
+        mode = self._mode
+        options = (
+            assess_control(mode, context_of(self.coordinator)).options if mode else ()
         )
+        modes = [mapped for raw, mapped in _MODES.items() if raw in options]
+        if (
+            mode is not None
+            and HVACMode.OFF not in modes
+            and self._icom_off_offered(mode, strict=False)
+        ):
+            modes.insert(0, HVACMode.OFF)
+        return modes
 
     @property
     def native_current_temperature(self) -> float | None:
-        return temperature(self._resource("roomtemperature"))
+        return temperature(self._resource("roomtemperature"), icom=self._icom)
 
     @property
     def native_target_temperature(self) -> float | None:
+        if self._view(strict=False).side == COOL_SIDE:
+            target = self._cooling_target(strict=False)
+            if target is None or setpoint_off.declared_off(target[0]):
+                return None
+            return temperature(target[0])
         if self.hvac_mode == HVACMode.HEAT:
             return temperature(self._resource("manualRoomSetpoint"))
         if self.hvac_mode == HVACMode.AUTO:
@@ -334,43 +709,145 @@ class HeatingCircuitClimate(
             if temporary is not None and temporary.shown is not None:
                 # The written target, before the circuit's own target follows.
                 return temporary.shown
-            return temperature(self._resource("currentRoomSetpoint"))
+            current = self._resource("currentRoomSetpoint")
+            if current is not None and self._setpoint_off(current):
+                # P10.2: the program's "off", no target.
+                return None
+            return temperature(current, icom=self._icom)
+        return None
+
+    def _setpoint_off(self, resource: Resource) -> bool:
+        """P10.2: a setpoint reading reported as "off" (its declared off value,
+        or 0 on an iCom circuit without the mode "off")."""
+        mode = self._resource("operationMode")
+        return setpoint_off.reported_off(resource, icom=self._icom, mode=mode)
+
+    def _target_state(self) -> str | None:
+        """P10.2/P10.3: ``off`` while the target shown is switched off."""
+        if self._view(strict=False).side == COOL_SIDE:
+            target = self._cooling_target(strict=False)
+            return (
+                setpoint_off.OFF
+                if target is not None and setpoint_off.declared_off(target[0])
+                else None
+            )
+        mode = self._shown_mode
+        if mode is None:
+            return None
+        if self._icom_off_now(mode, strict=False):
+            return setpoint_off.OFF
+        current = self._resource("currentRoomSetpoint")
+        if (
+            self.hvac_mode == HVACMode.AUTO
+            and current is not None
+            and self._setpoint_off(current)
+        ):
+            return setpoint_off.OFF
         return None
 
     def _temporary_target(self, *, strict: bool = False) -> TemporarySetpoint | None:
-        """The temporary setpoint as the target of the mode ``auto``."""
+        """The temporary setpoint as the target of the mode ``auto``; none
+        while the circuit cools (P10.1, like the apps)."""
         mode = self._checked_mode(strict=strict)
         if (
             mode is None
             or mode.value != "auto"
             or self._read_only_control(strict=strict, types=_NO_TEMPORARY_CONTROL_TYPES)
+            or self._season(strict=strict)[0] == COOLING_SEASON
         ):
             return None
         temporary = temporary_setpoint(self.coordinator, self.root, strict=strict)
         return temporary if temporary is not None and temporary.settable else None
 
+    # The boost preset (P04-F1) -----------------------------------------
+
+    def _boost(self) -> Resource | None:
+        """The circuit's boost as its switch writes it: a valid reading of
+        ``boostMode`` the boost switch can change (``BOOST_MODE_POLICY``,
+        exactly "on" and "off" offered), reading "on" or "off"; else None."""
+        from .circuit_control_writes import guards_current
+
+        resource = self._resource(_BOOST)
+        if resource is None or resource.value not in _BOOST_VALUES:
+            return None
+        assessment = assess_control(resource, context_of(self.coordinator))
+        if (
+            not assessment.eligible
+            or assessment.policy is not BOOST_MODE_POLICY
+            or not assessment.supports_switch
+            # X72: and its guards are current, as for the boost switch.
+            or not guards_current(self.coordinator, resource.path, BOOST_MODE_POLICY)
+        ):
+            return None
+        return resource
+
+    @property
+    def preset_modes(self) -> list[str] | None:
+        """P04-F1 (decision A): "boost" next to "none" while the heating side
+        is shown and the boost can be changed. No "away" preset: the away
+        mode is plant-wide, not a setting of the circuit."""
+        if self._boost() is None or self._view(strict=False).side != HEAT_SIDE:
+            return None
+        return [PRESET_NONE, PRESET_BOOST]
+
+    @property
+    def preset_mode(self) -> str | None:
+        boost = self._boost() if self.preset_modes else None
+        if boost is None:
+            return None
+        return PRESET_BOOST if boost.value == "on" else PRESET_NONE
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Switch the boost on ("boost") or off ("none"), written like the
+        boost switch: its guards read again, one request, read back."""
+        from .circuit_control_writes import async_set_guarded
+
+        if (down := cloud_down_error(self.coordinator)) is not None:
+            raise down
+        if not self.supported_features & Feature.PRESET_MODE or preset_mode not in (
+            self.preset_modes or ()
+        ):
+            raise self._refusal()
+        await async_set_guarded(
+            self.coordinator,
+            self.root + "/" + _BOOST,
+            "on" if preset_mode == PRESET_BOOST else "off",
+            BOOST_MODE_POLICY,
+        )
+
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         attributes: dict[str, Any] = {}
-        if (
-            self.hvac_mode == HVACMode.AUTO
-            and not self.supported_features & Feature.TARGET_TEMPERATURE
+        target = self.native_target_temperature
+        if not self.supported_features & Feature.TARGET_TEMPERATURE and (
+            self.hvac_mode == HVACMode.AUTO or target is not None
         ):
             # HA normally publishes a target only with the writable-target
-            # feature. Expose the schedule's reading without advertising a
-            # temperature command that this mode cannot safely implement.
+            # feature. Expose the schedule's reading, and (X73) the target of
+            # a climate that is only shown (locked, read-only, a target that
+            # cannot be written), without advertising a temperature command.
             attributes[ATTR_TEMPERATURE] = display_temp(
-                self.hass,
-                self.native_target_temperature,
-                temperature_unit(self),
-                self.precision,
+                self.hass, target, temperature_unit(self), self.precision
             )
+        view = self._view(strict=False)
         temporary = temporary_setpoint(self.coordinator, self.root, strict=False)
         if self.available and temporary is not None:
-            # It acts only in the mode auto.
+            # It acts only in the mode auto of the heating side.
             attributes["temporary_override"] = (
-                self.hvac_mode == HVACMode.AUTO and temporary.active
+                view.side == HEAT_SIDE
+                and self.hvac_mode == HVACMode.AUTO
+                and temporary.active
             )
+        if self.available and (lock := self._lock_reason(view)) is not None:
+            # Shown only: why no change is offered now.
+            attributes["write_lock"] = lock
+        if self.available and view.side == COOL_SIDE:
+            attributes["circuit_side"] = COOL_SIDE
+        elif self.available and view.season == COOLING_SEASON:
+            # The heating side while the circuit cools.
+            attributes["season"] = COOLING_SEASON
+        if self.available and (state := self._target_state()) is not None:
+            attributes["target_state"] = state
         return attributes
 
     @property
@@ -384,32 +861,96 @@ class HeatingCircuitClimate(
             if (
                 resource
                 and number_policy_for_resource(resource, context_of(self.coordinator))
-                and temperature(resource) is not None
+                and (
+                    temperature(resource) is not None
+                    # P10.3: switched off with 0, it takes a target again.
+                    or (self._icom and self._is_icom_off_value(resource))
+                )
             )
             else None
         )
 
+    def _target_side(self) -> tuple[Resource, float, float, float] | None:
+        """The writable target shown and its range and step, in its unit:
+        (resource, minimum, maximum, step)."""
+        if self._view(strict=False).side == COOL_SIDE:
+            target = self._cooling_target(strict=False)
+            if target is None:
+                return None
+            resource, policy = target
+            if policy is None:
+                return None
+            assessment = assess_control(resource, context_of(self.coordinator))
+            step = assessment.ui_step or policy.step
+            minimum = resource.metadata.minimum
+            maximum = resource.metadata.maximum
+            if minimum is None or maximum is None:
+                return None
+            return resource, display_minimum(policy, minimum, step), maximum, step
+        return None
+
     @property
     def supported_features(self) -> Feature:
-        if self._read_only_control():
+        view = self._view(strict=False)
+        if self._read_only_control() or self._lock_reason(view) is not None:
             return Feature(0)
-        features = (
-            Feature.TARGET_TEMPERATURE
-            if (self.hvac_mode == HVACMode.HEAT and self._target is not None)
-            or (
-                self.hvac_mode == HVACMode.AUTO and self._temporary_target() is not None
+        if view.side == COOL_SIDE:
+            features = (
+                Feature.TARGET_TEMPERATURE
+                if self._target_side() is not None
+                else Feature(0)
             )
-            else Feature(0)
-        )
-        if HVACMode.OFF in self.hvac_modes:
+        else:
+            mode = self._mode
+            raw = mode.value if mode is not None else None
+            features = (
+                Feature.TARGET_TEMPERATURE
+                if (raw == "manual" and self._target is not None)
+                or (raw == "auto" and self._temporary_target() is not None)
+                else Feature(0)
+            )
+            if self.preset_modes:
+                # P04-F1: the boost of the heating side as a preset.
+                features |= Feature.PRESET_MODE
+        modes = self.hvac_modes
+        if HVACMode.OFF in modes:
             features |= Feature.TURN_OFF
+            if any(mode != HVACMode.OFF for mode in modes):
+                # X94: on again in the mode it had (``async_turn_on``).
+                features |= Feature.TURN_ON
         return features
 
     async def async_turn_off(self) -> None:
         await self.async_set_hvac_mode(HVACMode.OFF)
 
+    async def async_turn_on(self) -> None:
+        """X94: switch a circuit that is off on again: an iCom circuit off
+        with 0 in its current mode (P10.3), else in the mode its side had
+        before (kept over a restart), else auto, heat or cool as offered. A
+        circuit that is not off stays as it is."""
+        if self.hvac_mode != HVACMode.OFF:
+            return
+        modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
+        shown = self._shown_mode
+        wanted: HVACMode | None = None
+        if shown is not None and self._icom_off_now(shown, strict=False):
+            wanted = _MODES.get(str(shown.value))
+        if wanted not in modes:
+            wanted = (self._last_on or {}).get(self._view(strict=False).side)
+        if wanted not in modes:
+            wanted = next((mode for mode in _TURN_ON_ORDER if mode in modes), None)
+        if wanted is None:
+            raise self._refusal()
+        await self.async_set_hvac_mode(wanted)
+
     @property
     def min_temp(self) -> float:
+        if (side := self._target_side()) is not None:
+            return TemperatureConverter.convert(
+                side[1],
+                TEMPERATURE_UNITS[side[0].metadata.unit or ""],
+                temperature_unit(self),
+            )
         if (temporary := self._temporary_target()) is not None:
             return temporary.convert(temporary.minimum, temperature_unit(self))
         resource = self._target
@@ -423,6 +964,12 @@ class HeatingCircuitClimate(
 
     @property
     def max_temp(self) -> float:
+        if (side := self._target_side()) is not None:
+            return TemperatureConverter.convert(
+                side[2],
+                TEMPERATURE_UNITS[side[0].metadata.unit or ""],
+                temperature_unit(self),
+            )
         if (temporary := self._temporary_target()) is not None:
             return temporary.convert(temporary.maximum, temperature_unit(self))
         resource = self._target
@@ -436,6 +983,12 @@ class HeatingCircuitClimate(
 
     @property
     def target_temperature_step(self) -> float | None:
+        if (side := self._target_side()) is not None:
+            return TemperatureDeltaConverter.convert(
+                side[3],
+                TEMPERATURE_UNITS[side[0].metadata.unit or ""],
+                temperature_unit(self),
+            )
         if (temporary := self._temporary_target()) is not None:
             return TemperatureDeltaConverter.convert(
                 temporary.step, temporary.unit, temperature_unit(self)
@@ -463,65 +1016,324 @@ class HeatingCircuitClimate(
     def device_info(self) -> DeviceInfo:
         return device_info_for_resource(self.coordinator, self.root)
 
+    # iCom: off with the setpoint 0 (P10.3) ---------------------------------
+
+    def _is_icom_off_value(self, resource: Resource) -> bool:
+        value = resource.value
+        return (
+            resource.has_value
+            and not isinstance(value, bool)
+            and isinstance(value, int | float)
+            and value == setpoint_off.ICOM_OFF_VALUE
+        )
+
+    def _icom_off_now(self, mode: Resource, *, strict: bool) -> bool:
+        """An iCom circuit without the mode "off" whose setpoint of the
+        current mode reads 0: it is switched off."""
+        if not self._icom or not setpoint_off.mode_without_off(mode):
+            return False
+        path = setpoint_off.setpoint_of_mode(self.root, mode.value)
+        if path is None:
+            return False
+        resource = self._resource(path.rsplit("/", 1)[1], strict=strict)
+        return resource is not None and self._is_icom_off_value(resource)
+
+    def _icom_off_target(
+        self, mode: Resource, *, strict: bool
+    ) -> tuple[Resource, NumberWritePolicy] | None:
+        """The setpoint that switches an iCom circuit without the mode "off"
+        off in its current mode, while the gateway reports it as writable."""
+        if (
+            not self._icom
+            or not setpoint_off.mode_without_off(mode)
+            or self._read_only_control(strict=strict)
+        ):
+            return None
+        if mode.value == "auto":
+            if self._read_only_control(
+                strict=strict, types=_NO_TEMPORARY_CONTROL_TYPES
+            ):
+                return None
+            temporary = temporary_setpoint(self.coordinator, self.root, strict=strict)
+            return (
+                (temporary.resource, OFF_TEMPORARY_POLICY)
+                if temporary is not None
+                else None
+            )
+        if mode.value == "manual":
+            target = self._resource("manualRoomSetpoint", strict=strict)
+            if target is not None and number_policy_for_resource(
+                target, context_of(self.coordinator)
+            ):
+                return target, OFF_MANUAL_POLICY
+        return None
+
+    def _icom_off_offered(self, mode: Resource, *, strict: bool) -> bool:
+        return self._icom_off_target(mode, strict=strict) is not None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._remember_manual()
+        self._remember_on_mode()
+        super()._handle_coordinator_update()
+
+    def _remember_on_mode(self) -> None:
+        """X94: keep the mode other than off of the side shown."""
+        if not self.available:
+            return
+        mode = self.hvac_mode
+        if mode is not None and mode != HVACMode.OFF:
+            self._last_on = {
+                **(self._last_on or {}),
+                self._view(strict=False).side: mode,
+            }
+
+    def _remember_manual(self) -> None:
+        """U-26: keep the last manual setpoint other than 0 of an iCom
+        circuit, to switch it on again after an off with 0."""
+        if not self._icom:
+            return
+        resource = self._resource("manualRoomSetpoint")
+        if resource is None or temperature(resource) is None:
+            return
+        value = resource.value
+        if isinstance(value, int | float) and not isinstance(value, bool) and value:
+            self._last_manual = float(value)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (extra := await self.async_get_last_extra_data()) is not None:
+            stored = extra.as_dict()
+            restored = stored.get(_LAST_MANUAL)
+            if (
+                self._last_manual is None
+                and not isinstance(restored, bool)
+                and isinstance(restored, int | float)
+                and math.isfinite(restored)
+                and restored != 0
+            ):
+                self._last_manual = float(restored)
+            self._last_on = _restored_on_modes(stored.get(_LAST_ON)) | (
+                self._last_on or {}
+            )
+        self._remember_manual()
+        self._remember_on_mode()
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData | None:
+        data: dict[str, Any] = {}
+        if self._last_manual is not None:
+            data[_LAST_MANUAL] = self._last_manual
+        if self._last_on:
+            data[_LAST_ON] = {side: str(mode) for side, mode in self._last_on.items()}
+        return RestoredExtraData(data) if data else None
+
+    # Commands ---------------------------------------------------------------
+
+    def _command_view(self) -> CircuitView:
+        """The current view for a change: refused while it is locked for the
+        season or its side changed since it was shown."""
+        view = self._view(strict=True)
+        lock = self._lock_reason(view)
+        if lock == "season":
+            raise _season_locked()
+        if lock == TARIFF_LOCK:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
+            )
+        if view.side != self._view(strict=False).side:
+            raise _invalid()
+        return view
+
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
+        view = self._command_view()
+        if view.side == COOL_SIDE:
+            await self._async_set_cooling_mode(hvac_mode, view)
+            return
         mode = self._checked_mode(strict=True)
-        context = self._checked_context(strict=True)
         guard = self._control_type_guard()
         if (
             mode is None
-            or context is None
             or guard is None
+            or self._lock_reason(view) is not None
             or hvac_mode not in self.hvac_modes
             or self._read_only_control(strict=True)
         ):
-            raise _invalid()
+            raise self._refusal()
+        expected = (mode, *view.guards, *guard)
+        if (
+            hvac_mode == HVACMode.OFF
+            and "off" not in assess_control(mode, context_of(self.coordinator)).options
+        ):
+            await self._async_switch_off(mode, expected)
+            return
+        if self._icom_off_now(mode, strict=True) and hvac_mode == _MODES.get(
+            str(mode.value)
+        ):
+            await self._async_switch_on(mode, expected)
+            return
         raw = next(raw for raw, mapped in _MODES.items() if mapped == hvac_mode)
         await async_set_control(
             self.coordinator,
             mode.path,
             raw,
             HEATING_CIRCUIT_OPERATION_MODE_POLICY,
-            expected=(mode, *context, *guard),
+            expected=expected,
         )
+
+    async def _async_set_cooling_mode(
+        self, hvac_mode: HVACMode, view: CircuitView
+    ) -> None:
+        """P10.1: write the cooling mode; HEAT is no mode of this side."""
+        cooling = self._cooling_mode(strict=True)
+        guard = self._control_type_guard()
+        cooling_guard = self._cooling_guard()
+        if (
+            cooling is None
+            or not self._cooling_mode_writable(cooling)
+            or guard is None
+            or cooling_guard is None
+            or self._lock_reason(view) is not None
+            or hvac_mode not in self.hvac_modes
+            or self._read_only_control(strict=True)
+        ):
+            raise self._refusal()
+        raw = next(raw for raw, mapped in _COOL_MODES.items() if mapped == hvac_mode)
+        await async_set_control(
+            self.coordinator,
+            cooling.path,
+            raw,
+            COOLING_MODE_POLICY,
+            expected=(cooling, *view.guards, *guard, *cooling_guard),
+        )
+
+    async def _async_switch_off(
+        self, mode: Resource, expected: tuple[Resource, ...]
+    ) -> None:
+        """P10.3: switch an iCom circuit without the mode "off" off with the
+        setpoint 0 of its current mode; one request, read back as exactly 0.
+        Expected, untested on a real device."""
+        target = self._icom_off_target(mode, strict=True)
+        if target is None:
+            raise _invalid()
+        # U-26: keep the setpoint from before the off, to switch on again.
+        self._remember_manual()
+        resource, policy = target
+        await async_set_control(
+            self.coordinator,
+            resource.path,
+            setpoint_off.ICOM_OFF_VALUE,
+            policy,
+            expected=expected,
+            fresh=(resource,),
+        )
+
+    async def _async_switch_on(
+        self, mode: Resource, expected: tuple[Resource, ...]
+    ) -> None:
+        """P10.3: switch an iCom circuit off with 0 on again in its mode: in
+        the mode auto end the temporary setpoint (-1), in the mode manual
+        write the last manual setpoint other than 0 (U-26)."""
+        if mode.value == "auto":
+            temporary = temporary_setpoint(self.coordinator, self.root, strict=True)
+            if temporary is None or not temporary.clearable:
+                raise _invalid()
+            await async_set_control(
+                self.coordinator,
+                temporary.resource.path,
+                CLEAR_VALUE,
+                HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
+                expected=(*expected, temporary.resource),
+            )
+            return
+        target = self._checked_target(strict=True)
+        last = self._last_manual
+        if target is None:
+            raise _invalid()
+        policy = number_policy_for_resource(target, context_of(self.coordinator))
+        minimum, maximum = target.metadata.minimum, target.metadata.maximum
+        if (
+            policy is None
+            or last is None
+            or (minimum is not None and last < minimum)
+            or (maximum is not None and last > maximum)
+        ):
+            # No known setpoint, or one outside the limits reported now.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="hc_climate_off_needs_target"
+            )
+        await async_set_control(
+            self.coordinator,
+            target.path,
+            last,
+            policy,
+            expected=expected,
+            fresh=(target,),
+        )
+
+    def _refusal(self) -> ServiceValidationError:
+        """The message of a refused command of a shown circuit: its control
+        is handed elsewhere (P10.5, P10.6), else the general one."""
+        resource = self._resource("controlType")
+        value = resource.value if resource is not None else None
+        if (
+            isinstance(value, str)
+            and value.strip().casefold() in circuit_controls.EXTERNAL_CONTROLS
+            and self._hands_over(value)
+        ):
+            return ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key=circuit_controls.EXTERNAL_CONTROL_REFUSAL,
+            )
+        if value == circuit_controls.ROOM_CONTROLLER and self._hands_over(value):
+            return ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key=circuit_controls.ROOM_CONTROLLER_REFUSAL,
+            )
+        return _invalid()
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
         value = kwargs.get(ATTR_TEMPERATURE)
-        mode = self._checked_mode(strict=True)
-        context = self._checked_context(strict=True)
-        guard = self._control_type_guard()
-        # A combined mode/temperature command must never partly change a mode.
+        # A combined mode/temperature command must never partly change a mode;
+        # X94: the current mode itself may come along (cards, bridges).
+        extra = set(kwargs) - _SERVICE_KEYS
+        if extra and not (
+            extra == {ATTR_HVAC_MODE}
+            and _same_mode(kwargs[ATTR_HVAC_MODE], self.hvac_mode)
+        ):
+            raise _invalid()
+        view = self._command_view()
         if (
-            set(kwargs) - _SERVICE_KEYS
-            or mode is None
-            or context is None
-            or guard is None
-            or self._read_only_control(strict=True)
-            or isinstance(value, bool)
+            isinstance(value, bool)
             or not isinstance(value, (int, float))
             or not math.isfinite(value)
         ):
             raise _invalid()
+        if view.side == COOL_SIDE:
+            await self._async_set_cooling_target(float(value), view)
+            return
+        mode = self._checked_mode(strict=True)
+        guard = self._control_type_guard()
+        if (
+            mode is None
+            or guard is None
+            or self._lock_reason(view) is not None
+            or self._read_only_control(strict=True)
+        ):
+            raise self._refusal()
         if mode.value == "auto":
-            await self._async_set_temporary(float(value), mode, (*context, *guard))
+            await self._async_set_temporary(float(value), mode, (*view.guards, *guard))
             return
         target = self._checked_target(strict=True)
         if mode.value != "manual" or target is None:
             raise _invalid()
         policy = number_policy_for_resource(target, context_of(self.coordinator))
         assert policy is not None
-        native_unit = TEMPERATURE_UNITS[target.metadata.unit or ""]
-        raw = TemperatureConverter.convert(value, temperature_unit(self), native_unit)
-        if policy.write_grid and {
-            temperature_unit(self),
-            self.hass.config.units.temperature_unit,
-        } != {native_unit}:
-            # C31: a converted value, such as 70 °F, never lies exactly on the
-            # gateway's grid. Use the nearest grid value instead of rejecting.
-            raw = round(raw / policy.step) * policy.step
+        raw = self._native_value(value, target, policy)
         # The target is read again with the mode and the guards: its limits
         # and flags come from that reading. A new value of its own since the
         # last poll does not refuse it; the requested value replaces it.
@@ -530,8 +1342,62 @@ class HeatingCircuitClimate(
             target.path,
             raw,
             policy,
-            expected=(mode, *context, *guard),
+            expected=(mode, *view.guards, *guard),
             fresh=(target,),
+        )
+
+    def _native_value(
+        self, value: float, target: Resource, policy: NumberWritePolicy
+    ) -> float:
+        native_unit = TEMPERATURE_UNITS[target.metadata.unit or ""]
+        raw = TemperatureConverter.convert(value, temperature_unit(self), native_unit)
+        if (policy.write_grid or policy.strict_grid) and {
+            temperature_unit(self),
+            self.hass.config.units.temperature_unit,
+        } != {native_unit}:
+            # C31: a converted value, such as 70 °F, never lies exactly on the
+            # gateway's grid. Use the nearest grid value instead of rejecting.
+            step = assess_control(target, context_of(self.coordinator)).ui_step
+            step = step or policy.step
+            base = (target.metadata.minimum or 0.0) if policy.strict_grid else 0.0
+            # X59: a maximum off the grid keeps a value within the limits.
+            raw = snap_to_grid(
+                raw,
+                base,
+                step,
+                minimum=target.metadata.minimum,
+                maximum=target.metadata.maximum,
+            )
+        return raw
+
+    async def _async_set_cooling_target(self, value: float, view: CircuitView) -> None:
+        """P10.1: the cooling setpoint in the mode manual with room
+        temperature control, the cooling level in the mode auto while it can
+        be written; nothing else (no temporary target, like the apps)."""
+        cooling = self._cooling_mode(strict=True)
+        guard = self._control_type_guard()
+        cooling_guard = self._cooling_guard()
+        if (
+            cooling is None
+            or guard is None
+            or cooling_guard is None
+            or self._lock_reason(view) is not None
+            or self._read_only_control(strict=True)
+        ):
+            raise self._refusal()
+        target = self._cooling_target(strict=True)
+        resource, policy = target if target is not None else (None, None)
+        if resource is None or policy is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="hc_climate_cooling_command"
+            )
+        await async_set_control(
+            self.coordinator,
+            resource.path,
+            self._native_value(value, resource, policy),
+            policy,
+            expected=(cooling, *view.guards, *guard, *cooling_guard),
+            fresh=(resource,),
         )
 
     async def _async_set_temporary(
@@ -626,8 +1492,12 @@ class TemporarySetpoint:
         return TemperatureConverter.convert(value, self.unit, unit)
 
     def on_grid(self, value: float) -> float:
+        """The nearest grid value, counted from the advertised minimum; a
+        value within the offered range stays within it (X59)."""
         base = self.resource.metadata.minimum or 0.0
-        return round(base + round((value - base) / self.step) * self.step, 4)
+        return snap_to_grid(
+            value, base, self.step, minimum=self.minimum, maximum=self.maximum
+        )
 
 
 def temporary_setpoint(
@@ -728,7 +1598,7 @@ def _manual_minimum(
         minimum is None
         or not math.isfinite(minimum)
         or minimum <= 0
-        or metadata.unit != unit
+        or canonical_unit(metadata.unit) != canonical_unit(unit)
     ):
         return None
     return minimum
@@ -762,7 +1632,7 @@ def takes_clear_value(
     policy: NumberWritePolicy = HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
 ) -> bool:
     """Whether -1 can be written: on the grid when it lies within the
-    advertised limits, or outside them as the manufacturer's app writes it
+    advertised limits, or outside them all the same
     (``clear_outside_limits``)."""
     minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
     if minimum is None or maximum is None or not step or step <= 0:
@@ -793,8 +1663,8 @@ def clear_button_descriptions(
 ) -> tuple[TemporaryClearDescription, ...]:
     """A circuit whose writable temporary setpoint takes -1 gets a clear
     button; never on a room controller. Created disabled when the limits
-    leave -1 out (written as the manufacturer's app does, expected,
-    untested on a real device)."""
+    leave -1 out (written all the same; expected, untested on a real
+    device)."""
     if context.rrc_plant:
         return ()
     descriptions = []
@@ -964,4 +1834,21 @@ def valid_resource(
 def _invalid() -> ServiceValidationError:
     return ServiceValidationError(
         translation_domain=DOMAIN, translation_key="heating_climate_command"
+    )
+
+
+def _same_mode(requested: object, current: HVACMode | None) -> bool:
+    """X94: whether a mode sent along with a target is the current one."""
+    if current is None or not isinstance(requested, str):
+        return False
+    try:
+        return HVACMode(requested) == current
+    except ValueError:
+        return False
+
+
+def _season_locked() -> ServiceValidationError:
+    """A change while the circuit's season is not a heating one."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN, translation_key="heating_climate_season_locked"
     )

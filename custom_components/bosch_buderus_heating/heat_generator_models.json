@@ -59,7 +59,11 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW176i-12 (E|TP70)"
+        "product_name": [
+          "WLW176i-12 E",
+          "WLW176i-12 TP70"
+        ],
+        "optional_prefix": "Logatherm"
       },
       "family": "wlw176i",
       "construction": "monobloc",
@@ -81,7 +85,11 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW186i-12 (E|TP70)"
+        "product_name": [
+          "WLW186i-12 E",
+          "WLW186i-12 TP70"
+        ],
+        "optional_prefix": "Logatherm"
       },
       "family": "wlw186i",
       "construction": "monobloc",
@@ -103,8 +111,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-5 MB AR"
+        "product_name": "WLW-5 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 5,
@@ -126,8 +136,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-7 MB AR"
+        "product_name": "WLW-7 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 7,
@@ -149,8 +161,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-10 MB AR"
+        "product_name": "WLW-10 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 10,
@@ -172,8 +186,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-12 MB AR"
+        "product_name": "WLW-12 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 12,
@@ -195,7 +211,15 @@
     },
     {
       "match": {
-        "product_name": "(Compress )?CS5800i ?AW 12 (E|M|MB)"
+        "product_name": [
+          "CS5800iAW 12 E",
+          "CS5800iAW 12 M",
+          "CS5800iAW 12 MB",
+          "CS5800i AW 12 E",
+          "CS5800i AW 12 M",
+          "CS5800i AW 12 MB"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs5800i_aw",
       "brand_family": "bosch_group",
@@ -218,7 +242,15 @@
     },
     {
       "match": {
-        "product_name": "(Compress )?CS6800i ?AW 12 (E|M|MB)"
+        "product_name": [
+          "CS6800iAW 12 E",
+          "CS6800iAW 12 M",
+          "CS6800iAW 12 MB",
+          "CS6800i AW 12 E",
+          "CS6800i AW 12 M",
+          "CS6800i AW 12 MB"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs6800i_aw",
       "brand_family": "bosch_group",
@@ -242,9 +274,15 @@
     },
     {
       "match": {
-        "product_name": "AW (4|5|7) OR-S|AW 12 OR-T"
+        "product_name": [
+          "AW 4 OR-S",
+          "AW 5 OR-S",
+          "AW 7 OR-S",
+          "AW 12 OR-T"
+        ]
       },
       "family": "aw_or",
+      "role": "outdoor_unit",
       "brand_family": "bosch_group",
       "examples": [
         {
@@ -260,7 +298,7 @@
       ],
       "evidence": {
         "kind": "documented",
-        "note": "Product pages Compress 5800i AW and 6800i AW: outdoor units AW 4 OR-S, AW 5 OR-S, AW 7 OR-S, AW 10 OR-T and AW 12 OR-T for both lines; no power class stated for these units.",
+        "note": "Product pages Compress 5800i AW and 6800i AW: outdoor units AW 4 OR-S, AW 5 OR-S, AW 7 OR-S, AW 10 OR-T and AW 12 OR-T for both lines; no power class stated for these units. The role outdoor unit is named on the same pages.",
         "source": "https://www.bosch-homecomfort.com/de/de/ocs/wohngebaeude/compress-6800i-aw-19312695-p/"
       }
     },
@@ -269,6 +307,7 @@
         "product_name": "AW 10 OR-T"
       },
       "family": "aw_or",
+      "role": "outdoor_unit",
       "power_kw": 10,
       "brand_family": "bosch_group",
       "examples": [
@@ -278,15 +317,28 @@
       ],
       "evidence": {
         "kind": "documented",
-        "note": "Product pages Compress 5800i AW and 6800i AW, technical data of AW 10 OR-T: nominal heat output (average climate) 10 kW.",
+        "note": "Product pages Compress 5800i AW and 6800i AW, technical data of AW 10 OR-T: nominal heat output (average climate) 10 kW; listed there as an outdoor unit.",
         "source": "https://www.bosch-homecomfort.com/de/de/ocs/wohngebaeude/compress-5800i-aw-19312694-p/"
       }
     },
     {
       "match": {
-        "product_name": "(Compress )?CS3800i ?AW ((4|6|7) O-S|(10|13) O-T)"
+        "product_name": [
+          "CS3800iAW 4 O-S",
+          "CS3800iAW 6 O-S",
+          "CS3800iAW 7 O-S",
+          "CS3800iAW 10 O-T",
+          "CS3800iAW 13 O-T",
+          "CS3800i AW 4 O-S",
+          "CS3800i AW 6 O-S",
+          "CS3800i AW 7 O-S",
+          "CS3800i AW 10 O-T",
+          "CS3800i AW 13 O-T"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs3800i_aw",
+      "role": "outdoor_unit",
       "brand_family": "bosch_group",
       "examples": [
         {
@@ -298,15 +350,30 @@
       ],
       "evidence": {
         "kind": "documented",
-        "note": "Offer insert Compress 3800i AW, technical data: outdoor units CS3800i AW 4 O-S, 6 O-S, 7 O-S, 10 O-T and 13 O-T (heating output only, no power class).",
+        "note": "Offer insert Compress 3800i AW, technical data: outdoor units CS3800i AW 4 O-S, 6 O-S, 7 O-S, 10 O-T and 13 O-T (heating output only, no power class). The role outdoor unit is named in the same document.",
         "source": "https://www.bosch-homecomfort.com/ocsmedia/optimized/full/o626413v272_Angebotsbeileger_3800_final.pdf"
       }
     },
     {
       "match": {
-        "product_name": "(Compress )?CS8800i ?AW (11|13|15) O-T( \\(B\\))?"
+        "product_name": [
+          "CS8800iAW 11 O-T",
+          "CS8800iAW 11 O-T (B)",
+          "CS8800iAW 13 O-T",
+          "CS8800iAW 13 O-T (B)",
+          "CS8800iAW 15 O-T",
+          "CS8800iAW 15 O-T (B)",
+          "CS8800i AW 11 O-T",
+          "CS8800i AW 11 O-T (B)",
+          "CS8800i AW 13 O-T",
+          "CS8800i AW 13 O-T (B)",
+          "CS8800i AW 15 O-T",
+          "CS8800i AW 15 O-T (B)"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs8800i_aw",
+      "role": "outdoor_unit",
       "brand_family": "bosch_group",
       "examples": [
         {
@@ -318,7 +385,7 @@
       ],
       "evidence": {
         "kind": "documented",
-        "note": "Offer insert Compress 8800i AW, technical data: outdoor units CS8800i AW 11 O-T (B), 13 O-T (B) and 15 O-T (B) (heating output only, no power class).",
+        "note": "Offer insert Compress 8800i AW, technical data: outdoor units CS8800i AW 11 O-T (B), 13 O-T (B) and 15 O-T (B) (heating output only, no power class). The role outdoor unit is named in the same document.",
         "source": "https://www.bosch-homecomfort.com/ocsmedia/optimized/full/o626414v272_Angebotsbeileger_8800_final.pdf"
       }
     },

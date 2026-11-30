@@ -146,6 +146,33 @@ async def test_schema_refuses_unknown_fields_and_modes():
         call(switch_points=WEEK, something=1)
 
 
+@pytest.mark.parametrize(("path", "refused"), [(PROGRAM_A, True), (DHW, False)])
+async def test_the_hmi800_hp_light_keeps_the_heating_circuit_week(
+    gateway, path, refused
+):
+    """P08.9 (expected, untested): refused before any write; the hot water
+    week stays changeable."""
+    gateway.payloads["/system/info"] = {
+        "id": "/system/info",
+        "type": "systeminfo",
+        "values": [{"Id": "189", "Tok": "1"}, {"Id": "240", "Tok": "5"}],
+    }
+    gateway.refresh()
+    target = entity(gateway, path=path)
+    if refused:
+        with pytest.raises(ServiceValidationError) as err:
+            await run(gateway, target, switch_points=WEEK)
+        assert err.value.translation_key == "switch_points_not_editable"
+        assert gateway.puts == 0
+    else:
+        points = [
+            {"day": day, "time": "06:00", "level": "high"}
+            for day in ("mo", "tu", "we", "th", "fr", "sa", "su")
+        ]
+        await run(gateway, target, switch_points=points)
+        assert gateway.puts == 1
+
+
 async def test_empty_list_is_refused(gateway):
     with pytest.raises(ServiceValidationError) as err:
         await run(gateway, switch_points=[])
@@ -167,9 +194,14 @@ async def test_empty_list_is_refused(gateway):
             "levels",
         ),
         (
+            # Alternating levels: the normalized week keeps all eight.
             [
-                {"day": "mo", "time": f"{hour:02d}:00", "level": "eco"}
-                for hour in range(7)
+                {
+                    "day": "mo",
+                    "time": f"{hour:02d}:00",
+                    "level": ("comfort2", "eco")[hour % 2],
+                }
+                for hour in range(8)
             ],
             "switch_points_too_many_per_day",
             "per_day",
@@ -193,10 +225,31 @@ async def test_rules_refuse_with_their_own_key(gateway, points, key, placeholder
     assert gateway.puts == 0
 
 
+async def test_a_level_the_circuit_does_not_list_is_refused(gateway):
+    """P06.2: a circuit that lists only comfort2 offers no eco."""
+    del gateway.payloads["/heatingCircuits/hc1/temperatureLevels/eco"]
+    for point in gateway.payloads[PROGRAM_A]["switchPoints"]:
+        point["setpoint"] = "comfort2"
+    gateway.refresh()
+    with pytest.raises(ServiceValidationError) as err:
+        await run(
+            gateway,
+            mode="replace_days",
+            switch_points=[{"day": "mo", "time": "22:00", "level": "eco"}],
+        )
+    assert err.value.translation_key == "switch_points_level_not_allowed"
+    assert err.value.translation_placeholders["levels"] == "comfort2"
+    assert gateway.puts == 0
+
+
 async def test_too_many_in_all_is_refused(gateway):
     gateway.change(PROGRAM_A, maxNbOfSwitchPoints=14)
     gateway.refresh()
-    points = [*WEEK, {"day": "mo", "time": "12:00", "level": "eco"}]
+    points = [
+        *WEEK,
+        {"day": "mo", "time": "12:00", "level": "eco"},
+        {"day": "mo", "time": "14:00", "level": "comfort2"},
+    ]
     with pytest.raises(ServiceValidationError) as err:
         await run(gateway, switch_points=points)
     assert err.value.translation_key == "switch_points_too_many_in_all"
@@ -298,14 +351,22 @@ async def test_flags_lock_the_program(gateway, change, key):
 
 
 @pytest.mark.parametrize(
-    ("status", "key"),
-    [(400, "switch_points_rejected"), (403, "switch_points_rejected")],
+    ("status", "key", "placeholders"),
+    [
+        (400, "switch_points_rejected", {"status": "400"}),
+        (403, "switch_points_rejected", {"status": "403"}),
+        (404, "switch_points_rejected", {"status": "404"}),
+        (409, "switch_points_rejected", {"status": "409"}),
+        # A missing precondition is named as such.
+        (412, "switch_points_refused_precondition", {}),
+    ],
 )
-async def test_refused_put_is_not_repeated(gateway, status, key):
+async def test_refused_put_is_not_repeated(gateway, status, key, placeholders):
     gateway.client.put_resource_raw_json.side_effect = UnexpectedHttpStatus(status)
     with pytest.raises(HomeAssistantError) as err:
         await run(gateway, switch_points=WEEK)
     assert err.value.translation_key == key
+    assert err.value.translation_placeholders == placeholders
     assert gateway.client.put_resource_raw_json.await_count == 1
 
 
@@ -431,6 +492,21 @@ async def test_absolute_program_takes_numbers(environment):
     )
     ((_path, body),) = gateway.raw_puts
     assert body[0] == {"dayOfWeek": "Mo", "setpoint": "21.5", "time": 360}
+    # P06.3: off in a heating program that does not hold it yet.
+    await run(
+        gateway,
+        target,
+        switch_points=[
+            {"day": "mo", "time": "06:00", "level": "21.5"},
+            {"day": "mo", "time": "22:00", "level": "0.0"},
+        ],
+        mode="replace_days",
+    )
+    (_path, body) = gateway.raw_puts[-1]
+    assert body[:2] == [
+        {"dayOfWeek": "Mo", "setpoint": "21.5", "time": 360},
+        {"dayOfWeek": "Mo", "setpoint": "0.0", "time": 1320},
+    ]
     with pytest.raises(ServiceValidationError) as err:
         await run(
             gateway,
@@ -478,3 +554,25 @@ def test_services_yaml_matches_the_schema_and_translations():
             "replace_week",
             "replace_days",
         }, path
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"drop": "maxNbOfSwitchPointsPerDay"},
+        {"time": 365},
+        {"time": 1440},
+    ],
+)
+async def test_a_program_shown_read_only_is_not_editable(gateway, change):
+    """P06.4: missing limits, a point off the raster or at 24:00."""
+    item = gateway.payloads[PROGRAM_A]
+    if "drop" in change:
+        del item[change["drop"]]
+    else:
+        item["switchPoints"][0]["time"] = change["time"]
+    gateway.refresh()
+    with pytest.raises(ServiceValidationError) as err:
+        await run(gateway, switch_points=WEEK)
+    assert err.value.translation_key == "switch_points_not_editable"
+    assert gateway.puts == 0

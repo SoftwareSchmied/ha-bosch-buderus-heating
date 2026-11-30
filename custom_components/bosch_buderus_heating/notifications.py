@@ -9,7 +9,7 @@ import logging
 import re
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from homeassistant.components import persistent_notification as pn
 from homeassistant.core import HomeAssistant, callback
@@ -22,6 +22,7 @@ from .entry_sources import notification_gateways
 from .faults import (
     ActiveFault,
     FaultEventType,
+    FaultFamily,
     FaultLifecycleEvent,
     FaultSeverity,
     FaultTracker,
@@ -34,7 +35,7 @@ from .log_helpers import log_failure
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .coordinator import BoschBuderusDataUpdateCoordinator
+    from .pointt import Gateway
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_DETAILS = 25
@@ -83,6 +84,15 @@ _TEXT = {
             "on the heating system."
         ),
         "system": "Heating system {number}",
+        # The texts that name the appliance, for an air conditioner.
+        "air_title": "{name}: air conditioner fault",
+        "air_changed_title": "{name}: air conditioner notifications",
+        "air_open": "Open air conditioner",
+        "air_dismiss": (
+            "Dismissing this notification does not acknowledge or reset a fault "
+            "on the air conditioner."
+        ),
+        "air_system": "Air conditioner {number}",
     },
     "de": {
         "title": "{name}: Anlagenstörung",
@@ -123,12 +133,31 @@ _TEXT = {
             "Störung an der Anlage zurück."
         ),
         "system": "Anlage {number}",
+        "air_title": "{name}: Störung des Klimageräts",
+        "air_changed_title": "{name}: Meldungen des Klimageräts",
+        "air_open": "Klimagerät öffnen",
+        "air_dismiss": (
+            "Das Entfernen dieser Benachrichtigung quittiert oder setzt keine "
+            "Störung am Klimagerät zurück."
+        ),
+        "air_system": "Klimagerät {number}",
     },
+}
+# The texts of an air conditioner in place of those that name the heating system.
+_AIR_CONDITIONER_TEXTS = {
+    "title": "air_title",
+    "changed_title": "air_changed_title",
+    "open": "air_open",
+    "dismiss": "air_dismiss",
+    "system": "air_system",
 }
 
 
-def _texts(language: str) -> dict[str, str]:
-    return localize_all(language, _TEXT["de"], _TEXT["en"])
+def _texts(language: str, *, air_conditioner: bool = False) -> dict[str, str]:
+    texts = localize_all(language, _TEXT["de"], _TEXT["en"])
+    if air_conditioner:
+        texts.update({key: texts[air] for key, air in _AIR_CONDITIONER_TEXTS.items()})
+    return texts
 
 
 def gateway_notification_key(gateway_id: str) -> str:
@@ -199,13 +228,19 @@ def installation_device(
 
 
 def installation_name(
-    hass: HomeAssistant, entry_id: str, gateway_id: str, number: int = 1
+    hass: HomeAssistant,
+    entry_id: str,
+    gateway_id: str,
+    number: int = 1,
+    *,
+    air_conditioner: bool = False,
 ) -> str:
     """Prefer the user's device name, without falling back to a cloud identifier."""
     device = installation_device(hass, entry_id, gateway_id)
     if device and (name := device.name_by_user or device.name):
         return name
-    return _texts(hass.config.language)["system"].format(number=number)
+    texts = _texts(hass.config.language, air_conditioner=air_conditioner)
+    return texts["system"].format(number=number)
 
 
 def _incident_key(fault: ActiveFault) -> str:
@@ -223,7 +258,20 @@ def _has_notices(faults: Iterable[ActiveFault]) -> bool:
 def _safe_text(value: str) -> str:
     """Render bounded manufacturer text as text rather than Markdown or HTML."""
     value = " ".join(value.split())[:240]
-    return re.sub(r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value))
+    # X82: quotes stay as they are; an apostrophe as an HTML entity would
+    # get its "#" escaped below and show as "&#x27;" in the notification.
+    return re.sub(r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value, quote=False))
+
+
+class FaultSource(Protocol):
+    """A source of one gateway's faults: a heating system or an air
+    conditioner, each with its fault tracking."""
+
+    @property
+    def faults(self) -> FaultTracker: ...
+
+    @property
+    def gateway(self) -> Gateway: ...
 
 
 class FaultNotifications:
@@ -233,7 +281,7 @@ class FaultNotifications:
         self,
         hass: HomeAssistant,
         entry: ConfigEntry[Any],
-        coordinator: BoschBuderusDataUpdateCoordinator | None,
+        coordinator: FaultSource | None,
         *,
         source_current: Callable[[], bool] = lambda: True,
         gateway_id: str | None = None,
@@ -242,7 +290,7 @@ class FaultNotifications:
     ) -> None:
         self.hass = hass
         self.entry = entry
-        self.coordinator: BoschBuderusDataUpdateCoordinator | None = coordinator
+        self.coordinator: FaultSource | None = coordinator
         self._source_current = source_current
         if coordinator is None and (gateway_id is None or tracker is None):
             raise ValueError(
@@ -341,7 +389,7 @@ class FaultNotifications:
     @callback
     def replace_source(
         self,
-        coordinator: BoschBuderusDataUpdateCoordinator,
+        coordinator: FaultSource,
         current: Callable[[], bool],
     ) -> None:
         if self._closed or coordinator.gateway.gateway_id != self._gateway_id:
@@ -511,9 +559,20 @@ class FaultNotifications:
             line += f"  \n  {texts['resolved_at']}: {self._time(resolved_at, language)}"
         return line
 
+    def _air_conditioner(self, active: tuple[ActiveFault, ...]) -> bool:
+        """Whether the notification shows the faults of an air conditioner, also
+        saved ones before the unit is read again after a restart."""
+        faults = (
+            *active,
+            *self._reported.values(),
+            *(event.fault for event in self._resolved.values()),
+        )
+        return any(fault.family is FaultFamily.AIR_CONDITIONER for fault in faults)
+
     def _content(self, active: tuple[ActiveFault, ...]) -> tuple[str, str]:
         language = language_code(self.hass.config.language)
-        texts = _texts(language)
+        air_conditioner = self._air_conditioner(active)
+        texts = _texts(language, air_conditioner=air_conditioner)
         try:
             gateways = notification_gateways(self.entry)
         except ValueError:
@@ -522,7 +581,11 @@ class FaultNotifications:
             gateways.index(self._gateway_id) + 1 if self._gateway_id in gateways else 1
         )
         name = installation_name(
-            self.hass, self.entry.entry_id, self._gateway_id, number
+            self.hass,
+            self.entry.entry_id,
+            self._gateway_id,
+            number,
+            air_conditioner=air_conditioner,
         )
         names = [
             installation_name(self.hass, self.entry.entry_id, gateway, index)

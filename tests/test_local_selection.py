@@ -48,11 +48,17 @@ class FakeSnapshot:
     binding_enabled: bool = True
     target: str = TARGET
     bindings: dict = field(default_factory=dict)
+    # A K40 access: no iCom connection, so no default for other targets.
+    connections: dict = field(default_factory=dict)
 
     def __post_init__(self):
         self.bindings = {
-            LOCAL_BINDING: SimpleNamespace(target_id=self.target, adapter=LOCAL_KIND),
-            "binding-cloud": SimpleNamespace(target_id=TARGET, adapter="pointt"),
+            LOCAL_BINDING: SimpleNamespace(
+                target_id=self.target, adapter=LOCAL_KIND, connection_id="local"
+            ),
+            "binding-cloud": SimpleNamespace(
+                target_id=TARGET, adapter="pointt", connection_id="cloud"
+            ),
         }
 
     def to_options(self):
@@ -589,6 +595,10 @@ def test_new_local_readings_refresh_entities_once_and_only_for_current_sources()
         local_retained=False,
         _local_faults_updated=lambda selection: None,
         _local_fault_failure=MagicMock(),
+        cloud_unavailable=lambda: False,
+        counter_cloud_unavailable=lambda: False,
+        _local_pass_context=None,
+        local_changed_paths=None,
     )
     refresh = ManagedPointTCoordinator._local_updated
     refresh(fake)

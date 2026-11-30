@@ -1,6 +1,7 @@
 // Called by ha_dialog.py against its isolated Home Assistant test server.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const readline = require("node:readline");
 
 (async () => {
@@ -14,7 +15,7 @@ const readline = require("node:readline");
       viewport: { width: 1000, height: 1100 },
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", collectPageError(errors));
     page.on("console", (message) => {
       if (message.type() === "error") console.log(message.text());
     });
@@ -58,10 +59,24 @@ const readline = require("node:readline");
       process.env.CONTROLS_URL +
         "config/integrations/integration/bosch_buderus_heating",
     );
-    await page
-      .getByRole("button", { name: "Konfigurieren", exact: true })
-      .click();
-    await page.getByText("Anlage bedienen", { exact: true }).click();
+    const configure = page.getByRole("button", {
+      name: "Konfigurieren",
+      exact: true,
+    });
+    const menu = page.getByText("Anlage bedienen", { exact: true });
+    // The 2026.5 frontend never closes a flow dialog with Escape, not even a
+    // fresh menu. Note what a fresh menu does before the selector was used.
+    await configure.click();
+    await menu.waitFor();
+    await page.keyboard.press("Escape");
+    const escapeClosesMenu = await menu
+      .waitFor({ state: "hidden", timeout: 10000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (escapeClosesMenu) await configure.click();
+    await menu.click();
     const ui = page.locator("ha-selector-bosch-buderus-controls");
     const target = ui.getByLabel("Manueller Sollwert", { exact: true });
     const apply = page.getByRole("button", { name: "Übernehmen", exact: true });
@@ -208,15 +223,23 @@ const readline = require("node:readline");
     assert.equal(await target.getAttribute("aria-invalid"), null);
     await page.keyboard.press("Escape");
     await ui.waitFor({ state: "hidden" });
-    // The detached selector must not hijack keys in the next options menu.
-    await page
-      .getByRole("button", { name: "Konfigurieren", exact: true })
-      .click();
-    await page.getByText("Anlage bedienen", { exact: true }).waitFor();
+    // The detached selector must not hijack keys in the next options menu:
+    // Escape acts there exactly as in the fresh menu at the start.
+    await configure.click();
+    await menu.waitFor();
     await page.keyboard.press("Escape");
-    await page
-      .getByText("Anlage bedienen", { exact: true })
-      .waitFor({ state: "hidden" });
+    if (escapeClosesMenu) {
+      await menu.waitFor({ state: "hidden" });
+    } else {
+      await page.waitForTimeout(2000);
+      assert.equal(await menu.isVisible(), true);
+      // Close it with the header X so that no flow stays open.
+      await page
+        .locator("dialog-data-entry-flow")
+        .getByRole("button", { name: "Schließen", exact: true })
+        .click();
+      await menu.waitFor({ state: "hidden" });
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

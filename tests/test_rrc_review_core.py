@@ -204,11 +204,14 @@ def test_unused_numbers_are_refused_too() -> None:
 
 def test_the_heating_circuit_keeps_the_earlier_rule() -> None:
     """CIRCUIT-05: the circuit settings do not depend on ``used``, except
-    the season mode and the setpoint optimization (E3), which follow the
+    the season mode, the setpoint optimization (E3), the control strategy
+    (P12.4) and the humidity synchronisation (P12.8), which follow the
     general rule."""
     general = {
         rrc_contract_circuit.SEASON_MODE_POLICY,
         rrc_contract_circuit.SETPOINT_OPTIMIZATION_POLICY,
+        rrc_contract_circuit.CONTROL_POLICY,
+        rrc_contract_circuit.HUMIDITY_SYNC_POLICY,
     }
     for policy in (
         *rrc_contract_circuit.ENUM_POLICIES,

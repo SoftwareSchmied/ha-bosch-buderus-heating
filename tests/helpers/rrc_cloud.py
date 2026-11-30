@@ -17,6 +17,10 @@ method and path. Failure modes are set per path:
   controllers do (``missing_as_500``).
 - ``down[path]``: an HTTP status (a path error) or an error instance (such
   as ``ServiceUnavailable(503)`` for a transport failure) for its reads.
+- ``tariff_hours``: the answer of the tariff service for the optimised
+  hours (P11.5), by default the synthetic one of
+  ``contracts/icom/tbso-hours.json``; every request is counted in
+  ``tariff_requests`` (tariff, day), apart from ``calls``.
 
 ``cloud_patches`` routes ``PointTClient`` to the fake for a real config-entry
 setup. Values and names in the fixtures are synthetic.
@@ -24,6 +28,7 @@ setup. Values and names in the fixtures are synthetic.
 
 from __future__ import annotations
 
+import copy
 import json
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping
@@ -56,6 +61,10 @@ FIXTURES = Path(__file__).parents[1] / "fixtures" / "contracts"
 COORDINATOR = "custom_components.bosch_buderus_heating.coordinator"
 PACKAGE = "custom_components.bosch_buderus_heating"
 GATEWAY = Gateway("gateway-one")
+# P11.5: the synthetic answer of the tariff service (hours like a recording).
+_TARIFF_HOURS = json.loads(
+    (FIXTURES / "icom" / "tbso-hours.json").read_text(encoding="utf-8")
+)
 
 
 class Clock:
@@ -151,6 +160,12 @@ class RrcCloud:
         self.post_handlers: dict[str, Callable[[Any], None]] = {}
         self.delete_handlers: dict[str, Callable[[], None]] = {}
         self._pending: dict[str, _Pending] = {}
+        # Reads answered as sent (``get_resource_payload``), by path.
+        self.payloads: dict[str, Any] = {}
+        # P11.5: the optimised hours of the tariff service, never through
+        # the real client; (tariff, day) per request.
+        self.tariff_hours: Any = _TARIFF_HOURS["answer"]
+        self.tariff_requests: list[tuple[int, str]] = []
 
     # ------------------------------------------------------------- helpers
     def requested(self, path: str) -> int:
@@ -261,6 +276,29 @@ class RrcCloud:
         if key not in self.queries:
             raise ResourceError(path, 404)
         return self.queries[key]
+
+    async def get_tariff_hours(self, gateway_id, tariff, day, **_kwargs):
+        """The optimised hours of one tariff and day (P11.5)."""
+        self.tariff_requests.append((tariff, str(day)))
+        return copy.deepcopy(self.tariff_hours)
+
+    async def get_resource_payload(self, gateway_id, path, query=None, **_kwargs):
+        """A read answered as sent (P14.6, the hourly energy values): from
+        ``payloads[path]`` (a list of answers, one per page, or a callable
+        of the query); a path without one answers 404."""
+        self.calls["GET+", path] += 1
+        self._check_rate_limit(path)
+        failure = self.down.get(path)
+        if isinstance(failure, int):
+            raise ResourceError(path, failure)
+        if failure is not None:
+            raise failure
+        answer = self.payloads.get(path)
+        if answer is None:
+            raise ResourceError(path, 404)
+        if callable(answer):
+            return answer(dict(query or {}))
+        return answer
 
     async def get_recording(self, gateway_id, path, interval, **_kwargs):
         self.recordings.append((path, interval))
@@ -375,12 +413,25 @@ def cloud_patches(
             AsyncMock(side_effect=cloud.get_resource_query),
             create=True,
         ),
+        patch.object(
+            PointTClient,
+            "get_resource_payload",
+            AsyncMock(side_effect=cloud.get_resource_payload),
+            create=True,
+        ),
         # The plant's recordings (read by every set-up entry with a heat
         # source); never through the real client and its sign-in.
         patch.object(
             PointTClient,
             "get_recording",
             AsyncMock(side_effect=cloud.get_recording),
+            create=True,
+        ),
+        # P11.5: the optimised hours of an active tariff optimisation.
+        patch.object(
+            PointTClient,
+            "get_tariff_hours",
+            AsyncMock(side_effect=cloud.get_tariff_hours),
             create=True,
         ),
         # F1: the firmware update list names no gateway unless a test says so.

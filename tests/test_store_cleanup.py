@@ -104,6 +104,9 @@ async def test_removing_an_entry_deletes_its_private_files(
         hass_storage[notification_id(entry.entry_id, gateway)] = envelope({})
     history = _storage_key(entry.entry_id, cloud)
     hass_storage[history] = envelope({"events": []})
+    # P18.3: the daily energy import of the additional cloud devices.
+    bacon_history = f"{DOMAIN}.bacon_history.{entry.entry_id}"
+    hass_storage[bacon_history] = envelope({"devices": {}})
     other_faults = fault_store_key("another-entry", "000123")
     hass_storage[other_faults] = envelope({})
     hass_storage[ENERGY_KEY] = envelope(
@@ -136,6 +139,7 @@ async def test_removing_an_entry_deletes_its_private_files(
         assert fault_store_key(entry.entry_id, gateway) not in hass_storage
         assert notification_id(entry.entry_id, gateway) not in hass_storage
     assert history not in hass_storage
+    assert bacon_history not in hass_storage
     assert other_faults in hass_storage
     assert hass_storage[ENERGY_KEY]["data"]["totals"] == {kept: 7.0}
     assert not schedule.exists()
@@ -183,6 +187,8 @@ async def test_start_removes_only_files_of_entries_that_no_longer_exist(
         f"{DOMAIN}.auth_history.{known}.{cloud}": True,
         f"{DOMAIN}.auth_history.{gone}": False,
         f"{DOMAIN}.auth_history.{gone}.{cloud}": False,
+        f"{DOMAIN}.bacon_history.{known}": True,
+        f"{DOMAIN}.bacon_history.{gone}": False,
         # Not per entry, or a backup set aside: always kept.
         f"{DOMAIN}.inventory.{gone}.corrupt.2026-11-09T00:00:00": True,
         f"{DOMAIN}.local_budget": True,

@@ -1,38 +1,58 @@
 """TP-19: changing the hot water week program of an RRC 2.0 room controller.
 
 ``/dhwCircuits/dhwN/programs/pg1/week`` holds ``{d, t, dhw}`` points. The
-room controller app writes the whole week at once as
+whole week is written at once as
 ``{"value": [{d, t, dhw}, ...]}``, sorted by day and time, always program 1.
-The levels are program levels, not temperatures: the app offers ``high`` and
-``off`` for new points; ``low`` and ``eco`` are kept where the program
-already uses them (their meaning depends on the heat source) and never
-offered otherwise. A level as read is never re-coded.
+The levels are program levels, not temperatures: ``high`` and ``off`` are
+offered for new points; ``low`` and ``eco`` are kept where the program
+already uses them (their meaning depends on the heat source). With a heat
+pump alone as the heat source (not a hybrid system, P07.1) all four levels
+are offered, as Eco (``low``) and Eco+ (``eco``), like the app. A level as
+read is never re-coded.
 
-Limits: six points per day (a constant of the app, not reported by the
+Limits: six points per day (a fixed limit, not reported by the
 controller), times on the five-minute grid, one point per time and day. A
-day that has points keeps at least one: what an empty day means on the
-controller is not known. The week is read fresh and compared with the one
-shown; one PUT, read-back of the week with the RRC schedule, no retry.
+day may be left without points (P07.2, like the heating schedules); the week
+view shows such a day with the level of the day before, like the app. What
+the controller does on such a day is not confirmed. The week is read fresh
+and compared with the one shown; one PUT, read-back of the week with the RRC
+schedule, no retry; a refusal (HTTP 4xx) changes nothing. P07.4: the week
+can be reset to the controller's default program (one DELETE, read back).
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import suppress
 from typing import Final
 
-from .pointt import PointTClient, ProtocolError, Resource, WriteValidationError
+from .pointt import (
+    PointTClient,
+    PointTError,
+    ProtocolError,
+    Resource,
+    WriteValidationError,
+    refusal_from,
+)
 from .pointt.models import JsonValue
 from .rrc_dhw import PROGRAM_WEEK, DhwSwitchPoint, parse_program
 from .rrc_programs import APP_MAX_POINTS_PER_DAY
 from .rrc_write import RrcStructWrite
 from .switch_program_edit import EditableProgram, week_issue
 from .switch_programs import DAYS, SwitchPoint
-from .write_policies import RRC_READ_BACK_DELAYS, ContractRejected
+from .write_policies import (
+    RRC_READ_BACK_DELAYS,
+    ContractRejected,
+    RrcWriteNotConfirmed,
+)
 
-# The levels a new point may have (app), and those kept only where used.
+# The levels a new point may have, and those kept only where used.
 NEW_LEVELS: Final = ("high", "off")
 KEPT_LEVELS: Final = ("low", "eco")
+# P07.1: a heat pump alone offers every level for new points, in the order
+# Off, Eco, Eco+, Comfort.
+HEAT_PUMP_LEVELS: Final = ("off", "low", "eco", "high")
 # Levels as read, by the key the dialog uses ("Off" is read as "off").
 _READS: Final = {"off": "off", "Off": "off", "low": "low", "high": "high", "eco": "eco"}
 RASTER: Final = 5
@@ -48,7 +68,7 @@ def edit_issue(resource: Resource | None) -> str | None:
     if match is None:
         return "not_a_program"
     if match[2] != "1":
-        # The app writes program 1 only; another ID is never guessed.
+        # Only program 1 is written; another ID is never guessed.
         return "program_id_unexpected"
     program = parse_program(resource)
     if program is None:
@@ -84,13 +104,21 @@ def points_of(resource: Resource) -> tuple[SwitchPoint, ...]:
     )
 
 
-def editable(resource: Resource) -> EditableProgram | None:
-    """The program for the dialog, or ``None`` where it cannot be changed."""
+def editable(resource: Resource, *, heat_pump: bool = False) -> EditableProgram | None:
+    """The program for the dialog, or ``None`` where it cannot be changed.
+
+    ``heat_pump``: the heat source is a heat pump alone (P07.1); then Eco and
+    Eco+ are offered for new points as well.
+    """
     if edit_issue(resource) is not None:
         return None
     points = points_of(resource)
     used = {point.level for point in points}
-    levels = (*NEW_LEVELS, *(level for level in KEPT_LEVELS if level in used))
+    levels = (
+        HEAT_PUMP_LEVELS
+        if heat_pump
+        else (*NEW_LEVELS, *(level for level in KEPT_LEVELS if level in used))
+    )
     return EditableProgram(
         resource.path,
         tuple(sorted(points, key=lambda point: (point.day, point.minute))),
@@ -101,7 +129,6 @@ def editable(resource: Resource) -> EditableProgram | None:
         kind="rrc_dhw",
         value_type="level",
         body="value",
-        keep_days=frozenset(point.day for point in points),
     )
 
 
@@ -150,6 +177,21 @@ def week_shows(path: str, points: Sequence[SwitchPoint]) -> Callable[[Resource],
     return shows
 
 
+def reset_shows(expected: Resource) -> Callable[[Resource], bool]:
+    """P07.4: whether a later reading shows a reset: a valid week that
+    differs from the one shown before."""
+    before = _normalized(expected)
+
+    def shows(resource: Resource) -> bool:
+        return (
+            resource.path == expected.path
+            and (current := _normalized(resource)) is not None
+            and current != before
+        )
+
+    return shows
+
+
 class RrcDhwProgramService:
     """Fresh preflight, one PUT of the week, read-back; never a second PUT."""
 
@@ -170,16 +212,17 @@ class RrcDhwProgramService:
         expected: Resource,
         points: Sequence[SwitchPoint],
         *,
+        heat_pump: bool = False,
         on_sent: Callable[[], None] | None = None,
     ) -> tuple[Resource, ...]:
-        shown = editable(expected)
+        shown = editable(expected, heat_pump=heat_pump)
         if shown is None:
             raise WriteValidationError("The hot water program cannot be changed")
         if (issue := week_issue(points, shown)) is not None:
             raise ContractRejected(f"program_{issue}")
         path = expected.path
         current = await self.client.get_resource(gateway_id, path)
-        live = editable(current)
+        live = editable(current, heat_pump=heat_pump)
         if (
             current.path != path
             or live is None
@@ -209,9 +252,80 @@ class RrcDhwProgramService:
             return (reading,) if shows(reading) else None
 
         writer = RrcStructWrite(sleep=self.sleep, delays=self.delays)
-        return await writer.async_write(
-            preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
-        )
+        try:
+            return await writer.async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        except PointTError as err:
+            if (refused := refusal_from(err)) is not None:
+                # P03.3: refused, nothing changed and nothing is read back.
+                raise refused from err
+            raise
+
+    async def reset(
+        self,
+        gateway_id: str,
+        expected: Resource,
+        *,
+        on_sent: Callable[[], None] | None = None,
+    ) -> tuple[tuple[Resource, ...], bool]:
+        """P07.4: reset the week to the controller's default program, like
+        the app (``DELETE`` of the week); the controller decides its content.
+
+        The week is read fresh and must still show what was shown. One
+        DELETE, never repeated; then the week is read with the RRC schedule.
+        Confirmed (U-17) is a valid week after the request was answered: a
+        changed week (``True``), or an unchanged one once the read-back is
+        over (``False``, probably already the default program). A week that
+        cannot be read validly leaves it unconfirmed.
+        """
+        if editable(expected) is None:
+            raise WriteValidationError("The hot water program cannot be reset")
+        path = expected.path
+        current = await self.client.get_resource(gateway_id, path)
+        if (
+            current.path != path
+            or editable(current) is None
+            or _normalized(current) != _normalized(expected)
+            or current.metadata.used is False
+            or current.metadata.available is False
+        ):
+            raise ContractRejected("program_changed")
+        shows = reset_shows(current)
+        answered: list[bool] = []
+        valid: list[Resource] = []
+
+        async def preflight() -> None:
+            return None
+
+        async def send(_state: None) -> None:
+            # Accepted (2xx) with an answer that cannot be read still counts.
+            with suppress(ProtocolError):
+                await self.client.delete_resource(gateway_id, path)
+            answered.append(True)
+
+        async def confirm(_state: None) -> tuple[Resource, ...] | None:
+            reading = await self.client.get_resource(gateway_id, path)
+            if reading.path != path or _normalized(reading) is None:
+                return None
+            valid[:] = [reading]
+            return (reading,) if shows(reading) else None
+
+        writer = RrcStructWrite(sleep=self.sleep, delays=self.delays)
+        try:
+            confirmed = await writer.async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        except RrcWriteNotConfirmed:
+            if answered and valid:
+                # Answered and read back validly, but unchanged.
+                return (valid[-1],), False
+            raise
+        except PointTError as err:
+            if (refused := refusal_from(err)) is not None:
+                raise refused from err
+            raise
+        return confirmed, True
 
 
 __all__ = ["DhwSwitchPoint", "RrcDhwProgramService", "edit_issue", "editable"]

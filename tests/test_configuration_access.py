@@ -9,6 +9,7 @@ import pytest
 from custom_components.bosch_buderus_heating.auth_lifecycle import (
     _TOKEN_MANAGERS,
     ACCOUNT_BACKOFFS,
+    connection_auth_backoff,
     entry_auth,
     forget_entry_auth,
 )
@@ -101,7 +102,7 @@ async def test_pending_rotation_checks_login_but_preserves_other_changes(
     oauth = AsyncMock()
     entered, release = asyncio.Event(), asyncio.Event()
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         entered.set()
         await release.wait()
         return NEW
@@ -115,7 +116,10 @@ async def test_pending_rotation_checks_login_but_preserves_other_changes(
     data, options = deepcopy(dict(entry.data)), deepcopy(dict(entry.options))
     options["unrelated"] = {"keep": 2}
     if change in ("same_login", "replacement"):
-        backoff.activate(300)
+        # P03-F2: the sign-in service's own pause holds the renewal back.
+        connection_auth_backoff(
+            hass, entry.entry_id, configuration.connection_id
+        ).activate(300)
         # An explicit login is different even when it returns identical tokens.
         if version == 3:
             data = configuration.legacy_update(tokens_to_data(configuration.tokens()))
@@ -171,6 +175,8 @@ async def test_pending_rotation_checks_login_but_preserves_other_changes(
         )
         assert replacement is not manager
         assert still_backing_off is backoff
+        # The heating cloud's pause stays apart from the sign-in pause.
+        assert backoff.remaining == 0
         with pytest.raises(RateLimited):
             await replacement.get_access_token(force_refresh=True)
         oauth.refresh.assert_awaited_once()
@@ -190,7 +196,7 @@ async def test_consumers_share_connection_and_rotation_survives_cancelled_waiter
     oauth = AsyncMock()
     entered, release = asyncio.Event(), asyncio.Event()
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         entered.set()
         await release.wait()
         return NEW
@@ -306,7 +312,7 @@ async def test_account_metadata_change_during_refresh_keeps_rotated_token(hass, 
     oauth = AsyncMock()
     entered, release = asyncio.Event(), asyncio.Event()
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         entered.set()
         await release.wait()
         return NEW
@@ -461,7 +467,7 @@ async def test_late_refresh_cannot_restore_forgotten_session(hass):
     oauth = AsyncMock()
     entered, release = asyncio.Event(), asyncio.Event()
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         entered.set()
         await release.wait()
         return NEW

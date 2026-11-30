@@ -267,16 +267,25 @@ async def test_create_and_edit_share_the_same_native_form_fields(
         marker.schema: selector.serialize()
         for marker, selector in creating["data_schema"].schema.items()
     }
+    # The entry lets the button recognise its flow where HA gives no domain.
     assert existing_fields.pop("holiday_delete") == {
-        "selector": {"bosch-buderus-holiday-delete": dialog_config("holiday")}
+        "selector": {
+            "bosch-buderus-holiday-delete": {
+                **dialog_config("holiday"),
+                "entry_id": entry.entry_id,
+            }
+        }
     }
     if not date_only:
         for field in ("holiday_start", "holiday_end"):
+            # X57.1: the end shows when normal operation returns.
+            last = field == "holiday_end"
             assert existing_fields[field]["selector"][
                 "bosch-buderus-holiday-datetime"
-            ] == {"default_time": "", **dialog_config("holiday")}
+            ] == {"default_time": "", "last": last, **dialog_config("holiday")}
             assert new_fields[field]["selector"]["bosch-buderus-holiday-datetime"] == {
                 "default_time": "08:00",
+                "last": last,
                 **dialog_config("holiday"),
             }
             existing_fields[field] = new_fields[field]
@@ -324,8 +333,25 @@ async def test_end_before_or_equal_to_start_is_explained_without_writing(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], values
     )
+    if date_only and same_end:
+        # Whole days end on the last holiday day: one day is start = end.
+        assert await flow_outcome(hass, result) == (
+            "holiday_created" if creating else "holiday_updated"
+        )
+        call = (
+            coordinator.async_create_holiday
+            if creating
+            else coordinator.async_update_holiday
+        ).await_args
+        written = call.args[0 if creating else 1]
+        assert (written.start_date, written.end_date) == ("2030-10-28", "2030-10-28")
+        return
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"holiday_end": "holiday_end_not_after_start"}
+    assert result["errors"] == {
+        "holiday_end": "holiday_end_before_start"
+        if date_only
+        else "holiday_end_not_after_start"
+    }
     assert _holiday_form_input(result) == values
     coordinator.async_create_holiday.assert_not_awaited()
     coordinator.async_update_holiday.assert_not_awaited()
@@ -891,6 +917,7 @@ def _entry_with_writable_holiday(hass: HomeAssistant) -> tuple[MockConfigEntry, 
     coordinator = SimpleNamespace(
         hass=hass,
         holiday_timezones={},
+        icom_delete_missing=lambda _slot: False,
         gateway=Gateway("gateway-one", model="K40"),
         data={
             HOLIDAY_LIST_PATH: SimpleNamespace(
@@ -1018,7 +1045,7 @@ async def test_existing_holiday_edits_name_dates_and_settings_together(
 
 
 @pytest.mark.parametrize("date_only", [False, True])
-async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
+async def test_existing_holiday_preserves_midnight_and_stored_end_dates(
     hass, enable_custom_integrations, date_only
 ):
     entry, coordinator = _entry_with_writable_holiday(hass)
@@ -1031,7 +1058,8 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
         ] = ["date"]
     result = await _open_existing_holiday(hass, entry)
     values = _holiday_form_input(result)
-    assert values["holiday_end"] == ("2030-08-09" if date_only else "2030-08-09T00:00")
+    # Whole days show the stored last day, times the exclusive end.
+    assert values["holiday_end"] == ("2030-08-08" if date_only else "2030-08-09T00:00")
     values[CONF_HOLIDAY_FIX_TEMPERATURE] = 18.0
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_updated"
@@ -1045,7 +1073,131 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_updated"
     written = coordinator.async_update_holiday.await_args.args[1]
-    assert written.end_date == ("2030-08-09" if date_only else "2030-08-10T00:00:00")
+    assert written.end_date == ("2030-08-10" if date_only else "2030-08-10T00:00:00")
+
+
+@pytest.mark.parametrize("cleared", [None, "", "   "])
+async def test_a_cleared_holiday_name_stores_the_default_name(
+    hass, enable_custom_integrations, cleared
+):
+    """P08.3: the name is optional; a form without it (Home Assistant leaves
+    an emptied optional field out) clears the name instead of keeping it."""
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    result = await _open_existing_holiday(hass, entry)
+    name = next(m for m in result["data_schema"].schema if m.schema == "holiday_name")
+    assert isinstance(name, vol.Optional)
+    values = _holiday_form_input(result)
+    if cleared is None:
+        del values["holiday_name"]
+    else:
+        values["holiday_name"] = cleared
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert await flow_outcome(hass, result) == "holiday_updated"
+    _holiday_id, written = coordinator.async_update_holiday.await_args.args
+    assert written.name is None
+
+
+def _with_holiday_limit(coordinator, limit: int) -> None:
+    """P08.8: activeModes can name hm1 to hm<limit>, besides the empty entry."""
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_ACTIVE_MODES_PATH,
+    )
+    from custom_components.bosch_buderus_heating.pointt import ResourceMetadata
+
+    coordinator.data[HOLIDAY_ACTIVE_MODES_PATH] = SimpleNamespace(
+        resource=Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH,
+            values=("",),
+            has_values=True,
+            metadata=ResourceMetadata(
+                resource_type="arrayData",
+                allowed_values=("", *(f"hm{n}" for n in range(1, limit + 1))),
+            ),
+        ),
+        available=True,
+        freshness=Freshness.FRESH,
+    )
+
+
+@pytest.mark.parametrize("limit", [None, 2])
+async def test_the_holiday_list_says_how_many_holidays_fit(
+    hass, enable_custom_integrations, limit
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    if limit is not None:
+        _with_holiday_limit(coordinator, limit)
+    result = await _start_holiday_options(hass, entry)
+    assert result["description_placeholders"]["holiday_limit_notice"] == (
+        "You can add up to 2 different periods." if limit else ""
+    )
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    assert "create" in [option["value"] for option in options]
+
+
+async def test_a_full_holiday_list_explains_the_limit_instead_of_sending(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.async_create_holiday = AsyncMock()
+    _with_holiday_limit(coordinator, 1)
+    result = await _start_holiday_options(hass, entry)
+    # A single place reads in the singular.
+    assert result["description_placeholders"]["holiday_limit_notice"] == (
+        "You can add only one period."
+    )
+    result = await _configure_options(
+        hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
+    )
+    assert result["step_id"] == "holidays"
+    assert result["errors"] == {"base": "holiday_limit_reached"}
+    assert result["description_placeholders"]["holiday_limit"] == "1"
+    coordinator.async_create_holiday.assert_not_awaited()
+
+
+async def test_a_list_filled_meanwhile_is_explained_in_the_form(
+    hass, enable_custom_integrations
+):
+    from custom_components.bosch_buderus_heating.holiday_writes import (
+        HolidayLimitReached,
+    )
+
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    _with_holiday_limit(coordinator, 2)
+    coordinator.async_create_holiday = AsyncMock(side_effect=HolidayLimitReached(2))
+    result = await _start_holiday_options(hass, entry)
+    result = await _configure_options(
+        hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
+    )
+    values = {
+        **_holiday_form_input(result),
+        "holiday_start": "2030-09-01T08:00",
+        "holiday_end": "2030-09-03T18:00",
+    }
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert result["step_id"] == "new_holiday"
+    assert result["errors"] == {"base": "holiday_limit_reached"}
+    assert result["description_placeholders"] == {"holiday_limit": "2"}
+
+
+async def test_a_new_holiday_without_a_name_is_created(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.async_create_holiday = AsyncMock()
+    result = await _start_holiday_options(hass, entry)
+    result = await _configure_options(
+        hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
+    )
+    assert result["step_id"] == "new_holiday"
+    values = {
+        **_holiday_form_input(result),
+        "holiday_start": "2030-09-01T08:00",
+        "holiday_end": "2030-09-03T18:00",
+    }
+    values.pop("holiday_name", None)
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert await flow_outcome(hass, result) == "holiday_created"
+    assert coordinator.async_create_holiday.await_args.args[0].name is None
 
 
 @pytest.mark.parametrize(
@@ -1064,7 +1216,6 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
             {"holiday_end": "holiday_end_not_after_start"},
         ),
         ({"holiday_name": "x" * 33}, {"base": "invalid_holiday_details"}),
-        ({"holiday_name": "   "}, {"base": "invalid_holiday_details"}),
         (
             {"holiday_start": "2030-03-31T02:30"},
             {"base": "holiday_time_nonexistent"},
@@ -1952,11 +2103,17 @@ async def test_new_holiday_dates_start_empty_and_remain_required(
         assert isinstance(marker, vol.Required)
         assert marker.description == {"suggested_value": ""}
         assert serialized[field]["required"] is True
+        last = field == "holiday_end"
         if date_mode == "date":
-            assert "date" in serialized[field]["selector"]
+            # X57.1: whole days; the last day shows the length of the holiday.
+            assert serialized[field]["selector"]["bosch-buderus-holiday-date"] == {
+                "last": last,
+                **dialog_config("holiday"),
+            }
         else:
             assert serialized[field]["selector"]["bosch-buderus-holiday-datetime"] == {
                 "default_time": "08:00",
+                "last": last,
                 **dialog_config("holiday"),
             }
         assert f"{field}_time" not in serialized
@@ -1977,7 +2134,7 @@ async def test_new_holiday_dates_start_empty_and_remain_required(
         "2026-09-20" if date_mode == "date" else "2026-09-20T08:00:00"
     )
     assert written.end_date == (
-        "2026-09-23" if date_mode == "date" else "2026-09-24T08:00:00"
+        "2026-09-24" if date_mode == "date" else "2026-09-24T08:00:00"
     )
 
 
@@ -2072,6 +2229,38 @@ async def test_new_holiday_malformed_datetime_never_reaches_a_write(
     coordinator.async_create_holiday.assert_not_awaited()
 
 
+async def test_an_empty_modern_holiday_list_keeps_the_selection(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.data[HOLIDAY_LIST_PATH].resource.value.clear()
+    result = await _start_holiday_options(hass, entry)
+    assert result["step_id"] == "holidays"
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    assert [option["value"] for option in options] == ["back", "create"]
+
+
+async def test_a_modern_holiday_takes_every_mode_field_of_the_form(
+    hass, enable_custom_integrations
+):
+    """The modern list stores every setting with the holiday, whichever
+    circuits it applies to."""
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.async_create_holiday = AsyncMock()
+    result = await _open_new_holiday(hass, entry)
+    values = _new_holiday_input(
+        result,
+        holiday_assigned_to=["dhw1"],
+        holiday_heating_mode="eco",
+        holiday_fix_temperature=19.0,
+    )
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert await flow_outcome(hass, result) == "holiday_created"
+    written = coordinator.async_create_holiday.await_args.args[0]
+    assert written.assigned_to == ("dhw1",)
+    assert (written.heating_mode, written.fix_temperature) == ("ECO", 19.0)
+
+
 async def test_new_holiday_date_only_gateway_rejects_reversed_dates(
     hass, enable_custom_integrations
 ):
@@ -2095,13 +2284,13 @@ async def test_new_holiday_date_only_gateway_rejects_reversed_dates(
         holiday_fix_temperature=19.0,
     )
     result = await _configure_options(hass, result["flow_id"], values)
-    assert result["errors"] == {"holiday_end": "holiday_end_not_after_start"}
+    assert result["errors"] == {"holiday_end": "holiday_end_before_start"}
     coordinator.async_create_holiday.assert_not_awaited()
     values.update(holiday_start="2030-08-01", holiday_end="2030-08-03")
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_created"
     written = coordinator.async_create_holiday.await_args.args[0]
-    assert written.start_date == "2030-08-01" and written.end_date == "2030-08-02"
+    assert written.start_date == "2030-08-01" and written.end_date == "2030-08-03"
     assert written.fix_temperature == 19.0
 
 

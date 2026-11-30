@@ -27,7 +27,9 @@ from . import (
     rrc_contract_circuit,
     rrc_contract_devices,
     rrc_contract_dhw,
+    rrc_contract_energy,
     rrc_contract_extras,
+    rrc_contract_hybrid,
     rrc_contract_system,
     rrc_contract_zone,
 )
@@ -50,6 +52,10 @@ CONTRACTS: Final[tuple[RrcContract, ...]] = (
     rrc_contract_system.CONTRACT,
     rrc_contract_devices.CONTRACT,
     rrc_contract_extras.CONTRACT,
+    # P11.11: the hybrid low-noise mode.
+    rrc_contract_hybrid.CONTRACT,
+    # P14: the settings of the energy view and the night tariff.
+    rrc_contract_energy.CONTRACT,
 )
 _LEAF = re.compile(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*")
 _ROOT = re.compile(r"/[A-Za-z0-9_]+")
@@ -162,6 +168,9 @@ class Registry:
         self._children: tuple[_Entry[tuple[str, ...]], ...] = _entries(
             "optional_children", _pairs(contracts, "optional_children")
         )
+        self._units: tuple[_Entry[frozenset[str]], ...] = _entries(
+            "units", _pairs(contracts, "units")
+        )
         self._zone_fields = self._unique_leaves(
             "zone_fields",
             (
@@ -236,6 +245,15 @@ class Registry:
         """Whether a policy object is one of the contract policies."""
         return id(policy) in self._policy_ids
 
+    def is_true_false_setting(self, path: str) -> bool:
+        """Whether a contract switch writes a path with the strings "true"
+        and "false" (S2): its reading shows on or off."""
+        return any(
+            isinstance(entry.value, EnumWritePolicy)
+            and (entry.value.on_value, entry.value.off_value) == ("true", "false")
+            for entry in self._lookup(path)
+        )
+
     def check_paths(self, paths: Iterable[str]) -> None:
         """Raise ``ContractConflict`` for a path that two entries of one
         table match (for tests with the paths of a fixture)."""
@@ -253,6 +271,7 @@ class Registry:
             self._icons,
             self._dialog,
             self._children,
+            self._units,
         )
         for path in paths:
             for table in tables:
@@ -313,6 +332,9 @@ class Registry:
     def in_dialog(self, path: str) -> bool:
         return self._first(self._dialog, path) is not None
 
+    def units(self, path: str) -> frozenset[str] | None:
+        return self._first(self._units, path)
+
     def zone_fields(self) -> tuple[str, ...]:
         return self._zone_fields
 
@@ -371,6 +393,10 @@ def owns(policy: object) -> bool:
     return _registry.owns(policy)
 
 
+def is_true_false_setting(path: str) -> bool:
+    return _registry.is_true_false_setting(path)
+
+
 def contract_for(path: str) -> str | None:
     return _registry.contract_for(path)
 
@@ -421,6 +447,10 @@ def icon(path: str) -> str | None:
 
 def in_dialog(path: str) -> bool:
     return _registry.in_dialog(path)
+
+
+def units(path: str) -> frozenset[str] | None:
+    return _registry.units(path)
 
 
 def zone_fields() -> tuple[str, ...]:

@@ -9,7 +9,7 @@ from homeassistant.components.climate.const import HVACMode
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .metadata import CELSIUS, metadata, writable
+from .metadata import is_celsius, is_fahrenheit, metadata, writable
 from .models import Device
 
 PREFIXES = (
@@ -39,7 +39,6 @@ SWINGS = ("vSwingEnabled", "hSwingEnabled")
 ECO = "ecoEnabled"
 PRESET_NONE = "none"
 PRESET_ECO = "eco"
-FAHRENHEIT = ("degF", "Fahrenheit")
 
 
 def supported(device: Device) -> bool:
@@ -98,9 +97,9 @@ def current_temperature(device: Device) -> float | None:
     ):
         return None
     unit = meta.get("unit")
-    if unit in CELSIUS:
+    if is_celsius(unit):
         celsius = float(value)
-    elif unit in FAHRENHEIT:
+    elif is_fahrenheit(unit):
         celsius = TemperatureConverter.convert(
             value, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
         )
@@ -138,7 +137,7 @@ class TemperatureRange:
 
 def target_range(device: Device) -> TemperatureRange | None:
     meta = metadata(device, "state", "tempSetpoint")
-    if meta is None or meta.get("unit") not in CELSIUS:
+    if meta is None or not is_celsius(meta.get("unit")):
         return None
     minimum, maximum, step = meta.get("min"), meta.get("max"), meta.get("step", 1)
     if (

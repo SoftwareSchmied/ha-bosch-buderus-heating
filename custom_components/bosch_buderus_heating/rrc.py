@@ -12,11 +12,12 @@ from types import MappingProxyType
 from typing import Final, Literal
 
 from . import rrc_contract_absence, rrc_contract_zone, rrc_contracts
+from .name_match import same_name
 from .name_translations import name_part
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .rrc_contract_base import RRC_ID as RRC_ID
-from .unit_contracts import canonical_unit
+from .unit_contracts import canonical_unit, implied_unit
 
 ZONE = re.compile(rf"^/zones/zn({RRC_ID})(?:/|$)")
 PROGRAM = re.compile(rf"^/programs/pg({RRC_ID})(?:/|$)")
@@ -46,6 +47,9 @@ TEMPERATURES = (
     "manualTemperatureHeating",
     "clockOverride/temperatureHeating",
 )
+# Measured, never written: shown whatever ``minValue``, ``maxValue`` and
+# ``used`` say; the error markers and -50 to 100 °C still apply.
+MEASURED = frozenset({"temperatureActual", "temperatureHeatingSetpoint"})
 # W1 adds zone leaves through its contract (``rrc_contract_zone.zone_fields``).
 ZONE_FIELDS = (*TEMPERATURES, "userMode", "clockProgram", *rrc_contracts.zone_fields())
 # W1: the zone details. Only the zone entities (``rrc_zone_entities``) read
@@ -141,6 +145,28 @@ def mode_locked(resource: Resource) -> bool:
     )
 
 
+def mode_unused(resource: Resource) -> bool:
+    """A zone mode the controller does not use now (``used`` false, not
+    unavailable): its value stays shown, and no change is offered."""
+    metadata = resource.metadata
+    return (
+        scalar_field(resource.path) == "userMode"
+        and metadata.availability_flags_valid
+        and metadata.used is False
+        and metadata.available is not False
+    )
+
+
+def _measured_shown(resource: Resource) -> bool:
+    """A measured zone value is shown also while ``used`` is false."""
+    metadata = resource.metadata
+    return (
+        scalar_field(resource.path) in MEASURED
+        and metadata.availability_flags_valid
+        and metadata.available is not False
+    )
+
+
 def program_unused(resource: Resource) -> bool:
     """#113 (RRC-03): an assigned program that does not act at the moment.
 
@@ -183,7 +209,11 @@ def scalar_value(resource: Resource) -> str | int | float | None:
         field is None
         or field in DETAIL_FIELDS
         or not (
-            available(resource) or mode_locked(resource) or program_unused(resource)
+            available(resource)
+            or mode_locked(resource)
+            or mode_unused(resource)
+            or program_unused(resource)
+            or _measured_shown(resource)
         )
         or not resource.has_value
         or resource.has_values
@@ -210,13 +240,14 @@ def scalar_value(resource: Resource) -> str | int | float | None:
         or value in metadata.numeric_error_values
     ):
         return None
-    for bound in (metadata.minimum, metadata.maximum):
-        if bound is not None and not math.isfinite(bound):
+    if field not in MEASURED:
+        for bound in (metadata.minimum, metadata.maximum):
+            if bound is not None and not math.isfinite(bound):
+                return None
+        if (metadata.minimum is not None and value < metadata.minimum) or (
+            metadata.maximum is not None and value > metadata.maximum
+        ):
             return None
-    if (metadata.minimum is not None and value < metadata.minimum) or (
-        metadata.maximum is not None and value > metadata.maximum
-    ):
-        return None
     if field == "clockProgram":
         return (
             int(value)
@@ -229,7 +260,11 @@ def scalar_value(resource: Resource) -> str | int | float | None:
         )
     return (
         value
-        if canonical_unit(metadata.unit) in {"C", "°C", "ºC"} and -50 <= value <= 100
+        # S-10: a measured temperature without a unit is in °C; an explicit
+        # other unit (°F) stays refused, as the value would be wrong.
+        if canonical_unit(implied_unit(resource.path, metadata.unit))
+        in {"C", "°C", "ºC"}
+        and -50 <= value <= 100
         else None
     )
 
@@ -280,7 +315,8 @@ _DETAIL_TYPES: Final[Mapping[str, str]] = MappingProxyType(
 )
 # A state token of the controller (optimum start); other text is not shown.
 _STATE_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9 _-]{0,31}")
-_MINUTE_UNITS = frozenset({"m", "min", "mins", "minutes"})
+# X96: in any letter case; a missing unit counts as minutes.
+_MINUTE_UNITS = frozenset({"", "m", "min", "mins", "minutes"})
 
 
 def detail_field(path: str) -> str | None:
@@ -307,7 +343,7 @@ def detail_value(resource: Resource) -> str | float | bool | None:
     """The state of a zone detail; ``None`` shows it as unknown.
 
     - ``nextSetpoint``: °C; 999 (P07) or an unused value is none.
-    - ``timeToNextSetpoint``: minutes, never negative.
+    - ``timeToNextSetpoint``: minutes (also without a unit), never negative.
     - ``status``: the option key of a known zone status (CT-G07).
     - ``openWindowDetection/status``: ``True`` for open, ``False`` for
       closed; other values are unknown (the values are expected only).
@@ -346,7 +382,7 @@ def detail_value(resource: Resource) -> str | float | bool | None:
     ):
         return None
     number = float(value)
-    unit = canonical_unit(metadata.unit)
+    unit = canonical_unit(implied_unit(resource.path, metadata.unit))
     if field == rrc_contract_zone.NEXT_SETPOINT:
         if number == rrc_contract_zone.NO_NEXT_SETPOINT or unit not in {
             "C",
@@ -356,7 +392,7 @@ def detail_value(resource: Resource) -> str | float | bool | None:
             return None
         return number if -50 <= number <= 100 else None
     if field == rrc_contract_zone.MINUTES_TO_NEXT:
-        if (metadata.unit or "") not in _MINUTE_UNITS:
+        if (metadata.unit or "").strip().casefold() not in _MINUTE_UNITS:
             return None
         return number if 0 <= number <= 7 * 24 * 60 else None
     if field == rrc_contract_zone.VALVE_POSITION:
@@ -445,10 +481,8 @@ def listed_paths(resource: Resource) -> tuple[str, ...]:
 
 
 def is_product_type(value: object) -> bool:
-    """CT-A03: the product type of an RRC 2.0 controller, in any case."""
-    return isinstance(value, str) and value.strip().casefold() == (
-        PRODUCT_TYPE.casefold()
-    )
+    """CT-A03: the product type of an RRC 2.0 controller, in any spelling."""
+    return same_name(value, PRODUCT_TYPE)
 
 
 def profile_evidence(
@@ -460,9 +494,7 @@ def profile_evidence(
     the evidence selects probes and device names, it offers nothing.
     """
     evidence: list[str] = []
-    if isinstance(device_type, str) and (
-        device_type.strip().casefold() == GATEWAY_DEVICE_TYPE
-    ):
+    if same_name(device_type, GATEWAY_DEVICE_TYPE):
         evidence.append("device_type")
     product = resources.get(PRODUCT_TYPE_PATH)
     if product is not None and is_product_type(product.value):
@@ -511,10 +543,11 @@ def device_setting_paths(
         kind = item.get("type") if isinstance(item, dict) else None
         if not isinstance(kind, str):
             continue
+        # P12.2: the type in any case, as the device entities read it.
         per_device.append(
             tuple(
                 f"/devices/device{identifier}/{leaf}"
-                for leaf in rrc_contracts.device_leaves(kind)
+                for leaf in rrc_contracts.device_leaves(kind.strip().casefold())
             )
         )
     paths = [
@@ -583,10 +616,11 @@ _LABELS: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
-def name(path: str, language: str, *, control: bool = False) -> str | None:
+def name(path: str, language: str) -> str | None:
+    """The name of a zone leaf; its control has the same name, the name of
+    the value it shows and changes (its reading then says "(state)")."""
     field = scalar_field(path)
     if field is None or field not in _LABELS:
         # The zone details are named by their own entities (W1).
         return None
-    prefix = "name_part_rrc_set_" if control else "name_part_rrc_"
-    return name_part(language, prefix + _LABELS[field])
+    return name_part(language, "name_part_rrc_" + _LABELS[field])

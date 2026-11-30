@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory, Platform
@@ -13,7 +13,15 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import BoschBuderusConfigEntry, rrc_contracts, rrc_platforms
+from . import (
+    BoschBuderusConfigEntry,
+    family_controls,
+    rrc_contracts,
+    rrc_platforms,
+    variable_tariff_controls,
+    ventilation_controls,
+    zone_child_lock,
+)
 from .aircon_entities import track_aircon_switches
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
@@ -23,6 +31,8 @@ from .bacon.purifier_entities import (
 from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
+from .bacon.rac_entities import track_features as track_rac_features
+from .circuit_control_writes import async_set_guarded, guards_current
 from .control import async_set_control, track_control_entities
 from .control_presentation import control_category, control_icon, control_name
 from .coordinator import (
@@ -31,15 +41,18 @@ from .coordinator import (
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .dhw_combi import COMBI_DURATION, combi_duration
+from .entity_keys import semantic_key as _semantic_key
 from .hc_controls_extra import switch_key
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import controls_usable, held_snapshot
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
-from .sensor import _semantic_key
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
+    CHARGE_DURATION_POLICY,
     POOL_ENABLED_POLICY,
+    SMART_FUNCTION_POLICY,
     SOFTENER_HOLIDAY_POLICY,
     STRING_SWITCH_POLICIES,
     ControlContext,
@@ -58,6 +71,14 @@ class BoschBuderusSwitchEntityDescription(SwitchEntityDescription):
     write_policy: EnumWritePolicy
     on_value: str
     off_value: str
+
+
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -80,6 +101,7 @@ def _setup_entities(
         track_purifier_entities(
             entry, account, async_add_entities, BaconPurifierSwitch, purifier.SWITCHES
         )
+        track_rac_features(entry, account, async_add_entities)
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,
@@ -89,6 +111,21 @@ def _setup_entities(
             BoschBuderusSwitch,
         )
         rrc_platforms.track(Platform.SWITCH, entry, coordinator, async_add_entities)
+
+
+# Switches that no area, floor or device call should flip together with the
+# rest: a scene that switches everything off or on must not start the away or
+# holiday mode. They keep unique ID, entity ID, name and enabled state; only
+# the category changes. Extra hot water and the pool stay without a category.
+CONFIG_SWITCH_KEYS: Final = frozenset(
+    {
+        "reduce_temperature_on_alarm",
+        "wddw2_holiday_mode",
+        "softener_holiday_mode",
+        "away_mode",
+        "smart_function_enabled",
+    }
+)
 
 
 def build_switch_descriptions(
@@ -110,7 +147,24 @@ def build_switch_descriptions(
             continue
         if (
             policy is not None
-            and (key := switch_key(policy)) is not None
+            and (spec := family_controls.switch_spec(policy)) is not None
+            and (values := policy.switch_values) is not None
+            and assess_control(resource, context).supports_switch
+        ):
+            # P17: a switch of one device family (for example the pool
+            # heating of an iCom gateway).
+            descriptions.append(_family_switch(resource, policy, spec, *values))
+            continue
+        if (
+            policy is not None
+            and (
+                key := switch_key(policy)
+                or zone_child_lock.switch_key(policy)
+                or variable_tariff_controls.switch_key(policy)
+                # P22.2: the summer bypass release of a ventilation unit.
+                or ventilation_controls.switch_key(policy)
+            )
+            is not None
             and assess_control(resource, context).supports_switch
         ):
             descriptions.append(_circuit_switch(resource, policy, key))
@@ -136,6 +190,8 @@ def build_switch_descriptions(
             key, name = "softener_holiday_mode", "Urlaubsmodus"
         elif policy is POOL_ENABLED_POLICY:
             key, name = "pool_enabled", "Pool"
+        elif policy is SMART_FUNCTION_POLICY:
+            key, name = "smart_function_enabled", "Automatische Abwesenheit"
         descriptions.append(
             BoschBuderusSwitchEntityDescription(
                 key=_semantic_key(resource.path, None),
@@ -148,7 +204,7 @@ def build_switch_descriptions(
                 icon=control_icon(resource.path),
                 entity_registry_enabled_default=policy.enabled_by_default,
                 entity_category=(
-                    EntityCategory.CONFIG if tail == "reduceTempOnAlarm" else None
+                    EntityCategory.CONFIG if key in CONFIG_SWITCH_KEYS else None
                 ),
             )
         )
@@ -172,6 +228,29 @@ def _circuit_switch(
         translation_key=key,
         entity_registry_enabled_default=policy.enabled_by_default,
         entity_category=EntityCategory.CONFIG,
+    )
+
+
+def _family_switch(
+    resource: Resource,
+    policy: EnumWritePolicy,
+    spec: family_controls.EntitySpec,
+    on_value: str,
+    off_value: str,
+) -> BoschBuderusSwitchEntityDescription:
+    """A switch of a device family policy, with the unique ID of a generic
+    switch on the same path."""
+    return BoschBuderusSwitchEntityDescription(
+        key=_semantic_key(resource.path, None),
+        name=resource_name(resource.path),
+        resource_path=resource.path,
+        write_policy=policy,
+        on_value=on_value,
+        off_value=off_value,
+        translation_key=spec.key,
+        icon=spec.icon,
+        entity_registry_enabled_default=policy.enabled_by_default,
+        entity_category=EntityCategory.CONFIG if spec.config else None,
     )
 
 
@@ -211,13 +290,11 @@ class BoschBuderusSwitch(
         super().__init__(coordinator)
         self.entity_description = description
         contract = rrc_contracts.owns(description.write_policy)
+        language = coordinator.hass.config.language
         display_name = (
-            contract
-            and rrc_contracts.name(
-                description.resource_path, coordinator.hass.config.language
-            )
-        ) or resource_name(
-            description.resource_path, language=coordinator.hass.config.language
+            variable_tariff_controls.switch_label(description.write_policy, language)
+            or (contract and rrc_contracts.name(description.resource_path, language))
+            or resource_name(description.resource_path, language=language)
         )
         self._attr_name = control_name(
             coordinator, description.resource_path, display_name, contract=contract
@@ -230,7 +307,7 @@ class BoschBuderusSwitch(
     def available(self) -> bool:
         snapshot = self._snapshot
         return (
-            cloud_usable(self.coordinator)
+            controls_usable(self.coordinator)
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH
@@ -241,6 +318,12 @@ class BoschBuderusSwitch(
                 snapshot.resource, context_of(self.coordinator)
             )
             is self.entity_description.write_policy
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property
@@ -268,11 +351,22 @@ class BoschBuderusSwitch(
         await self._async_set(self.entity_description.off_value)
 
     async def _async_set(self, value: str) -> None:
-        await async_set_control(
-            self.coordinator,
-            self.entity_description.resource_path,
-            value,
-            self.entity_description.write_policy,
+        path = self.entity_description.resource_path
+        if (duration := combi_duration(self.coordinator, path, value)) is not None:
+            # P09.3: a combination boiler gets one hour first; a refused or
+            # unconfirmed duration starts nothing.
+            await async_set_control(
+                self.coordinator,
+                duration.path,
+                COMBI_DURATION,
+                CHARGE_DURATION_POLICY,
+                fresh=(duration,),
+            )
+        # X72: boost, setpoint optimization and window detection of a
+        # heating circuit read their guards again, as the number, the select
+        # and the controls dialog do; every other switch writes as before.
+        await async_set_guarded(
+            self.coordinator, path, value, self.entity_description.write_policy
         )
 
     @property

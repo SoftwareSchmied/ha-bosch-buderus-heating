@@ -8,17 +8,21 @@ converts the value and the limits, but not the step: a step of 0.5 °C stays
 difference, and moves a value set in the other unit onto the nearest value of
 the native grid, counted from the minimum: a whole value in °F, such as
 120 °F, never lies exactly on a grid in °C (as the climate entities do). A
-value set in the native unit is passed on unchanged, so the write rules still
-refuse one between two steps instead of rounding it.
+value within the limits stays within them, also where the maximum is not on
+the grid (``numbers.snap_to_grid``). A value set in the native unit is passed
+on unchanged, so the write rules still refuse one between two steps instead
+of rounding it.
 """
 
 from __future__ import annotations
 
-import math
-
 from homeassistant.components.number import NumberDeviceClass, NumberEntity
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util.unit_conversion import TemperatureDeltaConverter
+
+from .numbers import snap_to_grid
+
+__all__ = ["TemperatureNumber", "snap_to_grid", "temperature_device_class"]
 
 _TEMPERATURE_UNITS = frozenset(UnitOfTemperature)
 _TEMPERATURE_CLASSES = frozenset(
@@ -67,18 +71,11 @@ class TemperatureNumber(NumberEntity):
         native = super().convert_to_native_value(value)
         if self._converted_units() is None:
             return native
-        return snap_to_grid(native, self.native_min_value, self.native_step)
-
-
-def snap_to_grid(value: float, minimum: float, step: float | None) -> float:
-    """``value`` on the nearest step counted from ``minimum``; unchanged
-    without a usable step."""
-    if (
-        step is None
-        or not math.isfinite(step)
-        or step <= 0
-        or not math.isfinite(value)
-        or not math.isfinite(minimum)
-    ):
-        return value
-    return round(minimum + round((value - minimum) / step) * step, 6)
+        # X59: a maximum off the grid keeps a value within the limits.
+        return snap_to_grid(
+            native,
+            self.native_min_value,
+            self.native_step,
+            minimum=self.native_min_value,
+            maximum=self.native_max_value,
+        )

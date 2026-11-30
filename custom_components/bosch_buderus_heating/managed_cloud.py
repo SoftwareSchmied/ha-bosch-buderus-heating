@@ -11,7 +11,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .auth_lifecycle import CloudRequestResources, connection_resources, entry_auth
+from .auth_lifecycle import (
+    CloudRequestResources,
+    connection_bacon_backoff,
+    connection_resources,
+    entry_auth,
+)
 from .configuration import StoredBinding, StoredConnection
 from .configuration_access import EntryConfiguration
 from .configuration_changes import RequestGeneration
@@ -84,14 +89,22 @@ class CloudDriverFactory:
         from .discovery_inventory import discovery_inventory
         from .managed_local_plant import TargetHost, async_build_local_plant
 
+        runtime = self.runtime()
+        from .icom_plant import async_build_icom_plant, icom_plant_target
+
+        if icom_plant_target(runtime, target_id):
+            # P16b.1: an iCom system is read in full from its gateway.
+            return await async_build_icom_plant(
+                self.hass, self.entry, runtime, target_id, gateway_id
+            )
         inventory = discovery_inventory(self.hass, self.entry.entry_id)
         await inventory.async_load()
-        runtime = self.runtime()
         host = TargetHost(self.hass, self.entry, runtime, target_id, gateway_id)
         target = runtime.snapshot.targets.get(target_id)
         details = target.to_data().get("local_details") if target else None
         details = details if isinstance(details, dict) else {}
         model, brand = details.get("model"), details.get("brand")
+        device_type = details.get("device_type")
         return await async_build_local_plant(
             host,
             gateway_id,
@@ -99,6 +112,9 @@ class CloudDriverFactory:
             # Step 7: what the local setup read; never an identifier.
             model=model if isinstance(model, str) else None,
             brand=brand if isinstance(brand, str) else None,
+            # P16.1: an iCom plant set up without a cloud reads its faults
+            # by the iCom rules.
+            device_type=device_type if device_type == "icom" else None,
         )
 
     async def local_plant_view(
@@ -154,9 +170,14 @@ class CloudConnection:
             # Duck-typed: the client only asks it for an access token.
             self.tokens = cast("TokenManager", _DormantTokens())
             self.backoff = RateLimitBackoff()
+            self.bacon_backoff = RateLimitBackoff()
         else:
             self.tokens, self.backoff = entry_auth(
                 hass, entry, OAuthClient(session), connection_id=connection_id
+            )
+            # X108: the additional cloud pauses apart from the heating cloud.
+            self.bacon_backoff = connection_bacon_backoff(
+                hass, entry.entry_id, connection_id
             )
         self.client = PointTClient(
             session,

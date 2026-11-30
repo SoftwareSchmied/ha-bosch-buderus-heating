@@ -110,7 +110,7 @@ def test_stored_information_on_the_new_connection_makes_the_device_available():
     before = account.devices["serial-A"].alive_at
     emit(account, "topics/info", {"online": True, "timestamp": 2}, retained=True)
     # Stored state and rejections stay ignored; the stored information alone
-    # carries the online state, as in the app.
+    # carries the online state.
     emit(account, "shadows/state/get/accepted", state(10), retained=True)
     emit(account, "shadows/state/update/rejected", {}, retained=True)
     assert account.available("serial-A")
@@ -371,8 +371,11 @@ async def test_command_needs_reported_confirmation(outcome):
                 state(10 if later else 1, timestamp=9 if later else 1),
             )
             return
-        assert json.loads(payload) == {"state": {"desired": {"mode": "on"}}}
         assert kwargs == {"qos": 1, "retain": False}
+        if json.loads(payload) == {"state": {"desired": {"mode": None}}}:
+            # X70: the open field of the unconfirmed command is taken back.
+            return
+        assert json.loads(payload) == {"state": {"desired": {"mode": "on"}}}
         if outcome in ("reported", "lost_puback"):
             emit(account, "shadows/state/update/accepted", state(2, "on", timestamp=2))
             if outcome == "lost_puback":
@@ -420,7 +423,16 @@ async def test_command_needs_reported_confirmation(outcome):
         clarified = outcome not in ("disconnected", "removed")
         assert account.devices["serial-A"].uncertain is not clarified
         assert sum(n.endswith("/get") for n, _, _ in published) == 1 + clarified
-    assert sum(n.endswith("/update") for n, _, _ in published) == 1
+    updates = [json.loads(p) for n, p, _ in published if n.endswith("/update")]
+    # The command goes out once; X70: an open field is taken back once, but
+    # never after a rejection, without the connection or when it was taken.
+    withdrawn = outcome in ("desired_only", "offline", "stale_version", "retained")
+    assert (
+        updates
+        == [{"state": {"desired": {"mode": "on"}}}]
+        + [{"state": {"desired": {"mode": None}}}] * withdrawn
+    )
+    assert account.withdrawn_commands == withdrawn
 
 
 @pytest.mark.parametrize(
@@ -619,7 +631,7 @@ async def test_removed_devices_and_malformed_messages_during_stream():
     account._factory = Mock(return_value=mqtt)
     removed = asyncio.Event()
 
-    async def listed():
+    async def listed(_selected):
         if account.client.get_devices.await_count == 1:
             return ("serial-A",)
         removed.set()
@@ -807,13 +819,15 @@ async def test_pending_numbers_compare_by_value(desired, reported, busy):
         emit(account, "shadows/state/update/accepted", state(2, "on", timestamp=2))
 
     account._mqtt.publish.side_effect = publish
+    # X70: an open change makes only a command of the same field wait.
+    command = {"mode": "on", **desired}
     if busy:
         with pytest.raises(BaconError, match="busy"):
-            await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
+            await account.write_state("serial-A", command, lambda d, v: True)
         assert writes == []
     else:
-        await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
-        assert writes == [{"state": {"desired": {"mode": "on"}}}]
+        await account.write_state("serial-A", command, lambda d, v: True)
+        assert writes == [{"state": {"desired": command}}]
 
 
 async def test_failed_clarifying_read_keeps_the_uncertainty():
@@ -836,7 +850,8 @@ async def test_failed_clarifying_read_keeps_the_uncertainty():
     with pytest.raises(BaconError, match="command_unconfirmed"):
         await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
     assert account.devices["serial-A"].uncertain
-    assert len(reads) == 2 and len(updates) == 1
+    # The command once and, X70, the withdrawal of its open field once.
+    assert len(reads) == 2 and len(updates) == 2
     # A later full read settles it, as before.
     emit(account, "shadows/state/get/accepted", state(3, "on"))
     assert not account.devices["serial-A"].uncertain
@@ -872,7 +887,7 @@ async def test_failed_periodic_device_list_keeps_the_connection(category):
     mqtt = Mqtt()
     calls, during = [], []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(1)
         if len(calls) == 2:
             raise BaconError(category)
@@ -902,7 +917,7 @@ async def test_paused_periodic_device_list_skips_the_state_reads(category):
     mqtt = Mqtt()
     calls = []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(1)
         if len(calls) == 1:
             return ("serial-A",)
@@ -925,7 +940,7 @@ async def test_fatal_periodic_device_list_failure_still_ends_the_connection(
     mqtt = Mqtt()
     calls = []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(1)
         if len(calls) == 1:
             return ("serial-A",)
@@ -964,8 +979,8 @@ async def test_local_pause_does_not_extend_the_shared_pause():
         SimpleNamespace(get=refuse), provider(), backoff=backoff, clock=lambda: now[0]
     )
     pool = SimpleNamespace(
-        updated=lambda: None,
-        connection=SimpleNamespace(backoff=backoff),
+        updated=lambda serial=None: None,
+        connection=SimpleNamespace(bacon_backoff=backoff),
         guard=lambda: None,
         auth_failed=asyncio.Event(),
         sources={},
@@ -1172,3 +1187,316 @@ async def test_close_tolerates_a_task_that_already_failed():
     account.attach_task(task)
     await account.close()
     assert not account.connected
+
+
+def test_first_sensor_sample_after_a_restart_is_not_shown_when_old():
+    account, device = reconnected()
+    device.sensor.clear()
+    device.sensor_fields_received_at.clear()
+    device.sensor_timestamp = -1
+    # The cloud still delivers the last sample of 20 hours ago.
+    with patch(MODULE + ".time", return_value=1_800_000_000):
+        emit(
+            account,
+            "topics/sensor",
+            {"items": [{"timestamp": 1_800_000_000 - 20 * 3600, "t": 1}]},
+        )
+        assert device.sensor == {}
+        assert device.sensor_timestamp == -1
+        # A sample of the last minutes is current.
+        emit(
+            account,
+            "topics/sensor",
+            {"items": [{"timestamp": 1_800_000_000 - 60, "t": 2}]},
+        )
+    assert device.sensor["t"] == 2
+
+
+class ShadowService:
+    """A shadow like the cloud keeps it: requested and reported state.
+
+    The unit takes a requested field only when ``accepts`` allows it, as
+    an air conditioner that ignores Turbo while Eco is on. A ``null``
+    removes a requested field.
+    """
+
+    def __init__(self, account, reported, accepts):
+        self.account, self.accepts = account, accepts
+        self.reported, self.desired = dict(reported), {}
+        self.version, self.updates = 1, []
+        account._mqtt.publish.side_effect = self.publish
+
+    def document(self):
+        return {
+            "state": {"reported": dict(self.reported), "desired": dict(self.desired)},
+            "version": self.version,
+            "timestamp": self.version,
+        }
+
+    async def publish(self, name, payload, **kwargs):
+        if name.endswith("/get"):
+            emit(self.account, "shadows/state/get/accepted", self.document())
+            return
+        patch = json.loads(payload)["state"]["desired"]
+        self.updates.append(patch)
+        for key, value in patch.items():
+            if value is None:
+                self.desired.pop(key, None)
+            else:
+                self.desired[key] = value
+        self.version += 1
+        emit(
+            self.account,
+            "shadows/state/update/accepted",
+            {"state": {"desired": patch}, "version": self.version, "timestamp": 1},
+        )
+        taken = {
+            key: value
+            for key, value in patch.items()
+            if value is not None and self.accepts(key)
+        }
+        if taken:
+            self.reported.update(taken)
+            for key in taken:
+                self.desired.pop(key, None)
+            self.version += 1
+            emit(
+                self.account,
+                "shadows/state/update/accepted",
+                {
+                    "state": {"reported": taken},
+                    "version": self.version,
+                    "timestamp": self.version,
+                },
+            )
+
+
+async def test_an_ignored_comfort_function_never_blocks_the_unit():
+    """X70: Turbo during Eco is not taken; every other command still works,
+    and the open Turbo request is taken back, so Turbo may be tried again."""
+    account = environment()
+    shadow = ShadowService(
+        account,
+        {"mode": "cool", "fullPowerEnabled": False, "ecoEnabled": True},
+        lambda key: key != "fullPowerEnabled",
+    )
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state(
+            "serial-A", {"fullPowerEnabled": True}, lambda d, v: True
+        )
+    assert shadow.desired == {}
+    assert account.withdrawn_commands == 1
+    result = await account.write_state("serial-A", {"mode": "heat"}, lambda d, v: True)
+    assert result.reported["mode"] == "heat"
+    # The same function again: sent once more, as a new command.
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state(
+            "serial-A", {"fullPowerEnabled": True}, lambda d, v: True
+        )
+    assert shadow.updates == [
+        {"fullPowerEnabled": True},
+        {"fullPowerEnabled": None},
+        {"mode": "heat"},
+        {"fullPowerEnabled": True},
+        {"fullPowerEnabled": None},
+    ]
+
+
+async def test_an_open_request_of_another_source_blocks_only_its_field():
+    """X70: an open request (for example from the app) of another field does
+    not block; one of the same field still makes the command wait."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool", "fanSpeed": "low"}, bool)
+    shadow.desired = {"fanSpeed": "high"}
+    result = await account.write_state("serial-A", {"mode": "heat"}, lambda d, v: True)
+    assert result.reported["mode"] == "heat"
+    with pytest.raises(BaconError, match="busy"):
+        await account.write_state("serial-A", {"fanSpeed": "auto"}, lambda d, v: True)
+    # The other source's open request stays untouched.
+    assert shadow.desired == {"fanSpeed": "high"}
+    assert shadow.updates == [{"mode": "heat"}]
+
+
+async def test_a_failed_withdrawal_is_not_counted_and_not_repeated():
+    account = environment()
+    shadow = ShadowService(account, {"mode": "off"}, lambda key: False)
+    serve = shadow.publish
+
+    async def publish(name, payload, **kwargs):
+        if json.loads(payload or b"{}").get("state", {}).get("desired") == {
+            "mode": None
+        }:
+            shadow.updates.append({"mode": None})
+            raise aiomqtt.MqttError("lost")
+        await serve(name, payload, **kwargs)
+
+    account._mqtt.publish.side_effect = publish
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
+    assert shadow.updates == [{"mode": "on"}, {"mode": None}]
+    assert account.withdrawn_commands == 0
+    assert account.diagnostics()["withdrawn_commands"] == 0
+
+
+@pytest.mark.parametrize("reports", [True, False])
+async def test_a_trigger_is_sent_although_reported_and_needs_a_new_report(reports):
+    """X109: a command button sends its value also while it is reported;
+    the cloud's acknowledgement alone never confirms it."""
+    account = environment()
+    shadow = ShadowService(account, {"filterReset": True}, lambda key: reports)
+    if reports:
+        result = await account.write_state(
+            "serial-A", {"filterReset": True}, lambda d, v: True, trigger=True
+        )
+        assert result.reported["filterReset"] is True
+        assert shadow.updates == [{"filterReset": True}]
+    else:
+        with pytest.raises(BaconError, match="command_unconfirmed"):
+            await account.write_state(
+                "serial-A", {"filterReset": True}, lambda d, v: True, trigger=True
+            )
+        assert shadow.updates == [{"filterReset": True}, {"filterReset": None}]
+    # Without the trigger flag a reported value still sends nothing.
+    shadow.updates.clear()
+    await account.write_state("serial-A", {"filterReset": True}, lambda d, v: True)
+    assert shadow.updates == []
+
+
+class Unreachable(Mqtt):
+    """The broker cannot be reached."""
+
+    async def __aenter__(self):
+        raise aiomqtt.MqttError("unreachable")
+
+
+class Dropping(Mqtt):
+    """A working connection that is lost after a while."""
+
+    def __init__(self, ending):
+        super().__init__()
+        self.ending = ending
+
+    async def stream(self):
+        # (No asyncio.sleep here: the test replaces it to count the waits.)
+        if self.ending == "mqtt":
+            raise aiomqtt.MqttError("Disconnected during message iteration")
+        return
+        yield
+
+
+@pytest.mark.parametrize(
+    ("ending", "stable", "after"),
+    [
+        ("mqtt", 0, [5, 10, 20]),
+        ("stream", 0, [60, 120, 240]),
+        # A connection dropped at once is no working one: the wait grows on.
+        ("mqtt", 60, [160, 300, 300]),
+    ],
+)
+async def test_a_working_connection_restarts_the_reconnect_backoff(
+    ending, stable, after
+):
+    """X80: an outage drives the wait up; once a connection works again, the
+    next drop waits the first step again (60 s for a closed stream), not the
+    300 s of the outage, so the short hold keeps the devices."""
+    account = environment()
+    account.connected = False
+    account._factory = Mock(
+        side_effect=[
+            *(Unreachable() for _ in range(5)),
+            Dropping(ending),
+            Unreachable(),
+            Unreachable(),
+        ]
+    )
+    waits = []
+
+    async def sleep(seconds, *args):
+        waits.append(seconds)
+        if len(waits) == 8:
+            raise asyncio.CancelledError
+
+    with (
+        patch(MODULE + ".STABLE_CONNECTION", stable),
+        patch(MODULE + ".asyncio.sleep", side_effect=sleep),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await account.run()
+    assert waits[:5] == [5, 10, 20, 40, 80]
+    # The drop after the working connection, then failed attempts double again.
+    assert waits[5:] == after
+    assert account.reconnects == 8
+
+
+def test_a_message_tells_only_the_consumers_of_its_device():
+    """X97: in the managed mode a message of one device updates that device's
+    entities only, and only its values are checked for age."""
+    from custom_components.bosch_buderus_heating.managed_bacon import (
+        BaconPool,
+        ManagedBaconAccount,
+    )
+
+    client = BaconClient(None, provider())
+    client.subject = "account-A"
+    pool = BaconPool(SimpleNamespace())
+    sources = {
+        serial: SimpleNamespace(updated=Mock(), current=lambda: True)
+        for serial in ("serial-A", "serial-B")
+    }
+    pool.sources = sources
+    account = ManagedBaconAccount(pool, client)
+    for serial in sources:
+        account.devices[serial] = Device(serial)
+    account.selected = tuple(sources)
+    account._set_membership(tuple(sources))
+    account.connected, account.generation = True, 1
+    for source in sources.values():
+        source.updated.reset_mock()
+    checked = []
+    account.expire_values = checked.append
+    emit(account, "topics/info", {"online": True, "timestamp": 1}, "serial-A")
+    emit(account, "shadows/state/get/accepted", state(), "serial-A")
+    assert sources["serial-A"].updated.call_count == 2
+    sources["serial-B"].updated.assert_not_called()
+    assert {device.serial for device in checked} == {"serial-A"}
+    # A change of the whole account still tells every device.
+    account._set_membership(("serial-A",))
+    assert sources["serial-B"].updated.call_count == 1
+
+
+def test_values_are_copied_only_when_one_expired():
+    """X97: checking the age of the values replaces the state only when a
+    field actually expired."""
+    account = environment()
+    device = account.devices["serial-A"]
+    emit(account, "shadows/state/get/accepted", state())
+    before = device.state
+    account.expire_values(device)
+    assert device.state is before
+    start = device.state_fields_received_at["mode"]
+    with patch(MODULE + ".monotonic", return_value=start + 901):
+        account.expire_values(device)
+    assert device.state is not before and "mode" not in device.state.reported
+
+
+async def test_a_state_read_during_the_wait_never_confirms_a_trigger():
+    """X109: a full state read (for example the periodic one) gives every
+    field a newer version; only a report pushed by the unit confirms."""
+    account = environment()
+    shadow = ShadowService(account, {"filterReset": True}, lambda key: False)
+    serve = shadow.publish
+
+    async def publish(name, payload, **kwargs):
+        await serve(name, payload, **kwargs)
+        if name.endswith("/update") and json.loads(payload)["state"]["desired"].get(
+            "filterReset"
+        ):
+            shadow.version += 1
+            emit(account, "shadows/state/get/accepted", shadow.document())
+
+    account._mqtt.publish.side_effect = publish
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state(
+            "serial-A", {"filterReset": True}, lambda d, v: True, trigger=True
+        )
+    assert shadow.updates == [{"filterReset": True}, {"filterReset": None}]

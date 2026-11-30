@@ -21,17 +21,21 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
+from . import legacy_bus_controls as legacy_bus
 from .aircon_entities import track_aircon_binary_sensors
+from .aircon_faults import track_aircon_fault_sensor
 from .bacon.access import BaconAccess
 from .bacon.dhw_status import track_status
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.entity import BaconConnectivity
+from .bacon.softener_entities import track_entities as track_softener_entities
 from .control import track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
 from .derived_defrost import binary_sensors as defrost_binary_sensors
 from .derived_defrost import track_defrost_entities
 from .device import device_info_for_resource, grouped_entity_name
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
+from .entity_keys import semantic_key as _semantic_key
 from .faults import (
     MAX_FAULT_ATTRIBUTES,
     fault_code_search_url,
@@ -40,11 +44,17 @@ from .faults import (
     no_active_faults_label,
 )
 from .flow_range import track_flow_range_sensors
+from .gateway_reachable import GatewayReachableBinarySensor
 from .holidays import (
+    CircuitHoliday,
     HolidayState,
+    circuit_holiday_state,
+    circuit_root,
+    holiday_circuits,
     is_holiday_resource_path,
     parse_holiday_state,
 )
+from .i18n import localize
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import (
@@ -61,11 +71,14 @@ from .sensor import (
     _is_boolean_resource,
     _nested_scalar_keys,
     _nested_value,
-    _semantic_key,
     _values_scalar_keys,
 )
 from .start_counters import is_start_counter_path
-from .variable_tariff_entities import track_tariff_binary_sensor
+from .update_gate import per_pass
+from .variable_tariff_entities import (
+    track_optimised_hour_sensor,
+    track_tariff_binary_sensor,
+)
 from .wallbox_entities import track_wallbox_entities
 from .water_softener import low_salt, softener_capability, softener_value
 from .write_policies import context_of, rrc_kwargs
@@ -90,6 +103,10 @@ class BoschBuderusBinarySensorEntityDescription(BinarySensorEntityDescription):
     value_key: str | None = None
 
 
+# Read-only platform fed by coordinators: no limit on parallel updates.
+PARALLEL_UPDATES = 0
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: BoschBuderusConfigEntry,
@@ -105,13 +122,16 @@ def _setup_entities(
     """Create entities from every safe boolean found during discovery."""
     track_wallbox_entities(Platform.BINARY_SENSOR, entry, async_add_entities)
     track_aircon_binary_sensors(entry, async_add_entities)
+    track_aircon_fault_sensor(entry, async_add_entities)  # P01.7
     entities: list[BinarySensorEntity] = []
     if (account := entry.bacon) is not None:
         track_dry_entities(entry, account, async_add_entities, "binary_sensor")
         _track_connectivity(entry, account, async_add_entities)
+        track_softener_entities(entry, account, async_add_entities, "binary_sensor")
     for coordinator in entry.coordinators:
         entities.append(BoschBuderusSystemFaultBinarySensor(coordinator))
         entities.append(BoschBuderusCloudControlBinarySensor(coordinator))
+        entities.append(GatewayReachableBinarySensor(coordinator))
         track_entity_once(
             entry,
             coordinator,
@@ -119,6 +139,7 @@ def _setup_entities(
             partial(_has_holiday_resources, coordinator),
             partial(BoschBuderusHolidayActiveBinarySensor, coordinator),
         )
+        _track_circuit_holidays(entry, coordinator, async_add_entities)
     async_add_entities(entities)
     if account is not None:
         track_status(entry, account, async_add_entities)
@@ -126,6 +147,8 @@ def _setup_entities(
         _track_binary_sensors(entry, coordinator, async_add_entities)
         track_flow_range_sensors(entry, coordinator, async_add_entities)
         track_tariff_binary_sensor(entry, coordinator, async_add_entities)
+        # P11.5: the optimised hour of an iCom heat pump.
+        track_optimised_hour_sensor(entry, coordinator, async_add_entities)
         track_defrost_entities(
             entry, coordinator, async_add_entities, defrost_binary_sensors
         )
@@ -173,6 +196,39 @@ def _track_connectivity(
 
 def _has_holiday_resources(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     return any(is_holiday_resource_path(path) for path in coordinator.resources)
+
+
+def _track_circuit_holidays(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """P08.6: one holiday sensor per heating and hot water circuit, once its
+    circuit and the holiday readings naming it are known."""
+    seen: set[str] = set()
+
+    @callback
+    def discover() -> None:
+        resources = {
+            **coordinator.resources,
+            **coordinator.displayed_holiday_resources(),
+        }
+        additions = []
+        for circuit in holiday_circuits(resources):
+            root = circuit_root(circuit) + "/"
+            if circuit in seen or not any(
+                path.startswith(root) for path in coordinator.resources
+            ):
+                continue
+            seen.add(circuit)
+            additions.append(
+                BoschBuderusCircuitHolidayBinarySensor(coordinator, circuit)
+            )
+        if additions:
+            async_add_entities(additions)
+
+    discover()
+    entry.async_on_unload(coordinator.async_add_listener(discover))
 
 
 def _track_binary_sensors(
@@ -254,10 +310,82 @@ class BoschBuderusHolidayActiveBinarySensor(
 
     @property
     def _state(self) -> HolidayState:
-        return parse_holiday_state(
-            self._available_resources,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        # X105: worked out once per update pass.
+        return per_pass(
+            self.coordinator,
+            ("holiday_state", "shown", "gateway_now"),
+            lambda: parse_holiday_state(
+                self._available_resources,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+                gateway_now=self.coordinator.holiday_now(),
+            ),
+        )
+
+
+class BoschBuderusCircuitHolidayBinarySensor(
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], BinarySensorEntity
+):
+    """P08.6: whether a holiday applies to one heating or hot water circuit."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "holiday_active"
+
+    def __init__(
+        self, coordinator: BoschBuderusDataUpdateCoordinator, circuit: str
+    ) -> None:
+        super().__init__(coordinator)
+        self.circuit = circuit
+        self._root = circuit_root(circuit)
+        key = self._root.strip("/").replace("/", ":")
+        self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{key}:holiday_active"
+        self._attr_name = grouped_entity_name(
+            coordinator,
+            self._root,
+            localize(
+                coordinator.hass.config.language,
+                "Urlaubsmodus aktiv",
+                "Holiday mode active",
+            ),
+        )
+
+    @property
+    def available(self) -> bool:
+        # Display only, like the holiday sensor of the gateway.
+        return any(is_holiday_resource_path(path) for path in self._resources)
+
+    @property
+    def is_on(self) -> bool | None:
+        return self._state.active
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        period = self._state.period
+        if period is None:
+            return {}
+        return {"start": period.start.isoformat(), "end": period.end.isoformat()}
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, self._root)
+
+    @property
+    def _resources(self) -> dict[str, Resource]:
+        return self.coordinator.displayed_holiday_resources()
+
+    @property
+    def _state(self) -> CircuitHoliday:
+        # X105: worked out once per update pass.
+        return per_pass(
+            self.coordinator,
+            ("circuit_holiday", self.circuit),
+            lambda: circuit_holiday_state(
+                self._resources,
+                self.circuit,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+                gateway_now=self.coordinator.holiday_now(),
+            ),
         )
 
 
@@ -471,6 +599,8 @@ def _description(
             EntityCategory.DIAGNOSTIC
             if capability_maturity(resource.path) is CapabilityMaturity.UNDERSTOOD
             and softener_capability(resource.path) is None
+            # P17b: extra hot water of a CAN system is shown like a state.
+            and not legacy_bus.EXTRA_DHW_ACTIVE.fullmatch(resource.path)
             else None
         ),
         device_class=BinarySensorDeviceClass.PROBLEM
@@ -559,6 +689,9 @@ class BoschBuderusBinarySensor(
                 )
             result = softener_value(resource)
             return result if isinstance(result, bool) else None
+        if legacy_bus.EXTRA_DHW_ACTIVE.fullmatch(resource.path):
+            # P17b (P17.2 i): "ON" while extra hot water runs, "OFF" not.
+            return legacy_bus.extra_dhw_active(resource)
         value = (
             _nested_value(resource, self.entity_description.value_key)
             if self.entity_description.value_key is not None

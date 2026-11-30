@@ -4,7 +4,7 @@ The contract ``rrc_contract_circuit`` turns the heating curve, the supply
 limits, the room influence, the summer/winter and night switching, the
 season mode, the heat-up speed and the setpoint optimization into controls,
 and ``operatingSeason`` into a sensor (CT-G01, CT-G02). The fixture
-``circuit.json`` is synthetic: ``hc1`` in the demo shapes, ``hc2`` in the
+``circuit.json`` is synthetic: ``hc1`` in the documented shapes, ``hc2`` in the
 shapes of the TC100.2 diagnostics (#122) and with refusing metadata. Writes
 run through real coordinator cycles against ``tests/helpers/rrc_cloud.py``.
 Nothing of it reaches another gateway (S11).
@@ -79,6 +79,7 @@ SEASON_MODE = f"{HC1}/seasonOptMode"
 OPTIMIZATION = f"{HC1}/setpointOptimization"
 HEATUP = f"{HC1}/buildingHeatup"
 SEASON = f"{HC1}/operatingSeason"
+CONTROL = f"{HC1}/control"
 RRC_GATEWAY = Gateway("gateway-one", device_type="rrc2")
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -129,7 +130,7 @@ def test_fixture_is_synthetic() -> None:
     )
     assert data["provenance"]["physical_device_verified"] is False
     assert data["provenance"]["basis"] == "compatibility_mapping"
-    assert "demo shapes" in data["provenance"]["redaction"]
+    assert "documented shapes" in data["provenance"]["redaction"]
 
 
 @pytest.mark.parametrize(
@@ -141,10 +142,11 @@ def test_fixture_is_synthetic() -> None:
         (SUPPLY_MAX, "number", False, {"ui_step": 1.0}),
         (INFLUENCE, "number", False, {"ui_step": 1.0}),
         # CIRCUIT-03: the summer/winter and night settings act only with
-        # weather-compensated control; disabled by default like the curve.
-        (SUWI_THRESHOLD, "number", False, {"ui_step": 0.5}),
+        # weather-compensated control; the night settings are disabled by
+        # default like the curve, the summer/winter ones enabled (X67).
+        (SUWI_THRESHOLD, "number", True, {"ui_step": 0.5}),
         (NIGHT_THRESHOLD, "number", False, {"ui_step": 0.5}),
-        (SUWI_MODE, "select", False, {"options": ("off", "automatic")}),
+        (SUWI_MODE, "select", True, {"options": ("off", "automatic")}),
         (NIGHT_MODE, "select", False, {"options": ("off", "automatic")}),
         (
             SEASON_MODE,
@@ -205,7 +207,6 @@ def test_settings_become_controls_only_on_an_rrc_plant(
         # S4: a step wider than the range.
         (f"{HC2}/nightThreshold", "invalid_step"),
         # Installer settings and readings: never a control.
-        (f"{HC1}/control", "no_scalar_control_policy"),
         (f"{HC1}/type", "no_scalar_control_policy"),
         (f"{HC1}/typeRoomControl", "no_scalar_control_policy"),
         (SEASON, "no_scalar_control_policy"),
@@ -222,7 +223,7 @@ def test_settings_without_a_safe_contract_give_no_control(
 
 
 def test_room_influence_in_the_unit_other_is_a_whole_number_without_unit() -> None:
-    """#122 reports ``other``; the demo shapes report ""."""
+    """#122 reports ``other``; the documented shapes report ""."""
     for path in (INFLUENCE, f"{HC2}/roomInfluence"):
         assessment = assess_control(circuit_tree()[path], RRC_CONTEXT)
         assert assessment.eligible
@@ -312,12 +313,12 @@ def test_season_mode_needs_its_current_mode_among_the_offered_ones(
     assert assessment.eligible is eligible
     if not eligible:
         assert assessment.rejection_reason == "current_option_not_advertised"
-    # Only the season mode needs it.
+    # Only the control strategy (P12.4) and the season mode need it.
     assert [
         policy
         for policy in rrc_contract_circuit.ENUM_POLICIES
         if policy.current_required
-    ] == [rrc_contract_circuit.SEASON_MODE_POLICY]
+    ] == [rrc_contract_circuit.CONTROL_POLICY, rrc_contract_circuit.SEASON_MODE_POLICY]
 
 
 @pytest.mark.parametrize(
@@ -665,10 +666,10 @@ ALL_LIMITS = (uid(CURVE_MIN), uid(CURVE_MAX), uid(SUPPLY_MIN), uid(SUPPLY_MAX))
 
 
 async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
-    """Numbers disabled by default (W4-E1), as are the summer/winter and
-    night settings (CIRCUIT-03); the season mode and the switch enabled, all
-    configuration; mirrors disabled; nothing for refusals or the heat-up
-    speed (CIRCUIT-01)."""
+    """Numbers disabled by default (W4-E1), as are the night settings
+    (CIRCUIT-03); the summer/winter settings (X67), the season mode and the
+    switch enabled, all configuration; mirrors disabled; nothing for
+    refusals or the heat-up speed (CIRCUIT-01)."""
     cloud = CircuitCloud(plant())
     entry, _coordinator, _sleeps, stack, _clock = await _setup(hass, cloud)
     registry = er.async_get(hass)
@@ -681,12 +682,14 @@ async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
             ("number", uid(INFLUENCE)): True,
             ("number", uid(f"{HC2}/roomInfluence")): True,
             ("number", uid(f"{HC2}/heatCurveMin")): True,
-            ("number", uid(SUWI_THRESHOLD)): True,
+            ("number", uid(SUWI_THRESHOLD)): False,
             ("number", uid(NIGHT_THRESHOLD)): True,
-            ("select", uid(SUWI_MODE)): True,
+            ("select", uid(SUWI_MODE)): False,
             ("select", uid(NIGHT_MODE)): True,
             ("select", uid(SEASON_MODE)): False,
             ("switch", uid(OPTIMIZATION)): False,
+            # P12.4: the control strategy, disabled by default.
+            ("select", uid(CONTROL)): True,
         }
         for (domain, unique_id), disabled in expected.items():
             entity = registry.async_get(_entity_id(hass, domain, unique_id))
@@ -705,7 +708,6 @@ async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
             ("select", f"{HC2}/nightSwitchMode"),
             ("number", f"{HC2}/suWiThreshold"),
             ("number", f"{HC2}/nightThreshold"),
-            ("select", f"{HC1}/control"),
             ("select", f"{HC1}/type"),
             ("select", f"{HC1}/typeRoomControl"),
         ):
@@ -923,6 +925,281 @@ async def test_weather_settings_only_with_weather_compensated_control(
         await _teardown(hass, entry, stack)
 
 
+# ------------------------------------------------- control strategy (P12.4)
+
+
+@pytest.mark.parametrize("value", ["weather", "room"])
+def test_the_control_strategy_is_a_disabled_configuration_selection(
+    value: str,
+) -> None:
+    """P12.4: weather-compensated or room-controlled, disabled by default."""
+    resource = replace(circuit_tree()[CONTROL], value=value)
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert assessment.eligible, assessment.rejection_reason
+    assert assessment.policy is rrc_contract_circuit.CONTROL_POLICY
+    assert assessment.platform == "select"
+    assert assessment.options == ("weather", "room")
+    assert assessment.enabled_by_default is False
+    assert rrc_contracts.category(CONTROL) == "config"
+    assert rrc_contracts.entity_key(CONTROL, "select") == "rrc_control_strategy"
+    assert rrc_contracts.is_mirror(CONTROL)
+    # S11: no control strategy selection on another gateway.
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+    # Only one of the two values is ever written.
+    validate_control_value(resource, "weather", RRC_CONTEXT)
+    validate_control_value(resource, "room", RRC_CONTEXT)
+    with pytest.raises(WriteValidationError):
+        validate_control_value(resource, "none", RRC_CONTEXT)
+
+
+@pytest.mark.parametrize(
+    ("value", "writable", "reason"),
+    [
+        # No choice ("none"): no selection.
+        ("none", True, "missing_options"),
+        ("weather", False, "not_writable"),
+    ],
+)
+def test_no_control_strategy_selection_without_a_choice_or_write_access(
+    value: str, writable: bool, reason: str
+) -> None:
+    base = circuit_tree()[CONTROL]
+    resource = replace(
+        base, value=value, metadata=replace(base.metadata, writable=writable)
+    )
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert not assessment.eligible
+    assert assessment.rejection_reason == reason
+
+
+async def test_the_control_strategy_switches_the_weather_settings_on(
+    hass: HomeAssistant,
+) -> None:
+    """P12.4 in real cycles: room control shows "room"; a change to
+    "weather" reads the leaf freshly, sends exactly one PUT and reads it back;
+    the heating curve then takes writes without a restart."""
+    tree = plant()
+    tree[CONTROL] = replace(tree[CONTROL], value="room")
+    cloud = CircuitCloud(tree)
+    entry, coordinator, sleeps, stack, _clock = await _setup(
+        hass, cloud, enabled=(uid(CURVE_MAX), ("select", uid(CONTROL)))
+    )
+    control_id = _entity_id(hass, "select", uid(CONTROL))
+    curve_max = _entity_id(hass, "number", uid(CURVE_MAX))
+    try:
+        state = hass.states.get(control_id)
+        assert state.state == "room"
+        assert state.attributes["options"] == ["weather", "room"]
+        with pytest.raises(ServiceValidationError) as off:
+            await _set_number(hass, curve_max, 61)
+        assert off.value.translation_key == "rrc_weather_control_off"
+        assert cloud.written() == []
+
+        before = cloud.calls.copy()
+        await _select(hass, control_id, "weather")
+        # S5: read freshly first, then exactly one PUT of the string.
+        assert cloud.calls["BULK", CONTROL] > before["BULK", CONTROL]
+        assert cloud.written() == [("PUT", CONTROL, "weather")]
+        assert sleeps == [1.0]
+        assert hass.states.get(control_id).state == "weather"
+        assert coordinator.data[CONTROL].resource.value == "weather"
+
+        # No restart: the heating curve takes the write now.
+        await _set_number(hass, curve_max, 61)
+        assert cloud.written("PUT")[-1] == ("PUT", CURVE_MAX, 61.0)
+
+        # Back to room control: the settings refuse again.
+        await _select(hass, control_id, "room")
+        assert cloud.written("PUT")[-1] == ("PUT", CONTROL, "room")
+        with pytest.raises(ServiceValidationError) as off_again:
+            await _set_number(hass, curve_max, 62)
+        assert off_again.value.translation_key == "rrc_weather_control_off"
+        assert len(cloud.written("PUT")) == 3
+        # Never a value outside the two.
+        with pytest.raises(ServiceValidationError):
+            await _select(hass, control_id, "none")
+        assert len(cloud.written("PUT")) == 3
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_a_control_strategy_not_taken_over_stays_at_the_reading(
+    hass: HomeAssistant,
+) -> None:
+    """P12.4: a read-back with the old value reports the write as not
+    confirmed, never sends it again, and the selection shows the reading."""
+    tree = plant()
+    tree[CONTROL] = replace(tree[CONTROL], value="room")
+    cloud = CircuitCloud(tree)
+    entry, coordinator, _sleeps, stack, clock = await _setup(
+        hass, cloud, enabled=(("select", uid(CONTROL)),)
+    )
+    control_id = _entity_id(hass, "select", uid(CONTROL))
+    try:
+        cloud.ignore_writes.add(CONTROL)
+        with pytest.raises(HomeAssistantError) as ignored:
+            await _select(hass, control_id, "weather")
+        assert ignored.value.translation_key == "rrc_write_pending_confirmation"
+        assert cloud.written() == [("PUT", CONTROL, "weather")]
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(control_id).state == "room"
+        assert cloud.written() == [("PUT", CONTROL, "weather")]
+
+        # A 4xx refusal: nothing changes, nothing is repeated.
+        cloud.ignore_writes.clear()
+        cloud.forbidden.add(CONTROL)
+        with pytest.raises(HomeAssistantError) as forbidden:
+            await _select(hass, control_id, "weather")
+        assert forbidden.value.translation_key == "write_refused"
+        assert len(cloud.written()) == 2
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_no_control_strategy_selection_for_none(hass: HomeAssistant) -> None:
+    """P12.4: a circuit without a choice ("none") keeps its reading only."""
+    tree = plant()
+    tree[CONTROL] = replace(tree[CONTROL], value="none")
+    cloud = CircuitCloud(tree)
+    entry, _coordinator, _sleeps, stack, _clock = await _setup(hass, cloud)
+    try:
+        registry = er.async_get(hass)
+        assert registry.async_get_entity_id("select", DOMAIN, uid(CONTROL)) is None
+        assert cloud.written() == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+# --------------------------------------- humidity synchronisation (P12.8)
+
+HUMIDITY_SYNC = f"{HC1}/cooling/humiditySync"
+
+
+def _with_cooling(value: object = "false", **fields: object) -> dict[str, Resource]:
+    """The whole controller with a listed cooling folder below hc1."""
+    tree = plant()
+    tree[HC1] = parse_resource(
+        {
+            "id": HC1,
+            "type": "refEnum",
+            "references": [
+                *({"id": ref.path} for ref in tree[HC1].references),
+                {"id": f"{HC1}/cooling"},
+            ],
+        }
+    )
+    tree[f"{HC1}/cooling"] = parse_resource(
+        {
+            "id": f"{HC1}/cooling",
+            "type": "refEnum",
+            "references": [{"id": HUMIDITY_SYNC}],
+        }
+    )
+    item: dict[str, object] = {
+        "id": HUMIDITY_SYNC,
+        "type": "stringValue",
+        "writeable": 1,
+        "recordable": 0,
+        "value": value,
+        **fields,
+    }
+    tree[HUMIDITY_SYNC] = parse_resource(item)
+    return tree
+
+
+def test_the_humidity_synchronisation_is_an_enabled_configuration_switch() -> None:
+    resource = _with_cooling()[HUMIDITY_SYNC]
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert assessment.eligible, assessment.rejection_reason
+    assert assessment.policy is rrc_contract_circuit.HUMIDITY_SYNC_POLICY
+    assert assessment.platform == "switch"
+    # X67: enabled by default.
+    assert assessment.enabled_by_default is True
+    assert rrc_contracts.category(HUMIDITY_SYNC) == "config"
+    assert (
+        rrc_contracts.entity_key(HUMIDITY_SYNC, "switch") == "rrc_cooling_humidity_sync"
+    )
+    assert rrc_contracts.is_mirror(HUMIDITY_SYNC)
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+
+
+@pytest.mark.parametrize(
+    ("value", "fields"),
+    [
+        ("on", {}),
+        ("TRUE", {}),
+        (True, {"type": "booleanValue"}),
+        ("true", {"writeable": 0}),
+        ("true", {"allowedValues": ["true", "false", "auto"]}),
+    ],
+)
+def test_no_humidity_synchronisation_switch_in_another_shape(
+    value: object, fields: dict[str, object]
+) -> None:
+    resource = _with_cooling(value, **fields)[HUMIDITY_SYNC]
+    assert not assess_control(resource, RRC_CONTEXT).eligible
+
+
+async def test_the_humidity_synchronisation_switches_with_a_read_back(
+    hass: HomeAssistant,
+) -> None:
+    """P12.8 in real cycles: off reads "false"; on sends exactly "true" once
+    and reads it back; a read-back with the old value is not confirmed."""
+    cloud = CircuitCloud(_with_cooling())
+    entry, coordinator, sleeps, stack, _clock = await _setup(
+        hass, cloud, enabled=(("switch", uid(HUMIDITY_SYNC)),)
+    )
+    switch_id = _entity_id(hass, "switch", uid(HUMIDITY_SYNC))
+    try:
+        entity = er.async_get(hass).async_get(switch_id)
+        assert entity.entity_category is EntityCategory.CONFIG
+        assert entity.translation_key == "rrc_cooling_humidity_sync"
+        assert hass.states.get(switch_id).state == "off"
+        before = cloud.calls.copy()
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": switch_id}, blocking=True
+        )
+        assert cloud.calls["BULK", HUMIDITY_SYNC] > before["BULK", HUMIDITY_SYNC]
+        assert cloud.written() == [("PUT", HUMIDITY_SYNC, "true")]
+        assert sleeps == [1.0]
+        assert hass.states.get(switch_id).state == "on"
+
+        cloud.ignore_writes.add(HUMIDITY_SYNC)
+        with pytest.raises(HomeAssistantError) as ignored:
+            await hass.services.async_call(
+                "switch", "turn_off", {"entity_id": switch_id}, blocking=True
+            )
+        assert ignored.value.translation_key == "rrc_write_pending_confirmation"
+        assert cloud.written("PUT")[-1] == ("PUT", HUMIDITY_SYNC, "false")
+        assert len(cloud.written()) == 2
+        resources = {
+            path: snapshot.resource for path, snapshot in coordinator.data.items()
+        }
+        report = rrc_contracts.diagnostics(resources)["circuit"]["settings"]
+        assert report["cooling/humiditySync"]["writable"] == 1
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_no_cooling_listed_reads_nothing_of_it(hass: HomeAssistant) -> None:
+    """P12.8: a controller that does not list the leaf gets no request for
+    it and no switch."""
+    cloud = CircuitCloud(plant())
+    entry, _coordinator, _sleeps, stack, _clock = await _setup(hass, cloud)
+    try:
+        # The usual optional probes of a circuit's cooling stay; the
+        # synchronisation is never probed.
+        assert HUMIDITY_SYNC not in cloud.all_requested()
+        registry = er.async_get(hass)
+        assert (
+            registry.async_get_entity_id("switch", DOMAIN, uid(HUMIDITY_SYNC)) is None
+        )
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_other_limit_without_a_current_reading_blocks_the_write(
     hass: HomeAssistant,
 ) -> None:
@@ -1127,7 +1404,7 @@ async def test_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         cloud.forbidden.add(SEASON_MODE)
         with pytest.raises(HomeAssistantError) as forbidden:
             await _select(hass, season_mode, "automatic")
-        assert forbidden.value.translation_key == "write_failed"
+        assert forbidden.value.translation_key == "write_refused"
         cloud.forbidden.discard(SEASON_MODE)
         await poll()
 
@@ -1197,6 +1474,16 @@ async def test_other_gateways_get_nothing_of_the_contract(hass: HomeAssistant) -
                 # controller (test_summer_winter_circuit.py).
                 continue
             for domain in ("number", "select", "switch"):
+                if domain == "switch" and path == "setpointOptimization":
+                    # Since 0.9.3-beta.6 a generic switch of a circuit without
+                    # a room controller when the leaf reads on or off without
+                    # a list (test_hc_controls_extra.py), enabled by default
+                    # since X67.
+                    entity_id = registry.async_get_entity_id(
+                        domain, DOMAIN, uid(f"{HC1}/{path}")
+                    )
+                    assert registry.async_get(entity_id).disabled_by is None
+                    continue
                 assert (
                     registry.async_get_entity_id(domain, DOMAIN, uid(f"{HC1}/{path}"))
                     is None
@@ -1414,3 +1701,105 @@ async def test_dialog_offers_weather_settings_only_with_weather_control(
         assert f"{HC2}/heatCurveMin" in keys
     finally:
         await _teardown(hass, entry, stack)
+
+
+# ------------------------------ L-26, L-31: circuit readings (P05.5)
+POWER = f"{HC1}/powerSetpoint"
+SUPPLY_SETPOINT = f"{HC1}/supplyTemperatureSetpoint"
+DESIGN_OUTDOOR = f"{HC1}/minOutdoorTemp"
+
+
+def _generic(path: str) -> str:
+    return f"gateway-one:{path.strip('/').replace('/', ':')}"
+
+
+async def test_circuit_readings_have_their_names_units_and_defaults(
+    hass: HomeAssistant,
+) -> None:
+    """Power demand and supply temperature setpoint enabled, the design
+    outdoor temperature a disabled diagnostic one, each under its unique ID
+    of before; never a control (see the refusals above)."""
+    cloud = RrcCloud(plant())
+    entry, coordinator, _sleeps, stack, clock = await _setup(hass, cloud)
+    try:
+        registry = er.async_get(hass)
+        expected = {
+            POWER: ("rrc_power_setpoint", True, None),
+            SUPPLY_SETPOINT: ("rrc_supply_temperature_setpoint", True, None),
+            DESIGN_OUTDOOR: (
+                "rrc_min_outdoor_temperature",
+                False,
+                EntityCategory.DIAGNOSTIC,
+            ),
+        }
+        for path, (key, enabled, category) in expected.items():
+            item = registry.async_get(_entity_id(hass, "sensor", _generic(path)))
+            assert item is not None
+            assert item.translation_key == key, path
+            assert (item.disabled_by is None) is enabled, path
+            assert item.entity_category == category, path
+            for domain in ("number", "select", "switch"):
+                assert registry.async_get_entity_id(domain, DOMAIN, uid(path)) is None
+        power = hass.states.get(_entity_id(hass, "sensor", _generic(POWER)))
+        assert power.name.endswith("Power demand")
+        assert float(power.state) == 0
+        assert power.attributes["unit_of_measurement"] == "%"
+        assert power.attributes["state_class"] == "measurement"
+        supply = hass.states.get(_entity_id(hass, "sensor", _generic(SUPPLY_SETPOINT)))
+        assert supply.name.endswith("Supply temperature setpoint")
+        assert float(supply.state) == 35
+        assert supply.attributes["unit_of_measurement"] == "°C"
+        assert supply.attributes["device_class"] == "temperature"
+        assert supply.attributes["state_class"] == "measurement"
+
+        # Case 4 in the regular cycle: another unit shows no value, never a
+        # converted one; the reported unit again shows the value again.
+        for path, unit in ((POWER, "kW"), (SUPPLY_SETPOINT, "F")):
+            resource = cloud.tree[path]
+            cloud.tree[path] = replace(
+                resource,
+                value=40,
+                metadata=replace(resource.metadata, unit=unit),
+            )
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        for path in (POWER, SUPPLY_SETPOINT):
+            state = hass.states.get(_entity_id(hass, "sensor", _generic(path)))
+            assert state.state == "unknown", path
+        resource = cloud.tree[POWER]
+        cloud.tree[POWER] = replace(
+            resource, metadata=replace(resource.metadata, unit="%")
+        )
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        state = hass.states.get(_entity_id(hass, "sensor", _generic(POWER)))
+        assert float(state.state) == 40
+        assert cloud.writes == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+def test_the_unit_rule_applies_to_room_controllers_only() -> None:
+    from types import SimpleNamespace
+
+    from custom_components.bosch_buderus_heating.sensor import _rrc_unit_fits
+
+    reading = parse_resource(
+        {"id": POWER, "type": "floatValue", "unitOfMeasure": "kW", "value": 4}
+    )
+    rrc = SimpleNamespace(control_context=lambda: RRC_CONTEXT)
+    other = SimpleNamespace(control_context=lambda: GENERIC_CONTEXT)
+    assert _rrc_unit_fits(rrc, reading) is False
+    assert _rrc_unit_fits(other, reading) is True
+    percent = replace(reading, metadata=replace(reading.metadata, unit="%"))
+    assert _rrc_unit_fits(rrc, percent) is True
+    celsius = parse_resource(
+        {"id": SUPPLY_SETPOINT, "type": "floatValue", "unitOfMeasure": "°C"}
+    )
+    assert _rrc_unit_fits(rrc, celsius) is True
+    unrelated = parse_resource(
+        {"id": f"{HC1}/heatCurveMin", "type": "floatValue", "unitOfMeasure": "kW"}
+    )
+    assert _rrc_unit_fits(rrc, unrelated) is True

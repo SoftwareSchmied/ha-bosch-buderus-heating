@@ -28,15 +28,60 @@ automatically by Home Assistant.
 Locally displayed identity diagnostics do not relax this policy. Serial
 numbers, UUIDs, country data, and sanitized system information are disabled by
 default in Home Assistant and must never be copied into issues, fixtures, logs,
-or diagnostic exports without explicit redaction. Internal token fields from
-system information are never exposed.
+or diagnostic exports without explicit redaction. The `Tok` field of system
+information is the place number of a component, not a secret; it
+appears with the type number in the diagnostics block `plant` and in the
+attribute `components` of the heat generator sensor. The plant model only
+compares the serial number fields of system information (`No`,
+`ProductSerialNumber`, `ModuleSerialNumber`) and `ProductUuid` with the
+other fields of a row, to leave out a text equal to them; it never keeps or
+shows them. The gateway's own device shows its serial number as before.
+
+## Stored plant row
+
+The file `.storage/bosch_buderus_heating.calculated_values` keeps the saved
+calculated values of all gateways, one row per key; each key starts with the
+gateway ID, so the rows of a gateway are deleted with it (when no entry uses
+the gateway any more). The file is private to the Home Assistant host and is
+not part of any diagnostics export. The same holds for
+`.storage/bosch_buderus_heating.published_counters` (the last number shown
+by each energy counter entity, keyed by its unique ID, which starts with the
+gateway ID): since 0.9.3-beta.8 its rows of a gateway are deleted with it as
+well.
+
+Since schema 49 of the diagnostics, one row per gateway (`<gateway>:plant`)
+holds the plant model: the component lists of the cloud and of the local
+access (place, type number, version, product name, hardware type, update
+type, software identifier and article number of the model per component),
+when each component was first seen and, for 30 days, when it disappeared,
+the reported type values as safe tokens, the gateway class and firmware, the
+inputs of the hybrid manager rule, the plant kind with its evidence and
+conflicts, and the results of targeted reads. It never holds serial numbers,
+UUIDs or the `No` field. The row is written only when its content changes;
+it holds no running time stamps. After a restart it gives the plant kind
+before the module list is read again. Versions of the plant model appear
+here and in the diagnostics only, never in the attributes of the heat
+generator sensor or in the log (the diagnostic sensor Outdoor unit software
+version shows the version of the outdoor unit since 0.9.2); with the optional
+component devices on, a device also shows the software version its
+component reports, as the component list keeps it (a text with a control
+character, longer than 64 characters or equal to an identifier of its row
+is never kept). The form is
+[`schemas/plant-store-row.v1.json`](schemas/plant-store-row.v1.json).
+
+The test cases of the plant model in `tests/fixtures/plant_cases/` are
+constructed from the structure of diagnostics files: type numbers and places
+as reported, versions, names and article numbers constructed, identifiers
+replaced by markers. A test checks that no marker reaches the diagnostics,
+the stored row, the anonymized inventory or the log.
 
 ## Home Assistant diagnostics
 
 The integration diagnostic export contains schema, aggregate state and a narrow
 allowlist of technical metadata in schema 14. Known product labels, recognized
-manufacturers, strictly numeric dotted version strings and validated installed
-circuit counts may be included. Its privacy declaration explicitly identifies
+manufacturers, version strings made of letters, digits and `._-` (for
+example a firmware version or the software version of a system component)
+and validated installed circuit counts may be included. Its privacy declaration explicitly identifies
 these allowed resource values when present. It omits config-entry data,
 credentials, stable identifiers, unrestricted firmware/product text, current
 measurements and settings, user-defined names, request URLs and response bodies.
@@ -77,7 +122,8 @@ Some resources are never requested at all, on any gateway: the radio device
 arrays `/devices/devN` of room controllers (they carry the radio key `dlk` and
 the radio identifier `sgtin`), `/devices/productLookup`, every `homematicip`
 subtree, `/gateway/userPassword`, `/gateway/user/*`, `/gateway/installer/*`,
-`/system/location/*` and `/system/autoAway/users/list`. They are not stored in
+`/system/location/*` and `/system/autoAway/users/*` (the list and the
+user entries, whose `name` holds a first name). They are not stored in
 the discovery inventory either; an inventory of an earlier release drops them
 when it is loaded. `dlk` counts as an identifier word like `sgtin`. The
 synthetic fixture `ct200-shapes.json` fills these resources with marker

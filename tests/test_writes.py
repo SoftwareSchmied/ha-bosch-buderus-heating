@@ -7,19 +7,28 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.bosch_buderus_heating.pointt import (
+    AccessTokenRejected,
     InvalidPayload,
+    ProtocolError,
+    RateLimited,
+    RefreshRefused,
     RequestTimeout,
     Resource,
+    ResourceError,
     ResourceMetadata,
+    ServerTimeout,
     ServiceUnavailable,
+    TokenEndpointRejection,
+    UnexpectedHttpStatus,
     WriteNotConfirmed,
-    WriteRejected,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.writes import (
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
+    DHW_OPERATION_MODE_POLICY,
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     SILENT_MODE_POLICY,
+    WriteNotSent,
     WriteService,
     enum_policy_for_resource,
     number_policy_for_resource,
@@ -115,6 +124,48 @@ async def test_matching_cache_revalidates_live_write_permissions() -> None:
     client.put_resource_value.assert_not_awaited()
 
 
+async def test_an_unlisted_spelling_of_off_stands_for_off() -> None:
+    """P09.8: a reading of "off" while the gateway lists only "Off" is
+    already Off; nothing is sent."""
+    path = "/dhwCircuits/dhw1/operationMode"
+    client = AsyncMock()
+    current = _resource("off", path=path, allowed_values=("Off", "high"))
+    client.get_resource.return_value = current
+
+    result = await WriteService(client).async_write_enum(
+        "gateway-one", current, "Off", DHW_OPERATION_MODE_POLICY
+    )
+
+    assert result.resource is current
+    client.put_resource_value.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("current", "requested"), [("Off", "off"), ("off", "Off")])
+async def test_a_listed_spelling_of_off_is_written_as_chosen(
+    current: str, requested: str
+) -> None:
+    """A code the gateway lists next to its other spelling is written as
+    chosen, even while the other spelling is read."""
+    path = "/dhwCircuits/dhw1/operationMode"
+    listed = ("Off", "off", "high")
+    client = AsyncMock()
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = _resource(
+        requested, path=path, allowed_values=listed
+    )
+
+    result = await WriteService(client, sleep=AsyncMock()).async_write_enum(
+        "gateway-one",
+        _resource(current, path=path, allowed_values=listed),
+        requested,
+        DHW_OPERATION_MODE_POLICY,
+    )
+
+    client.put_resource_value.assert_awaited_once_with("gateway-one", path, requested)
+    client.get_resource.assert_awaited_once_with("gateway-one", path)
+    assert result.resource.value == requested
+
+
 async def test_timed_out_put_is_not_retried_and_can_be_confirmed() -> None:
     client = AsyncMock()
     client.put_resource_value.side_effect = RequestTimeout()
@@ -189,31 +240,78 @@ async def test_delayed_read_back_retries_only_get_requests() -> None:
         _resource("auto", path="/heatingCircuits/hc2/operationMode"),
     ],
 )
-async def test_invalid_write_echo_is_rejected(response: Resource) -> None:
+async def test_a_write_answer_without_the_value_is_read_back(
+    response: Resource,
+) -> None:
+    """X93: a success answer without a value, with another value or for
+    another path leaves the outcome open: the read-back decides, as after a
+    timeout, and nothing is sent again."""
     client = AsyncMock()
     client.put_resource_value.return_value = response
+    client.get_resource.return_value = _resource("auto")
+    sleep = AsyncMock()
 
-    with pytest.raises(WriteRejected):
-        await WriteService(client).async_write_enum(
-            "gateway-one",
-            _resource(),
-            "auto",
-            HEATING_CIRCUIT_OPERATION_MODE_POLICY,
-        )
-    client.get_resource.assert_not_awaited()
+    result = await WriteService(client, sleep=sleep).async_write_enum(
+        "gateway-one",
+        _resource(),
+        "auto",
+        HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+    )
+
+    assert result.resource.value == "auto"
+    client.put_resource_value.assert_awaited_once()
+    client.get_resource.assert_awaited_once_with("gateway-one", PATH)
 
 
-async def test_invalid_write_payload_is_rejected_without_read_back() -> None:
+@pytest.mark.parametrize(
+    ("error", "counted"),
+    [
+        (ServiceUnavailable(request_sent=False), False),
+        (RequestTimeout(), True),
+        (None, True),
+    ],
+)
+async def test_only_a_request_that_left_counts_as_sent(error, counted) -> None:
+    """X72: ``on_sent`` (the sent counter of a room controller) is called once
+    the request went out, but not for one that certainly never left."""
     client = AsyncMock()
-    client.put_resource_value.side_effect = InvalidPayload("bad response")
+    client.put_resource_value.side_effect = error
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = _resource("auto")
+    sent: list[int] = []
+    service = WriteService(client, sleep=AsyncMock())
+    try:
+        await service.async_write_enum(
+            "gateway-one",
+            _resource(),
+            "auto",
+            HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+            on_sent=lambda: sent.append(1),
+        )
+    except WriteNotSent:
+        assert not counted
+    assert sent == ([1] if counted else [])
+    client.put_resource_value.assert_awaited_once()
 
-    with pytest.raises(WriteRejected):
-        await WriteService(client).async_write_enum(
+
+@pytest.mark.parametrize(
+    "error", [InvalidPayload("bad response"), ProtocolError("another id")]
+)
+async def test_an_unreadable_write_answer_is_read_back(error: Exception) -> None:
+    client = AsyncMock()
+    client.put_resource_value.side_effect = error
+    client.get_resource.return_value = _resource()
+    sleep = AsyncMock()
+
+    with pytest.raises(WriteNotConfirmed):
+        await WriteService(client, sleep=sleep).async_write_enum(
             "gateway-one",
             _resource(),
             "auto",
             HEATING_CIRCUIT_OPERATION_MODE_POLICY,
         )
+    client.put_resource_value.assert_awaited_once()
+    assert client.get_resource.await_count == 3
 
 
 @pytest.mark.parametrize(
@@ -433,3 +531,116 @@ def test_policy_discovery_excludes_administrative_writes() -> None:
         maximum=80.0,
     )
     assert number_policy_for_resource(other_system) is maximum_supply_policy
+
+
+# P03.3: a write the cloud refuses with a client error.
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (UnexpectedHttpStatus(400), 400),
+        (UnexpectedHttpStatus(409), 409),
+        (UnexpectedHttpStatus(412), 412),
+        (UnexpectedHttpStatus(423), 423),
+        (ResourceError("/x", 403), 403),
+        (ResourceError("/x", 404), 404),
+        (ResourceError("/x", 428), 428),
+    ],
+)
+def test_a_client_error_is_a_refusal(error, status):
+    from custom_components.bosch_buderus_heating.pointt import refusal_from
+
+    refused = refusal_from(error)
+    assert refused is not None and refused.status == status
+    assert refused.precondition is (status == 412)
+    assert refusal_from(refused) is refused
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        UnexpectedHttpStatus(401),
+        ServerTimeout(408),
+        ServerTimeout(499),
+        RateLimited(30),
+        ServiceUnavailable(503),
+        UnexpectedHttpStatus(502),
+        RequestTimeout(),
+        AccessTokenRejected("rejected"),
+        RefreshRefused(400, rejection=TokenEndpointRejection(400)),
+        InvalidPayload("garbled"),
+        ValueError("x"),
+    ],
+)
+def test_other_failures_are_no_refusal(error):
+    from custom_components.bosch_buderus_heating.pointt import refusal_from
+
+    assert refusal_from(error) is None
+
+
+@pytest.mark.parametrize("status", [400, 403, 404, 409, 412, 423])
+async def test_a_refused_put_is_never_read_back_or_sent_again(status):
+    from custom_components.bosch_buderus_heating.pointt import WriteRefused
+
+    resource = Resource(
+        "/heatingCircuits/hc1/operationMode",
+        value="auto",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue",
+            allowed_values=("auto", "manual"),
+            writable=True,
+        ),
+    )
+    client = AsyncMock()
+    client.put_resource_value.side_effect = (
+        ResourceError(resource.path, status)
+        if status in (403, 404)
+        else UnexpectedHttpStatus(status)
+    )
+    service = WriteService(client, sleep=AsyncMock())
+    with pytest.raises(WriteRefused) as raised:
+        await service.async_write_enum(
+            "gateway", resource, "manual", HEATING_CIRCUIT_OPERATION_MODE_POLICY
+        )
+    assert raised.value.status == status
+    client.put_resource_value.assert_awaited_once()
+    client.get_resource.assert_not_awaited()
+
+
+# P11.8: fallback options whatever the current value is ------------------------
+
+
+@pytest.mark.parametrize("missing", [True, False])
+@pytest.mark.parametrize("value", ["fast", "unknownValue"])
+def test_fallback_any_current_offers_the_fallback_options(missing, value) -> None:
+    from dataclasses import replace
+
+    from custom_components.bosch_buderus_heating.write_policies import (
+        EnumWritePolicy,
+    )
+    from custom_components.bosch_buderus_heating.writes import advertised_options
+
+    base = EnumWritePolicy(
+        r"^/x$",
+        frozenset({"stringValue"}),
+        frozenset({"slow", "fast"}),
+        known_only=True,
+        fallback_options=("slow", "fast"),
+    )
+    resource = _resource(value, path="/x", allowed_values=())
+    resource = replace(
+        resource,
+        metadata=replace(resource.metadata, allowed_values_missing=missing),
+    )
+    # Without the flag (#113): only without any list and with a known value.
+    expected = ("slow", "fast") if missing and value == "fast" else ()
+    assert advertised_options(resource, base) == expected
+    flagged = replace(base, fallback_any_current=True)
+    assert advertised_options(resource, flagged) == ("slow", "fast")
+    # A reported list stays as reported.
+    listed = replace(
+        resource, metadata=replace(resource.metadata, allowed_values=("slow",))
+    )
+    assert advertised_options(listed, flagged) == ("slow",)

@@ -25,17 +25,25 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
+from .cloud_only_actions import refuse_without_cloud
 from .const import DOMAIN
-from .control import track_entity_once
+from .control import refused_error, track_entity_once
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .holiday_writes import (
+    HolidayAllDayOnly,
     HolidayAlreadyExists,
+    HolidayCircuitsNotConfirmed,
+    HolidayDateRangeError,
+    HolidayDeleteNeedsFreeSlot,
+    HolidayLimitReached,
+    HolidayNameNotStored,
     HolidayTimeError,
     HolidayTimeRangeError,
     HolidayTimeStepError,
     HolidayWriteNotConfirmed,
     create_holiday_values,
+    holiday_create_unconfirmed_key,
     holiday_resources_from_snapshots,
     update_holiday_values,
 )
@@ -50,8 +58,16 @@ from .holidays import (
 )
 from .i18n import localize
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
-from .pointt import PointTError, Resource, WriteNotConfirmed
+from .pointt import PointTError, Resource, WriteNotConfirmed, WriteRefused
+from .update_gate import per_pass
 from .writes import WriteBusy
+
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -114,16 +130,25 @@ class BoschBuderusHolidayCalendar(
         """Expose writes only while all required capabilities are current."""
         resources = self._available_resources
         result = CalendarEntityFeature(0)
-        if not super().available:
+        if not super().available or self._without_cloud:
+            # Holidays are changed only through the cloud (like the options
+            # dialog): a system without a cloud account offers no change.
             return result
-        if parse_holiday_write_configuration(resources) is not None:
+        if (
+            parse_holiday_write_configuration(
+                resources, today=self.coordinator.holiday_today()
+            )
+            is not None
+        ):
             result |= CalendarEntityFeature.CREATE_EVENT
         configurations = [
             configuration
             for period in self._state.periods
             if (
                 configuration := parse_holiday_write_configuration(
-                    resources, source_path=period.source_path
+                    resources,
+                    source_path=period.source_path,
+                    delete_missing=self._delete_missing(period.source_path),
                 )
             )
             is not None
@@ -165,8 +190,11 @@ class BoschBuderusHolidayCalendar(
     @override
     async def async_create_event(self, **kwargs: Any) -> None:
         """Create a PointT holiday from a Home Assistant calendar event."""
+        refuse_without_cloud(self.coordinator)
         self._validate_event_fields(kwargs)
-        configuration = parse_holiday_write_configuration(self._available_resources)
+        configuration = parse_holiday_write_configuration(
+            self._available_resources, today=self.coordinator.holiday_today()
+        )
         if configuration is None:
             raise _error("holiday_changes_unavailable")
         try:
@@ -178,6 +206,12 @@ class BoschBuderusHolidayCalendar(
                 self._timezone,
             )
             await self.coordinator.async_create_holiday(values)
+        except HolidayLimitReached as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=err.translation_key,
+                translation_placeholders={"holiday_limit": str(err.limit)},
+            ) from err
         except HolidayAlreadyExists as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -185,17 +219,31 @@ class BoschBuderusHolidayCalendar(
                 if err.previous_request
                 else "holiday_already_exists",
             ) from err
+        except HolidayCircuitsNotConfirmed as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.translation_key
+            ) from err
         except WriteNotConfirmed as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="holiday_write_adjusted"
                 if isinstance(err, HolidayWriteNotConfirmed) and err.actual is not None
-                else "holiday_create_unconfirmed",
+                else holiday_create_unconfirmed_key(configuration.source_path),
             ) from err
-        except (HolidayTimeError, HolidayTimeRangeError, HolidayTimeStepError) as err:
+        except (
+            HolidayAllDayOnly,
+            HolidayDateRangeError,
+            HolidayNameNotStored,
+            HolidayTimeError,
+            HolidayTimeRangeError,
+            HolidayTimeStepError,
+        ) as err:
+            # X95: refused before anything was sent, with its own message.
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
+        except WriteRefused as err:
+            raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
         except (KeyError, PointTError, TypeError, ValueError) as err:
@@ -210,6 +258,7 @@ class BoschBuderusHolidayCalendar(
         recurrence_range: str | None = None,
     ) -> None:
         """Update dates and name while preserving all PointT mode settings."""
+        refuse_without_cloud(self.coordinator)
         self._validate_recurrence(recurrence_id, recurrence_range)
         self._validate_event_fields(event)
         period = self._period_for_uid(uid)
@@ -243,10 +292,20 @@ class BoschBuderusHolidayCalendar(
                 if isinstance(err, HolidayWriteNotConfirmed) and err.actual is not None
                 else "holiday_update_unconfirmed",
             ) from err
-        except (HolidayTimeError, HolidayTimeRangeError, HolidayTimeStepError) as err:
+        except (
+            HolidayAllDayOnly,
+            HolidayDateRangeError,
+            HolidayNameNotStored,
+            HolidayTimeError,
+            HolidayTimeRangeError,
+            HolidayTimeStepError,
+        ) as err:
+            # X95: refused before anything was sent, with its own message.
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
+        except WriteRefused as err:
+            raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
         except (KeyError, PointTError, TypeError, ValueError) as err:
@@ -260,11 +319,14 @@ class BoschBuderusHolidayCalendar(
         recurrence_range: str | None = None,
     ) -> None:
         """Delete one PointT holiday by its validated numeric identifier."""
+        refuse_without_cloud(self.coordinator)
         self._validate_recurrence(recurrence_id, recurrence_range)
         period = self._period_for_uid(uid)
         configuration = (
             parse_holiday_write_configuration(
-                self._available_resources, source_path=period.source_path
+                self._available_resources,
+                source_path=period.source_path,
+                delete_missing=self._delete_missing(period.source_path),
             )
             if period is not None
             else parse_holiday_write_configuration(self._available_resources)
@@ -281,10 +343,25 @@ class BoschBuderusHolidayCalendar(
                 holiday_id,
                 expected=period.write_values if period is not None else None,
             )
+        except WriteRefused as err:
+            raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
+        except HolidayDeleteNeedsFreeSlot as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.translation_key
+            ) from err
         except PointTError as err:
             raise _error("holiday_delete_failed") from err
+
+    @property
+    def _without_cloud(self) -> bool:
+        """A system set up without a cloud account (P16b)."""
+        return getattr(self.coordinator, "without_cloud", False) is True
+
+    def _delete_missing(self, source_path: str) -> bool:
+        """Whether an iCom slot has no delete resource (still deletable)."""
+        return self.coordinator.icom_delete_missing(source_path)
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -293,7 +370,12 @@ class BoschBuderusHolidayCalendar(
     @property
     def _available_resources(self) -> dict[str, Resource]:
         """Current readings: they decide every change."""
-        return holiday_resources_from_snapshots(self.coordinator.data or {})
+        # X105: one pass shows the same readings to every holiday entity.
+        return per_pass(
+            self.coordinator,
+            "holiday_resources",
+            lambda: holiday_resources_from_snapshots(self.coordinator.data or {}),
+        )
 
     @property
     def _shown_resources(self) -> dict[str, Resource]:
@@ -302,18 +384,26 @@ class BoschBuderusHolidayCalendar(
 
     @property
     def _state(self) -> HolidayState:
-        return parse_holiday_state(
-            self._available_resources,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        return per_pass(
+            self.coordinator,
+            ("holiday_state", "current"),
+            lambda: parse_holiday_state(
+                self._available_resources,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+            ),
         )
 
     @property
     def _shown_state(self) -> HolidayState:
-        return parse_holiday_state(
-            self._shown_resources,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        return per_pass(
+            self.coordinator,
+            ("holiday_state", "shown"),
+            lambda: parse_holiday_state(
+                self._shown_resources,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+            ),
         )
 
     @property
@@ -371,12 +461,13 @@ class BoschBuderusHolidayCalendar(
     @staticmethod
     def _uid_for_period(period: HolidayPeriod) -> str:
         if (holiday_id := holiday_period_id(period)) is not None:
-            if period.source_path != "/holidayMode":
-                return f"icom-hm{holiday_id}"
-            # C40: the numeric ID may be reused for another holiday. A short
-            # digest of the timespan keeps an outdated UID from matching it.
+            # C40, X69: the numeric ID and the iCom slot are reused for
+            # another holiday (an ended slot is free again). A short digest
+            # of the timespan keeps an outdated UID from matching it.
             timespan = f"{period.start.isoformat()}|{period.end.isoformat()}"
             digest = hashlib.sha256(timespan.encode()).hexdigest()[:8]
+            if period.source_path != "/holidayMode":
+                return f"icom-hm{holiday_id}-{digest}"
             return f"pointt-{holiday_id}-{digest}"
         fingerprint = "|".join(
             (

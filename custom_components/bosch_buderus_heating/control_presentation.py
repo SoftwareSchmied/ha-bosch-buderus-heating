@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import re
-
 from homeassistant.const import EntityCategory
 
 from . import (
@@ -12,6 +10,7 @@ from . import (
     hybrid_controls,
     rrc_contracts,
     system_controls_extra,
+    variable_tariff_controls,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import grouped_entity_name
@@ -32,9 +31,12 @@ _LABELS = {
     "seasonOptimizer/mode": ("Saisonumschaltung", "Season switching"),
     "additionalHeater/operationMode": ("Zuheizer", "Auxiliary heater"),
     "awayTemperature": ("Abwesenheitstemperatur", "Away temperature"),
+    # Named like the other cooling settings: a circuit may also report the
+    # cooling threshold next to its heating limit (suWiCoolingThreshold,
+    # "Cooling start outdoor temperature").
     "cooling/outdoorThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlen: Außentemperaturgrenze",
+        "Cooling: outdoor temperature limit",
     ),
     "cooling/temperatureLevels/on": ("Kühltemperatur", "Cooling temperature"),
     # Own names, so that the cooling mode does not read as the second
@@ -90,26 +92,16 @@ def control_name(
     *,
     contract: bool = False,
 ) -> str:
-    """Shorten generic groups, preserving configured room and device names."""
+    """The name of a control in the form of every other entity of its group.
+
+    P16e: "Heating circuit 1 \N{EN DASH} Boost" like "Heating circuit 1
+    \N{EN DASH} Boost duration"; configured room and device names stay.
+    """
     if not _heating_presentation(path):
         return grouped_entity_name(coordinator, path, fallback)
     language = coordinator.hass.config.language
     name = control_label(path, fallback, language, contract=contract)
-    grouped = grouped_entity_name(coordinator, path, name)
-    group = grouped.removesuffix(" \N{EN DASH} " + name)
-    for generic, short in (
-        (
-            ("Heizkreis", "Heating circuit"),
-            localize(language, "HK", "HC"),
-        ),
-        (("Warmwasser", "Hot water"), localize(language, "WW", "DHW")),
-    ):
-        names = {*generic, localize(language, *generic)}
-        pattern = "|".join(re.escape(item) for item in sorted(names))
-        match = re.fullmatch(rf"(?:{pattern}) (\d+)", group)
-        if match is not None:
-            group = f"{short} {match.group(1)}"
-    return f"{group}: {name}"
+    return grouped_entity_name(coordinator, path, name)
 
 
 def control_icon(
@@ -145,6 +137,9 @@ def control_category(
     if contract and (category := rrc_contracts.category(path)) is not None:
         return EntityCategory(category)
     if path in hybrid_controls.CONTROL_PATHS:
+        return EntityCategory.CONFIG
+    if variable_tariff_controls.is_control_path(path):
+        # P11.6: the settings of the variable tariff of a K30/K40.
         return EntityCategory.CONFIG
     if not _heating_presentation(path):
         return (

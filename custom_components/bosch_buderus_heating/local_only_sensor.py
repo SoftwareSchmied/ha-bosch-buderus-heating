@@ -53,13 +53,14 @@ from .local_only import (
 )
 from .local_only_pair import fixed_definition, paired_reading, reviewed_definition
 from .observations import ValueStatus
+from .state_twins import StateTwinName
+from .update_gate import untouched
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceInfo
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
     from .coordinator import BoschBuderusDataUpdateCoordinator
-    from .local_api.models import LocalObservation
     from .local_selection import LocalSelection
     from .observations import Observation
     from .platform_scope import DiscoveryLifecycle
@@ -91,6 +92,8 @@ _PRECISION = {
 }
 # #73: translates the measuring range attribute of the volume flows.
 FLOW_TRANSLATION_KEY = "volume_flow"
+# Value, unit and device class of a shown reading.
+type _Shape = tuple[int | float | str | None, str | None, SensorDeviceClass | None]
 
 
 def local_only_suffix(path: str) -> str:
@@ -103,6 +106,7 @@ def local_only_unique_id(gateway_id: str, path: str) -> str:
 
 
 class BoschBuderusLocalOnlySensor(
+    StateTwinName,
     HeldCapabilities,
     CoordinatorEntity["BoschBuderusDataUpdateCoordinator"],
     SensorEntity,
@@ -132,7 +136,9 @@ class BoschBuderusLocalOnlySensor(
         self._options_seen: tuple[str, ...] = definition.options
         language = coordinator.hass.config.language
         self._attr_name = grouped_entity_name(
-            coordinator, path, entity_name(definition, path, language)
+            coordinator,
+            definition.group_path or path,
+            entity_name(definition, path, language),
         )
         self._attr_unique_id = local_only_unique_id(
             coordinator.gateway.gateway_id, path
@@ -164,13 +170,27 @@ class BoschBuderusLocalOnlySensor(
         return self._sourced_reading()[0]
 
     def _sourced_reading(self) -> tuple[Observation | None, str | None]:
-        """The shown reading and where it came from (``local``/``cloud``)."""
+        """The shown reading and where it came from (``local``/``cloud``).
+
+        Within an update pass worked out once: one state write reads the
+        availability, value, unit, class, options and attributes from it.
+        """
         if (plant := _plant_view(self.coordinator)) is not None:
             # P49b: the local plant view also offers documented readings
             # without a reviewed entry.
             reading = plant.local_only_reading(self._path)
             return reading, "local" if reading is not None else None
         selection = self.coordinator.local_selection
+        if selection is None:
+            return self._selected_reading(None)
+        return selection._cached(
+            ("local_only_sourced", id(self)),
+            partial(self._selected_reading, selection),
+        )
+
+    def _selected_reading(
+        self, selection: LocalSelection | None
+    ) -> tuple[Observation | None, str | None]:
         local = selection.local_only_reading(self._path) if selection else None
         if self._path in self.coordinator.resources:
             # The cloud offers this reading as well: its second source; the
@@ -194,10 +214,17 @@ class BoschBuderusLocalOnlySensor(
     def device_info(self) -> DeviceInfo:
         return device_info_for_resource(self.coordinator, self._path)
 
-    def _shape(
-        self,
-    ) -> tuple[int | float | str | None, str | None, SensorDeviceClass | None] | None:
-        """Value, unit and device class of the current reading; None without one."""
+    def _shape(self) -> _Shape | None:
+        """Value, unit and device class of the current reading; None without one.
+
+        Within an update pass worked out once, like the reading it follows from.
+        """
+        selection = self.coordinator.local_selection
+        if selection is None or _plant_view(self.coordinator) is not None:
+            return self._current_shape()
+        return selection._cached(("local_only_shape", id(self)), self._current_shape)
+
+    def _current_shape(self) -> _Shape | None:
         reading = self._reading()
         if reading is None:
             return None
@@ -318,6 +345,10 @@ class BoschBuderusLocalOnlySensor(
 
     @callback
     def _handle_coordinator_update(self) -> None:
+        if _plant_view(self.coordinator) is None and untouched(
+            self.coordinator, (self._path,)
+        ):
+            return  # X16: a pass of local readings that left this one as is
         super()._handle_coordinator_update()
         self._remember_unit()
 
@@ -668,16 +699,6 @@ def _registered_extended(
         for path in paths
         if definition_for(path) is None and not private_path(path)
     )
-
-
-def _registered_definition(
-    observation: LocalObservation,
-) -> LocalOnlyDefinition | None:
-    """The definition the local plant view gave a registered reading."""
-    from .local_plant_view import local_sensor
-
-    sensor, _ = local_sensor(observation)
-    return sensor.definition if sensor is not None else None
 
 
 def registered_form(hass: HomeAssistant, gateway_id: str, path: str) -> str | None:

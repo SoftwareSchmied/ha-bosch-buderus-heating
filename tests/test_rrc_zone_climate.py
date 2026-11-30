@@ -219,7 +219,9 @@ async def test_every_zone_with_a_mode_and_a_room_temperature_gets_a_climate(
         assert old.state == "auto"
         assert old.attributes["temperature"] == 20.0
         assert old.attributes["supported_features"] == 0
-        assert old.attributes.get("hvac_action") is None  # low battery
+        # X96: a low battery keeps the zone heating: its active setpoint of
+        # 20.0 is below the room temperature of 20.5, so it is idle.
+        assert old.attributes["hvac_action"] == "idle"
 
         # The value-free contract diagnostics.
         diagnostics = await async_get_config_entry_diagnostics(hass, entry)
@@ -232,6 +234,60 @@ async def test_every_zone_with_a_mode_and_a_room_temperature_gets_a_climate(
         assert zone["status_unknown"] == 1
         assert zone["window_status_unknown"] == 1
         assert "Zone" not in str(zone)
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def _zone_reading(leaf: str, value: object, **fields: object) -> Resource:
+    data: dict[str, object] = {
+        "id": path(1, leaf),
+        "writeable": 0,
+        "recordable": 0,
+        "value": value,
+    }
+    if isinstance(value, str):
+        data["type"] = "stringValue"
+    else:
+        data.update(type="floatValue", unitOfMeasure="C", minValue=5.0, maxValue=30.0)
+    return parse_resource({**data, **fields})
+
+
+async def test_a_warning_keeps_the_action_of_a_heating_zone(
+    hass: HomeAssistant,
+) -> None:
+    """X96 in real cycles: with a low battery or a communication warning the
+    zone goes on heating; the action follows the active setpoint against the
+    room temperature, and without them the last action a status showed."""
+    tree = zone_tree()
+    tree.pop(path(1, "actualValvePosition"), None)
+    cloud = zone_cloud(tree)
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
+    try:
+        target = climate(hass, 1)
+        assert hass.states.get(target).attributes["hvac_action"] == "heating"
+        cloud.tree[path(1, "status")] = _zone_reading("status", "low battery")
+        await refresh(hass, coordinator, clock, 15 * 60)
+        state = hass.states.get(target)
+        assert state.attributes["zone_status"] == "low_battery"
+        assert state.attributes["hvac_action"] == "heating"  # 21.0 above 20.5
+        cloud.tree[path(1, "temperatureHeatingSetpoint")] = _zone_reading(
+            "temperatureHeatingSetpoint", 20.0, used="true"
+        )
+        await refresh(hass, coordinator, clock, 15 * 60)
+        assert hass.states.get(target).attributes["hvac_action"] == "idle"
+        # Without a room temperature: the last action of a status (heating).
+        cloud.tree[path(1, "status")] = _zone_reading("status", "comm warning")
+        cloud.tree[path(1, "temperatureActual")] = _zone_reading(
+            "temperatureActual", 20.5, available="false"
+        )
+        await refresh(hass, coordinator, clock, 15 * 60)
+        state = hass.states.get(target)
+        assert state.attributes["zone_status"] == "comm_warning"
+        assert state.attributes["hvac_action"] == "heating"
+        # A zone or communication error still shows no action.
+        cloud.tree[path(1, "status")] = _zone_reading("status", "comm error")
+        await refresh(hass, coordinator, clock, 15 * 60)
+        assert hass.states.get(target).attributes.get("hvac_action") is None
     finally:
         await teardown(hass, entry, stack)
 
@@ -306,12 +362,13 @@ async def test_zone_details_switches_and_numbers(hass: HomeAssistant) -> None:
         assert state(zone_switch.entity_id).state == "on"
         system = switches["gateway-one:system:openWindowDetection:enabled:control"]
         assert system.translation_key == "rrc_system_window_detection"
-        assert system.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        # X67: the open window detection of the system is enabled by default.
+        assert system.disabled_by is None
 
         numbers = registered(hass, entry, "number")
         duration = numbers["gateway-one:system:openWindowDetection:duration:control"]
         assert duration.translation_key == "rrc_window_duration"
-        assert duration.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert duration.disabled_by is None
         assert duration.capabilities["step"] == 5.0
         # S1: writeable 0 gives no number.
         assert (
@@ -534,7 +591,8 @@ async def test_room_temperature_outage_keeps_the_climate(
     entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
     try:
         actual = path(1, "temperatureActual")
-        cloud.tree[actual] = replace(cloud.tree[actual], value=99.0)  # off range
+        # Outside -50 to 100 °C (min/max are not checked on a measured value).
+        cloud.tree[actual] = replace(cloud.tree[actual], value=120.0)
         await refresh(hass, coordinator, clock, 61)
         state = hass.states.get(climate(hass, 1))
         assert state.state == "heat"
@@ -543,7 +601,9 @@ async def test_room_temperature_outage_keeps_the_climate(
         mode = path(1, MODE)
         cloud.tree[mode] = replace(cloud.tree[mode], value="eco")  # no mode
         await refresh(hass, coordinator, clock, 301)
-        assert hass.states.get(climate(hass, 1)).state == "unavailable"
+        # S18: shown without a mode; nothing is offered.
+        assert hass.states.get(climate(hass, 1)).state == "unknown"
+        assert hass.states.get(climate(hass, 1)).attributes["hvac_modes"] == []
         cloud.tree[mode] = replace(cloud.tree[mode], value="manual")
         cloud.tree[actual] = replace(cloud.tree[actual], value=20.0)
         await refresh(hass, coordinator, clock, 301)
@@ -623,6 +683,28 @@ async def test_ct200_and_tc100_get_a_climate_per_zone(hass: HomeAssistant) -> No
         assert hass.states.get(living).attributes["temperature"] == 21.5
         locked = hass.states.get(climates["gateway-one:zones:zn4:climate"].entity_id)
         assert locked.state == "heat"
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_ct200_setpoint_in_auto_keeps_the_program(hass: HomeAssistant) -> None:
+    """A target set while the zone follows its program is a temporary
+    setpoint: one PUT to it, the program (mode) is neither written nor
+    left, also not after the next regular reading."""
+    cloud = RrcCloud(load_tree("rrc/ct200-shapes.json"))
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
+    try:
+        zone = climate(hass, 1)
+        assert hass.states.get(zone).state == "auto"
+        await set_temperature(hass, zone, temperature=22.0)
+        assert cloud.written("PUT") == [("PUT", path(1, OVERRIDE), 22.0)]
+        shown = hass.states.get(zone)
+        assert shown.state == "auto"
+        assert shown.attributes["temperature"] == 22.0
+        assert shown.attributes["temporary_override"] is True
+        await refresh(hass, coordinator, clock, 120)
+        assert hass.states.get(zone).state == "auto"
+        assert cloud.written("PUT") == [("PUT", path(1, OVERRIDE), 22.0)]
     finally:
         await teardown(hass, entry, stack)
 
@@ -762,6 +844,15 @@ def test_detail_readings_are_checked() -> None:
         )
         is None
     )
+    # X96: without a unit, or in another letter case, it is minutes.
+    assert rrc.detail_value(detail("timeToNextSetpoint", **floats, value=45.0)) == 45.0
+    for unit in ("Min", "MINUTES", " min "):
+        assert (
+            rrc.detail_value(
+                detail("timeToNextSetpoint", **floats, unitOfMeasure=unit, value=30.0)
+            )
+            == 30.0
+        )
     assert (
         rrc.detail_value(
             detail("actualValvePosition", **floats, unitOfMeasure="%", value=101.0)
@@ -827,3 +918,61 @@ async def test_zone_commands_during_a_protection_pause_name_it(
         assert not cloud.writes
     finally:
         await teardown(hass, entry, stack)
+
+
+# ------------------------------------------------------------------ S-10
+
+
+def _without_unit(tree: dict[str, Resource], leaf_path: str, unit: str | None):
+    item = tree[leaf_path]
+    tree[leaf_path] = replace(item, metadata=replace(item.metadata, unit=unit))
+
+
+@pytest.mark.parametrize("unit", [None, ""])
+async def test_zone_temperatures_without_a_unit_are_read_in_celsius(
+    hass: HomeAssistant, unit: str | None
+) -> None:
+    """S-10: a measured zone temperature and the next setpoint without a unit
+    are °C; an explicit °F stays refused, as the value would be wrong."""
+    tree = zone_tree()
+    for leaf in ("temperatureActual", "nextSetpoint"):
+        _without_unit(tree, path(2, leaf), unit)
+    cloud = zone_cloud(tree)
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
+    try:
+        state = hass.states.get(climate(hass, 2))
+        assert state.attributes["current_temperature"] == 20.5
+        assert state.attributes["next_setpoint"] == 18.0
+        sensor = hass.states.get(
+            entity_id(hass, "sensor", "gateway-one:zones:zn2:temperatureActual")
+        )
+        assert sensor.state == "20.5"
+        assert sensor.attributes["unit_of_measurement"] == "°C"
+
+        _without_unit(cloud.tree, path(2, "temperatureActual"), "°F")
+        _without_unit(cloud.tree, path(2, "nextSetpoint"), "Fahrenheit")
+        await refresh(hass, coordinator, clock, 61)
+        state = hass.states.get(climate(hass, 2))
+        assert state.attributes["current_temperature"] is None
+        assert "next_setpoint" not in state.attributes
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def test_only_measured_zone_temperatures_take_a_missing_unit() -> None:
+    """S-10: the manual and the temporary setpoint, which are written, keep
+    their unit check."""
+    tree = zone_tree()
+    for leaf, expected in (
+        ("temperatureActual", 20.5),
+        ("temperatureHeatingSetpoint", 21.0),
+        (MANUAL, None),
+    ):
+        _without_unit(tree, path(1, leaf), None)
+        assert rrc.scalar_value(tree[path(1, leaf)]) == expected, leaf
+    for unit in ("Celsius", "°C", "C"):
+        _without_unit(tree, path(1, MANUAL), unit)
+        assert rrc.scalar_value(tree[path(1, MANUAL)]) == 21.0, unit
+    for unit in ("°F", "F", "Fahrenheit", "K"):
+        _without_unit(tree, path(1, "temperatureActual"), unit)
+        assert rrc.scalar_value(tree[path(1, "temperatureActual")]) is None, unit

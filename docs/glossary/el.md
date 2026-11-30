@@ -110,7 +110,9 @@ Room controller terms added in 0.9.0-alpha.5:
 | electric heater (Elektroheizstab) | ηλεκτρική αντίσταση |
 | energy statistics, unit not confirmed | (kWh, μη επιβεβαιωμένο) |
 
-Control names shorten the group, for example "ΚΘ 1: Τρόπος λειτουργίας".
+Control names write the group out like every other entity, for example
+"Κύκλωμα θέρμανσης 1 – Τρόπος λειτουργίας"; the short form ΚΘ only remains in
+the entity IDs of controls, which stay as before.
 Product, standard and preset names stay as they are: Home Comfort, SingleKey
 ID, Eco, Eco+, Boost, SG Ready, Smart Function, Power Guard, PV. "Comfort" is
 translated as "Άνεση". Brand names of manufacturers do not appear in labels.

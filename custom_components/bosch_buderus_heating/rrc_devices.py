@@ -1,10 +1,11 @@
 """C8 (CT-E01 to CT-E03, E07): the radio devices of an RRC 2.0 controller.
 
 The controller lists its radio devices in ``/devices/list`` (``deviceArray``):
-per device a numeric ID, its type, its zone, a battery state and a signal
-level. That list is the only source of the devices; their IDs are never
-guessed. The integration reads it only: devices are neither added, removed
-nor configured.
+per device a numeric ID, its type, its zone, a battery state, a signal
+level and the name given in the app (Base64, like the zone names). That
+list is the only source of the devices; their IDs are never guessed. The
+integration reads it only: devices are neither added, removed nor
+configured.
 """
 
 from __future__ import annotations
@@ -54,6 +55,8 @@ class RadioDevice:
     zone: int | None
     battery: str | None
     signal: float | None
+    # X96: the decoded name of the list entry, if it has a printable one.
+    name: str | None = None
 
     @property
     def is_controller(self) -> bool:
@@ -89,6 +92,7 @@ def parse_devices(resource: Resource | None) -> tuple[RadioDevice, ...] | None:
                 zone=_zone(item.get("zone")),
                 battery=_battery(item.get("battery")),
                 signal=_signal(item.get("signal")),
+                name=rrc.display_name(item.get("name")),
             )
         )
     return tuple(devices)
@@ -109,7 +113,10 @@ def type_label(kind: str | None, language: str) -> str:
 
 
 def device_name(device: RadioDevice, language: str) -> str:
-    """The functional name of a new device: its type and its list ID."""
+    """The name of a new device: the name of its list entry (X96), else its
+    type and its list ID. An existing device keeps its name."""
+    if device.name is not None:
+        return device.name
     return f"{type_label(device.kind, language)} {device.identifier}"
 
 

@@ -1,0 +1,46 @@
+"""X16: which entities have to look again after a pass of local readings."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Hashable, Iterable
+from typing import Any, cast
+
+
+def untouched(coordinator: Any, paths: Iterable[str]) -> bool:
+    """Whether an update pass of local readings changed none of ``paths``.
+
+    Only the pass that carries new local readings knows which paths changed
+    (``local_changed_paths``); every other pass, and any pass in which more
+    than readings changed, leaves it empty, and every entity looks again.
+    """
+    changed = getattr(coordinator, "local_changed_paths", None)
+    return isinstance(changed, frozenset) and changed.isdisjoint(paths)
+
+
+class PassMemo:
+    """X105: answers that stay the same during one synchronous update pass.
+
+    The coordinator holds one while it notifies its listeners; it belongs to
+    the snapshots of that pass, so a pass that replaces them asks again."""
+
+    __slots__ = ("answers", "data")
+
+    def __init__(self, data: object) -> None:
+        self.data = data
+        self.answers: dict[Hashable, object] = {}
+
+
+def per_pass[T](coordinator: Any, key: Hashable, compute: Callable[[], T]) -> T:
+    """``compute()``, worked out once per update pass for all entities.
+
+    Outside a pass (a service call, a write, a coordinator without a memo)
+    every call works it out again."""
+    memo = getattr(coordinator, "pass_memo", None)
+    if not isinstance(memo, PassMemo) or memo.data is not getattr(
+        coordinator, "data", None
+    ):
+        return compute()
+    if key in memo.answers:
+        return cast(T, memo.answers[key])
+    answer = memo.answers[key] = compute()
+    return answer

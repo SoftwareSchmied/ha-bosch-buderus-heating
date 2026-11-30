@@ -5,17 +5,21 @@ project specification. The source specification itself is intentionally not
 part of this repository. The status reflects implemented and verified code,
 not merely planned architecture.
 
-Status updated on **2026-11-02**. The current stable release, its
+Status updated on **2026-11-30**. The current stable release, its
 locally tested controls and remaining work are listed below.
 
-Since 2026-11-14, **0.9.1 is the current stable release.** It fixes the
-cloud sign-in of 0.9.0
+Since 2026-11-30, **0.9.3 is the current stable release.** It brings together
+the 0.9.3 pre-releases from 2026-11-20 on. What each release and
+pre-release contains, and what was tested on real devices, is in the
+[CHANGELOG](../CHANGELOG.md); the installations reported so far are in
+[confirmed installations](confirmed-installations.md).
+
+0.9.2 (2026-11-19) added calculated values, the heat pump's own recordings and
+controls for more device families. 0.9.1 (2026-11-14) fixed the cloud sign-in of 0.9.0
 ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127))
-and improves the local access. 0.9.0 completes the 0.9.0 pre-releases from
-2026-11-08 on and adds the local access and the room controller support;
-what it contains and what was tested on real devices is in the
-[CHANGELOG](../CHANGELOG.md). The sections that follow describe the 0.8 line
-unless they say otherwise.
+and improved the local access. 0.9.0 completed the 0.9.0 pre-releases from
+2026-11-08 on and added the local access and the room controller support.
+The sections that follow describe the 0.8 line unless they say otherwise.
 
 ## Previous stable release: 0.8.3
 
@@ -28,7 +32,7 @@ by default and show the scheduled level, not the controller's actual operating
 mode. The new feature makes no appliance writes.
 
 ReuDa confirmed the structure, displayed levels and switch points against
-MyBuderus on a WLW186i with MX400. His 2026-11-01 report also confirms timely
+MyBuderus on a WLW186i with MX400. ReuDa's 2026-11-01 report also confirms timely
 transitions at several heating and hot-water switch points. Issue #95 is
 closed. This field report covers that installation; the clock-change behavior
 remains covered by automated tests. See the
@@ -101,7 +105,10 @@ Issue #49 and the WE800i field checks in issue #60 retain their separate scope.
 - I retained one device per existing PointT heating gateway. Separate cloud
   appliances and wallboxes keep their own identities. See
   [device presentation](device-presentation.md).
-- I cancelled P15. Consumption history and regeneration logs are not included.
+- Consumption history is part of the integration: plant recordings (see
+  [recordings](recordings.md)), the water consumption of a softener and the
+  wallbox history; the regeneration log of a softener is read for a disabled
+  sensor (expected, untested).
 
 Physical checks of the new families, reconnection and real write effects are
 outstanding. Wallbox controls, additional device actions and new RRC schedule
@@ -114,14 +121,17 @@ default pending confirmation in issue #60. See the
 - Energy data is read every 5 minutes instead of every 10 minutes.
 - Static values are read during discovery only and not again after 24 hours.
 
-Both deviations are accepted for this project.
+Both deviations are accepted for this project. What stays in the Bosch or
+Buderus app, and where the integration deliberately works differently from
+the app, is listed in
+[compatibility](compatibility.md#done-in-the-app-and-deliberate-differences).
 
 ## Status by area
 
 | Area | Status | Main remaining work |
 |---|---|---|
 | Repository, package structure, and CI | implemented | Preview ZIP is reproducible and was imported in isolation; HACS and hassfest also run in the release workflow before publication |
-| Default HACS catalog listing | completed | Accepted on 2026-10-20 through [hacs/default#10040](https://github.com/hacs/default/pull/10040); installation is available directly through HACS search |
+| Default HACS catalog listing | completed | Accepted on 2026-10-20 through [hacs/default#10040](https://github.com/hacs/default/pull/10040); installation is available directly through HACS search and, from Home Assistant 2026.11, through the Marketplace, which uses the same catalog |
 | OAuth/PKCE and token rotation | implemented, lifecycle corrections in Beta.7 | Real Bosch, reauthentication and endurance tests; see [connection recovery](connection-recovery.md) |
 | Dynamic discovery | implemented | Reconfiguration and capability-based firmware schema checks are available; observe additional real installations |
 | Polling and partial failures | mostly implemented | Standard and cloud-friendly profiles are available; gateway jitter remains open |

@@ -17,19 +17,24 @@ the cloud running, it comes from the local access while its value is current
 and **Use local values for existing entities** is on; otherwise from the
 cloud. The option is on by default when a system gets its first local access
 and when a system set up with local access only joins the cloud; a choice
-saved before stays.
-Anything you change is always sent through the cloud.
+saved before stays. For a system with an iCom access it is on as long as no
+choice is saved, also for an access set up with an earlier version.
+Anything you change is sent through the cloud. An iCom gateway is the
+exception: its changes take the same way as its readings, and the other way
+takes over when the first cannot take them ([writing](icom-local-access.md#writing)).
 
 Without the cloud (switched off, a new sign-in needed, paused, rate-limited or
 unreachable), a system with a local access always shows its readings from the
 local access, whether the option is on or off, **read-only**: there are no
-controls, time programs or holidays. When the cloud comes back, it takes over
+controls, time programs or holidays. An iCom gateway keeps its controls (not
+time programs and holidays) through the local access while that is ready
+([writing](icom-local-access.md#writing)). When the cloud comes back, it takes over
 the same entities; entity IDs and history stay.
 
 | What you do | What you get |
 | --- | --- |
 | Set up with cloud and local access | full operation, readings updated often |
-| Set up with local access only | readings only, no operation |
+| Set up with local access only | readings only, no operation (an iCom gateway: the entities and controls of a cloud system, through its local access, [without a cloud account](icom-local-access.md#without-a-cloud-account)) |
 | Switch the cloud access off | local readings continue, no operation |
 | Remove the cloud access | local readings continue, no operation |
 | Add the cloud access later | the same system gains its operation, entities and history stay |
@@ -52,11 +57,13 @@ the same entities; entity IDs and history stay.
 ## Without the cloud, in a little more detail
 
 - **Shown:** current local readings, counters that continue from the last
-  shown count (never backwards), and the faults the gateway's local error list
+  shown count (never backwards; with the local access only, a counter starts
+  from its first local reading), and the faults the gateway's local error list
   reports, with their bell notification (same notification setting as with
   the cloud).
 - **Not available:** all controls (modes, setpoints, hot water, extra hot
-  water), time programs, holidays, notifications that only the cloud sends,
+  water; except on an iCom gateway, see above), time
+  programs, holidays, notifications that only the cloud sends,
   and readings only the cloud provides. Some state texts may be missing when
   the local answer does not list its allowed values.
 - **Never shown as entities:** identifiers, addresses, names and network data

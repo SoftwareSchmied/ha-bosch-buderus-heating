@@ -15,26 +15,39 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from math import isfinite
-from re import compile as re_compile
 from time import monotonic
 from typing import TYPE_CHECKING, Final, Literal
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .cloud_hold import GRACE_MAX_SECONDS
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
 from .coordinator import POLL_DUE_TOLERANCE_SECONDS
+from .family_hold import CloudHoldCoordinator, explicit_refusal
+from .name_match import same_as_any
+from .numbers import finite_number_or_text
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
-from .wallbox_history import WallboxHistory, history_enabled
+from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
+from .wallbox_connection import REFUSED_FOR_GOOD, ConnectionStates
+from .wallbox_history import (
+    MAX_UNKNOWN_NAMES as MAX_UNKNOWN_NAMES,
+)
+from .wallbox_history import (
+    WallboxHistory,
+    history_enabled,
+    safe_field_names,
+)
 from .wallbox_leaves import (
     LEAVES,
     Firmware,
     Leaf,
     firmware_reaches,
     firmware_version,
+    flag_text,
     parse_leaf,
 )
 
@@ -115,27 +128,18 @@ KNOWN_FIELDS: Final[dict[str, frozenset[str]]] = {
         }
     ),
 }
-# A field name is kept for the diagnostics only as a short plain token.
-_SAFE_NAME: Final = re_compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
-MAX_UNKNOWN_NAMES: Final = 64
-# A name with more digits than this looks like an identifier, not a field.
-_MAX_NAME_DIGITS: Final = 4
 _LOGGER = logging.getLogger(__name__)
 
 
 def is_wallbox(gateway: Gateway) -> bool:
     """Use the reported transport family, never a retail-name substring."""
-    return (gateway.device_type or "").lower() in {"commodule", "commodule2"}
+    return same_as_any(gateway.device_type, ("commodule", "commodule2"))
 
 
 def _number(value: object) -> float | None:
-    if not isinstance(value, str) or not 0 < len(value) <= 64:
-        return None
-    try:
-        number = float(value)
-    except ValueError:
-        return None
-    return number if isfinite(number) and number >= 0 else None
+    """A number the wallbox sends as text or as a JSON number."""
+    number = finite_number_or_text(value, max_length=64)
+    return number if number is not None and number >= 0 else None
 
 
 # No wallbox counts a billion kWh; anything larger is a faulty answer.
@@ -189,13 +193,32 @@ def _token(value: object) -> str | None:
 
 
 def _timestamp(value: object) -> datetime | None:
-    if not isinstance(value, str) or len(value) > 64:
-        return None
+    """A time with an offset as given; X102: one without is local time of
+    Home Assistant, as the times of the charge log."""
+    if not isinstance(value, str) or len(value) > 64 or "T" not in value.upper():
+        return None  # a date alone is no time
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    if parsed.tzinfo is not None:
+        return parsed
+    return parsed.replace(tzinfo=dt_util.get_default_time_zone())
+
+
+# The largest charging time kept, in minutes.
+_MAX_MINUTES: Final = 2**63 - 1
+
+
+def _minutes(value: object) -> int | None:
+    """X102: whole minutes as a JSON integer, as text or as a whole decimal
+    ("45", 45.0); never negative."""
+    if type(value) is int:
+        return value if 0 <= value <= _MAX_MINUTES else None
+    number = _number(value)
+    if number is None or not number.is_integer() or number > _MAX_MINUTES:
+        return None
+    return int(number)
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,23 +238,7 @@ def unknown_field_names(
     section: Section, raw: dict[object, object]
 ) -> tuple[tuple[str, ...], int]:
     """The sorted safe names of keys no parser reads, and the rest's count."""
-    known = KNOWN_FIELDS[section]
-    names: set[str] = set()
-    unnamed = 0
-    for key in raw:
-        if isinstance(key, str) and key in known:
-            continue
-        if (
-            isinstance(key, str)
-            and _SAFE_NAME.fullmatch(key)
-            and sum(char.isdigit() for char in key) <= _MAX_NAME_DIGITS
-        ):
-            names.add(key)
-        else:
-            unnamed += 1
-    ordered = sorted(names)
-    unnamed += max(0, len(ordered) - MAX_UNKNOWN_NAMES)
-    return tuple(ordered[:MAX_UNKNOWN_NAMES]), unnamed
+    return safe_field_names(raw, KNOWN_FIELDS[section])
 
 
 def parse_section(section: Section, payload: object) -> SectionSnapshot:
@@ -245,20 +252,19 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
         parts = (
             meter.split(";") if isinstance(meter, str) and len(meter) <= 1024 else []
         )
-        energy = _number(parts[0]) if len(parts) >= 2 else None
-        power = _number(parts[-1]) if len(parts) >= 2 else None
+        # The meter reads "<power in W>;<energy of the charge in kWh>".
+        power = _number(parts[0]) if len(parts) >= 2 else None
+        energy = _number(parts[-1]) if len(parts) >= 2 else None
         state = raw.get("wbState")
         duration = raw.get("activeChargingTime")
         values = {
             "state": STATES.get(state) if isinstance(state, str) else None,
-            "energy": energy / 1000 if energy is not None else None,
+            "energy": energy,
             # Lifetime counter in kWh: the wallbox app shows the same total
             # (Power Charge 7000i S, software 5.3.0).
             "energy_total": _amount(raw.get("energyTotal")),
-            "power": power,
-            "duration": duration
-            if type(duration) is int and 0 <= duration <= 2**63 - 1
-            else None,
+            "power": power / 1000 if power is not None else None,
+            "duration": _minutes(duration),
             "current_limit": _number(raw.get("limit")),
             "charging_start": _timestamp(raw.get("chargingStart")),
             # The raw tokens below decide whether a command is allowed.
@@ -290,9 +296,9 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
             "hardware_current_limit": _number(raw.get("hwCurrentLimit")),
             "product": _text(raw.get("productName")),
             "software": _text(raw.get("softwareVersion")),
-            "grid_friendly_configured": _on_off(raw.get("paragraph14aConfigured")),
-            "grid_friendly_active": _on_off(raw.get("paragraph14aActive")),
-            "relays_available": _on_off(raw.get("relaisAvailable")),
+            "grid_friendly_configured": flag_text(raw.get("paragraph14aConfigured")),
+            "grid_friendly_active": flag_text(raw.get("paragraph14aActive")),
+            "relays_available": flag_text(raw.get("relaisAvailable")),
         }
     unknown, unnamed = unknown_field_names(section, raw)
     return SectionSnapshot(
@@ -300,8 +306,12 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
     )
 
 
-class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
-    """Poll a selected wallbox without running generic heating discovery."""
+class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
+    """Poll a selected wallbox without running generic heating discovery.
+
+    Over a short cloud blip the entities show the last objects and single
+    values (see ``family_hold``); a write reads them again and stays strict.
+    """
 
     def __init__(
         self,
@@ -333,19 +343,27 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
         self.client = client
         self.gateway = gateway
         self.data = {}
+        # The objects of the last good cycle while a failed one is held.
+        self._held_data: dict[Section, SectionSnapshot] = {}
         self._next: dict[Section, float] = {}
         self._poll_lock = asyncio.Lock()
         # Single values: read once the control platforms ask (``want_leaves``).
         self.leaves_wanted = False
         self.leaves: dict[str, Leaf] = {}
-        # 403/404/406 or an unusable answer: not read again until the
-        # firmware changes or the integration starts again.
+        # 403/404/406: not read again until the firmware changes or the
+        # integration starts again.
         self.leaf_errors: dict[str, str] = {}
+        # X83: any other refusal (such as 428 or 423, which concern the whole
+        # gateway) or an unusable answer: read again in the next
+        # configuration interval.
+        self.leaf_retry: dict[str, str] = {}
         self._leaf_next: dict[str, float] = {}
         self._leaf_demand: dict[str, int] = {}
         self._firmware_text: str | None = None
         # Opt-in history (the wallbox option); nothing is read while it is off.
         self.history = WallboxHistory(interval=1800 if not friendly else 3600)
+        # P19.4: Wi-Fi and LAN state of the wallbox gateway (diagnostic).
+        self.connection = ConnectionStates()
         # Writes: the last command (5-second spacing) and counters without
         # values for the diagnostics.
         self.last_command: float | None = None
@@ -353,22 +371,37 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
 
     def reading(self, section: Section, key: str) -> Reading:
         """Expire values even while a later request is still pending."""
-        return (
-            self.data[section].values.get(key) if self.section_fresh(section) else None
-        )
+        snapshot = self.shown_section(section) if self.section_fresh(section) else None
+        return snapshot.values.get(key) if snapshot is not None else None
+
+    def shown_section(self, section: Section) -> SectionSnapshot | None:
+        """The object as displayed: current, or the last good one over a short
+        cloud blip; None when missing, outdated or answered with an error."""
+        window: float = 2 * self.intervals[section]
+        if self.last_update_success:
+            snapshot = self.data.get(section)
+        elif self.cloud_holding():
+            snapshot = self._held_data.get(section)
+            window += GRACE_MAX_SECONDS
+        else:
+            return None
+        if (
+            snapshot is None
+            or snapshot.error is not None
+            or monotonic() - snapshot.received > window
+        ):
+            return None
+        return snapshot
 
     def section_fresh(self, section: Section) -> bool:
-        snapshot = self.data.get(section)
-        return bool(
-            self.last_update_success
-            and snapshot is not None
-            and snapshot.error is None
-            and monotonic() - snapshot.received <= 2 * self.intervals[section]
-        )
+        return self.shown_section(section) is not None
 
     async def _async_update_data(self) -> dict[Section, SectionSnapshot]:
         async with self._poll_lock:
-            return await self._read_due_sections()
+            try:
+                return await self.hold_cycle(self._read_due_sections)
+            finally:
+                self.settle_hold()
 
     async def _read_due_sections(self) -> dict[Section, SectionSnapshot]:
         snapshots = dict(self.data)
@@ -398,8 +431,15 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
                 )
                 if isinstance(err, RateLimited):
                     category = "rate_limited"
+                # The objects read until now stay shown over a short blip.
+                good = {
+                    part: item for part, item in snapshots.items() if item.error is None
+                }
+                self._held_data = {**self._held_data, **good}
                 self.data = {part: SectionSnapshot(error=category) for part in SECTIONS}
                 self._next.clear()
+                if explicit_refusal(getattr(err, "status", None)):
+                    self.hold_refuses()
                 if isinstance(err, AuthenticationError):
                     raise ConfigEntryAuthFailed(
                         "Wallbox authentication failed"
@@ -410,7 +450,15 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
         if info is not None and info.error is None:
             self._note_firmware(info.values.get("software"))
         await self._read_due_leaves()
+        await self.connection.read_due(
+            self.client,
+            self.gateway.gateway_id,
+            wanted=self.leaves_wanted,
+            interval=self.intervals["info"],
+            tolerance=POLL_DUE_TOLERANCE_SECONDS,
+        )
         await self._read_history()
+        self._held_data = {}
         return snapshots
 
     async def _read_history(self) -> None:
@@ -440,6 +488,7 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
                 # New firmware may bring values an older one refused.
                 self.leaf_errors.clear()
                 self.history.new_software()
+                self.connection.new_software()
             self._firmware_text = text
 
     def leaf(self, path: str) -> Leaf | None:
@@ -448,11 +497,17 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
 
     def leaf_fresh(self, path: str) -> bool:
         leaf = self.leaves.get(path)
-        return bool(
-            self.last_update_success
-            and leaf is not None
+        window: float = 2 * self.intervals["conf"]
+        if self.last_update_success:
+            pass
+        elif self.cloud_holding():
+            window += GRACE_MAX_SECONDS
+        else:
+            return False
+        return (
+            leaf is not None
             and path not in self.leaf_errors
-            and monotonic() - leaf.received <= 2 * self.intervals["conf"]
+            and monotonic() - leaf.received <= window
         )
 
     def leaf_value(self, path: str) -> object:
@@ -462,7 +517,10 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
 
     def demand_leaf(self, path: str) -> Callable[[], None]:
         """An enabled entity shows this value: poll it in the configuration
-        interval until the returned function is called."""
+        interval until the returned function is called. A connection state
+        of the gateway is read in the information interval instead."""
+        if path in GATEWAY_STATE_PATHS:
+            return self.connection.want(path)
         self._leaf_demand[path] = self._leaf_demand.get(path, 0) + 1
         if not self.leaf_fresh(path):
             self._leaf_next[path] = 0
@@ -484,6 +542,11 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
                 path
                 for path in self._leaf_demand
                 if path in LEAVES
+                # Asked for the first time in the order of LEAVES (below).
+                and path in self.leaves
+                # An entity may show a value an older firmware does not have
+                # (an info field as fallback): it is not asked for there.
+                and firmware_reaches(firmware, LEAVES[path].firmware)
                 and path not in self.leaf_errors
                 and self._leaf_next.get(path, 0) <= now
             ),
@@ -496,6 +559,8 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
             and path not in self.leaves
             and path not in self.leaf_errors
             and path not in polled
+            # X83: a value refused for a while waits for its next interval.
+            and (path not in self.leaf_retry or self._leaf_next.get(path, 0) <= now)
             and firmware is not None
             and firmware_reaches(firmware, spec.firmware)
         ]
@@ -510,20 +575,43 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
                 payload = await getter(self.gateway.gateway_id, path)
                 self.leaves[path] = parse_leaf(LEAVES[path], payload, monotonic())
                 self.leaf_errors.pop(path, None)
+                self.leaf_retry.pop(path, None)
             except ResourceError as err:
-                self.leaf_errors[path] = f"http_{err.status}"
+                if err.status in REFUSED_FOR_GOOD:
+                    self.leaf_errors[path] = f"http_{err.status}"
+                else:
+                    self.leaf_retry[path] = f"http_{err.status}"
             except ProtocolError:
-                self.leaf_errors[path] = "invalid_payload"
+                self.leaf_retry[path] = "invalid_payload"
             except PointTError:
                 # A transport or account problem ends the single reads of
                 # this cycle; the objects already read stay valid.
                 return
             self._leaf_next[path] = monotonic() + self.intervals["conf"]
 
+    def connection_state(self, path: str) -> str | None:
+        """A connection state of the gateway while it is current, else None."""
+        stamp = self.connection.received.get(path)
+        window: float = 2 * self.intervals["info"]
+        if self.last_update_success:
+            pass
+        elif self.cloud_holding():
+            window += GRACE_MAX_SECONDS
+        else:
+            return None
+        if (
+            stamp is None
+            or path in self.connection.errors
+            or monotonic() - stamp > window
+        ):
+            return None
+        return self.connection.values.get(path)
+
     def store_leaf(self, path: str, leaf: Leaf) -> None:
         """A fresh reading of a write transaction."""
         self.leaves[path] = leaf
         self.leaf_errors.pop(path, None)
+        self.leaf_retry.pop(path, None)
         self._leaf_next[path] = monotonic() + self.intervals["conf"]
 
     def store_section(self, section: Section, snapshot: SectionSnapshot) -> None:
@@ -564,11 +652,16 @@ class WallboxCoordinator(DataUpdateCoordinator[dict[Section, SectionSnapshot]]):
                     path for path, leaf in self.leaves.items() if leaf.writeable
                 ),
                 "refused": dict(sorted(self.leaf_errors.items())),
+                # X83: refused for a while, read again in the next interval.
+                "retrying": dict(sorted(self.leaf_retry.items())),
                 "polled": sorted(self._leaf_demand),
             },
+            "cloud_hold": self.hold_diagnostics(),
             "firmware_known": self.firmware() is not None,
             "write_counts": dict(sorted(self.write_counts.items())),
             "history": self.history.diagnostics(),
+            # P19.4: the gateway state paths, never their values.
+            "connection": self.connection.diagnostics(),
             "sections": {
                 section: {
                     "error": snapshot.error,

@@ -5,13 +5,15 @@ calculated activity sensor of each heating circuit. Only the five standard
 actions are used:
 
 * ``off``: the circuit's mode is off, or its heating/cooling status is off
-  (summer);
+  (summer), or an iCom circuit without the mode off is switched off with the
+  setpoint 0 of its mode (as its climate shows it);
 * ``defrosting``: the heat pump defrosts (``defrost_state``);
 * ``idle``: the heat source does not run, runs for hot water or the pool,
   or the circuit pump is off;
 * ``heating`` / ``cooling``: the heat source runs for the circuit side and
   the circuit pump runs; cooling when a cooling signal or the cooling season
-  says so.
+  says so. The season is the one of the circuit's climate
+  (``circuit_season``: ``currentSuWiMode`` with ``heatCoolMode``).
 
 The local reading of an input comes first, then the cloud reading (see
 ``derived_inputs``). A missing input that the rule needs gives no activity
@@ -43,6 +45,8 @@ from .heat_source_kind import (
     classify,
     note_defrost_evidence,
 )
+from .setpoint_off import icom_circuit_off, setpoint_of_mode
+from .write_policies import context_of
 
 if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -92,6 +96,40 @@ _STATE_SIDES: Final = {
     "pool_heat": POOL,
 }
 _CIRCUIT_NUMBER = re.compile(r"/heatingCircuits/hc(\d+)")
+
+# P10.1: the season of a circuit, from ``currentSuWiMode`` and ``heatCoolMode``
+# as the apps derive it; None while it is unclear.
+HEATING_SEASON: Final = "heating"
+COOLING_SEASON: Final = "cooling"
+IDLE_SEASON: Final = "idle"
+# ``heatCoolMode`` by its state key (any letter case).
+_HEAT_COOL: Final = {"heat": "heat", "cool": "cool", "heatcool": "heatCool"}
+
+
+def circuit_season(
+    su_wi: object, heat_cool: object, *, icom: bool = False
+) -> str | None:
+    """The season of a circuit from ``currentSuWiMode`` and ``heatCoolMode``
+    (None: not reported), as the apps derive it; None while it is unclear.
+
+    Cooling: (cooling; cool, heatCool or none) and (forced; cool). Heating:
+    (forced; heat, heatCool or none). Idle: (off; any), and on an iCom
+    gateway also (idle; any). A circuit that reports no ``currentSuWiMode``
+    heats while its ``heatCoolMode`` is heat, heatCool or not reported, as
+    before; with cool and no ``currentSuWiMode`` the season is unclear.
+    Everything else is unclear. The climate and the activity share it.
+    """
+    if su_wi is None:
+        return HEATING_SEASON if heat_cool in (None, "heat", "heatCool") else None
+    if su_wi == "cooling":
+        return COOLING_SEASON if heat_cool in (None, "cool", "heatCool") else None
+    if su_wi == "forced":
+        if heat_cool == "cool":
+            return COOLING_SEASON
+        return HEATING_SEASON if heat_cool in (None, "heat", "heatCool") else None
+    if su_wi == "off" or (icom and su_wi == "idle"):
+        return IDLE_SEASON
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -316,7 +354,7 @@ def _status_contradicts_circuit(
 def _cooling(
     coordinator: BoschBuderusDataUpdateCoordinator, season: str | None, trace: Trace
 ) -> bool:
-    if season == "cooling":
+    if season == COOLING_SEASON:
         return True
     if flag(trace.note(read(coordinator, COOLING_SIGNAL))) is True:
         return True
@@ -327,6 +365,13 @@ def _cooling(
             trace.note(reading)
             return True
     return False
+
+
+def cooling_signalled(
+    coordinator: BoschBuderusDataUpdateCoordinator, trace: Trace
+) -> bool:
+    """The heat pump's own signals say that it cools (not the season)."""
+    return _cooling(coordinator, None, trace)
 
 
 def circuit_pump_paths(root: str) -> tuple[str, ...]:
@@ -414,11 +459,62 @@ def circuit_input_paths(
             (
                 root + "/operationMode",
                 root + "/currentSuWiMode",
+                root + "/heatCoolMode",
                 *heat_source_input_paths(coordinator),
                 *circuit_pump_paths(root),
+                # An iCom circuit switched off with 0 (P10.3).
+                *(
+                    (root + "/manualRoomSetpoint", root + "/temporaryRoomSetpoint")
+                    if context_of(coordinator).icom
+                    else ()
+                ),
             )
         )
     )
+
+
+def _season(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    root: str,
+    su_wi: Input | None,
+    trace: Trace,
+) -> str | None:
+    """X73: the circuit's season as its climate derives it
+    (``circuit_season``): ``currentSuWiMode`` with ``heatCoolMode``. A
+    reading without a current value counts as not reported."""
+    heat_cool = read(coordinator, root + "/heatCoolMode")
+    key = state(heat_cool)
+    season = circuit_season(
+        state(su_wi),
+        None if heat_cool is None else _HEAT_COOL.get(key or "", key),
+        icom=context_of(coordinator).icom,
+    )
+    if season == COOLING_SEASON:
+        trace.note(heat_cool)
+    return season
+
+
+def _icom_switched_off(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    root: str,
+    mode: Input | None,
+    trace: Trace,
+) -> bool:
+    """X73 (P10.3): an iCom circuit without the mode "off" whose setpoint of
+    the current mode reads 0 is switched off, as its climate shows it."""
+    resource = mode.resource if mode is not None else None
+    if resource is None or not context_of(coordinator).icom:
+        return False
+    path = setpoint_of_mode(root, resource.value)
+    setpoint = read(coordinator, path) if path is not None else None
+    if (
+        setpoint is None
+        or setpoint.resource is None
+        or not icom_circuit_off(setpoint.resource, resource)
+    ):
+        return False
+    trace.note(setpoint)
+    return True
 
 
 def circuit_activity(
@@ -430,14 +526,16 @@ def circuit_activity(
     def result(value: str | None) -> Derivation[str]:
         return Derivation(value, trace.attribute() if value is not None else {})
 
-    mode = state(trace.note(read(coordinator, root + "/operationMode")))
+    mode_reading = trace.note(read(coordinator, root + "/operationMode"))
+    mode = state(mode_reading)
     if mode is None:
         return result(None)
-    if mode == "off":
+    if mode == "off" or _icom_switched_off(coordinator, root, mode_reading, trace):
         return result(OFF)
-    season = state(trace.note(read(coordinator, root + "/currentSuWiMode")))
-    if season == "off":
+    su_wi = trace.note(read(coordinator, root + "/currentSuWiMode"))
+    if state(su_wi) == "off":
         return result(OFF)
+    season = _season(coordinator, root, su_wi, trace)
     defrost = defrost_state(coordinator, trace)
     if defrost is None and defrost_capable(coordinator):
         # A defrosting heat pump whose defrost is not readable now: no guess.

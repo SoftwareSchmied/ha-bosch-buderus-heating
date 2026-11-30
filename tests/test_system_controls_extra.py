@@ -147,7 +147,8 @@ def test_power_reduction_number_for_a_whole_percentage():
     assert description.native_min_value == 0
     assert description.native_max_value == 100
     assert description.native_unit_of_measurement == "%"
-    assert description.entity_registry_enabled_default is False
+    # X67: enabled by default.
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert description.device_class is None
     assert description.icon is None
@@ -197,7 +198,7 @@ def test_window_times_are_numbers_in_the_reported_unit_not_durations():
         assert description.native_max_value == 1439
         # A point of a window, not a duration.
         assert description.device_class is None
-        assert description.entity_registry_enabled_default is False
+        assert description.entity_registry_enabled_default is True
         assert description.entity_category is EntityCategory.CONFIG
 
 
@@ -272,7 +273,7 @@ async def test_power_reduction_refuses_limits_that_changed_live(hass):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceForbidden(POWER, 403), "write_failed"),
+        (ResourceForbidden(POWER, 403), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],
@@ -322,7 +323,8 @@ def test_low_noise_duration_number_takes_the_unit_of_the_gateway():
         assert description.write_policy is extra.LOW_NOISE_DURATION_POLICY
         assert description.native_unit_of_measurement == shown
         assert description.device_class is NumberDeviceClass.DURATION
-        assert description.entity_registry_enabled_default is False
+        # X67: enabled by default.
+        assert description.entity_registry_enabled_default is True
 
 
 @pytest.mark.parametrize(
@@ -351,7 +353,7 @@ def test_low_noise_mode_select_over_the_advertised_values():
     assert description.write_policy is extra.LOW_NOISE_MODE_POLICY
     assert description.options == ["off", "levelOne", "levelTwo"]
     assert description.translation_key == "low_noise_mode"
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert description.icon is None
 
@@ -396,6 +398,24 @@ async def test_low_noise_mode_writes_once(hass):
     assert len(cloud.puts) == 1
 
 
+async def test_low_noise_mode_states_are_translated_and_written_as_reported(hass):
+    import json
+    from pathlib import Path
+
+    codes = ["inactive", "active_off", "active_low"]
+    coordinator = coordinator_for(hass, _plant(_mode(NOISE_MODE, codes, "inactive")))
+    cloud = Cloud(coordinator)
+    entity = select_entity(hass, coordinator, NOISE_MODE)
+    assert entity.options == codes
+    root = Path(extra.__file__).parent
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        texts = json.loads((root / name).read_text(encoding="utf-8"))
+        states = texts["entity"]["select"]["low_noise_mode"]["state"]
+        assert set(states) == set(codes), name
+    await entity.async_select_option("active_low")
+    assert cloud.puts == [(NOISE_MODE, "active_low")]
+
+
 async def test_low_noise_mode_refuses_a_list_that_changed_live(hass):
     coordinator = coordinator_for(
         hass, _plant(_mode(NOISE_MODE, ["off", "levelOne", "levelTwo"]))
@@ -438,7 +458,7 @@ def test_pool_target_of_the_heat_source_only_with_limits():
     assert description.write_policy is extra.POOL_SETPOINT_POLICY
     assert description.translation_key == "pool_heat_source_setpoint"
     assert description.device_class is NumberDeviceClass.TEMPERATURE
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     for broken in (
         _pool_setpoint(writeable=0),
         {**_pool_setpoint(), "minValue": None},
@@ -453,7 +473,7 @@ def test_pool_mode_select_only_with_the_advertised_values():
     description = _selects(resources)[POOL_MODE]
     assert description.write_policy is extra.POOL_MODE_POLICY
     assert description.translation_key == "pool_additional_heater_mode"
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
 
 
 def test_the_existing_pool_controls_stay():
@@ -808,11 +828,11 @@ async def test_the_clock_sensor_finds_the_path_in_either_spelling(hass):
     assert len(_tracking(coordinator)) == 1
 
 
-# Fix round: the app's default steps ------------------------------------------
+# Fix round: the default steps ------------------------------------------------
 
 
 def test_the_window_and_the_power_reduction_take_the_apps_steps():
-    """W-4: without a reported step the app uses 15 minutes and 10 percent."""
+    """W-4: without a reported step 15 minutes and 10 percent."""
     assert extra.START_TIME_POLICY.step == 15.0
     assert extra.STOP_TIME_POLICY.step == 15.0
     assert extra.POWER_REDUCTION_POLICY.step == 10.0
@@ -842,3 +862,20 @@ async def test_a_reported_step_still_wins(hass):
     cloud = Cloud(coordinator)
     await number_entity(hass, coordinator, START).async_set_native_value(1325)
     assert cloud.puts == [(START, 1325)]
+
+
+@pytest.mark.parametrize("day", ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])
+def test_a_room_controller_weekday_suffix_does_not_hide_the_time(day):
+    # The controller reports "2030-01-01T12:03:20+01:00 Tu"; the suffix once
+    # made the whole reading unreadable.
+    assert (
+        gateway_clock.deviation_seconds(
+            f"2030-01-01T12:03:20+01:00 {day}", RECEIVED, BERLIN
+        )
+        == 200
+    )
+
+
+def test_an_unknown_suffix_still_gives_no_value():
+    for text in ("2030-01-01T12:00:00 Xx", "2030-01-01T12:00:00 Tuesday"):
+        assert gateway_clock.deviation_seconds(text, RECEIVED, BERLIN) is None

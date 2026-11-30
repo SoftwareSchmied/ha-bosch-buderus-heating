@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import isfinite, log
 
+from .unit_contracts import POWER_UNITS
+
 MAGNUS_A = 17.62
 MAGNUS_B_CELSIUS = 243.12
 
@@ -79,9 +81,10 @@ def power_kilowatts(
     """Return a valid, non-negative power in kW, or ``None``.
 
     Booleans, texts, non-finite numbers, PointT sentinels, declared device
-    error values, negative power and unknown units never count.
+    error values, negative power and unknown units never count. kW and W are
+    read in any spelling a gateway may report ("kw", "Watt"; P01-F2).
     """
-    scale = _POWER_UNIT_TO_KILOWATT.get(unit or "")
+    scale = _POWER_UNIT_TO_KILOWATT.get(POWER_UNITS.get(unit or "", ""))
     number = _finite_number(value)
     if scale is None or number is None or number < 0.0:
         return None

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from typing import cast
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -17,7 +17,9 @@ from .const import CONF_BRAND, DEFAULT_MANUFACTURER, DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
+from .name_match import same_name
 from .pointt import Resource
+from .program_names import coded_display_name, is_circuit_name_path, value_config
 from .resource_catalog import configured_device_name, logical_device_for_path
 from .zone_radio_names import zone_assignment
 
@@ -41,12 +43,27 @@ def device_info_for_resource(
     resource_path: str,
 ) -> DeviceInfo:
     """Build metadata for the device selected by the plant's resource binding."""
+    return DeviceInfo(**device_fields_for_resource(coordinator, resource_path))
+
+
+def device_fields_for_resource(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    resource_path: str,
+) -> dict[str, Any]:
+    """The fields of the device info of a resource, as a plain dictionary.
+
+    The fields are collected first and the device info is built once: Home
+    Assistant 2026.12 deprecates reading, setting or unpacking a device info
+    like a dictionary. A field left out is not sent, so the device registry
+    keeps the value it holds. The device registry takes these fields as
+    keyword arguments.
+    """
     if (
         (device_id := rrc_devices.listed_device(resource_path)) is not None
         and is_rrc_plant(coordinator)
-        and (info := radio_device_info(coordinator, device_id)) is not None
+        and (radio := radio_device_fields(coordinator, device_id)) is not None
     ):
-        return info
+        return radio
     gateway = coordinator.gateway
     binding = coordinator.plant_model.bind_resource(resource_path)
     identifiers = {(DOMAIN, binding.device.identifier)}
@@ -63,7 +80,7 @@ def device_info_for_resource(
     if getattr(coordinator, "read_only_view", False) is True and known:
         # P49b: the local readings lack the identity readings (model, serial
         # number, versions); a known device keeps what the registry holds.
-        return DeviceInfo(identifiers=identifiers)
+        return {"identifiers": identifiers}
     manufacturer = _manufacturer(coordinator)
     system_info = _system_info_values(coordinator)
     model, model_id = _system_model(gateway.model, gateway.device_type, system_info)
@@ -72,19 +89,22 @@ def device_info_for_resource(
         # E05: a room controller's model only from the cloud's own data.
         model = _rrc_model(coordinator) or (
             rrc.PRODUCT_TYPE
-            if model == "Heating system" or model.casefold() == rrc.GATEWAY_DEVICE_TYPE
+            if model == "Heating system" or same_name(model, rrc.GATEWAY_DEVICE_TYPE)
             else model
         )
     serial_number = _clean_serial(
         _resource_string(coordinator, "/gateway/serialId")
     ) or _first_serial(system_info, "ProductSerialNumber", "ModuleSerialNumber")
-    info = DeviceInfo(identifiers=identifiers, manufacturer=manufacturer)
+    fields: dict[str, Any] = {
+        "identifiers": identifiers,
+        "manufacturer": manufacturer,
+    }
     if not (known and _system_info_unread(coordinator, system_info)):
         # D34: a start from the stored inventory has no values of
         # ``/system/info``; a known device then keeps the model the registry
         # holds instead of a fallback from the gateway listing.
-        info["model"] = model
-        info["model_id"] = model_id
+        fields["model"] = model
+        fields["model_id"] = model_id
     sw_version = (
         _resource_string(coordinator, "/gateway/versionFirmware")
         or gateway.firmware_version
@@ -96,24 +116,24 @@ def device_info_for_resource(
     # Without a reading the key is left out for a known device, so the
     # registry keeps the last known version (as for the serial number).
     if sw_version is not None or not known:
-        info["sw_version"] = sw_version
+        fields["sw_version"] = sw_version
     if hw_version is not None or not known:
-        info["hw_version"] = hw_version
+        fields["hw_version"] = hw_version
     if serial_number:
         # D34: without a reading (the stored inventory keeps no serial
         # number) the key is left out, so the registry keeps the known one.
-        info["serial_number"] = serial_number
+        fields["serial_number"] = serial_number
     if not known:
         # C8: a new device gets a name without the brand (the manufacturer
         # field still names it); an existing device keeps its name.
-        info["name"] = (
+        fields["name"] = (
             rrc_devices.type_label(
                 rrc_devices.CONTROLLER_TYPE, coordinator.hass.config.language
             )
             if rrc_plant
             else neutral_device_name(model)
         )
-    return info
+    return fields
 
 
 def is_rrc_plant(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
@@ -160,10 +180,10 @@ def _device_list(coordinator: BoschBuderusDataUpdateCoordinator) -> dict[str, Re
     return {rrc.DEVICE_LIST: resource} if resource is not None else {}
 
 
-def radio_device_info(
+def radio_device_fields(
     coordinator: BoschBuderusDataUpdateCoordinator, device_id: int
-) -> DeviceInfo | None:
-    """E07: a radio device of a room controller as its own device.
+) -> dict[str, Any] | None:
+    """E07: the device info fields of a radio device of a room controller.
 
     It hangs below the controller (its via device) and is identified by the
     gateway and its list ID. The controller's own list entry returns
@@ -175,35 +195,32 @@ def radio_device_info(
     gateway_identifier = coordinator.plant_model.gateway_device.identifier
     identifier = (DOMAIN, rrc_devices.identifier(gateway_identifier, device_id))
     language = coordinator.hass.config.language
-    info = DeviceInfo(
-        identifiers={identifier},
-        manufacturer=_manufacturer(coordinator),
-        model=rrc_devices.type_label(device.kind if device else None, language),
-    )
+    fields: dict[str, Any] = {
+        "identifiers": {identifier},
+        "manufacturer": _manufacturer(coordinator),
+        "model": rrc_devices.type_label(device.kind if device else None, language),
+    }
     entry = coordinator.config_entry
     registry = dr.async_get(coordinator.hass)
     if entry is not None:
-        info.update(
-            cast(
-                DeviceInfo,
-                via_device(registry, (DOMAIN, gateway_identifier), entry.entry_id),
-            )
+        fields.update(
+            via_device(registry, (DOMAIN, gateway_identifier), entry.entry_id)
         )
     firmware = _resource_string(
         coordinator, f"/devices/device{device_id}/versionFirmware"
     )
     if firmware is not None and len(firmware) <= 32 and firmware.isprintable():
-        info["sw_version"] = firmware
+        fields["sw_version"] = firmware
     if entry is not None and device_by_identifier(registry, identifier, entry.entry_id):
-        return info  # an existing device keeps its name and area
-    info["name"] = rrc_devices.device_name(
+        return fields  # an existing device keeps its name and area
+    fields["name"] = rrc_devices.device_name(
         device or rrc_devices.RadioDevice(device_id, None, None, None, None), language
     )
     if device is not None and device.zone:
         zone = _resource_string(coordinator, f"/zones/zn{device.zone}/name")
         if (area := rrc.display_name(zone)) is not None:
-            info["suggested_area"] = area
-    return info
+            fields["suggested_area"] = area
+    return fields
 
 
 def neutral_device_name(model: str) -> str:
@@ -393,7 +410,17 @@ def _configured_logical_name(
     logical_id: str,
 ) -> str | None:
     root = resource_path.strip("/").split("/", 1)[0]
-    value = _resource_string(coordinator, f"/{root}/{logical_id}/name")
+    name_path = f"/{root}/{logical_id}/name"
+    snapshot = (coordinator.data or {}).get(name_path)
+    if (
+        snapshot is not None
+        and is_circuit_name_path(name_path)
+        and value_config(snapshot.resource) is not None
+    ):
+        # P06.8: decoded as its coding says (a name written as UTF-8
+        # Base64 is shown as text).
+        return coded_display_name(snapshot.resource)
+    value = _resource_string(coordinator, name_path)
     if value is None:
         return None
     if rrc.ZONE.match(resource_path):

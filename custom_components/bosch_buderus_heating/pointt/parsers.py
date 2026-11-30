@@ -6,6 +6,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 
+from ..numbers import finite as _finite
 from .bulk import normalize_resource_path
 from .exceptions import (
     InvalidBatchEnvelope,
@@ -15,6 +16,8 @@ from .exceptions import (
     ResourceNotAcceptable,
     ResourceNotFound,
     ResourceOmitted,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
 )
 from .models import (
     BatchItemResult,
@@ -25,6 +28,7 @@ from .models import (
     ResourceMetadata,
     ResourceReference,
 )
+from .redaction import safe_error_details
 
 
 def _mapping(value: object, *, message: str) -> Mapping[str, object]:
@@ -59,10 +63,9 @@ def _optional_number(value: object) -> float | None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise InvalidPayload("Expected a numeric field")
-    result = float(value)
-    if not math.isfinite(result):
+    if not _finite(value):
         raise InvalidPayload("Expected a finite numeric field")
-    return result
+    return float(value)
 
 
 def _status(value: object) -> int | None:
@@ -76,7 +79,13 @@ def _status(value: object) -> int | None:
 
 
 def _json_value(value: object) -> JsonValue:
-    if isinstance(value, float) and not math.isfinite(value):
+    if (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and not _finite(value)
+    ):
+        # NaN, infinity or a whole number no float can hold: every check of
+        # a reading would fail on it.
         raise InvalidPayload("Expected a finite JSON number")
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
@@ -107,6 +116,17 @@ def _lenient_string(value: object) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def _presence(data: Mapping[str, object], key: str) -> bool | None:
+    """Whether a secret field of the gateway list holds something.
+
+    None: the field is not in the answer. The value itself is never kept.
+    """
+    if key not in data:
+        return None
+    value = data[key]
+    return value is not None and value != "" and value is not False
+
+
 def parse_gateway(payload: object) -> Gateway:
     """Parse one gateway while tolerating unknown fields."""
     data = _mapping(payload, message="Gateway response must be an object")
@@ -124,6 +144,8 @@ def parse_gateway(payload: object) -> Gateway:
         firmware_version=_lenient_string(
             data.get("firmwareVersion", data.get("firmware_version"))
         ),
+        user_password_set=_presence(data, "userPassword"),
+        gateway_password_set=_presence(data, "gatewayPassword"),
     )
 
 
@@ -169,50 +191,93 @@ def parse_part_number(payload: object) -> str:
     )
 
 
-def _parse_references(value: object) -> tuple[ResourceReference, ...]:
+def _parse_references(
+    value: object, issues: list[str] | None = None
+) -> tuple[ResourceReference, ...]:
+    """The references of a container. X91: a list that is no list, or an
+    entry with a path that is no valid resource path, names nothing to read;
+    the other entries and the reading itself stay (noted in ``issues``)."""
     if value is None:
         return ()
-    references = _sequence(value, message="Resource references must be an array")
+    if not isinstance(value, list):
+        if issues is not None:
+            issues.append("references")
+        return ()
     parsed: list[ResourceReference] = []
-    for item in references:
+    for item in value:
         if isinstance(item, str):
-            parsed.append(ResourceReference(path=_response_resource_path(item)))
+            path: object = item
+            name: object = None
+        elif isinstance(item, Mapping):
+            path = item.get("id", item.get("path"))
+            name = item.get("name")
+        else:
+            continue  # an entry without a path names nothing to read
+        if not isinstance(path, str) or not path:
+            continue  # an entry without a path names nothing to read
+        try:
+            reference_path = _response_resource_path(path)
+        except InvalidPayload:
+            if issues is not None and "references" not in issues:
+                issues.append("references")
             continue
-        data = _mapping(item, message="Resource reference must be an object")
-        path = _required_string(
-            data.get("id", data.get("path")),
-            message="Resource reference did not contain a path",
-        )
         parsed.append(
             ResourceReference(
-                path=_response_resource_path(path),
-                name=_optional_string(data.get("name")),
+                path=reference_path,
+                name=name if isinstance(name, str) else None,
             )
         )
     return tuple(parsed)
 
 
-def _parse_numeric_error_states(value: object) -> tuple[tuple[int | float, ...], bool]:
-    """Retain only bounded numeric error markers, never arbitrary state data."""
+# The states that mark a numeric value as no reading.
+NUMERIC_ERROR_STATES = ("short", "open", "overflow", "underflow", "invalid")
+# Readings whose state "na" (not available) is a placeholder as well: a
+# system pressure without a valid measurement is no pressure of 0 bar.
+NOT_AVAILABLE_STATE = "na"
+NOT_AVAILABLE_PATHS = frozenset({"/heatSources/systemPressure"})
+# P01-F4: a generous bound of the state list (memory protection). A longer
+# list keeps its first entries up to the bound; its value stays a reading.
+MAX_STATE_ENTRIES = 256
+
+
+def _state_marker(value: object) -> int | float | None:
+    """A numeric marker of the state list: a finite number, or a text that
+    holds one ("-3276.8"); anything else marks nothing."""
+    if _finite(value):
+        assert isinstance(value, (int, float))
+        return value
+    if isinstance(value, str):
+        try:
+            number = float(value.strip())
+        except ValueError:
+            return None
+        return number if math.isfinite(number) else None
+    return None
+
+
+def _parse_numeric_error_states(
+    value: object, keys: tuple[str, ...] = NUMERIC_ERROR_STATES
+) -> tuple[tuple[int | float, ...], bool]:
+    """Retain only bounded numeric error markers, never arbitrary state data.
+
+    X91: an entry that is no object, or a marker that holds no number, is
+    left out; the markers of the other entries still count. Only a state
+    that is no list makes the markers unknown. P01-F4: of a longer list the
+    first ``MAX_STATE_ENTRIES`` entries count.
+    """
     if value is None:
         return (), True
-    if not isinstance(value, list) or len(value) > 32:
+    if not isinstance(value, list):
         return (), False
     markers: set[int | float] = set()
-    for item in value:
+    for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
-            return (), False
-        for key in ("short", "open", "overflow", "underflow", "invalid"):
-            marker = item.get(key)
-            if marker is None:
-                continue
-            if (
-                isinstance(marker, bool)
-                or not isinstance(marker, (int, float))
-                or (isinstance(marker, float) and not math.isfinite(marker))
-            ):
-                return (), False
-            markers.add(marker)
+            continue
+        for key in keys:
+            marker = _state_marker(item.get(key))
+            if marker is not None:
+                markers.add(marker)
     return tuple(sorted(markers)), True
 
 
@@ -222,22 +287,52 @@ _LOW_FLOW_STATE = re.compile(r"(?:^|[^a-z0-9])low[_ -]?flow(?:[^a-z0-9]|$)")
 
 
 def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
-    """The numeric values declared as below the measuring range."""
-    if not isinstance(value, list) or len(value) > 32:
+    """The numeric values declared as below the measuring range (P01-F4:
+    of the first ``MAX_STATE_ENTRIES`` entries).
+
+    RV1-R7: like the error markers, an entry that is no object or a marker
+    that holds no number is left out; the other entries still count, and a
+    text that holds a number ("65535") is a marker.
+    """
+    if not isinstance(value, list):
         return ()
     markers: set[int | float] = set()
-    for item in value:
+    for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
-            return ()
-        for key, marker in item.items():
+            continue
+        for key, raw in item.items():
             if (
                 isinstance(key, str)
                 and _LOW_FLOW_STATE.search(key.casefold()) is not None
-                and isinstance(marker, (int, float))
-                and not isinstance(marker, bool)
-                and math.isfinite(marker)
+                and (marker := _state_marker(raw)) is not None
             ):
                 markers.add(marker)
+    return tuple(sorted(markers))
+
+
+# P10.2: the state entry a setpoint reports for "off" (exact key, as reported);
+# a value equal to it is a switched-off setpoint, not a temperature.
+OFF_STATE = "off"
+
+
+def _parse_off_states(value: object) -> tuple[int | float, ...]:
+    """The numeric values declared as "off" by the state list.
+
+    A marker of another type (bool, not finite, a text without a number) is
+    left out; a text that holds a number ("0") is a marker like the error
+    markers. RV1-R7: an entry that is no object is left out as well; the rest
+    of the list still counts. P01-F4: of the first ``MAX_STATE_ENTRIES``
+    entries.
+    """
+    if not isinstance(value, list):
+        return ()
+    markers: set[int | float] = set()
+    for item in value[:MAX_STATE_ENTRIES]:
+        if not isinstance(item, Mapping):
+            continue
+        marker = _state_marker(item.get(OFF_STATE))
+        if marker is not None:
+            markers.add(marker)
     return tuple(sorted(markers))
 
 
@@ -250,11 +345,62 @@ def _parse_availability_flag(
     raw = data[key]
     if isinstance(raw, bool):
         return raw, True
-    # The TC100.2 RRC controller sends the exact JSON strings
-    # "true"/"false". Other spellings and numbers remain malformed.
-    if isinstance(raw, str) and raw in ("true", "false"):
-        return raw == "true", True
+    # The TC100.2 RRC controller sends the JSON strings "true"/"false"; any
+    # letter case counts. Other texts and numbers remain malformed.
+    if isinstance(raw, str) and raw.strip().casefold() in ("true", "false"):
+        return raw.strip().casefold() == "true", True
     return None, False
+
+
+def _metadata_number(
+    data: Mapping[str, object], key: str, issues: list[str]
+) -> float | None:
+    """A limit of the wrong type is not reported (noted in ``issues``)."""
+    try:
+        return _optional_number(data.get(key))
+    except InvalidPayload:
+        issues.append(key)
+        return None
+
+
+def _metadata_unit(data: Mapping[str, object], issues: list[str]) -> str | None:
+    """A unit that is not a text is not reported (noted in ``issues``)."""
+    unit = data.get("unitOfMeasure")
+    if unit is None or isinstance(unit, str):
+        return unit
+    issues.append("unitOfMeasure")
+    return None
+
+
+def _metadata_writable(data: Mapping[str, object], issues: list[str]) -> bool:
+    """Only a boolean or 0/1 grants a write; anything else is not reported,
+    so the resource is read-only (noted in ``issues``)."""
+    raw = data.get("writeable", data.get("writable", False))
+    if isinstance(raw, bool | int) and raw in (0, 1):
+        return bool(raw)
+    issues.append("writeable")
+    return False
+
+
+def _metadata_allowed_values(
+    data: Mapping[str, object], issues: list[str]
+) -> tuple[JsonScalar, ...]:
+    """The scalar options; an entry that is no scalar is left out and an
+    option list that is no list offers nothing (noted in ``issues``)."""
+    raw = data.get("allowedValues")
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        issues.append("allowedValues")
+        return ()
+    options: list[JsonScalar] = []
+    for item in raw:
+        try:
+            options.append(_scalar(item))
+        except InvalidPayload:
+            if "allowedValues" not in issues:
+                issues.append("allowedValues")
+    return tuple(options)
 
 
 SWITCH_PROGRAM_FIELDS = (
@@ -269,10 +415,10 @@ SWITCH_PROGRAM_FIELDS = (
     "switchPointResolution",
 )
 # The weekly programs of an air conditioner (``deviceType`` ``rac``) and their
-# configuration. The app reads a program into its switch-program model
-# without checking the ``type``, and the configuration lists one object per
-# operation mode in ``allowedValues``; both are kept for the program rules
-# instead of being refused. Only these exact paths, never a heating path.
+# configuration. A program is read without checking its ``type``, and the
+# configuration lists one object per operation mode in ``allowedValues``; both
+# are kept for the program rules instead of being refused. Only these exact
+# paths, never a heating path.
 _AIRCON_PROGRAM = re.compile(r"^/airConditioning/switchPrograms/program[1-9]$")
 AIRCON_PROGRAM_CONFIGURATION = "/airConditioning/switchPrograms/configuration"
 _AIRCON_CONFIGURATION_FIELDS = (
@@ -293,6 +439,21 @@ def _aircon_configuration(path: str, data: Mapping[str, object]) -> bool:
     )
 
 
+# L-50: the state text of an operation mode is kept when it is short; a
+# longer one (a sentence) is dropped.
+MAX_INFO_TEXT = 16
+
+
+def _info_text(path: str, value: object) -> str | None:
+    """The ``infoText`` of an operation mode: a short printable text."""
+    if not path.endswith("/operationMode") or not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or len(text) > MAX_INFO_TEXT or not text.isprintable():
+        return None
+    return text
+
+
 def parse_resource(payload: object, *, path: str | None = None) -> Resource:
     """Parse one resource without rejecting unknown vendor fields."""
     data = _mapping(payload, message="Resource response must be an object")
@@ -308,13 +469,11 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             raise InvalidPayload("Resource ID did not match the requested path")
 
     aircon_configuration = _aircon_configuration(resource_path, data)
-    allowed_raw = data.get("allowedValues")
+    # Metadata of the wrong type counts as not reported; the value stays.
+    metadata_issues: list[str] = []
     allowed_values: tuple[JsonScalar, ...] = ()
-    if allowed_raw is not None and not aircon_configuration:
-        allowed_values = tuple(
-            _scalar(item)
-            for item in _sequence(allowed_raw, message="allowedValues must be an array")
-        )
+    if not aircon_configuration:
+        allowed_values = _metadata_allowed_values(data, metadata_issues)
 
     values_raw = data.get("values")
     values: tuple[JsonValue, ...] = ()
@@ -324,20 +483,24 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         # formats so downstream entity extraction stays shape-independent.
         if isinstance(values_raw, Mapping):
             values = (_json_value(values_raw),)
+        elif isinstance(values_raw, list):
+            values = tuple(_json_value(item) for item in values_raw)
         else:
-            values = tuple(
-                _json_value(item)
-                for item in _sequence(
-                    values_raw, message="values must be an array or object"
-                )
-            )
+            # X91: values of another shape (a text, a number) are not
+            # reported; the rest of the answer stays.
+            metadata_issues.append("values")
+            values_raw = None
 
-    writable_raw = data.get("writeable", data.get("writable", False))
-    if not isinstance(writable_raw, (bool, int)) or writable_raw not in (0, 1):
-        raise InvalidPayload("writeable must be a boolean or 0/1")
+    writable = _metadata_writable(data, metadata_issues)
+    unit = _metadata_unit(data, metadata_issues)
+    minimum = _metadata_number(data, "minValue", metadata_issues)
+    maximum = _metadata_number(data, "maxValue", metadata_issues)
 
     numeric_error_values, numeric_error_states_valid = _parse_numeric_error_states(
-        data.get("state")
+        data.get("state"),
+        (*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE)
+        if resource_path in NOT_AVAILABLE_PATHS
+        else NUMERIC_ERROR_STATES,
     )
     below_range_values = _parse_below_range_states(data.get("state"))
     if below_range_values:
@@ -368,10 +531,17 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             if key in data
         }
     switch_fields = frozenset(program_fields)
+    info_text = _info_text(resource_path, data.get("infoText"))
     if data.get("type") == "stringValue" and isinstance(data.get("valueConfig"), dict):
         # TP-05: the text coding of a name (charset, coding, length); kept
         # with its content, and still listed as an unknown field.
         program_fields["valueConfig"] = _json_value(data["valueConfig"])
+    resource_type = data.get("type")
+    if resource_type is not None and not isinstance(resource_type, str):
+        # X91: a type that is no text is not reported; the value stays.
+        metadata_issues.append("type")
+        resource_type = None
+    references = _parse_references(data.get("references"), metadata_issues)
     return Resource(
         path=resource_path,
         value=_json_value(data.get("value")),
@@ -379,24 +549,27 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         values=values,
         has_values=values_raw is not None,
         metadata=ResourceMetadata(
-            resource_type=_optional_string(data.get("type")),
-            unit=_optional_string(data.get("unitOfMeasure")),
+            resource_type=resource_type,
+            unit=unit,
             allowed_values=allowed_values,
             allowed_values_missing="allowedValues" not in data,
-            minimum=_optional_number(data.get("minValue")),
-            maximum=_optional_number(data.get("maxValue")),
-            writable=bool(writable_raw),
+            minimum=minimum,
+            maximum=maximum,
+            writable=writable,
             numeric_error_values=numeric_error_values,
             numeric_error_states_valid=numeric_error_states_valid,
             below_range_values=below_range_values,
+            off_values=_parse_off_states(data.get("state")),
             step_size=step_size,
             step_size_valid=step_size_valid,
             used=used,
             available=available,
             availability_flags_valid=used_valid and available_valid,
+            metadata_issues=tuple(metadata_issues),
         ),
-        references=_parse_references(data.get("references")),
+        references=references,
         program_fields=program_fields,
+        info_text=info_text,
         unknown_fields=frozenset(data)
         - switch_fields
         - {
@@ -428,6 +601,10 @@ def resource_error(path: str, status: int) -> ResourceError:
         return ResourceNotFound(path, status)
     if status == 406:
         return ResourceNotAcceptable(path, status)
+    if status == 428:
+        return ResourcePreconditionRequired(path, status)
+    if status == 423:
+        return ResourcePasswordChanged(path, status)
     return ResourceError(path, status)
 
 
@@ -441,7 +618,11 @@ def parse_batch_response(
 
     selected: Mapping[str, object] | None = None
     for envelope in envelopes:
-        candidate = _mapping(envelope, message="Bulk gateway item must be an object")
+        if not isinstance(envelope, Mapping):
+            # X91: an entry that is no object answers for no gateway; the
+            # entry of the requested gateway still counts.
+            continue
+        candidate = envelope
         if candidate.get("gatewayId") in (None, gateway_id):
             selected = candidate
             if candidate.get("gatewayId") == gateway_id:
@@ -457,7 +638,11 @@ def parse_batch_response(
     )
     indexed: dict[str, Mapping[str, object]] = {}
     for raw_item in raw_items:
-        item = _mapping(raw_item, message="Bulk resource item must be an object")
+        if not isinstance(raw_item, Mapping):
+            # X91: an item that is no object answers for no path; the paths
+            # it would have answered get their own "omitted" result below.
+            continue
+        item = raw_item
         raw_path = item.get("resourcePath")
         if isinstance(raw_path, str):
             try:
@@ -492,6 +677,7 @@ def parse_batch_response(
                     status=server_status,
                     error=resource_error(path, status),
                     server_status=server_status,
+                    error_details=safe_error_details(indexed_item),
                 )
             )
             continue

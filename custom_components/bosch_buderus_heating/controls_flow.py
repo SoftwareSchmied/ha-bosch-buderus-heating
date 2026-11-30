@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import replace
+from datetime import datetime
 from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -23,11 +24,13 @@ from .const import DOMAIN
 from .control import pause_end_text
 from .control_presentation import control_category, control_icon, control_label
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_resources import fresh_resource
-from .entry_sources import pointt_coordinators
+from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
 from .i18n import LANGUAGES, dialog_config
+from .icom_write import LocalWriteUnavailable
 from .notifications import gateway_notification_key, installation_name
 from .options_navigation import (
     BACK,
@@ -52,7 +55,9 @@ from .rrc_contract_circuit import (
 )
 from .switch_program_selection import is_active_program_path
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
+from .variable_tariff import TariffOptimisationActive
 from .writes import (
+    CHARGE_DURATION_POLICY,
     ContractRejected,
     ControlContext,
     ControlLocked,
@@ -60,6 +65,7 @@ from .writes import (
     EnumWritePolicy,
     NumberWritePolicy,
     WriteBusy,
+    WriteNotSent,
     assess_control,
     context_of,
     validate_control_value,
@@ -78,6 +84,7 @@ class ControlsSelector(ObjectSelector):
         *,
         active: str = "",
         invalid: list[str] | None = None,
+        entry_id: str = "",
     ) -> None:
         super().__init__()
         self.rows = rows
@@ -86,6 +93,9 @@ class ControlsSelector(ObjectSelector):
         # rejected fields must come with the step itself.
         self.active = active
         self.invalid = invalid or []
+        # The dialog recognises its own flow by the options flow handler,
+        # since older frontends do not tell the flow form its domain.
+        self.entry_id = entry_id
 
     @override
     def serialize(self) -> dict[str, Any]:
@@ -96,6 +106,7 @@ class ControlsSelector(ObjectSelector):
                     "status": self.status,
                     "active": self.active,
                     "invalid": self.invalid,
+                    "entry_id": self.entry_id,
                     **dialog_config("controls"),
                 }
             }
@@ -227,11 +238,14 @@ _REJECTED_ERRORS = {
     "rrc_curve_order": "controls_curve_order",
     "rrc_weather_control_off": "controls_weather_control_off",
     "rrc_extra_dhw_duration_zero": "controls_extra_dhw_duration_zero",
+    "extra_hot_water_full_hours": "extra_hot_water_full_hours",
 }
 
 
 def _refusal_error(err: WriteValidationError) -> str | None:
     """The message of the dialog for a refusal that names its reason."""
+    if isinstance(err, TariffOptimisationActive):
+        return "controls_tbso_active"
     if isinstance(err, ControlUnused):
         return "controls_unused"
     if isinstance(err, ControlLocked):
@@ -270,6 +284,19 @@ def _guards(
     return tuple(guards)
 
 
+def _control_status(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[str | None, datetime | None]:
+    """Why the controls cannot be operated now (``control_status``), and
+    until when if known. A system without a cloud names its local access
+    instead (it is starting, paused or waits for new passwords), never the
+    cloud's reasons."""
+    reason, until = coordinator.control_status()
+    if reason is not None and getattr(coordinator, "without_cloud", False) is True:
+        return "local_unavailable", None
+    return reason, until
+
+
 def _draft_readings(
     coordinator: BoschBuderusDataUpdateCoordinator,
     displayed: Mapping[str, Resource],
@@ -305,6 +332,13 @@ def _offered_options(
             keys.add(key)
         offered.append(raw)
     return tuple(offered)
+
+
+def shown_unit(unit: str | None) -> str:
+    """The unit of a control as shown: a temperature or duration in its
+    usual form (also "celsius"), any other unit as reported."""
+    text = unit or ""
+    return TEMPERATURE_UNITS.get(text) or DURATION_UNITS.get(text, text)
 
 
 def _missing_cloud_reason(entry: ConfigEntry) -> str:
@@ -376,9 +410,11 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
         coordinators = pointt_coordinators(self._entry)
         if coordinators is None:
             return {}
+        # P16c: a system without a cloud (an iCom gateway) is operated
+        # through its local access, like its entities.
         return {
             gateway_notification_key(item.gateway.gateway_id): item
-            for item in coordinators
+            for item in (*coordinators, *local_control_views(self._entry))
         }
 
     async def async_step_controls(
@@ -440,7 +476,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="controls_not_current")
         self._control_source = coordinator
         current = controls(coordinator)
-        reason, until = coordinator.control_status()
+        reason, until = _control_status(coordinator)
         if user_input is None and (reason is not None or not current):
             # Say why nothing can be operated instead of an empty dialog or
             # controls whose writes would be rejected right away.
@@ -451,6 +487,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
         if self._control_displayed is None:
             self._control_displayed = current
         errors: dict[str, str] = {}
+        placeholders: dict[str, str] | None = None
         draft: dict[str, Any] = {}
         status = ""
         # Rejected values, the path a write stopped at and the last written
@@ -470,8 +507,18 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                 "active",
             }:
                 errors["base"] = "controls_invalid"
+            elif reason == "local_unavailable":
+                # The local access stopped taking changes after the dialog
+                # was opened: nothing is sent, and the dialog says why.
+                errors["base"] = "local_busy"
             elif payload.get("action") == "refresh":
                 self._control_displayed = current
+            elif reason is not None:
+                # X72: a cycle failed (or a pause began) after the dialog was
+                # opened: nothing is sent, as on every entity, and the dialog
+                # names the reason instead of a changed value.
+                errors["base"] = f"controls_{reason}"
+                placeholders = {"until": pause_end_text(until)}
             elif payload.get("action", "apply") != "apply" or not isinstance(
                 payload.get("changes", {}), dict
             ):
@@ -515,6 +562,8 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     # Each write is individually confirmed; the appliance API
                     # has no multi-setting commit.
                     shown_before = self._control_displayed
+                    # P09.3: the paths of the draft as entered.
+                    entered = frozenset(draft)
                     for path in sorted(
                         draft,
                         key=lambda item: _write_order(
@@ -526,6 +575,19 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                         if value == before.value:
                             draft.pop(path)
                             continue
+                        # X72: the controls are checked again before each
+                        # write, as every entity does: a cycle that failed
+                        # while the dialog was open sends nothing more.
+                        reason, until = _control_status(coordinator)
+                        if reason is not None:
+                            errors["base"] = (
+                                "local_busy"
+                                if reason == "local_unavailable"
+                                else f"controls_{reason}"
+                            )
+                            placeholders = {"until": pause_end_text(until)}
+                            stopped = path
+                            break
                         policy = assess_control(before, context_of(coordinator)).policy
                         assert isinstance(policy, (EnumWritePolicy, NumberWritePolicy))
                         guards = _guards(coordinator, path, policy)
@@ -536,6 +598,19 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                             stopped = path
                             break
                         try:
+                            lead = combi_duration(coordinator, path, value)
+                            if lead is not None and lead.path not in entered:
+                                # P09.3: a combination boiler starts extra hot
+                                # water with one hour, set first; the start
+                                # follows only once it is confirmed.
+                                led = await coordinator.async_write_control(
+                                    lead.path,
+                                    COMBI_DURATION,
+                                    CHARGE_DURATION_POLICY,
+                                    fresh=(lead,),
+                                )
+                                if lead.path in self._control_displayed:
+                                    self._control_displayed[lead.path] = led
                             confirmed = await coordinator.async_write_control(
                                 path,
                                 value,
@@ -548,6 +623,10 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                             errors["base"] = "controls_rate_limit"
                         except WriteNotConfirmed:
                             errors["base"] = "controls_unconfirmed"
+                        except LocalWriteUnavailable:
+                            # The local access cannot write now (paused, not
+                            # recognised yet); nothing was sent.
+                            errors["base"] = "local_busy"
                         except WriteValidationError as err:
                             # A lock or a contract rule says why; anything
                             # else changed since it was shown.
@@ -555,6 +634,9 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                         except WriteBusy:
                             # Nothing was sent; the change can be tried again.
                             errors["base"] = "controls_busy"
+                        except WriteNotSent:
+                            # X72: the request never left; nothing changed.
+                            errors["base"] = "controls_not_sent"
                         except PointTError:
                             errors["base"] = "controls_failed"
                         else:
@@ -596,10 +678,17 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                 {
                     vol.Required(
                         "controls", default={"changes": draft}
-                    ): ControlsSelector(rows, status, active=active, invalid=invalid)
+                    ): ControlsSelector(
+                        rows,
+                        status,
+                        active=active,
+                        invalid=invalid,
+                        entry_id=self._entry.entry_id,
+                    )
                 }
             ),
             errors=errors,
+            description_placeholders=placeholders,
             last_step=False,
         )
 
@@ -681,9 +770,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     "step": assessment.ui_step,
                     "unit": (hybrid_controls.display_unit(assessment.unit) or "")
                     if hybrid_controls.is_price_path(path)
-                    else {**TEMPERATURE_UNITS, **DURATION_UNITS}.get(
-                        assessment.unit or "", assessment.unit or ""
-                    ),
+                    else shown_unit(assessment.unit),
                     "icon": control_icon(
                         path,
                         numeric=assessment.platform == "number",

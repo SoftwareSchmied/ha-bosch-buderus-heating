@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -14,7 +14,9 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
+from custom_components.bosch_buderus_heating.cloud_hold import GRACE_CYCLES
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.data import tokens_to_data
 from custom_components.bosch_buderus_heating.diagnostics import (
@@ -147,11 +149,13 @@ def test_unknown_states_are_not_online_or_finished(value):
 @pytest.mark.parametrize(
     "meter,energy,power",
     [
-        ("1250;7.2", 1.25, 7.2),
+        ("7200;1.25", 1.25, 7.2),
+        # A real sample: 4.4 kW while charging, 34.93 kWh charged so far.
+        ("4371;34.93", 34.93, 4.371),
         ("0;0", 0, 0),
-        ("5;middle;0.1", 0.005, 0.1),
-        ("120;bad", 0.12, None),
-        ("bad;2", None, 2),
+        ("100;middle;0.1", 0.1, 0.1),
+        ("120;bad", None, 0.12),
+        ("bad;2", 2, None),
         ("-1;NaN", None, None),
         ("1e309;inf", None, None),
         ("4", None, None),
@@ -203,7 +207,9 @@ def test_a_huge_energy_total_does_not_cost_the_other_telemetry_values():
     assert parsed.values["state"] == next(iter(STATES.values()))
 
 
-@pytest.mark.parametrize("value", [None, True, -1, 1.5, "35", 2**63])
+@pytest.mark.parametrize(
+    "value", [None, True, -1, 1.5, "35.5", "-1", "nan", "x", 2**63, float(2**64)]
+)
 def test_duration_requires_reported_nonnegative_long_minutes(value):
     assert (
         parse_section("telemetry", {"values": {"activeChargingTime": value}}).values[
@@ -222,7 +228,12 @@ def test_duration_requires_reported_nonnegative_long_minutes(value):
         ("", None),
         (None, None),
         (True, None),
-        (16, None),
+        (16, 16),
+        (6.3, 6.3),
+        (0, 0),
+        (-1, None),
+        (float("nan"), None),
+        (float("inf"), None),
         ("-1", None),
         ("nan", None),
         ("Inf", None),
@@ -242,9 +253,29 @@ def test_current_is_read_without_rounding_or_invented_defaults(value, expected):
     )
 
 
-@pytest.mark.parametrize(
-    "value", [None, "2026-10-24T10:00:00", "2026-10-24", "", "invalid", "x" * 65, 123]
-)
+@pytest.mark.parametrize("value", [35, "35", 35.0, "35.0", " 35 "])
+def test_duration_in_whole_minutes_also_as_text_or_decimal(value):
+    """X102: like the other telemetry numbers, as text or as x.0."""
+    parsed = parse_section("telemetry", {"values": {"activeChargingTime": value}})
+    assert parsed.values["duration"] == 35
+    assert type(parsed.values["duration"]) is int
+
+
+def test_charging_start_without_an_offset_is_local_time(hass):
+    """X102: like the times of the charge log, a start without an offset is
+    the local time of Home Assistant."""
+    parsed = parse_section(
+        "telemetry", {"values": {"chargingStart": "2026-10-24T10:00:00"}}
+    )
+    start = parsed.values["charging_start"]
+    assert start == datetime(2026, 10, 24, 10, tzinfo=dt_util.get_default_time_zone())
+    with_offset = parse_section(
+        "telemetry", {"values": {"chargingStart": "2026-10-24T10:00:00+02:00"}}
+    ).values["charging_start"]
+    assert with_offset.utcoffset() == timedelta(hours=2)
+
+
+@pytest.mark.parametrize("value", [None, "2026-10-24", "", "invalid", "x" * 65, 123])
 def test_charging_start_needs_unambiguous_timestamp(value):
     assert (
         parse_section("telemetry", {"values": {"chargingStart": value}}).values[
@@ -306,7 +337,7 @@ async def test_intervals_partial_failure_and_regular_recovery(hass, friendly):
             assert not coord.section_fresh("telemetry")
         now.return_value += fast
         client.get_wallbox_section.side_effect = lambda gateway, section: data[section]
-        data["telemetry"]["values"].update(meter="1;0.0", activeChargingTime=0)
+        data["telemetry"]["values"].update(meter="0;0.001", activeChargingTime=0)
         await coord.async_refresh()
         assert coord.reading("telemetry", "energy") == 0.001
         assert coord.reading("telemetry", "duration") == 0
@@ -332,26 +363,33 @@ async def test_intervals_partial_failure_and_regular_recovery(hass, friendly):
 )
 async def test_global_failure_stops_reads_and_clears_old_data(hass, failure, category):
     coord, client, _ = coordinator(hass)
+    shown = (("telemetry", "power"), ("conf", "role"), ("info", "product"))
     with patch(ROOT + ".wallbox.monotonic", return_value=100) as now:
         await coord.async_refresh()
-        now.return_value = 1000
+        # Only the telemetry is due; the last objects are still current.
+        now.return_value = 170
         client.get_wallbox_section.reset_mock(side_effect=True)
         client.get_wallbox_section.side_effect = failure
         with patch.object(coord.config_entry, REAUTH_METHOD) as reauth:
             await coord.async_refresh()
             assert reauth.call_count == int(category == "authentication")
         assert client.get_wallbox_section.await_count == 1
-        assert all(
-            coord.reading(section, key) is None
-            for section, key in (
-                ("telemetry", "power"),
-                ("conf", "role"),
-                ("info", "product"),
-            )
-        )
+        # The stored objects are cleared and the reads stop at once ...
         assert all(
             item["error"] == category
             for item in coord.diagnostics()["sections"].values()
+        )
+        if category != "authentication":
+            # ... but a short blip of the cloud keeps the last values shown
+            # (cloud_hold) for three failed cycles; the fourth ends it.
+            assert all(coord.reading(*item) is not None for item in shown)
+            for _ in range(GRACE_CYCLES - 1):
+                await coord.async_refresh()
+                assert all(coord.reading(*item) is not None for item in shown)
+            await coord.async_refresh()
+        assert all(coord.reading(*item) is None for item in shown)
+        assert client.get_wallbox_section.await_count == (
+            1 if category == "authentication" else GRACE_CYCLES + 1
         )
 
 
@@ -447,7 +485,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
     data = fixture()
     # A power value whose digits appear nowhere else in the diagnostics, so the
     # leak check below cannot match an unrelated number such as a token lifetime.
-    data["telemetry"]["values"]["meter"] = "1250;7.2468"
+    data["telemetry"]["values"]["meter"] = "7246.8;1.25"
     gateways = (Gateway("wallbox-A", device_type="commodule2"),) + (
         (Gateway("heating", device_type="K40"),) if mixed else ()
     )
@@ -473,6 +511,10 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
         patch(ROOT + ".PointTClient.get_wallbox_section", side_effect=read),
         patch(
             ROOT + ".PointTClient.get_wallbox_leaf",
+            side_effect=ResourceNotFound("private", 404),
+        ),
+        patch(
+            ROOT + ".PointTClient.get_wallbox_gateway_state",
             side_effect=ResourceNotFound("private", 404),
         ),
         patch(
@@ -521,7 +563,8 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             if e.unique_id.startswith("wallbox-A:")
         ]
         # The nine readings, plus start, pause and the charging current: the
-        # controls are disabled by default; no single value answered here.
+        # charging controls are enabled by default (X67); no single value
+        # answered here.
         assert len(wallbox_entries) == 12
         assert sorted(
             e.unique_id.rsplit(":", 1)[-1]
@@ -529,9 +572,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             if e.domain != "sensor"
         ) == ["charging_current_limit", "pause_charging", "start_charging"]
         assert all(
-            e.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-            for e in wallbox_entries
-            if e.domain != "sensor"
+            e.disabled_by is None for e in wallbox_entries if e.domain != "sensor"
         )
         texts = await async_get_translations(hass, language, "entity", {DOMAIN})
         prefix = "component." + DOMAIN + ".entity.sensor.wallbox_"
@@ -543,7 +584,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
         )
         diagnostics = await async_get_config_entry_diagnostics(hass, config)
         assert (
-            diagnostics["diagnostics_schema"] == 48
+            diagnostics["diagnostics_schema"] == 52
             and len(diagnostics["wallboxes"]) == 1
         )
         serialized = json.dumps(diagnostics)

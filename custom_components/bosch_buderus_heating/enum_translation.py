@@ -29,6 +29,17 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         )
     },
     "compressor_status": {"poolHeat": "pool_heat"},
+    # P17.2: the modes of an iCom system on an EMS1 or CAN bus.
+    "legacy_bus_hc_operation_mode": {
+        "permanentlyFrost": "permanently_frost",
+        "permanentlyLow": "permanently_low",
+        "permanentlyHigh": "permanently_high",
+    },
+    "legacy_bus_dhw_operation_mode": {
+        "Always_Off": "always_off",
+        "Always_On": "always_on",
+        "Automatic": "automatic",
+    },
     "hybrid_control_strategy": dict(hybrid_controls.STRATEGY_KEYS),
     "data_processing_status": {
         "IN_PROGRESS": "in_progress",
@@ -60,10 +71,17 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "Boiler": "boiler",
         "Hybrid": "hybrid",
         "gas_boiler": "boiler",
+        # X99: the heat source types of a room controller; the devices write
+        # "No_Applicance" so.
+        "Hybrid_Gas": "hybrid_gas",
+        "Hybrid_Oil": "hybrid_oil",
+        "No_Applicance": "no_appliance",
     },
+    # X99: the same names as the attribute heat_pump_type of the heat
+    # generator sensor.
     "heat_pump_type": {
         "liquid_water": "brine_water",
-        "exhaustAir_water": "exhaust_air",
+        "exhaustAir_water": "exhaust_air_water",
     },
     "hot_water_operation_mode": {
         "Off": "off",
@@ -87,28 +105,28 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "forcedCool": "forced_cool",
     },
     "pv_contact_state": {"off": "inactive", "on": "active"},
+    # X125: the gateway and system update states of a running, failed and
+    # finished update show as the update states running, failed, success.
+    "update_status": {"run": "running", "failure": "failed", "done": "success"},
+    # Home Assistant state keys are lower case.
+    "hybrid_active_heat_source": {
+        "additionalHeater_only": "additional_heater_only",
+        "heatpump_and_additionalHeater": "heatpump_and_additional_heater",
+    },
+    # X99: eHybrid is a heat pump with an additional heater, not a hybrid
+    # system, and has a state of its own.
     "system_type": {
         "boiler": "boiler_single",
-        "eHybrid": "hybrid",
+        "eHybrid": "ehybrid",
         "hybman": "hybrid",
         "hybridBoiler": "hybrid",
     },
-}
-
-_HA_TO_POINTT: dict[str, dict[str, str]] = {
-    group: {translated: raw for raw, translated in aliases.items()}
-    for group, aliases in _POINTT_TO_HA.items()
 }
 
 
 def enum_value_to_ha(translation_key: str, value: str) -> str:
     """Return a Home Assistant-safe enum option without changing PointT data."""
     return _POINTT_TO_HA.get(translation_key, {}).get(value, value)
-
-
-def enum_value_to_pointt(translation_key: str, value: str) -> str:
-    """Restore the exact PointT spelling before a write."""
-    return _HA_TO_POINTT.get(translation_key, {}).get(value, value)
 
 
 def writable_enum_options(

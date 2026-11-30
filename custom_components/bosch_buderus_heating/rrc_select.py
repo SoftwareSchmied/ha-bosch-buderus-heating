@@ -14,8 +14,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import rrc
 from .const import DOMAIN
+from .control import refuse_in_hold, refused_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
+from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
 from .pointt import (
     AuthenticationError,
@@ -23,9 +25,10 @@ from .pointt import (
     RateLimited,
     Resource,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
-from .rrc_programs import program_names, selection_options
+from .rrc_programs import NO_PROGRAM, program_names, selection_options
 from .rrc_write import RrcWritePending
 from .write_policies import ContractRejected, RrcWriteNotConfirmed
 from .writes import WriteBusy
@@ -66,21 +69,19 @@ class RrcProgramSelect(
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
         )
+        language = coordinator.hass.config.language
+        path = description.resource_path
+        fallback = localize(language, "Zeitprogramm wählen", "Select heating schedule")
+        # Named like the selected schedule it shows and changes, as its
+        # reading.
         self._attr_name = grouped_entity_name(
-            coordinator,
-            description.resource_path,
-            localize(
-                coordinator.hass.config.language,
-                "Zeitprogramm wählen",
-                "Select heating schedule",
-            ),
+            coordinator, path, rrc.name(path, language) or fallback
         )
 
     @property
     def options(self) -> list[str]:
-        snapshots = self.coordinator.data or {}
-        current = snapshots.get(self.entity_description.resource_path)
-        programs = snapshots.get(rrc.PROGRAM_LIST)
+        current = held_snapshot(self.coordinator, self.entity_description.resource_path)
+        programs = held_snapshot(self.coordinator, rrc.PROGRAM_LIST)
         if any(
             item is None or not item.available or item.freshness is not Freshness.FRESH
             for item in (current, programs)
@@ -94,12 +95,12 @@ class RrcProgramSelect(
 
     @property
     def available(self) -> bool:
-        return super().available and bool(self.options)
+        return cloud_usable(self.coordinator) and bool(self.options)
 
     @property
     def current_option(self) -> str | None:
-        snapshot = (self.coordinator.data or {}).get(
-            self.entity_description.resource_path
+        snapshot = held_snapshot(
+            self.coordinator, self.entity_description.resource_path
         )
         value = rrc.scalar_value(snapshot.resource) if snapshot else None
         option = str(value)
@@ -116,7 +117,7 @@ class RrcProgramSelect(
         """
         options = self.options
         snapshots = self.coordinator.data or {}
-        programs = snapshots.get(rrc.PROGRAM_LIST)
+        programs = held_snapshot(self.coordinator, rrc.PROGRAM_LIST)
         names: dict[int, Resource | None] = {}
         for path, snapshot in snapshots.items():
             match = _PROGRAM_NAME.fullmatch(path)
@@ -134,6 +135,11 @@ class RrcProgramSelect(
             ).items()
             if str(identifier) in options
         }
+        if str(NO_PROGRAM) in options:
+            # P07.7: the option that detaches the zone from every schedule.
+            named[str(NO_PROGRAM)] = localize(
+                self.coordinator.hass.config.language, "Kein Programm", "No schedule"
+            )
         current = self.current_option
         return {
             "program_names": named,
@@ -141,6 +147,7 @@ class RrcProgramSelect(
         }
 
     async def async_select_option(self, option: str) -> None:
+        refuse_in_hold(self.coordinator)
         if option not in self.options:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="write_validation_failed"
@@ -158,6 +165,9 @@ class RrcProgramSelect(
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="write_validation_failed"
             ) from err
+        except WriteRefused as err:
+            # P03.3: refused by the cloud with a client error; nothing changed.
+            raise refused_error(err) from err
         except PointTError as err:
             key = (
                 # S7: sent, the controller may still apply it.

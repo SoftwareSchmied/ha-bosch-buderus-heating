@@ -17,8 +17,9 @@ policy needs; without that path nothing is created.
 - The setpoint optimization of a circuit and, only when found, its open
   window detection, as switches.
 
-All of them are created disabled. They follow the manufacturer's app, which
-offers them; a room controller's circuit keeps its contracts. Pure data
+All of them are created enabled, except the open window detection of a
+circuit, which stays disabled (X67). They are settings of the heating
+circuit itself; a room controller's circuit keeps its contracts. Pure data
 without Home Assistant imports. Expected, untested on a real installation.
 """
 
@@ -28,6 +29,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
+from . import setting_tables
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .write_policies import EnumWritePolicy, NumberWritePolicy
@@ -61,9 +63,14 @@ def _circuit_guard(
     return _circuit_check(resource, value, readings)
 
 
-def _switch(pattern: str, *, guarded: bool = False) -> EnumWritePolicy:
+def _switch(
+    pattern: str, *, guarded: bool = False, enabled: bool = True
+) -> EnumWritePolicy:
     """A switch over exactly ``on`` and ``off``: the gateway has to advertise
-    exactly these two values, else there is no control."""
+    exactly these two values, else there is no control. Without any
+    ``allowedValues`` key, a current value ``on`` or ``off`` stands for both;
+    other advertised values are never mapped to on or off (the diagnostics
+    list them, ``switch_diagnostics``)."""
     return EnumWritePolicy(
         pattern,
         _STRING,
@@ -72,8 +79,9 @@ def _switch(pattern: str, *, guarded: bool = False) -> EnumWritePolicy:
         options_rule="exact",
         on_value="on",
         off_value="off",
-        enabled_by_default=False,
+        enabled_by_default=enabled,
         value_check=_circuit_guard if guarded else None,
+        fallback_options=("on", "off"),
     )
 
 
@@ -84,7 +92,6 @@ def _temperature(
         pattern,
         "C",
         step,
-        enabled_by_default=False,
         strict_grid=True,
         value_check=_circuit_guard if guarded else None,
     )
@@ -94,7 +101,10 @@ BOOST_MODE_POLICY: Final = _switch(BOOST_MODE_PATTERN, guarded=True)
 SETPOINT_OPTIMIZATION_POLICY: Final = _switch(
     SETPOINT_OPTIMIZATION_PATTERN, guarded=True
 )
-WINDOW_DETECTION_POLICY: Final = _switch(WINDOW_DETECTION_PATTERN, guarded=True)
+# X67: no installation is known to report it; it stays disabled.
+WINDOW_DETECTION_POLICY: Final = _switch(
+    WINDOW_DETECTION_PATTERN, guarded=True, enabled=False
+)
 
 # The duration unit comes from the gateway (hours on the known ones); a
 # whole step counted from the minimum, as the advertised one else.
@@ -102,7 +112,6 @@ BOOST_DURATION_POLICY: Final = NumberWritePolicy(
     BOOST_DURATION_PATTERN,
     "mins",
     1.0,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_circuit_guard,
 )
@@ -115,16 +124,15 @@ CIRCUIT_COOLING_THRESHOLD_POLICY: Final = _temperature(
     CIRCUIT_COOLING_THRESHOLD_PATTERN, 1.0, guarded=True
 )
 
-# Only the modes of the app's list; at least two of them, and the current one
-# among them.
+# Only the known modes; at least two of them. A current mode that is not
+# known or not advertised stays shown as unknown; only the known advertised
+# modes are written.
 COOLING_MODE_POLICY: Final = EnumWritePolicy(
     COOLING_MODE_PATTERN,
     _STRING,
     frozenset(COOLING_MODES),
     known_only=True,
     min_options=2,
-    current_required=True,
-    enabled_by_default=False,
     value_check=_circuit_guard,
 )
 
@@ -187,9 +195,24 @@ def has_heat_pump(readings: Mapping[str, Resource]) -> bool:
     return False
 
 
+def plant_has_heat_pump(coordinator: object) -> bool:
+    """``has_heat_pump`` over a coordinator's readings: the current values,
+    else the resources found by the discovery."""
+    readings: dict[str, Resource] = {
+        path: resource
+        for path, resource in (getattr(coordinator, "resources", None) or {}).items()
+        if isinstance(resource, Resource)
+    }
+    for path, snapshot in (getattr(coordinator, "data", None) or {}).items():
+        resource = getattr(snapshot, "resource", None)
+        if isinstance(resource, Resource):
+            readings[path] = resource
+    return has_heat_pump(readings)
+
+
 def offered(path: str, heat_sources: Mapping[str, Resource]) -> bool:
     """Whether a control of ``path`` is offered: the boost temperature only
-    on a plant without a heat pump, as the manufacturer's app shows it. A
+    on a plant without a heat pump. A
     plant that reads no heat source type keeps it."""
     if re.fullmatch(BOOST_TEMPERATURE_PATTERN, path):
         return not has_heat_pump(heat_sources)
@@ -213,19 +236,44 @@ _NUMBERS: Final = (
     (
         HEATING_THRESHOLD_PATTERN,
         "season_heating_threshold",
-        "Heizbetrieb bis Außentemperatur",
+        "Heizgrenze Außentemperatur",
     ),
     (
         COOLING_THRESHOLD_PATTERN,
         "season_cooling_threshold",
-        "Kühlbetrieb ab Außentemperatur",
+        "Kühlbeginn Außentemperatur",
     ),
     (
         CIRCUIT_COOLING_THRESHOLD_PATTERN,
         "circuit_cooling_threshold",
-        "Kühlbetrieb ab Außentemperatur",
+        "Kühlbeginn Außentemperatur",
     ),
 )
+
+
+_SAFE_TOKEN: Final = re.compile(r"[A-Za-z0-9_-]{1,32}")
+
+
+def switch_diagnostics(resource: Resource, policy: object) -> dict[str, object] | None:
+    """For the diagnostics of a switch: the advertised values other than
+    ``on`` and ``off`` as plain tokens (at most 8), so that values a gateway
+    uses instead can be told apart and mapped later; never the current
+    value. ``None`` for any other policy."""
+    if policy not in SWITCH_POLICIES:
+        return None
+    other = sorted(
+        {
+            value
+            for value in resource.metadata.allowed_values
+            if isinstance(value, str)
+            and value not in _ON_OFF
+            and _SAFE_TOKEN.fullmatch(value)
+        }
+    )
+    return {
+        "other_advertised_options": other[:8],
+        "allowed_values_missing": resource.metadata.allowed_values_missing,
+    }
 
 
 def switch_key(policy: object) -> str | None:
@@ -235,16 +283,7 @@ def switch_key(policy: object) -> str | None:
 
 def number_identity(path: str) -> tuple[str, str] | None:
     """The translation key and the German name of one of the numbers."""
-    for pattern, key, name in _NUMBERS:
-        if re.fullmatch(pattern, path):
-            return key, name
-    return None
-
-
-def is_generic_only(policy: object) -> bool:
-    """Whether a policy belongs to the settings of this module that a room
-    controller's circuits do not take."""
-    return policy in GENERIC_ONLY_POLICIES
+    return setting_tables.number_identity(_NUMBERS, path)
 
 
 # The icon of each setting; the entities take the same from icons.json.
@@ -263,7 +302,7 @@ _ICONS: Final = (
 
 def icon(path: str) -> str | None:
     """The icon of a setting of this module, else None."""
-    return next((icon for pattern, icon in _ICONS if re.fullmatch(pattern, path)), None)
+    return setting_tables.icon(_ICONS, path)
 
 
 # Diagnostics: one entry per function with the pattern of its path.
@@ -284,18 +323,4 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, dict[str, int]]:
     """Counts only, per function: how many paths the gateway reports, how many
     are writable, and how many advertise a list or limits. No paths, no
     values."""
-    result: dict[str, dict[str, int]] = {}
-    for name, pattern in _FUNCTIONS:
-        counts = {"present": 0, "writable": 0, "with_options": 0, "with_limits": 0}
-        for path, resource in resources.items():
-            if re.fullmatch(pattern, path) is None:
-                continue
-            metadata = resource.metadata
-            counts["present"] += 1
-            counts["writable"] += bool(metadata.writable)
-            counts["with_options"] += bool(metadata.allowed_values)
-            counts["with_limits"] += (
-                metadata.minimum is not None and metadata.maximum is not None
-            )
-        result[name] = counts
-    return result
+    return setting_tables.diagnostics(_FUNCTIONS, resources)

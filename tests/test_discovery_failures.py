@@ -402,4 +402,56 @@ async def test_new_references_interrupt_remaining_optional_batches() -> None:
     calls = client.get_resources_bulk.await_args_list
     assert len(calls[1].args[1]) == 30
     assert calls[2] == call("gateway", ("/system/reported",))
-    assert len(calls) == 4
+    # P19: the two readings of directories the cloud does not list come last.
+    assert calls[4] == call(
+        "gateway",
+        (
+            "/heatSources/eHeater/powerElecActual",
+            "/heatSources/fallbackOperation/status",
+        ),
+    )
+    assert len(calls) == 5
+
+
+async def test_rrc_service_leaves_answering_500_are_missing_not_an_outage() -> None:
+    """P05: the optional service leaves of a room controller (refill needed,
+    heat generator connected, status icons, bus connection and, for the type
+    Hybrid, the hybrid values) answering HTTP 500 count as missing, like any
+    optional path: no individual read, no part of a 5xx series, every other
+    result stays."""
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from custom_components.bosch_buderus_heating.pointt.parsers import (
+        parse_resource,
+    )
+    from tests.helpers.rrc_cloud import RrcCloud, load_tree
+
+    tree = load_tree("rrc/ct200-shapes.json")
+    tree["/heatSources/type"] = parse_resource(
+        {"id": "/heatSources/type", "type": "stringValue", "value": "Hybrid"}
+    )
+    cloud = RrcCloud(tree)
+    report = DiscoveryDiagnostics()
+    found = await async_discover_resources(
+        cloud,  # type: ignore[arg-type]
+        "gateway-one",
+        diagnostics=report,
+        gateway=Gateway("gateway-one", device_type="rrc2"),
+    )
+    leaves = (
+        "/heatSources/refillNeeded",
+        "/heatSources/enabled",
+        "/gateway/ui/icons",
+        "/system/interfaces/ems/connectionType",
+        "/heatSources/hybrid/compressorStatus",
+        "/heatSources/hybrid/maxSupplyTemp",
+        "/heatSources/hybrid/smartGridMode",
+    )
+    assert report.stop_reason == "complete"
+    for path in leaves:
+        assert report.paths[path].source is DiscoveryPathSource.OPTIONAL, path
+        assert report.paths[path].bulk_result == "http_500", path
+        assert report.paths[path].read_policy == "rrc_5xx_assumed_missing", path
+        assert path not in cloud.single, path
+        assert path not in found, path
+    assert "/heatSources/type" in found
+    assert "/zones/zn1/temperatureActual" in found

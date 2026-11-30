@@ -27,6 +27,11 @@ from .policy import (
 
 NOT_FOUND_STATUSES = frozenset({403, 404, 406})
 NOT_FOUND_RETRY = 7 * 86400
+# 409 means "not available now" (for example a tariff function switched off in
+# the app), which the owner can change at any time: it is no error, but asked
+# again sooner than a path the gateway does not have.
+UNAVAILABLE_STATUSES = frozenset({409})
+UNAVAILABLE_RETRY = (900, 3600, 21600)
 # O13: a view is worked out again this long before its freshness changes.
 RENEW_MARGIN = 0.001
 # A reading becomes late only this long after its interval: at least 10 s,
@@ -135,6 +140,17 @@ class ResourceInventory:
         self.signal_problem: str | None = None
         self.retained_bytes = 0
         self.retained_nodes = 0
+        # X16: every change of a record (or of the record set) is counted and
+        # the changed targets are noted, so the published views are only
+        # worked out again for them. ``touched_all``: too many to name.
+        self.revision = 0
+        self.touched: set[str] = set()
+        self.touched_all = False
+
+    def touch(self, record: ResourceRecord) -> None:
+        """X16: the record changes now (call before the change)."""
+        self.revision += 1
+        self.touched.add(record.request.target)
 
     def add(self, request: ReadRequest, now: float) -> ResourceRecord:
         response_schema(request)
@@ -154,6 +170,7 @@ class ResourceInventory:
             raise ValueError("local_resource_limit")
         record = ResourceRecord(request, now, now)
         self.records[request.target] = record
+        self.touch(record)
         return record
 
     def period(self, request: ReadRequest) -> int | None:
@@ -205,6 +222,7 @@ class ResourceInventory:
         self.retained_nodes -= record.retained_nodes
         record.retained_bytes = record.retained_nodes = 0
         record.observation = None
+        self.touch(record)
 
     def accept(
         self, result: ReadResult, now: float, *, started: float | None = None
@@ -217,6 +235,7 @@ class ResourceInventory:
         so one read is never repeated at once.
         """
         record = self.records[result.request.target]
+        self.touch(record)
         interval = self.period(record.request)
         assert interval is not None
         if result.state is ReadState.DEFERRED:
@@ -297,6 +316,8 @@ class ResourceInventory:
                 else (
                     (3600, 21600, NOT_FOUND_RETRY)
                     if result.status in NOT_FOUND_STATUSES
+                    else UNAVAILABLE_RETRY
+                    if result.status in UNAVAILABLE_STATUSES
                     else (900, 3600, 86400)
                 )
             )
@@ -333,6 +354,7 @@ class ResourceInventory:
             self.signal_problem = "invalid_local_signal_list"
             return False
         ids = data.signal_ids
+        self.touched_all = True  # the records of the listed signals change
         known = self.signal_ids or any(
             record.request.definition.template == "/signals/{signalId}"
             for record in self.records.values()
@@ -468,4 +490,4 @@ class ResourceInventory:
                 )
             ):
                 self._drop_observation(record)
-                del self.records[key]
+                del self.records[key]  # its observation was dropped: touched

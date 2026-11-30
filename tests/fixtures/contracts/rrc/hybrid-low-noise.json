@@ -1,0 +1,55 @@
+{
+ "provenance": {
+  "kind": "synthetic",
+  "basis": "compatibility_mapping",
+  "reference": "RRC 2.0 room controller of a hybrid system: the low-noise mode (P11.11)",
+  "firmware": null,
+  "capture_date": null,
+  "created": "2026-11-25",
+  "redaction": "Constructed values only. The structure is a list whose first element holds mode and duration (hours); its resource type and the unit of the duration are not known from a real controller.",
+  "physical_device_verified": false,
+  "contract": "Joins tests/fixtures/contracts/rrc/ct200-shapes.json. The heat source type is Hybrid; the low-noise structure is writable and inactive with a duration of 4 hours. Variants replace the value of the structure."
+ },
+ "resources": [
+  {
+   "id": "/heatSources/type",
+   "type": "stringValue",
+   "writeable": 0,
+   "recordable": 0,
+   "value": "Hybrid"
+  },
+  {
+   "id": "/heatSources/hybrid/lowNoise/shortcut",
+   "type": "arrayData",
+   "writeable": 1,
+   "recordable": 0,
+   "value": [
+    {"duration": 4, "mode": "inactive"}
+   ]
+  }
+ ],
+ "variants": {
+  "active_low": [
+   {"duration": 8, "mode": "active_low"}
+  ],
+  "active_off": [
+   {"duration": 2, "mode": "active_off"}
+  ],
+  "other_mode": [
+   {"duration": 2, "mode": "quiet"}
+  ],
+  "empty": [],
+  "no_object": [
+   "inactive"
+  ],
+  "fractional_duration": [
+   {"duration": 2.5, "mode": "inactive"}
+  ],
+  "text_duration": [
+   {"duration": "2", "mode": "inactive"}
+  ],
+  "long_duration": [
+   {"duration": 30, "mode": "inactive"}
+  ]
+ }
+}

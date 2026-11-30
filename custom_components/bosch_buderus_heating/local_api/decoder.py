@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import math
+from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from types import MappingProxyType
@@ -12,8 +13,9 @@ from typing import Any, cast
 from urllib.parse import parse_qsl
 
 from ..gateway_identity import GatewayNamespace, IdentityContext
+from ..unit_contracts import DURATION_UNITS, ENERGY_UNITS, TEMPERATURE_UNITS
 from .catalog import ReadRequest, response_schema, validate_path
-from .compatibility import response_for_validation
+from .compatibility import received_document, response_for_validation
 from .errors import LocalResourceError, Problem
 from .json import DEFAULT_LIMITS, JsonLimits, load_json
 from .models import (
@@ -47,7 +49,7 @@ from .models import (
     UpdateStatus,
     ValueArray,
 )
-from .schema import is_number, iso_datetime, validate
+from .schema import is_number, iso_datetime, matches, read_only
 
 # Preserve the reported unit; normalization/conversion belongs to later adapters.
 _UNITS = frozenset(
@@ -85,6 +87,9 @@ _UNITS = frozenset(
 )
 
 
+_SCALAR_TYPES = frozenset({"floatValue", "integerValue", "stringValue"})
+
+
 def _freeze(value: Any) -> JsonValue:
     if isinstance(value, dict):
         return MappingProxyType({key: _freeze(child) for key, child in value.items()})
@@ -108,7 +113,18 @@ def _identifier(value: str | int | Decimal) -> str | int:
 def _unit_issues(unit: str | None, *, required: bool = False) -> tuple[DataIssue, ...]:
     if unit is None or unit == "":
         return (DataIssue.MISSING_UNIT,) if required else ()
-    return () if unit in _UNITS else (DataIssue.UNKNOWN_UNIT,)
+    return () if known_unit(unit) else (DataIssue.UNKNOWN_UNIT,)
+
+
+def known_unit(unit: str) -> bool:
+    """A local unit, or a spelling of the alias list the cloud reads too
+    (``KWh``, ``degC``, ``hours`` ...). Nothing is converted here."""
+    return (
+        unit in _UNITS
+        or unit in TEMPERATURE_UNITS
+        or unit in DURATION_UNITS
+        or unit in ENERGY_UNITS
+    )
 
 
 def _reference(raw: dict[str, Any]) -> ResourceReference:
@@ -193,21 +209,30 @@ def _scalar(raw: dict[str, Any]) -> ScalarValue:
     )
 
 
+def _recording_sample(sample: object) -> RecordingSample:
+    """One slot as it came; a slot that is no number pair is kept as it is
+    and judged by the reader (``recordings.parse``: ``invalid_value``)."""
+    if not isinstance(sample, dict):
+        return RecordingSample(None, None)
+    return RecordingSample(sample.get("y"), sample.get("c"))
+
+
 def _recording(raw: dict[str, Any]) -> Recording:
+    """Slot by slot: a faulty slot never drops the recording, and a group
+    whose end lies before its start drops that group only."""
     groups = []
+    issues = list(_unit_issues(raw.get("unitOfMeasure"), required=True))
     for row in raw["values"]:
         start, end = iso_datetime(row["startTime"]), iso_datetime(row["endTime"])
-        if end < start or any(sample["c"] < 0 for sample in row["recording"]):
-            raise LocalResourceError(Problem.INVALID_METADATA)
+        if end < start:
+            issues.append(DataIssue.REVERSED_GROUP)
+            continue
         groups.append(
             RecordingGroup(
                 row["sampleRate"],
                 start,
                 end,
-                tuple(
-                    RecordingSample(sample["y"], sample["c"])
-                    for sample in row["recording"]
-                ),
+                tuple(_recording_sample(sample) for sample in row["recording"]),
             )
         )
     return Recording(
@@ -215,7 +240,7 @@ def _recording(raw: dict[str, Any]) -> Recording:
         raw["recordingType"],
         raw.get("unitOfMeasure"),
         tuple(groups),
-        _unit_issues(raw.get("unitOfMeasure"), required=True),
+        tuple(issues),
     )
 
 
@@ -349,8 +374,25 @@ def decode_resource(
         raise LocalResourceError(Problem.INVALID_SCHEMA)
     if not _response_id_matches(payload.get("id"), request):
         raise LocalResourceError(Problem.WRONG_RESOURCE)
-    validate(response_for_validation(payload), schema)
+    payload = received_document(payload)
+    document = response_for_validation(payload)
+    undeclared = False
+    if not matches(document, schema):
+        # A value of a readable resource that the pinned schema does not list
+        # yet (a later firmware): read and marked, as by the cloud. A setting
+        # keeps the strict list.
+        kind = payload.get("type")
+        if (
+            not isinstance(kind, str)
+            or kind not in _SCALAR_TYPES
+            or not read_only(schema)
+            or not matches(document, schema, open_value=True)
+        ):
+            raise LocalResourceError(Problem.INVALID_SCHEMA)
+        undeclared = True
     data = _decode(payload)
+    if undeclared and isinstance(data, ScalarValue):
+        data = replace(data, issues=(*data.issues, DataIssue.UNDECLARED_VALUE))
     return LocalObservation(
         request,
         context,

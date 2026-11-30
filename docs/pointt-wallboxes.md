@@ -16,12 +16,12 @@ stable IDs. Existing heating entities and user settings are preserved.
 | Reading | Interpretation |
 | --- | --- |
 | Charging state | Eleven known reported states, kept distinct. A vehicle pause does not prove a full battery. Unknown codes stay unknown. |
-| Charging power | Last component of `telemetry.meter`, already in kW. |
-| Reported charged energy | First component of `telemetry.meter`, converted from Wh to kWh once. No accumulation or long-term statistics state class. |
+| Charging power | First component of `telemetry.meter` (reported in W), converted to kW. |
+| Reported charged energy | Last component of `telemetry.meter`, reported in kWh. No accumulation or long-term statistics state class. |
 | Total charged energy | `telemetry.energyTotal`, the wallbox's own lifetime counter in kWh, with the state class *total increasing* for the Energy dashboard. On a Power Charge 7000i S (software 5.3.0) it matched the total in the wallbox app (4,601.98 kWh against 4,602 kWh) and rose for eleven weeks without a drop. |
-| Active charging time | Reported `activeChargingTime` in minutes, without local extrapolation. |
+| Active charging time | Reported `activeChargingTime` in minutes, without local extrapolation; as a JSON number, as text or as a whole decimal (`45.0`). |
 | Reported current limit | `telemetry.limit` in A. This is a limit, not measured current; the separate control **Charging current limit** changes it. |
-| Charging start | Reported `chargingStart`, accepted only with an explicit UTC offset. |
+| Charging start | Reported `chargingStart`; a time without a UTC offset is Home Assistant's local time, like the times of the charge log (since 0.9.3-beta.8; before it stayed unknown). |
 | Wallbox role | `conf.wallboxMode`: standalone, leader or follower. This is not the charging strategy. |
 | Hardware current limit | `info.hwCurrentLimit` in A, read-only diagnostic sensor. |
 
@@ -52,7 +52,14 @@ rate-limit brake. Diagnostics create no extra requests.
 
 A local 403, 404, 406 or malformed object withdraws only that section. It is
 retried at its regular interval. Authentication, connection, service and
-rate-limit failures stop the wallbox cycle and withdraw its readings.
+rate-limit failures stop the wallbox cycle. Over a short blip (no connection,
+timeout, server error, request limit) the entities keep showing their last
+objects and single values while at most three cycles in a row failed and the
+outage began less than five minutes ago; a change is refused during that time
+and nothing is sent. After that, and at once after a rejected sign-in, a
+stopped source, an unexpected error or a 403/404/406 answer, the readings are
+withdrawn (see [a short cloud blip](reading-validity.md#a-short-cloud-blip);
+expected, untested on a real installation).
 Authentication requests reauthentication. A temporarily unavailable wallbox
 does not prevent a mixed heating account from loading. Readings expire after
 twice their section interval; this measures response freshness, not a
@@ -95,8 +102,11 @@ Feedback from wallbox owners is very welcome.
 
 Since 0.9.2-beta.2 a wallbox can also be operated. I could not test the
 functions and their rules on a wallbox: expected, untested on a real
-wallbox. Every control is **disabled by
-default**; enable only what you need.
+wallbox. Since 0.9.3-beta.8 the charging controls (start, pause, charging
+current limit, boost, charging strategy and the charging mode of older
+software) are **enabled by default**; every other control (load
+management, phase limits, lock, name, prices, solar supplement) stays
+**disabled by default**; enable only what you need.
 
 | Entity | Type | What it does | Exists when |
 | --- | --- | --- | --- |
@@ -104,11 +114,12 @@ default**; enable only what you need.
 | Pause charging | button | `cmd/pause` | as above |
 | Charging current limit | number (A) | `cmd/limit`, 6 A up to the hardware current limit, whole amperes | the hardware current limit is 6 to 63 A |
 | Boost | switch | `cmd/force/limit` with the hardware current limit, off with `cmd/force/limitReset` | software 4.0.0 or newer and `telemetry/forceActive` answers |
+| Charging mode (software older than 4.0.0) | select | manual, boost, solar; see below | software older than 4.0.0 and `telemetry/forceActive` answers |
 | Charging mode | select | `conf/chargingStrategy`: normal (`default`) or solar (`solar-eco`) | software 4.0.0, writable, an external meter is reported |
 | Grid supplement for solar charging, Maximum grid supplement, Minimum solar surplus | switch, number (W) | `conf/solarSurplus/*`; 0 to 11 000 W and 0 to 5 000 W in steps of 100 W | software 5.1.0, writable, external meter |
 | Prefer home battery | switch | `conf/strategy/powerOffset`: on = -100, off = 0; another value shows as unknown | software 5.0.0, writable, external meter |
 | Solar filter time | number (s) | `conf/strategy/filterTime`, 5 to 600 s | as above |
-| Current limiter, Power limiter, Current limit phase L1/L2/L3, Power limit | switch, number | `conf/overloadProtection/*`; phases 16 to 63 A, sent as the whole list of three; power 5 000 W up to 3 × 230 V × the meter's maximum current (43 000 W without it) | software 5.0.0, all four values writable, a connected external meter, a reported brand the app offers the function for |
+| Current limiter, Power limiter, Current limit phase L1/L2/L3, Power limit | switch, number | `conf/overloadProtection/*`; phases 16 to 63 A, sent as the whole list of three; power 5 000 W up to 3 × 230 V × the meter's maximum current (43 000 W without it) | software 5.0.0, all four values writable, a connected external meter, a reported brand that has the function |
 | Wallbox locked | switch | `conf/locked` | writable |
 | Display name | text | `conf/label`, 1 to 32 printable characters | writable |
 | Electricity price, Feed-in tariff | number | `conf/price`, `conf/feedinPrice`, 0 to 100 in steps of 0.01 | writable; the feed-in tariff with software 5.0.0 and a connected meter |
@@ -116,6 +127,10 @@ default**; enable only what you need.
 A reported range or step of a value (`minValue`, `maxValue`, `stepSize`)
 narrows the ranges above; a value outside or between the steps is refused,
 never rounded.
+
+The integration writes the electricity price without a currency. Set the
+currency once in the HomeCom Easy or MyBuderus app; otherwise the app shows
+the costs without a currency sign. Charging and billing are not affected.
 
 Additional readings: **External meter** (disconnected, connected, error;
 enabled), **Limited by** (the reported limiting source; enabled), **Energy
@@ -125,6 +140,21 @@ objects already read), and, disabled by default, **Boost active**,
 **Grid-friendly input active**, **External meter maximum current** and
 **Currency symbol**. All are diagnostic entities; unknown codes stay
 unknown.
+
+**Wi-Fi state** and **LAN state** (disabled diagnostic sensors) show the
+connection state the wallbox gateway reports (`/gateway/wifi/state`,
+`/gateway/eth0/state`) as text. Only these two paths are read; network
+names, MAC addresses and identifiers of the gateway are not read. Each path
+is asked once after setup; a path that does not answer creates no sensor.
+While a sensor is enabled, its state is read again in the information
+interval (15 or 30 minutes). Expected, untested on a real wallbox; the values
+a wallbox reports there are not known yet.
+
+**Grid-friendly charging configured** and **Relays available** are read as
+single values (`info/paragraph14a`, `info/relaisAvailable`, software 5.1.0
+or newer), so they also appear on a wallbox whose info object does not report
+them; the info fields stay the fallback. On/off, true/false and a boolean are
+accepted, anything else stays unknown (expected, untested on a real wallbox).
 
 **Rules for every change:**
 
@@ -144,7 +174,7 @@ unknown.
   while the wallbox is being read.
 - Start is offered only while the vehicle is plugged in and waiting
   (`Preparing`, paused by the vehicle, or paused by the station for a
-  limiting source the app would also end); pause only while charging.
+  limiting source a start may end); pause only while charging.
 - A follower in a load-management group takes no command; a leader only
   start, pause and the charging current. While an energy manager controls
   the wallbox, current, boost, charging mode, solar, overload and price
@@ -165,26 +195,66 @@ to about 11 kW or more). Without overload protection, this may exceed the
 reserve of the house connection. Enable the boost switch only if the
 installation is designed for it.
 
+**Software older than 4.0.0:** there boost is a charging mode of its own.
+Such a wallbox gets the selection **Charging mode** (enabled by default since 0.9.3-beta.8)
+with manual, boost and, with a connected external meter and a writable
+`conf/chargingStrategy`, solar charging; while the wallbox charges by solar,
+solar stays listed and shown, but a change from there also needs the writable
+strategy. The boost switch and the mode selection described above stay away. The shown mode is boost while
+`telemetry/forceActive` is on, otherwise solar with a connected meter and the
+strategy `solar-eco`, otherwise manual. A change sends these requests, one
+after the other, each confirmed by reading before the next one and at least
+five seconds apart:
+
+| Change | Requests |
+| --- | --- |
+| Manual → boost | `info` read again, `cmd/force/limit` with the hardware current limit |
+| Boost → manual | `cmd/force/limitReset`, then `cmd/limit` with the current the telemetry reports |
+| Manual → solar | `conf/chargingStrategy` = `solar-eco` |
+| Solar → manual | `conf/chargingStrategy` = `default`, then `cmd/limit` as above |
+| Boost → solar | `cmd/force/limitReset`, then `conf/chargingStrategy` = `solar-eco` |
+| Solar → boost | `conf/chargingStrategy` = `default`, then `cmd/force/limit` as above |
+
+Without a usable hardware current limit, boost is refused before anything is
+sent. When the telemetry reports no whole current of 6 to 63 A, the last
+`cmd/limit` is left out and a message says so. When a later step fails, the
+message says that the first step was confirmed and the wallbox now charges in
+manual mode; nothing is undone automatically. While an energy manager
+controls the wallbox, the mode cannot be changed. The boost warning above
+applies here as well. Expected, untested on a real wallbox.
+
 **Authentication:** a wallbox that requires authentication (`conf.auth`
 on) starts only after an `authenticate` command. The integration sends it
 only when allowed under **Settings → Wallbox** (off by default). With
-software 5.1.0 or newer a start then sends `authenticate` followed by
-`start`; with older software it sends `start` alone, as the manufacturer's
-app does. Without a known software version nothing is sent. If the
+software 5.1.0 or newer a start then sends `authenticate` and, five
+seconds later, `start`; with older software it sends `start` alone. After
+an `authenticate` only "Charging" or "Limited" confirms the start (since
+0.9.3-beta.8; "Authenticated" alone may come from the authentication).
+Without a known software version nothing is sent. If the
 authentication is refused or unclear, no start is sent. The
 optional authentication name is the name the vendor app uses; it stays in
 the entry options and never appears in diagnostics.
+
+**Refusals:** a command or setting the wallbox refuses with a client
+error (HTTP 4xx) shows the message that the change was refused and nothing
+was changed (since 0.9.3-beta.8; before, the general failure message); it is
+not read back and never sent again.
 
 **Single values and requests:** after setup the integration asks each
 single value once (at most four per polling cycle) to learn whether it
 exists and is writable. A value answered with 403, 404 or 406 is not asked
 again until the wallbox reports new software or the integration starts
-again. Afterwards only values that an enabled entity shows are read again,
+again. Since 0.9.3-beta.8 any other refusal (such as 428 after a new
+pairing or 423 after a changed device password, which concern the whole
+gateway) and an unusable answer are asked again in the next configuration
+interval, and a value already known keeps its control meanwhile; the same
+holds for the two connection states in the information interval. Afterwards only values that an enabled entity shows are read again,
 in the configuration interval (5 or 10 minutes). With the default
-entities that is only the external meter state.
+entities that is the external meter state and, where they answer, the two
+single values of grid-friendly charging and relays.
 
 The diagnostics list the single values by path (known, writable, refused,
-polled), whether the firmware is known, and counters of the write
+retrying, polled), whether the firmware is known, and counters of the write
 outcomes, never their values, names, labels, brands or prices. They also
 list the names, never the values, of fields in the three objects that the
 integration does not read (`unknown_field_names` per object, plain tokens
@@ -206,17 +276,45 @@ from software 5.0.0). Six sensors appear once the first answer is in:
 | --- | --- |
 | Last session start, Last session end | `begin` and `end` of the newest finished session of the charge log; a time without an offset is taken as local time of Home Assistant, a session that ends in the future (wrong clock of the wallbox) is ignored |
 | Last session charging time | `chargingDuration` of that session, in seconds, displayed in minutes |
-| Last session energy | `energy` of that session, expected in kWh (not confirmed); an entry that names its unit is converted from Wh or kWh, any other unit leaves the value unknown |
+| Last session energy | `energy` of that session in kWh (confirmed on a Power Charge 7000i S); an entry that names its unit is converted from Wh or kWh, any other unit leaves the value unknown |
 | Charged from grid this month, Charged from solar this month | sum of the samples of `gridEnergy` and `solarEnergy` from the first of the month until now, in kWh (a unit of Wh or kWh is accepted, anything else leaves the value unknown) |
 
 Only these fields are read from the answers. Authentication names, card and
-user data, meter serial numbers, session identifiers and costs are neither
-read nor stored, logged or put into the diagnostics, which show only whether
-each part is fresh, its error category and request counts. Switching the
+user data, meter serial numbers and session identifiers are neither read nor
+stored, logged or put into the diagnostics. The diagnostics show whether each
+part is fresh, its error category, request counts and the names, never the
+values, of the other fields of a charge log entry (`chargelog_field_names`,
+plain tokens only, at most 64). The cost of a session is not read yet: once a
+diagnostics shows the name of its field, a disabled sensor **Last session
+cost** and the cost in the action below can follow. Switching the
 option off forgets the values at once; the sensors then stay as unavailable.
-The paths and the meaning of the fields come from the manufacturer's app;
-**expected, untested on a real wallbox**: the date format of the query, the
-aggregation of the energy samples, the time zone of the times and the units are not confirmed. An answer larger than 2 MiB is refused and shows as an invalid answer in the diagnostics.
+A user confirmed the paths and the meaning of the fields on a Power Charge 7000i S with 0.9.2-beta.3 (discussion #111): both parts were fresh without errors; the energy of the last session (15.78 kWh) equals the rise of the wallbox's lifetime counter in that session, and its end matches start plus charging time, so the unit (kWh) and the time zone of the times are right; the monthly sum from the grid (221.69 kWh) equals the rise of the lifetime counter since the first of the month. The monthly solar sum showed 0.0, plausible without an external meter and not further verified. **Expected, not yet confirmed**: the date format of the query on other software versions and the aggregation of the solar samples. An answer larger than 2 MiB is refused and shows as an invalid answer in the diagnostics.
+
+### Charge log action (opt-in)
+
+With **Read charging history** switched on, the action **Get wallbox charge
+log** (`bosch_buderus_heating.get_wallbox_charge_log`, **Device**: the
+wallbox device) answers with the charging sessions of a chosen period: `start` and
+`end` as dates (local time of Home Assistant), at most six months; without
+them the last 30 days up to today. Each call sends exactly one request
+(`cp0/chargelog`), not repeated. A longer period, an end before the start, a
+period that would reach beyond the first or the last day of the calendar
+(year 1, 31 December 9999) or the option switched off are refused without a
+request. Each session holds
+`start`, `end`, `duration_seconds`, `energy_kwh` and `average_power_kw`
+(calculated: energy / (charging time / 3600); empty without a charging time),
+oldest first, at most 2,000 (`truncated` says when the answer had more). Card,
+user and authentication data, session identifiers and meter serial numbers are
+never included. Expected, untested on a real wallbox.
+
+```yaml
+action: bosch_buderus_heating.get_wallbox_charge_log
+data:
+  device_id: <device ID of the wallbox>
+  start: "2026-10-01"
+  end: "2026-10-31"
+response_variable: charge_log
+```
 
 ## Deutsch
 
@@ -235,12 +333,12 @@ Heizungsentitäten und Benutzereinstellungen bleiben bestehen.
 | Anzeige | Bedeutung |
 | --- | --- |
 | Ladezustand | Elf bekannte Zustände bleiben getrennt. Eine Pause durch das Fahrzeug bedeutet nicht automatisch einen vollen Akku. Unbekannte Codes bleiben unbekannt. |
-| Ladeleistung | Letzter Bestandteil von `telemetry.meter`, bereits in kW. |
-| Gemeldete geladene Energie | Erster Bestandteil von `telemetry.meter`, einmal von Wh nach kWh umgerechnet. Keine Aufsummierung und keine Statistikklasse für Langzeitwerte. |
+| Ladeleistung | Erster Bestandteil von `telemetry.meter` (in W gemeldet), nach kW umgerechnet. |
+| Gemeldete geladene Energie | Letzter Bestandteil von `telemetry.meter`, in kWh gemeldet. Keine Aufsummierung und keine Statistikklasse für Langzeitwerte. |
 | Insgesamt geladene Energie | `telemetry.energyTotal`, der eigene Gesamtzähler der Wallbox in kWh, mit der Statistikklasse *total increasing* für das Energie-Dashboard. Bei einer Power Charge 7000i S (Software 5.3.0) stimmte er mit der Summe in der Wallbox-App überein (4.601,98 kWh gegenüber 4.602 kWh) und stieg elf Wochen ohne Rückgang. |
-| Aktive Ladezeit | Gemeldete Minuten aus `activeChargingTime`, ohne eigene Hochrechnung. |
+| Aktive Ladezeit | Gemeldete Minuten aus `activeChargingTime`, ohne eigene Hochrechnung; als JSON-Zahl, als Text oder als ganze Dezimalzahl (`45.0`). |
 | Gemeldete Stromgrenze | `telemetry.limit` in A. Eine Grenze, kein gemessener Strom; geändert wird sie über die eigene Entität **Ladestrom-Grenze**. |
-| Ladebeginn | `chargingStart`, nur mit eindeutigem UTC-Versatz angenommen. |
+| Ladebeginn | `chargingStart`; eine Zeit ohne UTC-Versatz gilt als Ortszeit von Home Assistant, wie die Zeiten des Ladeprotokolls (seit 0.9.3-beta.8; vorher blieb sie unbekannt). |
 | Rolle im Wallbox-Verbund | `conf.wallboxMode`: eigenständig, führend oder folgend. Keine Ladestrategie. |
 | Hardware-Stromgrenze | `info.hwCurrentLimit` in A als Diagnoseanzeige. |
 
@@ -273,8 +371,16 @@ zusätzlich ab.
 
 403, 404, 406 und fehlerhafte Objekte betreffen nur ihren Abschnitt. Beim
 nächsten regulären Termin wird dieser erneut geprüft. Anmelde-, Verbindungs-,
-Dienst- und Anfragelimitfehler beenden den Wallbox-Durchlauf und machen seine
-Anzeigen unverfügbar. Anmeldefehler lösen eine erneute Anmeldung aus. Eine
+Dienst- und Anfragelimitfehler beenden den Wallbox-Durchlauf. Bei einer kurzen
+Störung (keine Verbindung, Zeitüberschreitung, Serverfehler, Anfragelimit)
+zeigen die Entitäten ihre letzten Objekte und Einzelwerte weiter, solange
+höchstens drei Durchläufe in Folge scheiterten und der Ausfall weniger als
+fünf Minuten zurückliegt; eine Änderung wird in dieser Zeit abgelehnt und
+nichts gesendet. Danach, und sofort bei abgelehnter Anmeldung, gestoppter
+Quelle, unerwartetem Fehler oder einer 403/404/406-Antwort, sind die Anzeigen
+unverfügbar (siehe [kurze Cloud-Störung](reading-validity.md#a-short-cloud-blip);
+erwartet, ungetestet an einer echten Anlage).
+Anmeldefehler lösen eine erneute Anmeldung aus. Eine
 vorübergehend nicht erreichbare Wallbox verhindert nicht das Laden eines
 gemischten Kontos mit Heizung. Nach zweimal dem jeweiligen Abfrageintervall
 gelten Antworten als veraltet. Das beschreibt den Empfang der Antwort und
@@ -302,8 +408,11 @@ ich mich.
 
 Seit 0.9.2-beta.2 lässt sich eine Wallbox auch bedienen. Funktionen und
 Regeln konnte ich an keiner Wallbox prüfen: erwartet, ungetestet an einer
-echten Wallbox. Alle Bedienelemente
-sind **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wird.
+echten Wallbox. Seit 0.9.3-beta.8 sind die Bedienelemente zum Laden (Start,
+Pause, Ladestrom-Grenze, Boost, Ladestrategie und die Ladebetriebsart älterer
+Software) **standardmäßig aktiviert**; alle übrigen (Lastmanagement,
+Phasengrenzen, Sperre, Name, Preise, Solar-Zuschuss) bleiben **standardmäßig
+deaktiviert**; bitte nur aktivieren, was gebraucht wird.
 
 | Entität | Typ | Wirkung | Entsteht, wenn |
 | --- | --- | --- | --- |
@@ -311,11 +420,12 @@ sind **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wird.
 | Ladevorgang pausieren | Taste | `cmd/pause` | wie oben |
 | Ladestrom-Grenze | Zahl (A) | `cmd/limit`, 6 A bis zur Hardware-Stromgrenze, ganze Ampere | die Hardware-Stromgrenze 6 bis 63 A beträgt |
 | Boost | Schalter | `cmd/force/limit` mit der Hardware-Stromgrenze, aus mit `cmd/force/limitReset` | Software 4.0.0 oder neuer und `telemetry/forceActive` antwortet |
+| Ladebetriebsart (Software älter als 4.0.0) | Auswahl | Manuell, Boost, Solar; siehe unten | Software älter als 4.0.0 und `telemetry/forceActive` antwortet |
 | Ladebetriebsart | Auswahl | `conf/chargingStrategy`: normal (`default`) oder Solar (`solar-eco`) | Software 4.0.0, schreibbar, ein externer Zähler wird gemeldet |
 | Netzzuschuss beim Solarladen, Höchstleistung Netzzuschuss, Mindest-Solarüberschuss | Schalter, Zahl (W) | `conf/solarSurplus/*`; 0 bis 11 000 W und 0 bis 5 000 W in Schritten von 100 W | Software 5.1.0, schreibbar, externer Zähler |
 | Heimspeicher bevorzugen | Schalter | `conf/strategy/powerOffset`: an = -100, aus = 0; andere Werte erscheinen als unbekannt | Software 5.0.0, schreibbar, externer Zähler |
 | Solar-Filterzeit | Zahl (s) | `conf/strategy/filterTime`, 5 bis 600 s | wie oben |
-| Stromgrenzer, Leistungsgrenzer, Stromgrenze Phase L1/L2/L3, Leistungsgrenze | Schalter, Zahl | `conf/overloadProtection/*`; Phasen 16 bis 63 A, immer als ganze Liste aus drei Werten gesendet; Leistung 5 000 W bis 3 × 230 V × Höchststrom des Zählers (ohne Angabe 43 000 W) | Software 5.0.0, alle vier Werte schreibbar, ein verbundener externer Zähler, eine gemeldete Marke, für die die App die Funktion anbietet |
+| Strombegrenzer, Leistungsbegrenzer, Stromgrenze Phase L1/L2/L3, Leistungsgrenze | Schalter, Zahl | `conf/overloadProtection/*`; Phasen 16 bis 63 A, immer als ganze Liste aus drei Werten gesendet; Leistung 5 000 W bis 3 × 230 V × Höchststrom des Zählers (ohne Angabe 43 000 W) | Software 5.0.0, alle vier Werte schreibbar, ein verbundener externer Zähler, eine gemeldete Marke, die die Funktion hat |
 | Wallbox gesperrt | Schalter | `conf/locked` | schreibbar |
 | Anzeigename | Text | `conf/label`, 1 bis 32 druckbare Zeichen | schreibbar |
 | Strompreis, Einspeisevergütung | Zahl | `conf/price`, `conf/feedinPrice`, 0 bis 100 in Schritten von 0,01 | schreibbar; die Einspeisevergütung mit Software 5.0.0 und verbundenem Zähler |
@@ -323,6 +433,10 @@ sind **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wird.
 Meldet ein Wert eigene Grenzen oder Schritte (`minValue`, `maxValue`,
 `stepSize`), engen sie die Bereiche oben ein; Werte außerhalb oder zwischen
 den Schritten werden abgelehnt, nie gerundet.
+
+Die Integration schreibt den Strompreis ohne Währung. Lege die Währung einmal
+in der App HomeCom Easy oder MyBuderus fest; sonst zeigt die App die Kosten
+ohne Währungszeichen. Laden und Abrechnung betrifft das nicht.
 
 Zusätzliche Anzeigen: **Externer Zähler** (nicht verbunden, verbunden,
 Fehler; aktiv), **Begrenzt durch** (die gemeldete Begrenzungsquelle; aktiv),
@@ -332,6 +446,23 @@ Fehler; aktiv), **Begrenzt durch** (die gemeldete Begrenzungsquelle; aktiv),
 **Boost aktiv**, **Netzdienlicher Eingang aktiv**, **Höchststrom externer
 Zähler** und **Währungssymbol**. Alle sind Diagnose-Entitäten; unbekannte
 Codes bleiben unbekannt.
+
+**WLAN-Status** und **LAN-Status** (deaktivierte Diagnose-Sensoren) zeigen
+den Verbindungsstatus, den das Gateway der Wallbox meldet
+(`/gateway/wifi/state`, `/gateway/eth0/state`), als Text. Nur diese beiden
+Pfade werden gelesen; Netzwerknamen, MAC-Adressen und Kennungen des Gateways
+werden nicht gelesen. Jeder Pfad wird nach der Einrichtung einmal abgefragt;
+ein Pfad ohne Antwort legt keinen Sensor an. Solange ein Sensor aktiviert ist,
+wird sein Status im Informationsintervall (15 oder 30 Minuten) erneut gelesen.
+Erwartet, an keiner echten Wallbox getestet; welche Werte eine Wallbox dort
+meldet, ist noch nicht bekannt.
+
+**Netzdienliches Laden eingerichtet** und **Relais vorhanden** werden als
+Einzelwerte gelesen (`info/paragraph14a`, `info/relaisAvailable`, ab
+Software 5.1.0) und erscheinen damit auch bei einer Wallbox, deren
+Info-Objekt sie nicht meldet; die Felder des Info-Objekts bleiben der
+Rückfall. An/aus, true/false und ein Wahrheitswert werden angenommen, alles
+andere bleibt unbekannt (erwartet, an keiner echten Wallbox getestet).
 
 **Regeln für jede Änderung:**
 
@@ -350,7 +481,7 @@ Codes bleiben unbekannt.
 - Zwischen zwei Befehlen liegen mindestens fünf Sekunden. Während die Wallbox gelesen wird, läuft keine Änderung.
 - Starten wird nur angeboten, solange das Fahrzeug angesteckt ist und wartet
   (`Preparing`, vom Fahrzeug pausiert oder von der Ladestation pausiert bei
-  einer Begrenzungsquelle, die auch die App beendet); Pausieren nur während
+  einer Begrenzungsquelle, die ein Start beenden darf); Pausieren nur während
   des Ladens.
 - Eine folgende Wallbox im Lastmanagement-Verbund nimmt keinen Befehl an,
   eine führende nur Start, Pause und Ladestrom. Steuert ein Energiemanager
@@ -375,29 +506,72 @@ etwa 11 kW oder mehr). Ohne Überlastschutz kann das die Reserve des
 Hausanschlusses übersteigen. Den Boost-Schalter bitte nur aktivieren, wenn
 die Installation dafür ausgelegt ist.
 
+**Software älter als 4.0.0:** Dort ist Boost eine eigene Ladebetriebsart.
+Eine solche Wallbox bekommt die Auswahl **Ladebetriebsart** (seit
+0.9.3-beta.8 standardmäßig aktiviert) mit Manuell, Boost und, bei verbundenem externem Zähler und
+schreibbarer `conf/chargingStrategy`, Solar; solange die Wallbox mit Solar
+lädt, bleibt Solar in der Liste und wird angezeigt, ein Wechsel von dort
+braucht aber ebenfalls die schreibbare Strategie. Boost-Schalter und die oben
+beschriebene Auswahl entfallen. Angezeigt wird Boost, solange
+`telemetry/forceActive` an ist, sonst Solar bei verbundenem Zähler und der
+Strategie `solar-eco`, sonst Manuell. Ein Wechsel sendet diese Anfragen,
+nacheinander, jede vor der nächsten durch Nachlesen bestätigt und mindestens
+fünf Sekunden auseinander:
+
+| Wechsel | Anfragen |
+| --- | --- |
+| Manuell → Boost | `info` neu lesen, `cmd/force/limit` mit der Hardware-Stromgrenze |
+| Boost → Manuell | `cmd/force/limitReset`, danach `cmd/limit` mit dem Strom, den die Telemetrie meldet |
+| Manuell → Solar | `conf/chargingStrategy` = `solar-eco` |
+| Solar → Manuell | `conf/chargingStrategy` = `default`, danach `cmd/limit` wie oben |
+| Boost → Solar | `cmd/force/limitReset`, danach `conf/chargingStrategy` = `solar-eco` |
+| Solar → Boost | `conf/chargingStrategy` = `default`, danach `cmd/force/limit` wie oben |
+
+Ohne verwendbare Hardware-Stromgrenze wird Boost abgelehnt, bevor etwas
+gesendet wird. Meldet die Telemetrie keinen ganzen Strom von 6 bis 63 A,
+entfällt das letzte `cmd/limit`, und eine Meldung weist darauf hin. Schlägt
+ein späterer Schritt fehl, sagt die Meldung, dass der erste Schritt bestätigt
+ist und die Wallbox jetzt manuell lädt; nichts wird selbsttätig rückgängig
+gemacht. Steuert ein Energiemanager die Wallbox, lässt sich die Betriebsart
+nicht ändern. Der Boost-Warnhinweis oben gilt auch hier. Erwartet, an keiner
+echten Wallbox getestet.
+
 **Authentifizierung:** Eine Wallbox, die eine Authentifizierung verlangt
 (`conf.auth` an), startet erst nach einem `authenticate`-Befehl. Die
 Integration sendet ihn nur, wenn das unter **Einstellungen → Wallbox**
 erlaubt ist (standardmäßig aus). Ab Software 5.1.0 sendet ein Start dann
-`authenticate` und danach `start`; bei älterer Software sendet er nur
-`start`, wie die Hersteller-App. Ohne bekannte Softwareversion wird nichts
+`authenticate` und fünf Sekunden später `start`; bei älterer Software
+sendet er nur `start`. Nach einem `authenticate` bestätigt nur „Charging“
+oder „Limited“ den Start (seit 0.9.3-beta.8; „Authenticated“ allein kann
+von der Authentifizierung kommen). Ohne bekannte Softwareversion wird nichts
 gesendet. Wird die
 Authentifizierung abgelehnt oder bleibt sie unklar, wird kein Start
 gesendet. Der optionale Authentifizierungsname ist der Name, den die
 Hersteller-App verwendet; er bleibt in den Optionen des Eintrags und
 erscheint nie in der Diagnose.
 
+**Ablehnungen:** Lehnt die Wallbox einen Befehl oder eine Einstellung mit
+einem Client-Fehler (HTTP 4xx) ab, erscheint die Meldung, dass die Änderung
+abgelehnt und nichts geändert wurde (seit 0.9.3-beta.8; vorher die
+allgemeine Fehlermeldung); nichts wird nachgelesen oder erneut gesendet.
+
 **Einzelwerte und Anfragen:** Nach der Einrichtung fragt die Integration
 jeden Einzelwert einmal ab (höchstens vier je Abfragezyklus), um zu
 erfahren, ob es ihn gibt und ob er schreibbar ist. Ein mit 403, 404 oder
 406 beantworteter Wert wird erst wieder abgefragt, wenn die Wallbox neue
-Software meldet oder die Integration neu startet. Danach werden nur Werte
+Software meldet oder die Integration neu startet. Seit 0.9.3-beta.8 werden
+andere Ablehnungen (etwa 428 nach einer neuen Kopplung oder 423 nach einem
+geänderten Gerätepasswort, die das ganze Gateway betreffen) und
+unbrauchbare Antworten im nächsten Konfigurationsintervall erneut
+abgefragt; ein schon bekannter Wert behält so lange seine Steuerung. Für die
+beiden Verbindungszustände gilt dasselbe im Informationsintervall. Danach werden nur Werte
 erneut gelesen, die eine aktivierte Entität anzeigt, im
-Konfigurationsintervall (5 oder 10 Minuten). Mit den Standard-Entitäten ist
-das nur der Zustand des externen Zählers.
+Konfigurationsintervall (5 oder 10 Minuten). Mit den Standard-Entitäten sind
+das der Zustand des externen Zählers und, wo sie antworten, die beiden
+Einzelwerte zu netzdienlichem Laden und Relais.
 
 Die Diagnose nennt die Einzelwerte mit ihrem Pfad (bekannt, schreibbar,
-abgelehnt, abgefragt), ob die Firmware bekannt ist, und Zähler der
+abgelehnt, erneut versucht, abgefragt), ob die Firmware bekannt ist, und Zähler der
 Schreibergebnisse, nie Werte, Namen, Etiketten, Marken oder Preise.
 
 Außerdem nennt sie die Namen, nie die Werte, der Felder in den drei Objekten,
@@ -421,16 +595,46 @@ entstehen, sobald die erste Antwort vorliegt:
 | --- | --- |
 | Beginn der letzten Ladung, Ende der letzten Ladung | `begin` und `end` der neuesten beendeten Ladung im Ladeprotokoll; eine Zeit ohne Versatz gilt als Ortszeit von Home Assistant, eine Ladung mit Ende in der Zukunft (falsche Uhr der Wallbox) wird ignoriert |
 | Ladezeit der letzten Ladung | `chargingDuration` dieser Ladung in Sekunden, angezeigt in Minuten |
-| Energie der letzten Ladung | `energy` dieser Ladung, erwartet in kWh (nicht bestätigt); nennt der Eintrag seine Einheit, wird sie von Wh oder kWh umgerechnet, jede andere Einheit lässt den Wert unbekannt |
+| Energie der letzten Ladung | `energy` dieser Ladung in kWh (an einer Power Charge 7000i S bestätigt); nennt der Eintrag seine Einheit, wird sie von Wh oder kWh umgerechnet, jede andere Einheit lässt den Wert unbekannt |
 | Diesen Monat aus dem Netz geladen, Diesen Monat mit Solarenergie geladen | Summe der Werte von `gridEnergy` und `solarEnergy` vom Monatsersten bis jetzt in kWh (Einheit Wh oder kWh wird angenommen, sonst bleibt der Wert unbekannt) |
 
 Aus den Antworten werden nur diese Felder gelesen. Authentifizierungsnamen,
-Karten- und Nutzerdaten, Zähler-Seriennummern, Ladekennungen und Kosten werden
-weder gelesen noch gespeichert, protokolliert oder in die Diagnose übernommen;
-die Diagnose zeigt nur, ob jeder Teil aktuell ist, seine Fehlerkategorie und
-Anfragezähler. Wird die Option ausgeschaltet, werden die Werte sofort
-vergessen; die Sensoren bleiben dann nicht verfügbar. Pfade und Bedeutung der
-Felder stammen aus der Hersteller-App; **erwartet, an einer echten Wallbox
-ungetestet**: Datumsformat der Abfrage, Aufsummierung der Energiewerte,
-Zeitzone der Zeiten und Einheiten sind nicht bestätigt. Eine Antwort über
+Karten- und Nutzerdaten, Zähler-Seriennummern und Ladekennungen werden weder
+gelesen noch gespeichert, protokolliert oder in die Diagnose übernommen. Die
+Diagnose zeigt, ob jeder Teil aktuell ist, seine Fehlerkategorie,
+Anfragezähler und die Namen, nie die Werte, der übrigen Felder eines Eintrags
+im Ladeprotokoll (`chargelog_field_names`, nur einfache Tokens, höchstens 64).
+Die Kosten einer Ladung werden noch nicht gelesen: Sobald eine Diagnose den
+Namen ihres Feldes zeigt, können ein deaktivierter Sensor **Kosten der letzten
+Ladung** und die Kosten in der Aktion unten folgen. Wird die Option
+ausgeschaltet, werden die Werte sofort vergessen; die Sensoren bleiben dann
+nicht verfügbar. Ein Nutzer hat
+Pfade und Bedeutung der Felder an einer Power Charge 7000i S mit 0.9.2-beta.3 bestätigt (Diskussion #111): Beide Teile waren aktuell und ohne Fehler; die Energie der letzten Ladung (15,78 kWh) entspricht dem Anstieg des Gesamtzählers der Wallbox in dieser Ladung, ihr Ende passt zu Beginn plus Ladezeit, also stimmen Einheit (kWh) und Zeitzone der Zeiten; die Monatssumme aus dem Netz (221,69 kWh) entspricht dem Anstieg des Gesamtzählers seit dem Monatsersten. Die Solar-Monatssumme zeigte 0,0, plausibel ohne externen Zähler und nicht weiter geprüft. **Erwartet, noch nicht bestätigt**: Datumsformat der Abfrage bei anderen Softwareständen und Aufsummierung der Solarwerte. Eine Antwort über
 2 MiB wird abgewiesen und erscheint in der Diagnose als ungültige Antwort.
+
+### Aktion Ladeliste (optional)
+
+Mit eingeschaltetem **Ladeverlauf lesen** antwortet die Aktion **Ladeliste der
+Wallbox abrufen** (`bosch_buderus_heating.get_wallbox_charge_log`, **Gerät**: das
+Gerät der Wallbox) mit den Ladungen eines gewählten Zeitraums: `start` und
+`end` als Datum (Ortszeit von Home Assistant), höchstens sechs Monate; ohne
+Angabe die letzten 30 Tage bis heute. Jeder Aufruf sendet genau eine Anfrage
+(`cp0/chargelog`), ohne Wiederholung. Ein längerer Zeitraum, ein Ende vor dem
+Beginn, ein Zeitraum, der über den ersten oder letzten Tag des Kalenders
+hinausreichen würde (Jahr 1, 31. Dezember 9999), oder eine ausgeschaltete
+Option werden ohne Anfrage abgelehnt. Jede
+Ladung enthält `start`, `end`, `duration_seconds`, `energy_kwh` und
+`average_power_kw` (berechnet: Energie / (Ladezeit / 3600); leer ohne
+Ladezeit), älteste zuerst, höchstens 2.000 (`truncated` zeigt, wenn die
+Antwort mehr hatte). Karten-, Nutzer- und Authentifizierungsdaten,
+Ladekennungen und Zähler-Seriennummern sind nie enthalten. Erwartet, an keiner
+echten Wallbox getestet.
+
+```yaml
+action: bosch_buderus_heating.get_wallbox_charge_log
+data:
+  device_id: <Geräte-ID der Wallbox>
+  start: "2026-10-01"
+  end: "2026-10-31"
+response_variable: charge_log
+```

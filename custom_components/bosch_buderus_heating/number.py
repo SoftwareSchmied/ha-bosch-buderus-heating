@@ -20,42 +20,53 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import (
     BoschBuderusConfigEntry,
     circuit_controls,
+    family_controls,
     hybrid_controls,
-    rrc,
     rrc_contracts,
     rrc_platforms,
+    setpoint_off,
 )
 from .aircon_entities import track_aircon_numbers
 from .bacon import purifier
 from .bacon.purifier_entities import (
     BaconPurifierNumber,
+    BaconPurifierTimer,
 )
 from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
 from .bacon.rac_entities import track_entities as track_rac_entities
-from .circuit_control_writes import async_set_guarded, offered_on
+from .charge_duration import scale_is_unclear
+from .circuit_control_writes import async_set_guarded, guards_current, offered_on
 from .circuit_controls import display_minimum, offered
 from .control import HeldCapabilities, track_control_entities
-from .control_presentation import control_category, control_icon, control_name
+from .control_presentation import (
+    control_category,
+    control_icon,
+    control_name,
+)
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
 from .hc_controls_extra import icon as extra_icon
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import controls_usable, held_snapshot
+from .icom_profile import is_icom_gateway
 from .number_temperature import TemperatureNumber, temperature_device_class
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
-from .sensor import _semantic_key
 from .system_controls_extra import DURATION_POLICIES as SYSTEM_DURATION_POLICIES
 from .system_controls_extra import icon as system_icon
 from .system_controls_extra import number_identity as system_number_identity
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
+from .variable_tariff_numbers import track_variable_tariff_numbers
+from .ventilation_controls import SUMMER_BYPASS_DURATION_POLICY
+from .ventilation_controls import number_identity as ventilation_number_identity
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     ControlContext,
@@ -64,15 +75,12 @@ from .writes import (
     context_of,
     number_policy_for_resource,
 )
-from .zone_controls import zone_control_name
 
 
 def _native_unit(unit: str | None) -> str | None:
-    return {
-        **TEMPERATURE_UNITS,
-        **DURATION_UNITS,
-        "%": PERCENTAGE,
-    }.get(unit or "")
+    if (temperature := TEMPERATURE_UNITS.get(unit or "")) is not None:
+        return temperature
+    return {**DURATION_UNITS, "%": PERCENTAGE}.get(unit or "")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -81,6 +89,14 @@ class BoschBuderusNumberEntityDescription(NumberEntityDescription):
 
     resource_path: str
     write_policy: NumberWritePolicy
+
+
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -102,6 +118,9 @@ def _setup_entities(
         track_purifier_entities(
             entry, account, async_add_entities, BaconPurifierNumber, purifier.NUMBERS
         )
+        track_purifier_entities(
+            entry, account, async_add_entities, BaconPurifierTimer, purifier.TIMERS
+        )
         track_rac_entities(entry, account, async_add_entities, "number")
     for coordinator in entry.coordinators:
         track_control_entities(
@@ -111,6 +130,8 @@ def _setup_entities(
             build_number_descriptions,
             BoschBuderusNumber,
         )
+        # P11.6: the heating setpoints of the variable tariff of a K30/K40.
+        track_variable_tariff_numbers(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.NUMBER, entry, coordinator, async_add_entities)
 
 
@@ -134,8 +155,13 @@ def build_number_descriptions(
             or not policy.create_entity
             # The cooling threshold only while the circuit offers cooling.
             or not offered(resource.path, resources)
-            # The oil price only without a gas price.
-            or not hybrid_controls.offered(resource.path, resources)
+            # Gas and oil: on a room controller after its heat source type.
+            or not hybrid_controls.offered(
+                resource.path,
+                resources,
+                rrc_plant=context is not None and context.rrc_plant,
+                update_required=context is not None and context.hybrid_update_required,
+            )
         ):
             continue
         contract = rrc_contracts.owns(policy)
@@ -144,10 +170,14 @@ def build_number_descriptions(
             name = rrc_contracts.name(resource.path, "de") or resource_name(
                 resource.path
             )
+        elif (family := family_controls.number_spec(policy)) is not None:
+            # P17: a number of one device family (for example a WDDW2).
+            key, name = family.key, resource_name(resource.path)
         else:
             key, name = (
                 number_identity(resource.path)
                 or system_number_identity(resource.path)
+                or ventilation_number_identity(resource.path)
                 or _identity(resource.path)
             )
         assessment = assess_control(resource, context)
@@ -158,8 +188,14 @@ def build_number_descriptions(
                 name=name,
                 resource_path=resource.path,
                 write_policy=policy,
-                native_min_value=display_minimum(policy, minimum, assessment.ui_step),
-                native_max_value=maximum,
+                native_min_value=display_minimum(
+                    policy,
+                    minimum if assessment.minimum is None else assessment.minimum,
+                    assessment.ui_step,
+                ),
+                native_max_value=maximum
+                if assessment.maximum is None
+                else assessment.maximum,
                 native_step=assessment.ui_step,
                 native_unit_of_measurement=unit,
                 device_class=policy_device_class(policy, unit),
@@ -174,7 +210,8 @@ def build_number_descriptions(
                     resource.path, numeric=True, contract=contract
                 ),
                 translation_key=key,
-                entity_registry_enabled_default=policy.enabled_by_default,
+                entity_registry_enabled_default=policy.enabled_by_default
+                and not scale_is_unclear(resource.path, resource.metadata),
             )
         )
     return tuple(descriptions)
@@ -188,7 +225,11 @@ def policy_device_class(
     All temperature settings of the write policies are absolute
     temperatures (setpoints, levels, limits, outdoor thresholds).
     """
-    if policy is BOOST_DURATION_POLICY or policy in SYSTEM_DURATION_POLICIES:
+    if (
+        policy is BOOST_DURATION_POLICY
+        or policy is SUMMER_BYPASS_DURATION_POLICY
+        or policy in SYSTEM_DURATION_POLICIES
+    ):
         return NumberDeviceClass.DURATION if unit in {"s", "min", "h"} else None
     return temperature_device_class(unit) if policy.unit == "C" else None
 
@@ -224,24 +265,12 @@ class BoschBuderusNumber(
         super().__init__(coordinator)
         self.entity_description = description
         contract = rrc_contracts.owns(description.write_policy)
-        display_name = (
-            (
-                contract
-                and rrc_contracts.name(
-                    description.resource_path, coordinator.hass.config.language
-                )
-            )
-            or rrc.name(
-                description.resource_path,
-                coordinator.hass.config.language,
-                control=True,
-            )
-            or zone_control_name(
-                description.resource_path, coordinator.hass.config.language
-            )
-            or resource_name(
-                description.resource_path, language=coordinator.hass.config.language
-            )
+        language = coordinator.hass.config.language
+        label = contract and rrc_contracts.name(description.resource_path, language)
+        # A zone control of a room controller is named like its reading
+        # (resource_name), the value it shows and changes.
+        display_name = label or resource_name(
+            description.resource_path, language=language
         )
         self._attr_name = control_name(
             coordinator, description.resource_path, display_name, contract=contract
@@ -257,19 +286,31 @@ class BoschBuderusNumber(
     def available(self) -> bool:
         snapshot = self._snapshot
         return (
-            cloud_usable(self.coordinator)
+            controls_usable(self.coordinator)
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH
-            and self._policy(snapshot.resource) is not None
+            # X72: the policy this entity writes with, as the write checks it;
+            # a path that assesses to another policy now would refuse every
+            # write until the entry is reloaded.
+            and self._policy(snapshot.resource) == self.entity_description.write_policy
             and offered_on(self.coordinator, self.entity_description.resource_path)
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property
     def native_min_value(self) -> float:
         snapshot = self._snapshot
         if snapshot is not None and (policy := self._policy(snapshot.resource)):
-            minimum = snapshot.resource.metadata.minimum
+            # The limits of the control (full hours of a duration, P09.2).
+            minimum = assess_control(
+                snapshot.resource, context_of(self.coordinator)
+            ).minimum
             if minimum is not None:
                 return display_minimum(policy, minimum, self.native_step)
         return super().native_min_value
@@ -278,7 +319,9 @@ class BoschBuderusNumber(
     def native_max_value(self) -> float:
         snapshot = self._snapshot
         if snapshot is not None and self._policy(snapshot.resource):
-            maximum = snapshot.resource.metadata.maximum
+            maximum = assess_control(
+                snapshot.resource, context_of(self.coordinator)
+            ).maximum
             if maximum is not None:
                 return maximum
         return super().native_max_value
@@ -292,12 +335,35 @@ class BoschBuderusNumber(
             or isinstance(snapshot.resource.value, bool)
         ):
             return None
+        if self._reported_off(snapshot):
+            return None  # P10.2: the setpoint "off", not a temperature
         value = snapshot.resource.value
         return (
             float(value)
             if isinstance(value, int | float) and math.isfinite(value)
             else None
         )
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, object] | None:
+        snapshot = self._snapshot
+        if snapshot is not None and self._reported_off(snapshot):
+            return setpoint_off.off_attributes()
+        return None
+
+    def _reported_off(self, snapshot: ResourceSnapshot) -> bool:
+        """P10.2: the value equals the reported "off" of its state list, or
+        is 0 on a room setpoint of an iCom circuit without the mode "off".
+        Writing stays as it is (the reported limits)."""
+        if not snapshot.available:
+            return False
+        resource = snapshot.resource
+        icom = is_icom_gateway(getattr(self.coordinator, "gateway", None))
+        mode = None
+        if icom and (path := setpoint_off.mode_path(resource.path)):
+            reading = (self.coordinator.data or {}).get(path)
+            mode = reading.resource if reading is not None else None
+        return setpoint_off.reported_off(resource, icom=icom, mode=mode)
 
     @property
     def native_step(self) -> float | None:
@@ -371,14 +437,11 @@ def _number_identity(path: str) -> tuple[str, str]:
         "low": ("hot_water_eco", "Startschwelle Eco"),
         "setpointTemp": ("pool_setpoint_temperature", "Pool-Solltemperatur"),
         "maxRunTime": ("filter_maximum_run_time", "Maximale Filterlaufzeit"),
-        "suWiThreshold": (
-            "summer_winter_threshold",
-            "Heizbetrieb bis Außentemperatur",
-        ),
+        "suWiThreshold": ("summer_winter_threshold", "Heizgrenze Außentemperatur"),
         "roomTempSetpoint": ("cooling_room_setpoint", "Kühlen: Raum-Solltemperatur"),
         "outdoorThreshold": (
             "cooling_outdoor_threshold",
-            "Kühlbetrieb ab Außentemperatur",
+            "Kühlen: Außentemperaturgrenze",
         ),
         "awayTemperature": ("away_temperature", "Abwesenheitstemperatur"),
         "on": ("cooling_temperature", "Kühltemperatur"),

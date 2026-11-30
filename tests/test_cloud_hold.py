@@ -136,7 +136,13 @@ class Entities:
         return all(self.available().values())
 
     def none_available(self) -> bool:
-        return not any(self.available().values())
+        # X11 (H-B3-2b): the spread and the performance factor follow their
+        # own inputs, here cloud readings still within their validity limit.
+        return not any(
+            available
+            for name, available in self.available().items()
+            if name not in ("spread", "factor")
+        )
 
     def values(self) -> tuple[object, ...]:
         return (
@@ -176,6 +182,76 @@ def _recover(cloud: Cloud) -> None:
 
 
 # ------------------------------------------------- a failed refresh is held
+
+
+async def test_calculated_values_follow_their_local_inputs_after_the_hold(
+    hass: HomeAssistant,
+) -> None:
+    """X11 (H-B3-2b): after the cloud's grace, the current COP stays available
+    while its inputs (heat output, compressor power) are read locally;
+    without them it becomes unavailable.
+    The spread and the factor follow their inputs the same way."""
+    from custom_components.bosch_buderus_heating.boiler_efficiency import (
+        BoilerEfficiencySensor,
+    )
+    from custom_components.bosch_buderus_heating.derived_inputs import read
+    from custom_components.bosch_buderus_heating.performance import (
+        COMPRESSOR_POWER,
+        HEAT_OUTPUT,
+        RETURN,
+        SUPPLY,
+        lifetime,
+    )
+    from tests.test_derived_values import FakeSelection
+    from tests.test_local_api import read as decode
+
+    clock = Clock()
+    with _plant(hass, clock) as (coordinator, cloud):
+        entities = Entities(hass, coordinator, cloud)
+        boiler = BoilerEfficiencySensor(coordinator, Mock(), Period.TODAY, "total")
+        selection = FakeSelection()
+        coordinator.local_selection = selection
+
+        def local(path: str, value: float, unit: str) -> None:
+            raw = {
+                "id": path,
+                "type": "floatValue",
+                "writeable": 0,
+                "value": value,
+                "unitOfMeasure": unit,
+            }
+            selection.only[path] = decode(raw, observed_at=clock.utc())
+
+        def inputs() -> None:
+            local(HEAT_OUTPUT, 3.4, "kW")
+            local(COMPRESSOR_POWER[0], 634.0, "W")
+            local(SUPPLY[1], 35.0, "C")
+            local(RETURN[1], 30.0, "C")
+
+        await _cycle(coordinator, clock)
+        inputs()
+        assert entities.cop.available
+        _fail(cloud)
+        for _ in range(GRACE_CYCLES + 1):
+            await _cycle(coordinator, clock)
+            inputs()
+        assert not coordinator.last_update_success
+        assert not coordinator.cloud_holding()
+        assert not entities.number.available  # a cloud control: unavailable
+        assert read(coordinator, COMPRESSOR_POWER[0]) is not None
+        assert entities.cop.available
+        assert entities.spread.available
+        # The cloud's counter reading is still within its validity limit:
+        # the factor follows it.
+        assert lifetime(coordinator, "total") is not None
+        assert entities.factor.available
+        assert boiler.available  # its collection is read the same way
+        # Without its local inputs the COP and the spread are unavailable.
+        selection.only.clear()
+        await _cycle(coordinator, clock)
+        assert not entities.cop.available
+        assert not entities.spread.available
+        await coordinator.async_shutdown()
 
 
 async def test_entities_keep_their_values_for_three_failed_cycles(
@@ -565,7 +641,7 @@ class SlowSignIn:
         self.requests: list[float] = []
         self.issued = 0
 
-    async def refresh(self, refresh_token: str) -> AuthTokens:
+    async def refresh(self, refresh_token: str, **_: object) -> AuthTokens:
         self.requests.append(self.clock.now)
         if self.mode == "timeout":
             # A request that did not connect in 10 s, as in the evidence.

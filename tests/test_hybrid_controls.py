@@ -124,10 +124,12 @@ def test_a_plant_with_every_path_gets_one_select_and_three_numbers():
     assert select.translation_key == "hybrid_control_strategy"
     assert select.options == ["cost", "max_renewable_share"]
     assert select.entity_category is EntityCategory.CONFIG
-    assert select.entity_registry_enabled_default is False
+    # X67: the strategy is enabled by default, the prices not.
+    assert select.entity_registry_enabled_default is True
 
+    # P11.7: gas and oil both, as each is reported (K30/K40).
     chosen_numbers = numbers(plant())
-    assert set(chosen_numbers) == {ELECTRICITY, GAS, PV}
+    assert set(chosen_numbers) == {ELECTRICITY, GAS, OIL, PV}
     for number in chosen_numbers.values():
         assert number.entity_category is EntityCategory.CONFIG
         assert number.entity_registry_enabled_default is False
@@ -135,6 +137,7 @@ def test_a_plant_with_every_path_gets_one_select_and_three_numbers():
     assert {n.translation_key for n in chosen_numbers.values()} == {
         "hybrid_electricity_price",
         "hybrid_gas_price",
+        "hybrid_oil_price",
         "hybrid_feed_in_price",
     }
 
@@ -145,9 +148,9 @@ async def test_the_devices_are_the_ones_of_the_sensors(hass, environment):  # no
     added = []
     await setup_selects(hass, entry, added.extend)
     await setup_numbers(hass, entry, added.extend)
-    assert len(added) == 4
+    assert len(added) == 5
     by_path = {e.entity_description.resource_path: e for e in added}
-    for path in (STRATEGY, ELECTRICITY, GAS, PV):
+    for path in (STRATEGY, ELECTRICITY, GAS, OIL, PV):
         assert by_path[path].device_info == device_info_for_resource(coordinator, path)
     # The strategy belongs with the heat source, the prices with the plant.
     assert by_path[STRATEGY].device_info == device_info_for_resource(
@@ -173,18 +176,78 @@ def test_the_state_of_the_selection_is_the_translated_option():
 # --- 2: gas and oil ---------------------------------------------------------
 
 
+def heat_source_type(value):
+    return Resource(
+        path="/heatSources/type",
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue"),
+    )
+
+
+BOTH = {ELECTRICITY, GAS, OIL, PV}
+ONLY_OIL = {ELECTRICITY, OIL, PV}
+ONLY_GAS = {ELECTRICITY, GAS, PV}
+
+
 @pytest.mark.parametrize(
-    ("resources", "expected"),
+    ("context", "kind", "removed", "expected"),
     [
-        (plant(), {ELECTRICITY, GAS, PV}),
-        (plant(**{GAS: None}), {ELECTRICITY, OIL, PV}),
-        (plant(**{GAS: None, OIL: None}), {ELECTRICITY, PV}),
-        (plant(**{OIL: None}), {ELECTRICITY, GAS, PV}),
+        # K30/K40 and other gateways: every reported price (P11.7).
+        (GENERIC_CONTEXT, None, (), BOTH),
+        (GENERIC_CONTEXT, "hybridOil", (), BOTH),
+        (GENERIC_CONTEXT, "Hybrid_Gas", (), BOTH),
+        (GENERIC_CONTEXT, None, (GAS,), ONLY_OIL),
+        (GENERIC_CONTEXT, None, (OIL,), ONLY_GAS),
+        (GENERIC_CONTEXT, None, (GAS, OIL), {ELECTRICITY, PV}),
+        # A room controller: the heat source type decides.
+        (RRC_CONTEXT, "Hybrid_Oil", (), ONLY_OIL),
+        (RRC_CONTEXT, "hybridOil", (), ONLY_OIL),
+        (RRC_CONTEXT, "Hybrid_Gas", (), ONLY_GAS),
+        (RRC_CONTEXT, "HYBRIDGAS", (), ONLY_GAS),
+        (RRC_CONTEXT, "Hybrid", (), BOTH),
+        (RRC_CONTEXT, "unknown", (), BOTH),
+        (RRC_CONTEXT, None, (), BOTH),
+        (RRC_CONTEXT, 3, (), BOTH),
+        # Only the other price reported: it stays (as before).
+        (RRC_CONTEXT, "Hybrid_Gas", (GAS,), ONLY_OIL),
+        (RRC_CONTEXT, "Hybrid_Oil", (OIL,), ONLY_GAS),
+        (RRC_CONTEXT, "Hybrid_Oil", (GAS, OIL), {ELECTRICITY, PV}),
     ],
-    ids=["gas_and_oil", "only_oil", "neither", "only_gas"],
 )
-def test_the_fossil_price_follows_the_app_rule(resources, expected):
-    assert set(numbers(resources)) == expected
+def test_the_fossil_price_follows_the_family_and_the_fuel(
+    context, kind, removed, expected
+):
+    resources = plant(**dict.fromkeys(removed))
+    if kind is not None:
+        resources["/heatSources/type"] = heat_source_type(kind)
+    assert set(numbers(resources, context)) == expected
+
+
+async def test_a_known_fuel_refuses_the_other_price_at_once(
+    hass,
+    environment,  # noqa: F811
+):
+    """The check of an existing entity follows the same rule: a fuel seen
+    later lets the other price refuse instead of writing."""
+    from custom_components.bosch_buderus_heating.circuit_control_writes import (
+        offered_on,
+    )
+
+    coordinator, _, _ = environment
+    coordinator.data = snapshots(*plant().values())
+    assert offered_on(coordinator, GAS) and offered_on(coordinator, OIL)
+    coordinator.data = snapshots(*plant().values(), heat_source_type("Hybrid_Oil"))
+    assert offered_on(coordinator, GAS) and offered_on(coordinator, OIL)
+    from unittest.mock import patch
+
+    with patch(
+        "custom_components.bosch_buderus_heating.circuit_control_writes.context_of",
+        return_value=RRC_CONTEXT,
+    ):
+        assert offered_on(coordinator, OIL)
+        assert not offered_on(coordinator, GAS)
+        assert offered_on(coordinator, ELECTRICITY)
 
 
 # --- 3: plants without the paths --------------------------------------------
@@ -276,11 +339,74 @@ def test_malformed_flags_give_no_control(flag):
 
 @pytest.mark.parametrize(
     "options",
-    [(), ("cost",), ("somethingNew",), ("somethingNew", "alsoNew"), ("",)],
-    ids=["empty", "one", "only_unknown", "two_unknown", "blank"],
+    [("cost",), ("somethingNew",), ("somethingNew", "alsoNew"), ("",)],
+    ids=["one", "only_unknown", "two_unknown", "blank"],
 )
 def test_too_few_known_options_give_no_control(options):
     assert selects({STRATEGY: strategy(options=options)}) == {}
+
+
+def strategy_without_list(value="cost", *, missing=True, **meta):
+    """A strategy reported without ``allowedValues`` (or with an empty list)."""
+    resource = strategy(value, options=(), **meta)
+    return replace(
+        resource,
+        metadata=replace(resource.metadata, allowed_values_missing=missing),
+    )
+
+
+@pytest.mark.parametrize("missing", [True, False], ids=["no_list", "empty_list"])
+@pytest.mark.parametrize(
+    ("value", "issue"),
+    [
+        ("cost", None),
+        ("maxRenewableShare", None),
+        ("heatPumpOnly", "current_option_not_advertised"),
+        ("vendorSpecial", "current_option_not_advertised"),
+    ],
+)
+def test_basis_options_without_allowed_values(missing, value, issue):
+    """P11.8: the two basic strategies like the app, whatever the current
+    value is; a value that is neither shows as unknown."""
+    resource = strategy_without_list(value, missing=missing)
+    chosen = selects({STRATEGY: resource})
+    assert chosen[STRATEGY].options == ["cost", "max_renewable_share"]
+    assert chosen[STRATEGY].entity_registry_enabled_default is True
+    assessment = assess_control(resource, GENERIC_CONTEXT)
+    assert assessment.options == ("cost", "maxRenewableShare")
+    assert assessment.current_value_issue == issue
+    validate_control_value(resource, "maxRenewableShare", GENERIC_CONTEXT)
+    for other in ("heatPumpOnly", "boilerOnly", "vendorSpecial"):
+        with pytest.raises(Exception, match="not currently advertised"):
+            validate_control_value(resource, other, GENERIC_CONTEXT)
+
+
+def test_basis_options_need_a_writable_strategy():
+    assert selects({STRATEGY: strategy_without_list(writable=False)}) == {}
+    assert selects({STRATEGY: strategy_without_list(resource_type="floatValue")}) == {}
+
+
+def test_a_reported_list_keeps_its_options():
+    resource = strategy("cost", options=("cost", "heatPumpOnly"))
+    assert selects({STRATEGY: resource})[STRATEGY].options == [
+        "cost",
+        "heat_pump_preferred",
+    ]
+
+
+async def test_the_selection_without_a_list_shows_an_unknown_value(
+    hass,
+    environment,  # noqa: F811
+):
+    coordinator, _, entry = environment
+    added = []
+    coordinator.data = snapshots(strategy_without_list("heatPumpOnly"))
+    await setup_selects(hass, entry, added.extend)
+    (select,) = added
+    assert select.options == ["cost", "max_renewable_share"]
+    assert select.current_option is None
+    coordinator.data = snapshots(strategy_without_list("cost"))
+    assert select.current_option == "cost"
 
 
 def test_known_and_unknown_options_offer_only_the_known_ones():
@@ -312,6 +438,34 @@ def test_all_six_values_are_offered_in_the_documented_order():
         "boiler_only",
         "bivalent_alternative",
     ]
+
+
+@pytest.mark.parametrize(
+    ("options", "wire"),
+    [
+        (("cost", "bivalent_alternative"), "bivalent_alternative"),
+        (("cost", "bivalentAlternativeMode"), "bivalentAlternativeMode"),
+        (
+            ("cost", "bivalent_alternative", "bivalentAlternativeMode"),
+            "bivalentAlternativeMode",
+        ),
+    ],
+)
+def test_the_second_spelling_of_bivalent_alternative_is_the_same_option(options, wire):
+    """S09: both spellings are one option; the advertised one is written."""
+    from custom_components.bosch_buderus_heating.select import _option_map
+    from custom_components.bosch_buderus_heating.sensor import _enum_state
+
+    resource = strategy("bivalent_alternative", options=options)
+    chosen = selects({STRATEGY: resource})
+    assert chosen[STRATEGY].options == ["cost", "bivalent_alternative"]
+    mapping = _option_map(
+        resource, hybrid.TRANSLATION_KEY, hybrid.STRATEGY_POLICY, GENERIC_CONTEXT
+    )
+    assert mapping == {"cost": "cost", "bivalent_alternative": wire}
+    assert _enum_state(hybrid.TRANSLATION_KEY, "bivalent_alternative") == (
+        "bivalent_alternative"
+    )
 
 
 def test_a_current_value_outside_the_options_keeps_the_control_like_the_others():
@@ -431,7 +585,9 @@ def test_the_hybrid_paths_have_their_own_tab():
     assert control_group("/heatSources/hybrid/bivalentSetpoint") == "system"
 
 
-async def test_the_dialog_offers_the_hybrid_group_only_with_controls(hass):
+async def test_the_dialog_offers_the_hybrid_group_only_with_controls(
+    hass, enable_custom_integrations
+):
     options, coordinator, _, _ = await flow(hass)
     assert not any(path in controls(coordinator) for path in hybrid.CONTROL_PATHS)
 
@@ -445,11 +601,12 @@ async def test_the_dialog_offers_the_hybrid_group_only_with_controls(hass):
         STRATEGY,
         ELECTRICITY,
         GAS,
+        OIL,
         PV,
     }
     rows = await options._control_rows(current, current=current)
     hybrid_rows = {row["key"]: row for row in rows if row["group"] == "hybrid"}
-    assert set(hybrid_rows) == {STRATEGY, ELECTRICITY, GAS, PV}
+    assert set(hybrid_rows) == {STRATEGY, ELECTRICITY, GAS, OIL, PV}
     # The group comes after the circuits and the rest of the system.
     groups = list(dict.fromkeys(row["group"] for row in rows))
     assert groups[-1] == "hybrid"
@@ -469,10 +626,10 @@ async def test_the_dialog_offers_the_hybrid_group_only_with_controls(hass):
     assert price_row["unit"] == ""
     assert hybrid_rows[PV]["label"]["en"] == "Feed-in tariff"
     assert hybrid_rows[PV]["label"]["cs"]
-    # The oil price is not offered beside a gas price.
-    assert OIL not in current
+    # P11.7: the oil price beside the gas price (no room controller here).
+    assert OIL in current
 
-    # Without the gas price the oil price takes its place.
+    # Without the gas price the oil price stays.
     del coordinator.data[GAS]
     assert OIL in controls(coordinator) and GAS not in controls(coordinator)
 
@@ -565,6 +722,9 @@ def test_the_feed_in_tariff_has_the_app_name_in_every_language():
 
 def test_a_room_controller_gets_the_same_controls():
     resources = plant()
+    # Without a heat source type every reported price (P11.7).
+    assert set(numbers(resources, RRC_CONTEXT)) == {ELECTRICITY, GAS, OIL, PV}
+    resources["/heatSources/type"] = heat_source_type("Hybrid_Gas")
     assert set(numbers(resources, RRC_CONTEXT)) == {ELECTRICITY, GAS, PV}
     assert set(selects(resources, RRC_CONTEXT)) == {STRATEGY}
     assert assess_control(resources[STRATEGY], RRC_CONTEXT).eligible
@@ -613,12 +773,12 @@ def test_the_diagnostics_show_limits_step_unit_class_and_options_but_no_value():
     )
 
 
-def test_an_old_diagnostics_schema_is_kept():
+def test_the_hybrid_blocks_use_the_current_diagnostics_schema():
     from custom_components.bosch_buderus_heating.diagnostics import (
         DIAGNOSTICS_SCHEMA_VERSION,
     )
 
-    assert DIAGNOSTICS_SCHEMA_VERSION == 48
+    assert DIAGNOSTICS_SCHEMA_VERSION == 52
 
 
 async def test_nothing_is_written_by_building_the_entities(

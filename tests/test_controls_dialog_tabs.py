@@ -111,6 +111,8 @@ async def test_changed_appliance_value_opens_its_tab_without_marking_the_entry(
     assert result["errors"] == {"base": "controls_invalid"}
     assert config(result)["active"] == DHW1
     assert config(result)["invalid"] == []
+    # The entry lets the dialog recognise its flow where HA gives no domain.
+    assert config(result)["entry_id"] == options._entry.entry_id
     coordinator._write_service.async_write_number.assert_not_awaited()
 
 

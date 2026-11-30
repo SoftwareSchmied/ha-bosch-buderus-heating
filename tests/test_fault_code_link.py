@@ -29,7 +29,9 @@ from tests.ha_test_helpers import MockConfigEntry
 
 NOW = datetime(2026, 8, 19, tzinfo=UTC)
 PATH = "/notifications"
-UNKNOWN = {"ccd": "X1"}
+UNKNOWN = {"ccd": "X1", "fc": "3"}
+# U-02: without a class a marked warning, which keeps the link.
+NO_CLASS = {"ccd": "X2"}
 KNOWN = {"ccd": 6249, "fc": "12", "orig": "8"}
 NOTICE = {"ccd": "1234", "fc": "MAINTENANCE"}
 
@@ -63,6 +65,15 @@ def test_only_an_unexplained_fault_with_a_code_gets_the_link() -> None:
     assert fault_code_search_url(known) is None
     assert fault_code_search_url(notice) is None
     assert fault_code_search_url(no_code) is None
+
+
+def test_a_warning_without_a_known_class_keeps_the_link() -> None:
+    (fault,) = _faults(NO_CLASS)
+    assert fault.class_unknown
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+    # A warning by its class is a notice and gets none.
+    (warning,) = _faults({"ccd": "X3", "fc": "15"})
+    assert fault_code_search_url(warning) is None
 
 
 def test_a_verified_code_with_its_subcode_gets_no_link() -> None:

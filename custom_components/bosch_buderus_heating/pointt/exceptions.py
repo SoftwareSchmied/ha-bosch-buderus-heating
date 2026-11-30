@@ -74,6 +74,10 @@ class OAuthRedirectError(AuthenticationError):
     """The OAuth redirect was invalid or contained an authorization error."""
 
 
+class OAuthCodeWithoutAddress(OAuthRedirectError):
+    """Only the code was pasted, without the app address and its state."""
+
+
 class OAuthFlowExpired(OAuthRedirectError):
     """The authorization attempt expired before its redirect was accepted."""
 
@@ -83,22 +87,48 @@ class AuthorizationCodeConsumed(AuthenticationError):
 
 
 class TransportError(PointTError):
-    """Base class for HTTP and network failures."""
+    """Base class for HTTP and network failures.
+
+    ``request_sent`` tells a failure without an answer apart (X39): False
+    when the connection could not be established, so the request never left;
+    True when it may have reached the service but no answer arrived; None when
+    an answer came or this is not known.
+    """
+
+    request_sent: bool | None = None
 
 
 class RequestTimeout(TransportError):
     """A request exceeded its configured timeout."""
 
+    def __init__(self, *args: object, request_sent: bool | None = None) -> None:
+        super().__init__(*args)
+        self.request_sent = request_sent
+
 
 class ServiceUnavailable(TransportError):
     """The PointT service returned a temporary failure."""
 
-    def __init__(self, status: int | None = None) -> None:
+    def __init__(
+        self, status: int | None = None, *, request_sent: bool | None = None
+    ) -> None:
         self.status = status
+        self.request_sent = request_sent
         message = "PointT service is unavailable"
         if status is not None:
             message = f"PointT service is unavailable (HTTP {status})"
         super().__init__(message)
+
+
+class RefusalWave(ServiceUnavailable):
+    """HTTP 406 for every reading of a request: the gateway refused for a moment.
+
+    Seen right after a gateway timeout, for example of the firmware version,
+    while the appliance works. It is no answer for a single reading (P21.9).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(406)
 
 
 class SignInUnavailable(ServiceUnavailable):
@@ -175,6 +205,15 @@ class ResourceNotAcceptable(ResourceError):
     """The resource or request form was not accepted."""
 
 
+class ResourcePreconditionRequired(ResourceError):
+    """The cloud refused the data of a path with HTTP 428 (precondition required).
+
+    The cloud answers this way when a condition on the account or gateway side
+    is not met, for example an incomplete cloud pairing. It is no property of
+    one path: the same answer comes for every path that has content.
+    """
+
+
 class ProtocolError(PointTError):
     """Base class for malformed server responses."""
 
@@ -205,3 +244,83 @@ class WriteRejected(WriteError):
 
 class WriteNotConfirmed(WriteError):
     """The requested value could not be confirmed by a read-back."""
+
+
+class ServerTimeout(RequestTimeout):
+    """The cloud answered HTTP 408 or 499: it got no answer in time itself.
+
+    No answer for the request: a read is repeated once like any timeout and
+    the last value stays shown within its validity limit; a write is never
+    sent again, its read-back decides.
+    """
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"PointT request timed out (HTTP {status})")
+        self.status = status
+
+
+class WriteRefused(WriteRejected):
+    """P03.3: the cloud refused a write with a client error (HTTP 4xx).
+
+    Nothing was applied: the request is not read back and never sent again,
+    and the current reading stays valid. HTTP 412 means that a precondition
+    is missing (``precondition``).
+    """
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"PointT refused the write with HTTP {status}")
+        self.status = status
+
+    @property
+    def precondition(self) -> bool:
+        return self.status == 412
+
+
+# A 4xx answer that is no refusal of a write: a sign-in to renew (401), a rate
+# limit (429) and no answer in time on the cloud side (408, 499), whose
+# outcome only a read-back tells.
+_NOT_A_REFUSAL = frozenset({401, 408, 429, 499})
+
+
+def refusal_from(error: BaseException) -> WriteRefused | None:
+    """P03.3: the refusal a failed write request carries, else None.
+
+    For every write path: a request answered with HTTP 400 to 499, except
+    401, 408, 429 and 499, was refused and changed nothing; read nothing
+    back and send nothing again, raise the result (``raise refused from
+    error``). None: decide as before (a timeout or a server error is read
+    back, a rate limit or a sign-in is raised as it is).
+    """
+    if isinstance(error, WriteRefused):
+        return error
+    if isinstance(error, RefreshRefused | AuthenticationError | RateLimited):
+        # The sign-in or the account pause stopped it before it was sent.
+        return None
+    status = (
+        error.status
+        if isinstance(error, UnexpectedHttpStatus | ResourceError | ServerTimeout)
+        else None
+    )
+    if status is None or not 400 <= status < 500 or status in _NOT_A_REFUSAL:
+        return None
+    return WriteRefused(status)
+
+
+class ResourcePasswordChanged(ResourceError):
+    """The cloud refused the data of a path with HTTP 423 (locked).
+
+    The cloud answers this way when the password of the device was changed;
+    the device has to be connected again in the app. Like 428 it is no
+    property of one path.
+    """
+
+
+class SignInRateLimited(RateLimited):
+    """P03-F2: the sign-in service asked for a pause, or its pause holds a
+    token renewal back.
+
+    The sign-in service has its own pause per saved access, apart from the
+    heating cloud and the additional cloud. A request that meets it waits for
+    a token; it is no rate limit of the service that asked for the token and
+    never starts or extends that service's pause.
+    """

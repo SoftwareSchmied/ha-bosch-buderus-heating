@@ -17,6 +17,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestTimeout,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
@@ -92,7 +93,14 @@ async def test_menu_and_program_choice(hass, environment):
     labels = {item["value"]: item["label"] for item in _options(first, "program")}
     # The first choice leads back to the main menu.
     assert next(iter(labels)) == "back"
-    assert set(labels) == {"back", f"1:{PROGRAM_A}", f"1:{PROGRAM_B}", f"1:{DHW}"}
+    # P06.6: the program type of the circuit may be changed as well.
+    assert set(labels) == {
+        "back",
+        f"1:{PROGRAM_A}",
+        f"1:{PROGRAM_B}",
+        f"1:{DHW}",
+        "mode:1:/heatingCircuits/hc1/switchProgramMode",
+    }
     # The name the gateway reports; an empty name adds nothing.
     assert labels[f"1:{PROGRAM_A}"].endswith("(Home office)")
     assert "(" not in labels[f"1:{PROGRAM_B}"]
@@ -109,6 +117,23 @@ async def test_hints_for_an_inactive_program_and_for_hot_water(hass, environment
     placeholders = week["description_placeholders"]
     assert (placeholders["per_day"], placeholders["total"]) == ("6", "42")
     assert placeholders["raster"] == "15"
+
+
+async def test_no_time_program_marks_both_programs_inactive(hass, environment):
+    """P06.1: with HP_OPTIMIZED active, neither A nor B runs."""
+    from tests.switch_program_helpers import payload
+
+    flow, _ = make_flow(
+        hass,
+        environment,
+        **{
+            ACTIVE: payload(ACTIVE)
+            | {"value": "HP_OPTIMIZED", "allowedValues": ["A", "B", "HP_OPTIMIZED"]}
+        },
+    )
+    for path in (PROGRAM_A, PROGRAM_B):
+        week, _ = await open_program(flow, path)
+        assert week["step_id"] == "switch_program_week_inactive"
 
 
 async def test_move_one_point_and_save_sends_the_week_once(hass, environment):
@@ -285,6 +310,8 @@ async def test_a_program_that_changed_ends_the_dialog_without_sending(
         (WriteNotConfirmed("lost"), "switch_program_not_confirmed"),
         (WriteBusy("busy"), "write_busy"),
         (UnexpectedHttpStatus(400), "switch_program_rejected"),
+        (WriteRefused(403), "switch_program_rejected"),
+        (WriteRefused(412), "write_refused_precondition"),
         (RequestTimeout("lost"), "switch_program_failed"),
     ],
 )
@@ -480,3 +507,75 @@ async def test_unused_programs_and_an_unknown_program_type_are_not_offered(
     coordinator = environment[0]
     coordinator.data[MODE] = replace(coordinator.data[MODE], freshness=Freshness.STALE)
     assert set(flow._switch_program_choices()) == {f"1:{DHW}"}
+
+
+@pytest.mark.parametrize(
+    ("change", "token"),
+    [
+        ({"drop": "maxNbOfSwitchPoints"}, "program_limits_missing"),
+        ({"time": 365}, "point_off_raster"),
+        ({"time": 1440}, "point_at_end_of_day"),
+    ],
+)
+async def test_a_program_shown_read_only_names_its_reason(
+    hass, environment, change, token
+):
+    """P06.4: listed with "read only", the week and the reason; no change."""
+    from tests.switch_program_helpers import payload
+
+    hass.config.language = "en"
+    item = payload(PROGRAM_B)
+    if "drop" in change:
+        del item[change["drop"]]
+    else:
+        item["switchPoints"][0]["time"] = change["time"]
+    flow, gateway = make_flow(hass, environment, **{PROGRAM_B: item})
+    first = await flow.async_step_switch_programs()
+    labels = {option["value"]: option["label"] for option in _options(first, "program")}
+    assert labels[f"1:{PROGRAM_B}"].endswith("(read only)")
+    assert not labels[f"1:{PROGRAM_A}"].endswith("(read only)")
+    week = await flow.async_step_switch_programs({"program": f"1:{PROGRAM_B}"})
+    assert week["step_id"] == "switch_program_week_read_only"
+    # Continuing leads back to the list: "Next", not the closing button.
+    assert week["last_step"] is False
+    assert set(map(str, week["data_schema"].schema)) == {"week_view"}
+    selectors = await async_get_translations(hass, "en", "selector", {DOMAIN})
+    reason = selectors[
+        f"component.{DOMAIN}.selector.switch_program_read_only_reason.options.{token}"
+    ]
+    assert week["description_placeholders"]["reason"] == reason
+    assert week["description_placeholders"]["week"]
+    # No edit, copy or save: the edit steps refuse it.
+    flow._sp_day = 0
+    for step in (
+        flow.async_step_switch_program_day,
+        flow.async_step_switch_program_copy,
+        flow.async_step_switch_program_confirm,
+    ):
+        result = await step({})
+        assert result["reason"] == "switch_program_changed"
+    flow._sp_choice = None
+    await flow.async_step_switch_programs({"program": f"1:{PROGRAM_B}"})
+    back = await flow.async_step_switch_program_week_read_only({})
+    assert back["step_id"] == "switch_programs"
+    assert gateway.raw_puts == []
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+async def test_the_read_only_texts_exist(hass, enable_custom_integrations, language):
+    options = await async_get_translations(hass, language, "options", {DOMAIN})
+    prefix = f"component.{DOMAIN}.options.step.switch_program_week_read_only."
+    assert "{reason}" in options[prefix + "description"]
+    selectors = await async_get_translations(hass, language, "selector", {DOMAIN})
+    for token in (
+        "program_limits_missing",
+        "point_off_raster",
+        "point_at_end_of_day",
+        "unknown_fields",
+        "point_extra_keys",
+        "program_over_limit",
+    ):
+        assert selectors[
+            f"component.{DOMAIN}.selector.switch_program_read_only_reason"
+            f".options.{token}"
+        ]

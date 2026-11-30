@@ -2,7 +2,7 @@
 
 Every test runs without a device or network. A fake client records each
 request; the read-back delays are injected. These tests show that the rules
-hold for the shapes taken from the vendor app's behaviour, not that a
+hold for the expected shapes, not that a
 real wallbox behaves like this.
 """
 
@@ -15,16 +15,20 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
+from homeassistant.components.number import NumberMode
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.pointt import Gateway, PointTClient
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    InvalidPayload,
     ProtocolError,
     RateLimited,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
     ServiceUnavailable,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
@@ -349,6 +353,61 @@ async def test_start_authenticates_first_only_when_allowed(hass):
     ]
 
 
+async def test_start_waits_five_seconds_after_the_authentication(hass):
+    """X83: the start goes five seconds after the authenticate command, the
+    spacing the wallbox expects between two commands."""
+    coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
+    fake.conf(auth="on")
+    settle(fake)
+    events: list[tuple[str, object]] = []
+    react = fake.react
+
+    def record(method, target, body):
+        events.append((method, target))
+        react(method, target, body)
+
+    fake.react = record
+
+    async def sleep(delay: float) -> None:
+        events.append(("sleep", delay))
+
+    await async_start(coordinator, sleep=sleep)
+    assert events[:3] == [
+        ("POST", "authenticate"),
+        ("sleep", COMMAND_SPACING),
+        ("POST", "start"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("after_start", "confirmed"),
+    [("Authenticated", False), ("Charging", True), ("Limited", True)],
+)
+async def test_after_an_authentication_only_charging_confirms_the_start(
+    hass, after_start, confirmed
+):
+    """X83: the authenticate command itself may lead to "Authenticated"; a
+    start after it counts only once the wallbox charges."""
+    coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
+    fake.conf(auth="on")
+
+    def react(method, target, body):
+        if target == "authenticate":
+            fake.telemetry(wbState="Authenticated")
+        elif target == "start":
+            fake.telemetry(wbState=after_start)
+
+    fake.react = react
+    if confirmed:
+        await async_start(coordinator, sleep=sleeper())
+        assert coordinator.write_counts == {"start_confirmed": 1}
+    else:
+        with pytest.raises(WriteNotConfirmed):
+            await async_start(coordinator, sleep=sleeper())
+        assert coordinator.write_counts == {"start_not_confirmed": 1}
+    assert [call[1] for call in fake.writes()] == ["authenticate", "start"]
+
+
 async def test_refused_authentication_sends_no_start(hass):
     coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
     fake.conf(auth="on")
@@ -395,9 +454,9 @@ async def test_authentication_needs_the_option_and_firmware(hass, software, allo
 
 
 async def test_start_below_software_5_1_sends_the_start_alone(hass):
-    """Below software 5.1.0 the manufacturer's app sends ``start`` without
-    ``authenticate`` to a station that requires authentication; so does the
-    integration, when the option allows starts with authentication."""
+    """Below software 5.1.0 the integration sends ``start`` without
+    ``authenticate`` to a station that requires authentication, when the
+    option allows starts with authentication."""
     data = fixture()
     data["info"]["values"]["softwareVersion"] = "5.0.0"
     coordinator, fake = await wallbox(
@@ -571,6 +630,20 @@ async def test_cloud_pause_sends_nothing_at_all(hass):
     assert caught.value.translation_key == "command_cloud_rate_limited"
 
 
+async def test_a_refused_command_reads_refused_nothing_changed(hass):
+    """X102: a command the wallbox answers with HTTP 409 shows the message
+    for a refusal (nothing was changed), not the general failure; it is not
+    read back."""
+    coordinator, fake = await wallbox(hass)
+    fake.errors["POST start"] = UnexpectedHttpStatus(409)
+    sleep = sleeper()
+    with pytest.raises(HomeAssistantError) as caught:
+        await async_wallbox_call(coordinator, async_start(coordinator, sleep=sleep))
+    assert caught.value.translation_key == "write_refused"
+    assert not sleep.await_count
+    assert fake.writes() == [("POST", "start", {"name": ""})]
+
+
 async def test_rate_limited_command_is_not_read_back(hass):
     coordinator, fake = await wallbox(hass)
     fake.errors["POST start"] = RateLimited(60)
@@ -691,6 +764,19 @@ async def test_without_hardware_limit_no_current_control_exists(hass):
     assert not _spec("boost").creatable(view)
 
 
+async def test_limits_sent_as_json_numbers_still_create_the_controls(hass):
+    # A real wallbox reports "limit": 6.3 and "hwCurrentLimit": 16 as numbers.
+    data = fixture()
+    data["telemetry"]["values"]["limit"] = 6.3
+    data["info"]["values"]["hwCurrentLimit"] = 16
+    coordinator, _ = await wallbox(hass, data)
+    view = cached_view(coordinator)
+    assert coordinator.reading("telemetry", "current_limit") == 6.3
+    assert coordinator.reading("info", "hardware_current_limit") == 16
+    assert _spec("charging_current_limit").creatable(view)
+    assert _spec("boost").creatable(view)
+
+
 # Boost -------------------------------------------------------------------------
 
 
@@ -712,7 +798,8 @@ async def test_boost_needs_firmware_four(hass):
     data = fixture()
     data["info"]["values"]["softwareVersion"] = "3.9.9"
     coordinator, fake = await wallbox(hass, data)
-    assert "telemetry/forceActive" not in coordinator.leaves
+    # Read also below 4.0.0 (P19.2: boost is a charging mode there).
+    assert coordinator.leaves["telemetry/forceActive"].value == "off"
     assert not _spec("boost").creatable(cached_view(coordinator))
     with pytest.raises(WallboxRejected) as caught:
         await async_set_boost(coordinator, True, sleep=sleeper())
@@ -887,6 +974,19 @@ async def test_entities_follow_the_firmware_thresholds(hass, software, present, 
     assert not absent & creatable
 
 
+async def test_current_numbers_are_boxes_like_the_other_numbers(hass):
+    """X102: commands keep five seconds apart, so the charging current and
+    the phase limits are entered in a box, not dragged on a slider."""
+    coordinator, _ = await wallbox(hass)
+    for key in (
+        "charging_current_limit",
+        "current_limit_l1",
+        "power_limit",
+        "electricity_price",
+    ):
+        assert WallboxNumber(coordinator, _spec(key)).mode is NumberMode.BOX, key
+
+
 async def test_phase_list_is_read_fresh_and_sent_whole(hass):
     coordinator, fake = await wallbox(hass)
     settle(fake)
@@ -945,6 +1045,24 @@ async def test_overload_protection_needs_meter_brand_and_all_values(
     view = cached_view(coordinator)
     keys = ("current_limiter", "power_limiter", "power_limit", "current_limit_l1")
     assert all(_spec(key).creatable(view) is created for key in keys)
+
+
+async def test_overload_protection_writes_need_a_connected_meter(hass):
+    """X102: all four overload protection settings follow one rule: with the
+    external meter in error none is sent, like the two limiter switches."""
+    data = fixture()
+    data["leaves"]["telemetry/extmeterState"]["value"] = "ERROR"
+    coordinator, fake = await wallbox(hass, data)
+    settle(fake)
+    for call in (
+        async_set_setting(coordinator, "power_limit", 5000, sleep=sleeper()),
+        async_set_phase_limit(coordinator, 0, 20, sleep=sleeper()),
+        async_set_setting(coordinator, "current_limiter", True, sleep=sleeper()),
+    ):
+        with pytest.raises(WallboxRejected) as caught:
+            await call
+        assert caught.value.translation_key == "wallbox_meter_missing"
+    assert fake.writes() == []
 
 
 async def test_overload_needs_all_four_values_writeable(hass):
@@ -1108,6 +1226,7 @@ def test_energy_manager_states(raw, expected):
 async def test_flags(hass, raw, expected):
     data = fixture()
     data["info"]["values"]["relaisAvailable"] = raw
+    data["leaves"]["info/relaisAvailable"]["value"] = raw
     data["leaves"]["telemetry/extInputState"]["value"] = raw
     coordinator, _ = await wallbox(hass, data)
     assert WallboxFlag(coordinator, _spec("relays_available")).is_on is expected
@@ -1134,6 +1253,13 @@ async def test_readings_show_values_and_unknown_never_defaults(hass):
 async def test_default_enablement(hass):
     enabled = {spec.key for spec in SPECS if spec.enabled}
     assert enabled == {
+        # X67: charging itself.
+        "start_charging",
+        "pause_charging",
+        "charging_current_limit",
+        "boost",
+        "charging_strategy",
+        "charging_mode",
         "external_meter",
         "limiter",
         "energy_manager",
@@ -1144,11 +1270,20 @@ async def test_default_enablement(hass):
     }
     from homeassistant.const import Platform
 
-    assert all(
-        not spec.enabled
+    # X67: of the controls, only charging itself is enabled by default.
+    assert {
+        spec.key
         for spec in SPECS
-        if spec.platform not in (Platform.SENSOR, Platform.BINARY_SENSOR)
-    )
+        if spec.enabled
+        and spec.platform not in (Platform.SENSOR, Platform.BINARY_SENSOR)
+    } == {
+        "start_charging",
+        "pause_charging",
+        "charging_current_limit",
+        "boost",
+        "charging_strategy",
+        "charging_mode",
+    }
 
 
 # Polling budget and diagnostics ------------------------------------------------------
@@ -1217,6 +1352,58 @@ async def test_refused_values_wait_for_new_firmware(hass):
         await coordinator.async_refresh()
         await coordinator.async_refresh()
         assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (ResourcePreconditionRequired("conf/price", 428), "http_428"),
+        (ResourcePasswordChanged("conf/price", 423), "http_423"),
+        (InvalidPayload("Invalid wallbox value envelope"), "invalid_payload"),
+    ],
+)
+async def test_a_passing_refusal_of_a_single_value_is_read_again(hass, error, reason):
+    """X83 in real cycles: 428 and 423 concern the whole gateway and an
+    unusable answer may pass; such a value is read again in the next
+    configuration interval instead of staying refused until a restart, and
+    its control appears once it answers."""
+    fake = FakeWallbox(fixture())
+    fake.errors["conf/price"] = [error]
+    coordinator = WallboxCoordinator(
+        hass, fake, Gateway(GW, device_type="commodule"), config(hass)
+    )
+    coordinator.want_leaves()
+    with patch(ROOT + ".wallbox.monotonic", return_value=100) as now:
+        for _ in range(4):
+            now.return_value += 30
+            await coordinator.async_refresh()
+        assert sum(call == ("GET", "conf/price") for call in fake.calls) == 1
+        assert "conf/price" not in coordinator.leaf_errors
+        assert coordinator.leaf_retry == {"conf/price": reason}
+        assert not _spec("electricity_price").creatable(cached_view(coordinator))
+        assert coordinator.diagnostics()["values"]["retrying"] == {"conf/price": reason}
+        now.return_value += coordinator.intervals["conf"]
+        await coordinator.async_refresh()
+        assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2
+        assert coordinator.leaf_retry == {}
+        assert "conf/price" in coordinator.leaves
+        assert _spec("electricity_price").creatable(cached_view(coordinator))
+
+
+async def test_a_passing_refusal_keeps_a_known_value_and_its_control(hass):
+    """X83: a 428 phase after a new pairing leaves the controls in place."""
+    coordinator, fake = await wallbox(hass)
+    path = "conf/price"
+    assert _spec("electricity_price").creatable(cached_view(coordinator))
+    release = coordinator.demand_leaf(path)
+    fake.errors[path] = ResourcePreconditionRequired(path, 428)
+    coordinator._leaf_next[path] = 0
+    await coordinator.async_refresh()
+    assert ("GET", path) in fake.calls
+    assert path not in coordinator.leaf_errors
+    assert coordinator.leaf_retry == {path: "http_428"}
+    assert _spec("electricity_price").creatable(cached_view(coordinator))
+    release()
 
 
 async def test_single_value_transport_errors_keep_the_objects(hass):
@@ -1300,9 +1487,13 @@ async def test_entities_show_current_values(hass):
         entity.unique_id.startswith(GW + ":wallbox:cp0:")
         for entity in (select, text, boost, current, locked)
     )
+    # X67: strategy, boost and current enabled; name and lock stay disabled.
     assert all(
-        entity.entity_registry_enabled_default is False
-        for entity in (select, text, boost, current, locked)
+        entity.entity_registry_enabled_default is True
+        for entity in (select, boost, current)
+    )
+    assert all(
+        entity.entity_registry_enabled_default is False for entity in (text, locked)
     )
 
 
@@ -1339,3 +1530,139 @@ async def test_installation_facts_do_not_expire_with_the_readings(hass):
         assert view.leaf_value("info/extmeterCurrentMaximum") == 63.0
         assert view.leaf_value("telemetry/extmeterState") is None
         assert fake.writes() == []
+
+
+# P19.1: grid-friendly charging and relays as single values -------------------
+
+
+def _single(path, value):
+    return {
+        "id": f"/rest/v1/cp0/{path}",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": value,
+    }
+
+
+def _without_info_flags(data):
+    for name in ("paragraph14aConfigured", "paragraph14aActive", "relaisAvailable"):
+        data["info"]["values"].pop(name, None)
+    return data
+
+
+async def test_single_values_create_the_two_flags_without_info_fields(hass):
+    data = _without_info_flags(fixture())
+    data["info"]["values"]["softwareVersion"] = "5.3.0"
+    data["leaves"]["info/paragraph14a"] = _single("info/paragraph14a", "on")
+    data["leaves"]["info/relaisAvailable"] = _single("info/relaisAvailable", "off")
+    coordinator, _ = await wallbox(hass, data)
+    view = cached_view(coordinator)
+    assert _spec("grid_friendly_configured").creatable(view)
+    assert _spec("relays_available").creatable(view)
+    # The info field alone, active, still has no single value.
+    assert not _spec("grid_friendly_active").creatable(view)
+    assert WallboxFlag(coordinator, _spec("grid_friendly_configured")).is_on is True
+    assert WallboxFlag(coordinator, _spec("relays_available")).is_on is False
+
+
+async def test_a_missing_single_value_falls_back_to_the_info_field(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.3.0"
+    del data["leaves"]["info/paragraph14a"]
+    del data["leaves"]["info/relaisAvailable"]
+    coordinator, fake = await wallbox(hass, data)
+    # Both single values answered 404 while every one was asked once.
+    assert coordinator.leaf_errors["info/paragraph14a"] == "http_404"
+    assert coordinator.leaf_errors["info/relaisAvailable"] == "http_404"
+    assert WallboxFlag(coordinator, _spec("grid_friendly_configured")).is_on is False
+    assert WallboxFlag(coordinator, _spec("relays_available")).is_on is True
+    # A refused single value is not asked again while an entity shows it.
+    release = coordinator.demand_leaf("info/paragraph14a")
+    for _ in range(3):
+        await coordinator.async_refresh()
+    release()
+    assert ("GET", "info/paragraph14a") not in fake.calls
+
+
+async def test_the_single_value_wins_over_the_info_field(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.3.0"
+    data["leaves"]["info/paragraph14a"] = _single("info/paragraph14a", "on")
+    coordinator, _ = await wallbox(hass, data)
+    assert coordinator.reading("info", "grid_friendly_configured") == "off"
+    assert WallboxFlag(coordinator, _spec("grid_friendly_configured")).is_on is True
+
+
+async def test_software_below_5_1_reads_no_single_value_also_when_shown(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.0.0"
+    data["leaves"]["info/paragraph14a"] = _single("info/paragraph14a", "on")
+    data["leaves"]["info/relaisAvailable"] = _single("info/relaisAvailable", "on")
+    fake = FakeWallbox(data)
+    coordinator = WallboxCoordinator(
+        hass, fake, Gateway(GW, device_type="commodule"), config(hass)
+    )
+    await coordinator.async_refresh()
+    coordinator.want_leaves()
+    # The entities from the info fields show the single values.
+    coordinator.demand_leaf("info/paragraph14a")
+    coordinator.demand_leaf("info/relaisAvailable")
+    for _ in range(len(LEAVES) // MAX_LEAF_READS + 3):
+        await coordinator.async_refresh()
+    asked = {call[1] for call in fake.calls}
+    assert "info/paragraph14a" not in asked
+    assert "info/relaisAvailable" not in asked
+    # Values of 5.0.0 are still read (the shown one in the polling interval).
+    assert "info/extmeterCurrentMaximum" in asked
+    assert WallboxFlag(coordinator, _spec("relays_available")).is_on is True
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("on", True),
+        ("OFF", False),
+        ("true", True),
+        ("False", False),
+        (True, True),
+        (False, False),
+        ("maybe", None),
+        (1, None),
+        ("", None),
+    ],
+)
+async def test_single_values_accept_on_off_true_false_and_booleans(hass, raw, expected):
+    data = _without_info_flags(fixture())
+    data["info"]["values"]["softwareVersion"] = "5.1.0"
+    data["leaves"]["info/relaisAvailable"] = _single("info/relaisAvailable", raw)
+    coordinator, _ = await wallbox(hass, data)
+    flag = WallboxFlag(coordinator, _spec("relays_available"))
+    assert flag.is_on is expected
+    # An unknown value alone creates no entity.
+    assert _spec("relays_available").creatable(cached_view(coordinator)) is (
+        expected is not None
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("true", "on"), ("false", "off"), (True, "on"), ("maybe", None), (0, None)],
+)
+def test_info_fields_accept_the_same_forms(raw, expected):
+    values = parse_section("info", {"values": {"relaisAvailable": raw}}).values
+    assert values["relays_available"] == expected
+
+
+async def test_a_shown_single_value_is_not_read_after_a_downgrade(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.1.0"
+    coordinator, fake = await wallbox(hass, data)
+    assert "info/paragraph14a" in coordinator.leaves
+    release = coordinator.demand_leaf("info/paragraph14a")
+    fake.info(softwareVersion="5.0.0")
+    coordinator._next.clear()
+    coordinator._leaf_next.clear()
+    for _ in range(3):
+        await coordinator.async_refresh()
+    release()
+    assert ("GET", "info/paragraph14a") not in fake.calls

@@ -7,24 +7,36 @@ import binascii
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import lru_cache
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
 
-from . import rrc, rrc_contracts
+from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .i18n import localize
-from .legacy_holidays import is_legacy_holiday_path
+from .legacy_bus_controls import (
+    APPLIANCE_TYPE_PATH,
+    CAN_OUTDOOR_PATH,
+    COMPRESSOR_PATH,
+    SUMMARY_ALARM_PATH,
+)
+from .legacy_holidays import icom_delete_slot, icom_slot_field, is_legacy_holiday_path
 from .name_translations import name_part
 from .pointt import Resource
 from .poll_group import PollGroup as PollGroup
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
+from .softener_log import is_softener_log_path
 from .start_counters import assess_start_counter, is_start_counter_path
 from .startup_data import is_static_startup_resource
 from .switch_programs import assess_switch_program, is_switch_program_path
-from .unit_contracts import canonical_unit
+from .unit_contracts import canonical_unit, implied_unit, read_types, schema_units
 from .water_softener import softener_capability, softener_schema_issue
 from .write_policies import rrc_kwargs
+
+if TYPE_CHECKING:
+    from .local_only import LocalOnlyDefinition
 
 
 class CapabilityMaturity(StrEnum):
@@ -52,24 +64,39 @@ class _EntitySchemaRule:
     pattern: re.Pattern[str]
     resource_types: frozenset[str]
     units: frozenset[str] = frozenset()
+    # Whether a Celsius rule also takes Fahrenheit: only for a reading whose
+    # entity takes its unit from the answer, never for one shown or written
+    # in a fixed unit.
+    fahrenheit: bool = True
 
     def matches(self, resource: Resource) -> bool:
-        """Return whether a resource matches the narrowly accepted schema."""
+        """Return whether a resource matches the narrowly accepted schema.
+
+        A decimal number may also come as a whole number; a unit matches in
+        any reviewed spelling.
+        """
         metadata = resource.metadata
-        return metadata.resource_type in self.resource_types and (
-            not self.units
-            or canonical_unit(metadata.unit)
-            in {canonical_unit(unit) for unit in self.units}
+        unit = implied_unit(resource.path, metadata.unit)
+        units = (
+            schema_units(self.units)
+            if self.fahrenheit
+            else frozenset(canonical_unit(item) for item in self.units)
+        )
+        return metadata.resource_type in read_types(self.resource_types) and (
+            not self.units or canonical_unit(unit) in units
         )
 
 
 _ADDITIONAL_SCALAR_RULES = (
+    # The zone setpoints are shown in °C, written by the zone controls and
+    # climates and confirmed by their number: Fahrenheit is no valid value.
     _EntitySchemaRule(
         re.compile(
             r"^/zones/zone[^/]+/(?:heating|cooling)/(?:manualRoomSetpoint|temporaryRoomSetpoint)$"
         ),
         frozenset({"floatValue"}),
         frozenset({"C"}),
+        fahrenheit=False,
     ),
     _EntitySchemaRule(
         re.compile(r"^/zones/zone[^/]+/(?:heating|cooling)/operationMode$"),
@@ -123,6 +150,20 @@ _PRIVATE_PATHS = frozenset(
 )
 
 _PRIVATE_PREFIXES = ("/gateway/wifi",)
+# The firmware version and build of the Wi-Fi module identify nobody; they
+# are shown like the gateway's own firmware version. Everything else below
+# /gateway/wifi (network name, addresses, access points, pairing) stays
+# private.
+_PUBLIC_VERSION_PATHS = frozenset(
+    {"/gateway/wifi/versionFirmware", "/gateway/wifi/versionFirmwareBuild"}
+)
+# The versions of the Wi-Fi and HomematicIP modules (disabled diagnostic
+# sensors, read once).
+MODULE_VERSION_PATHS = (
+    *sorted(_PUBLIC_VERSION_PATHS),
+    "/gateway/hmip/versionOS",
+    "/gateway/hmip/versionApplication",
+)
 
 _PRIVATE_PATTERNS = (
     re.compile(r"^/devices/[^/]+/(?:inclusionTime|sgtin)$", re.IGNORECASE),
@@ -136,6 +177,9 @@ _PRIVATE_PATTERNS = (
 # identifier as its query, and the user and installer resources hold names,
 # addresses, phone numbers and e-mail addresses.
 _NEVER_READ_PATHS = frozenset({"/gateway/userPassword", "/system/autoAway/users/list"})
+# The user entries of the automatic absence (``users/us1/name`` holds a first
+# name, base64 coded) are personal data like the list.
+_NEVER_READ_USERS = r"^/system/autoAway/users(?:/.*)?$"
 _NEVER_READ_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -144,6 +188,7 @@ _NEVER_READ_PATTERNS = tuple(
         r"^/devices/[^/]+/homematicip(?:/.*)?$",
         r"^/gateway/(?:user|installer)(?:/.*)?$",
         r"^/system/location(?:/.*)?$",
+        _NEVER_READ_USERS,
     )
 )
 
@@ -159,6 +204,8 @@ _OPT_IN_DIAGNOSTIC_PATHS = frozenset(
 _NO_ENTITY_PATHS = frozenset(
     {
         "/notifications",
+        # P17b: the summary alarm of a CAN system feeds the faults only.
+        SUMMARY_ALARM_PATH,
         "/devices",
         "/devices/list",
         "/solarCircuits",
@@ -173,6 +220,11 @@ _NO_ENTITY_PATHS = frozenset(
         "/gateway",
         "/gateway/tzInfo",
         "/gateway/update",
+        # P19-F4: the directory of the system's software update.
+        "/system/update",
+        # L-24: the status icons of a room controller give states of their
+        # own (``rrc_system_entities``); the list itself is no entity.
+        "/gateway/ui/icons",
         "/system",
         "/system/awayMode",
         "/system/sensors",
@@ -199,6 +251,73 @@ _NO_ENTITY_PATTERNS = tuple(
         r"^/zones/zone[^/]+$",
     )
 )
+
+
+@dataclass(frozen=True, slots=True)
+class RefusedContainerLeaf:
+    """A cloud reading below a directory the cloud refuses (HTTP 403).
+
+    The cloud answers the reading itself, but never lists it: its directory
+    is refused or not listed, so discovery reads it directly (P19,
+    ``discovery_containers.section_children`` and
+    ``discovery.LATE_CONTAINER_CHILDREN``). A gateway without it answers
+    403 or 404, and the path is read again with the next discovery, like any
+    other missing optional path.
+    """
+
+    path: str
+    # German, English; the other languages follow the English name (i18n).
+    names: tuple[str, str]
+    # The shape a reading must have to become an entity.
+    resource_types: frozenset[str]
+    units: frozenset[str] = frozenset()
+    enabled: bool = True
+
+
+# Readings behind a refused directory with a reviewed meaning. The name, unit
+# and default enablement of each are those of the same local reading
+# (``local_only``), so a plant with only the cloud shows it like a plant with
+# a local access. Other readings found there are offered like any reading the
+# integration does not know.
+REFUSED_CONTAINER_LEAVES: tuple[RefusedContainerLeaf, ...] = (
+    # P19: the electric power of the compressor (``/heatSources/compressor``
+    # answers 403).
+    RefusedContainerLeaf(
+        "/heatSources/compressor/powerElecActual",
+        ("Elektrische Leistung Kompressor", "Compressor electric power"),
+        frozenset({"floatValue"}),
+        frozenset({"W", "kW"}),
+    ),
+    # P19: the electric power of the auxiliary heater (``/heatSources/eHeater``
+    # is not listed).
+    RefusedContainerLeaf(
+        "/heatSources/eHeater/powerElecActual",
+        ("Leistung Zuheizer", "Auxiliary heater power"),
+        frozenset({"floatValue"}),
+        frozenset({"W", "kW"}),
+    ),
+)
+_REFUSED_LEAF_PATHS = frozenset(leaf.path for leaf in REFUSED_CONTAINER_LEAVES)
+
+
+def is_refused_container_leaf(path: str) -> bool:
+    """Whether ``path`` is a known reading behind a refused directory."""
+    return path in _REFUSED_LEAF_PATHS
+
+
+_POWER_CONSTRAINTS = "/system/powerConstraints/"
+
+
+def local_state_definition(path: str) -> LocalOnlyDefinition | None:
+    """P19-F1: the reviewed local definition a power constraint state from
+    the cloud takes (X117: name, states, default enablement), else None."""
+    if not path.startswith(_POWER_CONSTRAINTS):
+        return None
+    # Imported here: the local definitions read this module.
+    from .power_constraint_states import definition
+
+    return definition(path)
+
 
 _VERIFIED_PATHS = frozenset(
     {
@@ -242,6 +361,16 @@ _VERIFIED_PATTERNS = tuple(
     )
 )
 
+# X117: the maintenance and locking state of the appliance (a heating system
+# without a room controller); a room controller has entities of its own.
+APPLIANCE_MAINTENANCE_PATTERN: Final = (
+    r"^/system/appliance/(?:firstMaintenanceRequest|lockingError|maintenanceRequest)$"
+)
+# The two of them that read "true" or "false".
+APPLIANCE_FLAG_PATTERN: Final = (
+    r"^/system/appliance/(?:lockingError|maintenanceRequest)$"
+)
+
 _UNDERSTOOD_PATHS = frozenset(
     {
         "/notifications",
@@ -265,6 +394,9 @@ _UNDERSTOOD_PATHS = frozenset(
         "/gateway/update/status",
         "/gateway/uuid",
         "/gateway/versionFirmware",
+        # P19-F4: the software update of the system (``system_update``).
+        "/system/update/status",
+        "/system/update/report",
         "/gateway/versionHardware",
         "/heatSources",
         "/heatSources/additionalHeater/operationMode",
@@ -298,6 +430,8 @@ _UNDERSTOOD_PATHS = frozenset(
         "/system/type",
         "/system/variableTariff",
         "/system/variableTariff/supportStatus",
+        # P19: the readings behind a refused directory.
+        *_REFUSED_LEAF_PATHS,
     }
 )
 
@@ -311,12 +445,12 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/heatingCircuits/[^/]+/(?:switchPrograms|temperatureLevels)$",
         r"^/heatingCircuits/[^/]+/switchPrograms/(?:[^/]+|name[^/]+)$",
         r"^/heatingCircuits/[^/]+/temperatureLevels/[^/]+$",
-        r"^/dhwCircuits/[^/]+/(?:charge|chargeDuration|name|reduceTempOnAlarm|singleChargeSetpoint)$",
+        r"^/dhwCircuits/[^/]+/(?:activeSwitchProgram|charge|chargeDuration|name|reduceTempOnAlarm|singleChargeSetpoint)$",
         r"^/dhwCircuits/[^/]+/temperatureLevels$",
         r"^/dhwCircuits/[^/]+/temperatureLevels/[^/]+$",
         r"^/heatSources/[^/]+/(?:heatPumpType|numberOfStarts|supplyFlowCondenserTemp|type|workingTime)$",
         r"^/heatSources/emon/coolingConsumption$",
-        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemperature|awayTemperature|boostDuration|boostMode|boostRemainingTime|boostTemperature|operationSetpoints|pumpModulation|roomtemperature|setpointOptimization|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint)$",
+        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemp(?:erature)?|awayTemperature|boostDuration|boostMode|boostRemainingTime|boostTemperature|operationSetpoints|pumpModulation|roomtemperature|setpointOptimization|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint)$",
         r"^/heatingCircuits/[^/]+/(?:cooling/(?:controlType|manualRoomSetpoint|operationMode|outdoorThreshold|roomTempSetpoint|temporaryRoomSetpoint)|cooling/temperatureLevels/on|openWindowDetection/(?:enabled|status))$",
         r"^/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|friwaPrimaryPumpModulation|inletTemperature|learningWeek|manualsetpoint|monitorValues|numberOfShowersAvailable|operationSetpoints|outletTemperature|outTemp|safetyTemperature|volumeFlow|waterTotalConsumption)$",
         r"^/dhwCircuits/[^/]+/(?:recirculation/enabled|sensor/(?:airBoxTemperature|atmosphericPressure|exhaustFlueGasTemperature|externalTankTemperature|fanSpeed|gasFlow|heatExchangerFlueGasTemperature|heatExchangerTemperature|waterFlow))$",
@@ -325,12 +459,17 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|appliance/(?:enabled|model|versionFirmware)|iSRC/installationStatus|powerGuard/active|powerLimitation/active)$",
+        # X117: the maintenance and locking state of the appliance.
+        APPLIANCE_MAINTENANCE_PATTERN,
         r"^/system/(?:awayMode/temperature|energyTariff/(?:electricity|gas|oil|pv)|lowNoise/(?:duration|mode)|seasonOptimizer/(?:coolingThreshold|heatingThreshold|mode)|silentMode/(?:enabled|powerReduction|startTime|stopTime)|systemOfUnits)$",
         r"^/system/variableTariff/(?:currentPriceCatagorization|priceInfo|supportStatus|tariffId|(?:ch|dhw)/(?:currentOpmode|currentSetpoint|highPriceDelta|highPriceEnable|lowPriceDelta|lowPriceEnable|midPriceSetpoint|optimization|status))$",
         r"^/system/sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)$",
         r"^/solarCircuits/[^/]+(?:/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature|maxTemperatureReached|pumpModulation|solarYield))?$",
         r"^/pool/(?:additionalHeater/poolMode|currentTemp|enabled|setpointTemp)$",
         r"^/ventilation/(?:operationModes/manual/fanSetpoint|zone[^/]+(?:/(?:exhaustFanLevel|maxIndoorAirQuality|maxRelativeHumidity|operationMode|ventilationLevels|filter/(?:maxRunTime|remainingTime)|sensors/supplyTemp))?)$",
+        # P22.2: the summer bypass release and its duration; their readings
+        # are disabled by default (not in the default-enabled patterns below).
+        r"^/ventilation/zone[^/]+/summerBypass/(?:duration|enable)$",
         # Read-only diagnostic readings of a ventilation unit, disabled by
         # default (not in the default-enabled patterns below).
         r"^/ventilation/zone[^/]+/(?:demand/(?:indoorAirQuality|relativeHumidity)|sensors/(?:exhaustTemp|extractTemp|internalAirQuality|internalHumidity|outdoorTemp))$",
@@ -338,6 +477,15 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/devices/(?!list$)[^/]+(?:/(?:actualHumidity|assignedHC|battery|errors|name|productName|rfTimeofConnectionLost|roomtemperature|signal|type|versionFirmware|zoneId))?$",
         r"^/pv/(?:enable|surplusAvailable)$",
         r"^/dhwCircuits/waterTotalConsumption$",
+        # The tank temperature a solar circuit reports.
+        r"^/solarCircuits/[^/]+/dhwTankTemperature$",
+        # The versions of the Wi-Fi and HomematicIP modules.
+        r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$",
+        # P17b (P17.2): the readings of an iCom system on a CAN bus (read
+        # only there; expected, untested on a real installation).
+        r"^/system/(?:appliance/type|sensors/outdoorTemperatures/t1)$",
+        r"^/systemStates/compressor$",
+        r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/(?:activationStatus|stopTemp))$",
     )
 )
 
@@ -361,6 +509,12 @@ _DEFAULT_ENABLED_PATHS = frozenset(
         "/heatSources/systemPressure",
         "/heatSources/standbyMode",
         "/system/sensors/temperatures/outdoor_t1",
+        # P17b (P17.2 b, d, i, j): a CAN system's outdoor temperature,
+        # compressor, extra hot water state and active hot water program.
+        CAN_OUTDOOR_PATH,
+        COMPRESSOR_PATH,
+        # P19: the readings behind a refused directory that are enabled.
+        *(leaf.path for leaf in REFUSED_CONTAINER_LEAVES if leaf.enabled),
     }
 )
 
@@ -373,7 +527,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)$",
         r"^/heatSources/[^/]+/(?:numberOfStarts|supplyFlowCondenserTemp|workingTime)$",
         r"^/heatSources/emon/(?:totalConsumption|chConsumption|dhwConsumption|coolingConsumption)$",
-        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemperature|boostMode|boostRemainingTime|boostTemperature|pumpModulation|roomtemperature|temporaryRoomSetpoint)$",
+        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemp(?:erature)?|boostMode|boostRemainingTime|boostTemperature|pumpModulation|roomtemperature|temporaryRoomSetpoint)$",
         r"^/heatingCircuits/[^/]+/(?:cooling/(?:operationMode|roomTempSetpoint|temporaryRoomSetpoint)|openWindowDetection/status)$",
         r"^/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|friwaPrimaryPumpModulation|inletTemperature|numberOfShowersAvailable|outletTemperature|outTemp|volumeFlow|waterTotalConsumption)$",
         r"^/dhwCircuits/[^/]+/(?:recirculation/enabled|sensor/(?:airBoxTemperature|atmosphericPressure|exhaustFlueGasTemperature|externalTankTemperature|fanSpeed|gasFlow|heatExchangerFlueGasTemperature|heatExchangerTemperature|waterFlow))$",
@@ -382,6 +536,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|lowNoise/mode|powerGuard/active|powerLimitation/active|silentMode/enabled)$",
+        APPLIANCE_MAINTENANCE_PATTERN,
         r"^/system/sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)$",
         r"^/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature|maxTemperatureReached|pumpModulation|solarYield)$",
         r"^/pool/(?:currentTemp|enabled|setpointTemp)$",
@@ -390,10 +545,21 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/devices/(?!list$)[^/]+/(?:actualHumidity|battery|errors|rfTimeofConnectionLost|roomtemperature)$",
         r"^/pv/surplusAvailable$",
         r"^/dhwCircuits/waterTotalConsumption$",
+        r"^/solarCircuits/[^/]+/dhwTankTemperature$",
+        r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/activationStatus)$",
     )
 )
 
 _APP_RESOURCE_SCHEMA_RULES = (
+    # #81: the price deltas of the variable tariff are temperature
+    # differences, in kelvin when the gateway reports no unit.
+    _EntitySchemaRule(
+        re.compile(
+            r"^/system/variableTariff/(?:ch|dhw)/(?:highPriceDelta|lowPriceDelta)$"
+        ),
+        frozenset({"floatValue"}),
+        frozenset({"C", "K"}),
+    ),
     _EntitySchemaRule(
         re.compile(
             r"^/heatSources/(?:currentEmergencyMode|pvContactState|standbyMode)$"
@@ -434,7 +600,7 @@ _APP_RESOURCE_SCHEMA_RULES = (
     ),
     _EntitySchemaRule(
         re.compile(
-            r"^(?:/heatingCircuits/[^/]+/(?:actualSupplyTemperature|awayTemperature|boostTemperature|roomtemperature|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint|cooling/(?:manualRoomSetpoint|outdoorThreshold|roomTempSetpoint|temporaryRoomSetpoint)|cooling/temperatureLevels/on)|/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|inletTemperature|manualsetpoint|outletTemperature|outTemp|sensor/(?:airBoxTemperature|exhaustFlueGasTemperature|externalTankTemperature|heatExchangerFlueGasTemperature|heatExchangerTemperature))|/system/(?:awayMode/temperature|sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)|seasonOptimizer/(?:coolingThreshold|heatingThreshold)|variableTariff/ch/(?:currentSetpoint|highPriceDelta|lowPriceDelta|midPriceSetpoint))|/heatSources/(?:hybrid/bivalentSetpoint|poolSetpointTemperature|poolTemperature)|/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature)|/pool/(?:currentTemp|setpointTemp)|/ventilation/zone[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)|/zones/zone[^/]+/(?:averageCurrentTemperature|currentRoomSetpoint|(?:cool|heat|heatCool)/(?:manualRoomSetpoint|temporaryRoomSetpoint))|/devices/(?!list$)[^/]+/roomtemperature)$"
+            r"^(?:/heatingCircuits/[^/]+/(?:actualSupplyTemp(?:erature)?|awayTemperature|boostTemperature|roomtemperature|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint|cooling/(?:manualRoomSetpoint|outdoorThreshold|roomTempSetpoint|temporaryRoomSetpoint)|cooling/temperatureLevels/on)|/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|inletTemperature|manualsetpoint|outletTemperature|outTemp|sensor/(?:airBoxTemperature|exhaustFlueGasTemperature|externalTankTemperature|heatExchangerFlueGasTemperature|heatExchangerTemperature))|/system/(?:awayMode/temperature|sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)|seasonOptimizer/(?:coolingThreshold|heatingThreshold)|variableTariff/ch/(?:currentSetpoint|highPriceDelta|lowPriceDelta|midPriceSetpoint))|/heatSources/(?:hybrid/bivalentSetpoint|poolSetpointTemperature|poolTemperature)|/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature)|/pool/(?:currentTemp|setpointTemp)|/ventilation/zone[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)|/zones/zone[^/]+/(?:averageCurrentTemperature|currentRoomSetpoint|(?:cool|heat|heatCool)/(?:manualRoomSetpoint|temporaryRoomSetpoint))|/devices/(?!list$)[^/]+/roomtemperature)$"
         ),
         frozenset({"floatValue"}),
         frozenset({"C"}),
@@ -462,6 +628,37 @@ _APP_RESOURCE_SCHEMA_RULES = (
             r"^(?:/heatingCircuits/[^/]+/(?:boostMode|openWindowDetection/(?:enabled|status)|setpointOptimization)|/dhwCircuits/[^/]+/recirculation/enabled|/heatSources/hybrid/(?:reminderEnable|reminderLapsed)|/system/(?:appliance/enabled|powerGuard/active|powerLimitation/active|silentMode/enabled)|/solarCircuits/[^/]+/maxTemperatureReached|/pool/enabled|/zones/zone[^/]+/childLock|/pv/(?:enable|surplusAvailable))$"
         ),
         frozenset({"booleanValue", "stringValue"}),
+    ),
+    _EntitySchemaRule(
+        re.compile(r"^/solarCircuits/[^/]+/dhwTankTemperature$"),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
+    ),
+    # P17b (P17.2 b, i): the temperatures of a CAN system in °C.
+    _EntitySchemaRule(
+        re.compile(
+            r"^(?:/system/sensors/outdoorTemperatures/t1|/dhwCircuits/[^/]+/extraDhw/stopTemp)$"
+        ),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
+    ),
+    # P17b (P17.2 i): "ON" while extra hot water runs (a text).
+    _EntitySchemaRule(
+        re.compile(r"^/dhwCircuits/[^/]+/extraDhw/activationStatus$"),
+        frozenset({"stringValue"}),
+    ),
+    _EntitySchemaRule(
+        re.compile(
+            r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$"
+        ),
+        frozenset({"stringValue"}),
+    ),
+    # P19: the readings behind a refused directory, in their reviewed shape.
+    *(
+        _EntitySchemaRule(
+            re.compile(re.escape(leaf.path)), leaf.resource_types, leaf.units
+        )
+        for leaf in REFUSED_CONTAINER_LEAVES
     ),
 )
 
@@ -512,6 +709,8 @@ _GERMAN_NAMES = {
     "actualHeatDemand": "Aktuelle Wärmeanforderung",
     "actualModulation": "Aktuelle Modulation",
     "actualSupplyTemperature": "Vorlauftemperatur",
+    # P22.1: the short name of a circuit's supply temperature.
+    "actualSupplyTemp": "Vorlauftemperatur",
     "actualTemp": "Warmwasser-Isttemperatur",
     "actualPower": "Aktuelle Leistung",
     "brand": "Marke",
@@ -662,6 +861,10 @@ _GERMAN_PATH_NAMES = {
     "/heatSources/standbyMode": "Standby-Betrieb",
     "/system/awayMode/enabled": "Abwesenheitsmodus",
     "/system/appliance/enabled": "Anlage aktiviert",
+    # X117: the maintenance and locking state of the appliance.
+    "/system/appliance/maintenanceRequest": "Wartungsanforderung",
+    "/system/appliance/firstMaintenanceRequest": "Erste Wartungsanforderung",
+    "/system/appliance/lockingError": "Verriegelnde Störung",
     "/system/powerGuard/active": "Power Guard aktiv",
     "/system/powerLimitation/active": "Leistungsbegrenzung aktiv",
     "/system/silentMode/enabled": "Flüstermodus aktiviert",
@@ -676,6 +879,16 @@ _GERMAN_PATH_NAMES = {
     "/system/iSRC/supportStatus": "iSRC-Unterstützung",
     "/system/iSRC/installationStatus": "iSRC-Installationsstatus",
     "/system/variableTariff/supportStatus": "Variabler Tarif \N{EN DASH} Unterstützung",
+    # Heating and hot water each report these two: their readings say which.
+    "/system/variableTariff/ch/optimization": "Tarifoptimierung Heizen",
+    "/system/variableTariff/dhw/optimization": "Tarifoptimierung Warmwasser",
+    "/system/variableTariff/ch/status": "Tarifstatus Heizen",
+    "/system/variableTariff/dhw/status": "Tarifstatus Warmwasser",
+    # P17b (P17.2 b, d): the names of the usual readings.
+    CAN_OUTDOOR_PATH: "Außentemperatur",
+    COMPRESSOR_PATH: "Status Kompressor",
+    # P19: the readings behind a refused directory.
+    **{leaf.path: leaf.names[0] for leaf in REFUSED_CONTAINER_LEAVES},
 }
 
 _ENGLISH_NAMES = {
@@ -683,6 +896,7 @@ _ENGLISH_NAMES = {
     "actualHeatDemand": "Current heat demand",
     "actualModulation": "Current modulation",
     "actualSupplyTemperature": "Supply temperature",
+    "actualSupplyTemp": "Supply temperature",
     "actualTemp": "Hot water temperature",
     "actualPower": "Current power",
     "brand": "Brand",
@@ -827,6 +1041,9 @@ _ENGLISH_PATH_NAMES = {
     "/heatSources/standbyMode": "Standby mode",
     "/system/awayMode/enabled": "Away mode",
     "/system/appliance/enabled": "System enabled",
+    "/system/appliance/maintenanceRequest": "Maintenance request",
+    "/system/appliance/firstMaintenanceRequest": "First maintenance request",
+    "/system/appliance/lockingError": "Locking fault",
     "/system/powerGuard/active": "Power Guard active",
     "/system/powerLimitation/active": "Power limitation active",
     "/system/silentMode/enabled": "Silent mode enabled",
@@ -841,7 +1058,31 @@ _ENGLISH_PATH_NAMES = {
     "/system/iSRC/supportStatus": "iSRC support",
     "/system/iSRC/installationStatus": "iSRC installation status",
     "/system/variableTariff/supportStatus": "Variable tariff \N{EN DASH} support",
+    "/system/variableTariff/ch/optimization": "Tariff optimization heating",
+    "/system/variableTariff/dhw/optimization": "Tariff optimization hot water",
+    "/system/variableTariff/ch/status": "Tariff status heating",
+    "/system/variableTariff/dhw/status": "Tariff status hot water",
+    CAN_OUTDOOR_PATH: "Outdoor temperature",
+    COMPRESSOR_PATH: "Compressor status",
+    **{leaf.path: leaf.names[1] for leaf in REFUSED_CONTAINER_LEAVES},
 }
+
+# T0 is the system supply sensor of a heat pump's controller. On a boiler
+# without a low-loss header the same path is the boiler's own flow, so the
+# code is only part of the name where a heat source reads as a heat pump
+# (German, English).
+_HEAT_PUMP_PATH_NAMES = {
+    "/heatSources/actualSupplyTemperature": (
+        "Vorlauftemperatur Anlage (T0)",
+        "System supply temperature (T0)",
+    ),
+}
+
+
+def named_by_plant_type(path: str) -> bool:
+    """Whether the name of ``path`` depends on a heat pump in the plant."""
+    return path in _HEAT_PUMP_PATH_NAMES
+
 
 # The weekly programs of the further program kinds, by translation key.
 _PROGRAM_ROOT = re.compile(r"^/(heatingCircuits|dhwCircuits|ventilation|zones)/[^/]+/")
@@ -858,6 +1099,21 @@ _FURTHER_PROGRAM_NAMES = {
 # Keep both languages together so a technical leaf such as "on" or "gas"
 # cannot acquire the meaning of a different device family.
 _APP_PATH_NAMES = {
+    # P17b (P17.2 i, j): extra hot water and the active program of a CAN
+    # system.
+    "/dhwCircuits/*/extraDhw/activationStatus": (
+        "Extra-Warmwasser aktiv",
+        "Extra hot water active",
+    ),
+    "/dhwCircuits/*/extraDhw/stopTemp": (
+        "Extra-Warmwasser Stopptemperatur",
+        "Extra hot water stop temperature",
+    ),
+    "/dhwCircuits/*/extraDhw/time": (
+        "Extra-Warmwasser Dauer",
+        "Extra hot water duration",
+    ),
+    "/dhwCircuits/*/activeDhwTimeProgram": ("Aktives Zeitprogramm", "Active schedule"),
     "/heatingCircuits/*/switchPrograms/A": ("Zeitprogramm A", "Time program A"),
     "/heatingCircuits/*/switchPrograms/B": ("Zeitprogramm B", "Time program B"),
     "/dhwCircuits/*/switchPrograms/A": ("Zeitprogramm A", "Time program A"),
@@ -894,9 +1150,11 @@ _APP_PATH_NAMES = {
         "Abwesenheitstemperatur",
         "Away temperature",
     ),
+    # A name apart from the cooling threshold next to the heating limit
+    # (suWiCoolingThreshold), which a circuit may report as well.
     "/heatingCircuits/*/cooling/outdoorThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlen: Außentemperaturgrenze",
+        "Cooling: outdoor temperature limit",
     ),
     "/heatingCircuits/*/cooling/roomTempSetpoint": (
         "Kühlen: Raum-Solltemperatur",
@@ -929,16 +1187,16 @@ _APP_PATH_NAMES = {
         "Open window detection",
     ),
     "/heatingCircuits/*/suWiCoolingThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlbeginn Außentemperatur",
+        "Cooling start outdoor temperature",
     ),
     "/heatingCircuits/*/suWiSwitchMode": (
         "Sommer-/Winterumschaltung",
         "Summer/winter switching",
     ),
     "/heatingCircuits/*/suWiThreshold": (
-        "Heizbetrieb bis Außentemperatur",
-        "Stop heating at outdoor temperature",
+        "Heizgrenze Außentemperatur",
+        "Heating limit outdoor temperature",
     ),
     "/heatingCircuits/*/temporaryRoomSetpoint": (
         "Vorübergehender Raum-Sollwert",
@@ -981,14 +1239,23 @@ _APP_PATH_NAMES = {
         "LED switch-off time",
     ),
     "/system/seasonOptimizer/coolingThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlbeginn Außentemperatur",
+        "Cooling start outdoor temperature",
     ),
     "/system/seasonOptimizer/heatingThreshold": (
-        "Heizbetrieb bis Außentemperatur",
-        "Stop heating at outdoor temperature",
+        "Heizgrenze Außentemperatur",
+        "Heating limit outdoor temperature",
     ),
     "/ventilation/*/sensors/supplyTemp": ("Zulufttemperatur", "Supply air temperature"),
+    # P22.2: the manual release of the summer bypass, not its flap position.
+    "/ventilation/*/summerBypass/enable": (
+        "Sommer-Bypass-Freigabe",
+        "Summer bypass release",
+    ),
+    "/ventilation/*/summerBypass/duration": (
+        "Dauer Sommer-Bypass",
+        "Summer bypass duration",
+    ),
     "/ventilation/*/sensors/exhaustTemp": (
         "Fortlufttemperatur",
         "Exhaust air temperature",
@@ -1042,10 +1309,26 @@ _APP_PATH_NAMES = {
         "Warmwasser-Messwerte",
         "Hot water monitoring values",
     ),
+    "/solarCircuits/*/dhwTankTemperature": (
+        "Speichertemperatur Solar",
+        "Solar tank temperature",
+    ),
+    "/gateway/wifi/versionFirmware": ("WLAN-Firmwareversion", "Wi-Fi firmware version"),
+    "/gateway/wifi/versionFirmwareBuild": (
+        "WLAN-Firmware-Build",
+        "Wi-Fi firmware build",
+    ),
+    "/gateway/hmip/versionOS": ("HmIP-Betriebssystemversion", "HmIP OS version"),
+    "/gateway/hmip/versionApplication": (
+        "HmIP-Anwendungsversion",
+        "HmIP application version",
+    ),
 }
 
 _SUBKEY_NAMES = {
     "absoluteHighPressure": "Absoluter Maximaldruck",
+    "boiler_auxiliary_electricity": "Kessel-Hilfsstrom",
+    "burner": "Brenner",
     "ch": "Heizung",
     "compressor": "Stromverbrauch Wärmepumpe",
     "cooling": "Kühlung",
@@ -1075,6 +1358,8 @@ _SUBKEY_NAMES = {
 
 _ENGLISH_SUBKEY_NAMES = {
     "absoluteHighPressure": "Absolute maximum pressure",
+    "boiler_auxiliary_electricity": "Boiler auxiliary electricity",
+    "burner": "Burner",
     "ch": "Heating",
     "compressor": "Heat pump electricity consumption",
     "cooling": "Cooling",
@@ -1115,7 +1400,7 @@ def is_private_resource(path: str) -> bool:
     return (
         is_never_read(path)
         or path in _PRIVATE_PATHS
-        or path.startswith(_PRIVATE_PREFIXES)
+        or (path.startswith(_PRIVATE_PREFIXES) and path not in _PUBLIC_VERSION_PATHS)
         or any(pattern.fullmatch(path) for pattern in _PRIVATE_PATTERNS)
     )
 
@@ -1354,6 +1639,10 @@ def unknown_entity_kind(resource: Resource) -> str | None:
     ):
         return None
     value = resource.value
+    if icom_delete_slot(path) is not None:
+        # The delete marker of a holiday slot ("TRUE"/"FALSE", also 1/0):
+        # on or off; a value that is neither shows unknown, never raw.
+        return UNKNOWN_FLAG if isinstance(value, bool | int | float | str) else None
     if isinstance(value, bool):
         return UNKNOWN_FLAG
     if isinstance(value, int | float):
@@ -1383,7 +1672,7 @@ def supports_entity(resource: Resource, *, rrc_plant: bool = False) -> bool:
 
 
 def _matches_optional_app_schema(resource: Resource) -> bool:
-    """Reject optional app paths whose live type or unit is unexpected."""
+    """Reject optional paths whose live type or unit is unexpected."""
     if rrc.scalar_field(resource.path):
         return rrc.scalar_value(resource) is not None
     if is_runtime_path(resource.path):
@@ -1396,6 +1685,9 @@ def _matches_optional_app_schema(resource: Resource) -> bool:
         return assess_start_counter(resource).supported
     if is_switch_program_path(resource.path):
         return assess_switch_program(resource).supported
+    if local_state_definition(resource.path) is not None:
+        # P19-F1: a text, as the same local reading.
+        return resource.metadata.resource_type == "stringValue"
     for rule in _ADDITIONAL_SCALAR_RULES:
         if rule.pattern.fullmatch(resource.path):
             return (
@@ -1437,6 +1729,8 @@ def capability_maturity(path: str, *, rrc_plant: bool = False) -> CapabilityMatu
         pattern.fullmatch(path) for pattern in _UNDERSTOOD_PATTERNS
     ):
         return CapabilityMaturity.UNDERSTOOD
+    if local_state_definition(path) is not None:
+        return CapabilityMaturity.UNDERSTOOD  # P19-F1
     return CapabilityMaturity.OBSERVED
 
 
@@ -1489,6 +1783,8 @@ def entity_enabled_by_default(path: str, *, rrc_plant: bool = False) -> bool:
         return True
     if is_additional_app_scalar(path):
         return not path.endswith("/dhwType")
+    if (local := local_state_definition(path)) is not None:
+        return local.enabled  # P19-F1: as the same local reading
     if is_opt_in_diagnostic_resource(path) or is_read_only_control_mirror(
         path, **rrc_kwargs(rrc_plant)
     ):
@@ -1523,15 +1819,31 @@ _STATIC_SETTLED_PATHS = frozenset(
     {
         "/system/iSRC/installationStatus",
         "/system/variableTariff/supportStatus",
-        # The variable tariff of an iCom gateway, read once (0.9.2).
+        # The module versions change with a firmware update only (the HmIP
+        # application version, read before, keeps its interval).
+        "/gateway/wifi/versionFirmware",
+        "/gateway/wifi/versionFirmwareBuild",
+        "/gateway/hmip/versionOS",
+    }
+)
+# P11.4: the variable tariff of an iCom gateway (on/off and the tariff
+# number) is read every hour, so a change made in the app shows without a
+# restart; before 0.9.3 it was read once.
+_HOURLY_SETTLED_PATHS = frozenset(
+    {
         "/application/tbso/enable",
         "/application/tbso/electricity/tariffID",
+        # P19-F4: the report of the system's last software update changes
+        # only with an update.
+        "/system/update/report",
     }
 )
 _SLOW_SETTLED_PATHS = frozenset(
     {
         "/system/sensors/temperatures/outdoorTemperatureSource",
         "/gateway/update/status",
+        # P19-F4: the software update of the system, like the gateway's.
+        "/system/update/status",
         # The automatic update changes rarely. The gateway clock stays in the
         # regular cycle: the hot water program level needs a fresh reading.
         "/gateway/update/enabled",
@@ -1539,16 +1851,55 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/lastUpdate",
     }
 )
+# X79: a circuit name the gateway reports writable is read again like the
+# program names, so a name changed in the app shows and a change made here
+# compares with the current one.
+_WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
 _FAST_HEAT_SOURCE_PATTERN = re.compile(
     r"/heatSources/(?:passiveCooling/inflowTemp|hs[^/]+/(?:actualPower|defrostActive|powerPercentage|brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)))"
 )
+# P03.5 (F-06): live values read every minute, also when reported writable:
+# the active heat source of a hybrid system, the fan level, air quality and
+# humidity of a ventilation zone, and an active power limitation.
+_FAST_LIVE_PATTERN = re.compile(
+    r"/heatSources/hybrid/activeHeatSource"
+    r"|/ventilation/[^/]+/(?:exhaustFanLevel|maxIndoorAirQuality|maxRelativeHumidity)"
+    r"|/system/powerLimitation/active"
+)
+# X91: live measurements whose names carry none of the tokens of the minute
+# group: the outlet temperature, flow and showers of a fresh water station,
+# the water and gas flow and fan speed of a hot water appliance, the supply,
+# return and flue gas temperatures of an iCom system, the flow temperature
+# of the auxiliary heater and the air temperatures of a ventilation unit.
+_FAST_MEASURED_PATTERN = re.compile(
+    r"/dhwCircuits/[^/]+/(?:outTemp|volumeFlow|numberOfShowersAvailable"
+    r"|sensor/(?:waterFlow|gasFlow|fanSpeed))"
+    r"|/system/sensors/temperatures/(?:supply_t1|return|chimney)"
+    r"|/heatSources/additionalHeater/flowTemp"
+    r"|/ventilation/[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)"
+)
 
 
-def poll_group(resource: Resource, *, rrc_plant: bool = False) -> PollGroup:
+def with_icom_unit(resource: Resource) -> Resource:
+    """The resource with the unit an iCom gateway implies (``implied_unit``):
+    a temperature it reports without a unit is in °C."""
+    unit = implied_unit(resource.path, resource.metadata.unit, icom=True)
+    if unit == resource.metadata.unit:
+        return resource
+    return replace(resource, metadata=replace(resource.metadata, unit=unit))
+
+
+def poll_group(
+    resource: Resource, *, rrc_plant: bool = False, icom: bool = False
+) -> PollGroup:
     """Classify a discovered resource into a cloud-friendly cadence.
 
     On an RRC controller (``rrc_plant``) its contracts' groups come first.
+    On an iCom gateway (``icom``) a temperature reported without a unit
+    is classified like the same reading in °C, as its sensor shows it.
     """
+    if icom:
+        resource = with_icom_unit(resource)
     group = _poll_group(resource, rrc_plant)
     if (
         group in (PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW)
@@ -1618,6 +1969,9 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.CONTROL if resource.metadata.writable else PollGroup.FAST
     if (softener := softener_capability(resource.path)) is not None:
         return PollGroup(softener.poll)
+    if is_softener_log_path(resource.path):
+        # P17.4: the regeneration log of a softener, with the slow readings.
+        return PollGroup.SLOW
     if resource.path == "/swCircuits" or resource.path.startswith("/swCircuits/"):
         return PollGroup.STATIC
     if is_start_counter_path(resource.path):
@@ -1636,16 +1990,17 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
     ):
         return PollGroup.CONTROL
     if not _matches_optional_app_schema(resource):
-        # Keep the unexpected schema in redacted diagnostics without spending
-        # recurring cloud requests on a value that cannot produce an entity.
-        return PollGroup.STATIC
+        # The unexpected schema stays in redacted diagnostics. The path is
+        # read once an hour, so a corrected answer of a later firmware is
+        # seen without a new discovery.
+        return PollGroup.HOURLY
     if resource.path in {
         "/heatSources/additionalHeater/operationMode",
         "/heatSources/smartFunction/enabled",
     }:
         return PollGroup.CONTROL
-    if resource.path == "/notifications" or resource.path.endswith(
-        ("/activefailure", "/errors")
+    if resource.path in ("/notifications", SUMMARY_ALARM_PATH) or (
+        resource.path.endswith(("/activefailure", "/errors"))
     ):
         return PollGroup.NOTIFICATIONS
     if resource.references or is_private_resource(resource.path):
@@ -1663,6 +2018,8 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.STATIC
     if resource.path in _STATIC_SETTLED_PATHS:
         return PollGroup.STATIC
+    if resource.path in _HOURLY_SETTLED_PATHS:
+        return PollGroup.HOURLY
     if resource.path in _SLOW_SETTLED_PATHS:
         return PollGroup.SLOW
     if "/emon/" in resource.path or resource.path.endswith(
@@ -1680,6 +2037,14 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.FAST
     if _FAST_HEAT_SOURCE_PATTERN.fullmatch(resource.path):
         return PollGroup.FAST
+    if _FAST_LIVE_PATTERN.fullmatch(resource.path):
+        return PollGroup.FAST
+    if not resource.metadata.writable and _FAST_MEASURED_PATTERN.fullmatch(
+        resource.path
+    ):
+        return PollGroup.FAST
+    if resource.metadata.writable and _WRITABLE_CIRCUIT_NAME.fullmatch(resource.path):
+        return PollGroup.CONTROL
     tail = resource.path.rsplit("/", 1)[-1].lower()
     if tail in _STATIC_TOKENS:
         return PollGroup.STATIC
@@ -1751,11 +2116,20 @@ def resource_name(
     *,
     language: str = "de",
     rrc_plant: bool = False,
+    heat_pump: bool = False,
 ) -> str:
     """Return a localized user-facing name without exposing technical IDs.
 
-    On an RRC controller (``rrc_plant``) its contracts' names come first.
+    On an RRC controller (``rrc_plant``) its contracts' names come first. In a
+    plant with a heat pump (``heat_pump``) a few names carry the sensor code
+    of the heat pump's controller.
     """
+    if (
+        heat_pump
+        and subkey is None
+        and (names := _HEAT_PUMP_PATH_NAMES.get(path)) is not None
+    ):
+        return localize(language, *names)
     if (
         rrc_plant
         and subkey is None
@@ -1764,6 +2138,8 @@ def resource_name(
         return label
     if (label := rrc.name(path, language)) is not None:
         return label
+    if subkey is None and (local := local_state_definition(path)) is not None:
+        return localize(language, *local.names)  # P19-F1: as the local reading
     if (softener := softener_capability(path)) is not None:
         if subkey == "low_salt":
             return name_part(language, "name_part_low_salt")
@@ -1783,6 +2159,12 @@ def resource_name(
             else _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, key)
         )
         return f"{mode}: {label}"
+    if subkey is None and (field := icom_slot_field(path)) is not None:
+        # One name per holiday slot, with its number: every slot's reading
+        # gets an entity ID of its own (before, each field had one name for
+        # all slots, such as "Delete" or "Hc Mode").
+        slot, leaf = field
+        return name_part(language, _HOLIDAY_SLOT_NAMES[leaf], number=slot)
     tail = path.rsplit("/", 1)[-1]
     app_path = _APP_PATH_ROOT.sub(r"/\1/*/", path)
     if (app_names := _APP_PATH_NAMES.get(app_path)) is not None:
@@ -1808,12 +2190,15 @@ def resource_name(
     elif _PROGRAM_NAME.fullmatch(tail):
         suffix = tail.removeprefix("name")
         base = name_part(language, "name_part_schedule_name", suffix=suffix)
-    elif path == "/gateway/update/status":
+    elif path in ("/gateway/update/status", "/system/update/status"):
         base = name_part(language, "name_part_software_update")
+    elif path == "/system/update/report":
+        base = name_part(language, "name_part_software_update_report")
     elif path in _ENGLISH_PATH_NAMES:
         base = _name(language, _GERMAN_PATH_NAMES, _ENGLISH_PATH_NAMES, path)
-    elif _HEAT_SOURCE_TYPE.fullmatch(path):
-        # The kind of heat source, told apart from the system type.
+    elif _HEAT_SOURCE_TYPE.fullmatch(path) or path == APPLIANCE_TYPE_PATH:
+        # The kind of heat source, told apart from the system type (P17b:
+        # a CAN system reports it as its appliance type).
         base = name_part(language, "name_part_heat_source_type")
     elif tail in _ENGLISH_NAMES:
         base = _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
@@ -1836,6 +2221,89 @@ def resource_name(
     if subkey is None:
         return base
     return f"{base} {_subkey_name(language, subkey)}"
+
+
+# Readings that say heating or hot water since 0.9.3-beta.7 (both report
+# them). A hot water reading had the same name as its heating reading, so
+# Home Assistant gave it that entity ID with "_2": it gets the entity ID of
+# its own name (hot water reading -> its heating reading). Since
+# 0.9.3-beta.8 the heating reading gets the entity ID of its own name too
+# (X114, ``entity_id_names``).
+HOT_WATER_TARIFF_READINGS: Mapping[str, str] = MappingProxyType(
+    {
+        "/system/variableTariff/dhw/optimization": (
+            "/system/variableTariff/ch/optimization"
+        ),
+        "/system/variableTariff/dhw/status": "/system/variableTariff/ch/status",
+    }
+)
+_RENAMED_TARIFF_READINGS = frozenset(
+    {*HOT_WATER_TARIFF_READINGS, *HOT_WATER_TARIFF_READINGS.values()}
+)
+
+# The readings of a holiday slot of the older format, named with the number
+# of the slot (the name part of each field).
+_HOLIDAY_SLOT_NAMES: Mapping[str, str] = MappingProxyType(
+    {
+        "delete": "name_part_holiday_delete",
+        "hcMode": "name_part_holiday_heating",
+        "dhwMode": "name_part_holiday_hot_water",
+        "fixTemperature": "name_part_holiday_constant_temperature",
+    }
+)
+
+# Which heat source of a hybrid system is active ("Active heat source").
+# Some languages named it like "Heat source active" (/heatSources/flameStatus)
+# next to it up to 0.9.3-beta.6; its name of then is a name part.
+ACTIVE_HEAT_SOURCE_PATH = "/heatSources/hybrid/activeHeatSource"
+
+
+def earlier_resource_name(path: str, language: str) -> str | None:
+    """The name a renamed tariff reading had before, else None."""
+    if path not in _RENAMED_TARIFF_READINGS:
+        return None
+    tail = path.rsplit("/", 1)[-1]
+    if tail in _ENGLISH_NAMES:
+        return _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
+    return _humanize(tail)
+
+
+@dataclass(frozen=True, slots=True)
+class EarlierName:
+    """The name a reading had up to 0.9.3-beta.6, where another reading had
+    the same name. ``numbered_only``: only the reading Home Assistant gave
+    the entity ID with its number ("_2" ...) takes the one of its new name;
+    one without the number keeps it."""
+
+    name: str
+    numbered_only: bool
+
+
+def earlier_reading_name(
+    path: str, language: str, *, rrc_plant: bool = False
+) -> EarlierName | None:
+    """The name of before of a reading that had the name of another reading
+    up to 0.9.3-beta.6 and has one of its own now, else None.
+
+    The hot water readings of the variable tariff had the names of their
+    heating readings; the readings of the holiday slots of the older format
+    had one name for all slots ("Delete", "Hc Mode" ...); the hot water
+    setpoint of a room controller had the name of the measured hot water
+    temperature; the active heat source of a hybrid system had, in a few
+    languages, the name of "Heat source active"."""
+    if path in HOT_WATER_TARIFF_READINGS:
+        earlier = earlier_resource_name(path, language)
+        return None if earlier is None else EarlierName(earlier, numbered_only=True)
+    if (field := icom_slot_field(path)) is not None:
+        return EarlierName(_humanize(field[1]), numbered_only=False)
+    if path == ACTIVE_HEAT_SOURCE_PATH:
+        earlier = name_part(language, "name_part_active_heat_source_until_beta6")
+        return EarlierName(earlier, numbered_only=True)
+    if rrc_plant:
+        for pattern, names in rrc_contract_dhw.EARLIER_NAMES.items():
+            if re.fullmatch(pattern, path):
+                return EarlierName(localize(language, *names), numbered_only=True)
+    return None
 
 
 def _name(

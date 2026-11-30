@@ -8,6 +8,10 @@ import pytest
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.data_entry_flow import FlowResultType
 
+from custom_components.bosch_buderus_heating.cloud_auth_flow import (
+    GUIDE_URL,
+    PHONE_HELP_URL,
+)
 from custom_components.bosch_buderus_heating.configuration_access import (
     EntryConfiguration,
 )
@@ -46,6 +50,9 @@ async def _sign_in_page(hass, entry, cloud):
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "cloud_auth"
     assert result["description_placeholders"]["authorization_url"]
+    # P13.2: the new sign-in links the same guide as the setup.
+    assert result["description_placeholders"]["guide_url"] == GUIDE_URL
+    assert result["description_placeholders"]["phone_help_url"] == PHONE_HELP_URL
     return result
 
 

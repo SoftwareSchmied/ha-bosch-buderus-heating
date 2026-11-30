@@ -228,6 +228,13 @@ async def running(
                 for event in backend.gates.values():
                     event.set()
                 await owner.close()
+                # The entry is never unloaded here: its unload callbacks, which
+                # stop the performance histories, do not run (Home Assistant
+                # 2026.5 fails a test that ends with their timer scheduled).
+                for engine in list(
+                    hass.data.get("bosch_buderus_heating_performance", {}).values()
+                ):
+                    engine.stop()
 
 
 def binding_for(owner, gateway):
@@ -470,7 +477,7 @@ async def test_late_rotation_is_saved_only_while_the_same_access_exists(hass, ch
         entered, release = asyncio.Event(), asyncio.Event()
         renewed = AuthTokens("rotated-access", "rotated-refresh", 10**12)
 
-        async def refresh(token):
+        async def refresh(token, **_kwargs):
             entered.set()
             await release.wait()
             return renewed

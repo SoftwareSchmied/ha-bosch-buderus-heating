@@ -98,7 +98,8 @@ def _flag(pattern: str, *, enabled_by_default: bool = True) -> EnumWritePolicy:
 
 
 AWAY_POLICY: Final = _flag(AWAY)
-FIREPLACE_POLICY: Final = _flag(FIREPLACE, enabled_by_default=False)
+# X67: enabled by default like the away mode.
+FIREPLACE_POLICY: Final = _flag(FIREPLACE)
 AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     AWAY_TEMPERATURE, "C", 0.5, strict_grid=True
 )
@@ -154,7 +155,11 @@ CONTRACT = RrcContract(
     diagnostics=_diagnostics,
     # Its switch and numbers are entities of their own (``…:switch``).
     understood=(BOOST,),
-    categories=MappingProxyType({AWAY_TEMPERATURE: "config", FIREPLACE: "config"}),
+    # The away switch is a configuration entity as well, so that an area or
+    # device action (a scene "everything off") does not start it.
+    categories=MappingProxyType(
+        {AWAY: "config", AWAY_TEMPERATURE: "config", FIREPLACE: "config"}
+    ),
     icons=MappingProxyType(
         {
             AWAY: "mdi:home-export-outline",

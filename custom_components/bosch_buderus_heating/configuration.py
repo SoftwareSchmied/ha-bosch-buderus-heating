@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import cast
 
+from .icom_access import ICOM_ACCESS_KEY, load_icom_access
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION, load_local_access
 
 type JsonValue = str | int | float | bool | list[JsonValue] | JsonObject | None
@@ -175,6 +176,8 @@ class StoredConnection:
     auth_epoch: int
     config_revision: int
     _json: str = field(repr=False)
+    # A local access to an iCom gateway (encrypted local HTTP).
+    icom: bool = field(default=False, repr=False)
 
     def to_data(self) -> JsonObject:
         """Return a detached copy, never a public diagnostic representation."""
@@ -226,6 +229,50 @@ class ConfigurationSnapshot:
         return cast(JsonObject, json.loads(self._options_json))
 
 
+def local_values_enabled(
+    snapshot: ConfigurationSnapshot,
+    target_id: str,
+    options: Mapping[str, object] | None = None,
+) -> bool:
+    """The target's option "Use local values for existing entities".
+
+    A saved choice stays. Without one, a system with an iCom access uses its
+    local values (and writes through its local access first); every other
+    system keeps the cloud values, as before. ``options``: the snapshot's
+    options when the caller already has them.
+    """
+    targets = (snapshot.to_options() if options is None else options).get("targets")
+    target = targets.get(target_id) if isinstance(targets, Mapping) else None
+    saved = target.get("local_values") if isinstance(target, Mapping) else None
+    if isinstance(saved, bool):
+        return saved
+    return any(
+        binding.target_id == target_id
+        and binding.adapter == LOCAL_KIND
+        and (connection := snapshot.connections.get(binding.connection_id)) is not None
+        and connection.icom
+        for binding in snapshot.bindings.values()
+    )
+
+
+def local_values_choice_applies(
+    snapshot: ConfigurationSnapshot, connection_id: str
+) -> bool:
+    """Whether the option "Use local values for existing entities" of a local
+    access changes anything: only for a system it reads that also has a
+    cloud access. A system without one is always shown from its local
+    readings and changed through its local access."""
+    targets = {
+        binding.target_id
+        for binding in snapshot.bindings.values()
+        if binding.connection_id == connection_id
+    }
+    return any(
+        binding.target_id in targets and binding.adapter != LOCAL_KIND
+        for binding in snapshot.bindings.values()
+    )
+
+
 def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
     kind = require_identifier(raw.get("kind"))
     epoch = _counter(raw.get("auth_epoch"))
@@ -236,6 +283,14 @@ def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
         validate_cloud_credentials(_object(raw.get("credentials")))
         if raw.get("account_evidence") is not None:
             _object(raw["account_evidence"])
+    elif kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw:
+        # An iCom gateway's access (encrypted local HTTP); same storage level.
+        if minor_version < LOCAL_STORAGE_MINOR_VERSION:
+            raise ConfigurationError("unsupported_local_storage_version")
+        try:
+            load_icom_access(raw)
+        except ValueError as error:
+            raise ConfigurationError(str(error)) from None
     elif kind == LOCAL_KIND and "local_access" in raw:
         if minor_version < LOCAL_STORAGE_MINOR_VERSION:
             raise ConfigurationError("unsupported_local_storage_version")
@@ -261,7 +316,13 @@ def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
             raise ConfigurationError("invalid_endpoint")
         if endpoint.get("transport") != "https_local_api":
             raise ConfigurationError("invalid_endpoint")
-    return StoredConnection(kind, epoch, revision, _encoded(raw))
+    return StoredConnection(
+        kind,
+        epoch,
+        revision,
+        _encoded(raw),
+        icom=kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw,
+    )
 
 
 def _target(raw: JsonObject) -> tuple[StoredTarget, set[tuple[str, str, str]]]:
@@ -334,6 +395,12 @@ def _binding(
     ):
         raise ConfigurationError("local_identity_conflict")
     if (
+        adapter == "k40_local"
+        and ICOM_ACCESS_KEY in connection_data
+        and load_icom_access(connection_data).gateway_id != locator[2]
+    ):
+        raise ConfigurationError("local_identity_conflict")
+    if (
         adapter in ("pointt", "k40_local")
         and targets[target_id].kind == "standalone_device"
     ):
@@ -385,6 +452,8 @@ def _options(
                     or interval % 60
                 ):
                     raise ConfigurationError("invalid_local_interval")
+                # P16c: "p16_local_writes" (beta.7 only) is no longer a
+                # choice; any stored value is ignored.
             if key == "targets":
                 order = _strings(option.get("read_order"))
                 assigned = {

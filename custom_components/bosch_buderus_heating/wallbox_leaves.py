@@ -1,5 +1,5 @@
 """Single cp0 values of a wallbox: which exist, how they read, from which
-firmware on the vendor app offers them.
+firmware on they are available.
 
 A single value answers like any PointT resource (``value`` plus flags such
 as ``writeable``, ``minValue``, ``maxValue``, ``stepSize``, ``used``,
@@ -11,17 +11,18 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from math import isfinite
 from typing import Final, Literal
 
+from .numbers import finite_number_or_text
 from .pointt.exceptions import ProtocolError
 
-type LeafKind = Literal["on_off", "number", "text", "meter_state", "strategy", "phases"]
+type LeafKind = Literal[
+    "on_off", "flag", "number", "text", "meter_state", "strategy", "phases"
+]
 type LeafValue = str | float | tuple[float, float, float] | None
 type Firmware = tuple[int, int, int]
 
-# Firmware thresholds of the vendor app (its local feature flags and fixed
-# checks); compared with ``info.softwareVersion``.
+# Firmware thresholds of the functions; compared with ``info.softwareVersion``.
 FW_BOOST: Final[Firmware] = (4, 0, 0)
 FW_SOLAR: Final[Firmware] = (4, 0, 0)
 FW_HOME_BATTERY: Final[Firmware] = (5, 0, 0)
@@ -45,11 +46,13 @@ LEAVES: Final[dict[str, LeafSpec]] = {
     spec.path: spec
     for spec in (
         LeafSpec("telemetry/extmeterState", "meter_state"),
-        LeafSpec("telemetry/forceActive", "on_off", FW_BOOST),
+        # P19.2: also below 4.0.0, where boost is a charging mode of its own;
+        # the controls from 4.0.0 keep their own thresholds.
+        LeafSpec("telemetry/forceActive", "on_off"),
         LeafSpec("telemetry/extInputState", "on_off", FW_GRID_FRIENDLY),
         LeafSpec("info/extmeterCurrentMaximum", "number", FW_OVERLOAD),
         LeafSpec("info/brand", "text", FW_OVERLOAD),
-        LeafSpec("conf/chargingStrategy", "strategy", FW_SOLAR),
+        LeafSpec("conf/chargingStrategy", "strategy"),
         LeafSpec("conf/locked", "on_off"),
         LeafSpec("conf/label", "text"),
         LeafSpec("conf/currency", "text"),
@@ -64,6 +67,10 @@ LEAVES: Final[dict[str, LeafSpec]] = {
         LeafSpec("conf/overloadProtection/currentLimit", "phases", FW_OVERLOAD),
         LeafSpec("conf/overloadProtection/powerLimiter", "on_off", FW_OVERLOAD),
         LeafSpec("conf/overloadProtection/powerLimit", "number", FW_OVERLOAD),
+        # P19.1: read as single values like the info fields of the same name;
+        # the info fields stay the fallback.
+        LeafSpec("info/paragraph14a", "flag", FW_GRID_FRIENDLY),
+        LeafSpec("info/relaisAvailable", "flag", FW_GRID_FRIENDLY),
     )
 }
 
@@ -105,18 +112,7 @@ class Leaf:
 
 
 def _finite(value: object) -> float | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int | float):
-        number = float(value)
-    elif isinstance(value, str) and 0 < len(value) <= 32:
-        try:
-            number = float(value)
-        except ValueError:
-            return None
-    else:
-        return None
-    return number if isfinite(number) else None
+    return finite_number_or_text(value, max_length=32)
 
 
 def _flag(data: dict[str, object], key: str) -> bool | None:
@@ -128,7 +124,18 @@ def _flag(data: dict[str, object], key: str) -> bool | None:
     return None
 
 
+def flag_text(raw: object) -> str | None:
+    """A reported on/off fact as "on" or "off": also "true"/"false" (any
+    case) and a JSON boolean; anything else is unknown."""
+    if isinstance(raw, bool):
+        return "on" if raw else "off"
+    text = raw.strip().lower() if isinstance(raw, str) else None
+    return {"on": "on", "off": "off", "true": "on", "false": "off"}.get(text or "")
+
+
 def _value(kind: LeafKind, raw: object) -> LeafValue:
+    if kind == "flag":
+        return flag_text(raw)
     if kind == "on_off":
         text = raw.strip().lower() if isinstance(raw, str) else None
         return text if text in ("on", "off") else None

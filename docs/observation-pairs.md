@@ -5,7 +5,7 @@ internal observation format. It records the source, saved access, installation,
 functional group, raw path, interpreted value or named parts, unit, validity and
 separate request, receive and device times. Missing values, empty answers,
 device error values and state markers never become zero. The format contains no
-write rights: controls keep using the cloud metadata of the access that writes.
+write rights: controls use the metadata of the access that writes.
 
 ## Verified pair catalog
 
@@ -33,6 +33,20 @@ and lower in none; a counter that went backwards still counts as `differ`.
 Within 60 seconds every difference counts as `differ`. Values are never averaged or added, and no source
 is selected here.
 
+One reading the cloud reports has no local path of its own: the compressor
+status of the system (`/heatSources/compressor/status`). The local access
+reports the refrigerant circuit status of the heat pump
+(`/heatSources/hs1/refrigerant/status`) with the same states. Since
+0.9.3-beta.8 that reading stands in for the compressor status like a paired
+reading: the compressor status entity (the same entity and history) shows it
+with local values on, and while the cloud cannot be used, for example while a
+new sign-in is required; its `source` attribute says which source it shows,
+and the optional "(cloud)" and "(local)" entities show each source alone. A
+local state the cloud does not declare is not shown, and a plant that reports
+a second refrigerant circuit (also one whose reading has expired since) keeps
+the cloud alone, since the system's status is not the one of a single circuit
+there.
+
 ## Diagnostics
 
 Schema 32 adds `observation_pairs` per installation: catalog version, number of
@@ -54,7 +68,8 @@ is counted as `changed_between_reads`, not as differing.
 The local connection settings offer **Use local values for existing entities**.
 It applies to the installations linked to that local access and is on by
 default when a system gets its first local access or a system set up with
-local access only joins the cloud; a choice saved before stays. When enabled,
+local access only joins the cloud; a choice saved before stays. For a system
+with an iCom access it is on as long as no choice is saved. When enabled,
 existing sensors and binary sensors of paired readings show
 the current local value. If it is outdated or missing, the current cloud value is
 shown; if both are outdated, the entity becomes unavailable. Without the cloud
@@ -65,8 +80,12 @@ current local values are shown whether the option is on or off. See
 
 Counters may use local readings too, but never count backwards when their
 source changes; see [source selection](source-selection.md#counters).
-Readings that can be adjusted through the cloud, climate and hot-water entities
-and all controls keep using the cloud. Type and unit must match the
+Readings that can be adjusted, climate and hot-water entities and all controls
+keep showing the cloud value while the cloud answers. On an iCom gateway with
+this option on, changes go through the local access first while it is ready,
+and during a longer cloud outage
+the controls read their values there (see
+[writing](icom-local-access.md#writing)). Type and unit must match the
 cloud resource that created the entity. Equivalent spellings of the same unit
 count as equal (`C` and `°C`, `min` and `mins`, `wh` and `Wh`); values with
 different units such as W and kW are never converted automatically.

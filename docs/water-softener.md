@@ -55,6 +55,12 @@ zusätzliche Bedeutungszuordnung.
 Der separate Code E7 ist kein Beleg für die Bedeutung von W006 und ersetzt
 nicht die numerische Salzwarnung.
 
+Seit 0.9.3-beta.7 erhalten Meldungen eines Wasserenthärters mit den
+Anzeigecodes E1 bis E10 eine kurze, eigenständig formulierte Beschreibung,
+etwa „Salzstand niedrig, bald Salz nachfüllen“ für E7; der Link zur
+Fehlercode-Suche bleibt daneben erhalten. Erwartet, an keiner echten Anlage
+getestet. Andere Codes wie W006 bleiben ohne Beschreibung.
+
 ### Regenerationsphasen in P04
 
 Ich vereinheitliche die Groß-/Kleinschreibung der sieben bekannten Codes
@@ -78,8 +84,10 @@ steht in der [WE800i-Prüfanleitung](water-softener-validation.md).
 
 ### Vorbereitete Bedienfunktionen
 
-Die folgenden Bedienelemente sind standardmäßig deaktiviert. Für die
-Freigabe steht noch die Bestätigung an einem echten Gerät aus. Sie erscheinen
+Seit 0.9.3-beta.8 sind Salz-Warnschwelle und Urlaubsmodus standardmäßig
+aktiviert; die übrigen Bedienelemente (Regeneration planen, Regeneration
+starten) bleiben standardmäßig deaktiviert. Die Bestätigung an einem echten
+Gerät steht noch aus. Sie erscheinen
 nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 
 | Bedienelement | Verhalten |
@@ -89,12 +97,22 @@ nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 | Regeneration planen | Zahlenfeld in Tagen; Grenzen stammen vom Gerät |
 | Regeneration starten | Eigene Taste für den belegten Befehl `on` |
 
-Eine Schrittweite von 1 dient der Bedienung. Sie wird nicht zu einer
-erfundenen Protokollgrenze. Gültige Zwischenwerte innerhalb der gemeldeten
-Grenzen werden nicht aufgrund dieses Bedienhinweises abgewiesen.
+Seit 0.9.3-beta.8 nehmen die Salz-Warnschwelle und die Tage bis zur geplanten
+Regeneration nur ganze Zahlen an; ein Wert mit Nachkommastellen wird vor dem
+Senden abgewiesen. Die Grenzen stammen weiter vom Gerät.
 Alle Schreibzugriffe verwenden die vorhandene gemeinsame Prüfung,
 Serialisierung und Rücklesebestätigung. Ein Timeout führt zu keinem zweiten
-Startbefehl. Eine Abbruchtaste für die Regeneration ist nicht freigegeben,
+Startbefehl. Seit 0.9.3-beta.7 lese ich den Start und die geplante
+Regeneration nach 2, 4 und 8 Sekunden zurück (14 Sekunden statt 3,5), damit
+eine langsamere Bestätigung nicht als „nicht bestätigt“ gemeldet wird; nach
+einer bestätigten geplanten Regeneration wird die Zeit bis zur nächsten
+Regeneration (falls vorhanden) etwa fünf Sekunden später einmal neu gelesen.
+Seit 0.9.3-beta.8 sendet die Taste *Regeneration starten* den Befehl bei
+jedem Druck, auch wenn der Enthärter noch „läuft“ meldet, und liest ihn danach
+zurück; vorher galt ein bereits gemeldetes `on` als erledigt, und es wurde nichts
+gesendet. Die übrigen Bedienelemente senden für einen Wert, den das Gerät
+schon meldet, weiterhin nichts.
+Erwartet, an keiner echten Anlage getestet. Eine Abbruchtaste für die Regeneration ist nicht freigegeben,
 weil ein angebotener Code `off` allein keinen bestätigten Abbruchablauf belegt.
 
 Ich prüfe für Anzeigen und Bedienelemente dieselbe skalare Datenform.
@@ -136,7 +154,21 @@ rein lesend) merkt sich den Zeitpunkt, zu dem `regeneration/enabled` von „läu
 auf „läuft nicht“ wechselt, und behält ihn über Neustarts. Die Genauigkeit
 entspricht dem Abfrageintervall. Eine Regeneration, die während eines
 Home-Assistant-Stopps oder zwischen zwei Abfragen beginnt und endet, wird nicht
-bemerkt. Ein Regenerationsprotokoll des Enthärters lese ich nicht.
+bemerkt.
+
+Zusätzlich lese ich das Regenerationsprotokoll des Enthärters
+(`/swCircuits/sw1/regeneration/log`, mit den langsamen Abfragen) als optionalen
+Pfad. Antwortet er, zeigt die Entität *Letzte Regeneration* (Zeitstempel,
+deaktiviert) den jüngsten Eintrag; die letzten Regenerationen (höchstens 31,
+neueste zuerst) stehen im Attribut `regenerations`, das nicht in den Verlauf
+geschrieben wird. Ein Eintrag ist ein Datum oder ein Datum mit Uhrzeit, mit oder
+ohne Zeitzone. Eine Uhrzeit ohne Zeitzone lese ich in der Zeitzone des Gateways
+(`/gateway/tzInfo/timeZone`), sonst in der von Home Assistant; diese Annahme
+beruht nur auf Vorführdaten. Einträge mehr als einen Tag in der Zukunft und
+unlesbare Einträge verwerfe ich; ohne brauchbaren Eintrag ist der Zustand
+unbekannt. Antwortet der Pfad nicht, entsteht keine Entität. Die berechnete
+Entität bleibt als Rückfall. Die Diagnose zeigt nur die Form des Protokolls
+(Anzahl, Art der Einträge, verworfene Einträge), keine Zeitpunkte.
 
 Beides ist erwartet, aber an keinem echten Enthärter getestet. Issue #60 bleibt
 bis zur Rückmeldung offen.
@@ -161,6 +193,12 @@ Unitless next/scheduled regeneration values are interpreted as days.
 Unitless remaining regeneration time uses seconds.
 The 20% alarm fallback is not assumed. W006 is not mapped to E7 or low salt.
 
+Since 0.9.3-beta.7 a water softener's notifications with the display codes
+E1 to E10 get a short, independently worded summary, for example "Salt level
+low, refill salt soon" for E7; the link to the code search stays next to it.
+Expected, untested on a real installation. Other codes such as W006 keep no
+summary.
+
 In P04, I accept lower-, upper- and mixed-case spellings of the seven known
 ASCII phase codes: `normal`, `refill`, `brine_preparation`, `brine_draw`,
 `backwash`, `rinse` and `end`. For example, `BACKWASH` becomes the existing
@@ -176,10 +214,23 @@ phase casing on a physical device. See the
 [WE800i validation guide](water-softener-validation.md) for the pending checks.
 
 Prepared controls cover the salt threshold, holiday switch, regeneration
-delay in days and a separate regeneration start button. They are disabled by
-default pending device verification. Current rights, options and bounds are
-required; UI steps do not invent API restrictions. Writes use the shared
-transaction and read-back. A timed-out command is not resent. Cancellation
+delay in days and a separate regeneration start button. Since 0.9.3-beta.8
+the salt threshold and the holiday switch are enabled by default; the
+regeneration delay and the start button stay disabled by default. Device
+verification is pending. Current rights, options and bounds are
+required. Since 0.9.3-beta.8 the salt threshold and the days until a planned
+regeneration take whole numbers only; a value with a fraction is refused
+before anything is sent. Writes use the shared
+transaction and read-back. A timed-out command is not resent. Since
+0.9.3-beta.7 the start and the planned regeneration are read back after 2, 4
+and 8 seconds (14 s instead of 3.5 s), so a slower confirmation is no longer
+reported as not confirmed; after a confirmed planned regeneration the time
+until the next one (when found) is read again once, about five seconds
+later. Since 0.9.3-beta.8 the *Start regeneration* button sends its command
+on every press, also while the softener still reports it as running, and
+reads it back; before, a reported `on` counted as done and nothing was sent.
+The other controls still send nothing for a value the device already reports.
+Expected, untested on a real installation. Cancellation
 is not offered without a verified command contract.
 
 I use the same scalar-schema checks for readings and controls. References,
@@ -209,7 +260,21 @@ The entity *Last regeneration (calculated)* (timestamp, disabled, read-only)
 notes the moment `regeneration/enabled` changes from running to not running
 and keeps it across restarts. Its accuracy is the polling interval; a
 regeneration that starts and ends while Home Assistant is stopped, or between
-two readings, is not noticed. I do not read a regeneration log of the softener.
+two readings, is not noticed.
+
+I also read the regeneration log of the softener
+(`/swCircuits/sw1/regeneration/log`, with the slow readings) as an optional
+path. Where it answers, the entity *Last regeneration* (timestamp, disabled)
+shows the newest entry; the recent regenerations (at most 31, newest first)
+are in the attribute `regenerations`, which is kept out of the history. An
+entry is a date or a date with a time, with or without a time zone. A time
+without a zone is read in the gateway's time zone (`/gateway/tzInfo/timeZone`),
+else in the one of Home Assistant; this assumption rests on demonstration data
+only. Entries more than a day in the future and entries that cannot be read
+are dropped; without a usable entry the state is unknown. Where the path does
+not answer, no entity is created. The calculated entity stays as a fallback.
+Diagnostics show only the form of the log (counts, kind of entries, dropped
+entries), never a time.
 
 Both are expected, but untested on a real softener. Issue #60 stays open until
 there is feedback.

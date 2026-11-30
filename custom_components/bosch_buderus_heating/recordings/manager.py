@@ -25,15 +25,20 @@ Reads (``async_run``):
   history is read again. A run without anything to read locally, with the
   local access answering, never falls back to the cloud.
 - The cloud only without a working local access and only for the nine
-  energy paths, throttled for the many installations without a local
-  access: yesterday until it is final (then at most every
-  ``CLOUD_REREAD``) for the series something needs, today only for the
-  current month and year or the import, and ``CLOUD_BACKFILL`` older days,
-  months and years per hourly run (none in the start run, none after a
-  rate limit until the next day) until the history is complete; at most
-  ``CLOUD_BUDGET`` reads per run. A path whose read fails is left out for
-  ``CLOUD_FAIL_PAUSE`` while the others answer; a rate limit, a pause or no
-  connection ends the run.
+  energy paths (and, on a hybrid system, the heat pump's own six; locally
+  they are read first, from the cloud only where the local access does not
+  answer them), the cloud-only series of the plant (``gating``) and the
+  further series of the local catalogue the plant shows
+  (``gating.extra_cloud_keys``: burner, boiler electricity, cooling, pool,
+  solar, ventilation, temperatures; energy before temperatures), throttled
+  for the many installations without a local access: yesterday until it
+  is final (then at most every ``CLOUD_REREAD``) for the series something
+  needs, today only for the current month and year or the import, and
+  ``CLOUD_BACKFILL`` older days, months and years per hourly run (none in
+  the start run, none after a rate limit until the next day) until the
+  history is complete; at most ``CLOUD_BUDGET`` reads per run. A path
+  whose read fails is left out for ``CLOUD_FAIL_PAUSE`` while the others
+  answer; a rate limit, a pause or no connection ends the run.
 - Nothing is read while no entity, no import and no other feature needs the
   recordings.
 
@@ -53,8 +58,8 @@ import asyncio
 import inspect
 import logging
 from collections import deque
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any, Final
 from weakref import WeakSet
@@ -68,18 +73,33 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ..burner_share import hybrid_plant
 from ..const import DOMAIN
 from ..log_helpers import log_failure
 from ..rrc_energy_statistics import async_gateway_digest
 from .anchor import has_recording_anchor
-from .gating import SOFTENER_CIRCUIT, allowed_keys, softener_plant
+from .gating import (
+    SOFTENER_CIRCUIT,
+    allowed_keys,
+    circuit_keys,
+    extra_cloud_keys,
+    heat_pump_keys,
+    heat_pump_source,
+    heat_pump_source_basis,
+    icom_gateway,
+    icom_heat_pump,
+    softener_plant,
+    wddw2_plant,
+)
 from .ledger import CLOUD, LOCAL, DailyValue, Ledger
 from .measures import (
     CALCULATED,
+    ENVIRONMENTAL,
     RECORDING,
     EntitySpec,
     Measure,
     Statistic,
+    boiler_heat,
     entity_specs,
     measures,
     statistic_name,
@@ -89,6 +109,8 @@ from .parse import (
     MAX_KWH_PER_HOUR,
     Rate,
     add_months,
+    cloud_unit,
+    hourly_energy_limit,
     is_cloud_recording,
     local_midnight,
     month_start,
@@ -96,7 +118,22 @@ from .parse import (
     parse_local,
 )
 from .periods import Period, PeriodValue, bounds, combine, period_value
-from .series import ALL_SERIES, BY_KEY, BY_PATH, SERIES, Quantity, Series
+from .series import (
+    ALL_SERIES,
+    BY_KEY,
+    BY_PATH,
+    CIRCUIT_SERIES,
+    HEAT_SOURCE_SERIES,
+    REQUIRES_ICOM,
+    SERIES,
+    WDDW2_GAS,
+    WDDW2_GAS_VOLUME,
+    Quantity,
+    Series,
+    gas_series,
+    mean_samples,
+    series_unit_factor,
+)
 from .sources import Outcome, local_query, read_cloud, read_local
 
 if TYPE_CHECKING:
@@ -140,6 +177,9 @@ VALUES_DELAY: Final = 1.0
 # much later: a past hour counts only after two reads with the same value
 # (rule 5), so yesterday is shown then instead of after the hourly run.
 CONFIRM_DELAY: Final = 300.0
+# A unit text shown in the diagnostics.
+# The unit text kept for the diagnostics: the unit only, never a value.
+UNIT_TEXT_LENGTH: Final = 16
 _MANAGERS: HassKey[dict[tuple[str, str], RecordingsManager]] = HassKey(
     f"{DOMAIN}_recordings"
 )
@@ -148,6 +188,9 @@ _UNIT_CLASS: Final = {
     Quantity.DURATION: "duration",
     Quantity.TEMPERATURE: "temperature",
     Quantity.VOLUME: "volume",
+    # Gas by volume (m³): the recorder converts it, and the energy dashboard
+    # offers it as a gas source.
+    Quantity.GAS: "volume",
     Quantity.COUNT: None,
 }
 _UNITS: Final = {
@@ -155,6 +198,7 @@ _UNITS: Final = {
     Quantity.DURATION: {"duration": "h"},
     Quantity.TEMPERATURE: {"temperature": "°C"},
     Quantity.VOLUME: {"volume": "L"},
+    Quantity.GAS: {"volume": "m³"},
     Quantity.COUNT: None,
 }
 
@@ -189,6 +233,11 @@ class Shown:
     # The first day of the counter's statistics when it lies after the start
     # of the period (a value from the counters then covers less).
     history_start: date | None = None
+    # Parts counted as 0 for want of any data in the period.
+    parts_missing: tuple[str, ...] = ()
+    # The electric heater's share of the electricity in percent (compressor
+    # and heater recorded with data in the period), else None.
+    heater_share: float | None = None
 
 
 def _source_text(sources: frozenset[str]) -> str:
@@ -220,6 +269,12 @@ class RecordingsManager:
         self.local_paths: dict[str, list[Any]] = {}
         self.cloud_paths: dict[str, list[Any]] = {}
         self.published: dict[str, list[Any]] = {}
+        # Parts a published value counts as 0 (``recorded``); not stored,
+        # worked out again with the next publication.
+        self._missing_parts: dict[str, tuple[str, ...]] = {}
+        # The electric heater's share of a published electricity
+        # (``heater_share``); not stored either.
+        self._heater_shares: dict[str, float] = {}
         self.cloud_done: set[str] = set()
         self.last_local_ok: float | None = None
         self.offset_mismatch: bool | None = None
@@ -229,6 +284,15 @@ class RecordingsManager:
         self._cloud_read_at: dict[str, float] = {}
         # Cloud paths left out after a failed read, until then (not stored).
         self._cloud_deferred: dict[str, float] = {}
+        # The unit a recording answered in, per path, when it was not taken
+        # (``unit``) or read for the diagnostics only (stored).
+        self.unit_texts: dict[str, str] = {}
+        # Energy paths whose last answer named no unit and was taken as kWh
+        # (stored, for the diagnostics).
+        self.units_assumed: set[str] = set()
+        # Paths whose kind of unit changed (a WDDW2's gas from energy to
+        # volume or back): the series was built anew (stored).
+        self.unit_changed: set[str] = set()
         # The day of the last cloud rate limit: no back-fill until the next.
         self._cloud_limited: date | None = None
         self._cloud_runs_ok = 0
@@ -244,6 +308,9 @@ class RecordingsManager:
         self.counter_entities: dict[str, str] = {}
         self._requested: dict[str, int] = {}
         self._consumers = 0
+        # Further series a feature asked to be read every hour (``acquire``),
+        # with the number of features asking.
+        self._consumer_keys: dict[str, int] = {}
         self._listeners: list[Callable[[], None]] = []
         self._counted: dict[tuple[str, Period], PeriodValue] = {}
         # Where the counter statistics begin, per measure and period start
@@ -261,6 +328,11 @@ class RecordingsManager:
         self._values_unsub: CALLBACK_TYPE | None = None
         self._values_after_run = False
         self._values_lock = asyncio.Lock()
+        # Closed with its entry: the state was saved then, never again.
+        self._closed = False
+        # Statistics whose import position was compared with the recorder's
+        # rows since the start (``_unknown_rows``).
+        self._positions_checked: set[str] = set()
 
     # ------------------------------------------------------------ lifecycle
     @callback
@@ -279,6 +351,23 @@ class RecordingsManager:
             self._latest = None
         if not self._coordinators:
             self._cancel_timers()
+
+    def _statistic_name(self, language: str, series: Series) -> str:
+        if self._boiler_heat(series):
+            return statistic_name(language, series, boiler=True)
+        return statistic_name(language, series)
+
+    def _boiler_heat(self, series: Series) -> bool:
+        """X112: the gateway's heat of a hybrid system is the boiler's."""
+        if not boiler_heat(measures((series.key,))[0]):
+            return False
+        coordinator = self.coordinator()
+        if coordinator is None:
+            return False
+        try:
+            return hybrid_plant(coordinator)
+        except Exception:  # the name never stops an import
+            return False
 
     def coordinator(self) -> BoschBuderusDataUpdateCoordinator | None:
         latest = self._latest
@@ -354,6 +443,30 @@ class RecordingsManager:
         if managers is not None:
             managers.pop((self.entry.entry_id, self.gateway_id), None)
 
+    async def async_close(self) -> None:
+        """Stop with the entry (unload, reload, removal) and save the state
+        now; a run going on ends with the entry's unload, its state is in it.
+
+        Not left to the delayed save: the next manager of a reload reads the
+        file at once and would go on from an earlier import position than
+        the rows already imported, and a save after the entry was removed
+        would write its file again. Before the file was loaded nothing is
+        saved (it would replace the file with an empty state).
+        """
+        self.stop()
+        self._closed = True
+        if self._store is None or not self.loaded:
+            return
+        try:
+            await self._store.async_save(self._data())
+        except Exception as err:
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "The recordings could not be saved",
+                error=err,
+            )
+
     @callback
     def _due_start(self, _now: datetime) -> None:
         # Afterwards the hourly run is the next one (diagnostics).
@@ -407,6 +520,10 @@ class RecordingsManager:
         }
         self.local_paths = _paths(data.get("local"))
         self.cloud_paths = _paths(data.get("cloud"))
+        zone = dt_util.get_default_time_zone()
+        now = self._now()
+        for ledger in self.ledgers.values():
+            ledger.correct_mean_months(now, zone)
         published = data.get("published")
         self.published = {
             key: value
@@ -421,6 +538,73 @@ class RecordingsManager:
         )
         last = data.get("last_local_ok")
         self.last_local_ok = float(last) if isinstance(last, int | float) else None
+        units = data.get("units")
+        self.unit_texts = {
+            path: text
+            for path, text in (units.items() if isinstance(units, dict) else ())
+            if path in BY_PATH and isinstance(text, str) and _unit_text(text) == text
+        }
+        changed = data.get("unit_changed")
+        self.unit_changed = {
+            path
+            for path in (changed if isinstance(changed, list) else ())
+            if path in BY_PATH
+        }
+        assumed = data.get("units_assumed")
+        self.units_assumed = {
+            path
+            for path in (assumed if isinstance(assumed, list) else ())
+            if path in BY_PATH
+        }
+        self._recheck_units(
+            rechecked=data.get("units_rechecked") is True,
+            missing_rechecked=data.get("units_missing_rechecked") is True,
+        )
+
+    def _recheck_units(
+        self,
+        *,
+        rechecked: bool = True,
+        missing_rechecked: bool = True,
+        icom: bool = False,
+    ) -> None:
+        """A recording left out for its unit is asked again when that unit is
+        taken now, and once when an earlier version kept no unit text for it
+        (``units_rechecked``). An energy recording left out without a unit
+        by an earlier version (now taken as kWh) is asked again once
+        (``units_missing_rechecked``). ``icom``: the plant is behind an iCom
+        gateway (checked again in each run, when the gateway is known)."""
+        for known in (self.local_paths, self.cloud_paths):
+            for path, item in list(known.items()):
+                if item[0] != "unit":
+                    continue
+                text = self.unit_texts.get(path)
+                missing = (
+                    text is None
+                    and not missing_rechecked
+                    and series_unit_factor(BY_PATH[path], None, icom=icom) is not None
+                )
+                if (
+                    missing
+                    or (text is None and not rechecked)
+                    or (
+                        text is not None
+                        and series_unit_factor(BY_PATH[path], text, icom=icom)
+                        is not None
+                    )
+                ):
+                    del known[path]
+
+    def _energy_limit(self, series: Series) -> float:
+        """The upper bound of one hour's energy of a series on this plant
+        (``parse.hourly_energy_limit``): higher for a series that counts a
+        boiler, never below 1.5 times the known nominal output."""
+        coordinator = self.coordinator()
+        return hourly_energy_limit(
+            series,
+            rated_kw=_rated_kw(coordinator),
+            boiler_plant=_boiler_plant(coordinator),
+        )
 
     def _data(self) -> dict[str, Any]:
         return {
@@ -430,10 +614,15 @@ class RecordingsManager:
             "published": self.published,
             "cloud_done": sorted(self.cloud_done),
             "last_local_ok": self.last_local_ok,
+            "units": dict(sorted(self.unit_texts.items())),
+            "units_rechecked": True,
+            "units_missing_rechecked": True,
+            "units_assumed": sorted(self.units_assumed),
+            "unit_changed": sorted(self.unit_changed),
         }
 
     def _save(self) -> None:
-        if self._store is not None:
+        if self._store is not None and not self._closed:
             self._store.async_delay_save(self._data, 10)
 
     # ------------------------------------------------------------- demand
@@ -459,9 +648,14 @@ class RecordingsManager:
         return release
 
     @callback
-    def acquire(self) -> Callable[[], None]:
-        """Another feature (``RecordingsView``) needs the recordings read."""
+    def acquire(self, keys: Iterable[str] = ()) -> Callable[[], None]:
+        """Another feature (``RecordingsView``) needs the recordings read;
+        ``keys`` are further series it needs every hour (P14.4: the burner,
+        the boiler's own electricity and solar for the boiler efficiency)."""
+        wanted = tuple(dict.fromkeys(keys))
         self._consumers += 1
+        for key in wanted:
+            self._consumer_keys[key] = self._consumer_keys.get(key, 0) + 1
         released = False
 
         @callback
@@ -470,6 +664,12 @@ class RecordingsManager:
             if not released:
                 released = True
                 self._consumers -= 1
+                for key in wanted:
+                    left = self._consumer_keys.get(key, 0) - 1
+                    if left > 0:
+                        self._consumer_keys[key] = left
+                    else:
+                        self._consumer_keys.pop(key, None)
 
         return release
 
@@ -482,6 +682,11 @@ class RecordingsManager:
         keys: set[str] = set()
         if self._consumers > 0:
             keys.update(series.key for series in SERIES if series.cloud)
+            # A hybrid system's heat pump (only read where ``gating`` allows).
+            keys.update(series.key for series in HEAT_SOURCE_SERIES)
+            # Further series a feature asked for (only read where they are
+            # asked at all: the cloud only where ``gating`` allows).
+            keys.update(self._consumer_keys)
         wanted = set(self._requested)
         for spec in self.specs():
             if spec.key in wanted and (spec.primary or spec.method == RECORDING):
@@ -567,7 +772,10 @@ class RecordingsManager:
         reachable, no local reading yet); stored answers anchor the run then.
         """
         return any(
-            row and row[0] == "ok" and not path.startswith(SOFTENER_CIRCUIT)
+            row
+            and row[0] == "ok"
+            and not path.startswith(SOFTENER_CIRCUIT)
+            and not (path in BY_PATH and BY_PATH[path].diagnostic)
             for known in (self.local_paths, self.cloud_paths)
             for path, row in known.items()
         )
@@ -584,6 +792,14 @@ class RecordingsManager:
             if (local and local[0] in ("ok", "failed")) or (cloud and cloud[0] == "ok"):
                 keys.append(series.key)
         return tuple(keys)
+
+    def heat_source_answered(self, source: str) -> bool:
+        """Whether a series of the heat source `source` has answered."""
+        answered = set(self.available())
+        return any(
+            series.heat_source == source and series.key in answered
+            for series in ALL_SERIES
+        )
 
     def measures(self) -> tuple[Measure, ...]:
         return measures(self.available())
@@ -610,7 +826,11 @@ class RecordingsManager:
             or has_recording_anchor(coordinator)
             or self._heat_source_series_known()
         )
-        if not heat and not softener_plant(coordinator):
+        if (
+            not heat
+            and not softener_plant(coordinator)
+            and not wddw2_plant(coordinator)
+        ):
             # A room controller with a bare heat source (no counters, no
             # starts, no heat pump): nothing the recordings belong to.
             self.waiting = "no_heat_source_anchor"
@@ -618,6 +838,14 @@ class RecordingsManager:
         self.running = True
         now = self._now()
         zone = dt_util.get_default_time_zone()
+        if icom_gateway(coordinator):
+            # kW of the energy series is taken behind an iCom gateway only,
+            # and each of its energy series holds samples of the mean: a
+            # stored month kept as a plain sum is corrected (idempotent).
+            self._recheck_units(icom=True)
+            for ledger in self.ledgers.values():
+                if mean_samples(ledger.series, icom=True):
+                    ledger.correct_mean_months(now, zone, mean=True)
         report: dict[str, Any] = {
             "reason": reason,
             "at": now.timestamp(),
@@ -721,8 +949,9 @@ class RecordingsManager:
             self._full_read.clear()  # the whole history again
         today = now.astimezone(zone).date()
         wanted = self.hourly_series()
+        local_series = self._local_series()
         todo: list[tuple[Series, bool]] = []
-        for series in SERIES:
+        for series in local_series:
             path = series.path
             if (LOCAL, path) in self._forbidden:
                 continue
@@ -791,13 +1020,29 @@ class RecordingsManager:
             report["local_busy_left"] = len(busy)
         if succeeded:
             self.last_local_ok = now.timestamp()
-        self._full_done = bool(self._full_read) and not self._history_pending()
+        self._full_done = bool(self._full_read) and not self._history_pending(
+            local_series
+        )
         return succeeded or (reachable and not busy)
 
-    def _history_pending(self) -> bool:
+    def _local_series(self) -> tuple[Series, ...]:
+        """The local paths of a run: the catalogue's, the circuits' shown by
+        the plant and, on a hybrid system, the heat pump's own (``gating``)."""
+        coordinator = self.coordinator()
+        pump = heat_pump_keys(coordinator)
+        circuits = circuit_keys(coordinator)
+        if not pump and not circuits:
+            return SERIES
+        return (
+            *SERIES,
+            *(item for item in CIRCUIT_SERIES if item.key in circuits),
+            *(item for item in HEAT_SOURCE_SERIES if item.key in pump),
+        )
+
+    def _history_pending(self, local_series: tuple[Series, ...] = SERIES) -> bool:
         """A local path still to be read with its whole history: one that
         answered (or never did) and is neither failing nor slow."""
-        for series in SERIES:
+        for series in local_series:
             path = series.path
             known = self.local_paths.get(path)
             if (
@@ -818,12 +1063,19 @@ class RecordingsManager:
         path = series.path
         if answer.outcome is Outcome.OK:
             read_at = self._now()
-            parsed = parse_local(answer.data, series, zone)
+            parsed = parse_local(answer.data, series, zone, read_at)
             if parsed is None:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
+                self._note_unit(path, getattr(answer.data, "unit", None))
                 return False
+            self._note_assumed(path, parsed)
             self._ledger(series).merge(
-                parsed, LOCAL, read_at=read_at, zone=zone, full_history=whole
+                parsed,
+                LOCAL,
+                read_at=read_at,
+                zone=zone,
+                full_history=whole,
+                energy_limit=self._energy_limit(series),
             )
             if parsed.offset is not None:
                 self.offset_mismatch = (
@@ -868,6 +1120,9 @@ class RecordingsManager:
                 spec.key in wanted
                 and not spec.period.past
                 and (spec.primary or spec.method == RECORDING)
+                # The heat pump's own values (P15.10) take the days read
+                # anyway: no reads of today for them.
+                and spec.measure.heat_source is None
             ):
                 keys.update(spec.measure.parts)
         return frozenset(keys)
@@ -875,16 +1130,84 @@ class RecordingsManager:
     def _cloud_candidates(self, now: datetime, exclusive: bool = False) -> list[Series]:
         """The series the cloud is asked for: the energy paths of a heat
         pump (not when ``exclusive``) and the series without a local path
-        of a plant that shows what they belong to."""
-        allowed = allowed_keys(self.coordinator())
-        return [
+        of a plant that shows what they belong to. A hybrid system's heat
+        pump's own series come first (the gateway's count the boiler there),
+        and not while the local access answers them."""
+        coordinator = self.coordinator()
+        allowed = allowed_keys(coordinator)
+        # Without a working local access only (not ``exclusive``).
+        extra = frozenset() if exclusive else extra_cloud_keys(coordinator)
+        pump = heat_pump_keys(coordinator)
+        ordered = (
+            (
+                *HEAT_SOURCE_SERIES,
+                *(item for item in ALL_SERIES if not item.heat_source),
+            )
+            if pump
+            else ALL_SERIES
+        )
+        found = [
             series
-            for series in ALL_SERIES
-            if ((series.cloud and not exclusive) or series.key in allowed)
+            for series in ordered
+            if series.variant_of is None
+            and (
+                (
+                    series.key in pump
+                    and not (
+                        exclusive
+                        and (self.local_paths.get(series.path) or [None])[0] == "ok"
+                    )
+                )
+                if series.heat_source is not None
+                else (
+                    (series.cloud and not exclusive)
+                    or series.key in extra
+                    or series.key in allowed
+                )
+            )
             and (CLOUD, series.path) not in self._forbidden
             and (self.cloud_paths.get(series.path) or [None])[0] != "unit"
+            # A series for the diagnostics only: until it answered once.
+            and not (
+                series.diagnostic
+                and (self.cloud_paths.get(series.path) or [None])[0] == "ok"
+            )
             and self._cloud_deferred.get(series.path, 0.0) <= now.timestamp()
         ]
+        # Energy before temperatures: what the budget of a run leaves out
+        # follows in the next run.
+        found.sort(key=lambda series: series.quantity is Quantity.TEMPERATURE)
+        return [self._kept(series) for series in found]
+
+    def _kept(self, series: Series) -> Series:
+        """The series a path's values are kept under: the gas of a WDDW2 by
+        volume once its answers came in m³ or ft³ (``gas_series``)."""
+        if series.key == WDDW2_GAS and WDDW2_GAS_VOLUME in self.ledgers:
+            return BY_KEY[WDDW2_GAS_VOLUME]
+        return series
+
+    def _gas_answer(self, series: Series, unit: object) -> Series:
+        """The gas series of a WDDW2 an answer belongs to. When its kind of
+        unit changes (energy and volume), the series is built anew under the
+        other key (statistics of their own, nothing mixed) and the change
+        shows in the diagnostics (``unit_changed``)."""
+        if series.key not in (WDDW2_GAS, WDDW2_GAS_VOLUME):
+            return series
+        text = unit if isinstance(unit, str) else None
+        chosen = gas_series(text)
+        if series_unit_factor(chosen, text) is None:
+            return series  # an unknown unit: not taken (``unit``)
+        if chosen.key != series.key and series.key in self.ledgers:
+            del self.ledgers[series.key]
+            self.unit_changed.add(series.path)
+            # Its history is read again for the new kind.
+            prefix = f"{series.path}|"
+            self.cloud_done = {
+                item for item in self.cloud_done if not item.startswith(prefix)
+            }
+            for task in [key for key in self._cloud_read_at if key.startswith(prefix)]:
+                del self._cloud_read_at[task]
+        return chosen
 
     def _current_tasks(
         self, today: date, now: datetime, exclusive: bool = False
@@ -894,12 +1217,30 @@ class RecordingsManager:
         periods."""
         needed = self.hourly_series()
         running = self.running_series()
+        # A further series that answered 404 is looked for again once a day
+        # (``RECHECK_MISSING``), as it is not read otherwise.
+        extra = frozenset() if exclusive else extra_cloud_keys(self.coordinator())
         yesterday = today - timedelta(days=1)
         tasks: list[tuple[Series, str, Rate]] = []
         for series in self._cloud_candidates(now, exclusive):
+            if series.diagnostic:
+                # Its state and unit only: one day, until it answers.
+                tasks.append((series, yesterday.isoformat(), Rate.HOUR))
+                continue
             if series.key in running:
                 tasks.append((series, today.isoformat(), Rate.HOUR))
-            if series.key in needed or series.path not in self.cloud_paths:
+            known = self.cloud_paths.get(series.path)
+            if (
+                series.key in needed
+                or known is None
+                or (
+                    (series.key in extra or series.requires == REQUIRES_ICOM)
+                    and known[0] == "missing"
+                )
+                # Answered before without anything kept (read for the
+                # diagnostics only by an earlier version): read again.
+                or (known[0] == "ok" and series.key not in self.ledgers)
+            ):
                 tasks.append((series, yesterday.isoformat(), Rate.HOUR))
         return tasks
 
@@ -914,7 +1255,7 @@ class RecordingsManager:
         later: list[tuple[Series, str, Rate]] = []
         first = month_start(today)
         for series in self._cloud_candidates(now, exclusive):
-            if series.key not in needed:
+            if series.key not in needed or series.diagnostic:
                 continue
             for month in (first, add_months(first, -1)):
                 later.append((series, f"{month.year:04d}-{month.month:02d}", Rate.DAY))
@@ -1013,6 +1354,7 @@ class RecordingsManager:
             report["cloud"] = "no_heat_source"
             return False
         client = coordinator.client
+        icom = icom_gateway(coordinator)
         today = now.astimezone(zone).date()
         tasks = [(*task, False) for task in self._current_tasks(today, now, exclusive)]
         if self._backfill_allowed(reason, today):
@@ -1066,11 +1408,30 @@ class RecordingsManager:
             self._count_outcome(report, CLOUD, outcome)
             if outcome is Outcome.OK:
                 read_at = self._now()
-                parsed = parse_cloud(answer.data, series, interval, zone)
+                series = self._gas_answer(series, cloud_unit(answer.data))
+                parsed = parse_cloud(
+                    answer.data, series, interval, zone, read_at, icom=icom
+                )
                 if parsed is None:
                     self.cloud_paths[series.path] = ["unit", read_at.timestamp()]
+                    self._note_unit(series.path, cloud_unit(answer.data))
                     continue
-                self._ledger(series).merge(parsed, CLOUD, read_at=read_at, zone=zone)
+                self._note_assumed(series.path, parsed)
+                if series.diagnostic:
+                    # Read for its state and unit only: no values are kept.
+                    self.cloud_paths[series.path] = ["ok", read_at.timestamp()]
+                    self._note_unit(series.path, cloud_unit(answer.data))
+                    continue
+                self._ledger(series).merge(
+                    parsed,
+                    CLOUD,
+                    read_at=read_at,
+                    zone=zone,
+                    energy_limit=self._energy_limit(series),
+                )
+                if mean_samples(series, icom=icom):
+                    # The unit it was taken in, for the diagnostics.
+                    self._note_unit(series.path, cloud_unit(answer.data))
                 self.cloud_paths[series.path] = ["ok", read_at.timestamp()]
                 succeeded = True
                 if self._cloud_complete(series, interval, rate, today, zone):
@@ -1104,6 +1465,19 @@ class RecordingsManager:
             item for item in self.cloud_done if item.rpartition("|")[2] >= limit
         }
         return succeeded
+
+    def _note_assumed(self, path: str, parsed: Any) -> None:
+        """Whether the path's last answer was taken as kWh without a unit."""
+        if parsed.issues.get("unit_assumed_kwh"):
+            self.units_assumed.add(path)
+        else:
+            self.units_assumed.discard(path)
+
+    def _note_unit(self, path: str, unit: object) -> None:
+        """Keep the unit a recording answered in, as a safe text."""
+        text = _unit_text(unit)
+        if text is not None:
+            self.unit_texts[path] = text
 
     # -------------------------------------------------------------- import
     def recorder_ready(self) -> bool:
@@ -1142,19 +1516,28 @@ class RecordingsManager:
             wanted = statistic_id(self.digest, series)
             try:
                 earlier: tuple[float, list[int], bool] | None = None
-                if not ledger.importing:
+                later: list[int] | None = None
+                position = ledger.import_position
+                if position is None:
                     start = ledger.import_start(zone)
                     if start is None:
                         continue
                     earlier = await instance.async_add_executor_job(
                         _earlier_import, self.hass, wanted, start
                     )
+                elif key not in self._positions_checked:
+                    later = await instance.async_add_executor_job(
+                        _rows_from, self.hass, wanted, position
+                    )
                 # No await from here on: switched off or deleted meanwhile,
                 # nothing is written (and nothing marked as written).
                 if not import_enabled(self.entry):
                     break
+                self._positions_checked.add(key)
                 if earlier is not None:
                     self._begin_import(ledger, wanted, earlier, zone, can_clear)
+                if later is not None:
+                    self._unknown_rows(ledger, wanted, later, can_clear)
                 plan = ledger.plan(now, zone, can_clear=can_clear, commit=False)
                 if any(row[0] % HOUR for row in plan.rows):
                     # A plant clock off the full hour: nothing is written.
@@ -1174,7 +1557,7 @@ class RecordingsManager:
                         if series.mean
                         else StatisticMeanType.NONE,
                         has_sum=not series.mean,
-                        name=statistic_name(language, series),
+                        name=self._statistic_name(language, series),
                         source=DOMAIN,
                         statistic_id=wanted,
                         unit_class=_UNIT_CLASS[series.quantity],
@@ -1237,6 +1620,29 @@ class RecordingsManager:
             else:
                 stale = existing
         ledger.start_import(0.0 if ledger.series.mean else base, zone, stale)
+
+    def _unknown_rows(
+        self, ledger: Ledger, wanted: str, later: list[int], can_clear: bool
+    ) -> None:
+        """Rows of the recorder from the import position on that the import
+        does not know: its state was saved before they were written (Home
+        Assistant ended without its last save). They are cleared, or where
+        the recorder cannot clear a range written over or made neutral; the
+        import goes on from its position and the sum never falls."""
+        unknown = ledger.unknown_rows(later)
+        if not unknown:
+            return
+        ledger.stats["import_rows_unknown"] += len(unknown)
+        if can_clear:
+            from homeassistant.components.recorder import get_instance
+
+            get_instance(self.hass).async_clear_statistics(
+                [wanted],
+                start_time=datetime.fromtimestamp(unknown[0], UTC),
+                end_time=datetime.fromtimestamp(unknown[-1] + HOUR, UTC),
+            )
+        else:
+            ledger.keep_stale(unknown)
 
     async def async_delete_statistics(self) -> int:
         """Remove every imported statistic of this gateway; the import is
@@ -1392,16 +1798,72 @@ class RecordingsManager:
     def recorded(
         self, measure: Measure, period: Period, today: date
     ) -> PeriodValue | None:
-        values = []
+        """The recorded value of a measure's period: the sum of its parts.
+
+        Electricity without a counter to fall back on (the energy monitoring
+        of an iCom gateway): an electric heater part without any data in the
+        whole period counts as 0 when the compressor has data, and the value
+        names it (``missing``); a compressor gap stays a gap.
+        """
+        values: dict[str, PeriodValue | None] = {}
         for part in measure.parts:
             ledger = self.ledgers.get(part)
-            if ledger is None:
-                return None
-            value = period_value(ledger, period, today)
-            if value is None:
-                return None
-            values.append(value)
-        return combine(values)
+            values[part] = (
+                period_value(ledger, period, today) if ledger is not None else None
+            )
+        if measure.kind == ENVIRONMENTAL:
+            heat, *electricity_parts = measure.parts
+            if len(electricity_parts) == 1:
+                return _difference(values[heat], values[electricity_parts[0]])
+            # X113: the electricity of several parts (compressor and heater of
+            # an iCom heat pump) as its own measure counts it.
+            electricity = self.recorded(
+                replace(
+                    measure,
+                    kind="electricity",
+                    parts=tuple(electricity_parts),
+                    primary=RECORDING,
+                ),
+                period,
+                today,
+            )
+            return _difference(values[heat], electricity)
+        heater = next(
+            (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
+        )
+        found = values.get(heater) if heater is not None else None
+        others = [value for part, value in values.items() if part != heater]
+        if (
+            heater is not None
+            and measure.kind == "electricity"
+            and measure.counter is None
+            and (found is None or found.gap)
+            and self._answered(BY_KEY[heater].path)
+            and others
+            and all(value is not None and not value.gap for value in others)
+        ):
+            first = others[0]
+            assert first is not None
+            values[heater] = PeriodValue(
+                first.start,
+                first.end,
+                0.0,
+                0.0,
+                first.final,
+                first.resolution,
+                frozenset(),
+                frozenset({BY_KEY[heater].kind}),
+            )
+        if any(value is None for value in values.values()):
+            return None
+        return combine([value for value in values.values() if value is not None])
+
+    def _answered(self, path: str) -> bool:
+        """The path has answered (or answers 404): its state is known."""
+        return any(
+            (known := paths.get(path)) is not None and known[0] in ("ok", "missing")
+            for paths in (self.local_paths, self.cloud_paths)
+        )
 
     def _candidate(self, spec: EntitySpec, today: date) -> PeriodValue | None:
         recorded = self.recorded(spec.measure, spec.period, today)
@@ -1431,11 +1893,15 @@ class RecordingsManager:
                 # until then the last one shown stays (with its dates).
                 if not spec.period.past:
                     self.published.pop(spec.key, None)
+                    self._missing_parts.pop(spec.key, None)
+                    self._heater_shares.pop(spec.key, None)
                 continue
             value = candidate.value(spec.measure.mean)
             if value is None:
                 # A gap: no value rather than the last one or a zero.
                 self.published.pop(spec.key, None)
+                self._missing_parts.pop(spec.key, None)
+                self._heater_shares.pop(spec.key, None)
                 continue
             item: list[Any] = [
                 candidate.start.isoformat(),
@@ -1452,6 +1918,46 @@ class RecordingsManager:
             if history is not None:
                 item.append(history.isoformat())
             self.published[spec.key] = item
+            if candidate.missing:
+                self._missing_parts[spec.key] = tuple(sorted(candidate.missing))
+            else:
+                self._missing_parts.pop(spec.key, None)
+            share = (
+                self._heater_share(spec, today)
+                if spec.method == RECORDING
+                and "counters" not in candidate.sources
+                and not candidate.missing
+                else None
+            )
+            if share is None:
+                self._heater_shares.pop(spec.key, None)
+            else:
+                self._heater_shares[spec.key] = share
+
+    def _heater_share(self, spec: EntitySpec, today: date) -> float | None:
+        """The electric heater's share of a recorded electricity in percent:
+        heater / (compressor + heater) x 100, one decimal, when both parts
+        have data in the period and their sum is above 0; else None (a
+        share of 0 would be a guess)."""
+        measure = spec.measure
+        if measure.kind != "electricity" or len(measure.parts) != 2:
+            return None
+        kinds = {BY_KEY[part].kind: part for part in measure.parts}
+        if set(kinds) != {"compressor", "eheater"}:
+            return None
+        values: dict[str, float] = {}
+        for kind, part in kinds.items():
+            ledger = self.ledgers.get(part)
+            found = (
+                period_value(ledger, spec.period, today) if ledger is not None else None
+            )
+            if found is None or found.gap:
+                return None
+            values[kind] = found.y
+        total = values["compressor"] + values["eheater"]
+        if total <= 0:
+            return None
+        return round(values["eheater"] / total * 100, 1)
 
     def shown(self, spec: EntitySpec) -> Shown | None:
         item = self.published.get(spec.key)
@@ -1465,6 +1971,8 @@ class RecordingsManager:
                 str(item[3]),
                 str(item[4]),
                 date.fromisoformat(item[5]) if len(item) > 5 else None,
+                self._missing_parts.get(spec.key, ()),
+                self._heater_shares.get(spec.key),
             )
         except TypeError, ValueError:
             return None
@@ -1472,7 +1980,14 @@ class RecordingsManager:
     # ---------------------------------------------------------- internal API
     def daily(self, key: str, start: date, end: date) -> tuple[DailyValue, ...]:
         """Days of a series or measure (electricity: the sum of its parts,
-        only on days every part knows)."""
+        only on days every part knows).
+
+        X98: a day on which one part has no data (``c <= 0``) is a gap, so
+        the counters stand in for it as in ``recorded``; never a day with
+        the compressor's electricity alone. Like there, an electric heater
+        part without data counts as 0 for electricity without a counter to
+        fall back on (the energy monitoring of an iCom gateway).
+        """
         measure = next((item for item in self.measures() if item.key == key), None)
         if measure is None:
             return ()
@@ -1485,23 +2000,42 @@ class RecordingsManager:
             return ()
         if len(rows) == 1:
             return rows[0]
-        by_day: dict[date, list[DailyValue]] = {}
-        for row in rows:
-            for item in row:
-                by_day.setdefault(item.day, []).append(item)
-        return tuple(
-            DailyValue(
-                day,
-                sum(item.y for item in items),
-                sum(item.c for item in items),
-                all(item.final for item in items),
-                items[0].source
-                if len({item.source for item in items}) == 1
-                else "mixed",
-            )
-            for day, items in sorted(by_day.items())
-            if len(items) == len(rows)
+        heater = next(
+            (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
         )
+        heater_as_zero = (
+            heater is not None
+            and measure.kind == "electricity"
+            and measure.counter is None
+            and self._answered(BY_KEY[heater].path)
+        )
+        by_day: dict[date, dict[str, DailyValue]] = {}
+        for part, row in zip(measure.parts, rows, strict=True):
+            for item in row:
+                by_day.setdefault(item.day, {})[part] = item
+        found: list[DailyValue] = []
+        for day, parts in sorted(by_day.items()):
+            if len(parts) != len(rows) and not (
+                heater_as_zero and set(measure.parts) - set(parts) == {heater}
+            ):
+                continue
+            items = list(parts.values())
+            missing = [part for part, item in parts.items() if item.c <= 0]
+            if heater_as_zero and missing == [heater]:
+                items = [item for part, item in parts.items() if part != heater]
+                missing = []
+            found.append(
+                DailyValue(
+                    day,
+                    sum(item.y for item in items),
+                    0.0 if missing else sum(item.c for item in items),
+                    all(item.final for item in parts.values()),
+                    items[0].source
+                    if len({item.source for item in items}) == 1
+                    else "mixed",
+                )
+            )
+        return tuple(found)
 
     # ---------------------------------------------------------- diagnostics
     def diagnostics(self) -> dict[str, object]:
@@ -1529,7 +2063,23 @@ class RecordingsManager:
                 if (CLOUD, item.path) in self._forbidden
                 else (cloud[0] if cloud else None),
             }
+            if item.path in self.unit_texts:
+                # The unit of an answer not taken, of a diagnostic series, or
+                # of the last answer taken of a series of mean samples.
+                report["unit"] = self.unit_texts[item.path]
+            if item.path in self.units_assumed:
+                # The last answer named no unit: taken as kWh.
+                report["unit_assumed"] = "kWh"
+            if item.path in self.unit_changed:
+                # The kind of unit changed: the series was built anew.
+                report["unit_changed"] = True
             if ledger is not None:
+                if (
+                    item.quantity is Quantity.ENERGY
+                    and (limit := self._energy_limit(item)) != MAX_KWH_PER_HOUR
+                ):
+                    # A higher bound than the plant-wide one below.
+                    report["plausibility_limit_kwh_per_hour"] = limit
                 first = ledger.first_day()
                 imp = ledger.imp
                 report.update(
@@ -1551,7 +2101,16 @@ class RecordingsManager:
                     }
                 )
             series[item.key] = report
-        return {
+        found: dict[str, object] = {}
+        source = heat_pump_source(self.coordinator())
+        if source is not None:
+            # A hybrid system: the heat pump's own series are read too.
+            found["heat_pump_source"] = source
+            found["heat_pump_source_basis"] = heat_pump_source_basis(self.coordinator())
+        if icom_heat_pump(self.coordinator()):
+            # A heat pump behind an iCom gateway: its own energy series.
+            found["icom_heat_pump"] = True
+        return found | {
             "confirmation": "unconfirmed",
             "import_enabled": import_enabled(self.entry),
             "recorder_available": self.recorder_ready(),
@@ -1590,6 +2149,68 @@ class RecordingsManager:
             ],
             "series": series,
         }
+
+
+def _difference(
+    heat: PeriodValue | None, electricity: PeriodValue | None
+) -> PeriodValue | None:
+    """Heat minus electricity of a period (the environmental energy): None
+    without both, a gap when either is a gap or the difference is negative
+    (no value rather than a wrong one)."""
+    if heat is None or electricity is None:
+        return None
+    combined = combine([heat, electricity])
+    if combined is None:
+        return None
+    value = heat.y - electricity.y
+    if heat.gap or electricity.gap or value < 0:
+        return replace(combined, y=0.0, c=0.0)
+    return replace(combined, y=value, c=1.0)
+
+
+def _rated_kw(coordinator: object) -> float | None:
+    """The nominal output the component table knows for the plant's heat
+    generators (the outdoor units' sum, else the heat sources'), or None."""
+    if coordinator is None:
+        return None
+    try:
+        from ..heat_generator_sensor import shown_by
+
+        shown = shown_by(coordinator)
+        if shown is None:
+            return None
+        for role in ("outdoor_unit", "heat_source"):
+            powers = [
+                float(item.power_kw)
+                for item in shown.generators
+                if item.role == role and item.power_kw is not None
+            ]
+            if powers:
+                return sum(powers)
+    except Exception:  # the bound falls back to the fixed one
+        return None
+    return None
+
+
+def _boiler_plant(coordinator: object) -> bool:
+    """A plant with a boiler: plant kind boiler or a hybrid system."""
+    if coordinator is None:
+        return False
+    try:
+        from ..plant_inputs import current_plant
+
+        plant = current_plant(coordinator)
+    except Exception:  # without a plant kind, the heat pump's bound
+        return False
+    return plant is not None and (plant.plant_kind == "boiler" or bool(plant.hybrid))
+
+
+def _unit_text(value: object) -> str | None:
+    """The unit an answer named, as it was written (at most 16 characters);
+    None without one or with a character that cannot be printed."""
+    if not isinstance(value, str) or not value or not value.isprintable():
+        return None
+    return value[:UNIT_TEXT_LENGTH]
 
 
 def _paths(value: object) -> dict[str, list[Any]]:
@@ -1667,6 +2288,22 @@ def _earlier_import(
     return (float(total) if isinstance(total, int | float) else 0.0), existing, True
 
 
+def _rows_from(hass: HomeAssistant, wanted: str, start: int) -> list[int]:
+    """The starts of a statistic's rows from ``start`` (UTC seconds) on."""
+    from homeassistant.components.recorder.statistics import statistics_during_period
+
+    found = statistics_during_period(
+        hass,
+        datetime.fromtimestamp(start, UTC),
+        None,
+        {wanted},
+        "hour",
+        None,
+        {"sum"},
+    ).get(wanted)
+    return [int(item["start"]) for item in found or ()]
+
+
 async def async_imported_statistics(hass: HomeAssistant, digest: str) -> list[str]:
     """The imported statistics of a gateway that the recorder has."""
     from homeassistant.components.recorder.statistics import (
@@ -1736,7 +2373,7 @@ def manager_for(
     manager = managers.get(key)
     if manager is None or manager.stopped:
         manager = managers[key] = RecordingsManager(hass, entry, key[1])
-        entry.async_on_unload(manager.stop)
+        entry.async_on_unload(manager.async_close)
         entry.async_create_background_task(
             hass, manager.async_start(), "bosch_buderus_heating_recordings_start"
         )

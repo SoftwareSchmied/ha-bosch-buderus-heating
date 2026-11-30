@@ -6,7 +6,6 @@ import math
 import re
 from functools import lru_cache
 
-from .i18n import localize
 from .pointt import Resource
 from .resource_catalog import additional_app_value
 
@@ -51,24 +50,3 @@ def zone_control_issue(resource: Resource) -> str | None:
     ):
         return "invalid_step"
     return None
-
-
-def zone_control_name(path: str, language: str) -> str | None:
-    """Distinguish a new control from its existing, unchanged reading."""
-    if not is_zone_control(path):
-        return None
-    heating = "/heating/" in path
-    mode = path.endswith("/operationMode")
-    prefix = (
-        localize(language, "Heizen", "Heating")
-        if heating
-        else localize(language, "Kühlen", "Cooling")
-    )
-    action = (
-        localize(language, "Betriebsart einstellen", "Set operating mode")
-        if mode
-        else localize(
-            language, "Manuellen Sollwert einstellen", "Set manual temperature"
-        )
-    )
-    return f"{prefix}: {action}"

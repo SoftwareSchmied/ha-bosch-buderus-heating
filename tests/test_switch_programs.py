@@ -53,6 +53,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     _track_resource_sensors,
     build_sensor_descriptions,
 )
+from custom_components.bosch_buderus_heating.switch_program_edit import edit_issue
 from custom_components.bosch_buderus_heating.switch_programs import (
     DAYS,
     SwitchProgramAssessment,
@@ -179,7 +180,6 @@ def test_dhw_paths_are_recognized() -> None:
         (_changed(HEATING, type="stringValue"), "unsupported_schema"),
         (_changed(HEATING, value="A"), "unsupported_schema"),
         (_changed(HEATING, values=[1]), "unsupported_schema"),
-        (_changed(HEATING, extraField=1), "unsupported_schema"),
         (
             _changed(
                 HEATING,
@@ -187,23 +187,8 @@ def test_dhw_paths_are_recognized() -> None:
             ),
             "unsupported_schema",
         ),
-        (_changed(HEATING, setpointProperty=...), "unsupported_setpoint_property"),
-        (
-            _changed(
-                HEATING, setpointProperty={"id": "/dhwCircuits/dhw1/temperatureLevels"}
-            ),
-            "unsupported_setpoint_property",
-        ),
-        (_changed(HEATING, setpointProperty="levels"), "unsupported_setpoint_property"),
-        (_changed(HEATING, maxNbOfSwitchPoints=0), "invalid_limits"),
-        (_changed(HEATING, maxNbOfSwitchPoints=True), "invalid_limits"),
-        (_changed(HEATING, maxNbOfSwitchPoints=1000), "invalid_limits"),
-        (_changed(HEATING, maxNbOfSwitchPointsPerDay=...), "invalid_limits"),
-        (_changed(HEATING, switchPointTimeRaster=7), "invalid_limits"),
-        (_changed(HEATING, switchPointTimeRaster=15.0), "invalid_limits"),
         (_changed(HEATING, switchPoints=...), "missing_switch_points"),
         (_changed(HEATING, switchPoints={"Mo": []}), "missing_switch_points"),
-        (_changed(HEATING, switchPoints=[]), "no_switch_points"),
         (_changed(HEATING, maxNbOfSwitchPoints=13), "too_many_switch_points"),
         (_changed(HEATING, maxNbOfSwitchPointsPerDay=1), "too_many_switch_points"),
     ],
@@ -213,21 +198,94 @@ def test_unexpected_shapes_are_not_supported(resource: Resource, reason: str) ->
 
 
 @pytest.mark.parametrize(
+    ("resource", "token"),
+    [
+        (_changed(HEATING, extraField=1), "unknown_fields"),
+        (_changed(HEATING, setpointProperty=...), "unsupported_setpoint_property"),
+        (
+            _changed(
+                HEATING, setpointProperty={"id": "/dhwCircuits/dhw1/temperatureLevels"}
+            ),
+            "unsupported_setpoint_property",
+        ),
+        (_changed(HEATING, setpointProperty="levels"), "unsupported_setpoint_property"),
+        (_changed(HEATING, switchPointMin=5.0), "unsupported_schema"),
+        (
+            _with_point(
+                HEATING, {"dayOfWeek": "Mo", "time": 360, "setpoint": "eco", "x": 1}
+            ),
+            "point_extra_keys",
+        ),
+        (
+            _with_point(HEATING, {"dayOfWeek": "Mo", "time": 360.0, "setpoint": "eco"}),
+            "time_as_number",
+        ),
+    ],
+)
+def test_tolerated_shapes_are_shown_but_not_changed(
+    resource: Resource, token: str
+) -> None:
+    """Read tolerantly, changed only in the clean form."""
+    assessment = assess_switch_program(resource)
+
+    assert assessment.supported
+    assert assessment.read_only == token
+    assert token in assessment.notes
+    assert assessment.points
+    assert edit_issue(resource, {}) == token
+
+
+def test_a_hot_water_level_with_an_underscore_is_read() -> None:
+    """S08: ``eco_plus`` is a hot water level; the program is read and its
+    level is offered where the circuit lists it."""
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"][0]["setpoint"] = "eco_plus"
+    assessment = assess_switch_program(_resource(data))
+    assert assessment.supported and assessment.read_only is None
+    assert "eco_plus" in assessment.levels
+
+
+def test_larger_device_limits_are_read_and_capped_for_changes() -> None:
+    assessment = assess_switch_program(
+        _changed(HEATING, maxNbOfSwitchPoints=1000, maxNbOfSwitchPointsPerDay=96.0)
+    )
+
+    assert assessment.supported and assessment.read_only is None
+    assert assessment.max_switch_points == 168
+    assert assessment.max_switch_points_per_day == 48
+    assert "program_limits_capped" in assessment.notes
+
+
+def test_a_whole_number_raster_as_float_is_the_clean_form() -> None:
+    assessment = assess_switch_program(_changed(HEATING, switchPointTimeRaster=15.0))
+
+    assert assessment.supported and assessment.read_only is None
+    assert assessment.time_raster == 15
+
+
+def test_an_empty_program_is_shown_empty_and_changeable() -> None:
+    assessment = assess_switch_program(_changed(HEATING, switchPoints=[]))
+
+    assert assessment.supported and assessment.read_only is None
+    assert assessment.points == ()
+    assert "program_empty" in assessment.notes
+    assert assessment.active_level(0, 600) is None
+
+
+@pytest.mark.parametrize(
     "point",
     [
         "Mo 06:00",
         {"dayOfWeek": "Mo", "time": 360},
-        {"dayOfWeek": "Mo", "time": 360, "setpoint": "eco", "extra": 1},
         {"dayOfWeek": "Monday", "time": 360, "setpoint": "eco"},
         {"dayOfWeek": 0, "time": 360, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": -15, "setpoint": "eco"},
-        {"dayOfWeek": "Mo", "time": 1440, "setpoint": "eco"},
-        {"dayOfWeek": "Mo", "time": 365, "setpoint": "eco"},
+        {"dayOfWeek": "Mo", "time": 1441, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": "06:00", "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": True, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": 360, "setpoint": "Eco"},
         {"dayOfWeek": "Mo", "time": 360, "setpoint": "my program"},
-        {"dayOfWeek": "Mo", "time": 360, "setpoint": 1},
+        {"dayOfWeek": "Mo", "time": 360.5, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": 360, "setpoint": "x" * 33},
     ],
 )
@@ -237,16 +295,103 @@ def test_invalid_switch_points_are_rejected(point: object) -> None:
     assert assessment == SwitchProgramAssessment(False, "invalid_switch_point")
 
 
-def test_duplicate_switch_points_are_rejected() -> None:
+@pytest.mark.parametrize(
+    "resource",
+    [
+        _changed(HEATING, maxNbOfSwitchPoints=0),
+        _changed(HEATING, maxNbOfSwitchPoints=True),
+        _changed(HEATING, maxNbOfSwitchPoints=15.5),
+        _changed(HEATING, maxNbOfSwitchPointsPerDay=...),
+        _changed(HEATING, switchPointTimeRaster=7),
+        _changed(HEATING, switchPointTimeRaster=120),
+        _changed(DHW, maxNbOfSwitchPoints=...),
+        _changed(DHW, switchPointTimeRaster=...),
+    ],
+)
+def test_missing_limits_leave_a_program_read_only(resource: Resource) -> None:
+    """P06.4: like the app, the program is shown; it is never changed."""
+    assessment = assess_switch_program(resource)
+
+    assert assessment.supported
+    assert assessment.read_only == "program_limits_missing"
+    assert "program_limits_missing" in assessment.notes
+    assert assessment.schedule()["Mo"]
+    assert edit_issue(resource, {}) == "program_limits_missing"
+
+
+def test_a_heating_program_without_its_daily_limit_has_a_state(
+    hass: HomeAssistant,
+) -> None:
+    sensor = _program_sensor(hass, _changed(HEATING, maxNbOfSwitchPointsPerDay=...))
+    attributes = sensor.extra_state_attributes
+    assert attributes is not None
+    assert attributes["max_switch_points_per_day"] is None
+    assert attributes["switch_points"]["Mo"] == ["06:00 comfort2", "21:30 eco"]
+    assert sensor.native_value in ("comfort2", "eco")
+    assert sensor.entity_description.entity_registry_enabled_default is True
+
+
+def test_a_point_off_the_raster_is_shown_read_only() -> None:
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"][0]["time"] = 365
+    assessment = assess_switch_program(_resource(data))
+
+    assert assessment.supported
+    assert assessment.read_only == "point_off_raster"
+    assert assessment.schedule()["Mo"][0] == "06:05 comfort2"
+    assert edit_issue(_resource(data), {}) == "point_off_raster"
+
+
+def test_a_point_at_24_00_is_read_as_the_end_of_its_day() -> None:
     data = copy.deepcopy(HEATING)
     data["switchPoints"] = [
         {"dayOfWeek": "Mo", "time": 360, "setpoint": "comfort2"},
-        {"dayOfWeek": "Mo", "time": 360, "setpoint": "eco"},
+        {"dayOfWeek": "Mo", "time": 1440, "setpoint": "eco"},
+        {"dayOfWeek": "Tu", "time": 480, "setpoint": "comfort2"},
     ]
+    assessment = assess_switch_program(_resource(data))
 
-    assert assess_switch_program(_resource(data)) == SwitchProgramAssessment(
-        False, "duplicate_switch_point"
-    )
+    assert assessment.supported
+    assert assessment.read_only == "point_at_end_of_day"
+    assert assessment.schedule()["Mo"] == ["06:00 comfort2", "24:00 eco"]
+    # Monday until 24:00 keeps comfort2; from Tuesday 00:00 eco applies.
+    assert assessment.active_level(0, 1439) == "comfort2"
+    assert assessment.active_level(1, 0) == "eco"
+    assert assessment.active_level(1, 479) == "eco"
+    assert assessment.active_level(1, 480) == "comfort2"
+    assert edit_issue(_resource(data), {}) == "point_at_end_of_day"
+
+
+def test_a_point_at_24_00_on_sunday_runs_into_monday() -> None:
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"] = [
+        {"dayOfWeek": "Mo", "time": 360, "setpoint": "comfort2"},
+        {"dayOfWeek": "Su", "time": 1440, "setpoint": "eco"},
+    ]
+    assessment = assess_switch_program(_resource(data))
+    assert assessment.active_level(0, 0) == "eco"
+    assert assessment.active_level(6, 1439) == "comfort2"
+
+
+@pytest.mark.parametrize(
+    ("second", "token"),
+    [("eco", "duplicate_switch_point"), ("comfort2", "duplicate_switch_point_same")],
+)
+def test_duplicate_switch_points_keep_the_later_entry_and_stay_changeable(
+    second: str, token: str
+) -> None:
+    """P06.5: like the app, the later entry of a repeated point counts; the
+    program stays changeable and the token stays in the notes."""
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"] = [
+        {"dayOfWeek": "Mo", "time": 360, "setpoint": "comfort2"},
+        {"dayOfWeek": "Mo", "time": 360, "setpoint": second},
+    ]
+    assessment = assess_switch_program(_resource(data))
+
+    assert assessment.supported and assessment.read_only is None
+    assert token in assessment.notes
+    assert assessment.schedule() == {"Mo": [f"06:00 {second}"]}
 
 
 def test_unsorted_points_keep_their_meaning() -> None:
@@ -399,7 +544,7 @@ async def test_schema_change_after_creation_hides_attributes(
     hass: HomeAssistant,
 ) -> None:
     sensor = _program_sensor(hass, _resource(HEATING))
-    broken = _changed(HEATING, switchPoints=[])
+    broken = _changed(HEATING, switchPoints=[{"time": 360}])
     sensor.coordinator.data = {
         broken.path: ResourceSnapshot(broken, True, datetime.now(UTC))
     }
@@ -443,7 +588,7 @@ async def test_state_refreshes_at_the_next_switch_point(
 
 
 async def test_invalid_programs_create_no_sensor() -> None:
-    broken = _changed(HEATING, switchPoints=[])
+    broken = _changed(HEATING, switchPoints=[{"time": 360}])
 
     assert build_sensor_descriptions({broken.path: broken}) == ()
 
@@ -503,7 +648,8 @@ async def test_program_registry_settings_survive_invalid_startup_and_recovery(
     )
     previous = registry.async_get(registered.entity_id)
     broken = _changed(
-        HEATING, switchPoints=[] if invalid == "empty" else [{"time": 360}]
+        HEATING,
+        switchPoints={"Mo": []} if invalid == "empty" else [{"time": 360}],
     )
     coordinator.resources = {} if invalid == "missing" else {broken.path: broken}
     coordinator.data = {broken.path: ResourceSnapshot(broken, True, datetime.now(UTC))}
@@ -731,3 +877,78 @@ async def test_diagnostics_contain_no_switch_times(hass: HomeAssistant) -> None:
 
     for private in ("switchPoints", "dayOfWeek", "comfort2", '"time"', "1290"):
         assert private not in report
+
+
+def _active(value: object, *, path: str = "/heatingCircuits/hc1") -> Resource:
+    return parse_resource(
+        {
+            "id": f"{path}/activeSwitchProgram",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": value,
+            "allowedValues": ["A", "B", "HP_OPTIMIZED"],
+        },
+        path=f"{path}/activeSwitchProgram",
+    )
+
+
+@pytest.mark.parametrize(
+    ("active", "fresh", "expected"),
+    [
+        # P06.1: no time program runs; the level stays shown.
+        ("HP_OPTIMIZED", True, False),
+        ("A", True, None),
+        ("B", True, None),
+        (None, True, None),
+        # Only a fresh reading counts.
+        ("HP_OPTIMIZED", False, None),
+    ],
+)
+async def test_a_program_carries_active_false_only_without_a_time_program(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    active: str | None,
+    fresh: bool,
+    expected: bool | None,
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-11-02 05:00:00+00:00")
+    sensor = _program_sensor(hass, _resource(HEATING))
+    if active is not None:
+        reading = _active(active)
+        sensor.coordinator.data[reading.path] = ResourceSnapshot(
+            reading, fresh, datetime.now(UTC)
+        )
+    attributes = sensor.extra_state_attributes
+    assert attributes is not None
+    assert attributes.get("active") is expected
+    assert ("active" in attributes) is (expected is not None)
+    # The level of the week stays the state.
+    assert sensor.native_value == "comfort2"
+
+
+def test_the_attribute_active_belongs_to_the_programs_of_the_circuit() -> None:
+    from custom_components.bosch_buderus_heating import switch_program_sensor
+
+    heating = _resource(HEATING)
+    dhw = _resource(DHW)
+    assert (
+        switch_program_sensor.attributes(
+            heating, {}, False, 0, 600, active=_active("HP_OPTIMIZED")
+        )["active"]
+        is False
+    )
+    assert "active" not in switch_program_sensor.attributes(
+        heating, {}, False, 0, 600, active=_active(5)
+    )
+    assert (
+        switch_program_sensor.attributes(
+            dhw,
+            {},
+            False,
+            0,
+            600,
+            active=_active("HP_OPTIMIZED", path="/dhwCircuits/dhw1"),
+        )["active"]
+        is False
+    )

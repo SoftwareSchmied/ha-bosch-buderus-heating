@@ -9,7 +9,7 @@ import pytest
 
 from custom_components.bosch_buderus_heating import rrc_energy
 from custom_components.bosch_buderus_heating.rrc_energy import (
-    FIRST_FILL_DAYS,
+    DIGEST_DAYS,
     KEYS,
     RECOMPUTE_DAYS,
     HistoryState,
@@ -28,7 +28,9 @@ from tests.test_rrc_energy_history import (
 )
 
 ENERGY = KEYS[0].slug  # heat_pump_electricity_heating
-TEMPERATURE = KEYS[-1].slug  # outdoor_temperature
+TEMPERATURE = "outdoor_temperature"
+# P14.3: the derived values come after the values of the records.
+assert KEYS[0].kind == "energy" and KEYS[-1].kind == "derived"
 
 
 # ------------------------------------------------------------ the records
@@ -112,7 +114,7 @@ def test_a_day_that_would_run_a_sum_backwards_is_not_written():
 def test_old_days_are_folded_into_the_base_and_their_digests_expire():
     last = TODAY - timedelta(days=1)
     old = last - timedelta(days=RECOMPUTE_DAYS + 5)
-    ancient = TODAY - timedelta(days=FIRST_FILL_DAYS + 5)
+    ancient = TODAY - timedelta(days=DIGEST_DAYS + 5)
     state = HistoryState(
         last_day=last,
         recent={

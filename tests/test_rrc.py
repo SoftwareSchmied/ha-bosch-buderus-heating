@@ -252,7 +252,7 @@ async def test_separate_rrc_readings_and_stable_identity(environment, path):
         ("available", False),
         ("used", False),
         ("used", 1),
-        ("used", "True"),
+        ("used", "yes"),
         ("available", "yes"),
     ],
 )
@@ -300,7 +300,8 @@ async def test_observed_tc100_zone_creates_reading_and_program_select(environmen
         "/zones/zn4/clockProgram",
     ]
     assert all(select.available for select in selects)
-    assert [select.options for select in selects] == [["1", "2", "3", "4"]] * 2
+    # P07.7: "0" detaches a zone; the TC100.2 reports minValue 0.
+    assert [select.options for select in selects] == [["1", "2", "3", "4", "0"]] * 2
     assert [select.current_option for select in selects] == ["2", "4"]
 
 
@@ -330,6 +331,7 @@ def test_observed_unused_program_selection_keeps_its_assignment():
         2,
         3,
         4,
+        0,
     )
 
 
@@ -523,6 +525,34 @@ async def test_fresh_permissions_and_steps_block_invalid_writes(environment):
     with pytest.raises(WriteValidationError):
         await coordinator.async_write_control(MANUAL, 21, policy)
     client.put_resource_value.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("target", "sent"), [(20.3, False), (20.5, True)])
+async def test_a_manual_setpoint_without_a_step_keeps_the_half_degree_grid(
+    environment, target, sent
+):
+    """X93: without an advertised step the manual setpoint keeps the 0.5
+    grid of its policy, as its control offers it; a value between is refused
+    before anything is sent."""
+    coordinator, client, _ = environment
+    state = wire(environment)
+    without = replace(
+        state[MANUAL], metadata=replace(state[MANUAL].metadata, step_size=None)
+    )
+    state[MANUAL] = without
+    coordinator.resources[MANUAL] = without
+    coordinator.data = snapshots(*state.values())
+    policy = assess_control(without).policy
+    assert policy is not None
+    if sent:
+        await coordinator.async_write_control(MANUAL, target, policy)
+        client.put_resource_value.assert_awaited_once_with(
+            "synthetic-gateway", MANUAL, target
+        )
+    else:
+        with pytest.raises(WriteValidationError, match="step size"):
+            await coordinator.async_write_control(MANUAL, target, policy)
+        client.put_resource_value.assert_not_awaited()
 
 
 def test_override_and_program_arrays_are_not_scalar_controls():
@@ -868,7 +898,7 @@ async def test_zone_names_decode_without_changing_identities(
         )
     wire_tc100(environment, **changes)
     select, sensor = await entities()
-    assert select.name == f"{group}{DASH}Set heating mode"
+    assert select.name == f"{group}{DASH}Heating mode"
     assert sensor.name == f"{group}{DASH}Room temperature"
     assert [select.unique_id, sensor.unique_id] == unnamed
 

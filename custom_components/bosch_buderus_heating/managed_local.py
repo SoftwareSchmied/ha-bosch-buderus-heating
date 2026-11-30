@@ -25,6 +25,8 @@ from .configuration import (
 from .connection_runtime import ConnectionRuntime, SourceContext
 from .entity_use import EntityUse, entity_use
 from .gateway_identity import GatewayNamespace
+from .icom_access import is_icom_connection
+from .icom_source import IcomConnection
 from .local_api.catalog import ReadRequest, request_for_path
 from .local_api.errors import LocalResourceError
 from .local_api.models import SystemInfo
@@ -34,6 +36,7 @@ from .local_credentials import (
     StoredLocalAccess,
     load_local_access,
 )
+from .local_pause_stats import PauseCounter
 from .local_polling.inventory import Freshness
 from .local_polling.policy import PollClass, category, validate_interval
 from .local_polling.service import LocalPollingService, PollSnapshot
@@ -51,7 +54,7 @@ from .local_selection import (
     paired_cloud_interval,
     signal_slows_when_unused,
 )
-from .local_state import LocalCondition, LocalSourceState
+from .local_state import LocalCondition, LocalSourceState, forget_validated
 from .local_transport import (
     CertificateBinding,
     PortRole,
@@ -122,7 +125,12 @@ class LocalDriverFactory:
     ) -> None:
         self.hass, self.entry, self.runtime = hass, entry, runtime
 
-    def __call__(self, identifier: str, record: StoredConnection) -> LocalConnection:
+    def __call__(
+        self, identifier: str, record: StoredConnection
+    ) -> LocalConnection | IcomConnection:
+        # An iCom gateway's access reads over its own encrypted transport.
+        if is_icom_connection(record.to_data()):
+            return IcomConnection(self, identifier, record)
         return LocalConnection(self, identifier, record)
 
 
@@ -190,12 +198,17 @@ class LocalSource:
         self.client: LocalReadClient | None = None
         # The gateway of the verified access, once the reads start.
         self._gateway_id: str | None = None
+        # Whether the start check found a K30/K40-class gateway, whose
+        # firmware must reach the minimum while it runs.
+        self._firmware_minimum = True
         # A3: per reading, the answer last judged and whether it has no entity.
         self._without_entity: dict[str, tuple[float | None, bool]] = {}
         self._closed = False
         # O93: the most recent condition changes, with time and fixed reason.
         self._changes: deque[dict[str, object]] = deque(maxlen=CONDITION_CHANGES)
         self._condition: LocalCondition | None = None
+        # NX-03: every pause that began, beside the short list above.
+        self._pauses = PauseCounter()
         # Since when the access is paused or unavailable (monotonic seconds).
         self._down_since: float | None = None
         # G3: stops the running service hearing of enabled or disabled entities.
@@ -423,6 +436,7 @@ class LocalSource:
             else {},
             # O93: bounded history and counts, fixed codes only.
             "condition_changes": list(self._changes),
+            **self._pauses.diagnostics(),
             **health,
             # G4/O56: kept connections, handshakes, fallback and overlap.
             "connection_reuse": reuse() if callable(reuse) else None,
@@ -467,13 +481,16 @@ class LocalSource:
         if condition is self._condition:
             return
         self._condition = condition
+        changed_at = dt_util.utcnow()
         self._changes.append(
             {
-                "at": dt_util.utcnow().isoformat(timespec="seconds"),
+                "at": changed_at.isoformat(timespec="seconds"),
                 "condition": condition.value,
                 "reason": reason,
             }
         )
+        if condition is LocalCondition.PAUSED:
+            self._pauses.record(changed_at, reason)
         now = monotonic()
         if condition in _DOWN:
             if self._down_since is None:
@@ -687,6 +704,7 @@ class LocalSource:
                     )
                 await budget.bind_gateway(access.gateway_id)
                 self._start_issue(None)
+                self._firmware_minimum = assessment.firmware_minimum
                 return True
             found = [issue.problem for issue in assessment.issues]
             # A refused token, a changed certificate or too old firmware
@@ -964,6 +982,7 @@ class LocalSource:
                     access_key=_access_key(context, self.binding.connection_id),
                     floor=self._unused_floor(use, access.gateway_id, self._hourly),
                     period_token=self._period_token(context, use, access.gateway_id),
+                    firmware_minimum=self._firmware_minimum,
                 )
                 self._stop_use_listener()
                 self._remove_use_listener = use.add_listener(
@@ -992,6 +1011,9 @@ class LocalSource:
             await self.service.close()
         elif self.client is not None:
             await self.client.close()
+        # X105: the last state stays with the coordinator; the check cache of
+        # the published states is not needed any more.
+        forget_validated(self.binding.connection_id)
 
 
 # A3: reasons of the local plant view for a reading that never gets an entity.

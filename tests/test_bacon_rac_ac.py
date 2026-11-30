@@ -2,7 +2,7 @@
 
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import aiohttp
 import pytest
@@ -144,7 +144,8 @@ async def test_timer_entity_shows_minutes_and_writes_one_absolute_time():
     on, off = timer(account, "on"), timer(account, "off")
     assert on.available and on.native_value == 0
     assert off.native_value == 10
-    assert on.entity_registry_enabled_default is False
+    # X67: the timers are enabled by default.
+    assert on.entity_registry_enabled_default is True
     assert (on.native_min_value, on.native_max_value, on.native_step) == (0, 1440, 1)
     writes = responding(account, data)
     await on.async_set_native_value(45)
@@ -193,7 +194,8 @@ async def test_a_failed_confirmation_is_an_error_without_retry():
     writes = responding(account, data, outcome="desired")
     with pytest.raises(HomeAssistantError):
         await timer(account, "on").async_set_native_value(20)
-    assert len(writes) == 1
+    # X70: one command, then its open field is taken back (no replay).
+    assert len(writes) == 2 and writes[1] == dict.fromkeys(writes[0])
 
 
 async def test_timer_is_unavailable_without_fresh_state_or_declaration():
@@ -232,6 +234,27 @@ def test_timers_are_created_only_for_declared_writable_fields():
     configured("cl_7000i", "serial-B", account)
     numbers = collected(account, "number")[0]
     assert all(entity.serial == "serial-A" for entity in numbers)
+
+
+@pytest.mark.parametrize("platform", ["sensor", "number"])
+def test_discovery_builds_each_entity_once_over_many_messages(platform):
+    """X97: a message runs the discovery, but an entity is built only once."""
+    from custom_components.bosch_buderus_heating.bacon.entity import BaconEntity
+
+    account, _, data = configured()
+    with_timers(account, data)
+    built: list[str] = []
+    original = BaconEntity.__init__
+
+    def counting(self, *args):
+        built.append(args[2])
+        original(self, *args)
+
+    with patch.object(BaconEntity, "__init__", counting):
+        added, _ = collected(account, platform)
+        for stamp in range(10):
+            emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
+    assert len(built) == len(set(built)) == len(added) > 0
 
 
 def test_timers_follow_a_later_declaration():
@@ -668,12 +691,13 @@ async def test_an_unavailable_device_is_not_asked(monkeypatch):
 # --- energy: entities ------------------------------------------------------
 
 
-def test_energy_entities_are_disabled_and_have_no_state_class():
+def test_energy_entities_are_disabled_and_count_as_totals():
     account, _, _ = configured()
     entities = [BaconRacEnergy(account, "serial-A", key) for key in rac_energy.TOTALS]
     for entity in entities:
         assert entity.entity_registry_enabled_default is False
-        assert entity.state_class is None
+        # P21.4: total, not total_increasing (a falling total is not ruled out).
+        assert entity.state_class == "total"
         assert entity.native_unit_of_measurement == "kWh"
         assert entity.device_class == "energy"
         assert entity.native_value is None and not entity.available
@@ -697,7 +721,8 @@ def test_energy_sensors_exist_for_climate_devices_only():
     account, _, _ = configured()
     configured("cl_7000i", "serial-B", account)
     added, _ = collected(account, "sensor")
-    assert len(added) == 12
+    # Six totals and three live values (P21.4) per device.
+    assert len(added) == 18
     other = Device("serial-C", model="hpwh_vw_v1")
     account.devices["serial-C"] = other
     added, _ = collected(account, "sensor")
@@ -745,7 +770,7 @@ async def _setup(hass, monkeypatch, *, enabled, fetch=None):
 
 
 @pytest.mark.usefixtures("enable_custom_integrations", "legacy_platform_runtime")
-async def test_new_entities_are_registered_disabled_by_default(hass, monkeypatch):
+async def test_new_timers_are_enabled_and_energy_totals_disabled(hass, monkeypatch):
     from unittest.mock import patch
 
     from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -782,9 +807,10 @@ async def test_new_entities_are_registered_disabled_by_default(hass, monkeypatch
             "rac_timer_on",
         ]
         assert len(sensors) == 6
+        # X67: the timers are enabled by default, the energy totals not.
+        assert all(e.disabled_by is None for e in numbers)
         assert all(
-            e.disabled_by == er.RegistryEntryDisabler.INTEGRATION
-            for e in (*numbers, *sensors)
+            e.disabled_by == er.RegistryEntryDisabler.INTEGRATION for e in sensors
         )
         # Disabled entities are never added to Home Assistant: no query at all.
         await asyncio.sleep(0.05)
@@ -829,10 +855,11 @@ async def test_enabled_entities_show_values_and_write_through_the_service(
         )
         assert writes == [{"onTimestamp": (int(NOW) // 60 + 25) * 60}]
         assert hass.states.get(on).state == "25"
-        with pytest.raises(Exception):  # noqa: B017
+        with pytest.raises(ServiceValidationError) as refused:
             await hass.services.async_call(
                 "number", "set_value", {"entity_id": on, "value": 2000}, blocking=True
             )
+        assert refused.value.translation_key == "out_of_range"
         assert len(writes) == 1
         heating = registry.async_get_entity_id(
             "sensor", DOMAIN, identity + ":rac_energy_heating"
@@ -843,7 +870,7 @@ async def test_enabled_entities_show_values_and_write_through_the_service(
         await hass.async_block_till_done()
         assert hass.states.get(heating).state == "1234.5"
         assert hass.states.get(heating).attributes["unit_of_measurement"] == "kWh"
-        assert "state_class" not in hass.states.get(heating).attributes
+        assert hass.states.get(heating).attributes["state_class"] == "total"
         assert hass.states.get(cooling).state == "unavailable"
         # Twelve entities (six per device kind) share one query per device.
         assert calls == ["serial-A"]

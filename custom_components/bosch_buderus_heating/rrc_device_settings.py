@@ -7,10 +7,18 @@ controller keeps the settings of a listed radio device below
 ``/devices/list``. Only these leaves are read, and only for listed devices.
 
 Evidence: path, type and write flag of every leaf were seen on a TC100.2
-(diagnostics of issue 122, without values); the value formats come from the
-manufacturer's demo shapes. Everything here is expected, untested on real
-hardware. Not offered at all: the valve calibration (a trigger without a
-readable state, so no read-back), the repeater switch and the radio keys.
+(diagnostics of issue 122, without values); the value formats are the
+expected ones. Everything here is expected, untested on real
+hardware. Not offered at all: the radio keys.
+
+A plug-in repeater (device type ``repeater``, in any case) reports its
+repeater function in ``repeater/toggle`` (P12.2); only that leaf is read for
+it, and other device types never read it.
+
+The valve calibration is a trigger without a state of its own: a press
+sends "true" once, and the valve status (``etrv/status``) shows within a
+minute whether the valve started or finished adapting, or reports a
+problem (``calibration_step``).
 """
 
 from __future__ import annotations
@@ -23,6 +31,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
+from .numbers import finite_number
 from .pointt import Resource
 from .rrc_contract_base import RRC_ID
 
@@ -34,9 +43,12 @@ SUBFOLDERS: Final[Mapping[str, str]] = MappingProxyType(
         "device_underfloor_heating": "bwth",
         # The room controller itself; its settings sit on its own device.
         "thermostat": "thermostat",
+        # P12.2: a plug-in repeater, with its repeater function only.
+        "repeater": "repeater",
     }
 )
 VALVE = "etrv"
+REPEATER: Final = "repeater"
 
 CHILD_LOCK: Final = "childLock/enabled"
 OFFSET: Final = "offset"
@@ -47,6 +59,8 @@ MAX_VALVE_POSITION: Final = "maxValvePosition"
 VALVE_TEMPERATURE: Final = "temperatureActual"
 VALVE_STATE: Final = "valveState"
 WHISPER_MODE: Final = "whisperMode/enabled"
+VALVE_CALIBRATION: Final = "valveCalibration"
+REPEATER_TOGGLE: Final = "toggle"
 
 # Every type with a subfolder has a child lock and a temperature offset.
 SETTING_LEAVES: Final = (CHILD_LOCK, OFFSET)
@@ -64,14 +78,28 @@ VALVE_LEAVES: Final = (
     VALVE_STATE,
     MAX_VALVE_POSITION,
     WHISPER_MODE,
+    # P12.1: the calibration trigger, read only to know whether it is
+    # writable; the first leaf the cap drops.
+    VALVE_CALIBRATION,
 )
+
+
+# P12.2: a repeater reports only whether it repeats.
+REPEATER_LEAVES: Final = (REPEATER_TOGGLE,)
+_LEAVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {VALVE: VALVE_LEAVES, REPEATER: REPEATER_LEAVES}
+)
+
+
+def subfolder_leaves(subfolder: str) -> tuple[str, ...]:
+    """The leaves read below one subfolder."""
+    return _LEAVES.get(subfolder, SETTING_LEAVES)
 
 
 def type_leaves(kind: str) -> tuple[str, ...]:
     """The leaves below ``/devices/deviceN/`` read for one device type."""
     subfolder = SUBFOLDERS[kind]
-    leaves = VALVE_LEAVES if subfolder == VALVE else SETTING_LEAVES
-    return tuple(f"{subfolder}/{leaf}" for leaf in leaves)
+    return tuple(f"{subfolder}/{leaf}" for leaf in subfolder_leaves(subfolder))
 
 
 DEVICE_LEAVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
@@ -79,14 +107,24 @@ DEVICE_LEAVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
 )
 
 _SUBFOLDER = "|".join(re.escape(item) for item in SUBFOLDERS.values())
+# The subfolders with a child lock and a temperature offset.
+_SETTING_SUBFOLDER = "|".join(
+    re.escape(item) for item in SUBFOLDERS.values() if item != REPEATER
+)
 SETTING_PATH: Final = re.compile(
     rf"^/devices/device({RRC_ID})/({_SUBFOLDER})/([A-Za-z]+(?:/[A-Za-z]+)?)$"
 )
 
 
-def leaf_pattern(leaf: str, *, valve_only: bool = False) -> str:
-    """The path pattern of one leaf below the subfolders that have it."""
-    subfolders = re.escape(VALVE) if valve_only else f"(?:{_SUBFOLDER})"
+def leaf_pattern(
+    leaf: str, *, valve_only: bool = False, subfolder: str | None = None
+) -> str:
+    """The path pattern of one leaf below the subfolders that have it (or
+    below the one ``subfolder``)."""
+    if subfolder is not None:
+        subfolders = re.escape(subfolder)
+    else:
+        subfolders = re.escape(VALVE) if valve_only else f"(?:{_SETTING_SUBFOLDER})"
     return rf"^/devices/device{RRC_ID}/{subfolders}/{re.escape(leaf)}$"
 
 
@@ -105,8 +143,11 @@ def split(path: str) -> SettingPath | None:
     if match is None:
         return None
     device_id, subfolder, leaf = int(match.group(1)), match.group(2), match.group(3)
-    allowed = VALVE_LEAVES if subfolder == VALVE else SETTING_LEAVES
-    return SettingPath(device_id, subfolder, leaf) if leaf in allowed else None
+    return (
+        SettingPath(device_id, subfolder, leaf)
+        if leaf in subfolder_leaves(subfolder)
+        else None
+    )
 
 
 def offered(resource: Resource) -> bool:
@@ -213,12 +254,9 @@ def _number(resource: Resource | None) -> float | None:
         resource is None
         or resource.metadata.resource_type != "floatValue"
         or not resource.has_value
-        or isinstance(resource.value, bool)
-        or not isinstance(resource.value, int | float)
-        or not math.isfinite(resource.value)
     ):
         return None
-    return float(resource.value)
+    return finite_number(resource.value)
 
 
 # Valve states that the controller reports as a problem with the valve,
@@ -250,6 +288,22 @@ _TOKEN = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
 MAX_STATUS_ITEMS: Final = 16
 
 
+# P12.1: the valve states after a calibration was sent. Adapting (or
+# moving to the start position) shows that it started; a successful
+# adaption that was not reported before shows that it finished.
+CALIBRATION_STARTED: Final = frozenset(
+    {"VALVE_ADAPTION_IN_PROGRESS", "VALVE_RUN_TO_STARTING_POSITION"}
+)
+CALIBRATION_DONE: Final = frozenset(
+    {"VALVE_ADAPTION_SUCESSFUL", "VALVE_ADAPTION_SUCCESSFUL"}
+)
+# The written trigger value and the reads of the status after it: every
+# 10 seconds, at most six times (one minute).
+CALIBRATION_VALUE: Final = "true"
+CALIBRATION_INTERVAL: Final = 10.0
+CALIBRATION_READS: Final = 6
+
+
 @dataclass(frozen=True, slots=True)
 class ValveStatus:
     """The valve states of one ``etrv/status`` reading, without values."""
@@ -272,6 +326,66 @@ def valve_status(resource: Resource | None) -> ValveStatus | None:
     the state in ``valve`` (beside an ID and a battery state, not used).
     An empty list reports no problem.
     """
+    parsed = _status_tokens(resource)
+    if parsed is None:
+        return None
+    shape, tokens = parsed
+    known = [token for token in tokens if token in KNOWN_STATES]
+    return ValveStatus(
+        shape=shape,
+        problems=tuple(
+            dict.fromkeys(token for token in known if token in PROBLEM_STATES)
+        ),
+        unknown=len(tokens) - len(known),
+    )
+
+
+def valve_states(resource: Resource | None) -> frozenset[str] | None:
+    """P12.1: the known valve states of a status reading; ``None`` when
+    there is no valid reading."""
+    parsed = _status_tokens(resource)
+    if parsed is None:
+        return None
+    return frozenset(token for token in parsed[1] if token in KNOWN_STATES)
+
+
+def calibration_step(
+    before: frozenset[str], after: frozenset[str] | None
+) -> str | None:
+    """P12.1: what one status reading after a sent calibration shows.
+
+    ``problem``: a problem state that was not reported before; ``finished``:
+    a successful adaption that was not reported before; ``started``: the
+    valve adapts or moves to its start position; ``None``: nothing yet (or
+    no valid reading).
+    """
+    if after is None:
+        return None
+    if (after & PROBLEM_STATES) - before:
+        return "problem"
+    if after & CALIBRATION_DONE and not before & CALIBRATION_DONE:
+        return "finished"
+    if after & CALIBRATION_STARTED:
+        return "started"
+    return None
+
+
+def calibration_writable(resource: Resource | None) -> bool:
+    """P12.1: a calibration trigger that may be pressed: a writable string
+    leaf whose flags offer it."""
+    return (
+        resource is not None
+        and resource.metadata.resource_type == "stringValue"
+        and resource.metadata.writable
+        and offered(resource)
+        and resource.metadata.available is not False
+    )
+
+
+def _status_tokens(
+    resource: Resource | None,
+) -> tuple[str, tuple[str, ...]] | None:
+    """The shape and the upper-case state words of a status reading."""
     if (
         resource is None
         or not resource.has_value
@@ -295,30 +409,56 @@ def valve_status(resource: Resource | None) -> ValveStatus | None:
         if not isinstance(raw, str):
             return None
         tokens.append(raw.strip().upper())
-    known = [token for token in tokens if token in KNOWN_STATES]
     shape = "empty" if not shapes else shapes.pop() if len(shapes) == 1 else "mixed"
-    return ValveStatus(
-        shape=shape,
-        problems=tuple(
-            dict.fromkeys(token for token in known if token in PROBLEM_STATES)
-        ),
-        unknown=len(tokens) - len(known),
+    return shape, tuple(tokens)
+
+
+_DEVICE_TYPE = re.compile(r"[a-z][a-z0-9_]{0,47}")
+
+
+def device_types(devices: Resource | None) -> dict[str, int]:
+    """P12.2: how many listed devices have each type (a word, never an
+    identifier or name); malformed types count as ``invalid``."""
+    counts: Counter[str] = Counter()
+    if devices is None or not isinstance(devices.value, list):
+        return {}
+    for item in devices.value:
+        kind = item.get("type") if isinstance(item, dict) else None
+        token = kind.strip().casefold() if isinstance(kind, str) else ""
+        counts[token if _DEVICE_TYPE.fullmatch(token) else "invalid"] += 1
+    return dict(sorted(counts.items()))
+
+
+def repeater_shape(resource: Resource) -> str:
+    """P12.2: ``flag`` for the strings "true"/"false" (the switch), else
+    ``other``."""
+    return (
+        "flag"
+        if resource.metadata.resource_type == "stringValue"
+        and resource.has_value
+        and resource.value in ("true", "false")
+        else "other"
     )
 
 
 def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
     """S12: what the device settings look like, counted, without values."""
     leaves: Counter[str] = Counter()
+    repeaters: Counter[str] = Counter()
     shapes: Counter[str] = Counter()
     levels: Counter[str] = Counter()
-    problems = unknown = unused = too_few = 0
+    problems = unknown = unused = too_few = calibration_writable_count = 0
     for path, resource in resources.items():
         if (parts := split(path)) is None:
             continue
         leaves[f"{parts.subfolder}/{parts.leaf}"] += 1
         if not offered(resource):
             unused += 1
-        if parts.leaf == STATUS:
+        if parts.leaf == VALVE_CALIBRATION:
+            calibration_writable_count += calibration_writable(resource)
+        elif parts.subfolder == REPEATER:
+            repeaters[repeater_shape(resource)] += 1
+        elif parts.leaf == STATUS:
             status = valve_status(resource)
             shapes[status.shape if status is not None else "invalid"] += 1
             if status is not None:
@@ -339,4 +479,10 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
         "unknown_valve_states": unknown,
         "window_sensitivity_levels": dict(sorted(levels.items())),
         "window_sensitivity_too_few_options": too_few,
+        # P12.1: how many calibration triggers may be pressed.
+        "valve_calibration_writable": calibration_writable_count,
+        # P12.2: the shapes of the repeater function and the device types of
+        # the list, so that the type of a repeater shows.
+        "repeater_toggle_shapes": dict(sorted(repeaters.items())),
+        "device_types": device_types(resources.get("/devices/list")),
     }

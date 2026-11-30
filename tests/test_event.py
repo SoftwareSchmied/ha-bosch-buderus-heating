@@ -119,3 +119,28 @@ async def test_added_event_entity_subscribes_and_includes_optional_fields(
     entity.async_write_ha_state.assert_called_once_with()
     await entity.async_will_remove_from_hass()
     await coordinator.async_shutdown()
+
+
+def test_a_warning_by_its_class_is_announced_as_a_warning(
+    hass: HomeAssistant,
+) -> None:
+    """P01.1: class 15 on a K40 is a warning, also in the event; a
+    notification without a usable class is a marked warning (U-02)."""
+    coordinator = _coordinator(hass)
+    entity = BoschBuderusNotificationEvent(coordinator)
+    entity._trigger_event = Mock()  # type: ignore[method-assign]
+    entity.async_write_ha_state = Mock()  # type: ignore[method-assign]
+    empty = Resource(path="/notifications", values=())
+    coordinator.faults.process_resources({empty.path: empty})
+    for item, marked in (
+        ({"ccd": 5100, "fc": "15", "dlv": "8"}, False),
+        ({"ccd": 5101, "fc": "abc"}, True),
+    ):
+        notices = Resource(path="/notifications", values=(item,))
+        (lifecycle,) = coordinator.faults.process_resources({notices.path: notices})
+        entity._handle_fault_event(lifecycle)
+        event_type, attributes = entity._trigger_event.call_args.args
+        assert event_type == "appeared"
+        assert attributes["severity"] == "warning"
+        assert attributes.get("class_unknown") == ("true" if marked else None)
+    assert not coordinator.faults.active_faults

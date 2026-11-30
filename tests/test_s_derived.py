@@ -252,6 +252,9 @@ async def _calculated_year(hass: HomeAssistant, first: date) -> tuple[Any, Any, 
 
 def _attributes(rec: Any, spec: Any) -> dict[str, Any]:
     sensor = SimpleNamespace(_manager=rec, _spec=spec)
+    sensor._heat_pump_recorded = lambda: RecordingPeriodSensor._heat_pump_recorded(
+        sensor  # type: ignore[arg-type]
+    )
     return RecordingPeriodSensor.extra_state_attributes.fget(sensor)  # type: ignore[attr-defined,no-any-return]
 
 
@@ -287,7 +290,9 @@ async def test_a_counter_history_from_the_start_of_the_period_adds_nothing(
 
 def test_an_old_published_value_without_the_start_is_still_read() -> None:
     rec = SimpleNamespace(
-        published={"x": ["2026-01-01", "2027-01-01", 3.0, "counters", "hourly"]}
+        published={"x": ["2026-01-01", "2027-01-01", 3.0, "counters", "hourly"]},
+        _missing_parts={},
+        _heater_shares={},
     )
     shown = RecordingsManager.shown(rec, SimpleNamespace(key="x"))  # type: ignore[arg-type]
     assert isinstance(shown, Shown) and shown.history_start is None

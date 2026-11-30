@@ -31,6 +31,7 @@ from contextvars import ContextVar
 from types import MappingProxyType
 from typing import Final
 
+from .numbers import finite_number
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .poll_group import PollGroup
@@ -234,6 +235,21 @@ def away_active(resource: Resource | None) -> bool | None:
     return isinstance(value, str) and value.strip().lower() in _ACTIVE
 
 
+def zone_unreachable(root: str, readings: Mapping[str, Resource]) -> bool:
+    """Whether the zone reports a zone or communication error (F-08, ZONE-05).
+
+    ``readings`` are the current readings; without a status reading the zone
+    counts as reachable.
+    """
+    status = readings.get(f"{root}/{STATUS}")
+    return (
+        status is not None
+        and status.has_value
+        and isinstance(status.value, str)
+        and status.value in UNREACHABLE_STATUS
+    )
+
+
 def zone_lock(
     root: str, readings: Mapping[str, Resource], *, setpoint: bool
 ) -> str | None:
@@ -246,13 +262,7 @@ def zone_lock(
     readings do not matter: a lock that is shown is kept (expected,
     untested).
     """
-    status = readings.get(f"{root}/{STATUS}")
-    if (
-        status is not None
-        and status.has_value
-        and isinstance(status.value, str)
-        and status.value in UNREACHABLE_STATUS
-    ):
+    if zone_unreachable(root, readings):
         return "unreachable"
     if function_icon(readings.get(ZONE_LIST), root) == FUNCTION_STANDBY:
         return "standby"
@@ -317,13 +327,7 @@ def _number(resource: Resource | None) -> float | None:
     if resource is None or not resource.has_value:
         return None
     value = resource.value
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
-    ):
-        return None
-    return float(value)
+    return finite_number(value)
 
 
 def _override_value_check(
@@ -400,13 +404,13 @@ SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
-    enabled_by_default=False,
 )
+# X67: the open window detection of the system is enabled by default.
 SYSTEM_DURATION_POLICY: Final = NumberWritePolicy(
-    _SYSTEM_DURATION, "mins", 5.0, enabled_by_default=False, strict_grid=True
+    _SYSTEM_DURATION, "mins", 5.0, strict_grid=True
 )
 SYSTEM_TEMPERATURE_POLICY: Final = NumberWritePolicy(
-    _SYSTEM_TEMPERATURE, "C", 0.5, enabled_by_default=False, strict_grid=True
+    _SYSTEM_TEMPERATURE, "C", 0.5, strict_grid=True
 )
 
 # German and English names of the zone detail entities (rrc_zone_entities).

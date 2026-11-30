@@ -619,6 +619,70 @@ async def test_electricity_days_are_only_those_every_part_knows(
     assert rec.daily("unknown_measure", first, last) == ()
 
 
+async def test_a_day_with_a_gap_in_one_part_is_a_gap(hass: HomeAssistant) -> None:
+    """X98 (review 10-06): the heater part has no data on a day, the
+    compressor has; the day is a gap (the counters stand in), never the
+    compressor's electricity alone."""
+    clock = _clock()
+    rec = await manager(hass, clock, [Driver(clock)])
+    await rec.async_run("start")
+    first, last = date(2026, 11, 1), date(2026, 11, 4)
+    electricity = next(m for m in rec.measures() if m.key == "total_electricity")
+    assert electricity.counter is not None  # the counters can stand in
+    before = {
+        item.day.day: item for item in rec.daily("total_electricity", first, last)
+    }
+    assert before[3].value is not None
+    rec.ledgers["total_eheater"].days["2026-11-03"][1] = 0
+    after = {item.day.day: item for item in rec.daily("total_electricity", first, last)}
+    assert after[3].c == 0 and after[3].value is None
+    assert after[2].value == before[2].value  # the other days stay
+    # The same with a compressor gap.
+    rec.ledgers["total_eheater"].days["2026-11-03"][1] = 24
+    rec.ledgers["total_compressor"].days["2026-11-03"][1] = 0
+    gap = {item.day.day: item for item in rec.daily("total_electricity", first, last)}
+    assert gap[3].value is None
+
+
+async def test_without_a_counter_an_unanswered_heater_day_counts_as_zero(
+    hass: HomeAssistant, monkeypatch
+) -> None:
+    """X98: like ``recorded``, electricity without a counter to fall back on
+    (an iCom gateway's monitoring) takes a heater day without data as 0 once
+    the heater's path answered; a compressor gap stays a gap."""
+    from dataclasses import replace as replace_measure
+
+    clock = _clock()
+    rec = await manager(hass, clock, [Driver(clock)])
+    await rec.async_run("start")
+    first, last = date(2026, 11, 3), date(2026, 11, 3)
+    measures = [
+        replace_measure(item, counter=None) if item.key == "total_electricity" else item
+        for item in rec.measures()
+    ]
+    monkeypatch.setattr(rec, "measures", lambda: measures)
+    monkeypatch.setattr(rec, "_answered", lambda path: True)
+    compressor = rec.ledgers["total_compressor"].days["2026-11-03"]
+    rec.ledgers["total_eheater"].days["2026-11-03"][1] = 0
+    (day,) = rec.daily("total_electricity", first, last)
+    assert day.value == pytest.approx(float(compressor[0]))
+    monkeypatch.setattr(rec, "_answered", lambda path: False)
+    (day,) = rec.daily("total_electricity", first, last)
+    assert day.value is None
+    # A heater day without any row counts as 0 the same way.
+    monkeypatch.setattr(rec, "_answered", lambda path: True)
+    del rec.ledgers["total_eheater"].days["2026-11-03"]
+    (day,) = rec.daily("total_electricity", first, last)
+    assert day.value == pytest.approx(float(compressor[0]))
+    monkeypatch.setattr(rec, "_answered", lambda path: False)
+    assert rec.daily("total_electricity", first, last) == ()
+    monkeypatch.setattr(rec, "_answered", lambda path: True)
+    rec.ledgers["total_eheater"].days["2026-11-03"] = list(compressor)
+    compressor[1] = 0
+    (day,) = rec.daily("total_electricity", first, last)
+    assert day.value is None
+
+
 # ------------------------------------------------------------- the view
 async def test_the_view_answers_nothing_for_unknown_measures(
     hass: HomeAssistant,

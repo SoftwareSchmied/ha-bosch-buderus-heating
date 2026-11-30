@@ -24,6 +24,17 @@ def _browser_pytest(job: dict) -> set[str]:
     return set(runs[0].split()) - {"pytest", "--no-cov"}
 
 
+def test_ci_runs_on_every_push_of_a_work_branch() -> None:
+    """X88: a push to main or to any work branch starts CI, and it can be
+    started by hand; no pattern of an old release round is left."""
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    # PyYAML reads the key "on" as True.
+    triggers = workflow[True]
+    assert triggers["push"] == {"branches": ["main", "work/**"]}
+    assert "pull_request" in triggers
+    assert "workflow_dispatch" in triggers
+
+
 def test_ci_runs_every_home_assistant_browser_test() -> None:
     files = {path.relative_to(ROOT).as_posix() for path in FRONTEND.glob("ha_*.py")}
     assert files >= {
@@ -54,11 +65,12 @@ def test_release_publishes_only_after_the_ci_checks() -> None:
     assert set(release["release"]["needs"]) == {
         "tag",
         "frontend",
-        "compatibility",
         "minimum-version",
         "verify",
     }
-    for name in ("frontend", "compatibility", "minimum-version"):
+    # The compatibility suite (Home Assistant 2026.9.2) runs only in CI.
+    assert "compatibility" not in release
+    for name in ("frontend", "minimum-version"):
         # The same steps as in CI, so a tag alone cannot skip a CI check.
         assert release[name]["steps"] == ci[name]["steps"], name
         assert release[name]["permissions"] == {"contents": "read"}
@@ -91,7 +103,7 @@ def test_release_checks_the_tag_before_any_other_job() -> None:
     }
     assert "needs" not in release["tag"]
     assert release["tag"]["permissions"] == {"contents": "read"}
-    for name in ("frontend", "compatibility", "minimum-version"):
+    for name in ("frontend", "minimum-version"):
         assert release[name]["needs"] == ["tag"], name
     check = "\n".join(step.get("run", "") for step in release["tag"]["steps"])
     assert "git/ref/tags/${RELEASE_TAG}" in check

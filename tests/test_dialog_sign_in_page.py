@@ -17,11 +17,13 @@ from custom_components.bosch_buderus_heating.pointt import Brand
 from tests.test_cloud_setup import backend as backend
 from tests.test_cloud_setup import connect_dialog, empty_entry
 from tests.test_config_flow import _redirect_from_result
+from tests.test_translations import pending_translations
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 PAGE = "https://singlekey-id.com/redirection?f=abc123&lang=de"
+PENDING_KEYS, _ = pending_translations()
 
 
 @pytest.mark.parametrize(
@@ -135,10 +137,14 @@ def test_the_sign_in_guide_names_a_redirect_page_that_stays() -> None:
     """Step 4 of the guide: a page announcing a redirect needs its link."""
     for path in [PACKAGE / "strings.json", *(PACKAGE / "translations").glob("*.json")]:
         strings = json.loads(path.read_text("utf-8"))
-        guide = strings["config"]["step"]["auth"]["description"]
+        guide = strings["config"]["step"].get("auth", {}).get("description")
+        if guide is None:
+            # P13.2: the new guide waits for its translation (P13.json).
+            assert "config.step.auth.description" in PENDING_KEYS, path.name
+            continue
         assert strings["options"]["step"]["cloud_auth"]["description"] == guide
         (step,) = [line for line in guide.splitlines() if line.startswith("4. ")]
         assert "SingleKey ID" in step, path.name
     english = json.loads((PACKAGE / "strings.json").read_text("utf-8"))
-    assert "announcing a redirect" in english["config"]["step"]["auth"]["description"]
+    assert "announces a redirect" in english["config"]["step"]["auth"]["description"]
     assert "redirected" in english["config"]["error"]["singlekey_page"]

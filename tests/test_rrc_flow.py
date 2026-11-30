@@ -166,7 +166,21 @@ async def test_a_change_during_the_protection_pause_says_so(hass, environment):
     coordinator.client.put_resource_value.assert_not_awaited()
 
 
-@pytest.mark.parametrize("empty", [True, False])
+async def test_an_empty_week_can_be_filled_again(hass, environment):
+    """P07.2: a week without switch points stays editable (add a point)."""
+    flow, coordinator = make_flow(hass, environment)
+    resource = replace(RESOURCES[WEEK], value=[])
+    coordinator.data[WEEK] = replace(coordinator.data[WEEK], resource=resource)
+    result = await flow.async_step_rrc_programs({"program": f"1:{WEEK}"})
+    assert result["step_id"] == "rrc_schedule"
+    day = await flow.async_step_rrc_schedule({"day": "mo"})
+    options = [
+        item["value"] for item in day["data_schema"].schema["point"].config["options"]
+    ]
+    assert options == ["add"]
+
+
+@pytest.mark.parametrize("empty", [False])
 async def test_readonly_or_empty_week_can_be_viewed_without_writes(
     hass, environment, empty
 ):

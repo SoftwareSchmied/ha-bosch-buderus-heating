@@ -54,7 +54,12 @@ class BaconPool:
         if self.auth_failed.is_set():
             raise BaconError("authentication")
 
-    def updated(self) -> None:
+    def updated(self, serial: str | None = None) -> None:
+        """Tell every source, or (X97) only the one of a changed device."""
+        if serial is not None:
+            if (source := self.sources.get(serial)) is not None:
+                source.updated()
+            return
         for source in tuple(self.sources.values()):
             source.updated()
 
@@ -77,7 +82,8 @@ class BaconPool:
                     async_get_clientsession(self.connection.hass),
                     self.connection.tokens,
                     request_guard=self.request_guard,
-                    backoff=self.connection.backoff,
+                    # X108: its own pause, apart from the heating cloud's.
+                    backoff=self.connection.bacon_backoff,
                     request_semaphore=self.connection.resources.semaphore,
                     expected_account=expected,
                 )
@@ -135,9 +141,13 @@ class ManagedBaconAccount(BaconAccount):
         self.pool.guard()
         self.client.check_request()
 
+    def _device_updated(self, serial: str | None) -> None:
+        self.pool.updated(serial)
+
     def on_error(self, error: BaconError) -> None:
         if error.category == "rate_limited":
-            self.pool.connection.backoff.activate(error.retry_after)
+            # X108: a limit of this cloud pauses only this cloud.
+            self.pool.connection.bacon_backoff.activate(error.retry_after)
         elif error.category in {"authentication", "account_changed"}:
             self.pool.auth_failed.set()
 
@@ -216,7 +226,8 @@ class ManagedBaconAccount(BaconAccount):
         }
         if added:
             try:
-                self._set_membership(await self.client.get_devices())
+                # X97: the region is the one of the devices in use.
+                self._set_membership(await self.client.get_devices(tuple(selected)))
             except BaconError as error:
                 if error.category in FATAL_SYNC_ERRORS:
                     raise
@@ -392,9 +403,16 @@ class BaconDeviceAccess:
         return await self.source.operation(lambda: self.account.read_state(serial))
 
     async def write_state(
-        self, serial: str, desired: dict[str, Any], validator: WriteValidator
+        self,
+        serial: str,
+        desired: dict[str, Any],
+        validator: WriteValidator,
+        *,
+        trigger: bool = False,
     ) -> Shadow:
         self._check(serial)
         return await self.source.operation(
-            lambda: self.account.write_state(serial, desired, validator)
+            lambda: self.account.write_state(
+                serial, desired, validator, trigger=trigger
+            )
         )

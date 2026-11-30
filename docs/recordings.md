@@ -60,14 +60,34 @@ ventilation systems.
      a dozen in the first hourly runs and a few per hour afterwards, well
      below the regular reads of the integration.
 
+   Without a working local access the cloud is asked as well for further
+   recordings of the local data port's list where the plant shows what they
+   belong to: the burner and the boiler's own electricity (total, heating
+   and hot water) on a plant with the energy monitoring and a boiler (a
+   burner part in the counters, a hybrid system, or the plant kind
+   `boiler` or `hybrid`), the cooling, pool, solar and ventilation
+   recordings and the outdoor and supply temperature where the plant shows
+   the matching reading, and the room temperature of each heating circuit
+   and the temperature of each hot water circuit the plant shows (these
+   two are read through the local data port as well). Never for an iCom
+   gateway. Energy is read before temperatures within the reads of a run;
+   one of these recordings that answers 404 is looked for again once a day.
+   Their period entities are created disabled (the boiler's total
+   electricity follows the rule of the total electricity). Expected,
+   untested on a real installation.
+
    The cloud's pauses and rate limits apply as for every other read; a
-   pause or a rate limit during a run ends it. The manufacturer's app reads
-   the recordings of a whole period at once (`query=all&sampleRate=all`);
-   that form was refused (403) for a real account, so the integration
-   reads one day, month or year per request.
+   pause or a rate limit during a run ends it. Reading the recordings of a
+   whole period at once (`query=all&sampleRate=all`) was refused (403) for
+   a real account, so the integration reads one day, month or year per
+   request.
 3. **Counters of the integration**: where neither recording has a value,
    the period entities use the change of the integration's own counter
    entity over the period (from Home Assistant's long-term statistics).
+   A heat counter falls by the heat a defrost takes back, so a period with
+   defrosts and no heat produced (hot water on a day without a charge) can
+   show slightly less than 0 kWh; this way the values of all periods add up
+   to the change of the counter.
 
 The recordings are read only for a plant that offers a reading they belong
 to: an energy counter collection, the starts or working time of the heat
@@ -77,7 +97,13 @@ period entities (`waiting` is `no_heat_source_anchor` in the diagnostics).
 
 A recording that answers 404 is tried again once a day; one that answers 403
 is not tried again before the next start. A recording in an unknown unit is
-not used. A recording whose reads fail (another error, an answer that is no
+not used. An energy recording that names no unit at all (none, empty or
+blanks only) is taken as kWh and shows `unit_assumed: kWh` in the
+diagnostics; a recording an earlier version left out for a missing unit is
+asked again once. The [plausibility bound](#plausibility-bound) still
+discards a recording in Wh sent without a unit. The gas of a WDDW2 water
+heater and the solar yield of an iCom gateway are never taken without a
+unit. A recording whose reads fail (another error, an answer that is no
 recording, a server error of the local data port) is tried again once a day
 (locally after two failures in a row when it answered before; what was read
 stays) and never holds up the others; a cloud recording that fails while
@@ -119,6 +145,14 @@ Attributes:
 | `derived_from` | The recordings, or the counter entity, the value comes from |
 | `method` | `recording` or `calculated`, as in the name |
 | `counter_history_start` | Only on a *(calculated)* value of a month or year that starts before the counter's statistics in Home Assistant: the first day of those statistics |
+| `heat_generator` | `boiler` on the burner, on the boiler's own electricity and, on a hybrid system, on the gateway's heat (see [the heat pump of a hybrid system](#the-heat-pump-of-a-hybrid-system)) |
+| `calculated_electric_heater_share_percent` | Only on an electricity from the recordings that is the sum of compressor and electric heater, when both have data in the period and their sum is above 0: the heater's share, heater / (compressor + heater) × 100, one decimal. Not for a value from the counters, the *(calculated)* companion, a heater counted as 0 for want of data (`parts_missing`) or the boiler's own electricity. Not kept in the recorder |
+
+The plant's own electricity recording (`emon/<mode>/electricity`, a heat
+pump answers 404 there) is the boiler's auxiliary electricity: its period
+entities are named for example *Total – Boiler auxiliary electricity
+yesterday (system recording)* (in German *Kessel-Hilfsstrom*). The burner's
+entities keep the name *Burner energy*.
 
 A *(calculated)* energy of a month or year sums what the counter entity's
 statistics in Home Assistant hold, so it covers the period only from
@@ -145,6 +179,13 @@ where the entity uses them), a month with such a day uses the plant's month
 value, and a month without data adds nothing to its year. The plant's
 placeholder values for such slots are dropped.
 
+A period entity without a value (a previous year the plant has no data for yet,
+cooling without cooling operation, a day not confirmed by a second read) shows
+the state `unknown`. It shows `unavailable` only when it has no value and no
+source of the recordings is attached (for example while the integration unloads). A
+source that is attached but does not answer, such as during a cloud outage, leaves
+the state `unknown`; a value already read stays available.
+
 ## Series without a local path: water softener and boilers
 
 A few recordings exist only in the cloud, under paths a heat pump does not
@@ -158,28 +199,247 @@ controller and every plant without the matching readings are not asked for
 these paths. A heat pump of an older firmware without `/heatSources/emon` that
 shows a heat pump reading counts as a boiler here: its three boiler paths are
 asked (a 404 is remembered, at most one read per path and day), and an entity
-exists only for a path that answers.
+exists only for a path that answers. A heat pump behind an iCom gateway is
+the exception (see [the next section](#the-heat-pump-behind-an-icom-gateway)).
 
 | Recording | Asked on a plant with | Unit accepted | Name |
 |---|---|---|---|
 | `/recordings/swCircuits/sw1/sensor/water` | a softener circuit (`/swCircuits/sw1/...`) | L, m³ (shown in L) | *Water consumption* |
-| `/recordings/heatSources/actualCHPower` | a heat source with a reading a recording belongs to, without the energy monitoring (`/heatSources/emon`) a heat pump has | kWh, Wh, MWh | *Heating – Boiler energy* |
+| `/recordings/heatSources/actualCHPower` | a heat source with a reading a recording belongs to, without the energy monitoring (`/heatSources/emon`) a heat pump has | kWh (in any case), Wh, MWh, kBtu; kW behind an iCom gateway only | *Heating – Boiler energy* |
 | `/recordings/heatSources/actualDHWPower` | as above | as above | *Hot water – Boiler energy* |
-| `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | as above | as above | *Total – Energy consumed* |
+| `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | as above, and a heat pump behind an iCom gateway | as above; kW behind an iCom gateway only | *Total – Energy consumed* |
+| `/recordings/heatSources/actualPower` | as the boiler's heating energy | as above | *Total – Boiler energy* (heating and hot water together: do not add it to the two in the energy dashboard) |
+| `/recordings/solarCircuits/sc1/solarYield` | every iCom gateway | kWh, Wh, MWh, kBtu, kW and W (a thousandth of kW); no answer without a unit | *Solar yield*, on the solar circuit's device |
+| `/recordings/heatSources/hs1/sensor/electricity` | a WDDW2 water heater (it shows `/heatSources/hs1/sensor/electricity` or `/heatSources/hs1/sensor/gas`) | kWh, Wh, MWh, kBtu | *Electricity consumption* |
+| `/recordings/heatSources/hs1/sensor/gas` | as above | as energy kWh, Wh, MWh, kBtu (shown in kWh), or by volume m³, ft³ (shown in m³); no answer without a unit | *Gas consumption* |
+| `/recordings/dhwCircuits/dhw1/sensor/water` | as above | L, m³, US gallons (shown in L) | *Water consumption* |
+
+The gas of a WDDW2 is kept as energy or by volume, as its answers name it.
+When it changes between the two, its series is built anew under a key of its
+own (separate entities and statistics, nothing mixed), and the diagnostics
+show `unit_changed` for it. Another unit of the same kind (for example after
+the device's units were switched) is converted as usual.
 
 A plant with a softener circuit and no heat source reads only the water
 recording. On a plant with local access the water or boiler paths are asked
 in a short cloud run after the local run; they cost at most one read per
 path and day while they do not answer. The recordings take part in the
-import into the statistics like the others (water in litres, energy in kWh);
+import into the statistics like the others (water in litres, energy in kWh,
+gas by volume in m³);
 no counter is calculated for them, so there is no *(calculated)* companion.
 
+The energy monitoring (*Total – Energy consumed*) answers samples of the mean
+power; see [samples of the mean power](#samples-of-the-mean-power).
+
 Expected, untested on a real installation: no answer of a softener or a boiler
-has been seen yet. The paths and the meaning of the values (energy summed per
-hour, day and month, as for the heat pump) follow the recordings the
-manufacturer's app reads; if a plant answers in another form, the series is
-discarded (`unit` or a count mismatch in the diagnostics) rather than shown
-wrongly. Please report such a case on GitHub with the diagnostics.
+has been seen yet. The water and the boiler's heat for heating and hot water
+are sums per hour, day and month, as for the heat pump; the consumed energy,
+and behind an iCom gateway every one of them, is read as samples of the mean
+power (see [samples of the mean power](#samples-of-the-mean-power)). If a plant answers
+in another unit, the series is discarded (`unit` in the diagnostics), and a
+slot of a sum whose count does not fit is not taken (`answer_count_form`),
+rather than shown wrongly. Please report such a case on GitHub with the
+diagnostics.
+
+## The heat pump behind an iCom gateway
+
+A heat pump behind an iCom gateway records its energy under the energy
+monitoring instead of the paths of a K30 or K40 heat pump:
+
+| Recording | Name |
+|---|---|
+| `/recordings/heatSources/total/energyMonitoring/outputProduced` | *Total – Heat produced* |
+| `/recordings/heatSources/total/energyMonitoring/compressor` | *Total – Compressor electricity* |
+| `/recordings/heatSources/total/energyMonitoring/eheater` | *Total – Electric heater electricity* |
+| `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | *Total – Energy consumed* |
+| heat minus compressor and heater (calculated) | *Total – Environmental energy* |
+
+They are read from the cloud for an iCom gateway whose plant kind is
+`heat_pump` (the heat source type `hs1/type` reports a heat pump, see
+[system components](system-components.md)); of the three boiler paths only
+the consumed energy is then asked. Since 0.9.3-beta.7 they are read as well for
+an iCom hybrid system whose heat pump is reported (a heat pump type at one
+heat source and a boiler type at another): the plant kind stays `hybrid`,
+and its boiler series are read as on any boiler. A hybrid system known only
+from the names of its resources reads no heat pump series. Expected,
+untested on a real installation. An iCom boiler, an iCom gateway whose plant kind is not known yet
+and every other gateway read exactly as before. Each recording that answers
+becomes the five period entities, and the electricity (compressor plus
+heater) a measure of its own; enabled by default are the heat produced and
+the electricity, as on a K40. There is no counter of the integration for
+them, so there is no *(calculated)* companion. A path that answers 404 is
+asked again once a day; one in a unit other than kWh (in any case, for
+example `KWh`), Wh, MWh, kBtu or kW gives no entity. The diagnostics
+show the unit each of the four answered in, whether it was taken or not.
+All four are read as samples of the mean power (see
+[the next section](#samples-of-the-mean-power)).
+
+When the electric heater recording has no data at all in a period (every
+slot without a count) while the compressor has, the electricity of that
+period counts the heater as 0, and its period entity has the attribute
+`parts_missing: [eheater]`. A period without compressor data stays without
+a value. This applies to this electricity only: the electricity of a K30 or
+K40 falls back on the counters instead.
+
+The consumed energy is the electricity of the heat pump as the gateway counts
+it. It is a measure of its own with its five period entities, disabled by
+default, and it is never added to the electricity (compressor plus heater):
+whether it holds the heater as well is not known yet, so the two are kept
+apart and nothing is counted twice. Use either *Total – Electricity* or
+*Total – Energy consumed* in the energy dashboard, not both.
+
+Every iCom gateway (heat pump or boiler) is asked for the solar yield of the
+first solar circuit (`/recordings/solarCircuits/sc1/solarYield`), read as
+samples of the mean power like the energy monitoring; W is taken there as
+well. Where it answers it becomes the five period entities *Solar yield* on
+the solar circuit's device (disabled) and a statistic; a 404 is asked again
+once a day. A solar yield an earlier version read for the diagnostics only is
+read again. Values above the plausibility bound are discarded, which also
+catches W and kW mixed up. Expected, untested on a real installation.
+
+The compressor and the electric heater have period entities of their own,
+*Total – Compressor electricity* and *Total – Electric heater electricity*,
+enabled by default since 0.9.3-beta.8. Since 0.9.3-beta.8 the environmental energy follows from
+these recordings as well: *Total – Environmental energy yesterday
+(calculated)* and the other four periods, the heat produced minus the
+electricity (compressor plus heater, a heater without any data in the period
+counted as 0 as in the electricity, with `parts_missing`). It has no value
+when the difference is negative or when the heat or the compressor has no
+data in the period, and it is enabled by default. An existing installation
+gets these entities enabled once with the update, unless you disabled them
+yourself.
+
+Confirmed on a real iCom heat pump (Compress 6000 AWM, 0.9.3-beta.7, #467):
+the heat produced and the electricity of yesterday, this month and this year
+matched the values of the manufacturer's app to its rounding
+(for example 40.17 kWh against 40.2 kWh heat yesterday, 15.07 kWh against
+15.1 kWh electricity yesterday). The consumed energy has answered on a real
+iCom heat pump, in a unit earlier versions did not take; the diagnostics show
+that unit, also when it is taken. The environmental energy is calculated from
+the confirmed recordings and was not compared with the app.
+
+*Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
+und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
+Verdichter*, *Gesamt – Strom Heizstab*, seit 0.9.3-beta.8 standardmäßig
+aktiviert). Seit
+0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
+(berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
+plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
+oder Verdichter im Zeitraum, standardmäßig aktiviert. Eine vorhandene
+Installation bekommt diese Entitäten mit dem Update einmalig aktiviert,
+außer Sie haben sie selbst deaktiviert. Die Aufzeichnungen der
+Wärme und des Stroms stimmten an einer echten iCom-Wärmepumpe (Compress 6000
+AWM, #467) auf die Rundung der Hersteller-App mit deren Werten überein; die
+Umweltenergie ist daraus berechnet und wurde nicht mit der App verglichen.
+
+## Samples of the mean power
+
+The energy monitoring (`/recordings/heatSources/total/energyMonitoring/...`)
+of an iCom gateway, and the consumed energy of a boiler behind a K30 or K40
+gateway as well, answers each slot as the
+sum `y` of `c` samples of the mean power, for example about 60 per hour and
+about 1,440 per day: a day of 420 from 1,439 samples is 7 kWh. The energy of
+a slot is the mean `y / c` times the hours of the slot, whatever the sample
+rate: one hour for an hour, the hours of the day for a day (23 or 25 on a
+change of summer time) and the hours of the month for a month of the year
+interval. A slot still running counts the hours elapsed so far. A slot with
+`c` 0 stays a gap. Because the mean is a power, a unit of power (kW) is taken
+for these recordings behind an iCom gateway. kW is never taken from a K30, K40
+or other gateway (also not for the consumed energy of a boiler there).
+
+Behind an iCom gateway every energy recording is read this way, the boiler's
+heat for heating and hot water (`actualCHPower`, `actualDHWPower`) as well,
+and kW is taken for each of them there. A stored month of such a recording
+whose count is above its hours is corrected in the first run that knows the
+iCom gateway (`months_corrected`). A K30, K40 or other gateway reads its
+energy sums exactly as before.
+
+Up to 0.9.3-beta.5 the months of such a recording (the consumed energy)
+were taken with the sum as it was, up to about 60 times too high, and the hours
+and days only for a count of up to 60 per hour. When the recordings are loaded,
+a stored month of such a recording whose count is above its hours (only such
+a month was kept too high) is corrected to the mean times its hours when it
+ended, and read again when it is still running; the diagnostics count
+this as `months_corrected`. Days and hours stored before stay as they were
+(they differ only where samples were missing). With the import on, a row of
+the statistics that was made from such a month is imported again when it is
+still among the rows kept for comparison (the last eight days); an older one
+stays in the statistics. To replace it, use **Delete imported statistics** in
+the options and switch the import on again.
+
+## The heat pump of a hybrid system
+
+On a hybrid system (a heat pump together with a boiler) the gateway's energy
+recordings (`/recordings/heatSources/emon/...`) count the boiler's heat. The
+gateway keeps recordings of the heat pump under its heat source:
+
+| Recording | Content |
+|---|---|
+| `/recordings/heatSources/hs2/emon/total/outputProduced` (also `ch`, `dhw`) | Heat produced by the heat pump |
+| `/recordings/heatSources/hs2/emon/total/compressor` (also `ch`, `dhw`) | Electricity of its compressor (the heat pump of a hybrid system has no electric heater) |
+
+They are asked for a plant with a burner share (burner energy in the
+gateway's counters, or a hybrid manager) whose heat pump reports counters of
+its own under that heat source (for example
+`/heatSources/hs2/emon/totalConsumption`, see
+[calculated values](calculated-values.md)), and only for that heat source
+(`hs2` to `hs6`). A hybrid system without such counters (plant kind
+`hybrid`, see [system components](system-components.md)) is asked for those
+of `hs2`, the heat source of a hybrid system's heat pump; only the recordings
+that answer are kept. A plant with a heat pump only and an iCom gateway are
+never asked. With a local
+access they are read through the local data port like the other recordings;
+the cloud is asked only for those the local access does not answer. Without
+a local access the cloud reads them like the nine energy recordings, with
+the same limits, and before them, so that their history (back-fill) comes
+first. A path that answers 404 is remembered and asked again once a day.
+
+Their period entities exist for the current month, the previous month and
+the current year, for total, heating and hot water: the heat pump's heat
+(*Heat pump – Total – Heat produced this month (system recording)*), its
+compressor's electricity and its environmental energy (*Heat pump – Total –
+Environmental energy this month (calculated)*: heat minus electricity,
+unknown when negative or when either has no data in the period). The total
+heat and electricity are enabled by default, the rest disabled. They use the
+days read anyway (no reads of today for them). An entity appears only for a
+recording that has answered (the environmental energy only with the heat and
+the compressor of its mode); a plant with a heat pump only never gets them.
+The import into the statistics takes the recordings like the others (named
+for example *Heat pump – Total – Heat produced (system recording)*).
+
+The performance factors and the environmental energy of the heat pump use
+them for yesterday, the months and the years. A hybrid system whose heat
+pump reports no counters of its own gets its factors of yesterday, the months
+and the years from these recordings alone, once the heat and the compressor
+of the mode have answered (`basis: heat_pump_recordings`, see
+[calculated values](calculated-values.md)). On such a plant the period entities of the
+gateway's heat (total, heating, hot water) carry the attribute
+`heat_generator: boiler` when the heat pump reports counters of its own or
+at least one recording under its heat source has answered. A hybrid system
+without such counters whose `hs2` recordings have not answered (for
+example all with 404) gets no such attribute.
+
+Since 0.9.3-beta.8 the period entities of the gateway's heat (total,
+heating, hot water, also the *(calculated)* ones) and their statistics are
+named after the boiler on every detected hybrid system (a hybrid manager or
+hybrid system is detected, or the plant kind is `hybrid`), for example
+*Boiler – Total – Heat produced yesterday (system recording)* (in German
+*Kessel – Gesamt – Erzeugte Wärme gestern (Anlagenaufzeichnung)*), as the live
+entities are. Unique IDs stay; the entity IDs follow the names, on an existing
+installation once with the update (see
+[Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
+*Deutsch:* Bei einer Hybridanlage zählen die Aufzeichnungen des
+Gateways die Wärme des Kessels; ihre Zeitraum-Entitäten und Statistiken heißen
+deshalb seit 0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme
+gestern (Anlagenaufzeichnung)*; Unique IDs bleiben, die Entity-IDs folgen den
+Namen.
+
+Expected, untested on a real installation: the paths follow the local data
+port's list of recordings for the heat sources hs2 to hs6; an answer of a
+real hybrid system has not been seen yet, with or without the heat pump's
+own counters (not yet confirmed on a real hybrid system without them, #138).
+Please report on GitHub with the diagnostics whether `hs2_total_heat` and
+`hs2_total_compressor` show `ok` there.
 
 ## Import into the statistics
 
@@ -194,6 +454,17 @@ of the month.
 
 - Use **either** these statistics **or** the counter entities in the energy
   dashboard, not both: both count the same energy.
+- **No fixed price for these statistics.** Home Assistant offers a fixed price
+  (or a price entity) in the **Energy** dashboard only for counters that are
+  entities. An imported external statistic has no such choice, so no cost can
+  be assigned to it there. If you want costs, use the counter entities of the
+  integration in the dashboard instead of the statistics (not both, see
+  above).
+  *Deutsch:* Im **Energie**-Dashboard bietet Home Assistant einen festen Preis
+  (oder eine Preis-Entität) nur für Zähler an, die Entitäten sind. Einer
+  importierten externen Statistik lässt sich dort kein Preis zuordnen. Wer
+  Kosten sehen möchte, nimmt im Dashboard die Zähler-Entitäten der Integration
+  statt der Statistiken (nicht beides, siehe oben).
 - An hour is imported once it ended at least 15 minutes ago and two reads
   gave the same value; the hour still running is never imported. Every run
   reads the last 48 hours again; a changed hour is imported again from
@@ -206,15 +477,22 @@ of the month.
 - Hours without data (`c = 0`, for example while the plant was off) stay
   gaps, never zeros. Nothing is interpolated.
 - Values with a start more than an hour ahead, before the first recorded
-  day, below zero or above 90 kWh per hour (1.5 × 60 kW, days and months
-  scaled) are discarded and counted in the diagnostics. The bound only
-  catches obvious garbage; it is the same for every recording. A discarded
+  day, below zero or above the plausibility bound (90 kWh per hour for a
+  heat pump, 500 for a boiler, days and months scaled, see
+  [plausibility bound](#plausibility-bound)) are discarded and counted in
+  the diagnostics. The bound only catches obvious garbage. A discarded
   hour counts as a gap: the other hours of its day are imported, and the
   day is summed up without it.
 - A day whose hours cannot be placed on a change of summer time is imported
   as one day.
 - Switching the import off keeps what was imported; switching it on again
   goes on from the last imported hour.
+- A reload of the entry (a changed option, for example) goes on from the
+  last imported hour as well: the integration saves its record of the
+  recordings when the entry unloads. Should that record be older than the
+  imported rows (Home Assistant ended without saving, after a power cut for
+  example), the rows after its last imported hour are written again
+  (counted as `import_rows_unknown`); the sum never falls.
 - The statistic IDs are derived from the gateway with a key of this Home
   Assistant: a new entry for the same gateway continues the same statistics
   and writes the available history again on top of the sum before it; the
@@ -236,6 +514,47 @@ of the month.
   rows on full UTC hours only. The diagnostics show
   `time_zone_on_the_hour: false`; the period entities work as usual.
 
+## Counts that do not fit
+
+Energy, starts and working time are sums with one value per hour (except the
+[samples of the mean power](#samples-of-the-mean-power)): the count
+`c` is 1 for an hour and, for a day, the number of hours with a value, at most
+the hours of the day (24, or 23 and 25 on a change of summer time). A gateway that answers minute values instead
+(`c` 60 per hour, `y` the sum of the minutes) would show about 60 times too
+much, so a slot whose count does not fit is not taken. Nothing is
+interpolated; the slot stays a gap, and the diagnostics count it as
+`answer_count_form` under the events of the recording. Temperatures are means and
+volumes are not judged. A day with a count below the hours of the day (the plant
+was off for some hours) is taken as it is; only a count above the hours of
+the day is discarded. Please report a plant that shows
+`answer_count_form` on GitHub with its diagnostics.
+
+A slot without a count (`c = 0`) that still names a value (for example
+`y = 5`) stays a gap as well. It is counted in the diagnostics as
+`answer_gap_with_value` (one event per answer read, so the number grows with
+every read of the same answer); the usual placeholders (`y` 0 or 1), a
+negative `y` and slots still to come are not counted.
+
+A local recording is read slot by slot, like a cloud recording: a slot that
+is no pair of numbers or has a negative count is left out
+(`answer_invalid_value`), and a group whose end lies before its start is left
+out (`answer_reversed_group`); the other slots and groups are kept. A
+recording type other than `actual` does not drop the recording, and a group
+of another sample rate is left out as `answer_unknown_rate`.
+
+## Plausibility bound
+
+An energy value above the bound per hour (a day 25 times, a month 745 times
+the bound) is discarded as `implausible`; a discarded hour is a gap. The
+bound is 90 kWh per hour for the recordings of a heat pump. A recording that
+counts a boiler has 500 kWh per hour: the boiler recordings
+(`actualCHPower`, `actualDHWPower`, the consumed energy), a burner part and,
+on a boiler or a hybrid system (plant kind), every energy recording of the
+gateway itself. The bound is never below 1.5 times the nominal output the
+component table knows for the plant's heat generators. The diagnostics show
+the plant-wide bound as `plausibility_limit_kwh_per_hour`, and a different
+bound of a recording under that recording.
+
 ## Diagnostics
 
 The section `recordings` of each gateway shows, without values, dates or
@@ -249,7 +568,25 @@ plant's UTC offset differs from the time zone of Home Assistant, and the
 plausibility bound per hour. Also: `time_zone_on_the_hour` (`false`: the
 import waits), `local_paths_read_by_days_only` (recordings whose whole
 history did not arrive in time) and `cloud_paths_left_out` (cloud
-recordings left out for a while after a failed read); a run reports
+recordings left out for a while after a failed read), and on a hybrid system
+`heat_pump_source` (the heat source whose own recordings are read, for
+example `hs2`, with its recordings listed as `hs2_total_heat`,
+`hs2_total_compressor` and so on, and `heat_pump_source_basis`: `counters`
+for a heat pump with counters of its own, `plant_kind` for a hybrid system
+without them), on an iCom heat pump `icom_heat_pump: true`
+with its recordings `monitoring_total_heat`, `monitoring_total_compressor`,
+`monitoring_total_eheater` and `sc1_solar_yield`, and per recording the
+`unit` it answered in when that unit was not taken (for the solar yield
+and the four recordings of the energy monitoring also when it was taken),
+as written and cut to 16 characters, left out when it holds a character that
+cannot be printed (the unit only, never a value);
+a recording left out for its unit is asked again as soon as a version takes
+that unit, and once when an earlier version kept no unit for it;
+`unit_assumed: kWh` for an energy recording whose last answer named no unit
+(with the event `answer_unit_assumed_kwh`), `unit_changed` for the gas of a
+WDDW2 whose kind of unit changed, and the event `answer_gap_with_value` (see
+[counts that do not fit](#counts-that-do-not-fit));
+a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and
 `import_rows_not_on_the_hour` where they apply.
 
@@ -260,6 +597,17 @@ recordings left out for a while after a failed read); a run reports
   days).
 - The days of the periods follow the plant. When the time zone of Home
   Assistant differs from the plant's, the attributes show the plant's days.
+  Which day is current is decided by Home Assistant's clock in Home
+  Assistant's time zone, not by the gateway's clock: Home Assistant keeps its
+  statistics in one time zone, and a gateway clock that runs wrong would
+  otherwise move values into the statistics of another day. If Home Assistant
+  uses another time zone than the plant, or the gateway's clock runs wrong,
+  hours around midnight can land on the day before or after; the disabled
+  sensor **Gateway clock deviation (calculated)** shows how far the gateway's
+  clock is off.
+- Tested with constructed answers; not yet confirmed on a real iCom boiler
+  or a plant above 60 kW: the samples of the mean of every energy recording
+  behind an iCom gateway, the heater counted as 0 and the boiler's bound.
 - A plant with more than one heat source records per heat source in paths
   the integration does not read yet. The same holds for a plant with more
   than one softener circuit: only `sw1` is read.

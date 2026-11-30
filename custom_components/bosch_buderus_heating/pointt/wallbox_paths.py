@@ -38,6 +38,8 @@ READ_LEAVES: Final = frozenset(
         "conf/overloadProtection/currentLimit",
         "conf/overloadProtection/powerLimiter",
         "conf/overloadProtection/powerLimit",
+        "info/paragraph14a",
+        "info/relaisAvailable",
     }
 )
 
@@ -99,6 +101,13 @@ def setting_value_valid(leaf: str, value: JsonValue) -> bool:
     return isinstance(value, str | int | float)
 
 
+# P19.4: the connection state of the wallbox gateway, outside ``cp0``. Only
+# these two paths; never ``/gateway/wifi/mac``, ``/gateway/wifi/ssid``,
+# ``/gateway/eth0/mac`` or ``/gateway/uuid`` (network names, addresses and
+# identifiers are not read).
+GATEWAY_STATE_PATHS: Final = ("/gateway/wifi/state", "/gateway/eth0/state")
+
+
 # History (opt-in): the charge log and the energy history. Their queries are
 # built only from timestamps and the fixed values below.
 HISTORY_SIGNALS: Final = ("gridEnergy", "solarEnergy")
@@ -106,7 +115,7 @@ HISTORY_SAMPLE_RATE: Final = "P31D"
 
 
 def _local_time(value: datetime) -> str:
-    """The app sends local date and time without an offset."""
+    """Local date and time, sent without an offset."""
     return value.replace(microsecond=0, tzinfo=None).isoformat()
 
 

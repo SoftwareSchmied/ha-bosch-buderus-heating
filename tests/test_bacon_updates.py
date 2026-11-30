@@ -1,4 +1,4 @@
-"""App-shaped messages, field freshness and write acknowledgement regressions."""
+"""Realistic messages, field freshness and write acknowledgement regressions."""
 
 import copy
 from unittest.mock import patch
@@ -240,7 +240,8 @@ async def test_desired_ack_then_reported_confirmation(reported):
     else:
         with pytest.raises(BaconError, match="command_unconfirmed"):
             await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
-    assert sum(x.endswith("/update") for x in sends) == 1
+    # X70: an unconfirmed command is followed by taking its field back.
+    assert sum(x.endswith("/update") for x in sends) == (1 if reported else 2)
 
 
 async def test_desired_only_get_does_not_complete_read_or_clear_uncertainty():

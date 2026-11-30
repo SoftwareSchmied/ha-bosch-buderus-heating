@@ -7,16 +7,19 @@ import binascii
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta, timezone, tzinfo
 from functools import lru_cache
 
+from .can_holiday import circuit_holiday as can_circuit_holiday
 from .legacy_holidays import (
+    CAN_PERIOD_PATTERN,
     SYSTEM_INFO_PATH,
     icom_assignments,
     icom_components,
     icom_dates,
     icom_empty,
+    icom_free,
     icom_mode,
     icom_modes,
     icom_slots,
@@ -46,8 +49,10 @@ HOLIDAY_PERIOD_PATHS = (HOLIDAY_LIST_PATH, HOLIDAY_CONFIGURATION_PATH)
 
 _MAX_CANDIDATES = 64
 _MAX_DEPTH = 6
-_MIN_YEAR = 2000
-_MAX_YEAR = 2100
+# The years a holiday may lie in: a stored day (or time) outside them is not
+# read, and a holiday outside them is not written.
+HOLIDAY_FIRST_YEAR = 2000
+HOLIDAY_LAST_YEAR = 2100
 _MAX_HOLIDAY_ID = 2_147_483_647
 _MAX_NAME_LENGTH = 80
 _CIRCUIT_PATTERN = re.compile(r"(?:hc|dhw|vent)\d+", re.IGNORECASE)
@@ -106,6 +111,8 @@ _FALSE_TOKENS = frozenset(
 )
 _TRUE_TOKENS = frozenset({"1", "active", "enabled", "on", "running", "true"})
 _UNKNOWN_TOKENS = frozenset({"notavailable", "notsupported", "unknown"})
+# P08.5: an entry of /holidayMode/activeModes naming an active holiday.
+_HOLIDAY_ID_ENTRY = re.compile(r"hm[1-9][0-9]{0,2}", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +176,9 @@ class HolidayWriteConfiguration:
     source_path: str = HOLIDAY_CREATE_PATH
     can_delete: bool = True
     fix_temperature_step: float | None = None
+    # P08.9: only the dates are changed (HMI800 HP Light); every other field
+    # stays as the slot has it, readable or not.
+    dates_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,8 +216,13 @@ def parse_holiday_state(
     fallback_timezone: tzinfo | None = UTC,
     timezones: Mapping[str, tzinfo | None] | None = None,
     now: datetime | None = None,
+    gateway_now: datetime | None = None,
 ) -> HolidayState:
-    """Parse all supported PointT holiday shapes without trusting their schema."""
+    """Parse all supported PointT holiday shapes without trusting their schema.
+
+    ``gateway_now`` (X95): the time on the gateway, for the holidays of the
+    circuits on a CAN bus; without it ``now`` applies.
+    """
     timezone, timezone_source = _select_timezone(
         resources, fallback_timezone, timezones
     )
@@ -254,7 +269,12 @@ def parse_holiday_state(
                 HOLIDAY_ENABLED_PATH,
             )
             if (resource := resources.get(path)) is not None
-            if (active_value := _active_modes_value(resource)) is not None
+            if (
+                active_value := _active_modes_value(
+                    resource, holiday_ids=path == HOLIDAY_ACTIVE_MODES_PATH
+                )
+            )
+            is not None
         ),
         None,
     )
@@ -294,8 +314,23 @@ def parse_holiday_state(
             if path == "/system/holidayMode"
         }
     )
+    # X74: the holiday of a heating circuit on a CAN bus (on, within its
+    # period) applies to the gateway too, also without any holiday slot.
+    can_states = [
+        can[0]
+        for path in resources
+        if CAN_PERIOD_PATTERN.fullmatch(path)
+        and (
+            can := can_circuit_holiday(
+                resources, path.split("/")[2], timezone, gateway_now or current
+            )
+        )
+        is not None
+    ]
     states = [
-        value for value in (active, icom_active, wddw_active) if value is not None
+        value
+        for value in (active, icom_active, wddw_active, *can_states)
+        if value is not None
     ]
     active = any(states) if states else None
 
@@ -310,14 +345,48 @@ def parse_holiday_state(
     )
 
 
-def parse_confirmed_holiday_list(
+@dataclass(frozen=True, slots=True)
+class ConfirmedHolidayList:
+    """A complete holiday list: its readable periods and every row's ID."""
+
+    periods: tuple[HolidayPeriod, ...]
+    # P08.4: also the IDs of rows that cannot be read; such a row is kept as
+    # it is and cannot be changed here.
+    identifiers: frozenset[int]
+
+
+def parse_confirmed_holiday_rows(
     resource: Resource,
     resources: Mapping[str, Resource],
     *,
     fallback_timezone: tzinfo,
     timezones: Mapping[str, tzinfo | None] | None = None,
-) -> tuple[HolidayPeriod, ...] | None:
-    """Require a complete explicit list before confirming a calendar mutation."""
+) -> ConfirmedHolidayList | None:
+    """Require a complete explicit list before confirming a calendar mutation.
+
+    Every row needs its own numeric ID; a row without one, a repeated ID or
+    more than 64 rows make the list unusable. A row with an ID whose dates
+    cannot be read stays out of the periods but keeps its ID (P08.4).
+    """
+    rows = _identified_rows(resource)
+    if rows is None:
+        return None
+    timezone, _source = _select_timezone(resources, fallback_timezone, timezones)
+    codec = _holiday_name_codec(resources)
+    periods: list[HolidayPeriod] = []
+    for identifier, row in rows:
+        period = _parse_period(row, timezone, codec, timezones)
+        if period is not None and holiday_period_id(period) == identifier:
+            periods.append(period)
+    return ConfirmedHolidayList(
+        tuple(periods), frozenset(identifier for identifier, _row in rows)
+    )
+
+
+def _identified_rows(
+    resource: Resource,
+) -> list[tuple[int, Mapping[str, JsonValue]]] | None:
+    """The rows of a complete list with their own numeric IDs, or None."""
     if resource.path != HOLIDAY_LIST_PATH:
         return None
     if resource.has_value and isinstance(resource.value, list):
@@ -328,37 +397,67 @@ def parse_confirmed_holiday_list(
         return None
     if len(rows) > _MAX_CANDIDATES:
         return None
-    timezone, _source = _select_timezone(resources, fallback_timezone, timezones)
-    codec = _holiday_name_codec(resources)
-    periods: list[HolidayPeriod] = []
+    result: list[tuple[int, Mapping[str, JsonValue]]] = []
     seen: set[int] = set()
     for row in rows:
         if not isinstance(row, dict):
             return None
-        period = _parse_period(row, timezone, codec, timezones)
-        if period is None or (identifier := holiday_period_id(period)) is None:
-            return None
-        if identifier in seen:
+        identifier = _row_id(row)
+        if identifier is None or identifier in seen:
             return None
         seen.add(identifier)
-        periods.append(period)
-    return tuple(periods)
+        result.append((identifier, row))
+    return result
+
+
+def parse_confirmed_holiday_list(
+    resource: Resource,
+    resources: Mapping[str, Resource],
+    *,
+    fallback_timezone: tzinfo,
+    timezones: Mapping[str, tzinfo | None] | None = None,
+) -> tuple[HolidayPeriod, ...] | None:
+    """The readable periods of a complete list (``parse_confirmed_holiday_rows``)."""
+    rows = parse_confirmed_holiday_rows(
+        resource, resources, fallback_timezone=fallback_timezone, timezones=timezones
+    )
+    return rows.periods if rows is not None else None
+
+
+def _row_id(row: Mapping[str, JsonValue]) -> int | None:
+    """The bounded numeric ID of one list row, read like a period's ID."""
+    normalized = {_normalize_key(key): value for key, value in row.items()}
+    identifier = _identifier_text(_find_value(normalized, _ID_KEYS))
+    if identifier is None or not identifier.isdecimal():
+        return None
+    value = int(identifier)
+    return value if 0 <= value <= _MAX_HOLIDAY_ID else None
 
 
 def parse_holiday_write_configuration(
     resources: Mapping[str, Resource],
     *,
     source_path: str | None = None,
+    today: date | None = None,
+    delete_missing: bool = False,
 ) -> HolidayWriteConfiguration | None:
-    """Return a strict write configuration for the dedicated holiday endpoint."""
+    """Return a strict write configuration for the dedicated holiday endpoint.
+
+    ``today`` is the gateway's date (``gateway_today``): on an iCom gateway a
+    new holiday takes the first slot that is unused or whose holiday has
+    ended before it (P08.1). ``delete_missing``: the iCom slot
+    ``source_path`` has no delete resource (``icom_write_configuration``).
+    """
     if source_path is not None and source_path != HOLIDAY_CREATE_PATH:
-        return icom_write_configuration(resources, source_path)
+        return icom_write_configuration(
+            resources, source_path, delete_missing=delete_missing
+        )
     if source_path is None and HOLIDAY_LIST_PATH not in resources:
         return next(
             (
-                configuration
+                _new_icom_holiday(configuration)
                 for slot in icom_slots(resources)
-                if icom_empty(resources.get(f"{slot}/startStop"))
+                if icom_free(resources.get(f"{slot}/startStop"), today)
                 if (configuration := icom_write_configuration(resources, slot))
                 is not None
             ),
@@ -376,13 +475,14 @@ def parse_holiday_write_configuration(
     if values is None:
         return None
 
-    date_modes = _allowed_strings(values.get("date"))
-    if "date" in date_modes and "dateTime" not in date_modes:
-        date_time_mode = "date"
-    elif "dateTime" in date_modes:
-        date_time_mode = "dateTime"
+    date_modes = _allowed_string_values(values.get("date"))
+    if len(date_modes) == 1 and date_modes[0] in ("date", "dateTime"):
+        date_time_mode = date_modes[0]
     else:
-        return None
+        # P08.7: without exactly one known mode the first holiday shows the
+        # format (expected, untested); without one, date and time on the
+        # 15-minute grid, which every period written here keeps to.
+        date_time_mode = _date_mode_of_first_holiday(list_resource)
 
     assigned_to = tuple(
         value
@@ -392,34 +492,9 @@ def parse_holiday_write_configuration(
     if not assigned_to:
         return None
 
-    for field in (
-        "heatingmode",
-        "dhwmode",
-        "ventilationmode",
-        "thermaldesinfection",
-        "thermaldisinfection",
-    ):
-        description = values.get(field)
-        if description is None:
-            continue
-        if not isinstance(description, Mapping):
-            return None
-        mode_description = {
-            _normalize_key(key): value for key, value in description.items()
-        }
-        options = mode_description.get("allowedvalues")
-        if (
-            not isinstance(options, list)
-            or len(options) > 64
-            or any(
-                not isinstance(option, str)
-                or not 0 < len(option) <= 64
-                or not option.isprintable()
-                for option in options
-            )
-        ):
-            return None
-
+    # Each mode list keeps only its readable options (``_allowed_string_values``);
+    # an unreadable one leaves the others, and a list that cannot be read
+    # offers none, so only the defaults below are written for it.
     heating_mode_values = _allowed_string_values(values.get("heatingmode"))
     dhw_mode_values = _allowed_string_values(values.get("dhwmode"))
     ventilation_mode_values = _allowed_string_values(values.get("ventilationmode"))
@@ -457,6 +532,16 @@ def parse_holiday_write_configuration(
             and fix_temperature_min > fix_temperature_max
         ):
             return None
+        # X95: a new holiday starts with the temperature the configuration
+        # reports (a K40: 18 °C), when it lies within the reported limits.
+        reported = _finite_number(normalized_fix.get("value"))
+        if (
+            reported is not None
+            and fix_temperature_min is not None
+            and fix_temperature_max is not None
+            and fix_temperature_min <= reported <= fix_temperature_max
+        ):
+            fix_temperature = reported
 
     return HolidayWriteConfiguration(
         date_time_mode=date_time_mode,
@@ -474,6 +559,276 @@ def parse_holiday_write_configuration(
         fix_temperature_min=fix_temperature_min,
         fix_temperature_max=fix_temperature_max,
     )
+
+
+def _new_icom_holiday(
+    configuration: HolidayWriteConfiguration,
+) -> HolidayWriteConfiguration:
+    """P08.2: a new iCom holiday heats as on a Saturday and keeps the hot
+    water off, where the slot offers these modes; otherwise the slot's own
+    modes stay. Both remain changeable (expected, untested). Not with an
+    HMI800 HP Light, where only the dates are written (P08.9)."""
+    if configuration.dates_only:
+        return configuration
+    return replace(
+        configuration,
+        heating_mode=(
+            "AUTO_SAT"
+            if "AUTO_SAT" in configuration.heating_modes
+            else configuration.heating_mode
+        ),
+        dhw_mode="OFF" if "OFF" in configuration.dhw_modes else configuration.dhw_mode,
+    )
+
+
+# P08.6: the circuits a holiday can apply to, and their own holiday state.
+_HOLIDAY_CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]{0,2}")
+_CIRCUIT_ACTIVATED = re.compile(
+    r"/(?:heatingCircuits|dhwCircuits)/((?:hc|dhw)[1-9][0-9]{0,2})/holidayMode/activated"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class CircuitHoliday:
+    """Whether a holiday applies to one circuit now, and which one."""
+
+    active: bool | None
+    period: HolidayPeriod | None = None
+
+
+def circuit_root(circuit: str) -> str:
+    """The path of a heating (``hcN``) or hot water (``dhwN``) circuit."""
+    kind = "dhwCircuits" if circuit.startswith("dhw") else "heatingCircuits"
+    return f"/{kind}/{circuit}"
+
+
+def holiday_circuits(resources: Mapping[str, Resource]) -> tuple[str, ...]:
+    """P08.6: the heating and hot water circuits a holiday can apply to.
+
+    iCom: circuits with their own holiday state and those a slot offers;
+    K30/K40: those the holiday configuration offers. With an HMI800 HP Light
+    holidays apply to heating circuits only (expected, untested).
+    """
+    circuits: set[str] = set()
+    for path in resources:
+        if match := _CIRCUIT_ACTIVATED.fullmatch(path):
+            circuits.add(match.group(1))
+    for slot in icom_slots(resources):
+        circuits.update(
+            icom_assignments(resources.get(f"{slot}/assignedTo"), allowed=True) or ()
+        )
+    if (values := _holiday_configuration_values(resources)) is not None:
+        circuits.update(_allowed_string_values(values.get("assignedto")))
+    if icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light:
+        circuits = {circuit for circuit in circuits if circuit.startswith("hc")}
+    return tuple(
+        sorted(
+            (circuit for circuit in circuits if _HOLIDAY_CIRCUIT.fullmatch(circuit)),
+            key=lambda circuit: (
+                circuit.startswith("dhw"),
+                int(circuit.lstrip("chdw")),
+            ),
+        )
+    )
+
+
+def circuit_holiday_state(
+    resources: Mapping[str, Resource],
+    circuit: str,
+    *,
+    fallback_timezone: tzinfo | None = UTC,
+    timezones: Mapping[str, tzinfo | None] | None = None,
+    now: datetime | None = None,
+    gateway_now: datetime | None = None,
+) -> CircuitHoliday:
+    """P08.6: whether a holiday applies to ``circuit`` now.
+
+    In this order: the circuit's own holiday state (``…/holidayMode/activated``:
+    ``hmN`` on, empty or off off, anything else unknown); the active holidays
+    of ``activeModes`` (``hmN`` is holiday N) assigned to the circuit; a
+    holiday running now and assigned to the circuit. With an HMI800 HP Light
+    only the last applies, to every heating circuit (expected, untested).
+    A circuit on a CAN bus compares its period with ``gateway_now``, the time
+    on the gateway (X95), without it with ``now``.
+    """
+    state = parse_holiday_state(
+        resources, fallback_timezone=fallback_timezone, timezones=timezones, now=now
+    )
+    hmi800 = icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light
+
+    def applies(period: HolidayPeriod) -> bool | None:
+        if hmi800 and period.source_path != HOLIDAY_CREATE_PATH:
+            return True
+        if period.write_values is None:
+            return None
+        return circuit in period.write_values.assigned_to
+
+    if not hmi800:
+        activated = resources.get(f"{circuit_root(circuit)}/holidayMode/activated")
+        if (
+            activated is not None
+            and activated.has_value
+            and not activated.has_values
+            and isinstance(activated.value, str)
+        ):
+            token = activated.value.strip()
+            if _HOLIDAY_ID_ENTRY.fullmatch(token):
+                slot = f"/system/holidayModes/{token.casefold()}"
+                return CircuitHoliday(
+                    True,
+                    next(
+                        (item for item in state.periods if item.source_path == slot),
+                        None,
+                    ),
+                )
+            can = can_circuit_holiday(
+                resources,
+                circuit,
+                _select_timezone(resources, fallback_timezone, timezones)[0],
+                gateway_now or now or datetime.now(UTC),
+            )
+            if can is not None:
+                # P17b (P17.2 k): the holiday of a heating circuit on a CAN
+                # bus (expected, untested).
+                active, start, end = can
+                return CircuitHoliday(
+                    active,
+                    HolidayPeriod(start=start, end=end, all_day=True)
+                    if active and start is not None and end is not None
+                    else None,
+                )
+            return CircuitHoliday(False if token.casefold() in ("", "off") else None)
+        if (modes := resources.get(HOLIDAY_ACTIVE_MODES_PATH)) is not None and (
+            ids := _active_holiday_ids(modes)
+        ) is not None:
+            listed = {
+                period.identifier: period
+                for period in state.periods
+                if period.source_path == HOLIDAY_CREATE_PATH
+            }
+            found = [listed.get(str(identifier)) for identifier in sorted(ids)]
+            if match := next(
+                (item for item in found if item is not None and applies(item)), None
+            ):
+                return CircuitHoliday(True, match)
+            # None named, or each named one readable and for other circuits.
+            if all(item is not None and applies(item) is False for item in found):
+                return CircuitHoliday(False)
+    current = now or datetime.now(UTC)
+    running = [item for item in state.periods if item.start <= current < item.end]
+    if match := next((item for item in running if applies(item)), None):
+        return CircuitHoliday(True, match)
+    complete = state.invalid_period_count == 0 and (
+        HOLIDAY_LIST_PATH in resources or bool(icom_slots(resources))
+    )
+    if complete and all(applies(item) is False for item in running):
+        return CircuitHoliday(False)
+    return CircuitHoliday(None)
+
+
+def _active_holiday_ids(resource: Resource) -> frozenset[int] | None:
+    """The holidays ``activeModes`` names (``hmN``); empty when it names none
+    explicitly, None when that is unknown."""
+    entries: list[str] = []
+
+    def collect(value: JsonValue, depth: int = 0) -> None:
+        if depth > _MAX_DEPTH or len(entries) > _MAX_CANDIDATES:
+            return
+        if isinstance(value, str):
+            entries.append(value.strip())
+        elif isinstance(value, list):
+            for item in value:
+                collect(item, depth + 1)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                if _normalize_key(key) in ("activemodes", "items", "modes", "values"):
+                    collect(item, depth + 1)
+
+    for payload in _resource_payloads(resource):
+        collect(payload)
+    ids = frozenset(
+        int(entry[2:]) for entry in entries if _HOLIDAY_ID_ENTRY.fullmatch(entry)
+    )
+    if ids:
+        return ids
+    if _active_modes_value(resource, holiday_ids=True) is False:
+        return frozenset()
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class HolidayCapacity:
+    """How many holidays the gateway stores, and how many it holds now."""
+
+    limit: int
+    used: int
+
+    @property
+    def full(self) -> bool:
+        """Whether a new holiday has no place left."""
+        return self.used >= self.limit
+
+
+def holiday_capacity(
+    resources: Mapping[str, Resource], *, today: date | None = None
+) -> HolidayCapacity | None:
+    """The number of holidays the gateway can store, or None when unknown.
+
+    K30/K40 (P08.8): the holidays ``activeModes`` can name (``hmN``), and
+    every row of the list, also one that cannot be read. iCom (P08.1): every
+    reported slot; a slot is taken unless it is unused or its holiday ended
+    before ``today``, the gateway's date. A slot with an unreadable date
+    counts as taken.
+    """
+    if (list_resource := resources.get(HOLIDAY_LIST_PATH)) is not None:
+        limit = holiday_limit(resources)
+        rows = _identified_rows(list_resource)
+        if limit is None or rows is None:
+            return None
+        return HolidayCapacity(limit=limit, used=len(rows))
+    slots = icom_slots(resources)
+    if not slots:
+        return None
+    used = sum(
+        not icom_free(resources.get(f"{slot}/startStop"), today) for slot in slots
+    )
+    return HolidayCapacity(limit=len(slots), used=used)
+
+
+def holiday_limit(resources: Mapping[str, Resource]) -> int | None:
+    """P08.8: how many holidays a K30/K40 stores: the holidays (``hmN``) its
+    ``activeModes`` can name, besides the empty entry. None when that is
+    not clearly reported."""
+    resource = resources.get(HOLIDAY_ACTIVE_MODES_PATH)
+    if resource is None:
+        return None
+    named = [
+        value
+        for value in resource.metadata.allowed_values
+        if not (isinstance(value, str) and not value.strip())
+    ]
+    if (
+        not named
+        or len(named) > _MAX_CANDIDATES
+        or not all(
+            isinstance(value, str) and _HOLIDAY_ID_ENTRY.fullmatch(value.strip())
+            for value in named
+        )
+    ):
+        return None
+    return len(named)
+
+
+def gateway_today(
+    now: datetime, deviation_seconds: int | None, timezone: tzinfo
+) -> date:
+    """P08.1: today's date on the gateway, in the holiday time zone.
+
+    ``deviation_seconds`` is the gateway clock minus the clock of Home
+    Assistant; without one the date of Home Assistant applies.
+    """
+    shifted = now + timedelta(seconds=deviation_seconds or 0)
+    return shifted.astimezone(timezone).date()
 
 
 @lru_cache(maxsize=4096)
@@ -500,6 +855,26 @@ def icom_write_values(
     if icom_dates(resource) is None and not icom_empty(resource):
         return None
     assert resource is not None and isinstance(resource.value, str)
+    if icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light:
+        # P08.9: only the dates change there; the other fields are kept as
+        # read, an unreadable one stays empty (expected, untested).
+        start, end = resource.value.split("/")
+        return HolidayWriteValues(
+            start_date=start,
+            end_date=end,
+            heating_mode=icom_mode(resources.get(f"{source_path}/hcMode")),
+            dhw_mode=icom_mode(resources.get(f"{source_path}/dhwMode")),
+            ventilation_mode=None,
+            assigned_to=icom_assignments(resources.get(f"{source_path}/assignedTo"))
+            or (),
+            name=None,
+            thermal_disinfection=None,
+            fix_temperature=icom_temperature(
+                resources.get(f"{source_path}/fixTemperature")
+            )
+            or 0.0,
+            source_path=source_path,
+        )
     assignments = icom_assignments(resources.get(f"{source_path}/assignedTo"))
     if assignments is None:
         return None
@@ -532,13 +907,49 @@ def icom_write_values(
 
 
 def icom_write_configuration(
-    resources: Mapping[str, Resource], source_path: str
+    resources: Mapping[str, Resource],
+    source_path: str,
+    *,
+    delete_missing: bool = False,
 ) -> HolidayWriteConfiguration | None:
-    """Derive each slot's capabilities from its own current metadata."""
+    """Derive each slot's capabilities from its own current metadata.
+
+    ``delete_missing``: the gateway has no delete resource for this slot
+    (HTTP 403 or 404 when it was discovered, see the coordinator's
+    ``icom_delete_missing``). Such a slot can still be deleted
+    (``legacy_holiday_writes``).
+    """
     current = icom_write_values(resources, source_path)
     if current is None:
         return None
     start = resources[f"{source_path}/startStop"]
+    components = icom_components(resources.get(SYSTEM_INFO_PATH))
+    if components.hmi800_hp_light:
+        # P08.9 (U-19 q2, expected, untested): only the dates are changed,
+        # so only a writable date is needed; circuits may even be empty.
+        if not start.metadata.writable:
+            return None
+        return HolidayWriteConfiguration(
+            date_time_mode="date",
+            assigned_to=current.assigned_to,
+            heating_mode=current.heating_mode,
+            dhw_mode=current.dhw_mode,
+            ventilation_mode=None,
+            thermal_disinfection=None,
+            fix_temperature=current.fix_temperature,
+            name_codec=None,
+            heating_modes=(),
+            dhw_modes=(),
+            ventilation_modes=(),
+            thermal_disinfection_modes=(),
+            fix_temperature_min=None,
+            fix_temperature_max=None,
+            source_path=source_path,
+            # Only the dates change on this controller; deleting stays bound
+            # to a delete resource there.
+            can_delete=_can_delete(resources.get(f"{source_path}/delete")),
+            dates_only=True,
+        )
     assigned = resources.get(f"{source_path}/assignedTo")
     allowed = icom_assignments(assigned, allowed=True)
     if (
@@ -562,7 +973,6 @@ def icom_write_configuration(
             return None
     # I2 (expected, untested on a real device): the rules for the
     # components of ``/system/info``. They only remove choices.
-    components = icom_components(resources.get(SYSTEM_INFO_PATH))
     if hidden := components.hidden_circuits:
         # Token 16: these circuits are not offered; one already assigned stays.
         allowed = tuple(
@@ -570,19 +980,26 @@ def icom_write_configuration(
             for item in allowed
             if item not in hidden or item in current.assigned_to
         )
-    if components.hmi800_hp_light:
-        # HMI800 HP Light: circuits and heating mode stay as the slot has them.
-        allowed = tuple(item for item in allowed if item in current.assigned_to)
-        heating_modes = tuple(
-            mode for mode in heating_modes if mode == current.heating_mode
-        )
     if not allowed:
         return None
     fixed = resources.get(f"{source_path}/fixTemperature")
-    if fixed is None and any(
-        mode in ("FIX_TEMP", "FIX_TEMPERATURE") for mode in heating_modes
-    ):
-        return None
+    heating_mode = current.heating_mode
+    if fixed is None:
+        # PR #149: without a fixed temperature only the modes that need one
+        # are left out; the slot keeps its other modes.
+        heating_modes = tuple(
+            mode
+            for mode in heating_modes
+            if mode not in ("FIX_TEMP", "FIX_TEMPERATURE")
+        )
+        if heating_mode in ("FIX_TEMP", "FIX_TEMPERATURE"):
+            if not heating_modes or not icom_empty(start):
+                # A stored fixed-temperature holiday is never changed
+                # without being asked.
+                return None
+            # A free slot starts with an offered mode: ECO, else the first
+            # one (a new holiday prefers AUTO_SAT, P08.2).
+            heating_mode = "ECO" if "ECO" in heating_modes else heating_modes[0]
     minimum = maximum = step = None
     if fixed is not None and fixed.metadata.writable:
         minimum, maximum = fixed.metadata.minimum, fixed.metadata.maximum
@@ -602,7 +1019,7 @@ def icom_write_configuration(
     return HolidayWriteConfiguration(
         date_time_mode="date",
         assigned_to=allowed,
-        heating_mode=current.heating_mode,
+        heating_mode=heating_mode,
         dhw_mode=current.dhw_mode,
         ventilation_mode=None,
         thermal_disinfection=None,
@@ -615,19 +1032,53 @@ def icom_write_configuration(
         fix_temperature_min=minimum,
         fix_temperature_max=maximum,
         source_path=source_path,
-        can_delete=bool(
-            delete is not None
-            and delete.metadata.writable
-            and delete.metadata.resource_type == "stringValue"
-            and delete.metadata.unit in (None, "")
-            and not delete.has_values
-            and (
-                not delete.metadata.allowed_values
-                or "TRUE" in delete.metadata.allowed_values
-            )
-        ),
+        can_delete=_can_delete(delete, missing=delete_missing),
         fix_temperature_step=step,
     )
+
+
+def _can_delete(delete: Resource | None, *, missing: bool = False) -> bool:
+    """Whether a slot's documented delete command can be sent.
+
+    ``missing``: the gateway has no delete resource for the slot; it is
+    deleted all the same (``legacy_holiday_writes``), but only while no
+    delete resource is read.
+    """
+    if missing and delete is None:
+        return True
+    return bool(
+        delete is not None
+        and delete.metadata.writable
+        and delete.metadata.resource_type == "stringValue"
+        and delete.metadata.unit in (None, "")
+        and not delete.has_values
+        and (
+            not delete.metadata.allowed_values
+            or "TRUE" in delete.metadata.allowed_values
+        )
+    )
+
+
+_DATE_ONLY_START = re.compile(r"\d{4}-\d{1,2}-\d{1,2}")
+
+
+def _date_mode_of_first_holiday(resource: Resource) -> str:
+    """``date`` when the first holiday of the list starts with a date alone,
+    otherwise ``dateTime``."""
+    rows: list[JsonValue] = (
+        list(resource.value)
+        if resource.has_value and isinstance(resource.value, list)
+        else list(resource.values)
+    )
+    first = rows[0] if rows else None
+    if not isinstance(first, Mapping):
+        return "dateTime"
+    start = {_normalize_key(key): value for key, value in first.items()}.get(
+        "startdate"
+    )
+    if isinstance(start, str) and _DATE_ONLY_START.fullmatch(start.strip()):
+        return "date"
+    return "dateTime"
 
 
 def _resource_payloads(resource: Resource) -> Iterable[JsonValue]:
@@ -705,12 +1156,16 @@ def _parse_period(
         return None
     start, start_is_date = start_result
     end, end_is_date = end_result
-    if start_is_date and end_is_date:
-        # PointT/App end dates are inclusive; HA calendar end dates are exclusive.
-        end += timedelta(days=1)
-    if not (_MIN_YEAR <= start.year <= _MAX_YEAR):
+    # The stored values decide: a last day of 2100 is read, its exclusive
+    # end in 2101 too; an open end such as 9999-12-31 is not.
+    if not (HOLIDAY_FIRST_YEAR <= start.year <= HOLIDAY_LAST_YEAR) or not (
+        HOLIDAY_FIRST_YEAR <= end.year <= HOLIDAY_LAST_YEAR
+    ):
         return None
-    if not (_MIN_YEAR <= end.year <= _MAX_YEAR) or end <= start:
+    if start_is_date and end_is_date:
+        # PointT end dates are inclusive; HA calendar end dates are exclusive.
+        end += timedelta(days=1)
+    if end <= start:
         return None
 
     identifier = _identifier_text(_find_value(normalized, _ID_KEYS))
@@ -869,10 +1324,6 @@ def _holiday_configuration_values(
     return None
 
 
-def _allowed_strings(value: JsonValue | None) -> frozenset[str]:
-    return frozenset(_allowed_string_values(value))
-
-
 def _allowed_string_values(value: JsonValue | None) -> tuple[str, ...]:
     if not isinstance(value, Mapping):
         return ()
@@ -979,7 +1430,8 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
                 key in normalized for key in ("hour", "minute", "second")
             )
             return parsed, date_only
-        except ValueError:
+        except ValueError, OverflowError:
+            # A part beyond any calendar (a year of 10**30) is no date.
             return None
     if not isinstance(value, str):
         return None
@@ -1008,51 +1460,68 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
                 parsed = datetime.fromisoformat(candidate.replace("Z", "+00:00"))
             if parsed.tzinfo is None:
                 parsed = parsed.replace(tzinfo=timezone)
-    except ValueError:
+    except ValueError, OverflowError:
+        # 24:00 of 9999-12-31 lies beyond the calendar.
         return None
     return parsed, date_only
 
 
-def _active_modes_value(resource: Resource) -> bool | None:
+def _active_modes_value(
+    resource: Resource, *, holiday_ids: bool = False
+) -> bool | None:
+    """Whether a holiday is active; ``holiday_ids`` for ``activeModes``.
+
+    P08.5: ``activeModes`` lists the active holidays as ``hmN`` (holiday N).
+    There an entry of that form is active, an empty text or list or a known
+    off value is not, and anything else alone is unknown, never on.
+    """
     payloads = tuple(_resource_payloads(resource))
     if not payloads:
         # A successfully returned activeModes resource without entries is an
         # explicit empty active-mode list.
         return False
-    results = tuple(_active_payload_value(payload) for payload in payloads)
+    results = tuple(
+        _active_payload_value(payload, holiday_ids=holiday_ids) for payload in payloads
+    )
     known = tuple(result for result in results if result is not None)
     return any(known) if known else None
 
 
-def _active_payload_value(value: JsonValue) -> bool | None:
+def _active_payload_value(
+    value: JsonValue, *, holiday_ids: bool = False
+) -> bool | None:
     if isinstance(value, bool):
         return value
     if isinstance(value, int | float) and not isinstance(value, bool):
         return value != 0
     if isinstance(value, str):
+        if holiday_ids and _HOLIDAY_ID_ENTRY.fullmatch(value.strip()):
+            return True
         token = re.sub(r"[\s_-]+", "", value.strip().casefold())
         if token in _FALSE_TOKENS or not token:
             return False
         if token in _TRUE_TOKENS:
             return True
-        if token in _UNKNOWN_TOKENS:
+        if token in _UNKNOWN_TOKENS or holiday_ids:
             return None
         return True
     if isinstance(value, list):
         if not value:
             return False
-        results = tuple(_active_payload_value(item) for item in value)
+        results = tuple(
+            _active_payload_value(item, holiday_ids=holiday_ids) for item in value
+        )
         known = tuple(result for result in results if result is not None)
-        return any(known) if known else True
+        return any(known) if known else (None if holiday_ids else True)
     if isinstance(value, dict):
         normalized = {_normalize_key(key): item for key, item in value.items()}
         for key in ("active", "enabled", "isactive"):
             if key in normalized:
-                return _active_payload_value(normalized[key])
+                return _active_payload_value(normalized[key], holiday_ids=holiday_ids)
         for key in ("activemodes", "items", "modes", "values"):
             if key in normalized:
-                return _active_payload_value(normalized[key])
-        return bool(value)
+                return _active_payload_value(normalized[key], holiday_ids=holiday_ids)
+        return None if holiday_ids else bool(value)
     return None
 
 

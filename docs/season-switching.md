@@ -32,6 +32,13 @@ setting. Existing legacy status codes and entity identities are preserved.
 This diagnostic sensor remains disabled by default; enable it in the entity
 settings if desired. Existing user choices about entity activation are kept.
 
+Since 0.9.3-beta.7 the heating circuit thermostat takes the season of each
+circuit from the circuit's own status (`currentSuWiMode` with
+`heatCoolMode`), not from this central status; see
+[heating and cooling season](heating-controls.md#heating-and-cooling-season).
+On iCom gateways the circuit status also knows the summer state `idle`
+(shown as "Summer mode").
+
 The setting retains its normal five-minute polling interval, or ten minutes
 with the cloud-friendly profile. A change uses the shared validated write
 service: at most one PUT, followed by read-back of the same setting. The select
@@ -51,7 +58,7 @@ Since 0.9.2 a heating circuit that reports its own summer/winter switching
 (`suWiSwitchMode`, iCom/KM200 gateways) gets the select **Summer/winter
 switching** with the codes it offers among `automatic` (Automatic),
 `forced` (Heating only), `cooling` (Cooling only) and `off` (Off), and the
-number **Stop heating at outdoor temperature** (`suWiThreshold`). A K40
+number **Heating limit outdoor temperature** (`suWiThreshold`). A K40
 reports no such paths and keeps the central select above; the circuits of
 a room controller keep their own settings. Write rules, the cooling
 threshold and the locks are described in

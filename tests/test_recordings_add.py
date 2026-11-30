@@ -52,7 +52,13 @@ DASH = chr(0x2013)
 WATER = BY_KEY["water"].path
 BOILER_PATHS = {
     BY_KEY[key].path
-    for key in ("ch_actual_power", "dhw_actual_power", "total_consumed")
+    for key in (
+        "ch_actual_power",
+        "dhw_actual_power",
+        # P15.6: the boiler's total energy.
+        "total_actual_power",
+        "total_consumed",
+    )
 }
 SOFTENER_RESOURCES = {
     "/swCircuits/sw1/sensor/saltLevel": object(),
@@ -118,13 +124,28 @@ def test_the_series_without_a_local_path_stay_out_of_the_local_catalogue() -> No
         "water",
         "ch_actual_power",
         "dhw_actual_power",
+        "total_actual_power",
         "total_consumed",
+        # A heat pump behind an iCom gateway, and the solar yield of every
+        # iCom gateway (P15.6).
+        "monitoring_total_heat",
+        "monitoring_total_compressor",
+        "monitoring_total_eheater",
+        "sc1_solar_yield",
+        # A WDDW2 water heater (P15.7); its gas by energy or by volume.
+        "hs1_sensor_electricity",
+        "hs1_sensor_gas",
+        "hs1_sensor_gas_volume",
+        "dhw1_sensor_water",
     }
     assert all(item.cloud_only and item.requires for item in CLOUD_ONLY)
     assert not any(item.path in LOCAL_PATHS for item in CLOUD_ONLY)
     assert not any(item.cloud_only for item in SERIES)
     assert len({item.key for item in ALL_SERIES}) == len(ALL_SERIES)
-    assert len({item.path for item in ALL_SERIES}) == len(ALL_SERIES)
+    # One path per series; a variant (the gas by volume) shares its path.
+    assert len({item.path for item in ALL_SERIES}) == len(
+        [item for item in ALL_SERIES if item.variant_of is None]
+    )
     # Not part of the energy paths read for another feature (the load).
     assert not any(item.cloud for item in CLOUD_ONLY)
 
@@ -197,7 +218,7 @@ async def test_a_softener_plant_reads_only_its_water_series(
     assert [item.y for item in day] == [pytest.approx(240.0)]
     specs = rec.specs()
     assert {spec.period for spec in specs} == set(Period)
-    # Disabled by default; named after the app's meaning.
+    # Disabled by default; named after its meaning.
     assert not any(spec.enabled_default for spec in specs)
     assert specs[0].measure.anchor == "/swCircuits/sw1/sensor/saltLevel"
     names = {entity_name("en", spec) for spec in specs}

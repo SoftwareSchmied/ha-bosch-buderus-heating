@@ -195,14 +195,14 @@ async def test_text_in_a_unitless_measurement_is_not_shown(
 
 
 async def test_type_change_is_logged_once_and_counted(
-    hass: HomeAssistant, caplog
+    hass: HomeAssistant, caplog, assert_not_logged
 ) -> None:
     sensor = _sensor(hass, scalar(OUTDOOR, 7.0))
     for value in ("7.5", "8.0"):
         report(sensor, scalar(OUTDOOR, value, kind="stringValue", unit="C"))
         assert sensor.native_value is None
     assert caplog.text.count("changed its value type") == 1
-    assert "7.5" not in caplog.text
+    assert_not_logged("7.5")
     summary = sensor.coordinator.diagnostics_summary()
     assert summary["changed_contracts_detected"] == 1
     report(sensor, scalar(OUTDOOR, 8.0))  # back to the known type

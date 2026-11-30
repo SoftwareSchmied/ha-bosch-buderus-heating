@@ -33,24 +33,39 @@ Zuordnung und Prüfung stehen im [Bericht zu P01](wddw2-types.md).
 
 Ich akzeptiere endliche, nicht negative, ganzzahlige Zahlen ohne Einheit oder
 mit der einheitenlosen Angabe `other`. `1234` und `1234.0` ergeben denselben
-Zählerstand. Zeichenketten, Wahrheitswerte und Bruchteile werden zurückgewiesen.
+Zählerstand. Zeichenketten, Wahrheitswerte und Bruchteile werden zurückgewiesen
+(bis auf den unten beschriebenen Rundungsfehler).
 Die Obergrenze `2**53 - 1` verhindert Genauigkeitsverluste in nachgelagerter
 Zahlenspeicherung; sie ist keine behauptete Grenze der Heizungsanlage.
 
 Ab 0.8.2-beta.4 entferne ich vor der Einheitenprüfung umgebende Leerzeichen.
 Ein einzelnes Leerzeichen, Tabulatoren und geschützte Leerzeichen gelten als
 leere Einheit. Auch `other` mit umgebenden Leerzeichen wird akzeptiert.
-Tatsächliche Einheiten wie `C` und `kWh`, unbekannte Texte und Einheitenfelder
-mit anderen Datentypen bleiben unzulässig. Das gilt für den allgemeinen
-`floatValue`-Zähler und die unterstützten `emonValue`-Zähler einzelner
-Wärmeerzeuger. Die Einheitenprüfung anderer Sensoren bleibt unverändert.
+Tatsächliche Einheiten wie `C` und `kWh` und unbekannte Texte bleiben
+unzulässig. Das gilt für den allgemeinen Zähler und die unterstützten
+`emonValue`-Zähler einzelner Wärmeerzeuger. Die Einheitenprüfung anderer
+Sensoren bleibt unverändert.
+
+Ab 0.9.3-beta.6 gilt auch ein Wort für eine reine Anzahl als leere Einheit,
+unabhängig von Groß- und Kleinschreibung: `other`, `count`, `starts`, `1`,
+`x` und `pcs`. Eine ganze Startzahl darf auch als `integerValue` kommen. Ein
+Wert, der weniger als ein Millionstel von einer ganzen Zahl abweicht, ist diese
+ganze Zahl (eine Startzahl mit Rundungsfehler); jeder andere Bruchteil bleibt
+`not_integer`. Ein Einheitenfeld, das kein Text ist, gilt als nicht gemeldet.
+Getestet mit konstruierten Antworten; an einer echten Anlage noch nicht
+bestätigt.
 
 Die optionalen Metadaten `state` können Zahlen ausdrücklich als Fehlerwerte
 kennzeichnen: `short`, `open`, `overflow`, `underflow` und `invalid`. Solche
 Werte zeige ich nicht als Startzahl an. Deshalb kann `32767` je nach Metadaten
 gültig oder ungültig sein. Eine normale Null bleibt gültig; `off: 0` allein ist
-kein Fehlerkennwert. Fehlerhafte bekannte Metadaten oder mehr als 32 Einträge
-führen zu einem unbekannten Messwert. Die Metadaten werden mit jeder Antwort
+kein Fehlerkennwert. Ein `state`, der keine Liste ist, führt zu einem
+unbekannten Messwert. Seit 0.9.3-beta.8 gilt das für eine lange Liste nicht
+mehr: Von einer Liste mit mehr als 256 Einträgen zählen die ersten 256 (vorher
+machten mehr als 32 Einträge den Messwert unbekannt), und ein
+einzelner unlesbarer Eintrag (kein Objekt oder ein Kennwert ohne Zahl) außen
+vor, die Kennwerte der übrigen Einträge gelten weiter; ein als Text
+angegebener Zahlenwert (`"-3276.8"`) kennzeichnet diese Zahl. Die Metadaten werden mit jeder Antwort
 ersetzt und nicht unbegrenzt angesammelt.
 
 Ich berechne keinen Gesamtwert aus Teilzählern und ersetze eine fehlende Quelle
@@ -135,10 +150,10 @@ bestehen. Die Tests prüfen außerdem den reproduzierbaren Paketbau und den
 Import aus einer isolierten Installation des erzeugten ZIPs.
 
 CHLINDE hat die Sichtbarkeit des Zählers mit der ursprünglichen Umsetzung
-bestätigt. Die in beta.2 ergänzte Prüfung wies später die Einheit seiner Anlage
+bestätigt. Die in beta.2 ergänzte Prüfung wies später die Einheit der Anlage von CHLINDE
 zurück, weil sie aus einem einzelnen Leerzeichen bestand. In
 [PR #75](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/pull/75)
-hat CHLINDE die Prüfung korrigiert und bestätigt, dass der Zähler seiner
+hat CHLINDE die Prüfung korrigiert und bestätigt, dass der Zähler der
 Buderus G125 BE ECO-21 wieder einen Wert anzeigt. Vielen Dank, CHLINDE, für
 die genaue Fehlerbeschreibung, die Korrektur, die Regressionstests und den
 Test an deiner Anlage.

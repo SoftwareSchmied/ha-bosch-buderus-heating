@@ -16,10 +16,9 @@ without that path nothing is created.
   heater for the pool (``/pool/additionalHeater/poolMode``), as a selection
   over the advertised values.
 
-All of them are created disabled. They follow the manufacturer's app, which
-offers them; no installation we know of reports the low-noise and the pool
-paths. Pure data without Home Assistant imports. Expected, untested on a
-real installation.
+All of them are created enabled (X67). No installation we know of reports
+the low-noise and the pool paths. Pure data without Home Assistant imports.
+Expected, untested on a real installation.
 """
 
 from __future__ import annotations
@@ -28,6 +27,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
+from . import setting_tables
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
@@ -36,7 +36,7 @@ _NUMBER_TYPES: Final = frozenset({"integerValue", "floatValue"})
 _STRING: Final = frozenset({"stringValue"})
 _MINUTES: Final = frozenset({"mins", "min", "minutes"})
 MINUTES_PER_DAY: Final = 1440.0
-# The steps the app takes when the gateway reports none: 15 minutes for the
+# The steps when the gateway reports none: 15 minutes for the
 # times of the window, 10 for the power reduction.
 TIME_STEP_MINUTES: Final = 15.0
 POWER_REDUCTION_STEP: Final = 10.0
@@ -54,7 +54,6 @@ POWER_REDUCTION_POLICY: Final = NumberWritePolicy(
     POWER_REDUCTION_PATTERN,
     "%",
     POWER_REDUCTION_STEP,
-    enabled_by_default=False,
     strict_grid=True,
     wire_integer=True,
     accepted_units=frozenset({"%"}),
@@ -69,7 +68,6 @@ def _time(pattern: str) -> NumberWritePolicy:
         pattern,
         "mins",
         TIME_STEP_MINUTES,
-        enabled_by_default=False,
         strict_grid=True,
         wire_integer=True,
         accepted_units=_MINUTES,
@@ -86,7 +84,6 @@ LOW_NOISE_DURATION_POLICY: Final = NumberWritePolicy(
     LOW_NOISE_DURATION_PATTERN,
     "mins",
     1.0,
-    enabled_by_default=False,
     strict_grid=True,
     wire_integer=True,
     resource_types=_NUMBER_TYPES,
@@ -94,7 +91,7 @@ LOW_NOISE_DURATION_POLICY: Final = NumberWritePolicy(
 
 # The pool target follows the advertised limits and step of the gateway.
 POOL_SETPOINT_POLICY: Final = NumberWritePolicy(
-    POOL_SETPOINT_PATTERN, "C", 1.0, enabled_by_default=False, live_step=True
+    POOL_SETPOINT_PATTERN, "C", 1.0, live_step=True
 )
 
 
@@ -107,7 +104,6 @@ def _selection(pattern: str) -> EnumWritePolicy:
         frozenset(),
         min_options=2,
         current_required=True,
-        enabled_by_default=False,
     )
 
 
@@ -165,10 +161,7 @@ _ICONS: Final = (
 
 def number_identity(path: str) -> tuple[str, str] | None:
     """The translation key and the German name of one of the numbers."""
-    for pattern, key, name in _NUMBERS:
-        if re.fullmatch(pattern, path):
-            return key, name
-    return None
+    return setting_tables.number_identity(_NUMBERS, path)
 
 
 def selection_key(policy: object) -> str | None:
@@ -186,7 +179,7 @@ def is_selection_path(path: str) -> bool:
 
 def icon(path: str) -> str | None:
     """The icon of a setting of this module, else None."""
-    return next((icon for pattern, icon in _ICONS if re.fullmatch(pattern, path)), None)
+    return setting_tables.icon(_ICONS, path)
 
 
 # Diagnostics: one entry per function with the pattern of its path.
@@ -205,18 +198,4 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, dict[str, int]]:
     """Counts only, per function: how many paths the gateway reports, how many
     are writable, and how many advertise a list or limits. No paths, no
     values."""
-    result: dict[str, dict[str, int]] = {}
-    for name, pattern in _FUNCTIONS:
-        counts = {"present": 0, "writable": 0, "with_options": 0, "with_limits": 0}
-        for path, resource in resources.items():
-            if re.fullmatch(pattern, path) is None:
-                continue
-            metadata = resource.metadata
-            counts["present"] += 1
-            counts["writable"] += bool(metadata.writable)
-            counts["with_options"] += bool(metadata.allowed_values)
-            counts["with_limits"] += (
-                metadata.minimum is not None and metadata.maximum is not None
-            )
-        result[name] = counts
-    return result
+    return setting_tables.diagnostics(_FUNCTIONS, resources)

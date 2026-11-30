@@ -20,6 +20,7 @@ from tests.helpers.options_menu import connection_choice
 from tests.test_local_enrollment import journal as journal
 from tests.test_local_flow import submit, supported
 from tests.test_local_setup import registered
+from tests.test_translations import pending_translations
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 
@@ -35,7 +36,13 @@ def _steps(path: Path) -> dict:
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
 def test_every_outcome_has_a_page_in_every_language(path: Path) -> None:
     steps = _steps(path)
+    # A page whose texts wait for the translation step is only in the
+    # source, English and German (tests/translation_pending).
+    pending, _texts = pending_translations()
     for reason in RESULT_REASONS:
+        key = f"options.step.{RESULT_PREFIX}{reason}.description"
+        if path.stem not in ("strings", "en", "de") and key in pending:
+            continue
         page = steps[RESULT_PREFIX + reason]
         assert page["title"].strip() and page["description"].strip(), reason
         assert set(page) == {"title", "description"}, reason
@@ -50,7 +57,7 @@ def test_every_outcome_has_a_page_in_every_language(path: Path) -> None:
     for number in range(1, connection_flow.MAX_LISTED + 1):
         key = f"connection_open_{number}"
         assert menu[key] == "{" + key + "}"
-    assert list(menu)[-2:] == ["local_setup", "back"]
+    assert list(menu)[-3:] == ["local_setup", "icom_setup", "back"]
 
 
 def test_every_reported_outcome_is_known() -> None:
@@ -134,9 +141,10 @@ async def test_a_local_access_is_added_from_the_connections_menu(
     result = await _connections(hass, entry)
     assert result["step_id"] == "connections"
     options = result["menu_options"]
-    assert isinstance(options, list) and options[-2:] == ["local_setup", "back"]
+    assert isinstance(options, list)
+    assert options[-3:] == ["local_setup", "icom_setup", "back"]
     # Each access has its label as the placeholder of its translated entry.
-    for step in options[:-2]:
+    for step in options[:-3]:
         assert step.startswith("connection_open_")
         assert result["description_placeholders"][step]
     manager = hass.config_entries.options
@@ -264,6 +272,10 @@ def test_variants_of_intermediate_forms_say_next() -> None:
         "local_tokens_remove",
         "local_tokens_remove_none",
     }
+    # The confirmation that copies a room controller day ends the dialog.
+    others.add("rrc_copy_confirm")
+    # The confirmation of a room controller special day ends the dialog.
+    others.add("rrc_special_day_confirm")
     variants = {
         step
         for step in strings["options"]["step"]

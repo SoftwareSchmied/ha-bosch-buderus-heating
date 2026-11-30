@@ -2,9 +2,10 @@
 
 Keys start with the gateway ID (``<gateway>:...``), so a removed gateway's
 rows can be dropped. Rows are small JSON objects; numbers are
-validated by their readers. Saved at most once a minute, at once on request
-(a finished defrost) and when Home Assistant stops, so a counter never falls
-back after a restart.
+validated by their readers. Saved at most a minute after the first change
+(later changes do not postpone it), at once on request (a finished defrost)
+and when Home Assistant stops, so a counter never falls back after a
+restart.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ class DerivedStore:
         )
         self._rows: dict[str, dict[str, Any]] = {}
         self._loaded = False
+        self._pending = False
 
     @property
     def loaded(self) -> bool:
@@ -73,7 +75,17 @@ class DerivedStore:
         if key not in self._rows and len(self._rows) >= MAX_ROWS:
             return
         self._rows[key] = dict(row)
-        self._store.async_delay_save(self._data, 0 if now else SAVE_DELAY_SECONDS)
+        # X81 (PERF-4): Home Assistant moves a delayed save to the last call
+        # plus the delay; with changes every few seconds (several gateways,
+        # every counter reading) it would be written only at a clean stop. A
+        # pending save is therefore not scheduled again; a save at once still
+        # goes first.
+        if now:
+            self._pending = True
+            self._store.async_delay_save(self._data, 0)
+        elif not self._pending:
+            self._pending = True
+            self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
 
     async def async_forget_gateways(self, gateway_ids: Collection[str]) -> None:
         """Drop the rows of gateways no entry uses any more."""
@@ -87,6 +99,7 @@ class DerivedStore:
         await self._store.async_save(self._data())
 
     def _data(self) -> dict[str, Any]:
+        self._pending = False
         return {"rows": dict(self._rows)}
 
 

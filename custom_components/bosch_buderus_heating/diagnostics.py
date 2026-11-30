@@ -6,6 +6,7 @@ import logging
 import math
 import re
 from collections import Counter
+from collections.abc import Mapping
 from time import monotonic, time
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     BoschBuderusConfigEntry,
+    hc_controls_extra,
     hybrid_controls,
     recordings,
     rrc,
@@ -25,11 +27,17 @@ from . import (
     rrc_energy_statistics,
     system_controls_extra,
 )
+from .access_precondition import access_diagnostics
 from .aircon import AirconCoordinator
 from .auth_diagnostics import loaded_auth_history
 from .auth_lifecycle import connection_token_manager
 from .circuit_control_writes import circuit_control_diagnostics
-from .cloud_pauses import cloud_pause_store
+from .cloud_pauses import (
+    AUTH_SERVICE,
+    BACON_SERVICE,
+    cloud_pause_store,
+    service_key,
+)
 from .configuration import CLOUD_KIND, LOCAL_KIND
 from .configuration_access import EntryConfiguration
 from .configuration_management import section
@@ -42,6 +50,7 @@ from .coordinator import (
 )
 from .derived_activity import activity_inputs_missing
 from .derived_defrost import calculated_diagnostics
+from .device_family import BUS_CAN, FAMILY_ICOM, K21_CLASSES
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
@@ -51,9 +60,11 @@ from .holidays import (
     parse_holiday_state,
     parse_holiday_write_configuration,
 )
+from .humidity_reading import humidity_state
 from .icom_diagnostics import icom_diagnostics
 from .icom_profile import is_icom_gateway
-from .local_only import hybrid_evidence, volume_flow_path
+from .legacy_bus_controls import can_diagnostics
+from .local_only import hybrid_detected_from, hybrid_evidence, volume_flow_path
 from .local_only_heal import diagnostics as local_only_heal_diagnostics
 from .local_probe import GatewayBrand
 from .local_setup_history import cloud_sign_in_history, local_setup_history
@@ -66,9 +77,20 @@ from .observations import (
     pair_summary,
 )
 from .performance_history import performance_diagnostics
+from .plant_inputs import (
+    current_plant,
+    gateway_class,
+    plant_diagnostics,
+    plant_has_values,
+)
 from .pointt import Gateway, Resource
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
-from .program_names import config_issue, is_name_path
+from .program_names import (
+    config_issue,
+    is_circuit_name_path,
+    is_name_path,
+    k30_k40_gateway,
+)
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
 from .resource_catalog import (
     PollGroup,
@@ -89,6 +111,7 @@ from .rrc_programs import (
 )
 from .rrc_write import CORE_CONTRACT
 from .runtime import BoschBuderusRuntimeData
+from .softener_log import is_softener_log_path, log_diagnostics
 from .start_counters import (
     assess_start_counter,
     is_start_counter_path,
@@ -97,6 +120,8 @@ from .start_counters import (
 from .startup_data import LICENSE_PATH, STARTUP_BUDGET_SECONDS, safe_technical_value
 from .switch_program_edit import edit_issue, points_per_day, program_shapes
 from .switch_programs import is_switch_program_path
+from .system_update import REPORT_PATH as SYSTEM_UPDATE_REPORT_PATH
+from .system_update import log_diagnostics as system_update_log_diagnostics
 from .update_load import update_load_diagnostics
 from .wallbox import WallboxCoordinator
 from .water_softener import (
@@ -116,10 +141,12 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 48
+DIAGNOSTICS_SCHEMA_VERSION = 52
 _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
+    from homeassistant.helpers.device_registry import DeviceEntry
+
     from .managed_entry import ManagedEntry
 
 
@@ -165,6 +192,12 @@ async def async_get_config_entry_diagnostics(
             else 0,
         },
         "update_load": update_load_diagnostics(hass),
+        # #146 (the schema number stays 48): per gateway, the refusals of the
+        # cloud data with HTTP 428 and their pause, the failed bulk items
+        # (counts per status, the last ten with redacted error fields) and
+        # whether the gateway list reports its password fields as set (flags,
+        # never values).
+        "cloud_data_access": access_diagnostics(hass, entry.entry_id, monotonic()),
         # Schema 47: the last local setup and cloud sign-in attempts, codes
         # and times only.
         "local_setup_attempts": await _local_setup_attempts(hass, entry.entry_id),
@@ -186,7 +219,7 @@ async def async_get_config_entry_diagnostics(
             "gateways": [],
         }
     gateway_reports = [
-        _gateway_diagnostics(index, coordinator)
+        _guarded_gateway_diagnostics(index, coordinator)
         for index, coordinator in enumerate(runtime.coordinators, start=1)
     ]
     if _contains_technical_values(gateway_reports):
@@ -204,6 +237,31 @@ async def async_get_config_entry_diagnostics(
         "bacon": runtime.bacon.diagnostics()
         if runtime.bacon
         else {"configured": False},
+    }
+
+
+async def async_get_device_diagnostics(
+    hass: HomeAssistant, entry: BoschBuderusConfigEntry, device: DeviceEntry
+) -> dict[str, Any]:
+    """Return the entity kinds and states of one device, without readings."""
+    from .device_diagnostics import device_report
+
+    report = device_report(hass, entry, device)
+    privacy: dict[str, Any] = {
+        "contains_raw_resource_values": False,
+        "contains_credentials": False,
+        "contains_stable_identifiers": False,
+        "contains_user_defined_names": False,
+    }
+    component = report.get("component")
+    if isinstance(component, dict) and component.get("version") is not None:
+        # A component device shows the software version of its component.
+        privacy["contains_raw_resource_values"] = True
+        privacy["raw_resource_values_scope"] = "allowlisted_technical_metadata"
+    return {
+        "diagnostics_schema": DIAGNOSTICS_SCHEMA_VERSION,
+        "privacy": privacy,
+        **report,
     }
 
 
@@ -246,6 +304,7 @@ def _access_authentication(
 
 def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[str, Any]:
     """Use export-local numbers for relationships; never serialize configuration."""
+    from .icom_source import IcomConnection
     from .managed_cloud import CloudConnection
     from .managed_local import LocalConnection
 
@@ -276,6 +335,14 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
             )
+            # X108: the pause of the additional cloud of the same access.
+            report["bacon_pause"] = cloud_pause_store(runtime.hass).diagnostics(
+                service_key((runtime.entry.entry_id, key), BACON_SERVICE)
+            )
+            # P03-F2: the pause of the sign-in service of the same access.
+            report["auth_pause"] = cloud_pause_store(runtime.hass).diagnostics(
+                service_key((runtime.entry.entry_id, key), AUTH_SERVICE)
+            )
             report["authentication"] = _access_authentication(
                 runtime.hass, runtime.entry.entry_id, key
             )
@@ -285,7 +352,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             report["bacon"] = (
                 account.diagnostics() if account is not None else {"configured": False}
             )
-        elif isinstance(driver, LocalConnection):
+        elif isinstance(driver, LocalConnection | IcomConnection):
             report["local"] = [
                 source.diagnostics() for source in driver.sources.values()
             ]
@@ -318,19 +385,38 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         value = state.source_data(key)
         if isinstance(value, BoschBuderusDataUpdateCoordinator):
             gateways.append(
-                {**_gateway_diagnostics(len(gateways) + 1, value), **relationship}
+                {
+                    **_guarded_gateway_diagnostics(len(gateways) + 1, value),
+                    **relationship,
+                }
             )
         elif isinstance(value, WallboxCoordinator):
             wallboxes.append({**value.diagnostics(), **relationship})
         elif isinstance(value, AirconCoordinator):
             aircons.append({**value.diagnostics(), **relationship})
+    # P16b.1: an iCom system without a cloud runs the same coordinator on
+    # its gateway's tree; reported like a gateway of a binding.
+    for target_id, view in state.target_views().items():
+        if getattr(view, "reads_gateway_tree", False) is True and isinstance(
+            view, BoschBuderusDataUpdateCoordinator
+        ):
+            gateways.append(
+                {
+                    **_guarded_gateway_diagnostics(len(gateways) + 1, view),
+                    "target": targets.get(target_id),
+                    "local_tree": True,
+                    "local_control": getattr(view, "local_control", False) is True,
+                }
+            )
     base["config"].pop("brand", None)
     base["config"]["configured_gateway_count"] = sum(
         target.kind == "pointt_object" for target in snapshot.targets.values()
     )
     views = _views_without_cloud(runtime, targets)
     if _contains_technical_values(gateways) or any(
-        (view.get("heat_generator") or {}).get("modules") for view in views
+        (view.get("heat_generator") or {}).get("modules")
+        or plant_has_values(view.get("plant"))
+        for view in views
     ):
         base["privacy"]["contains_raw_resource_values"] = True
         base["privacy"]["raw_resource_values_scope"] = "allowlisted_technical_metadata"
@@ -378,11 +464,15 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
 
 
 def _contains_technical_values(reports: list[dict[str, Any]]) -> bool:
-    """Reviewed technical values or the product names of the heat
-    generator modules (schema 47) are part of the report."""
+    """Reviewed technical values, the product names of the heat generator
+    modules (schema 47), the components and type values of the plant
+    (schema 49) or reduced log lines of a software update (X126) are part of
+    the report."""
     return any(
-        report["technical_metadata"]
+        report.get("technical_metadata")
         or (report.get("heat_generator") or {}).get("modules")
+        or plant_has_values(report.get("plant"))
+        or (report.get("system_update_logs") or {}).get("log_lines")
         for report in reports
     )
 
@@ -512,11 +602,18 @@ def _hybrid_volume_flow(
     reports = []
     for target_key, number in targets.items():
         readings: list[tuple[str, object]] = []
+        plant_evidence: list[str] = []
         for binding_key, binding in snapshot.bindings.items():
             if binding.target_id != target_key:
                 continue
             value = state.source_data(binding_key)
             if isinstance(value, BoschBuderusDataUpdateCoordinator):
+                try:
+                    plant = current_plant(value)
+                except Exception:  # the plant model never stops a report
+                    plant = None
+                if plant is not None:
+                    plant_evidence.extend(plant.evidence)
                 data = value.data or {}
                 for path, resource in value.resources.items():
                     current = data[path].resource if path in data else resource
@@ -532,16 +629,17 @@ def _hybrid_volume_flow(
                     )
         if not readings:
             continue
-        evidence = hybrid_evidence(readings)
+        evidence = hybrid_evidence(readings, plant_evidence)
+        detected = hybrid_detected_from(readings, plant_evidence)
         reports.append(
             {
                 "target": number,
-                "hybrid_detected": bool(evidence),
+                "hybrid_detected": detected,
                 "evidence": list(evidence),
                 "volume_flow_readings": len(
                     {path for path, _ in readings if volume_flow_path(path)}
                 ),
-                "volume_flow": "unverified" if evidence else "as_reported",
+                "volume_flow": "unverified" if detected else "as_reported",
             }
         )
     return reports
@@ -599,12 +697,28 @@ def _views_without_cloud(
                         if (generators := heat_generator_diagnostics(view)) is not None
                         else {}
                     ),
+                    # Schema 49: as in the gateway report.
+                    **(
+                        {"plant": _with_component_devices(plant, view)}
+                        if (plant := plant_diagnostics(view)) is not None
+                        else {}
+                    ),
                 }
             )
         except Exception:  # the report must stay available
             _LOGGER.debug("View without a cloud not reportable", exc_info=True)
             reports.append({"target": targets.get(target_id), "error": "unavailable"})
     return sorted(reports, key=lambda item: (item["target"] or 0, item.get("kind", "")))
+
+
+def _with_component_devices(plant: dict[str, Any], view: Any) -> dict[str, Any]:
+    """The block ``plant`` with ``component_devices`` (whether the option is
+    on and how many component devices the gateway has)."""
+    from .component_devices import diagnostics as component_devices
+
+    if "error" in plant or (devices := component_devices(view)) is None:
+        return plant
+    return {**plant, "component_devices": devices}
 
 
 def _view_kind(view: Any) -> str:
@@ -690,6 +804,19 @@ def _local_plant_view(
     )
 
 
+def _guarded_gateway_diagnostics(
+    number: int, coordinator: BoschBuderusDataUpdateCoordinator
+) -> dict[str, object]:
+    """X82: the report of one gateway. An unexpected shape in any of its
+    parts gives a fixed note for this gateway; the rest of the download
+    stays available."""
+    try:
+        return _gateway_diagnostics(number, coordinator)
+    except Exception:  # the report must stay available
+        _LOGGER.debug("Gateway report not available", exc_info=True)
+        return {"label": f"gateway_{number}", "error": "unavailable"}
+
+
 def _gateway_diagnostics(
     number: int, coordinator: BoschBuderusDataUpdateCoordinator
 ) -> dict[str, object]:
@@ -741,6 +868,8 @@ def _gateway_diagnostics(
     return {
         "label": f"gateway_{number}",
         "device_class": _gateway_class(coordinator.gateway),
+        # P17.1: a K21 gateway is recognised; its support is expected, untested.
+        **_k21_support(coordinator.gateway),
         "device_profile": "water_softener"
         if is_water_softener(coordinator.gateway, coordinator.resources)
         else "rrc2"
@@ -748,9 +877,7 @@ def _gateway_diagnostics(
         else "generic",
         "rrc_profile": _rrc_profile_diagnostics(coordinator),
         # The plant's recordings: reads, series and import, without values.
-        "recordings": recordings.diagnostics(
-            coordinator.hass, coordinator.gateway.gateway_id
-        ),
+        "recordings": _recordings_diagnostics(coordinator),
         "softener_entities": _softener_entity_registration(coordinator),
         "runtime": {
             **coordinator.diagnostics_summary(),
@@ -785,7 +912,11 @@ def _gateway_diagnostics(
         **(
             {
                 "icom": icom_diagnostics(
-                    snapshots, icom, coordinator.write_read_back_delays()
+                    snapshots,
+                    icom,
+                    coordinator.write_read_back_delays(),
+                    can_parts=_can_parts(coordinator),
+                    holiday_writes=coordinator.icom_holiday_write_diagnostics(),
                 )
             }
             if (icom := coordinator.icom_profile_diagnostics()) is not None
@@ -797,6 +928,15 @@ def _gateway_diagnostics(
         **(
             {"heat_generator": generators}
             if (generators := heat_generator_diagnostics(coordinator)) is not None
+            else {}
+        ),
+        # Schema 49: the plant model (components with their type numbers,
+        # places and versions, the reported type values, the plant kind with
+        # its evidence); never serial numbers. Water softeners get none.
+        # Guarded: an error gives a fixed note.
+        **(
+            {"plant": _with_component_devices(plant, coordinator)}
+            if (plant := plant_diagnostics(coordinator)) is not None
             else {}
         ),
         # The calculated defrost: states and counts only, no readings.
@@ -813,6 +953,13 @@ def _gateway_diagnostics(
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
         # F1: the firmware update list (read-only); no gateway ID, no links.
         "firmware_updates": _firmware_update_diagnostics(coordinator),
+        # X126: the last log lines of the system's software update report,
+        # reduced by an allowlist; only with a report.
+        **(
+            {"system_update_logs": logs}
+            if (logs := _system_update_logs(coordinator)) is not None
+            else {}
+        ),
         "startup_data": _startup_diagnostics(coordinator),
         # Z2: counters and point counts only, no times or levels.
         "switch_program_writes": switch_program_write_diagnostics(coordinator),
@@ -832,11 +979,7 @@ def _gateway_diagnostics(
                     if isinstance(path, str)
                 )
             ),
-            "resource_results": {
-                diagnostic_resource_path(path): _safe_token(result)
-                for path, result in fault_resource_results.items()
-                if isinstance(path, str)
-            },
+            "resource_results": _masked_results(fault_resource_results),
         },
         "holidays": {
             "supported_resources": holiday_state.supported_paths,
@@ -844,16 +987,8 @@ def _gateway_diagnostics(
             "invalid_period_count": holiday_state.invalid_period_count,
             "active_status_available": holiday_state.active is not None,
             "timezone_source": holiday_state.timezone_source,
-            "calendar_writes_available": parse_holiday_write_configuration(
-                current_holiday_resources
-            )
-            is not None
-            or any(
-                parse_holiday_write_configuration(
-                    current_holiday_resources, source_path=period.source_path
-                )
-                is not None
-                for period in holiday_state.periods
+            "calendar_writes_available": _calendar_writes_available(
+                coordinator, current_holiday_resources
             ),
             # T8: a room controller's absence (calendar, away mode, boost)
             # is reported in its own block, not here.
@@ -898,6 +1033,35 @@ def _gateway_diagnostics(
                 resources, key=lambda item: _path_template(item.path)
             )
         ],
+    }
+
+
+def _system_update_logs(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> dict[str, object] | None:
+    """X126: the reduced log lines of the last software update report read."""
+    snapshot = (coordinator.data or {}).get(SYSTEM_UPDATE_REPORT_PATH)
+    resource = (
+        snapshot.resource
+        if snapshot is not None
+        else coordinator.resources.get(SYSTEM_UPDATE_REPORT_PATH)
+    )
+    return system_update_log_diagnostics(resource)
+
+
+def _masked_results(results: Mapping[Any, Any]) -> dict[str, object]:
+    """The last result of each fault source by masked path. X101: several
+    sources under one masked path (the error lists of several devices) give
+    the number of each result instead of only the last one."""
+    grouped: dict[str, list[str]] = {}
+    for path, result in results.items():
+        if isinstance(path, str):
+            grouped.setdefault(diagnostic_resource_path(path), []).append(
+                _safe_token(result)
+            )
+    return {
+        path: items[0] if len(items) == 1 else dict(sorted(Counter(items).items()))
+        for path, items in sorted(grouped.items())
     }
 
 
@@ -951,6 +1115,9 @@ def _rrc_program_diagnostics(
         else None,
         "program_count": len(identifiers) if identifiers is not None else 0,
         "program_names_readable": len(program_names(programs)),
+        # P07.6: why programs are not created, renamed, copied or deleted
+        # (a token, never a name).
+        "program_management_issue": coordinator.rrc_program_admin_issue(),
         "zones": zones,
         # R4 (T4): the week and day programs, with their reasons.
         "schedules": _rrc_schedule_summary(coordinator),
@@ -1210,11 +1377,22 @@ def _capability_diagnostics(
         "has_value": resource.has_value,
         "supported_without_value": _supported_without_value(resource, snapshot),
         "value_shape": _value_shape(resource),
+        **(
+            {"humidity_reading": state}
+            if (state := humidity_state(resource)) is not None
+            else {}
+        ),
         "values_count": len(resource.values),
         "references_count": len(resource.references),
         "allowed_values_count": len(resource.metadata.allowed_values),
         "has_minimum": resource.metadata.minimum is not None,
         "has_maximum": resource.metadata.maximum is not None,
+        # Metadata fields of the wrong type, read as not reported.
+        **(
+            {"metadata_not_reported": list(resource.metadata.metadata_issues)}
+            if resource.metadata.metadata_issues
+            else {}
+        ),
         "control": _control_diagnostics(resource, context),
         **(
             {
@@ -1305,6 +1483,12 @@ def _capability_diagnostics(
                 }
             }
             if softener_capability(resource.path) is not None
+            else {}
+        ),
+        # P17.4: the form of a softener's regeneration log, without times.
+        **(
+            {"softener_log": log_diagnostics(resource)}
+            if is_softener_log_path(resource.path)
             else {}
         ),
         **(
@@ -1409,12 +1593,44 @@ def _control_diagnostics(
         )
     if resource.path in hybrid_controls.CONTROL_PATHS:
         # The reported limits, step, unit class and strategies; no values.
-        result["hybrid"] = hybrid_controls.diagnostics(resource)
+        hybrid = dict(hybrid_controls.diagnostics(resource))
+        if context is not None:
+            # P11.9: null while the gateway firmware is not known.
+            hybrid["gateway_update_required"] = context.hybrid_update_required
+        result["hybrid"] = hybrid
+    if (switch := hc_controls_extra.switch_diagnostics(resource, policy)) is not None:
+        # The advertised values a switch does not know; never the current one.
+        result["switch"] = switch
     return result
 
 
 def _finite_bound(value: float | None) -> float | None:
     return value if value is not None and math.isfinite(value) else None
+
+
+def _calendar_writes_available(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    resources: Mapping[str, Resource],
+) -> bool:
+    """X95: whether the holiday calendar offers a change, checked as the
+    calendar checks it, on the current readings: a new holiday also in a slot
+    whose holiday has ended (the gateway's date), or a change of a holiday it
+    shows."""
+    if (
+        parse_holiday_write_configuration(resources, today=coordinator.holiday_today())
+        is not None
+    ):
+        return True
+    state = parse_holiday_state(
+        resources,
+        fallback_timezone=dt_util.get_default_time_zone(),
+        timezones=coordinator.holiday_timezones,
+    )
+    return any(
+        parse_holiday_write_configuration(resources, source_path=period.source_path)
+        is not None
+        for period in state.periods
+    )
 
 
 def _supported_without_value(
@@ -1456,8 +1672,10 @@ def _discovery_diagnostics(
         counters["fallback_attempts"] += item.fallback_reason is not None
         counters["fallback_successes"] += item.fallback_result == "success"
         counters["fallback_failures"] += item.fallback_result not in (None, "success")
+    snapshot = report.snapshot()
+    snapshot["module_probes"] = _module_probes(coordinator, report.module_probes)
     return {
-        **report.snapshot(),
+        **snapshot,
         "groups": {
             path: dict(sorted(counters.items()))
             for path, counters in sorted(groups.items())
@@ -1478,6 +1696,30 @@ def _discovery_diagnostics(
             )
         ],
     }
+
+
+def _module_probes(
+    coordinator: BoschBuderusDataUpdateCoordinator, current: dict[str, object] | None
+) -> dict[str, object] | None:
+    """The targeted reads of this start's discovery; before one ran (a start
+    from the inventory), the results of the last run kept in the plant
+    model's stored row (``restored: true``)."""
+    if current is not None:
+        return current
+    from .plant_inputs import existing_tracker
+
+    tracker = existing_tracker(coordinator)
+    if tracker is None or not tracker.loaded or not tracker.probes:
+        return None
+    now = int(time())
+    results: list[dict[str, object]] = []
+    for item in tracker.probes:
+        entry = {key: item[key] for key in ("path", "rule", "result") if key in item}
+        at = item.get("at")
+        if isinstance(at, int) and not isinstance(at, bool):
+            entry["seconds_ago"] = max(0, now - at)
+        results.append(entry)
+    return {"restored": True, "results": results}
 
 
 def _startup_diagnostics(
@@ -1552,17 +1794,40 @@ def _discovery_group(path: str) -> str:
 
 
 def _gateway_class(gateway: Gateway) -> str:
-    if is_water_softener(gateway, {}):
-        return "water_softener_gateway"
-    combined = " ".join(
-        value for value in (gateway.device_type, gateway.model) if value
-    ).upper()
-    for known in ("MX300", "MX400", "K30RF", "K30", "K40RF", "K40"):
-        if known in combined:
-            return known.lower()
-    if "HEATPUMP" in combined or "HEAT PUMP" in combined:
-        return "heat_pump_gateway"
-    return "heating_gateway"
+    # P17.1: one rule for the diagnostics and the plant model.
+    return gateway_class(gateway)
+
+
+def _can_parts(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> dict[str, dict[str, int]] | None:
+    """P17b (P17.2 l): the counts per part of an iCom system on a CAN bus
+    (paths read, answered, missing, registered entities); None elsewhere."""
+    context = context_of(coordinator)
+    if context.family != FAMILY_ICOM or context.bus != BUS_CAN:
+        return None
+    prefix = f"{coordinator.gateway.gateway_id}:"
+    config_entry = getattr(coordinator, "config_entry", None)
+    registered = (
+        [
+            entry.unique_id.removeprefix(prefix)
+            for entry in er.async_entries_for_config_entry(
+                er.async_get(coordinator.hass), config_entry.entry_id
+            )
+            if entry.unique_id.startswith(prefix)
+        ]
+        if config_entry is not None
+        else []
+    )
+    return can_diagnostics(coordinator.resources, registered)
+
+
+def _k21_support(gateway: Gateway) -> dict[str, str]:
+    """P17.1: the support status of a K21 or K21RF gateway (it uses the
+    general heating discovery); nothing for any other gateway."""
+    if _gateway_class(gateway) in K21_CLASSES:
+        return {"support_status": "expected_untested"}
+    return {}
 
 
 def _value_shape(resource: Resource) -> str:
@@ -1580,6 +1845,16 @@ def _value_shape(resource: Resource) -> str:
     if isinstance(value, list):
         return "array"
     return "object"
+
+
+def _recordings_diagnostics(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> dict[str, object]:
+    try:
+        return recordings.diagnostics(coordinator.hass, coordinator.gateway.gateway_id)
+    except Exception:  # the rest of the report stays available
+        _LOGGER.debug("Recordings not reportable", exc_info=True)
+        return {"error": "unavailable"}
 
 
 def _local_brand(target: Any) -> str:
@@ -1665,15 +1940,20 @@ def _program_name_diagnostics(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> dict[str, object]:
     """TP-05: per program name whether it can be changed, or why not; no
-    name, no coding values."""
+    name, no coding values. P06.8: the circuit names as well (a control only
+    on a K30/K40 gateway)."""
     names: dict[str, object] = {}
     icom = is_icom_gateway(coordinator.gateway)
+    circuits = k30_k40_gateway(coordinator.gateway.device_type)
     for path, snapshot in sorted((coordinator.data or {}).items()):
-        if not is_name_path(path):
+        circuit = is_circuit_name_path(path)
+        if not is_name_path(path) and not circuit:
             continue
         issue = (
             "name_write_unproven_icom"
             if icom
+            else "circuit_name_not_offered"
+            if circuit and not circuits
             else config_issue(snapshot.resource)
             if snapshot.resource.metadata.writable
             else "not_writable"

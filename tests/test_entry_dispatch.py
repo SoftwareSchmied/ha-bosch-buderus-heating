@@ -418,7 +418,7 @@ async def test_migration_waits_for_existing_rotation_without_cancelling_it(
     started, release = asyncio.Event(), asyncio.Event()
     rotated = AuthTokens("synthetic-new", "synthetic-rotated", 10**12)
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         started.set()
         await release.wait()
         return rotated
@@ -492,7 +492,7 @@ async def test_migration_waits_for_existing_rotation_without_cancelling_it(
     ],
 )
 async def test_refresh_failure_preserves_storage_and_safe_logs(
-    hass, active_version, caplog, error
+    hass, active_version, assert_not_logged, error
 ):
     entry = entry_for(hass, data=legacy(["000123"], []))
     oauth = AsyncMock()
@@ -506,7 +506,7 @@ async def test_refresh_failure_preserves_storage_and_safe_logs(
         assert not result and stored(entry) == before
     else:
         assert result and entry.version == 4
-    assert "synthetic secret" not in caplog.text
+    assert_not_logged("synthetic secret")
 
 
 async def test_other_entry_rotation_does_not_delay_migration(hass, active_version):
@@ -519,7 +519,7 @@ async def test_other_entry_rotation_does_not_delay_migration(hass, active_versio
     peer.add_to_hass(hass)
     release = asyncio.Event()
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         await release.wait()
         return AuthTokens("peer-new", "peer-refresh", 10**12)
 
@@ -548,7 +548,7 @@ async def test_unload_without_platforms_is_idempotent(hass):
 
 
 async def test_failed_token_persistence_prevents_migration(
-    hass, active_version, caplog
+    hass, active_version, assert_not_logged
 ):
     entry = entry_for(hass, data=legacy(["000123"], []))
     before = stored(entry)
@@ -568,18 +568,18 @@ async def test_failed_token_persistence_prevents_migration(
     assert manager.tokens == rotated and stored(entry) == before
     assert not await async_migrate_entry(hass, entry)
     assert stored(entry) == before
-    assert "private storage details" not in caplog.text
+    assert_not_logged("private storage details")
 
 
 async def test_late_refresh_error_after_all_waiters_cancel_is_retrieved(
-    hass, active_version, caplog
+    hass, active_version, assert_not_logged
 ):
     entry = entry_for(hass, data=legacy(["000123"], []))
     before = stored(entry)
     release = asyncio.Event()
     started = asyncio.Event()
 
-    async def refresh(_):
+    async def refresh(_, **_kwargs):
         started.set()
         await release.wait()
         raise RefreshTokenRejected("private response details")
@@ -600,7 +600,7 @@ async def test_late_refresh_error_after_all_waiters_cancel_is_retrieved(
     await eventually(lambda: not manager.refresh_in_progress)
     await hass.async_block_till_done()
     assert stored(entry) == before
-    assert "private response details" not in caplog.text
+    assert_not_logged("private response details")
     with pytest.raises(RefreshTokenRejected):
         await manager.get_access_token()
     oauth.refresh.assert_awaited_once()

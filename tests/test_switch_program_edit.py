@@ -30,14 +30,15 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestTimeout,
     RetryPolicy,
     ServiceUnavailable,
-    UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     InvalidBatchEnvelope,
 )
 from custom_components.bosch_buderus_heating.switch_program_edit import (
+    EditableProgram,
     allowed_levels,
     copy_day,
     edit_issue,
@@ -50,6 +51,9 @@ from custom_components.bosch_buderus_heating.switch_program_edit import (
     same_points,
     week_issue,
 )
+from custom_components.bosch_buderus_heating.switch_program_flow import (
+    schedule_refused_key,
+)
 from custom_components.bosch_buderus_heating.switch_program_service import (
     SwitchProgramService,
 )
@@ -59,6 +63,7 @@ from custom_components.bosch_buderus_heating.switch_programs import (
 )
 from custom_components.bosch_buderus_heating.writes import ControlUnused
 from tests import test_dynamic_controls
+from tests.helpers.write_contract import write_error
 from tests.switch_program_helpers import (
     DHW,
     MODE,
@@ -133,7 +138,11 @@ def test_the_shown_program_carries_its_reported_limits_and_levels():
         (
             lambda week: (
                 *week,
-                *(SwitchPoint(0, minute, "eco") for minute in (0, 15, 30, 45, 60)),
+                # Alternating levels: the normalized week keeps them all.
+                *(
+                    SwitchPoint(0, minute, ("eco", "comfort2")[index % 2])
+                    for index, minute in enumerate((600, 615, 630, 645, 660, 675))
+                ),
             ),
             "too_many_per_day",
         ),
@@ -148,8 +157,11 @@ def test_each_rule_refuses_a_week(change, token):
 def test_the_limit_of_the_whole_week():
     shown = replace(program(), max_switch_points=14)
     assert week_issue(shown.points, shown) is None
-    more = (*shown.points, SwitchPoint(0, 600, "eco"))
+    more = (*shown.points, SwitchPoint(0, 600, "eco"), SwitchPoint(0, 705, "comfort2"))
     assert week_issue(more, shown) == "too_many_in_all"
+    # P06.5: a point with the value of the one before is merged, not counted.
+    redundant = (*shown.points, SwitchPoint(0, 600, "comfort2"))
+    assert week_issue(redundant, shown) is None
 
 
 @pytest.mark.parametrize("minute", [0, 1425])
@@ -166,11 +178,20 @@ def test_copying_a_day_replaces_the_targets_and_keeps_the_limit():
     assert [p.minute for p in week if p.day == 2] == [390, 1320]
     assert week_issue(week, shown) is None
     # Copying a fuller day over the week can break the total limit.
-    tight = replace(shown, max_switch_points=15)
+    tight = replace(shown, max_switch_points=16)
+    # Alternating levels: the normalized week keeps every point.
     fuller = replace_day(
         shown.points,
         0,
-        [SwitchPoint(0, minute, "eco") for minute in (0, 300, 600)],
+        [
+            SwitchPoint(0, minute, level)
+            for minute, level in (
+                (0, "comfort2"),
+                (300, "eco"),
+                (600, "comfort2"),
+                (900, "eco"),
+            )
+        ],
     )
     assert week_issue(fuller, tight) is None
     assert week_issue(copy_day(fuller, 0, [1]), tight) == "too_many_in_all"
@@ -188,8 +209,9 @@ def test_the_wire_body_is_the_sorted_week_in_the_app_field_order():
     [
         ({"writeable": 0}, "not_writable"),
         ({"available": False}, "unavailable"),
-        ({"switchPoints": []}, "no_switch_points"),
-        ({"switchPointTimeRaster": 7}, "invalid_limits"),
+        ({"switchPoints": {"Mo": []}}, "missing_switch_points"),
+        ({"switchPointTimeRaster": 7}, "program_limits_missing"),
+        ({"switchPointTimeRaster": 15, "extraField": 1}, "unknown_fields"),
     ],
 )
 def test_programs_that_cannot_be_changed_here(change, issue):
@@ -238,6 +260,38 @@ def test_heating_levels_are_eco_and_comfort2_and_listed_used_ones():
     levels = allowed_levels(PROGRAM_A, assess_switch_program(unusual), listed)
     assert set(levels) == {"comfort1", "comfort2", "eco"}
     assert edit_issue(unusual, listed, program_mode=READINGS[MODE]) is None
+
+
+def test_heating_levels_are_cut_to_the_listed_ones():
+    """P06.2: a circuit that lists levels offers only those."""
+    only_comfort2 = {
+        MODE: READINGS[MODE],
+        "/heatingCircuits/hc1/temperatureLevels/comfort2": HEATING,
+    }
+    item = payload(PROGRAM_A)
+    for point in item["switchPoints"]:
+        point["setpoint"] = "comfort2"
+    comfort_only = resource(item)
+    assessment = assess_switch_program(comfort_only)
+    assert allowed_levels(PROGRAM_A, assessment, only_comfort2) == ("comfort2",)
+    program = editable_program(comfort_only, only_comfort2, program_mode=READINGS[MODE])
+    assert program is not None and program.levels == ("comfort2",)
+    assert week_issue((SwitchPoint(0, 360, "eco"),), program) == "level_not_allowed"
+    # A program that uses the unlisted eco cannot be changed.
+    assert edit_issue(HEATING, only_comfort2, program_mode=READINGS[MODE]) == (
+        "level_not_listed"
+    )
+
+
+def test_heating_levels_without_any_listing_stay_eco_and_comfort2():
+    levels = allowed_levels(PROGRAM_A, assess_switch_program(HEATING), {MODE: HEATING})
+    assert set(levels) == {"comfort2", "eco"}
+    # Levels of another circuit are no listing of this one.
+    other = {"/heatingCircuits/hc2/temperatureLevels/comfort2": HEATING}
+    assert set(allowed_levels(PROGRAM_A, assess_switch_program(HEATING), other)) == {
+        "comfort2",
+        "eco",
+    }
 
 
 def test_fingerprint_ignores_the_order_but_not_the_content():
@@ -363,14 +417,24 @@ async def test_no_confirmation_leaves_the_reading_not_current_and_a_late_check(
     assert stats.snapshot("heating")["late_confirmed"] == 1
 
 
-@pytest.mark.parametrize("status", [400, 409, 422])
+@pytest.mark.parametrize("status", [400, 403, 404, 409, 412, 422, 423])
 async def test_a_refusal_of_the_gateway_is_final_and_not_read_back(gateway, status):
-    gateway.client.put_resource_raw_json.side_effect = UnexpectedHttpStatus(status)
-    with pytest.raises(UnexpectedHttpStatus):
+    """Every client error is the same refusal, like on the other write
+    paths: nothing is read back or sent again; 412 names a precondition."""
+    gateway.client.put_resource_raw_json.side_effect = write_error(status, PROGRAM_A)
+    with pytest.raises(WriteRefused) as refused:
         await gateway.coordinator.async_write_switch_program(
             HEATING, moved(program().points)
         )
+    assert refused.value.status == status
+    assert schedule_refused_key(refused.value) == (
+        "write_refused_precondition" if status == 412 else "switch_program_rejected"
+    )
+    assert gateway.client.put_resource_raw_json.await_count == 1
     assert gateway.gets == [PROGRAM_A, MODE]
+    assert gateway.coordinator.data[PROGRAM_A].freshness is Freshness.FRESH
+    counters = gateway.coordinator.switch_program_write_stats.snapshot("heating")
+    assert counters["rejection_reasons"] == {f"device_rejected_{status}": 1}
     assert gateway.coordinator.data[PROGRAM_A].freshness is Freshness.FRESH
     counters = gateway.coordinator.switch_program_write_stats.snapshot("heating")
     assert counters["rejection_reasons"] == {f"device_rejected_{status}": 1}
@@ -654,3 +718,24 @@ async def test_the_breaker_has_its_own_refusal(gateway):
         await coordinator.async_write_switch_program(HEATING, moved(program().points))
     assert caught.value.reason == "circuit_breaker"
     assert gateway.raw_puts == [] and gateway.gets == []
+
+
+def test_the_minimum_point_rules_of_other_programs_stay():
+    """P07.2: only the RRC hot water week drops its day lock; a program that
+    keeps days still refuses an emptied day, and every program refuses an
+    empty week."""
+    program = EditableProgram(
+        "/dhwCircuits/dhw1/switchPrograms/A",
+        (SwitchPoint(0, 360, "high"), SwitchPoint(1, 360, "high")),
+        42,
+        6,
+        15,
+        ("high", "off"),
+        kind="dhw",
+        keep_days=frozenset({0, 1}),
+    )
+    assert week_issue((SwitchPoint(1, 360, "high"),), program) == "day_emptied"
+    assert week_issue((), program) == "empty_week"
+    free = replace(program, keep_days=frozenset())
+    assert week_issue((SwitchPoint(1, 360, "high"),), free) is None
+    assert week_issue((), free) == "empty_week"

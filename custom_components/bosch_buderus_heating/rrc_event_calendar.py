@@ -11,7 +11,10 @@ Reading (AWAY-04): a list that fails to read (P31: a controller may answer
 tells so. Writing needs a current reading of every list.
 
 Writing (expected, untested on hardware): absences are created, changed and
-deleted; weekday events are only deleted. Every write reads the lists first,
+deleted; a day run like another weekday is moved, renamed and deleted with
+its type kept (P07.5). The options dialog creates and changes both kinds
+through the same write (``async_write_event``).
+Every write reads the lists first,
 sends one request and reads them again until the change shows (S5 to S7);
 the read-back needs only the lists the change can show in (AWAY-11). While
 the outcome of one write is unknown, the next one reads the lists again and
@@ -44,8 +47,10 @@ from homeassistant.util import dt as dt_util
 
 from . import rrc_events
 from .const import DOMAIN
+from .control import refuse_in_hold, refused_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
+from .held_readings import cloud_usable
 from .holiday_timezones import async_resolve_holiday_timezones
 from .holidays import HOLIDAY_TIMEZONE_PATH
 from .i18n import localize
@@ -57,6 +62,7 @@ from .pointt import (
     ResourceError,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .rrc_contract_absence import WEEKDAY_DESCRIPTIONS, WEEKDAY_TITLES
@@ -88,7 +94,10 @@ async def async_run_rrc_write(
     late_check: Callable[[Resource], bool] | None = None,
 ) -> None:
     """Run one structured RRC write and raise only translated, value-free
-    Home Assistant errors (like ``control.async_set_control``)."""
+    Home Assistant errors (like ``control.async_set_control``).
+
+    During the hold over a short cloud blip nothing is sent (cloud_hold)."""
+    refuse_in_hold(coordinator)
     try:
         await coordinator.async_run_rrc_operation(
             path, operation, require_snapshot=require_snapshot, late_check=late_check
@@ -125,6 +134,9 @@ async def async_run_rrc_write(
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_rate_limited"
         ) from err
+    except WriteRefused as err:
+        # P03.3: refused by the cloud with a client error; nothing changed.
+        raise refused_error(err) from err
     except PointTError as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_failed"
@@ -216,12 +228,11 @@ class RrcEventCalendar(
     def _write_state(self) -> EventState:
         """The events of current readings of every expected list, the base
         of writing."""
-        expected = self._expected
-        return rrc_events.parse_state(self._readings(expected, fresh=True), expected)
+        return write_state(self.coordinator)
 
     @property
     def available(self) -> bool:
-        return super().available and bool(self._state.lists)
+        return cloud_usable(self.coordinator) and bool(self._state.lists)
 
     @property
     def supported_features(self) -> CalendarEntityFeature:
@@ -306,15 +317,7 @@ class RrcEventCalendar(
         return resolved or dt_util.get_default_time_zone()
 
     def _timezone_name(self) -> str | None:
-        snapshot = (self.coordinator.data or {}).get(TIMEZONE_PATH)
-        resource = (
-            snapshot.resource
-            if snapshot is not None
-            else self.coordinator.resources.get(TIMEZONE_PATH)
-        )
-        if resource is None or not isinstance(resource.value, str):
-            return None
-        return resource.value.strip() or None
+        return controller_timezone_name(self.coordinator)
 
     async def _async_resolve_timezone(self) -> bool:
         """Resolve the controller's zone off the event loop's disk access;
@@ -365,23 +368,7 @@ class RrcEventCalendar(
                 end,
                 rrc_events.TYPE_AWAY,
             )
-            rrc_events.check_dates(start, end, self._today)
-
-            def check(state: EventState) -> tuple[EventFields, ...]:
-                rrc_events.check_overlap(fields, state)
-                return tuple(event.fields for event in state.events)
-
-            async def send(_before: tuple[EventFields, ...]) -> None:
-                await self.coordinator.client.post_resource(
-                    self.coordinator.gateway.gateway_id,
-                    rrc_events.EVENTS_ROOT,
-                    fields.wire(),
-                )
-
-            def confirm(before: tuple[EventFields, ...], state: EventState) -> bool:
-                return rrc_events.created(before, fields, state) is not None
-
-            return await self._async_structured(check, send, confirm)
+            return await async_write_event(self.coordinator, fields, self._today)
 
         await self._async_run(operation)
 
@@ -393,7 +380,7 @@ class RrcEventCalendar(
         recurrence_id: str | None = None,
         recurrence_range: str | None = None,
     ) -> None:
-        """Change the dates or the name of one absence."""
+        """Change the dates or the name of one event; its type stays (P07.5)."""
         del recurrence_id
         original = self._event_for_uid(uid)
 
@@ -403,35 +390,20 @@ class RrcEventCalendar(
             _check_fields(event)
             if original is None:
                 raise WriteValidationError("The event is no longer listed")
-            if not original.editable:
-                raise ContractRejected(rrc_events.TYPE_READ_ONLY)
             start, end = _dates(event[EVENT_START], event[EVENT_END], self._timezone)
             summary = event.get(EVENT_SUMMARY)
+            # P07.5: a day run like another weekday keeps its type.
             fields = EventFields(
                 original.fields.name
                 if summary == self._summary(original)
                 else rrc_events.encode_name(summary),
                 start,
                 end,
-                rrc_events.TYPE_AWAY,
+                original.fields.kind,
             )
-            rrc_events.check_dates(start, end, self._today)
-            if fields == original.fields:
-                return ()
-
-            def check(state: EventState) -> None:
-                _check_unchanged(original, state)
-                rrc_events.check_overlap(fields, state, ignore=original.identifier)
-
-            async def send(_prepared: None) -> None:
-                await self.coordinator.client.put_resource_json(
-                    self.coordinator.gateway.gateway_id, original.path, fields.wire()
-                )
-
-            def confirm(_prepared: None, state: EventState) -> bool:
-                return rrc_events.changed(original, fields, state)
-
-            return await self._async_structured(check, send, confirm)
+            return await async_write_event(
+                self.coordinator, fields, self._today, original=original
+            )
 
         await self._async_run(operation)
 
@@ -483,59 +455,7 @@ class RrcEventCalendar(
         send: Callable[[T], Awaitable[None]],
         confirm: Callable[[T, EventState], bool],
     ) -> tuple[Resource, ...]:
-        """Fresh lists, one request, the lists again until the change shows.
-
-        The preflight needs every list; the read-back only the lists
-        ``confirm`` looks at, so a sporadic 500 of another list does not
-        leave a change unconfirmed (AWAY-11). A 4xx answer to the request is
-        the controller's refusal (for example a full calendar):
-        ``rrc_event_rejected``.
-        """
-        coordinator = self.coordinator
-        known = self._expected
-        refused: list[PointTError] = []
-
-        async def read() -> tuple[dict[str, Resource | None], EventState]:
-            readings = await async_read_lists(coordinator, known)
-            return readings, rrc_events.parse_state(readings, known)
-
-        async def preflight() -> tuple[T, EventState]:
-            _readings, state = await read()
-            if state.issue in ("no_readable_list", "list_unreadable"):
-                # VER-01: a list without a reading could hide an event.
-                raise ContractRejected(rrc_events.LISTS_UNREADABLE)
-            if not state.writable:
-                raise WriteValidationError("The events cannot be checked now")
-            return check(state), state
-
-        async def request(prepared: tuple[T, EventState]) -> None:
-            try:
-                await send(prepared[0])
-            except (ResourceError, UnexpectedHttpStatus) as err:
-                refused.append(err)
-                raise
-
-        async def confirmed(
-            prepared: tuple[T, EventState],
-        ) -> tuple[Resource, ...] | None:
-            readings, state = await read()
-            if not confirm(prepared[0], state):
-                return None
-            return tuple(item for item in readings.values() if item is not None)
-
-        try:
-            return await coordinator.rrc_struct_writes.async_write(
-                preflight=preflight,
-                send=request,
-                confirm=confirmed,
-                guard=rrc_events.GUARD,
-                pending_reason=rrc_events.PENDING,
-                on_sent=lambda: coordinator.note_rrc_write_sent(rrc_events.EVENTS_ROOT),
-            )
-        except PointTError as err:
-            if refused and err is refused[0]:
-                raise ContractRejected(rrc_events.REJECTED) from err
-            raise
+        return await async_structured(self.coordinator, check, send, confirm)
 
     @property
     def _today(self) -> date:
@@ -547,6 +467,187 @@ class RrcEventCalendar(
     @property
     def device_info(self) -> DeviceInfo:
         return device_info_for_resource(self.coordinator, "/gateway")
+
+
+async def async_structured[T](
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    check: Callable[[EventState], T],
+    send: Callable[[T], Awaitable[None]],
+    confirm: Callable[[T, EventState], bool],
+) -> tuple[Resource, ...]:
+    """Fresh lists, one request, the lists again until the change shows.
+
+    The preflight needs every list; the read-back only the lists
+    ``confirm`` looks at, so a sporadic 500 of another list does not
+    leave a change unconfirmed (AWAY-11). A 4xx answer to the request is
+    the controller's refusal (for example a full calendar):
+    ``rrc_event_rejected``.
+    """
+    known = rrc_events.expected_lists(
+        coordinator.resources, coordinator.discovery_diagnostics.paths
+    )
+    refused: list[PointTError] = []
+
+    async def read() -> tuple[dict[str, Resource | None], EventState]:
+        readings = await async_read_lists(coordinator, known)
+        return readings, rrc_events.parse_state(readings, known)
+
+    async def preflight() -> tuple[T, EventState]:
+        _readings, state = await read()
+        if state.issue in ("no_readable_list", "list_unreadable"):
+            # VER-01: a list without a reading could hide an event.
+            raise ContractRejected(rrc_events.LISTS_UNREADABLE)
+        if not state.writable:
+            raise WriteValidationError("The events cannot be checked now")
+        return check(state), state
+
+    async def request(prepared: tuple[T, EventState]) -> None:
+        try:
+            await send(prepared[0])
+        except (ResourceError, UnexpectedHttpStatus) as err:
+            refused.append(err)
+            raise
+
+    async def confirmed(
+        prepared: tuple[T, EventState],
+    ) -> tuple[Resource, ...] | None:
+        readings, state = await read()
+        if not confirm(prepared[0], state):
+            return None
+        return tuple(item for item in readings.values() if item is not None)
+
+    try:
+        return await coordinator.rrc_struct_writes.async_write(
+            preflight=preflight,
+            send=request,
+            confirm=confirmed,
+            guard=rrc_events.GUARD,
+            pending_reason=rrc_events.PENDING,
+            on_sent=lambda: coordinator.note_rrc_write_sent(rrc_events.EVENTS_ROOT),
+        )
+    except PointTError as err:
+        if refused and err is refused[0]:
+            raise ContractRejected(rrc_events.REJECTED) from err
+        raise
+
+
+async def _async_create(
+    coordinator: BoschBuderusDataUpdateCoordinator, fields: EventFields, today: date
+) -> tuple[Resource, ...]:
+    """Create one event (an absence or, P07.5, a day like another weekday):
+    fresh lists, no overlap, one POST, read back by its fields."""
+    rrc_events.check_dates(fields.start, fields.end, today)
+
+    def check(state: EventState) -> tuple[EventFields, ...]:
+        rrc_events.check_overlap(fields, state)
+        return tuple(event.fields for event in state.events)
+
+    async def send(_before: tuple[EventFields, ...]) -> None:
+        await coordinator.client.post_resource(
+            coordinator.gateway.gateway_id, rrc_events.EVENTS_ROOT, fields.wire()
+        )
+
+    def confirm(before: tuple[EventFields, ...], state: EventState) -> bool:
+        return rrc_events.created(before, fields, state) is not None
+
+    return await async_structured(coordinator, check, send, confirm)
+
+
+async def _async_change(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    original: RrcEvent,
+    fields: EventFields,
+    today: date,
+) -> tuple[Resource, ...]:
+    """Change one listed event (dates, name and, P07.5, its type): it must
+    still be listed as shown; one PUT, read back by its fields."""
+    rrc_events.check_dates(fields.start, fields.end, today)
+    if fields == original.fields:
+        return ()
+
+    def check(state: EventState) -> None:
+        _check_unchanged(original, state)
+        rrc_events.check_overlap(fields, state, ignore=original.identifier)
+
+    async def send(_prepared: None) -> None:
+        await coordinator.client.put_resource_json(
+            coordinator.gateway.gateway_id, original.path, fields.wire()
+        )
+
+    def confirm(_prepared: None, state: EventState) -> bool:
+        return rrc_events.changed(original, fields, state)
+
+    return await async_structured(coordinator, check, send, confirm)
+
+
+def write_state(coordinator: BoschBuderusDataUpdateCoordinator) -> EventState:
+    """The events of current readings of every list a change must read (the
+    base of writing, VER-01)."""
+    expected = rrc_events.expected_lists(
+        coordinator.resources, coordinator.discovery_diagnostics.paths
+    )
+    data = coordinator.data or {}
+    readings: dict[str, Resource | None] = {}
+    for path in expected:
+        snapshot = data.get(path)
+        readings[path] = (
+            snapshot.resource
+            if snapshot is not None
+            and snapshot.available
+            and snapshot.freshness is Freshness.FRESH
+            else None
+        )
+    return rrc_events.parse_state(readings, expected)
+
+
+async def async_write_event(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    fields: EventFields,
+    today: date,
+    *,
+    original: RrcEvent | None = None,
+) -> tuple[Resource, ...]:
+    """Create an event, or change ``original``: the one write of the calendar
+    and of the special days dialog (P07.5), with the same guard, overlap
+    check, read-back and refusal. Run it in ``async_run_rrc_operation``
+    (path ``/events``, no reading of it needed)."""
+    if original is None:
+        return await _async_create(coordinator, fields, today)
+    return await _async_change(coordinator, original, fields, today)
+
+
+def controller_timezone_name(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> str | None:
+    """The controller's time zone name (``/gateway/time/timeZone``)."""
+    snapshot = (coordinator.data or {}).get(TIMEZONE_PATH)
+    resource = (
+        snapshot.resource
+        if snapshot is not None
+        else coordinator.resources.get(TIMEZONE_PATH)
+    )
+    if resource is None or not isinstance(resource.value, str):
+        return None
+    return resource.value.strip() or None
+
+
+async def async_controller_today(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> date:
+    """Today in the controller's time zone, else in Home Assistant's."""
+    name = controller_timezone_name(coordinator)
+    zone: tzinfo | None = None
+    if name is not None:
+        resolved = await async_resolve_holiday_timezones(
+            {
+                HOLIDAY_TIMEZONE_PATH: Resource(
+                    HOLIDAY_TIMEZONE_PATH, value=name, has_value=True
+                )
+            },
+            {},
+        )
+        zone = resolved.get(name)
+    return dt_util.now(zone or dt_util.get_default_time_zone()).date()
 
 
 def _uid(item: RrcEvent) -> str:

@@ -46,6 +46,7 @@ from .i18n import localize
 from .log_helpers import log_failure
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
+from .unit_contracts import POWER_UNITS
 
 TRANSLATION_KEY = "estimated_energy"
 UNIQUE_SUFFIX = "estimated_energy"
@@ -54,7 +55,6 @@ _POWER_PATH = re.compile(r"^/heatSources/(?P<source>hs[^/]+)/actualPower$")
 # heat source covers that source. Either one replaces the estimate.
 _PLANT_COUNTER = re.compile(r"^/heatSources/(?:[A-Za-z]+Consumption|emon/[^/]+)$")
 _SOURCE_COUNTER = r"^/heatSources/{source}/(?:[A-Za-z]+Consumption|emon/[^/]+)$"
-_POWER_UNITS = frozenset({"kW", "W"})
 _LOGGER = logging.getLogger(__name__)
 # The running totals are saved in the integration's own store, at most once a
 # minute and on shutdown: the recorder's restore data is written only every
@@ -151,7 +151,8 @@ def estimated_energy_paths(
     result: list[str] = []
     for path in sorted(resources):
         match = _POWER_PATH.fullmatch(path)
-        if match is None or resources[path].metadata.unit not in _POWER_UNITS:
+        # P01-F2: kW and W in any spelling the gateway may report ("kw", "Watt").
+        if match is None or resources[path].metadata.unit not in POWER_UNITS:
             continue
         counter = re.compile(
             _SOURCE_COUNTER.format(source=re.escape(match.group("source")))

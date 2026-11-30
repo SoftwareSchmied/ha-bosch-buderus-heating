@@ -33,14 +33,23 @@ plant, also when such an entry appears while the notice is open.
 
 Adding the integration offers three choices: cloud access, cloud and local
 access, and local access only. With cloud and local access, the new entry's
-options open directly at the local setup (Home Assistant 2026.5 or newer). With
+options open directly at the local setup (Home Assistant 2026.5 or newer); when
+every selected gateway is an iCom gateway, they open at its iCom local access
+instead. The connections menu offers **Set up local access (iCom gateway)** only
+while a system fits it, and the local setup of a K40/K40RF or MX400 gateway
+lists no system that is known to have an iCom gateway. With
 local access only, an entry without any access is created and its options open
 at the local setup of a new system. The installation step also offers **New
 system (gateway not in your account)** in entries that already have systems. A new system needs
 no cloud comparison: its gateway must not belong to any configured system, in
-this or another entry, under any identity. It is stored as a local installation
+this or another entry, under any identity. If it does, the dialog ends with a
+note naming the entry that has the system; the local access is set up there for
+that system. A token the attempt created on the gateway is revoked again first
+(the gateway's token list is limited); the note says when that did not work. It is stored as a local installation
 with the gateway's local identity, the reported brand and controller model
-(never serial numbers) and shown read-only from its local readings. Removing its
+(never serial numbers) and shown read-only from its local readings; an iCom
+gateway set up this way is controlled through its local access instead (see
+[iCom local access](icom-local-access.md#without-a-cloud-account)). Removing its
 local access keeps the entry and the system; the local setup can run again.
 
 The cloud access can join such a system later in the same entry, after a fresh
@@ -55,7 +64,9 @@ The manifest declares `_hvac-open-api._tcp.local.`. Home Assistant dispatches th
 announcements; this integration creates no separate scanner. Hints are bounded
 to 64 service records and expire after ten minutes. Advertised ports and addresses
 are checked by the shared parser. TXT properties and service names are not device
-identity. The address field also accepts manual input when discovery is absent.
+identity. The address field also accepts manual input when discovery is absent;
+an address copied from a browser (`https://…`, a closing slash) or typed with
+one of the ports 80, 443, 9442 or 9443 is taken as the address alone.
 
 ## Authentication and trust
 
@@ -65,14 +76,23 @@ inspects that port's certificate, obtains explicit confirmation and asks for the
 physical release. Device login and password are neither saved nor returned as
 form defaults. The login field shows what is typed; the pass field is masked
 with its show switch. Spaces and line breaks at the edges of both are removed
-before the check; a value with other characters a label does not have, such as
-a space inside it, is refused without a request. A blue-signal checkbox is a
+before the check, and the pass may be typed in groups: spaces inside it are
+left out like its dashes. A value with other characters a label does not have,
+such as a space inside the login, is refused without a request. A pasted token
+is taken without spaces or line breaks at its ends and without a leading
+`Bearer`. The blue-signal switch is a
 user action, not proof that the gateway has accepted the physical release.
+If the switch was left off, or the input was refused before sending, the page
+shows the message at the top and next to the switch and keeps Login and Pass
+as typed, so only the switch has to be turned on. They are kept in the open
+dialog only and never stored. The switch itself always starts off.
 
 Each case has its own message: input the label cannot have (nothing sent), the
-unticked checkbox (nothing sent), Login and Pass rejected by the gateway (400),
+switch left off (nothing sent), Login and Pass rejected by the gateway (400),
 sign-in not released or the five minutes after the release passed (412, with
-the button instruction of 1 second), a pause the gateway asked for (429, with
+the button instruction of 1 second and the second possible cause, Home
+Assistant outside the gateway's network, with the way out of entering an
+existing token), a pause the gateway asked for (429, with
 the remaining seconds when the gateway names them) and no answer in time. A
 certificate that changed during the dialog leads back to its check instead of
 repeating the sign-in. The second certificate page is the data port (9443);
@@ -80,10 +100,16 @@ its text says why it appears.
 
 Resource trust is checked separately after credentials exist. Previously stored
 trust applies only to the same address and port role with the exact full leaf
-fingerprint. Every certificate change needs confirmation. No checkbox is selected
+fingerprint. Every certificate change needs confirmation. No switch is turned on
 in advance. The transport checks the binding again before transmitting credentials.
 
-The read check verifies the three base resources, then the trusted provider must
+The read check verifies the three base resources. A gateway that still collects
+its system information (for some minutes after a start) is asked again by the
+check itself every 15 seconds, for up to about a minute (a proxy in front of
+Home Assistant often ends a longer request); then the dialog names the cause,
+and **Continue with saved token** repeats the check. The brand is optional and
+the firmware version is read by its numbers (see
+[local setup evidence](local-setup-probe.md)). Then the trusted provider must
 supply an identity contract for this exact owner, target and gateway. Missing
 evidence is explained; the form has no override field or inferred global contract.
 Confirmation of the result triggers fresh reads and the guarded native handover.
@@ -118,7 +144,7 @@ never identity; the only proof is the certificate binding confirmed at setup.
 4. The proven address is kept in memory only. The note is not persistent: it
    disappears after a restart and as soon as the access reaches its gateway
    again.
-5. Confirming the note requires a tick. Right before the change the certificate
+5. Confirming the note requires turning on its switch. Right before the change the certificate
    is checked again with a fresh handshake, the access must still not reach its
    gateway, and its saved address and binding must be unchanged. Only then the
    host of the access is replaced; the token, both certificate bindings and the
@@ -140,8 +166,8 @@ and port when its fingerprint is identical, for example after Continue. Received
 tokens can be rechecked; unknown creation outcomes allow only deliberate discard
 or continuing later. Discard requires its own confirmation and removes only the local pending
 copy. Gateway tokens are never automatically revoked. The options of an existing
-local access show the gateway's token list and can revoke an old token of this
-integration after a confirmation; see
+local access show the gateway's token list and can revoke the token this
+access uses after a confirmation (the gateway revokes no other token); see
 [tokens on the gateway](local-enrollment.md#tokens-on-the-gateway).
 
 Resource and authentication `Retry-After` share the persistent

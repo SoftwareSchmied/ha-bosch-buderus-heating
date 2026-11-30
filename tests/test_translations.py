@@ -13,6 +13,7 @@ import pytest
 from custom_components.bosch_buderus_heating import (
     connection_status,
     control_presentation,
+    fault_texts,
     faults,
     i18n,
     local_only,
@@ -29,10 +30,17 @@ from custom_components.bosch_buderus_heating import (
 
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 TRANSLATIONS = PACKAGE / "translations"
-# W0: what a work package added in German and English only (W1 to W6); the
-# other languages follow in W7, which deletes these files.
+# What a work package added in German and English only; the other languages
+# follow in one translation step at the end, which deletes these files.
 PENDING = Path(__file__).parent / "translation_pending"
+# W<n> and P<nn>: a work package (P<nn><letter>: its follow-up package, for
+# example P16b); B8-P<nn>: a work package of 0.9.3-beta.8; M: the
+# integration of the packages.
+PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}[a-z]?|B8-P[0-9]{2}|M)\.json"
 DIALOGS = ("controls", "holiday")
+# A text of a dialog (`i18n/*.json`) still missing in the other languages is
+# listed as `dialogs.<dialog>.<key>` among the pending keys.
+_DIALOG_KEY = re.compile(r"dialogs\.(\w+)\.(\w+)")
 _PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 _LINK = re.compile(r"\]\(([^)]*)\)")
 _HTML = re.compile(r"</?[a-zA-Z][^>]*>")
@@ -115,6 +123,7 @@ def code_texts() -> dict[str, str]:
         assert set(german) == set(english)
         pairs.extend((german[key], english[key]) for key in english)
     pairs.extend(catalog._APP_PATH_NAMES.values())
+    pairs.extend(catalog._HEAT_PUMP_PATH_NAMES.values())
     pairs.extend(control_presentation._LABELS.values())
     pairs.extend(rrc_devices.TYPE_LABELS.values())
     pairs.extend(rrc_contracts.texts())
@@ -131,6 +140,7 @@ def code_texts() -> dict[str, str]:
         for table in (faults._KNOWN_SUMMARIES, faults._SEVERITY_LABELS)
         for texts in table.values()
     )
+    pairs.extend(fault_texts.texts())
     pairs.extend(
         (item.name_de, item.name_en) for item in water_softener.SOFTENER_CAPABILITIES
     )
@@ -197,6 +207,16 @@ def test_data_files_translate_every_built_text() -> None:
         assert _markup(german) == _markup(english), english
 
 
+def _is_dialog_text(key: str) -> bool:
+    """A pending dialog text that exists in English."""
+    match = _DIALOG_KEY.fullmatch(key)
+    if match is None:
+        return False
+    texts = i18n.dialog_config(match[1])["texts"]
+    assert isinstance(texts, dict)
+    return match[2] in texts.get("en", {})
+
+
 def test_pending_translations_name_existing_texts() -> None:
     """W0: a pending entry names a real key or built text of its package's
     file, once."""
@@ -204,12 +224,11 @@ def test_pending_translations_name_existing_texts() -> None:
     built = code_texts()
     seen: set[str] = set()
     for path in sorted(PENDING.glob("*.json")):
-        # W<n>: a work package; M: the integration of the packages.
-        assert re.fullmatch(r"(?:W[0-9]|M)\.json", path.name), path.name
+        assert re.fullmatch(PENDING_FILE, path.name), path.name
         data = json.loads(path.read_text("utf-8"))
         assert data["package"] == path.stem
         for key in data.get("keys", ()):
-            assert key in source, (path.name, key)
+            assert key in source or _is_dialog_text(key), (path.name, key)
             assert key not in seen, key
             seen.add(key)
         for text in data.get("texts", ()):
@@ -218,11 +237,36 @@ def test_pending_translations_name_existing_texts() -> None:
             seen.add(f"text:{text}")
 
 
+@pytest.mark.parametrize(
+    ("name", "allowed"),
+    [
+        ("P01.json", True),
+        ("P19.json", True),
+        ("P16b.json", True),
+        ("B8-P01.json", True),
+        ("B8-P1.json", False),
+        ("P16bb.json", False),
+        ("P16B.json", False),
+        ("W3.json", True),
+        ("M.json", True),
+        ("P1.json", False),
+        ("P100.json", False),
+        ("p01.json", False),
+        ("P01.yaml", False),
+        ("X01.json", False),
+    ],
+)
+def test_pending_files_are_named_after_their_package(name: str, allowed: bool) -> None:
+    assert bool(re.fullmatch(PENDING_FILE, name)) is allowed
+
+
 def test_pending_translations_are_missing_only_where_allowed() -> None:
     """The order check skips exactly the pending keys."""
     pending, _ = pending_translations()
     source = list(_flat(json.loads((PACKAGE / "strings.json").read_text("utf-8"))))
-    assert pending <= {key for key, _ in source}
+    assert {key for key in pending if not _DIALOG_KEY.fullmatch(key)} <= {
+        key for key, _ in source
+    }
     for path in TRANSLATIONS.glob("*.json"):
         if path.stem in i18n.SOURCE_LANGUAGES:
             continue
@@ -236,8 +280,14 @@ def test_dialog_texts_have_the_same_keys_in_every_language(name: str) -> None:
     texts = i18n.dialog_config(name)["texts"]
     assert isinstance(texts, dict)
     assert list(texts) == sorted(i18n.LANGUAGES)
+    pending, _ = pending_translations()
     for language, entries in texts.items():
-        assert list(entries) == list(texts["en"]), language
+        # A pending text may be missing; the order of the others holds.
+        assert list(entries) == [
+            key
+            for key in texts["en"]
+            if key in entries or f"dialogs.{name}.{key}" not in pending
+        ], language
         for key, text in entries.items():
             assert text.strip(), (language, key)
             assert _markup(text) == _markup(texts["en"][key]), (language, key)
@@ -413,12 +463,14 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
         grouped_entity_name(coordinator, "/heatSources/hs1/actualModulation", "X")
         == "Värmepump \N{EN DASH} X"
     )
-    # The generic group is shortened like "HK 1" and "HC 1".
-    assert control_name(coordinator, mode, "X") == "VK 1: Driftläge"
+    # P16e: the group is written out, as for every other entity.
+    assert control_name(coordinator, mode, "X") == "Värmekrets 1 \N{EN DASH} Driftläge"
     hass.config.language = "fi"
-    assert control_name(coordinator, mode, "X") == "LP 1: Käyttötila"
+    assert (
+        control_name(coordinator, mode, "X") == "Lämmityspiiri 1 \N{EN DASH} Käyttötila"
+    )
     hass.config.language = "de"
-    assert control_name(coordinator, mode, "X") == "HK 1: Betriebsart"
+    assert control_name(coordinator, mode, "X") == "Heizkreis 1 \N{EN DASH} Betriebsart"
 
 
 @pytest.mark.parametrize(
@@ -427,19 +479,19 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
         (
             "cs",
             (
-                "Okruh 1: Provozní režim",
-                "Okruh 1: Limit výstupní teploty",
-                "Teplá voda 1: Provozní režim",
-                "Tepelné čerpadlo: Přídavné topení",
+                "Topný okruh 1 \N{EN DASH} Provozní režim",
+                "Topný okruh 1 \N{EN DASH} Limit výstupní teploty",
+                "Teplá voda 1 \N{EN DASH} Provozní režim",
+                "Tepelné čerpadlo \N{EN DASH} Přídavné topení",
             ),
         ),
         (
             "sk",
             (
-                "Okruh 1: Prevádzkový režim",
-                "Okruh 1: Limit výstupnej teploty",
-                "Teplá voda 1: Prevádzkový režim",
-                "Tepelné čerpadlo: Prídavný ohrev",
+                "Vykurovací okruh 1 \N{EN DASH} Prevádzkový režim",
+                "Vykurovací okruh 1 \N{EN DASH} Limit výstupnej teploty",
+                "Teplá voda 1 \N{EN DASH} Prevádzkový režim",
+                "Tepelné čerpadlo \N{EN DASH} Prídavný ohrev",
             ),
         ),
     ],
@@ -470,52 +522,37 @@ def test_reviewed_languages_write_the_group_out(hass, language, expected) -> Non
 
 # The German and English names as they were before the data files existed.
 _RRC_NAMES = {
-    "temperatureActual": (
-        ("Raumtemperatur", "Room temperature"),
-        ("Raumtemperatur einstellen", "Set room temperature"),
-    ),
-    "temperatureHeatingSetpoint": (
-        ("Aktiver Heizsollwert", "Active heating setpoint"),
-        ("Aktiver Heizsollwert einstellen", "Set active heating setpoint"),
-    ),
-    "manualTemperatureHeating": (
-        ("Manueller Heizsollwert", "Manual heating setpoint"),
-        ("Manueller Heizsollwert einstellen", "Set manual heating setpoint"),
-    ),
+    "temperatureActual": ("Raumtemperatur", "Room temperature"),
+    "temperatureHeatingSetpoint": ("Aktiver Heizsollwert", "Active heating setpoint"),
+    "manualTemperatureHeating": ("Manueller Heizsollwert", "Manual heating setpoint"),
     "clockOverride/temperatureHeating": (
-        ("Vorübergehender Heizsollwert", "Temporary heating setpoint"),
-        ("Vorübergehender Heizsollwert einstellen", "Set temporary heating setpoint"),
+        "Vorübergehender Heizsollwert",
+        "Temporary heating setpoint",
     ),
-    "userMode": (
-        ("Heizungsbetriebsart", "Heating mode"),
-        ("Heizungsbetriebsart einstellen", "Set heating mode"),
-    ),
-    "clockProgram": (
-        ("Gewähltes Zeitprogramm", "Selected heating schedule"),
-        ("Gewähltes Zeitprogramm einstellen", "Set selected heating schedule"),
-    ),
+    "userMode": ("Heizungsbetriebsart", "Heating mode"),
+    "clockProgram": ("Gewähltes Zeitprogramm", "Selected heating schedule"),
 }
 
 
 @pytest.mark.parametrize("field", sorted(_RRC_NAMES))
 def test_rrc_zone_names_in_every_language(field: str) -> None:
+    """A zone control is named like its reading (also its entity ID)."""
     path = f"/zones/zn2/{field}"
-    for control, (german, english) in enumerate(_RRC_NAMES[field]):
-        names = {
-            language: rrc.name(path, language, control=bool(control))
-            for language in ("de", "DE-ch", "en", "en-GB", "eo", *i18n.CATALOGS)
-        }
-        assert names["de"] == names["DE-ch"] == german
-        assert names["en"] == names["en-GB"] == names["eo"] == english
-        # 0.9.2: whole texts from the translation files.
-        parts = name_translations.NAMES
-        key = next(key for key, text in parts["en"].items() if text == english)
-        assert parts["de"][key] == german
-        for language in i18n.CATALOGS:
-            assert names[language] == parts[language][key]
-            assert names[language] not in {german, english}, language
+    german, english = _RRC_NAMES[field]
+    names = {
+        language: rrc.name(path, language)
+        for language in ("de", "DE-ch", "en", "en-GB", "eo", *i18n.CATALOGS)
+    }
+    assert names["de"] == names["DE-ch"] == german
+    assert names["en"] == names["en-GB"] == names["eo"] == english
+    # 0.9.2: whole texts from the translation files.
+    parts = name_translations.NAMES
+    key = next(key for key, text in parts["en"].items() if text == english)
+    assert parts["de"][key] == german
+    for language in i18n.CATALOGS:
+        assert names[language] == parts[language][key]
+        assert names[language] not in {german, english}, language
     assert rrc.name("/zones/znx/userMode", "sv") is None
-    assert rrc.name("/zones/zn2/unknown", "sv", control=True) is None
 
 
 def test_local_only_names_in_a_new_language() -> None:
@@ -543,6 +580,8 @@ def test_fault_texts_in_a_new_language() -> None:
     object.__setattr__(fault, "code", "4711")
     object.__setattr__(fault, "subcode", None)
     object.__setattr__(fault, "severity", faults.FaultSeverity.UNKNOWN)
+    object.__setattr__(fault, "class_unknown", False)
+    object.__setattr__(fault, "family", None)
     unknown = i18n.CATALOGS["da"]["Unknown fault (code {code})"]
     assert faults.fault_summary(fault, "da") == unknown.format(code="4711")
     object.__setattr__(fault, "severity", faults.FaultSeverity.MAINTENANCE)
@@ -596,3 +635,30 @@ def test_the_flow_title_formats_for_every_flow_in_every_language() -> None:
         assert fields <= {"name"}, path.name
         for placeholders in ({"name": "Buderus Home Comfort"}, {"name": "192.0.2.1"}):
             title.format(**placeholders)
+
+
+# The actions whose writes are expected but untested on a real installation.
+UNTESTED_ACTIONS = ("set_gateway_clock", "set_can_bus_holiday", "start_room_boost")
+
+
+def test_untested_actions_say_so_in_every_language() -> None:
+    """Each of them ends with the same sentence in one language (the one of
+    the gateway clock), also in the action editor."""
+    for path in [PACKAGE / "strings.json", *sorted(TRANSLATIONS.glob("*.json"))]:
+        services = json.loads(path.read_text("utf-8"))["services"]
+        clock = services["set_gateway_clock"]["description"]
+        sentence = clock[clock.rstrip(".").rfind(". ") + 2 :]
+        assert len(sentence) > 20, path.name
+        for action in UNTESTED_ACTIONS:
+            assert services[action]["description"].endswith(sentence), (
+                path.name,
+                action,
+            )
+
+
+def test_the_changed_certificate_shows_its_menu_path_in_bold() -> None:
+    """The repair names the menu to open in bold in every language."""
+    for path in [PACKAGE / "strings.json", *sorted(TRANSLATIONS.glob("*.json"))]:
+        issues = json.loads(path.read_text("utf-8"))["issues"]
+        text = issues["local_certificate_changed"]["description"]
+        assert re.search(r"\*\*[^*]+ → [^*]+\*\*", text), path.name

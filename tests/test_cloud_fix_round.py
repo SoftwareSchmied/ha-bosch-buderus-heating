@@ -34,8 +34,11 @@ def restore_constants(monkeypatch):
 
 
 @pytest.mark.usefixtures("socket_enabled")
-async def test_persistent_401_over_many_connections_means_one_request_no_refresh():
-    """Real client and session handling over several simulated reconnects."""
+async def test_persistent_401_over_many_connections_means_one_renewal_then_none():
+    """Real client and session handling over several simulated reconnects.
+
+    X80: the first 401 renews the token once and sends the report again;
+    the second 401 rejects it, and no later connection sends it again."""
     calls = []
     tokens = provider()
 
@@ -54,8 +57,14 @@ async def test_persistent_401_over_many_connections_means_one_request_no_refresh
         for _ in range(5):
             account._live.new_connection()  # what run_connection does
             await account._report_live()
-    assert len(calls) == 1
-    assert tokens.get_access_token.await_count == 1
+    assert len(calls) == 2
+    assert tokens.get_access_token.await_count == 2
+    renewals = [
+        call.kwargs
+        for call in tokens.get_access_token.await_args_list
+        if call.kwargs.get("force_refresh")
+    ]
+    assert len(renewals) == 1
     assert account._live.disabled and account._live.disabled_total == 1
     notified.assert_not_called()
     assert account.connected and account.error is None

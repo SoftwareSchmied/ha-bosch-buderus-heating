@@ -84,7 +84,17 @@ NAMES = {
         "Kondensatwannentemperatur (TA4)",
         "Drip pan temperature (TA4)",
     ),
-    HP1 + "DripPanHeater": ("Kondensatwannenheizung", "Drip pan heater"),
+    HP1 + "DripPanHeater": ("Kondensatwannenheizung (EA0)", "Drip pan heater (EA0)"),
+    HP1 + "ElectricalHeaterStep1": ("Zuheizer Stufe 1", "Auxiliary heater stage 1"),
+    HP1 + "ElectricalHeaterStep4": ("Zuheizer Stufe 4", "Auxiliary heater stage 4"),
+    "/heatSources/eHeater/powerElecActual": (
+        "Leistung Zuheizer",
+        "Auxiliary heater power",
+    ),
+    "/heatSources/dhw/cylinderTemperature": (
+        "Speichertemperatur (TW1)",
+        "Cylinder temperature (TW1)",
+    ),
     HP1 + "ExpansionValveActual": ("Expansionsventil VR1", "Expansion valve VR1"),
     HP1 + "ReceiverValveActual": ("Sammlerventil (VR0)", "Receiver valve (VR0)"),
     HP1 + "FourwayValve": ("4-Wege-Ventil (VR4)", "4-way valve (VR4)"),
@@ -96,13 +106,14 @@ NAMES = {
         "Primäre Heizungspumpe (PC0)",
         "Primary heating pump (PC0)",
     ),
+    # P16e: in the group of heating circuit 1 ("Heating circuit 1 - ...").
     "/signals/SRC.CUHP.CH.HC1PumpRelay": (
-        "Heizkreispumpe HK1 (PC1)",
-        "Heating circuit pump HC1 (PC1)",
+        "Heizkreispumpe (PC1)",
+        "Heating circuit pump (PC1)",
     ),
     "/signals/SRC.HC1.FlowCtrl.PumpVolumeFlow": (
-        "Volumenstrom HK1 (PC1)",
-        "Flow rate HC1 (PC1)",
+        "Volumenstrom (PC1)",
+        "Flow rate (PC1)",
     ),
     HP1 + "Timer.CompressorRestart": (
         "Verzögerung Kompressorstart",
@@ -126,7 +137,7 @@ NAMES = {
         "Compressor run time hot water",
     ),
     HS + "/refrigerant/compressorActualSpeed": (
-        "Kompressordrehzahl",
+        "Kompressor-Istdrehzahl",
         "Compressor speed",
     ),
     HS + "/refrigerant/compressorTemp": (
@@ -139,7 +150,7 @@ NAMES = {
     ),
     "/signals/HYBMAN.CAN.FourWayValveActive": ("4-Wege-Ventil", "4-way valve"),
     # The flow of the primary heating pump PC0, as its second source.
-    HS + "/pumpVolumeFlow": ("Volumenstrom primär", "Primary flow rate"),
+    HS + "/pumpVolumeFlow": ("Volumenstrom primär (PC0)", "Primary flow rate (PC0)"),
     # The season signal repeats the cloud's current heating/cooling status.
     "/signals/SC.SeasonOpt.Mode": (
         "Aktueller Heiz-/Kühlstatus (Signal)",
@@ -158,13 +169,11 @@ SECOND_SOURCES = {
     "/signals/SRC.IntFlowTemp": "Primary supply temperature (TC1, signal)",
     HP1 + "ReturnTemp": "Return to the heat pump (TC0, signal)",
     "/signals/SRC.SystemPumpVolumeFlow": "Primary flow rate (PC0, signal)",
-    "/signals/SC.HC1.FlowTempSetp": "Supply setpoint HC1 (signal)",
-    "/signals/SRC.HC1.FlowCtrl.ReqFlowTemp": (
-        "Requested supply temperature HC1 (signal)"
-    ),
+    "/signals/SC.HC1.FlowTempSetp": "Supply setpoint (signal)",
+    "/signals/SRC.HC1.FlowCtrl.ReqFlowTemp": "Requested supply temperature (signal)",
     "/signals/SRC.RelayStatus.3WayValve": "Hot water 3-way valve relay (signal)",
     "/signals/SRC.RelayStatus.CHPump": "Primary heating pump relay (signal)",
-    "/signals/SRC.IntDHW.CylTemp": "Cylinder temperature (signal)",
+    "/signals/SRC.IntDHW.CylTemp": "Cylinder temperature (TW1, signal)",
     "/signals/SRC.OutdoorTemp": "Outdoor temperature (signal)",
 }
 

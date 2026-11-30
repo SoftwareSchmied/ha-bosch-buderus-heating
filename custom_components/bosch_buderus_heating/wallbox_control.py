@@ -7,12 +7,10 @@ request (start after an allowed authentication is the only two-request
 action); then reading again every two seconds for up to twenty seconds.
 A request is never repeated, also not after a timeout: the reading decides.
 
-The rules follow the vendor app where it is stricter than nothing, and are
-stricter than the app where the app relies on its own screens: a setting is
-written only when the wallbox reports it writeable, a command is refused in
-a state the app would not offer it, and the app's own corrections (a hidden
-``limit 6`` after a start, raising a power limit below 5 kW while reading)
-are not reproduced.
+The rules: a setting is written only when the wallbox reports it writeable,
+a command is refused in a state where it does not apply, and no hidden
+correction is made (no ``limit 6`` after a start, no power limit below 5 kW
+raised while reading).
 """
 
 from __future__ import annotations
@@ -20,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import math
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from time import monotonic
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -33,6 +31,7 @@ from .pointt.exceptions import (
     ServiceUnavailable,
     TransportError,
     UnexpectedHttpStatus,
+    WriteError,
     WriteNotConfirmed,
     WriteRejected,
     WriteValidationError,
@@ -61,7 +60,7 @@ if TYPE_CHECKING:
 
 # Two-second read-back steps for up to twenty seconds.
 READ_BACK_DELAYS: Final = (2.0,) * 10
-# The vendor app waits five seconds after every command.
+# The wallbox expects five seconds between commands.
 COMMAND_SPACING: Final = 5.0
 LOCK_TIMEOUT: Final = 30.0
 TRANSACTION_DEADLINE: Final = 150.0
@@ -72,7 +71,7 @@ MAXIMUM_HARDWARE_CURRENT: Final = 63
 
 START_STATES: Final = frozenset({"Preparing", "SuspendedEV", "SuspendedEVSE"})
 # A station pause may be ended by a start only for these limiters; any
-# other reported limiter keeps the pause (the app offers "pause" there).
+# other reported limiter keeps the pause (only "pause" applies there).
 START_LIMITERS: Final = frozenset(
     {"none", "nocar", "app", "web", "watchdog", "paragraph14a", "pv", "dynLmm"}
 )
@@ -92,6 +91,9 @@ KNOWN_LIMITERS: Final = frozenset(
 )
 PAUSE_STATES: Final = frozenset({"Charging", "Limited"})
 STARTED_STATES: Final = frozenset({"Charging", "Limited", "Authenticated"})
+# X83: after an authenticate only charging confirms a start; the
+# authenticate command itself may lead to "Authenticated".
+CHARGING_STATES: Final = frozenset({"Charging", "Limited"})
 PAUSED_STATES: Final = frozenset({"SuspendedEVSE"})
 LIMIT_STATES: Final = frozenset({"Preparing", "Charging", "Limited", "SuspendedEVSE"})
 GROUP_COMMANDS: Final = frozenset({"start", "pause", "limit"})
@@ -112,6 +114,20 @@ class WallboxCloudDown(WriteValidationError):
     """The cloud cannot take a command now; nothing was sent."""
 
 
+class WallboxModeIncomplete(WriteError):
+    """P19.2: a charging mode change stopped after its first step.
+
+    The first step was sent and confirmed (boost ended, or the charging
+    strategy set back to normal): the wallbox now charges in manual mode. A
+    later step failed or was refused; nothing is undone automatically.
+    """
+
+
+class WallboxLimitSkipped(WriteError):
+    """P19.2: the charging mode changed, but the charging current was not set
+    again: the wallbox reported no whole current of 6 to 63 A."""
+
+
 @dataclass(frozen=True, slots=True)
 class WallboxView:
     """What the rules look at, from fresh reads or from the last poll."""
@@ -121,6 +137,8 @@ class WallboxView:
     info: Mapping[str, Reading]
     leaves: Mapping[str, Leaf]
     firmware: Firmware | None
+    # P19.4: the current connection states of the gateway by path.
+    connection: Mapping[str, str | None] = field(default_factory=dict)
 
     def leaf_value(self, path: str) -> object:
         leaf = self.leaves.get(path)
@@ -129,7 +147,7 @@ class WallboxView:
 
 @dataclass(frozen=True, slots=True)
 class SettingRule:
-    """One writable cp0 setting and the conditions of the vendor app."""
+    """One writable cp0 setting and its conditions."""
 
     path: str
     kind: Literal["on_off", "number", "text", "offset"]
@@ -203,6 +221,7 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         meter="connected",
         brand_check=True,
     ),
+    # X102: like the two limiter switches, only with a connected meter.
     "power_limit": SettingRule(
         "conf/overloadProtection/powerLimit",
         "number",
@@ -210,7 +229,7 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         None,
         100,
         firmware=FW_OVERLOAD,
-        meter="present",
+        meter="connected",
         brand_check=True,
     ),
     "locked": SettingRule("conf/locked", "on_off", energy_manager_blocks=False),
@@ -236,7 +255,7 @@ PHASE_RULE: Final = SettingRule(
     63,
     1,
     firmware=FW_OVERLOAD,
-    meter="present",
+    meter="connected",
     brand_check=True,
 )
 STRATEGY_PATH: Final = "conf/chargingStrategy"
@@ -266,7 +285,7 @@ def hardware_limit(view: WallboxView) -> int | None:
 
 
 def _load_management(view: WallboxView) -> bool:
-    """The app's "load management" limiter: a group member limited by the
+    """The "load management" limiter: a group member limited by the
     group's balancer."""
     return view.conf.get("role") in ("leader", "follower") and view.telemetry.get(
         "limiter_token"
@@ -295,7 +314,7 @@ def meter_issue(view: WallboxView, rule: MeterRule) -> str | None:
 
 
 def brand_excluded(view: WallboxView) -> bool | None:
-    """The app offers no overload protection for one brand; unknown: None."""
+    """One brand has no overload protection; unknown: None."""
     brand = view.leaf_value(BRAND_PATH)
     if not isinstance(brand, str):
         return None
@@ -414,8 +433,8 @@ def setting_issue(view: WallboxView, rule: SettingRule) -> str | None:
 def number_bounds(
     view: WallboxView, rule: SettingRule, leaf: Leaf | None
 ) -> tuple[float, float, float] | None:
-    """Minimum, maximum and step: the narrower of the app's range and the
-    range the wallbox reports; the reported step wins (none: the app's)."""
+    """Minimum, maximum and step: the narrower of the known range and the
+    range the wallbox reports; the reported step wins (none: the known one)."""
     if rule.minimum is None or rule.step is None:
         return None
     maximum = rule.maximum
@@ -608,6 +627,9 @@ async def _transaction(
     except WriteBusy:
         outcome = "busy"
         raise
+    except WallboxModeIncomplete:
+        outcome = "incomplete"
+        raise
     except WriteNotConfirmed:
         outcome = "not_confirmed"
         raise
@@ -641,9 +663,10 @@ async def async_start(
     """Start charging; with an allowed authentication first.
 
     With the authentication switched on, the option must allow it. From
-    firmware 5.1.0 ``authenticate`` goes first, then ``start``; below it the
-    app sends ``start`` alone, and so does this. Without a known firmware
-    nothing is sent.
+    firmware 5.1.0 ``authenticate`` goes first, then ``start`` five seconds
+    later (X83); below it ``start`` goes alone. Without a known firmware
+    nothing is sent. After an authenticate only "Charging" or "Limited"
+    confirms the start, never "Authenticated".
     """
 
     async def run(session: _Session) -> bool:
@@ -652,19 +675,24 @@ async def async_start(
             raise WallboxRejected(issue)
         name = authentication_name(coordinator)
         client = coordinator.client
+        confirming = STARTED_STATES
         if view.conf.get("authentication") == "on":
             if not (
                 _option(coordinator, OPTION_AUTHENTICATE) is True
                 and view.firmware is not None
             ):
                 raise WallboxRejected("wallbox_authentication_required")
-            if firmware_reaches(view.firmware, FW_AUTHENTICATE) and await session.send(
-                lambda: client.post_wallbox_command(
-                    session.gateway_id, "authenticate", {"name": name}
-                )
-            ):
-                # Its outcome is unknown: no start without it.
-                raise WriteNotConfirmed("Authentication was not confirmed")
+            if firmware_reaches(view.firmware, FW_AUTHENTICATE):
+                if await session.send(
+                    lambda: client.post_wallbox_command(
+                        session.gateway_id, "authenticate", {"name": name}
+                    )
+                ):
+                    # Its outcome is unknown: no start without it.
+                    raise WriteNotConfirmed("Authentication was not confirmed")
+                # X83: the wallbox expects five seconds between two commands.
+                await session.sleep(COMMAND_SPACING)
+                confirming = CHARGING_STATES
         await session.send(
             lambda: client.post_wallbox_command(
                 session.gateway_id, "start", {"name": name}
@@ -672,7 +700,7 @@ async def async_start(
         )
         await session.confirm(
             lambda: session.section("telemetry"),
-            lambda values: _get(values, "wb_state") in STARTED_STATES,
+            lambda values: _get(values, "wb_state") in confirming,
         )
         return True
 
@@ -807,6 +835,215 @@ async def async_set_strategy(
         return True
 
     await _transaction(coordinator, "strategy", run, sleep=sleep)
+
+
+# P19.2: software below 4.0.0 --------------------------------------------------
+# Boost is a charging mode of its own there, beside manual and solar charging.
+MODE_OPTIONS: Final = ("manual", "boost", "solar")
+
+
+def legacy_firmware(view: WallboxView) -> bool:
+    """A known software version below 4.0.0."""
+    return view.firmware is not None and not firmware_reaches(view.firmware, FW_BOOST)
+
+
+def _strategy(view: WallboxView) -> object:
+    """The charging strategy of the configuration object, else the value."""
+    strategy = view.conf.get("charging_strategy")
+    return strategy if strategy is not None else view.leaf_value(STRATEGY_PATH)
+
+
+def legacy_mode(view: WallboxView) -> str | None:
+    """The mode shown below 4.0.0: boost while ``forceActive`` is on, else
+    solar with a connected meter and the strategy ``solar-eco``, else
+    manual; unknown while ``forceActive`` is unknown."""
+    force = view.leaf_value(FORCE_PATH)
+    if force == "on":
+        return "boost"
+    if force != "off":
+        return None
+    if meter_issue(view, "connected") is None and _strategy(view) == "solar-eco":
+        return "solar"
+    return "manual"
+
+
+def legacy_options(view: WallboxView) -> list[str]:
+    """Manual and boost; solar with a connected meter and a charging strategy
+    the wallbox reports writeable, and always while the wallbox charges by
+    solar (shown; a change from there is refused by ``mode_issue``)."""
+    options = ["manual", "boost"]
+    if legacy_mode(view) == "solar" or (
+        meter_issue(view, "connected") is None
+        and leaf_issue(view.leaves.get(STRATEGY_PATH)) is None
+    ):
+        options.append("solar")
+    return options
+
+
+def mode_issue(
+    view: WallboxView, option: str | None = None, current: str | None = None
+) -> str | None:
+    """Whether the mode below 4.0.0 can be changed now (to ``option``, from
+    ``current``)."""
+    if (issue := group_issue(view, "mode")) is not None:
+        return issue
+    if not legacy_firmware(view):
+        return "wallbox_firmware"
+    if energy_manager_active(view):
+        return "wallbox_energy_manager"
+    if view.leaf_value(FORCE_PATH) not in ("on", "off"):
+        return "wallbox_value_unavailable"
+    if option == "solar" and (issue := meter_issue(view, "connected")) is not None:
+        return issue
+    if (
+        "solar" in (option, current)
+        and (issue := leaf_issue(view.leaves.get(STRATEGY_PATH))) is not None
+    ):
+        return issue
+    return None
+
+
+# The steps of each change, in their order.
+_MODE_STEPS: Final[dict[tuple[str, str], tuple[str, ...]]] = {
+    ("manual", "boost"): ("boost_on",),
+    ("boost", "manual"): ("boost_off", "limit"),
+    ("manual", "solar"): ("solar",),
+    ("solar", "manual"): ("normal", "limit"),
+    ("boost", "solar"): ("boost_off", "solar"),
+    ("solar", "boost"): ("normal", "boost_on"),
+}
+
+
+def _whole_current(value: object) -> int | None:
+    if (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and float(value).is_integer()
+        and MINIMUM_CURRENT <= value <= MAXIMUM_HARDWARE_CURRENT
+    ):
+        return int(value)
+    return None
+
+
+async def async_set_legacy_mode(
+    coordinator: WallboxCoordinator,
+    option: str,
+    *,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> None:
+    """P19.2: change the charging mode of a wallbox below software 4.0.0.
+
+    One transaction with the steps of ``_MODE_STEPS``: each request is sent
+    once and confirmed by reading before the next one; two requests keep at
+    least five seconds apart. Boost on reads ``info`` and sends
+    ``force/limit`` with the hardware current limit; boost off sends
+    ``force/limitReset``; back to manual sets ``limit`` to the current the
+    telemetry reports then (left out when it is no whole 6 to 63 A, reported
+    afterwards). The chain stops at the first failure; when a step was
+    confirmed before, that is reported, and nothing is undone.
+    """
+    if option not in MODE_OPTIONS:
+        raise WriteValidationError("Unknown charging mode")
+    skipped: list[bool] = []
+
+    async def run(session: _Session) -> bool:
+        view = await session.view(
+            ("telemetry", "conf", "info"), (FORCE_PATH, STRATEGY_PATH, METER_PATH)
+        )
+        current = legacy_mode(view)
+        if (issue := mode_issue(view, option, current)) is not None:
+            raise WallboxRejected(issue)
+        if current is None:
+            raise WallboxRejected("wallbox_value_unavailable")
+        if current == option:
+            return False
+        # When the next request may leave (five seconds after the last one).
+        ready_at: list[float] = []
+
+        async def keep_spacing() -> None:
+            if ready_at and (wait := ready_at[0] - monotonic()) > 0:
+                await session.sleep(wait)
+            ready_at.clear()
+
+        async def spaced(request: Callable[[], Awaitable[None]]) -> None:
+            await keep_spacing()
+            ready_at.append(monotonic() + COMMAND_SPACING)
+            await session.send(request)
+
+        async def step(name: str) -> None:
+            client = coordinator.client
+            gateway = session.gateway_id
+            if name == "boost_on":
+                # The info object is read after the spacing, right before.
+                await keep_spacing()
+                maximum = _whole_current(
+                    (await session.section("info")).get("hardware_current_limit")
+                )
+                if maximum is None:
+                    raise WallboxRejected("wallbox_value_unavailable")
+                await spaced(
+                    lambda: client.post_wallbox_command(
+                        gateway, "force/limit", {"limit": maximum}
+                    )
+                )
+                await session.confirm(
+                    lambda: session.leaf(FORCE_PATH),
+                    lambda leaf: isinstance(leaf, Leaf) and leaf.value == "on",
+                )
+            elif name == "boost_off":
+                await spaced(
+                    lambda: client.post_wallbox_command(gateway, "force/limitReset", {})
+                )
+                await session.confirm(
+                    lambda: session.leaf(FORCE_PATH),
+                    lambda leaf: isinstance(leaf, Leaf) and leaf.value == "off",
+                )
+            elif name in ("solar", "normal"):
+                wire = STRATEGY_WIRE["solar" if name == "solar" else "manual"]
+                leaf = view.leaves.get(STRATEGY_PATH)
+                if leaf is not None and leaf.value == wire:
+                    return
+                await spaced(
+                    lambda: client.put_wallbox_setting(gateway, STRATEGY_PATH, wire)
+                )
+                await session.confirm(
+                    lambda: session.leaf(STRATEGY_PATH),
+                    lambda leaf: isinstance(leaf, Leaf) and leaf.value == wire,
+                )
+                _note_confirmed(coordinator, STRATEGY_PATH, wire)
+            else:
+                # The telemetry is read after the spacing, right before.
+                await keep_spacing()
+                target = _whole_current(
+                    (await session.section("telemetry")).get("current_limit")
+                )
+                if target is None:
+                    skipped.append(True)
+                    return
+                await spaced(
+                    lambda: client.post_wallbox_command(
+                        gateway, "limit", {"limit": target}
+                    )
+                )
+                await session.confirm(
+                    lambda: session.section("telemetry"),
+                    lambda values: _get(values, "current_limit") == target,
+                )
+
+        for index, name in enumerate(_MODE_STEPS[(current, option)]):
+            try:
+                await step(name)
+            except PointTError as err:
+                if index == 0:
+                    raise
+                raise WallboxModeIncomplete(
+                    "The charging mode change stopped after its first step"
+                ) from err
+        return True
+
+    await _transaction(coordinator, "mode", run, sleep=sleep, command=True)
+    if skipped:
+        raise WallboxLimitSkipped("The charging current was not set again")
 
 
 async def async_set_setting(

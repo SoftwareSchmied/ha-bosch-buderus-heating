@@ -12,6 +12,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import BoschBuderusConfigEntry, rrc_contracts, rrc_platforms
 from .aircon_entities import track_aircon_buttons
+from .bacon import purifier
+from .bacon.purifier_entities import BaconPurifierFilterReset
+from .bacon.purifier_entities import track_entities as track_purifier_entities
 from .control import async_set_control, track_control_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
@@ -19,6 +22,7 @@ from .heating_climate import track_temporary_clear_buttons
 from .i18n import localize
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
+from .pointt_water_heater import track_setpoint_reset_buttons
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     SOFTENER_REGENERATION_POLICY,
@@ -38,6 +42,14 @@ class BoschBuderusButtonEntityDescription(ButtonEntityDescription):
     write_policy: EnumWritePolicy = SOFTENER_REGENERATION_POLICY
 
 
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
+PARALLEL_UPDATES = 0
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: BoschBuderusConfigEntry,
@@ -55,6 +67,15 @@ def _setup_entities(
     setpoint."""
     track_wallbox_entities(Platform.BUTTON, entry, async_add_entities)
     track_aircon_buttons(entry, async_add_entities)
+    if (account := entry.bacon) is not None:
+        # P21.5: the filter reset of an air purifier, disabled by default.
+        track_purifier_entities(
+            entry,
+            account,
+            async_add_entities,
+            BaconPurifierFilterReset,
+            {"filter_reset": purifier.FILTER_RESET},
+        )
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,
@@ -65,6 +86,8 @@ def _setup_entities(
         )
         track_temporary_clear_buttons(entry, coordinator, async_add_entities)
         track_zone_clear_buttons(entry, coordinator, async_add_entities)
+        # P09.1: the reset of a writable current hot water setpoint.
+        track_setpoint_reset_buttons(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.BUTTON, entry, coordinator, async_add_entities)
 
 

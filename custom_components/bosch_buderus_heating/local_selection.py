@@ -24,15 +24,18 @@ import logging
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import lru_cache
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from itertools import compress
+from operator import is_not
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
 
-from .configuration import CLOUD_KIND, LOCAL_KIND
+from .configuration import CLOUD_KIND, LOCAL_KIND, local_values_enabled
 from .configuration_management import section
 from .observations import (
     Observation,
@@ -91,9 +94,14 @@ class LocalSelection:
                 dict[str, _Reading],
                 dict[str, _Reading | None],
                 tuple[object, ...],
+                bool,
             ]
             | None
         ) = None
+        # X16: the paths whose answer differed at the last ``changed()``; None
+        # when something else changed (option, local access, write state) or
+        # nothing is known, so every entity has to look again.
+        self.changed_paths: frozenset[str] | None = None
         # Circuit scope -> time of the latest confirmed cloud write.
         self._confirmed_writes: dict[str, datetime] = {}
         # Written catalog path -> (confirmed cloud snapshot, confirmation time).
@@ -103,6 +111,8 @@ class LocalSelection:
         self._pass: dict[object, Any] | None = None
         # Last shown source per path, only to log changes (debug level).
         self._shown_source: dict[str, str] = {}
+        # X41: another refrigerant circuit was seen (kept for this view).
+        self._other_circuit_seen = False
         # Local-only paths with an enabled entity (P45); only these count as
         # changes, so disabled signals never cause entity updates.
         self._tracked_local_only: Counter[str] = Counter()
@@ -206,10 +216,36 @@ class LocalSelection:
         # shown as read locally; nothing here is written.
         if not eligible_path(path):
             return None
-        observation = self.local_observations().get(path)
+        observation = self._stand_in(path, self.local_observations())
         if observation is None:
             return None
         return local_snapshot(cloud, observation, self._target_id)
+
+    def _stand_in(
+        self, path: str, observations: Mapping[str, LocalObservation]
+    ) -> LocalObservation | None:
+        """The local reading for a cloud path; X41 only while the plant is not
+        known to have a second refrigerant circuit."""
+        if path not in LOCAL_STAND_INS:
+            return observations.get(path)
+        return stand_in_reading(
+            path, observations, other_circuits=self._other_circuits()
+        )
+
+    def _other_circuits(self) -> bool:
+        """X41: whether another refrigerant circuit was seen, also one whose
+        reading expired or failed since (its last reading); kept once seen."""
+        if not self._other_circuit_seen:
+            self._other_circuit_seen = any(
+                _OTHER_CIRCUITS.fullmatch(observation.request.path)
+                for binding_id in self._local_bindings()
+                if (state := self._runtime.local_state(binding_id)) is not None
+                for observation in (
+                    *state.current_observations,
+                    *getattr(state, "last_observations", ()),
+                )
+            )
+        return self._other_circuit_seen
 
     @property
     def has_configured_local_access(self) -> bool:
@@ -225,9 +261,6 @@ class LocalSelection:
         return self._cached("local_only", self._compute_local_only)
 
     def _compute_local_only(self) -> dict[str, LocalObservation]:
-        from .local_only import definition_for
-        from .local_plant_view import private_path
-
         states = tuple(
             (binding_id, self._runtime.local_state(binding_id))
             for binding_id in self._local_bindings()
@@ -252,11 +285,7 @@ class LocalSelection:
                 path = observation.request.path
                 # C7: every reading the cloud pair catalog does not cover;
                 # the entity rules decide (identifiers and structures never).
-                if (
-                    definition_for(path) is not None
-                    or path in self._registered_local_only
-                    or (pair_for_path(path) is None and not private_path(path))
-                ):
+                if _local_only_path(path) or path in self._registered_local_only:
                     result[path] = observation
         self._local_only_cache = (states, result)
         return result
@@ -300,7 +329,7 @@ class LocalSelection:
             if state is None:
                 continue
             ready = ready or getattr(state, "condition", None) is LocalCondition.READY
-            for view in getattr(state, "resources", ()) or ():
+            for view in _fault_views(state):
                 if (
                     view.request.path == "/notifications"
                     and view.available
@@ -324,7 +353,7 @@ class LocalSelection:
             state = self._runtime.local_state(binding_id)
             if getattr(state, "condition", None) is not LocalCondition.READY:
                 continue
-            for view in getattr(state, "resources", ()) or ():
+            for view in _fault_views(state):
                 path = view.request.path
                 if (
                     path.startswith("/devices/")
@@ -342,6 +371,12 @@ class LocalSelection:
             self._runtime.local_state(binding_id)
             for binding_id in self._local_bindings()
         )
+
+    def subscribe_states(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call ``listener`` when the state of a local access changes (a pause,
+        an outage, a recovery); not for new local readings alone. Returns the
+        function that ends the subscription."""
+        return self._runtime.subscribe(listener, local_values=False)
 
     def track_local_only(self, path: str) -> None:
         self._tracked_local_only[path] += 1
@@ -481,9 +516,7 @@ class LocalSelection:
         return self._cached("enabled", self._compute_enabled)
 
     def _compute_enabled(self) -> bool:
-        options = self._runtime.snapshot.to_options()
-        target = section(options, "targets").get(self._target_id, {})
-        return target.get("local_values", False) is True
+        return local_values_enabled(self._runtime.snapshot, self._target_id)
 
     def uses_local(
         self,
@@ -553,8 +586,8 @@ class LocalSelection:
             if cloud is not None and path in self._shown_source:
                 self._note_source(path, "cloud")  # e.g. after switching the option off
             return cloud
-        observation = (local if local is not None else self.local_observations()).get(
-            path
+        observation = self._stand_in(
+            path, local if local is not None else self.local_observations()
         )
         if observation is None or self._older_than_write(path, observation, cloud):
             shown = cloud
@@ -614,6 +647,9 @@ class LocalSelection:
         the local source and counts as a change.
         """
         enabled = self.enabled
+        previous = self._last_marker
+        earlier = previous[1] if previous is not None else {}
+        earlier_local = previous[2] if previous is not None else {}
         readings: dict[str, _Reading] = {}
         # Readable local-only paths count, so new entities can be added;
         # their answers only for paths with an enabled entity (P45).
@@ -628,14 +664,33 @@ class LocalSelection:
                 for observation in state.current_observations:
                     path = observation.request.path
                     if pair_for_path(path) is not None:
-                        readings[path] = (binding_id, observation)
+                        readings[path] = _carry(
+                            earlier.get(path), binding_id, observation
+                        )
                     if path in readable:
                         local_only[path] = (
-                            (binding_id, observation) if path in tracked else None
+                            _carry(earlier_local.get(path), binding_id, observation)
+                            if path in tracked
+                            else None
                         )
         writes = self._write_marker(readings)
-        previous = self._last_marker
-        self._last_marker = (enabled, readings, local_only, writes)
+        access = self.has_local_access
+        self._last_marker = (enabled, readings, local_only, writes, access)
+        self.changed_paths = (
+            None
+            if previous is None
+            or previous[0] != enabled
+            or previous[3] != writes
+            or previous[4] != access
+            else _with_stand_ins(
+                frozenset(
+                    (
+                        *_differing_paths(previous[1], readings),
+                        *_differing_paths(previous[2], local_only),
+                    )
+                )
+            )
+        )
         return not (
             previous is not None
             and previous[0] == enabled
@@ -676,7 +731,7 @@ class LocalSelection:
         reasons: Counter[str] = Counter()
         names: dict[str, set[str]] = {}
         for path in eligible_paths:
-            observation = local.get(path)
+            observation = self._stand_in(path, local)
             reason: str | None
             if not using:
                 reason = "option_off"
@@ -735,27 +790,131 @@ def _same_json(before: object, after: object) -> bool:
     return before == after
 
 
+def _same_reading(then: _Reading | None, now: _Reading | None) -> bool:
+    return then is now or (
+        then is not None
+        and now is not None
+        and then[0] == now[0]
+        and same_answer(then[1], now[1])
+    )
+
+
+@lru_cache(maxsize=8192)
+def _local_only_path(path: str) -> bool:
+    """A reading the cloud pair catalog does not cover and the entity rules
+    may use (C7): it only depends on the path."""
+    from .local_only import definition_for
+    from .local_plant_view import private_path
+
+    return definition_for(path) is not None or (
+        pair_for_path(path) is None and not private_path(path)
+    )
+
+
+def _carry(
+    earlier: _Reading | None, binding_id: str, observation: LocalObservation
+) -> _Reading:
+    """The reading of the last check when it is the very same one, so that the
+    comparison finds it unchanged at once."""
+    if earlier is not None and earlier[1] is observation and earlier[0] == binding_id:
+        return earlier
+    return (binding_id, observation)
+
+
+def _fault_views(state: object) -> Iterable[Any]:
+    """The views that can hold a fault list: a published state knows them,
+    any other object is looked through as a whole."""
+    from .local_state import LocalSourceState
+
+    if isinstance(state, LocalSourceState):
+        return state.fault_views
+    return getattr(state, "resources", ()) or ()
+
+
+def _moved(
+    before: Mapping[str, _Reading | None], after: Mapping[str, _Reading | None]
+) -> list[tuple[str, _Reading | None]]:
+    """The entries of ``after`` that are not the very object ``before`` holds
+    for the path. Most are: the same keys in the same order are compared one
+    by one without a loop of their own."""
+    if list(before) == list(after):
+        return list(
+            compress(
+                after.items(), map(is_not, before.values(), after.values(), strict=True)
+            )
+        )
+    return [(path, now) for path, now in after.items() if before.get(path) is not now]
+
+
 def _same_readings(
     before: Mapping[str, _Reading | None], after: Mapping[str, _Reading | None]
 ) -> bool:
     """The same paths, each from the same access with the same answer."""
     if before.keys() != after.keys():
         return False
-    for path, now in after.items():
-        then = before[path]
-        if then is now:
-            continue
-        if (
-            then is None
-            or now is None
-            or then[0] != now[0]
-            or not same_answer(then[1], now[1])
-        ):
-            return False
-    return True
+    # An entry that is the very object of before is the same: only the others
+    # are compared.
+    return all(_same_reading(before[path], now) for path, now in _moved(before, after))
+
+
+def _with_stand_ins(paths: frozenset[str]) -> frozenset[str]:
+    """X41: a changed stand-in reading changes the cloud reading it serves."""
+    if not any(
+        path in LOCAL_STAND_INS.values() or _OTHER_CIRCUITS.fullmatch(path)
+        for path in paths
+    ):
+        return paths
+    return paths | frozenset(LOCAL_STAND_INS)
+
+
+def _differing_paths(
+    before: Mapping[str, _Reading | None], after: Mapping[str, _Reading | None]
+) -> set[str]:
+    """X16: the paths that are new, gone or answer differently."""
+    changed = set(before.keys() ^ after.keys())
+    changed.update(
+        path
+        for path, now in _moved(before, after)
+        if path in before and not _same_reading(before[path], now)
+    )
+    return changed
+
+
+# X41: a cloud reading without a local path of its own whose state the local
+# access reports under another path with the same states: the compressor
+# status of the system is the refrigerant circuit status of its only heat
+# pump. The local reading stands in for it exactly like for a paired reading
+# (shown with local values, and while the cloud cannot be used). A plant that
+# reports another refrigerant circuit keeps the cloud alone: the system's
+# status is not the one of a single circuit there.
+LOCAL_STAND_INS: Final = MappingProxyType(
+    {"/heatSources/compressor/status": "/heatSources/hs1/refrigerant/status"}
+)
+_OTHER_CIRCUITS: Final = re.compile(r"/heatSources/hs(?!1/)\d+/refrigerant/status")
+
+
+def stand_in_reading(
+    path: str,
+    observations: Mapping[str, LocalObservation],
+    *,
+    other_circuits: bool = False,
+) -> LocalObservation | None:
+    """The current local reading shown for a cloud path (X41: its stand-in).
+
+    ``other_circuits``: the plant is known to have another refrigerant circuit
+    (also one whose reading is not current now): no stand-in.
+    """
+    stand_in = LOCAL_STAND_INS.get(path)
+    if stand_in is None:
+        return observations.get(path)
+    if other_circuits or any(_OTHER_CIRCUITS.fullmatch(item) for item in observations):
+        return None
+    return observations.get(stand_in)
 
 
 def eligible_path(path: str) -> bool:
+    if path in LOCAL_STAND_INS:
+        return True
     pair = pair_for_path(path)
     return pair is not None and not pair.counter
 
@@ -873,6 +1032,27 @@ def local_snapshot(
     """Translate a compatible local reading into the entity's snapshot shape."""
     from .coordinator import Freshness, SnapshotSource
 
+    off = _local_off(cloud, observation)
+    if off is not None:
+        # P10.2: the local "off" of a setpoint, shown like the cloud's.
+        metadata = cloud.resource.metadata
+        return replace(
+            cloud,
+            resource=replace(
+                cloud.resource,
+                value=off,
+                has_value=True,
+                metadata=replace(
+                    metadata, off_values=tuple(sorted({*metadata.off_values, off}))
+                ),
+            ),
+            available=True,
+            last_success=observation.observed_at,
+            source=SnapshotSource.LOCAL,
+            freshness=Freshness.FRESH,
+            last_error_category=None,
+            consecutive_failures=0,
+        )
     value, reason = _local_value(cloud, observation, target_id)
     if reason is not None:
         return None
@@ -905,6 +1085,33 @@ def local_snapshot(
         last_error_category=None,
         consecutive_failures=0,
     )
+
+
+def _local_off(
+    cloud: ResourceSnapshot, observation: LocalObservation
+) -> float | int | None:
+    """P10.2: a local number equal to its declared state "off", for a cloud
+    number of the same type and unit; else None. The local access reports it
+    as a state, not as a measurement."""
+    data = observation.data
+    value = getattr(data, "value", None)
+    states = getattr(data, "states", ())
+    metadata = cloud.resource.metadata
+    if (
+        "off" not in getattr(data, "matched_states", ())
+        or isinstance(value, bool)
+        or not isinstance(value, int | Decimal)
+        or metadata.resource_type not in ("floatValue", "integerValue")
+        or canonical_unit(getattr(data, "unit", None)) != canonical_unit(metadata.unit)
+        or not any(
+            getattr(state, "name", None) == "off"
+            and getattr(state, "value", None) == value
+            for state in states
+        )
+    ):
+        return None
+    native = _native(value, metadata.resource_type)
+    return native if isinstance(native, int | float) else None
 
 
 def _local_value(
@@ -1035,8 +1242,7 @@ def paired_cloud_interval(
     from .resource_catalog import PollGroup
 
     options = options if options is not None else snapshot.to_options()
-    target = section(options, "targets").get(target_id, {})
-    if target.get("local_values", False) is not True:
+    if not local_values_enabled(snapshot, target_id, options):
         return None  # nothing uses the local value: no extra local load
     binding_options = section(options, "bindings")
     connection_options = section(options, "connections")

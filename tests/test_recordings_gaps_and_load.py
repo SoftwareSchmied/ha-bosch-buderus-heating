@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     InvalidPayload,
     RequestTimeout,
     ServiceUnavailable,
+    SignInRateLimited,
     SignInUnavailable,
     TransportError,
 )
@@ -155,8 +156,8 @@ def test_a_day_of_gap_hours_only_has_no_value() -> None:
 
 def test_a_cloud_month_of_placeholders_uses_the_plants_month_value() -> None:
     """A month whose recording began on the 27th: 26 placeholder days and
-    five real ones. The month is the plant's month value (31 kWh, as the
-    manufacturer's app shows), not 26 placeholders plus 30 kWh."""
+    five real ones. The month is the plant's month value (31 kWh), not 26
+    placeholders plus 30 kWh."""
     ledger = Ledger(HEAT)
     read_at = local(2026, 11, 15, 12).astimezone(UTC)
     july = parse_cloud(
@@ -481,6 +482,37 @@ async def test_after_a_rate_limit_no_back_fill_until_the_next_day(
     assert not [interval for _, interval in cloud.calls[done:] if len(interval) < 10]
     clock.now = (local(2026, 11, 15, 0) + timedelta(minutes=20)).astimezone(UTC)
     done = len(cloud.calls)
+    await rec.async_run("hourly")
+    assert [interval for _, interval in cloud.calls[done:] if len(interval) < 10]
+
+
+class _SignInPausedCloud(_LimitedCloud):
+    """The first older interval meets the sign-in service's pause."""
+
+    async def get_recording(self, gateway_id: str, path: str, interval: str) -> Any:
+        if len(interval) < 10 and not self.limited:
+            self.limited = True
+            self.calls.append((path, interval))
+            raise SignInRateLimited(60)
+        return await super().get_recording(gateway_id, path, interval)
+
+
+async def test_a_pause_of_the_sign_in_service_keeps_the_back_fill(
+    hass: HomeAssistant,
+) -> None:
+    """P03-F2: a token held back by the sign-in service's own pause is no
+    rate limit of the heating cloud: the run ends, and the next hourly run
+    reads the older intervals again instead of waiting for the next day."""
+    clock = Clock(NOW)
+    cloud = _SignInPausedCloud()
+    rec = await manager(hass, clock, [], cloud)
+    rec.acquire()
+    await rec.async_run("start")
+    clock.now += timedelta(hours=1)
+    await rec.async_run("hourly")
+    assert cloud.limited and rec._cloud_limited is None
+    done = len(cloud.calls)
+    clock.now += timedelta(hours=1)
     await rec.async_run("hourly")
     assert [interval for _, interval in cloud.calls[done:] if len(interval) < 10]
 

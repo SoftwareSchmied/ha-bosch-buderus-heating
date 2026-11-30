@@ -91,10 +91,12 @@ async def test_unwritable_week_is_refused_before_any_request(gateway):
 
 async def test_invalid_week_is_refused_before_any_request(gateway):
     shown = program()
-    emptied = tuple(point for point in shown.points if point.day != 3)
-    with pytest.raises(ContractRejected, match="program_day_emptied"):
+    crowded = shown.points
+    for minute in (600, 660, 700):
+        crowded = with_point(crowded, 0, minute, "off")
+    with pytest.raises(ContractRejected, match="program_too_many_per_day"):
         await gateway.coordinator.async_write_rrc_dhw_program(
-            gateway.read(PATH), emptied
+            gateway.read(PATH), crowded
         )
     assert gateway.puts == 0
     assert gateway.gets == []

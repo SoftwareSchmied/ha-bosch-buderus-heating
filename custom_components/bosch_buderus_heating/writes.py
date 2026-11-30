@@ -8,39 +8,52 @@ import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from types import MappingProxyType
 
 from . import (
+    charge_duration,
     circuit_controls,
+    family_controls,
     hc_controls_extra,
     hybrid_controls,
     rrc,
     rrc_contract_zone,
     rrc_contracts,
     system_controls_extra,
+    variable_tariff_controls,
+    zone_child_lock,
 )
 from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
+from .dhw_levels import level_setpoint
 from .legacy_holidays import WDDW2_HOLIDAY_PATH
 from .pointt import (
-    InvalidPayload,
     PointTClient,
     PointTError,
+    ProtocolError,
     RateLimited,
     RequestTimeout,
     Resource,
+    ResourceError,
     ServiceUnavailable,
     TransportError,
     WriteError,
     WriteNotConfirmed,
-    WriteRejected,
     WriteRequest,
     WriteResult,
     WriteValidationError,
 )
+from .pointt import WriteRefused as WriteRefused
+from .pointt import refusal_from as refusal_from
 from .pointt.models import JsonScalar
 from .rrc_contracts import ContractConflict
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
-from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
+from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS, canonical_unit
 from .ventilation_controls import FILTER_RUN_TIME_POLICY as FILTER_RUN_TIME_POLICY
+from .ventilation_controls import (
+    SUMMER_BYPASS_DURATION_POLICY,
+    SUMMER_BYPASS_ENABLE_POLICY,
+    ventilation_lock,
+)
 from .ventilation_controls import (
     VENTILATION_OPERATION_MODE_POLICY as VENTILATION_OPERATION_MODE_POLICY,
 )
@@ -50,6 +63,7 @@ from .write_policies import DEFAULT_READ_BACK_DELAY as DEFAULT_READ_BACK_DELAY
 from .write_policies import GENERIC_CONTEXT as GENERIC_CONTEXT
 from .write_policies import RRC_CONTEXT as RRC_CONTEXT
 from .write_policies import RRC_READ_BACK_DELAYS as RRC_READ_BACK_DELAYS
+from .write_policies import SOFTENER_READ_BACK_DELAYS as SOFTENER_READ_BACK_DELAYS
 from .write_policies import UNCHECKED_CONTEXT as UNCHECKED_CONTEXT
 from .write_policies import ContractRejected as ContractRejected
 from .write_policies import ControlContext as ControlContext
@@ -71,11 +85,31 @@ from .zone_controls import (
 # placeholder maximum of 6553.5 °C. They prescribe no reference-device range.
 PLAUSIBLE_TEMPERATURE_RANGE_C = (-30.0, 100.0)
 PLAUSIBLE_DURATION_RANGE_MIN = (0.0, 2880.0)
-_CELSIUS_UNITS = frozenset({"C", "degC", "°C", "ºC"})
 
 
 class WriteBusy(WriteError):
     """C58: a poll or another write held the gateway too long; nothing was sent."""
+
+
+class WriteNotSent(WriteError):
+    """P16c: the write request never left: the connection could not be made,
+    or the sign-in failed before it was sent. Nothing is read back; the
+    other way of an iCom plant may take the change (``sign_in``: the
+    sign-in failed)."""
+
+    def __init__(self, message: str, *, sign_in: bool = False) -> None:
+        super().__init__(message)
+        self.sign_in = sign_in
+
+
+def _not_sent(error: BaseException) -> bool:
+    """P16c: a failed write request that certainly never left."""
+    from .pointt.exceptions import SignInUnavailable
+
+    return (
+        isinstance(error, SignInUnavailable)
+        or getattr(error, "request_sent", None) is False
+    )
 
 
 class WriteDeadlineExceeded(WriteNotConfirmed):
@@ -129,10 +163,15 @@ RRC_OPERATION_MODE_POLICY = EnumWritePolicy(
 )
 # With the control type rule of the circuit (``circuit_controls``).
 HEATING_CIRCUIT_OPERATION_MODE_POLICY = circuit_controls.OPERATION_MODE_POLICY
+# P09.8: a reading of "off" is Off and confirms it (and the other way
+# round); the code written is the one the gateway advertises.
 DHW_OPERATION_MODE_POLICY = EnumWritePolicy(
     r"^/dhwCircuits/[^/]+/operationMode$",
     frozenset({"stringValue"}),
     frozenset({"Off", "low", "high", "ownprogram", "eco"}),
+    equivalent_reads=MappingProxyType(
+        {"Off": frozenset({"off"}), "off": frozenset({"Off"})}
+    ),
 )
 SILENT_MODE_POLICY = EnumWritePolicy(
     r"^/system/silentMode/enabled$",
@@ -149,6 +188,8 @@ AUXILIARY_HEATER_OPERATION_MODE_POLICY = EnumWritePolicy(
     frozenset({"stringValue"}),
     frozenset({"off", "manual", "auto"}),
 )
+# X109: the start is sent on every press, also while the reading still
+# shows "on", and read back after 2, 4 and 8 seconds.
 SOFTENER_REGENERATION_POLICY = EnumWritePolicy(
     r"^/swCircuits/[^/]+/regeneration/enabled$",
     frozenset({"stringValue"}),
@@ -156,13 +197,14 @@ SOFTENER_REGENERATION_POLICY = EnumWritePolicy(
     known_only=True,
     action=True,
     enabled_by_default=False,
+    read_back_delays=SOFTENER_READ_BACK_DELAYS,
+    always_send=True,
 )
 SOFTENER_HOLIDAY_POLICY = EnumWritePolicy(
     r"^/swCircuits/[^/]+/holidayMode/enabled$",
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
-    enabled_by_default=False,
 )
 WDDW2_HOLIDAY_POLICY = EnumWritePolicy(
     r"^/system/holidayMode$",
@@ -177,10 +219,22 @@ POOL_ENABLED_POLICY = EnumWritePolicy(
     known_only=True,
     options_rule="exact",
 )
+# P12.7: the automatic absence (smart function) of a ConnectKey gateway:
+# exactly "on"/"off" as text, enabled by default (X67); a gateway that
+# reports a boolean keeps the reading only.
+SMART_FUNCTION_POLICY = EnumWritePolicy(
+    r"^/heatSources/smartFunction/enabled$",
+    frozenset({"stringValue"}),
+    frozenset({"on", "off"}),
+    known_only=True,
+    options_rule="exact",
+    fallback_options=("on", "off"),
+)
 STRING_SWITCH_POLICIES = (
     WDDW2_HOLIDAY_POLICY,
     SOFTENER_HOLIDAY_POLICY,
     POOL_ENABLED_POLICY,
+    SMART_FUNCTION_POLICY,
     EnumWritePolicy(
         r"^/dhwCircuits/[^/]+/charge$",
         frozenset({"stringValue"}),
@@ -203,6 +257,75 @@ POOL_SETPOINT_POLICY = NumberWritePolicy(
 )
 # The value that ends a temporary setpoint of a heating circuit.
 TEMPORARY_SETPOINT_CLEAR_VALUE = -1.0
+# P09.1: the value that resets the current hot water setpoint to the one
+# of the active level.
+DHW_SETPOINT_RESET_VALUE = -1.0
+
+
+def _dhw_setpoint_reset_confirmed(
+    reading: Resource, before: Resource | None, related: Mapping[str, Resource]
+) -> bool:
+    """U-24: after writing -1, a valid reading other than -1 within the
+    limits the reading reports confirms the reset; -1 itself, a value
+    outside the limits or no number leaves it unconfirmed.
+
+    X71: on a read-back (``before``: the reading the write started from) the
+    value must also show the reset: it differs from the value before, or it
+    equals the setpoint of the level that is active now (read in the request
+    of the write, ``related``), which also confirms a reset that changed
+    nothing. The old value read again alone confirms nothing.
+    """
+    value = reading.value
+    minimum, maximum = reading.metadata.minimum, reading.metadata.maximum
+    if not (
+        reading.has_value
+        and not isinstance(value, bool)
+        and isinstance(value, int | float)
+        and math.isfinite(value)
+        and not _values_equal(value, DHW_SETPOINT_RESET_VALUE)
+        and minimum is not None
+        and maximum is not None
+        and minimum <= value <= maximum
+    ):
+        return False
+    if before is None:
+        return True
+    if not (before.has_value and _values_equal(value, before.value)):
+        return True
+    level = level_setpoint(reading.path.rsplit("/", 1)[0], related)
+    return level is not None and _values_equal(value, level)
+
+
+# P09.1: the current hot water setpoint, only where the gateway reports it
+# as writable. Only the water heater and its reset button write it (no
+# number of its own, no row in the controls dialog); -1 resets it.
+# Expected, untested on a real device.
+DHW_CURRENT_SETPOINT_POLICY = NumberWritePolicy(
+    r"^/dhwCircuits/[^/]+/currentSetpoint$",
+    "C",
+    1.0,
+    write_grid=True,
+    create_entity=False,
+    sentinel_value=DHW_SETPOINT_RESET_VALUE,
+    sentinel_confirms=_dhw_setpoint_reset_confirmed,
+)
+# The hot water levels and the extra hot water temperature, in whole
+# degrees; the water heater writes the level that is active now (P09.1).
+DHW_LEVEL_POLICY = NumberWritePolicy(
+    r"^/dhwCircuits/[^/]+/(?:singleChargeSetpoint|temperatureLevels/(?:eco|high|low))$",
+    "C",
+    1.0,
+    write_grid=True,
+)
+# The extra hot water duration: 15-minute steps, full hours where the
+# shortest duration is an hour or more or with a HMI800 HP Light (P09.2,
+# ``charge_duration``).
+CHARGE_DURATION_POLICY = NumberWritePolicy(
+    r"^/dhwCircuits/[^/]+/chargeDuration$",
+    "mins",
+    15,
+    value_check=charge_duration.duration_grid_check,
+)
 
 
 def _temporary_setpoint_cleared(read: object, requested: JsonScalar) -> bool:
@@ -236,14 +359,29 @@ def _temporary_floor_check(
     if manual is None:
         return None
     floor = manual.metadata.minimum
-    if (
-        floor is None
-        or not math.isfinite(floor)
-        or floor <= 0
-        or manual.metadata.unit != resource.metadata.unit
-    ):
+    # The same unit in any spelling ("C", "°C", "Celsius", K9).
+    same_unit = canonical_unit(manual.metadata.unit) == canonical_unit(
+        resource.metadata.unit
+    )
+    if floor is None or not math.isfinite(floor) or floor <= 0 or not same_unit:
         return None
     return "write_validation_failed" if value < floor - 1e-7 else None
+
+
+def _whole_number_check(
+    resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
+) -> str | None:
+    """X93: a value with a fraction is refused, not sent (a softener's salt
+    alert threshold and the days until a planned regeneration)."""
+    del resource, readings
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or float(value).is_integer()
+    ):
+        return None
+    return "write_validation_failed"
 
 
 # The temporary target of a heating circuit in the mode auto. Only the
@@ -251,8 +389,8 @@ def _temporary_floor_check(
 # clear button write it, so it has no number of its own and no row in the
 # controls dialog. A value lies within the advertised limits and on the
 # advertised step (0.5 without one), counted from the minimum. The clear
-# value -1 is also written when the limits leave it out, as the
-# manufacturer's app does; any negative reading confirms it. Expected,
+# value -1 is also written when the limits leave it out; any
+# negative reading confirms it. Expected,
 # untested on a real device.
 HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY = NumberWritePolicy(
     r"^/heatingCircuits/[^/]+/temporaryRoomSetpoint$",
@@ -266,7 +404,7 @@ HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY = NumberWritePolicy(
 )
 # The temporary target of a ConnectKey zone in the mode auto, by the same
 # rules: only the zone's climate entity and its clear button write it (the
-# value -1 ends it, as the manufacturer's app writes it). Its used and
+# value -1 ends it). Its used and
 # available flags apply. Expected, untested on a real device.
 ZONE_TEMPORARY_SETPOINT_POLICY = NumberWritePolicy(
     ZONE_TEMPORARY_PATTERN,
@@ -287,7 +425,7 @@ NUMBER_WRITE_POLICIES = (
         value_check=rrc_contract_zone.manual_value_check,
         honor_flags=False,
     ),
-    # The advertised step, else 0.5 as in the manufacturer's app, counted
+    # The advertised step, else 0.5, counted
     # from the minimum; the flags decide about each write.
     NumberWritePolicy(
         ZONE_MANUAL_PATTERN,
@@ -299,34 +437,41 @@ NUMBER_WRITE_POLICIES = (
         write_flags=True,
     ),
     ZONE_TEMPORARY_SETPOINT_POLICY,
+    # X93: the salt alert threshold and the days until a planned
+    # regeneration are whole numbers.
     NumberWritePolicy(
-        r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$", "%", 1.0, enabled_by_default=False
+        r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$",
+        "%",
+        1.0,
+        value_check=_whole_number_check,
     ),
     NumberWritePolicy(
         r"^/swCircuits/[^/]+/regeneration/singleRegAppoint$",
         "d",
         1.0,
         enabled_by_default=False,
+        read_back_delays=SOFTENER_READ_BACK_DELAYS,
+        value_check=_whole_number_check,
     ),
     circuit_controls.MANUAL_SETPOINT_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
+    # X93: whole degrees; the gateway rounds a value between (C31).
     NumberWritePolicy(
         r"^/heatingCircuits/[^/]+/maxFlowTemp$",
         "C",
         1.0,
         enabled_by_default=False,
+        write_grid=True,
     ),
     # The heating and setback levels, with the level rules of the circuit.
     circuit_controls.HEATING_LEVEL_POLICY,
-    NumberWritePolicy(r"^/dhwCircuits/[^/]+/chargeDuration$", "mins", 15),
-    NumberWritePolicy(
-        r"^/dhwCircuits/[^/]+/(?:singleChargeSetpoint|temperatureLevels/(?:eco|high|low))$",
-        "C",
-        1.0,
-        write_grid=True,
-    ),
+    CHARGE_DURATION_POLICY,
+    DHW_LEVEL_POLICY,
+    DHW_CURRENT_SETPOINT_POLICY,
     POOL_SETPOINT_POLICY,
     FILTER_RUN_TIME_POLICY,
+    # P22.2: how long a summer bypass release of a ventilation unit lasts.
+    SUMMER_BYPASS_DURATION_POLICY,
     # Hybrid plants: the energy prices.
     hybrid_controls.PRICE_POLICY,
     # Heating circuit settings besides the climate entity (0.9.2).
@@ -336,6 +481,8 @@ NUMBER_WRITE_POLICIES = (
     # Silent mode window and power, low-noise duration, pool target of the
     # heat source (0.9.2).
     *system_controls_extra.NUMBER_POLICIES,
+    # The variable tariff of a K30/K40: the heating setpoints (P11.6).
+    *variable_tariff_controls.NUMBER_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_NUMBER_POLICIES,
 )
@@ -443,8 +590,15 @@ class WriteService:
         # I1: a fixed schedule for a slower gateway family (iCom).
         self._read_back_schedule = read_back_schedule
 
-    def read_back_delays(self, context: ControlContext | None) -> tuple[float, ...]:
-        """S7: the read-back schedule of a write in this context."""
+    def read_back_delays(
+        self,
+        context: ControlContext | None,
+        policy: EnumWritePolicy | NumberWritePolicy | None = None,
+    ) -> tuple[float, ...]:
+        """S7: the read-back schedule of a write in this context; P03.4: the
+        schedule of its policy first, if it has one."""
+        if policy is not None and policy.read_back_delays:
+            return policy.read_back_delays
         if _context(context).rrc_plant:
             return self._rrc_read_back_delays
         if self._read_back_schedule is not None:
@@ -480,11 +634,11 @@ class WriteService:
         elif _reads_fresh(resource.path, policy, context):
             resource = await self._client.get_resource(gateway_id, resource.path)
         _validate_enum(resource, request, policy, context, related)
-        if _confirms(policy, resource.value, value):
+        if not policy.always_send and _enum_already_set(policy, resource, value):
             if not live:
                 resource = await self._client.get_resource(gateway_id, resource.path)
                 _validate_enum(resource, request, policy, context, related)
-            if _confirms(policy, resource.value, value):
+            if _enum_already_set(policy, resource, value):
                 return WriteResult(request, resource)
         return await self._async_write(request, resource, policy, context, on_sent)
 
@@ -525,13 +679,22 @@ class WriteService:
         elif _reads_fresh(resource.path, policy, context):
             resource = await self._client.get_resource(gateway_id, resource.path)
         _validate_number(resource, request, policy, context, related)
-        if _confirms(policy, resource.value, wire):
+        if not _confirmed_by_reading(policy, wire) and _confirms(
+            policy, resource.value, wire
+        ):
             if not live:
                 resource = await self._client.get_resource(gateway_id, resource.path)
                 _validate_number(resource, request, policy, context, related)
             if _confirms(policy, resource.value, wire):
                 return WriteResult(request, resource)
-        return await self._async_write(request, resource, policy, context, on_sent)
+        return await self._async_write(
+            request,
+            resource,
+            policy,
+            context,
+            on_sent,
+            related=related,
+        )
 
     async def _async_write(
         self,
@@ -540,7 +703,14 @@ class WriteService:
         policy: EnumWritePolicy | NumberWritePolicy,
         context: ControlContext | None,
         on_sent: Callable[[], None] | None,
+        *,
+        related: Mapping[str, Resource] | None = None,
     ) -> WriteResult:
+        """A request that certainly never left ends with ``WriteNotSent``
+        instead of a read-back (X72; P16c: the other way of an iCom plant may
+        then take the change). A success answer without a usable value is
+        read back like a timeout (X93). ``related``: the current readings a
+        reading rule of the read-back may compare with (X71)."""
         value = request.value
         rrc_plant = _context(context).rrc_plant
         not_confirmed: type[WriteNotConfirmed] = (
@@ -551,26 +721,44 @@ class WriteService:
         # cover this request and its read-back.
         from .write_window import ensure_send_window
 
-        ensure_send_window(sum(self.read_back_delays(context)))
-        if on_sent is not None:
-            on_sent()
+        # The local way of an iCom gateway has its own, shorter time limit.
+        own = getattr(self._client, "request_seconds", None)
+        ensure_send_window(
+            sum(self.read_back_delays(context, policy)),
+            own if isinstance(own, int | float) else None,
+        )
         try:
-            response = await self._client.put_resource_value(
-                request.gateway_id, resource.path, value
-            )
+            # X93: the answer of the request confirms nothing by itself: an
+            # empty answer, one without a value or with another value (a
+            # controller that applies the change late echoes the old one)
+            # leaves the outcome open, and the read-back decides.
+            await self._put(request, resource, on_sent)
         except RateLimited:
             raise
-        except TransportError as err:
+        except (TransportError, ResourceError) as err:
+            # P03.3: a client error refused the PUT; nothing was applied, so
+            # nothing is read back or sent again.
+            if (refused := refusal_from(err)) is not None:
+                raise refused from err
+            if isinstance(err, ResourceError):  # pragma: no cover - always 4xx
+                raise
+            if _not_sent(err):
+                from .pointt.exceptions import SignInUnavailable
+
+                raise WriteNotSent(
+                    "The write request was not sent",
+                    sign_in=isinstance(err, SignInUnavailable),
+                ) from err
             # A lost connection or server error may follow an applied PUT.
             # Resolve the outcome by reading, never by sending another PUT.
             put_timed_out = isinstance(err, RequestTimeout)
-        except InvalidPayload as err:
-            raise WriteRejected("PointT returned an invalid write response") from err
-        else:
-            _validate_write_response(response, resource.path, value, policy)
+        except ProtocolError:
+            # X93: a success answer that cannot be read leaves the outcome
+            # open as well: read back, never send again.
+            pass
 
         last_temporary_error: RequestTimeout | ServiceUnavailable | None = None
-        for delay in self.read_back_delays(context):
+        for delay in self.read_back_delays(context, policy):
             await self._sleep(delay)
             try:
                 confirmed = await self._client.get_resource(
@@ -597,7 +785,9 @@ class WriteService:
                     or rrc.control_issue(confirmed) is None
                 )
             )
-            if valid and _confirms(policy, confirmed.value, value):
+            if valid and _read_back_confirms(
+                policy, confirmed, value, resource, related
+            ):
                 return WriteResult(request, confirmed, put_timed_out=put_timed_out)
             if valid and policy.read_back_check is not None:
                 reason = policy.read_back_check(confirmed, value)
@@ -615,6 +805,26 @@ class WriteService:
                 last_temporary_error
             )
         raise not_confirmed("PointT read-back did not confirm the value")
+
+    async def _put(
+        self,
+        request: WriteRequest,
+        resource: Resource,
+        on_sent: Callable[[], None] | None,
+    ) -> None:
+        """The one request of a write. ``on_sent`` is called once it went
+        out, whatever its outcome (a cancellation included), but not for a
+        request that certainly never left (X72)."""
+        try:
+            await self._client.put_resource_value(
+                request.gateway_id, resource.path, request.value
+            )
+        except BaseException as err:
+            if on_sent is not None and not _not_sent(err):
+                on_sent()
+            raise
+        if on_sent is not None:
+            on_sent()
 
 
 def _reads_fresh(
@@ -780,7 +990,7 @@ def _validate_number(
     ):
         raise WriteValidationError("Resource path is not approved for this write")
     assessment = assess_control(resource, context)
-    if not assessment.eligible or assessment.policy != policy:
+    if not assessment.eligible or assessment.policy != (policy.command_of or policy):
         raise WriteValidationError(
             "Resource does not advertise a numeric write contract"
         )
@@ -793,6 +1003,15 @@ def _validate_number(
         )
     if _not_offered(resource, policy):
         raise WriteValidationError("The gateway does not offer this setting now")
+    if policy.off_value is not None:
+        # P10.3: an off command writes its one value, past the limits, the
+        # grid and the floor, and only while its own rule allows it.
+        if policy.value_check is None or not _values_equal(
+            request.value, policy.off_value
+        ):
+            raise WriteValidationError("This command writes only its off value")
+        _run_value_check(policy, resource, request.value, related)
+        return
     if _sentinel_outside_limits(resource, policy, request.value):
         # The policy's command value outside the limits: no limit or grid
         # check applies to it, the contract rule still does.
@@ -807,7 +1026,9 @@ def _validate_number(
         raise WriteValidationError("Requested value is not a valid zone temperature")
     if (
         policy.write_grid
-        and resource.metadata.unit in _CELSIUS_UNITS
+        # Every spelling of degrees Celsius that makes the setting writable
+        # (K9) keeps the grid, "Celsius" and "ºC" as much as "C".
+        and canonical_unit(resource.metadata.unit) == "°C"
         and isinstance(request.value, int | float)
     ):
         grid = request.value / policy.step
@@ -830,6 +1051,10 @@ def _validate_number(
         if rrc.control_issue(replace(resource, value=request.value, has_value=True)):
             raise WriteValidationError("Requested value is not a valid RRC temperature")
         step = resource.metadata.step_size
+        if step is None and re.fullmatch(rrc.MANUAL_PATTERN, resource.path):
+            # X93: the manual setpoint without an advertised step keeps the
+            # grid of its policy (0.5), as the control offers it.
+            step = policy.step
         minimum = resource.metadata.minimum
         if (
             step is not None
@@ -887,20 +1112,21 @@ def _number_rejection_reason(
     if policy.free_unit:
         pass
     elif policy.accepted_units is not None:
-        if (metadata.unit or "") not in policy.accepted_units:
+        if not _unit_accepted(metadata.unit or "", policy.accepted_units):
             return "unsupported_unit"
     elif policy.unit in {"%", "d"}:
         supported_units = {"%"} if policy.unit == "%" else {"d", "days"}
         if softener_unit(resource) not in supported_units:
             return "unsupported_unit"
-    else:
-        supported_units = (
-            set(TEMPERATURE_UNITS)
-            if policy.unit == "C"
-            else {unit for unit, native in DURATION_UNITS.items() if native != "d"}
-        )
-        if metadata.unit not in supported_units:
+    elif policy.unit == "C":
+        # Every spelling of the temperature table, Celsius and Fahrenheit
+        # also in another letter case.
+        if metadata.unit not in TEMPERATURE_UNITS:
             return "unsupported_unit"
+    elif metadata.unit not in {
+        unit for unit, native in DURATION_UNITS.items() if native != "d"
+    }:
+        return "unsupported_unit"
     minimum, maximum = metadata.minimum, metadata.maximum
     if minimum is None or maximum is None:
         return "missing_bounds"
@@ -930,6 +1156,16 @@ def _number_rejection_reason(
     ):
         return "invalid_softener_bounds"
     return None
+
+
+def _unit_accepted(unit: str, accepted: frozenset[str]) -> bool:
+    """A unit of the policy's list; a temperature in any of its spellings."""
+    if unit in accepted:
+        return True
+    native = TEMPERATURE_UNITS.get(unit)
+    return native is not None and any(
+        TEMPERATURE_UNITS.get(item) == native for item in accepted
+    )
 
 
 def _plausible_bounds(
@@ -970,8 +1206,10 @@ def _live_step(resource: Resource) -> float | None:
 def _number_value_rejection_reason(resource: Resource, value: object) -> str | None:
     """Validate a target against gateway bounds.
 
-    UI steps are not API rules; only ``write_grid`` policies enforce one, in
-    ``_validate_number``.
+    The grid is checked in ``_validate_number``: ``write_grid``,
+    ``strict_grid``/``live_step``, the step of a room controller's zone
+    value and a policy's own ``value_check``; without one a step is only a UI
+    hint.
     """
     if value is None:
         return "missing_value"
@@ -998,9 +1236,17 @@ def advertised_options(
     with ``heat_pump_options``.
 
     An empty or different list stays as advertised, so it keeps the strict
-    rules (#113, generalised from ``userMode``).
+    rules (#113, generalised from ``userMode``). A policy with
+    ``fallback_any_current`` (P11.8) offers its fallback options without a
+    list or with an empty one, whatever the current value is.
     """
     metadata = resource.metadata
+    if (
+        policy.fallback_any_current
+        and policy.fallback_options
+        and not metadata.allowed_values
+    ):
+        return policy.fallback_options
     if (
         policy.fallback_options
         and metadata.allowed_values_missing
@@ -1090,6 +1336,36 @@ def _enum_current_value_issue(
     return None
 
 
+# P08.9 (U-19 q1): with an HMI800 HP Light the heating circuit's program
+# selection and its temperature levels are not offered; hot water stays.
+_HMI800_LOCKED = re.compile(
+    r"/heatingCircuits/hc[1-9][0-9]*/"
+    r"(?:activeSwitchProgram|temperatureLevels/(?:comfort2|eco))"
+)
+
+
+def profile_lock(resource: Resource, context: ControlContext | None) -> str | None:
+    """A device profile that does not allow changing this control, or None.
+
+    Returns the refusal token (also the reason shown) before any policy is
+    chosen. The rules of a gateway family or controller go here and use only
+    the ``context`` (for example ``hmi800_hp_light`` or ``icom``).
+    """
+    if (
+        context is not None
+        and context.hmi800_hp_light
+        and _HMI800_LOCKED.fullmatch(resource.path)
+    ):
+        # Expected, untested: no such controller has been observed.
+        return "hmi800_hp_light_profile"
+    if context is not None and (
+        locked := ventilation_lock(resource.path, context.family, context.bus)
+    ):
+        # P17.6: the ventilation of an iCom gateway or a ModBus bus.
+        return locked
+    return None
+
+
 def assess_control(
     resource: Resource, context: ControlContext | None = None
 ) -> ControlAssessment:
@@ -1107,6 +1383,8 @@ def assess_control(
     )
     if (blocked := rrc_contracts.blocked_reason(resource.path)) is not None:
         return ControlAssessment(None, blocked)
+    if (locked := profile_lock(resource, context)) is not None:
+        return ControlAssessment(None, locked)
     if rrc.is_control(resource.path):
         schema_issue = rrc.control_issue(resource)
     if is_zone_control(resource.path):
@@ -1119,8 +1397,11 @@ def assess_control(
     ):
         schema_issue = "unsupported_holiday_mode"
     try:
-        policy = rrc_contracts.policy_for(resource, context) or _policy_for_path(
-            resource.path
+        policy = (
+            rrc_contracts.policy_for(resource, context)
+            # P17.0: the policies of a device family or bus come next.
+            or family_controls.policy_for(resource, context)
+            or _policy_for_path(resource.path)
         )
     except ContractConflict:
         return ControlAssessment(None, "rrc_contract_conflict")
@@ -1155,6 +1436,10 @@ def assess_control(
         )
     if isinstance(policy, NumberWritePolicy):
         number_policy = policy
+        if number_policy is CHARGE_DURATION_POLICY and (
+            hours := _full_hour_assessment(resource, context)
+        ):
+            return hours
         return ControlAssessment(
             number_policy,
             schema_issue
@@ -1187,6 +1472,33 @@ def assess_control(
     return ControlAssessment(None, "no_scalar_control_policy")
 
 
+def _full_hour_assessment(
+    resource: Resource, context: ControlContext | None
+) -> ControlAssessment | None:
+    """P09.2: the extra hot water duration in full hours, from the first to
+    the last full hour within the limits; None where 15-minute steps stay."""
+    metadata = resource.metadata
+    if not charge_duration.full_hours(
+        resource.path, metadata, hmi800_hp_light=_context(context).hmi800_hp_light
+    ):
+        return None
+    bounds = charge_duration.hour_bounds(metadata)
+    assert bounds is not None  # ``full_hours`` needs a full hour within
+    return ControlAssessment(
+        CHARGE_DURATION_POLICY,
+        _contract_availability_issue(resource, CHARGE_DURATION_POLICY)
+        or _number_rejection_reason(resource, CHARGE_DURATION_POLICY),
+        writable=metadata.writable,
+        minimum=bounds[0],
+        maximum=bounds[1],
+        unit=metadata.unit,
+        ui_step=charge_duration.FULL_HOUR,
+        current_value_issue=_number_value_rejection_reason(
+            resource, resource.value if resource.has_value else None
+        ),
+    )
+
+
 # The enum policies in the order ``assess_control`` tries them.
 _ENUM_POLICIES = (
     RRC_OPERATION_MODE_POLICY,
@@ -1197,6 +1509,8 @@ _ENUM_POLICIES = (
     SEASON_SWITCHING_POLICY,
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
     VENTILATION_OPERATION_MODE_POLICY,
+    # P22.2: the summer bypass release of a ventilation unit.
+    SUMMER_BYPASS_ENABLE_POLICY,
     SOFTENER_REGENERATION_POLICY,
     # Z1: the active weekly program of a heating circuit (A/B).
     ACTIVE_SWITCH_PROGRAM_POLICY,
@@ -1207,8 +1521,12 @@ _ENUM_POLICIES = (
     *circuit_controls.ENUM_POLICIES,
     # Cooling mode, boost and further switches of a heating circuit (0.9.2).
     *hc_controls_extra.ENUM_POLICIES,
+    # The child lock of a zone (0.9.3).
+    *zone_child_lock.ENUM_POLICIES,
     # Low-noise operation mode and the pool mode of the auxiliary heater.
     *system_controls_extra.ENUM_POLICIES,
+    # The variable tariff of a K30/K40: switches and the tariff (P11.6).
+    *variable_tariff_controls.ENUM_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_ENUM_POLICIES,
 )
@@ -1251,22 +1569,6 @@ def number_policy_for_resource(
     return None
 
 
-def _validate_write_response(
-    response: Resource | None,
-    path: str,
-    value: JsonScalar,
-    policy: EnumWritePolicy | NumberWritePolicy | None = None,
-) -> None:
-    if response is None:
-        return
-    if (
-        response.path != path
-        or not response.has_value
-        or not _confirms(policy, response.value, value)
-    ):
-        raise WriteRejected("PointT write response did not match the request")
-
-
 def confirms_value(
     policy: EnumWritePolicy | NumberWritePolicy | None, read: object, requested: object
 ) -> bool:
@@ -1285,6 +1587,52 @@ def confirms_value(
 
 
 _confirms = confirms_value
+
+
+def _enum_already_set(policy: EnumWritePolicy, resource: Resource, value: str) -> bool:
+    """Whether the current reading already shows the requested code, so
+    nothing is sent: the same code, or an equivalent reading that the
+    gateway does not list as a code of its own (a reading of "off" for a
+    listed "Off"). A code the gateway lists next to it is written as
+    chosen."""
+    current = resource.value
+    if _values_equal(current, value):
+        return True
+    return (
+        _confirms(policy, current, value)
+        and current not in resource.metadata.allowed_values
+    )
+
+
+def _confirmed_by_reading(
+    policy: EnumWritePolicy | NumberWritePolicy | None, requested: object
+) -> bool:
+    """Whether the policy's command value is confirmed by its own reading
+    rule (``sentinel_confirms``) only."""
+    return (
+        isinstance(policy, NumberWritePolicy)
+        and policy.sentinel_confirms is not None
+        and policy.sentinel_value is not None
+        and _values_equal(requested, policy.sentinel_value)
+    )
+
+
+def _read_back_confirms(
+    policy: EnumWritePolicy | NumberWritePolicy,
+    reading: Resource,
+    requested: JsonScalar,
+    before: Resource | None = None,
+    related: Mapping[str, Resource] | None = None,
+) -> bool:
+    """Whether a read-back confirms the write (``confirms_value``, or for a
+    command value with a reading rule that rule alone). ``before``: the
+    reading the write started from (None for the answer of the request
+    itself); ``related``: the current readings of the write's request."""
+    if _confirmed_by_reading(policy, requested):
+        assert isinstance(policy, NumberWritePolicy)
+        assert policy.sentinel_confirms is not None
+        return policy.sentinel_confirms(reading, before, related or {})
+    return _confirms(policy, reading.value, requested)
 
 
 def _values_equal(left: object, right: object) -> bool:

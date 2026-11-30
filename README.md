@@ -15,8 +15,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
 </p>
 
-Bosch/Buderus Home Comfort (formerly Bosch/Buderus Heating) is an unofficial
-Home Assistant integration. Entities follow what each system reports, so only
+Bosch/Buderus Home Comfort (formerly Bosch/Buderus Heating) is a Home Assistant
+integration. Entities follow what each system reports, so only
 supported readings and controls appear.
 
 The cloud access (sign-in of the Bosch or Buderus app, PointT) works for all
@@ -28,12 +28,53 @@ because the integration uses the local interface for reading only. If the
 cloud is unavailable, readings and current faults continue from the local
 access; when it is back, the same entities carry on with their history.
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/hydraulic.png"><img src="docs/images/hydraulic.png" width="380" alt="Live heat pump schematic with outdoor unit, indoor unit, hot water cylinder, measured values at each sensor and live COP"></a><br>
+      <sub>Live hydraulic view with values at each measuring point</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" width="380" alt="6-hour timeline of compressor, pumps and valves with two defrosts, above a flow and return temperature chart"></a><br>
+      <sub>Operating states over time: compressor, pumps, valves, defrost</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/controls.png"><img src="docs/images/controls.png" width="380" alt="Thermostat card for heating circuit 1 next to tiles for operating mode, season mode, maximum flow temperature, hot water mode and holiday status"></a><br>
+      <sub>Control heating, hot water and holiday mode from Home Assistant</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/energy.png"><img src="docs/images/energy.png" width="380" alt="Bar chart of daily heat produced and electricity used, with tiles for live COP and performance factors"></a><br>
+      <sub>Energy per day, live COP and performance factors</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <a href="docs/images/defrosts.png"><img src="docs/images/defrosts.png" width="770" alt="Table of the defrosts of the last 10 days with duration, stages, heat withdrawn from heating and hot water, electricity and outdoor temperature"></a><br>
+      <sub>Every defrost of the last 10 days: duration, heat withdrawn from heating and hot water</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Examples from my own dashboard, built on the entities of this integration. The schematic, the timeline and the defrost table are cards of my own and not part of the integration; the other two are standard Home Assistant cards.</sub>
+
+### Built around what your system reports
+
+- **Discovers your system:** entities come from what each gateway, room controller or device actually reports – including its writable values, options and limits – so you see the readings and controls your system has, and nothing it hasn't.
+- **Safe changes:** every change is checked against what the device reports, sent once and only confirmed when the device reads back the new value.
+- **Cloud and local, with fallback:** a local access in your home network (K40/K40RF, iCom) adds faster readings and keeps readings and faults coming when the cloud is unavailable; on iCom gateways changes also take the other way when one is unavailable.
+- **Gentle on the cloud:** grouped requests, fixed intervals, a cloud-saving profile and automatic pauses on rate limits or outages.
+- **Energy you can use:** the system's own recordings as long-term statistics, plus calculated COP, performance factors and boiler efficiency.
+- **Everyday control where your system reports it:** schedules, holidays, room-controller programs, hybrid strategy and tariffs, hot water and cooling; a few settings stay in the app ([what stays in the app](docs/compatibility.md#done-in-the-app-and-deliberate-differences)).
+- **Built to be relied on:** fault texts and repairs, privacy-filtered diagnostics, 19 languages and more than 21,000 automated tests.
+
 > [!IMPORTANT]
-> **0.9.2 is the current version** and needs Home Assistant 2026.5.0 or newer.
+> **0.9.3 is the current version** and needs Home Assistant 2026.5.0 or newer.
 > Updating from 0.8.x? Make a full backup first, see [Updating](#updating).
 
 > [!NOTE]
-> **Coming next: local access for iCom gateways.** A coming beta will add a local access in your home network for iCom gateways such as KM200, IP inside or the IVT/Bosch IP module, first for gateways that are also connected to the Bosch or Buderus app. If you have one and would like to help test it, please install the beta versions when it is out (HACS → "Show beta versions") and leave a short note in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
+> **New in 0.9.3: local access for iCom gateways.** iCom gateways such as KM200, IP inside or the IVT/Bosch IP module can now be read and controlled in your home network, next to the Bosch or Buderus app or without a cloud account. Changes take the same way as the readings, and the other way takes over when the first cannot. The [iCom local access](docs/icom-local-access.md) page shows the setup.
 
 ## Features
 
@@ -47,7 +88,7 @@ access; when it is back, the same entities carry on with their history.
 - Faults, warnings and maintenance messages with bell notifications and events for automations
 - Room controllers of the RRC 2.0 platform: zones, programs, absences, radio devices
 - A climate entity per zone of a zone controller such as an MX400 with radio room thermostats (expected, untested; [zone controls](docs/zone-controls.md#zone-climate))
-- Optional read-only **local access** that updates many readings more often and keeps them available without the cloud
+- Optional **local access** that updates many readings more often and keeps them available without the cloud (read-only on K40 gateways; on iCom gateways also changes, with the cloud and the local access taking over for each other)
 - Additional device families: water heaters, air conditioners, air purifiers, dehumidifiers, the WE800i water softener and wallboxes (controls expected, untested)
 - Redacted diagnostics and texts in 19 languages
 
@@ -63,10 +104,10 @@ What changed in each version is in the [changelog](CHANGELOG.md) and the
 |---|:---:|:---:|
 | K40/K40RF gateways (MX400 internet module, K40 RF Connect-Key) on heat pumps and boilers | ✓ | ✓ readings, firmware 15.00.01 or newer; alone or together with the cloud |
 | K30/K30RF gateways (MX300 internet module, K30 RF Connect-Key) | ✓ | – |
-| iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module) | ✓ when connected to the Bosch or Buderus app | planned for a coming beta |
+| iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module) | ✓ when connected to the Bosch or Buderus app | ✓ readings and changes, with a fallback between cloud and local access, also without a cloud account ([iCom local access](docs/icom-local-access.md)) |
 | RRC 2.0 room controllers (TC100.2, CT200) | ✓ | – |
 | Wallboxes | ✓ | – |
-| Air conditioners, dehumidifiers, water heaters, air purifiers, WE800i water softener | ✓ (controls disabled by default, can be enabled) | – |
+| Air conditioners, dehumidifiers, water heaters, air purifiers, WE800i water softener | ✓ (expert settings disabled by default, can be enabled) | – |
 
 Examples of heating systems (details in [confirmed installations](docs/confirmed-installations.md)):
 
@@ -80,8 +121,10 @@ Access and brands:
 - **Local** needs K40/K40RF firmware 15.00.01 or newer and only reads; with
   **both**, the local access reads and the cloud handles every change. Local
   access is confirmed on heat pumps, expected on boilers.
-- iCom gateways, room controllers and the other device families are cloud
-  only. The other device families still need checks on real devices.
+- Room controllers and the other device families are cloud only; iCom
+  gateways read and write locally, with a fallback between cloud and local
+  access ([iCom local access](docs/icom-local-access.md)). The other device families
+  still need checks on real devices.
 - **Brands:** sign-in with the Bosch or Buderus app; the confirmed
   installations are Buderus systems and two Bosch heat pumps. IVT, Junkers, Nefit, Worcester and
   Vulcano use the same cloud and are expected to work, not confirmed yet.
@@ -96,16 +139,34 @@ Details: [supported systems](docs/compatibility.md#supported-systems-at-a-glance
 
 ## Installation
 
-Requirements: Home Assistant 2026.5.0 or newer, [HACS](https://www.hacs.xyz/docs/use/download/download/)
-and a SingleKey ID account already connected to the Bosch or Buderus app (not
-needed for local access only).
+Requirements: Home Assistant 2026.5.0 or newer and a SingleKey ID account
+already connected to the Bosch or Buderus app (not needed for local access
+only). The integration is in the community catalog that both the Marketplace
+and HACS use.
+
+[![Open this repository in the Marketplace or HACS of your Home Assistant.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=SoftwareSchmied&repository=ha-bosch-buderus-heating&category=integration)
 
 <a id="2-install-boschbuderus-heating"></a>
 
-1. Open **HACS**, search for **Bosch/Buderus Home Comfort** and select **Download**.
+**Home Assistant 2026.11 or newer: Marketplace**
+
+1. Open **Settings → Marketplace** (German: **Einstellungen → Marketplace**).
+   The first time, read the notice and confirm it.
+2. Search for **Bosch/Buderus Home Comfort**, open it, select **Install** and
+   confirm the version with **Install**.
+3. The setup usually opens directly; otherwise continue with
+   [Add the integration](#add-the-integration). Restart Home Assistant only
+   if the Marketplace asks for it.
+
+**Home Assistant 2026.5 to 2026.10: HACS**
+
+1. Open **HACS**, search for **Bosch/Buderus Home Comfort** and select **Download**
+   ([installing HACS](https://www.hacs.xyz/docs/use/download/download/)).
 2. Restart Home Assistant.
 
-Not found? See the [search troubleshooting](docs/setup.md#repository-does-not-appear-in-hacs-search).
+Already installed through HACS? Updating Home Assistant to 2026.11 moves it to
+the Marketplace automatically; there is nothing to reinstall. Not found? See the
+[search troubleshooting](docs/setup.md#not-found-in-the-marketplace-or-hacs-search).
 
 ## Add the integration
 
@@ -115,8 +176,13 @@ Open **Settings → Devices & services → Add integration**, search for
 - **Cloud access:** readings and all controls. Select the brand of your app and
   sign in with its SingleKey ID; Home Assistant never asks for the password.
 - **Cloud and local access** (recommended when possible): the same, plus the
-  local gateway. Changes always go through the cloud.
-- **Local access only:** readings only, no controls.
+  local gateway. Changes go through the cloud; an iCom gateway sends them the
+  same way as its readings, with the other way taking over when the first
+  cannot ([writing](docs/icom-local-access.md#writing)).
+- **Local access only:** on a K40/K40RF gateway readings only, no controls. An
+  iCom gateway set up this way gets the entities and controls of a cloud
+  system, through its local access
+  ([without a cloud account](docs/icom-local-access.md#without-a-cloud-account)).
 
 The illustrated [setup guide](docs/setup.md) shows every step, including the
 [SingleKey ID sign-in](docs/setup.md#sign-in-with-singlekey-id) and the
@@ -132,8 +198,8 @@ icon (**Configure**) of the entry and choose **Connections**.
 
 Entity names start with the part of the system, for example
 `Heating circuit 1 – Operation mode` or `Hot water – Actual temperature`.
-Everyday readings and controls are enabled; technical and identifying values
-stay disabled. The [entity catalog](docs/entities.md) lists every entity with
+Everyday readings and controls are enabled; installer settings and technical
+and identifying values stay disabled. The [entity catalog](docs/entities.md) lists every entity with
 its source, default state and polling interval.
 
 ### Works with
@@ -146,6 +212,11 @@ its source, default state and polling interval.
   of the heat pump built on this integration's energy counters, compressor
   status and temperatures, with performance factors per mode, cycling and
   defrosts. Its template finds the system during setup.
+- [Heat pump metrics](https://bosch-buderus-wp.github.io/metrics): a community
+  site with real performance figures of Compress 5800i/6800i AW and
+  Logatherm WLW176i/186i heat pumps (performance factors, energy use, heating
+  curve, building comparison), by year, month and day. Owners can add their
+  own system; the site's participation guide (German) explains how.
 
 <a id="unreleased-development-work"></a>
 <a id="new-pointt-controls-in-beta7"></a>
@@ -153,8 +224,8 @@ its source, default state and polling interval.
 ## Controls and safety
 
 - Before a change, the integration checks again that the setting is writable and the value lies within the limits the system currently reports.
-- It sends one write request and never retries it blindly.
-- A separate read-back must confirm the result; otherwise Home Assistant reports the change as failed.
+- It sends one write request and never retries it blindly. A change that needs several requests, such as a variable tariff setpoint, sends each of them once; if the values read afterwards do not fit, the values from before are written back and the change is reported as failed.
+- A separate read-back must confirm the result; otherwise Home Assistant reports the change as failed. Where a device cannot confirm it, such as the valve calibration of a room controller, the result says so.
 - The integration changes nothing on its own; writes start only from you or your automations.
 
 See [heating controls](docs/heating-controls.md) and
@@ -162,9 +233,10 @@ See [heating controls](docs/heating-controls.md) and
 
 ## Updating
 
-HACS shows new versions; read the release notes, select **Update** and restart
-Home Assistant. From 0.8.x the configuration entry moves to storage format 4,
-which 0.8.x cannot load: make a full Home Assistant backup before you update,
+New versions appear under **Settings → Updates** (Marketplace, Home Assistant
+2026.11 or newer) or in HACS; read the release notes, select **Update** and
+restart Home Assistant. From 0.8.x the configuration entry moves to storage
+format 4, which 0.8.x cannot load: make a full Home Assistant backup before you update,
 because going back is only possible by restoring it. 0.9 needs Home Assistant
 2026.5.0 or newer. See [updating](docs/setup.md#updating).
 
@@ -188,8 +260,8 @@ what the report contains.
 - **Getting started:** [setup guide](docs/setup.md), [reconfiguration](docs/reconfiguration.md), [settings dialog](docs/dialogs.md), [cloud and local access](docs/operation-without-cloud.md), [source selection](docs/source-selection.md)
 - **Operating:** [heating controls](docs/heating-controls.md), [PointT hot water](docs/pointt-hot-water.md), [holiday periods](docs/holiday-periods.md), [older holiday formats](docs/legacy-holidays.md), [season switching](docs/season-switching.md)
 - **Room controllers:** [overview](docs/room-controllers.md), [zones and schedules](docs/rrc-zones-and-schedules.md), [zone controls](docs/zone-controls.md), [zone and DHW additions](docs/zone-and-dhw-fields.md)
-- **Readings:** [entities and polling](docs/entities.md), [calculated values](docs/calculated-values.md), [plant recordings](docs/recordings.md), [faults and notifications](docs/faults.md), [validity of readings](docs/reading-validity.md), [device presentation](docs/device-presentation.md), [names and languages](docs/resource-names-and-languages.md), [translations](docs/translations.md)
-- **Other devices:** [device families](docs/device-support-plan.md), [water heaters](docs/bacon-water-heaters.md), [air conditioners](docs/bacon-air-conditioners.md), [air conditioners on a PointT gateway](docs/pointt-air-conditioners.md), [air purifiers](docs/bacon-air-purifiers.md), [dehumidifiers](docs/bacon-dehumidifiers.md), [connection](docs/bacon-connection.md), [wallboxes](docs/pointt-wallboxes.md), [water softener](docs/water-softener.md), [WE800i validation](docs/water-softener-validation.md), [WDDW2 types](docs/wddw2-types.md)
+- **Readings:** [entities and polling](docs/entities.md), [calculated values](docs/calculated-values.md), [plant recordings](docs/recordings.md), [faults and notifications](docs/faults.md), [validity of readings](docs/reading-validity.md), [device presentation](docs/device-presentation.md), [system components](docs/system-components.md), [names and languages](docs/resource-names-and-languages.md), [translations](docs/translations.md)
+- **Other devices:** [device families](docs/device-support-plan.md), [water heaters](docs/bacon-water-heaters.md), [air conditioners](docs/bacon-air-conditioners.md), [air conditioners on a PointT gateway](docs/pointt-air-conditioners.md), [air purifiers](docs/bacon-air-purifiers.md), [dehumidifiers](docs/bacon-dehumidifiers.md), [water softeners of the additional cloud](docs/bacon-water-softeners.md), [connection](docs/bacon-connection.md), [wallboxes](docs/pointt-wallboxes.md), [water softener](docs/water-softener.md), [WE800i validation](docs/water-softener-validation.md), [WDDW2 types](docs/wddw2-types.md)
 - **Reliability:** [request behavior](docs/request-behavior.md), [connection recovery](docs/connection-recovery.md), [diagnostics](docs/diagnostics.md)
 - **Status:** [compatibility](docs/compatibility.md), [confirmed installations](docs/confirmed-installations.md), [project status](docs/specification-status.md), [roadmap](docs/roadmap.md)
 - **Maintainers:** [architecture](docs/architecture.md), [resource catalog](docs/resource-catalog.md), [resource inventory](docs/resource-inventory.md), [anonymized inventory](docs/anonymized-inventory.md), [privacy and test data](docs/privacy-and-fixtures.md), [release checks](docs/release.md)

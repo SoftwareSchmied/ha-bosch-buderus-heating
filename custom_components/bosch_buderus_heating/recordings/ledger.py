@@ -44,6 +44,7 @@ from typing import Any, Final
 
 from .parse import (
     HOUR,
+    MAX_KWH_PER_HOUR,
     Parsed,
     Rate,
     Sample,
@@ -51,6 +52,7 @@ from .parse import (
     local_midnight,
     month_start,
     rejection,
+    slot_hours,
 )
 from .series import Series
 
@@ -166,6 +168,47 @@ class Ledger:
                 row = rows.pop(0)
                 self.imp["base"] = [row[3], row[4], *row[5:9]]
 
+    def correct_mean_months(
+        self, now: datetime, zone: tzinfo, *, mean: bool = False
+    ) -> int:
+        """Months of a series kept as samples of the mean (``minute_sums``)
+        as ``parse.mean_form`` reads them; returns how many changed.
+
+        Earlier versions kept such a month with the plant's sum and count as
+        they were (up to about 60 times the energy): only a count above the
+        month's hours shows that. Such a month that ended becomes the mean
+        times its hours, with its other fields; one still running is dropped
+        and read again. A month with a count up to its hours (in this form
+        already, or one value per hour or day, which earlier versions did not
+        keep too high) stays as it is. An imported row made from a
+        changed month is imported again (``redo``, within the rows kept).
+        ``mean``: the series is read as samples of the mean as well (every
+        energy series behind an iCom gateway, ``series.mean_samples``).
+        """
+        if not (self.series.minute_sums or mean):
+            return 0
+        changed: list[str] = []
+        for key, cell in list(self.months.items()):
+            first = date.fromisoformat(key)
+            hours = slot_hours(Rate.MONTH, first, zone)
+            if cell[1] <= hours + _EPSILON:
+                continue
+            if _ts(local_midnight(add_months(first, 1), zone)) > _ts(now):
+                del self.months[key]
+            else:
+                cell[0] = float(cell[0]) / float(cell[1]) * hours
+                cell[1] = float(hours)
+            changed.append(key[:7])
+        if changed:
+            self.stats["months_corrected"] += len(changed)
+            rows = self.imp["rows"] if self.imp is not None else []
+            redo = [
+                int(row[0]) for row in rows if row[9] == "m" and row[4][:7] in changed
+            ]
+            if self.imp is not None and redo:
+                self.imp["redo"] = min(redo)
+        return len(changed)
+
     def settle(self, now: datetime, zone: tzinfo) -> None:
         """A slot read after its end and not changed for ``SETTLED`` is
         final: corrections come within 48 hours, so one read is enough."""
@@ -191,8 +234,10 @@ class Ledger:
         read_at: datetime,
         zone: tzinfo,
         full_history: bool = False,
+        energy_limit: float = MAX_KWH_PER_HOUR,
     ) -> None:
-        """Take the samples of one answer read at ``read_at``."""
+        """Take the samples of one answer read at ``read_at``;
+        ``energy_limit``: the upper bound of one hour's energy (kWh)."""
         floor = date.fromisoformat(self.floor) if self.floor else None
         accepted: list[Sample] = []
         for sample in parsed.samples:
@@ -202,7 +247,14 @@ class Ledger:
                 # A gap: the placeholder sum (often 1.0) is no energy.
                 accepted.append(Sample(sample.rate, sample.day, sample.hour, 0.0, 0.0))
                 continue
-            reason = rejection(sample, self.series, now=read_at, zone=zone, floor=floor)
+            reason = rejection(
+                sample,
+                self.series,
+                now=read_at,
+                zone=zone,
+                floor=floor,
+                energy_limit=energy_limit,
+            )
             if reason is not None:
                 self.stats[f"discarded_{reason}"] += 1
                 if sample.rate is Rate.HOUR and reason in _GAP_REASONS:
@@ -378,6 +430,29 @@ class Ledger:
     @property
     def importing(self) -> bool:
         return self.imp is not None
+
+    @property
+    def import_position(self) -> int | None:
+        """The UTC start of the next row to import, None before the import."""
+        return int(self.imp["next"]) if self.imp is not None else None
+
+    def unknown_rows(self, starts: Iterable[int]) -> list[int]:
+        """Rows from the import position on that the import does not know
+        (its state was saved before they were written); the earlier rows it
+        keeps as stale are known."""
+        if self.imp is None:
+            return []
+        position = int(self.imp["next"])
+        known = {int(start) for start in self.imp.get("stale") or ()}
+        return sorted({int(start) for start in starts if start >= position} - known)
+
+    def keep_stale(self, starts: Iterable[int]) -> None:
+        """Rows the recorder keeps from the position on: written again or
+        made neutral (``_neutralize``)."""
+        if self.imp is not None:
+            self.imp["stale"] = sorted(
+                {*(int(start) for start in self.imp.get("stale") or ()), *starts}
+            )
 
     def start_import(
         self, base: float, zone: tzinfo, stale: Iterable[int] = ()
@@ -630,10 +705,13 @@ class Ledger:
         imp["stale"] = keep
 
     def _rewind(self, imp: dict[str, Any], plan: Plan, can_clear: bool) -> None:
-        """Import again from the first row whose final slot changed."""
+        """Import again from the first row whose final slot changed, or from
+        the row ``redo`` names (a corrected month, ``correct_mean_months``)."""
         rows = imp["rows"]
+        redo = imp.pop("redo", None)
         for index, row in enumerate(rows):
             start, y, c, key, kind = row[0], row[1], row[2], row[4], row[9]
+            again = type(redo) is int and start >= redo
             if kind == "h":
                 cell = self.hours.get(str(start))
                 expected = (cell[0], cell[1]) if cell and cell[4] else None
@@ -648,11 +726,14 @@ class Ledger:
                 )
             else:
                 expected = None
-            if expected is None or (
-                math.isclose(expected[0], y, abs_tol=_EPSILON)
-                and (
-                    self.series.mean is False
-                    or math.isclose(expected[1], c, abs_tol=_EPSILON)
+            if not again and (
+                expected is None
+                or (
+                    math.isclose(expected[0], y, abs_tol=_EPSILON)
+                    and (
+                        self.series.mean is False
+                        or math.isclose(expected[1], c, abs_tol=_EPSILON)
+                    )
                 )
             ):
                 continue

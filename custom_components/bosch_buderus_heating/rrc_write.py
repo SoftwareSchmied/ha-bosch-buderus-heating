@@ -198,7 +198,11 @@ class RrcStructWrite:
                 self._release(guard)
                 return False
             return True
-        if isinstance(err, AuthenticationError | ResourceError | ProtocolError):
+        if isinstance(err, ProtocolError):
+            # X93: a success answer that cannot be read leaves the outcome
+            # open: read back, and keep the guard until a reading settles it.
+            return True
+        if isinstance(err, AuthenticationError | ResourceError):
             self._release(guard)
             return False
         return isinstance(err, TransportError)

@@ -26,6 +26,82 @@ number carries the device class ``temperature`` (an offset
 ``temperature_delta``); unique IDs, names and requests stay the same.
 The wallbox and air-conditioner controls of 0.9.2 (including the programs
 of an air conditioner) add no entity and no request to these three plants.
+0.9.3-beta.6 reads ``/system/info`` in the first batch of the discovery on
+purpose (targeted reads): the CT200 and TC100.2 trees, whose ``/system`` does
+not list it, read it once more at setup (the CT200 tree answers it with a
+server error, so it is read once more on its own); entities, the cycle and
+the K40 heat pump stay the same. The capture of the K40 heat pump has the
+hardware type of every module blanked: since 0.9.3-beta.6 its outdoor unit
+gets its role from its type number, so it gets the outdoor unit software
+version sensor on purpose (as the K40 with hardware types has had since
+0.9.2); nothing else changes. Since 0.9.3-beta.6 a room controller zone shows
+its measured room temperature also when the reading reports ``used`` false:
+the CT200 tree gets the room temperature sensors of its zones 3, 6 and 9 on
+purpose (new unique IDs only); requests, the TC100.2 tree and the K40 heat
+pump stay the same.
+0.9.3-beta.7 changes these plants on purpose. The discovery reads the Wi-Fi
+and HmIP module versions of a room controller once at setup (CT200 and
+TC100.2 trees); the CT200 tree gets the disabled HmIP application version
+sensor. Both room controller trees get the disabled heat generator
+connection sensor. The CT200 tree also reads the refill flag, the heat source
+state, the status icons and the bus connection at setup (one bulk request
+more), and its circuit supply temperature setpoint gets a translated name
+and a measurement state class and is enabled by a fresh setup (same unique
+ID, no longer diagnostic). The K40
+heat pump reads the solar tank temperature of its solar circuit once at
+setup; its entities and the cycle stay the same. Its extra hot water
+duration is set in full hours on purpose (step 60 instead of 15, from a
+one-hour minimum); its unique ID, name and limits stay the same. Its heating
+circuit and its hot water circuit each get the holiday sensor on purpose (new
+unique IDs only, no request). The program selects of the CT200 and TC100.2
+trees offer the option 0 (no schedule) on purpose, as their selection reports
+a minimum of 0 (P07.7); unique IDs, names and requests stay the same.
+The CT200 and TC100.2 trees also probe the energy settings of the
+controller at the end of the setup discovery (P14, one bulk request more
+with ``/energy`` and its eleven settings); their trees answer none of them,
+so entities and the cycle stay the same and the K40 heat pump is unchanged.
+P16e renames the controls of the CT200 tree and the K40 heat pump on purpose:
+like every other entity of their group ("Hot water 1 - Operating mode",
+"System - Away mode" instead of "DHW 1: Operating mode", "System: Away
+mode"); only these names changed in the file (the entity ID of a new entity
+stays, see test_p16e_names.py). K-E3 names a reading next to a control of
+the same value as its state on purpose ("Hot water 1 - Extra hot water
+(state)"); only these 83 names changed in the file (see test_state_twins.py).
+Z2-F5 shows the readings of the CT200 tree with the value "true" or "false"
+as on or off on purpose (child locks, whisper mode, away mode): device class
+enum and the options on and off, the child locks with the key of the on/off
+readings; only these 16 entries changed in the file (see
+test_rrc_flag_readings.py).
+The zone controls of the CT200 and TC100.2 trees are named like the value
+they show and change on purpose ("Raum 1 - Heating mode", "... - Manual
+heating setpoint", "... - Selected heating schedule" instead of "Set ..." and
+"Select ..."); only these 38 names changed in the file, the entity ID of a new
+entity stays (see test_control_value_names.py).
+X96 (0.9.3-beta.8): the CT200 tree keeps the settings of its room thermostat
+and its underfloor heating actuator below ``wth`` and ``bwth``, the
+subfolders the code reads for these device types (before: ``etrv``). Their
+child lock and offset (switch, number and their two readings each) and the
+four cycle reads of these leaves were added to the CT200 part of the file on
+purpose; nothing else changed, the TC100.2 tree and the K40 heat pump stay
+the same.
+X99 names the heat pump types of the K40 heat pump like the attribute
+heat_pump_type of the heat generator sensor on purpose (``exhaust_air_water``
+instead of ``exhaust_air``, and ``water_water``); only these options changed
+in the file (see test_heat_source_kind_types.py). X99 also gives the heat
+source types and the system type of the K40 heat pump their own states
+(``hybrid_gas``, ``hybrid_oil``, ``ehybrid``), and X44.1 removes the empty
+option of its heat demand; only these options changed in the file.
+X67 (0.9.3-beta.8) enables the everyday controls by default on purpose: the
+child locks and the automatic absence of the CT200 tree and the boost switch
+and boost duration of the K40 heat pump are registered enabled; only their
+``disabled_by`` changed in the file. X94.3 (P04-F1) offers the boost of the
+K40 heat pump's circuit as a preset of its climate: only the capability
+``preset_modes`` was added to that climate. Requests stay the same.
+P19 (0.9.3-beta.8) reads two readings whose directory the cloud does not
+list (the auxiliary heater power and the fallback operation of a hybrid) once
+at setup on purpose, after every other path: the CT200 tree and the K40 heat
+pump read both once more at setup (the K40 heat pump in one bulk request
+more); neither tree answers them, so entities and the cycle stay the same.
 """
 
 from __future__ import annotations

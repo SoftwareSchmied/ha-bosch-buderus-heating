@@ -1,6 +1,6 @@
 """Switch points of an air conditioner's weekly programs (PointT ``rac``).
 
-Synthetic data in the form of the vendor app (``pointt-rac/switch-programs``):
+Synthetic data in the expected form (``pointt-rac/switch-programs``):
 reading, the rules from the program configuration, the single write with
 read-back, the action ``set_switch_points``, the program sensor and the
 options dialog. Nothing here confirms behaviour on a real unit.
@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestTimeout,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -170,7 +171,7 @@ def test_program_is_read_with_its_settings():
         "off",
         "fanOnly low",
     ]
-    # The raster the app reads as a float.
+    # The raster may come as a float.
     assert assessment.time_raster == 15
     assert program_kind(P1) is not None and program_kind(P1).body == "object"
 
@@ -246,13 +247,18 @@ def test_configuration_with_mode_objects_is_parsed():
 
 
 def test_heating_paths_keep_refusing_object_allowed_values():
+    """An object is never an option of a heating path; since strictness A4
+    it is left out (and named in the diagnostics) instead of rejecting the
+    whole resource."""
     payload = {
         "id": "/heatingCircuits/hc1/operationMode",
         "type": "stringValue",
         "allowedValues": [{"x": 1}],
     }
-    with pytest.raises(Exception, match="scalar"):
-        parse_resource(payload, path="/heatingCircuits/hc1/operationMode")
+    resource = parse_resource(payload, path="/heatingCircuits/hc1/operationMode")
+    assert resource.metadata.allowed_values == ()
+    assert resource.metadata.metadata_issues == ("allowedValues",)
+    assert "allowedValues" not in resource.program_fields
 
 
 # Rules from the configuration
@@ -466,7 +472,7 @@ async def test_dialog_write_sends_the_week_once_and_reads_it_back(hass):
     assert unit.gets == [P1, P1]
     assert sleeps.delays == [1]
     # Tuesday ends with the fan on: Wednesday (no points) starts with an
-    # explicit off at 00:00, as the app writes it.
+    # explicit off at 00:00.
     assert body["switchPoints"][-1] == {
         "dayOfWeek": "We",
         "time": 0,
@@ -530,10 +536,12 @@ async def test_setting_outside_the_configuration_sends_nothing(hass):
 async def test_refused_put_is_not_repeated(hass):
     coordinator, unit, sleeps = await program_coordinator(hass)
     unit.object_put_error = (UnexpectedHttpStatus(400), False)
-    with pytest.raises(UnexpectedHttpStatus):
+    # A client error is a refusal: nothing changed, nothing is read back.
+    with pytest.raises(WriteRefused) as err:
         await coordinator.async_write_switch_program(
             coordinator.resource(P1), points(("Mo", 420, "cool 23.5 high"))
         )
+    assert err.value.status == 400
     assert len(unit.object_puts) == 1
     assert sleeps.delays == []
     assert coordinator.program_writes == {"failed": 1, "sent": 1}
@@ -715,6 +723,28 @@ async def test_action_reports_a_cloud_pause(hass):
             call(switch_points=[{"day": "mo", "time": 420, "level": "off"}]),
         )
     assert unit.object_puts == [] and unit.bulk_calls[-1] != (P1, CONFIGURATION)
+
+
+@pytest.mark.parametrize(
+    ("status", "key", "placeholders"),
+    [
+        (400, "switch_points_rejected", {"status": "400"}),
+        (412, "switch_points_refused_precondition", {}),
+    ],
+)
+async def test_action_names_a_refused_week(hass, status, key, placeholders):
+    coordinator, unit, sleeps = await program_coordinator(hass)
+    unit.object_put_error = (UnexpectedHttpStatus(status), False)
+    entity = sensor_of(hass, coordinator)
+    with pytest.raises(HomeAssistantError) as err:
+        await async_set_switch_points(
+            [entity],
+            call(switch_points=[{"day": "mo", "time": 420, "level": "cool 23 high"}]),
+        )
+    assert err.value.translation_key == key
+    assert err.value.translation_placeholders == placeholders
+    assert len(unit.object_puts) == 1
+    assert sleeps.delays == []
 
 
 # The program sensor

@@ -9,6 +9,7 @@ late never shows them, not even for a moment. Synthetic data only.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -101,7 +102,11 @@ async def test_late_room_controller_never_shows_the_generic_controls(hass):
     """Order: readings first, then the discovery finds the zone list."""
     coordinator = coordinator_for(hass, variant(FIXTURE, "V2"), checked=False)
     cloud = Cloud(coordinator)
-    assert coordinator.control_context() is UNCHECKED_CONTEXT
+    # An iCom gateway: the context also says so, the check is still open.
+    context = coordinator.control_context()
+    assert context == replace(
+        UNCHECKED_CONTEXT, icom=True, family="icom", bus=context.bus
+    )
     added, lifecycle = _track(coordinator)
     assert _generic(added) == set()
     assert not GENERIC_PATHS & set(controls(coordinator))

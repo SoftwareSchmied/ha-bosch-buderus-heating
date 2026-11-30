@@ -16,8 +16,14 @@ from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.util import dt as dt_util
 
-from .configuration import CLOUD_KIND, LOCAL_KIND
+from .configuration import (
+    CLOUD_KIND,
+    LOCAL_KIND,
+    local_values_choice_applies,
+    local_values_enabled,
+)
 from .i18n import localize_all
+from .icom_access import is_icom_connection
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -184,6 +190,11 @@ def access_status(entry: ConfigEntry[Any], connection_id: str) -> AccessStatus:
         driver = connections.connection_driver(connection_id)
         remaining = getattr(getattr(driver, "backoff", None), "remaining", 0.0)
         remaining = remaining if isinstance(remaining, int | float) else 0.0
+        # P03-F2: the sign-in pause counts once it holds requests back (the
+        # current access token is no longer valid).
+        held = getattr(getattr(driver, "tokens", None), "pause_remaining", 0.0)
+        if isinstance(held, int | float) and not isinstance(held, bool):
+            remaining = max(remaining, float(held))
         coordinators = [
             data
             for key in bindings
@@ -361,19 +372,17 @@ def connection_description(
         parts.append(
             texts["interval"].format(seconds=options.get("local_interval", 60))
         )
-        targets = _options(entry, "targets")
-        enabled = (
-            any(
-                targets.get(binding.target_id, {}).get("local_values") is True
+        targets = {"targets": _options(entry, "targets")}
+        if snapshot is not None and local_values_choice_applies(snapshot, key):
+            # Only a system that also has a cloud access has the choice.
+            enabled = any(
+                local_values_enabled(snapshot, binding.target_id, targets)
                 for binding in snapshot.bindings.values()
                 if binding.connection_id == key
             )
-            if snapshot is not None
-            else False
-        )
-        parts.append(
-            texts["local_values"].format(value=texts["on" if enabled else "off"])
-        )
+            parts.append(
+                texts["local_values"].format(value=texts["on" if enabled else "off"])
+            )
         if local_unreachable(entry, key, status):
             parts.append(texts["address_hint"])
     return " ".join(parts)
@@ -395,7 +404,7 @@ async def test_connection(
 ) -> TestOutcome:
     """Read once on explicit request and name the outcome."""
     from .pointt import AuthenticationError, PointTError, RateLimited
-    from .pointt.exceptions import SourceStopped
+    from .pointt.exceptions import SignInRateLimited, SourceStopped
 
     connections = _runtime(entry)
     status = access_status(entry, key)
@@ -431,16 +440,24 @@ async def test_connection(
             return "not_running", {}
         except AuthenticationError:
             return "auth_cloud", {}
-        except RateLimited:
+        except RateLimited as err:
             remaining = getattr(getattr(driver, "backoff", None), "remaining", 0.0)
             seconds = remaining if isinstance(remaining, int | float) else 0.0
+            if isinstance(err, SignInRateLimited):
+                # P03-F2: a pause of the sign-in service names its own end.
+                seconds = max(seconds, err.retry_after or 0.0)
             return _paused(_in(seconds) if seconds > 0 else None)
         except TimeoutError, PointTError:
             return "unreachable", {"ms": elapsed()}
         return "ok_cloud", {"ms": elapsed(), "count": str(len(gateways))}
     # LAN: the published state already names these causes.
+    # An iCom access has its own pages: their menu name is the one of its dialog.
+    icom = is_icom_connection(connection.to_data())
+    auth_page = "auth_icom" if icom else "auth_local"
     if status.state == "auth_required":
-        return "auth_local", {}
+        if icom and _private_password_reset(connections, key):
+            return "auth_icom_reset", {}
+        return auth_page, {}
     if status.state == "certificate_changed":
         return "certificate_changed", {}
     if status.state == "paused":
@@ -456,7 +473,9 @@ async def test_connection(
         if result == "ok":
             return "ok", {"ms": str(millis)}
         if result == "auth_required":
-            return "auth_local", {}
+            return auth_page, {}
+        if result == "auth_reset" and icom:
+            return "auth_icom_reset", {}
         if result == "paused":
             return _paused(access_status(entry, key).until)
         if result == "not_running" and status.state == "unreachable":
@@ -464,16 +483,30 @@ async def test_connection(
         if result == "unreachable":
             # With the tip on a fixed address.
             return "unreachable_local", {"ms": str(millis)}
+        if result == "other_gateway" and icom:
+            return "other_gateway_icom", {"ms": str(millis)}
         if result in TEST_CODES:
             return result, {"ms": str(millis)}
         return "error", {"kind": safe_kind(result)}
     return "not_running", {}
 
 
+def _private_password_reset(connections: Any, key: str) -> bool:
+    """Whether an iCom source of the access saw a reset private password."""
+    return any(
+        getattr(connections.source_driver(binding_id), "private_password_reset", False)
+        is True
+        for binding_id, binding in connections.snapshot.bindings.items()
+        if binding.connection_id == key
+    )
+
+
 # Every code of ``test_connection``; each has its page.
 TEST_CODES = frozenset(
     {
         "auth_cloud",
+        "auth_icom",
+        "auth_icom_reset",
         "auth_local",
         "busy",
         "certificate_changed",
@@ -482,6 +515,7 @@ TEST_CODES = frozenset(
         "ok",
         "ok_cloud",
         "other_gateway",
+        "other_gateway_icom",
         "paused",
         "paused_open",
         "unreachable",

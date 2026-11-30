@@ -13,7 +13,7 @@ from homeassistant.components.climate.const import HVACMode
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.bacon import rac
-from custom_components.bosch_buderus_heating.bacon.models import Device
+from custom_components.bosch_buderus_heating.bacon.models import BaconError, Device
 from custom_components.bosch_buderus_heating.climate import (
     BaconClimate,
     async_setup_entry,
@@ -23,6 +23,9 @@ from tests.test_bacon_dhw import responding
 from tests.test_bacon_session import emit, environment
 
 FIXTURES = Path(__file__).parent / "fixtures/contracts/bacon-rac"
+# Every spelling of the shared unit table, also in another letter case.
+CELSIUS_SPELLINGS = ("C", "degC", "Celsius", "°C", "ºC", "celsius", "CELSIUS", "degc")
+FAHRENHEIT_SPELLINGS = ("degF", "Fahrenheit", "°F", "ºF", "fahrenheit", "DEGF")
 
 
 def configured(name="ac_186i3", serial="serial-A", account=None):
@@ -111,9 +114,9 @@ def test_unproven_models_do_not_match(model):
 
 @pytest.mark.parametrize(
     "unit,value,expected",
-    [(u, 22.5, 22.5) for u in rac.CELSIUS]
-    + [(u, 72.5, 22.5) for u in rac.FAHRENHEIT]
-    + [(None, 20, None), ("K", 293, None), ("F", 72.5, None)],
+    [(u, 22.5, 22.5) for u in CELSIUS_SPELLINGS]
+    + [(u, 72.5, 22.5) for u in FAHRENHEIT_SPELLINGS]
+    + [(None, 20, None), ("K", 293, None), ("F", 72.5, None), ("f", 72.5, None)],
 )
 def test_sensor_units_are_explicit(unit, value, expected):
     account, entity, data = configured()
@@ -144,7 +147,6 @@ def test_invalid_temperature_is_unknown(value):
         {"max": 22},
         {"min": True},
         {"max": "30"},
-        {"min": 10**1000},
         {"min": 25, "max": 20},
     ],
 )
@@ -153,6 +155,17 @@ def test_invalid_sensor_bounds(patch):
     data["metadata"]["topics"]["sensor"]["roomTemperature"].update(patch)
     emit(account, "topics/meta", data["metadata"])
     assert entity.native_current_temperature is None
+
+
+def test_a_bound_no_number_can_hold_makes_the_message_invalid():
+    """A whole number beyond any float reads like a non-finite one: the
+    message is invalid, as one with NaN, and the last metadata stays."""
+    account, entity, data = configured()
+    shown = entity.native_current_temperature
+    data["metadata"]["topics"]["sensor"]["roomTemperature"]["min"] = 10**1000
+    with pytest.raises(BaconError, match="invalid_payload"):
+        emit(account, "topics/meta", data["metadata"])
+    assert entity.native_current_temperature == shown
 
 
 @pytest.mark.parametrize(
@@ -364,11 +377,15 @@ async def test_unconfirmed_command_becomes_unavailable_without_replay(outcome):
     with pytest.raises(HomeAssistantError) as error:
         await entity.async_set_temperature(temperature=24)
     assert error.value.translation_key == "bacon_command_failed"
-    assert writes == [{"tempSetpoint": 24}]
+    # X70: the open field of the unconfirmed command is taken back once
+    # (never after a rejection or without the connection); no replay.
+    withdrawn = outcome in ("desired", "retained", "timeout")
+    expected = [{"tempSetpoint": 24}] + [{"tempSetpoint": None}] * withdrawn
+    assert writes == expected
     if outcome not in ("desired", "disconnect"):
         # C50: the immediate state read shows the actual, unchanged set point.
         assert entity.available and entity.native_target_temperature == 22
-        assert writes == [{"tempSetpoint": 24}]
+        assert writes == expected
         return
     assert not entity.available and entity.hvac_mode is None
     assert entity.supported_features == 0
@@ -376,7 +393,7 @@ async def test_unconfirmed_command_becomes_unavailable_without_replay(outcome):
         data["shadow"]["version"] += 2
         emit(account, "shadows/state/get/accepted", data["shadow"])
         assert entity.available and entity.native_target_temperature == 22
-        assert writes == [{"tempSetpoint": 24}]
+        assert writes == expected
 
 
 def test_unknown_modes_missing_fields_and_model_change():
@@ -621,6 +638,16 @@ async def test_unconfirmed_eco_change_keeps_reported_value():
     writes = responding(account, data, outcome="desired")
     with pytest.raises(HomeAssistantError):
         await entity.async_set_preset_mode("none")
-    assert writes == [{"ecoEnabled": False}]
+    assert writes == [{"ecoEnabled": False}, {"ecoEnabled": None}]
     assert rac.reported(entity.device, "ecoEnabled") is True
     assert not entity.available
+
+
+def test_the_device_names_its_appliance_type_as_model():
+    """X97: the reported appliance type tells several units apart; a unit
+    without a known type has no model."""
+    _account, entity, _ = configured()
+    assert entity.device_info["model"] == entity.device.model
+    assert entity.device.model
+    entity.device.model = None
+    assert "model" not in entity.device_info

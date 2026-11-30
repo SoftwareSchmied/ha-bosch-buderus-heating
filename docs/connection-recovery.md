@@ -26,12 +26,20 @@ cause or prove that the corrections below explain either incident.
 - A rejected refresh token is not repeatedly submitted by other callers of
   that manager. A new interactive sign-in creates a new manager. A temporary
   connection or service failure remains eligible for a later refresh attempt.
-- An OAuth request limit activates the existing shared PointT account pause.
-  The pause also applies during setup retries, with or without retained runtime
-  data. The reported delay is honored in full, from seconds or an HTTP date,
+- An OAuth request limit activates the pause of the sign-in service of that
+  access (before 0.9.3-beta.8: the shared PointT account pause). The pause also
+  applies during setup retries, with or without retained runtime data. The reported delay is honored in full, from seconds or an HTTP date,
   with a minimum of 60 seconds and a safety bound of 24 hours. Without a usable
   value, 300 seconds apply. The pause survives Home Assistant restarts for the
-  same saved cloud access; see [cloud pauses](cloud-pauses.md).
+  same saved cloud access; see [cloud pauses](cloud-pauses.md). Since
+  0.9.3-beta.8 the additional cloud devices (Bacon) have their own pause: a
+  rate limit of that cloud never pauses the heating polling, and a rate limit
+  of the heating cloud never pauses those devices. The sign-in service has its
+  own pause too: a rate limit of either cloud never holds back the token
+  renewal, and a rate limit of the sign-in service holds back only the renewal.
+  Both clouds go on with the current access token while it is valid; after
+  that their requests wait for the pause without starting their own, and the
+  heating polling counts no rate limit and raises no repair for it.
 - A delayed refresh from a previous sign-in cannot overwrite replacement
   credentials or update a removed config entry.
 - The config entry's update listener schedules reloads for replacement
@@ -62,15 +70,33 @@ this is not a claim of complete compatibility with an unreleased HA version.
   the requests are not affected; the next attempt follows after the wait above,
   but at the latest halfway to the end of the current token. In the last 30
   seconds of the token a request waits for the renewal as before. A token the
-  cloud refused is never reused, and the 90-second limit of the token request,
-  the rotation of the refresh token and the rule that it is presented once per
-  attempt stay as they were.
+  cloud refused is never reused, and the rotation of the refresh token and the
+  rule that it is presented once per attempt stay as they were.
+- The token request is never given up sooner than after 90 seconds. A
+  renewal in the background, while the current token still works,
+  waits longer: the remaining lifetime less two minutes, at most five minutes.
+  Connecting stays limited to 10 seconds. A request that could not connect was
+  never sent and is repeated up to twice after about 8 seconds. A request that
+  was sent but got no answer (timeout or a connection broken afterwards) is
+  repeated once with the same token after about 12 seconds, with a warning in
+  the log. If SingleKey ID then answers `invalid_grant`, it had most likely
+  replaced the token in the lost answer: Home Assistant asks for a new sign-in,
+  and a repair note explains why. These tries stay inside the one running
+  renewal, so no second renewal starts meanwhile.
 - A sign-in that was rejected is not submitted again by the same token
   manager. A reload of the entry, a new start of the access or a check in its
   dialog tries the stored token once more.
 - A change of account details while a renewal runs, for example choosing the
   first separate cloud device, no longer discards the new token. Choosing
   devices also waits for a running renewal to be saved.
+- When Home Assistant stops, it waits up to 45 seconds for a running renewal,
+  so that a token the sign-in service already replaced is still saved; before,
+  a restart during a slow renewal could leave the old token behind and require
+  a new sign-in after the start. While Home Assistant stops, no new renewal
+  starts in the background; the current access token lasts until the end.
+- A renewal that ends after its access or the whole entry was removed changes
+  nothing: it writes no sign-in history and raises no repair note for the
+  removed access.
 - The token request follows no redirects, so the refresh token and the code
   verifier are only ever sent to the sign-in service itself. Its answer is read
   with a size limit, a refusal across several chunks keeps its OAuth error
@@ -82,7 +108,9 @@ this is not a claim of complete compatibility with an unreleased HA version.
   sign-ins could not be completed
   ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127)).
   0.9.1 asks for the full set again. A token renewal sends no permissions, so
-  existing sign-ins were not affected.
+  existing sign-ins were not affected. The set includes permissions the
+  integration never uses; see [stored sign-in data](../SECURITY.md#stored-sign-in-data)
+  for what this means for a stored token.
 - One unreadable entry of the gateway list, for example a new device without
   an ID, is left out and counted (`gateway_list_entries_skipped` in the request
   metrics) instead of making the whole list unusable.
@@ -176,12 +204,22 @@ Korrekturen diese konkreten Vorfälle erklären.
   gesendet. Eine neue Anmeldung erzeugt eine neue Verwaltung. Nach einem
   vorübergehenden Verbindungs- oder Dienstfehler bleibt ein späterer Versuch
   möglich.
-- Ein Anfragelimit bei der Anmeldung aktiviert die bestehende gemeinsame
-  PointT-Pause. Sie gilt auch bei Einrichtungswiederholungen und bleibt ohne
+- Ein Anfragelimit bei der Anmeldung aktiviert die Pause des Anmeldedienstes
+  dieses Zugangs (vor 0.9.3-beta.8: die gemeinsame PointT-Pause). Sie gilt
+  auch bei Einrichtungswiederholungen und bleibt ohne
   zwischengespeicherte Laufzeitdaten erhalten. Die gemeldete Wartezeit wird als
   Sekundenzahl oder HTTP-Datum vollständig eingehalten, mindestens 60 Sekunden
   und höchstens 24 Stunden. Ohne verwertbare Angabe gelten 300 Sekunden. Die
   Pause bleibt für denselben gespeicherten Cloud-Zugang über Neustarts erhalten.
+  Seit 0.9.3-beta.8 haben die weiteren Cloud-Geräte (Bacon) eine eigene Pause:
+  Ein Anfragelimit dieser Cloud pausiert nie die Abfrage der Heizung, und ein
+  Anfragelimit der Heizungs-Cloud nie diese Geräte. Auch der Anmeldedienst hat
+  eine eigene Pause: Ein Anfragelimit einer der beiden Clouds hält die
+  Token-Erneuerung nie an, und ein Anfragelimit des Anmeldedienstes hält nur
+  die Erneuerung an. Beide Clouds arbeiten mit dem aktuellen Zugriffstoken
+  weiter, solange es gilt; danach warten ihre Anfragen auf die Pause, ohne eine
+  eigene zu starten, und die Heizungsabfrage zählt dafür kein Anfragelimit und
+  erzeugt keine Reparaturmeldung.
 - Eine verspätete Antwort einer früheren Anmeldung überschreibt keine neuen
   Anmeldedaten und aktualisiert keinen bereits entfernten Integrationseintrag.
 - Neue Anmeldedaten, geänderte Geräteauswahl, Marke oder Abfrageprofil lösen
@@ -214,9 +252,19 @@ Home-Assistant-Version.
   nächste Versuch folgt nach der oben genannten Wartezeit, spätestens aber zur
   Hälfte der Restlaufzeit des aktuellen Tokens. In den letzten 30 Sekunden des
   Tokens wartet eine Anfrage wie bisher auf die Erneuerung. Ein vom Cloud-Dienst
-  abgewiesener Token wird nie weiterverwendet; das 90-Sekunden-Limit der
-  Token-Anfrage, der Wechsel des Refresh-Tokens und die Regel, ihn je Versuch
-  nur einmal vorzulegen, bleiben unverändert.
+  abgewiesener Token wird nie weiterverwendet; der Wechsel des Refresh-Tokens
+  und die Regel, ihn je Versuch nur einmal vorzulegen, bleiben unverändert.
+- Die Token-Anfrage wird nie vor 90 Sekunden aufgegeben. Eine Erneuerung im Hintergrund, solange der aktuelle Token noch gilt, wartet
+  länger: Restlaufzeit minus zwei Minuten, höchstens fünf Minuten. Der
+  Verbindungsaufbau bleibt auf 10 Sekunden begrenzt. Eine Anfrage, die keine
+  Verbindung bekam, wurde nie gesendet und wird bis zu zweimal nach etwa
+  8 Sekunden wiederholt. Eine gesendete Anfrage ohne Antwort (Zeitüberschreitung
+  oder danach abgebrochene Verbindung) wird einmal nach etwa 12 Sekunden mit
+  demselben Token wiederholt, mit einer Warnung im Log. Antwortet SingleKey ID
+  dann mit `invalid_grant`, hat es den Token sehr wahrscheinlich in der
+  verlorenen Antwort ersetzt: Home Assistant fordert eine neue Anmeldung an, und
+  ein Reparaturhinweis erklärt den Grund. Diese Versuche laufen innerhalb der
+  einen laufenden Erneuerung; währenddessen startet keine zweite.
 - Eine abgewiesene Anmeldung sendet dieselbe Tokenverwaltung nicht erneut. Ein
   Neuladen des Eintrags, ein Neustart des Zugangs oder ein Test im Dialog
   versucht den gespeicherten Token noch einmal.

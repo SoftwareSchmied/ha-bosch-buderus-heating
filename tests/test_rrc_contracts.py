@@ -16,7 +16,9 @@ from types import MappingProxyType
 import pytest
 
 from custom_components.bosch_buderus_heating import (
+    hybrid_controls,
     rrc,
+    rrc_contract_energy,
     rrc_contract_zone,
     rrc_contracts,
     writes,
@@ -176,6 +178,10 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "system",
         "devices",
         "extras",
+        # P11.11: the hybrid low-noise mode.
+        "hybrid_low_noise",
+        # P14: the energy view.
+        "energy",
     ]
     # W0 itself declared nothing else; the packages fill their contracts.
     with installed() as w0:
@@ -693,3 +699,70 @@ async def test_read_back_check_ends_the_wait_with_its_own_token() -> None:
             )
     assert ended_early.value.translation_key == "rrc_override_ended"
     assert sleeps == [1.0] and client.puts == [21.0]
+
+
+def test_p05_service_leaves_and_units_are_declared() -> None:
+    """P05 (L-21, L-24, L-25, L-34): the optional leaves of the system
+    contract are valid leaves of one contract; L-26/L-31: the circuit
+    readings declare the units they are shown in."""
+    registry = rrc_contracts.registry()
+    assert registry.optional_children("/heatSources") == (
+        "/heatSources/refillNeeded",
+        "/heatSources/enabled",
+    )
+    assert registry.optional_children("/gateway") == ("/gateway/ui/icons",)
+    assert registry.optional_children("/system") == (
+        "/system/interfaces/ems/connectionType",
+    )
+    assert registry.optional_children("/heatSources/hs1") == ()
+    for leaf in ("powerSetpoint", "supplyTemperatureSetpoint", "minOutdoorTemp"):
+        path = f"/heatingCircuits/hc1/{leaf}"
+        assert rrc_contracts.units(path), path
+        assert rrc_contracts.is_understood(path), path
+        assert rrc_contracts.entity_key(path, "sensor"), path
+    assert rrc_contracts.units("/heatingCircuits/hc1/powerSetpoint") == frozenset({"%"})
+    assert rrc_contracts.default_enabled("/heatingCircuits/hc1/powerSetpoint") is True
+    assert rrc_contracts.default_enabled("/heatingCircuits/hc1/minOutdoorTemp") is False
+    assert rrc_contracts.category("/heatingCircuits/hc1/minOutdoorTemp") == (
+        "diagnostic"
+    )
+    assert rrc_contracts.units("/heatingCircuits/hc1/heatCurveMin") is None
+    registry.check_paths(
+        (
+            "/heatSources",
+            "/gateway",
+            "/system",
+            "/heatingCircuits/hc1/powerSetpoint",
+            "/gateway/ui/icons",
+        )
+    )
+
+
+def test_p14_energy_settings_leave_the_hybrid_prices_alone() -> None:
+    """P14.9: the energy view's settings and the night tariff are one
+    contract's; the hybrid prices keep their own policy (P11), and no path
+    of either is matched twice in a table."""
+    registry = rrc_contracts.registry()
+    night = registry.optional_children(rrc_contract_energy.TARIFF)
+    paths = (
+        *registry.optional_children("/energy"),
+        *night,
+        *hybrid_controls.PRICE_PATHS,
+        "/system/energyTariff/night/electricity/value",
+    )
+    registry.check_paths(paths)
+    for path in hybrid_controls.PRICE_PATHS:
+        resource = wire(
+            path,
+            type="floatValue",
+            unitOfMeasure="EUR",
+            minValue=0,
+            maxValue=10,
+            value=0.3,
+        )
+        assert rrc_contracts.policy_for(resource, RRC_CONTEXT) is None, path
+        assert (
+            assess_control(resource, RRC_CONTEXT).policy is hybrid_controls.PRICE_POLICY
+        ), path
+    assert {rrc_contracts.contract_for(path) for path in night} == {"energy"}
+    assert rrc_contracts.contract_for(rrc_contract_energy.GAS_UNIT) == "energy"

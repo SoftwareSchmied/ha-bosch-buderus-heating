@@ -1,14 +1,40 @@
 """Explicit compatibility fixtures for tests that inject a legacy runtime."""
 
 import ipaddress
+import logging
+import os
+from collections.abc import Callable, Iterator
 from unittest.mock import patch
 
 import aiohttp
 import pytest
+from hypothesis import settings as hypothesis_settings
+from hypothesis.database import DirectoryBasedExampleDatabase
 
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
+from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
 from tests.helpers.open_patches import close_open_stacks
+
+# Hypothesis profiles: "ci" (the default) runs few examples in a fixed order,
+# so the suite stays quick and gives the same result on every run; "chaos"
+# runs many random examples and long stateful runs and keeps the examples
+# that failed in a database under ~/.cache. Choose one with the environment
+# variable BBH_HYPOTHESIS_PROFILE (CONTRIBUTING.md).
+hypothesis_settings.register_profile(
+    "ci", derandomize=True, max_examples=30, deadline=None, database=None
+)
+hypothesis_settings.register_profile(
+    "chaos",
+    max_examples=2000,
+    stateful_step_count=100,
+    deadline=None,
+    print_blob=True,
+    database=DirectoryBasedExampleDatabase(
+        os.path.expanduser("~/.cache/bosch-hypothesis-db")
+    ),
+)
+hypothesis_settings.load_profile(os.environ.get("BBH_HYPOTHESIS_PROFILE", "ci"))
 
 _MISSING = object()
 _CLIENT = dict(vars(PointTClient))
@@ -53,6 +79,13 @@ def no_real_network():
         yield
 
 
+@pytest.fixture(autouse=True)
+def ha_deprecation_guard() -> Iterator[DeprecationReports]:
+    """Fail every test whose code uses a deprecated Home Assistant API of this
+    integration (tests/helpers/deprecation_guard.py)."""
+    yield from guarded_test()
+
+
 @pytest.fixture
 def legacy_platform_runtime():
     """Keep injected v3 platform fixtures distinct from actual v4 setup tests."""
@@ -74,6 +107,30 @@ def _restore_client() -> list[str]:
         else:
             delattr(PointTClient, name)
     return left
+
+
+# The logger of the integration and of all its modules.
+PACKAGE_LOGGER = "custom_components.bosch_buderus_heating"
+
+
+@pytest.fixture
+def assert_not_logged(caplog: pytest.LogCaptureFixture) -> Callable[..., None]:
+    """X104: the privacy check of the log, with the debug lines.
+
+    A user with debug logging attaches those lines to an issue, so a secret
+    must not appear at any level. The fixture switches debug logging of the
+    integration on before the test runs, on its own and not only through the
+    ``caplog`` fixture of the Home Assistant test plugin (which sets debug
+    today); the returned check fails for each text that was logged."""
+    caplog.set_level(logging.DEBUG, logger=PACKAGE_LOGGER)
+
+    def check(*secrets: str) -> None:
+        assert secrets
+        logged = caplog.text
+        found = [secret for secret in secrets if secret in logged]
+        assert found == [], f"logged: {found}"
+
+    return check
 
 
 @pytest.hookimpl(wrapper=True)

@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "family": "bacon_softener_aq_4000i",
+  "provenance": {
+    "kind": "synthetic",
+    "basis": "compatibility_mapping",
+    "firmware": null,
+    "capture_date": null,
+    "created": "2026-11-25",
+    "redaction": "Constructed capability profiles; field names from the documented contract, values are test inputs, not device observations.",
+    "physical_device_verified": false
+  },
+  "info": {
+    "timestamp": 2,
+    "online": true,
+    "appliance": {
+      "type": "aq_4000i_v2 synthetic profile"
+    }
+  },
+  "metadata": {
+    "shadows": {
+      "state": {
+        "regenerationEnabled": {
+          "ro": false
+        },
+        "regenerationTimeOfDay": {
+          "ro": false,
+          "unit": "min",
+          "min": 0,
+          "max": 1439
+        },
+        "lowSaltAlarmLevel": {
+          "ro": false,
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "daysUntilSingleRegeneration": {
+          "ro": false,
+          "unit": "d",
+          "min": 0,
+          "max": 30
+        },
+        "holidayEnabled": {
+          "ro": false
+        },
+        "customTitle": {
+          "ro": false
+        }
+      }
+    },
+    "topics": {
+      "sensor": {
+        "saltLevel": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "availableWater": {
+          "unit": "L",
+          "min": 0,
+          "max": 5000
+        },
+        "waterFlow": {
+          "unit": "L/min",
+          "min": 0,
+          "max": 100
+        },
+        "totalWaterConsumption": {
+          "unit": "L",
+          "min": 0
+        },
+        "daysUntilRegeneration": {
+          "unit": "d",
+          "min": 0,
+          "max": 30
+        },
+        "regenerationPhase": {
+          "enum": [
+            "normal",
+            "refill",
+            "brine_preparation",
+            "brine_draw",
+            "backwash",
+            "rinse",
+            "end"
+          ]
+        },
+        "regenerationProgress": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "regenerationEndTimestamp": {
+          "unit": "s"
+        }
+      }
+    }
+  },
+  "sensor": {
+    "items": [
+      {
+        "timestamp": 2,
+        "saltLevel": 60,
+        "availableWater": 1250,
+        "waterFlow": 3.5,
+        "totalWaterConsumption": 182340,
+        "daysUntilRegeneration": 4,
+        "regenerationPhase": "normal",
+        "regenerationProgress": 0,
+        "regenerationEndTimestamp": 0
+      }
+    ]
+  },
+  "shadow": {
+    "version": 1,
+    "timestamp": 2,
+    "state": {
+      "reported": {
+        "regenerationEnabled": true,
+        "regenerationTimeOfDay": 120,
+        "lowSaltAlarmLevel": 20,
+        "daysUntilSingleRegeneration": 0,
+        "holidayEnabled": false,
+        "customTitle": "private synthetic title"
+      },
+      "desired": {}
+    }
+  }
+}

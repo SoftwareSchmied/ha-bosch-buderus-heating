@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.helpers import issue_registry as ir
 
+from .aircon import AirconCoordinator
 from .compatibility import sync_firmware_compatibility_issue
 from .configuration_management import section
 from .const import DOMAIN, GATEWAY_EXCHANGE_ISSUE_PREFIX
@@ -17,7 +18,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .entry_sources import notification_gateways
 from .faults import FaultTracker
 from .log_helpers import log_failure
-from .notifications import FaultNotifications
+from .notifications import FaultNotifications, FaultSource
 
 if TYPE_CHECKING:
     from .managed_entry import ManagedEntry
@@ -45,7 +46,7 @@ class ManagedServices:
             self.changed, local_values=False
         )
 
-    def _sources(self) -> dict[str, BoschBuderusDataUpdateCoordinator]:
+    def _sources(self) -> dict[str, FaultSource]:
         if self._closed:
             return {}
         state = self.owner.connections
@@ -53,7 +54,7 @@ class ManagedServices:
         # held view) whose local error list decides its faults. A view kept
         # for a cloud that is expected back (P42) is not a source: its
         # notification keeps the last faults as not confirmed.
-        sources = {
+        sources: dict[str, FaultSource] = {
             value.gateway.gateway_id: value
             for value in (
                 *(state.retained_data(key) for key in state.snapshot.bindings),
@@ -62,12 +63,15 @@ class ManagedServices:
             if isinstance(value, BoschBuderusDataUpdateCoordinator)
             and value.faults.local_authority is True
         }
+        # An air conditioner keeps its own fault tracking (P01.7): its
+        # notification follows it like that of a heating system.
         sources.update(
             {
                 value.gateway.gateway_id: value
                 for key in state.snapshot.bindings
                 if isinstance(
-                    value := state.source_data(key), BoschBuderusDataUpdateCoordinator
+                    value := state.source_data(key),
+                    BoschBuderusDataUpdateCoordinator | AirconCoordinator,
                 )
             }
         )
@@ -218,9 +222,7 @@ class ManagedServices:
                 return
             manager.detach_source()
 
-    def _is_current(
-        self, gateway: str, source: BoschBuderusDataUpdateCoordinator | None
-    ) -> bool:
+    def _is_current(self, gateway: str, source: FaultSource | None) -> bool:
         return source is not None and self._sources().get(gateway) is source
 
     def _remove_orphan_repairs(self, *, remove_all: bool = False) -> None:

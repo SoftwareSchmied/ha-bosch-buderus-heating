@@ -35,8 +35,8 @@ from custom_components.bosch_buderus_heating.pointt.parsers import parse_resourc
 from custom_components.bosch_buderus_heating.rrc_contract_base import RrcContract
 from custom_components.bosch_buderus_heating.rrc_write import RrcWritePending
 from custom_components.bosch_buderus_heating.writes import (
-    GENERIC_CONTEXT,
     RRC_CONTEXT,
+    ControlContext,
     EnumWritePolicy,
     RrcWriteNotConfirmed,
 )
@@ -160,6 +160,8 @@ async def test_rrc_write_waits_longer_and_counts_a_late_confirmation(
             "system",
             "devices",
             "extras",
+            "hybrid_low_noise",  # P11.11
+            "energy",  # P14
             "core",
         }
         writes = features["contracts"]["core"]["writes"]
@@ -216,7 +218,7 @@ async def test_rrc_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> No
         cloud.forbidden.add(MANUAL)
         with pytest.raises(HomeAssistantError) as refused:
             await _set_number(hass, number, 21.0)
-        assert refused.value.translation_key == "write_failed"
+        assert refused.value.translation_key == "write_refused"
         assert cloud.calls["PUT", MANUAL] == 3
         cloud.forbidden.discard(MANUAL)
         clock.now += 3600
@@ -261,7 +263,10 @@ async def test_heat_pump_gateway_keeps_its_write_schedule_and_message(
     cloud, clock = k40(), Clock()
     entry, coordinator, sleeps, stack = await _setup(hass, cloud, EMS_GATEWAY, clock)
     try:
-        assert coordinator.control_context() is GENERIC_CONTEXT
+        # P17.0: a plain gateway context, with the bus it reports.
+        context = coordinator.control_context()
+        assert not context.rrc_plant and context.family is None
+        assert context == ControlContext(bus=context.bus)
         number = _entity_id(
             hass,
             "number",

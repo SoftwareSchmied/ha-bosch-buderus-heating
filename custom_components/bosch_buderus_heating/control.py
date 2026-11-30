@@ -16,6 +16,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
+from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
+from .icom_write import LocalWriteUnavailable
 from .platform_scope import DiscoveryLifecycle
 from .pointt import (
     AuthenticationError,
@@ -23,10 +25,12 @@ from .pointt import (
     RateLimited,
     Resource,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .rrc_contract_base import RRC_ID
 from .rrc_write import RrcWritePending
+from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
 from .writes import (
     ContractRejected,
     ControlContext,
@@ -36,6 +40,7 @@ from .writes import (
     NumberWritePolicy,
     RrcWriteNotConfirmed,
     WriteBusy,
+    WriteNotSent,
     context_of,
 )
 
@@ -266,11 +271,63 @@ def cloud_down_error(coordinator: object) -> HomeAssistantError | None:
     key = _CLOUD_DOWN_KEYS.get(reason or "")
     if key is None:
         return None
+    if getattr(coordinator, "without_cloud", False) is True:
+        # P16b: a system without a cloud account; the reason concerns its
+        # local access (paused, waiting for new passwords, no answer).
+        return HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key=LocalWriteUnavailable.translation_key,
+        )
     return HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key=key,
         translation_placeholders={"until": pause_end_text(until)},
     )
+
+
+def refused_key(err: WriteRefused) -> str:
+    """P03.3: the translation key of a refused write, for a service message
+    and for a dialog error alike; with HTTP 412 it names the missing
+    precondition."""
+    return "write_refused_precondition" if err.precondition else "write_refused"
+
+
+def refused_error(err: WriteRefused) -> HomeAssistantError:
+    """P03.3: the message of a write the cloud refused with a client error;
+    with HTTP 412 it names the missing precondition."""
+    return HomeAssistantError(
+        translation_domain=DOMAIN, translation_key=refused_key(err)
+    )
+
+
+def refuse_in_hold(coordinator: object) -> None:
+    """A change during the hold over a short cloud blip is refused with the
+    usual "cloud not reachable" (``cloud_hold``).
+
+    The entities of a held blip are shown as available, so Home Assistant passes
+    their service calls on; nothing may be sent for them. The change would read
+    the setting again first, but a cloud that answers that read is no reason to
+    write after a failed refresh. The structured writes of the room controllers
+    and every control written through ``async_set_control`` call this.
+    """
+    holding = getattr(coordinator, "cloud_holding", None)
+    local = getattr(coordinator, "writes_locally", None)
+    if callable(local) and local():
+        return  # P16.2: the local way does not wait for the cloud
+    if callable(holding) and holding():
+        raise cloud_down_error(coordinator) or HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_failed"
+        )
+
+
+def failed_locally(coordinator: object) -> bool:
+    """P16c: whether the last change ended on the local way (its message
+    then names no cloud problem)."""
+    way = getattr(coordinator, "last_write_route", None)
+    if way in ("local", "cloud"):
+        return bool(way == "local")
+    local = getattr(coordinator, "writes_locally", None)
+    return callable(local) and bool(local())
 
 
 async def async_set_control(
@@ -286,6 +343,7 @@ async def async_set_control(
 
     ``expected`` and ``fresh``: see ``async_write_control``.
     """
+    refuse_in_hold(coordinator)
     try:
         if fresh:
             await coordinator.async_write_control(
@@ -313,8 +371,25 @@ async def async_set_control(
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=err.translation_key
         ) from err
+    except HybridGatewayUpdateRequired as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key=UPDATE_REQUIRED_KEY
+        ) from err
+    except TariffOptimisationActive as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
+        ) from err
+    except LocalWriteUnavailable as err:
+        # P16.2: the chosen local way cannot be used now; nothing was sent.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=err.translation_key
+        ) from err
     except WriteValidationError as err:
-        if (down := cloud_down_error(coordinator)) is not None:
+        # P16.2/P16c: a refusal on the local way is no matter of the cloud.
+        if (
+            not failed_locally(coordinator)
+            and (down := cloud_down_error(coordinator)) is not None
+        ):
             raise down from err
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="write_validation_failed"
@@ -328,9 +403,17 @@ async def async_set_control(
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_not_confirmed"
         ) from err
+    except WriteRefused as err:
+        raise refused_error(err) from err
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
+        ) from err
+    except WriteNotSent as err:
+        # X72: the request never left (no connection, the sign-in failed
+        # first); nothing changed, and the value shown stays current.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_not_sent"
         ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(
