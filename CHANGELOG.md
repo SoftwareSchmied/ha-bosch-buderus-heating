@@ -15,6 +15,7 @@ Versioning after its first tagged preview.
 
 ### Changed
 
+- **iCom: setting a missing private password:** when the gateway has no private password stored, the dialog and the connection test now name the old device app that connects only locally first (for example MyDevice, EasyRemote or IVT Anywhere, with the phone in the same Wi-Fi as the gateway) and the current app after it: pairing in the cloud app asks for a new password but does not always set it on the gateway.
 - **Diagnostics: where the details are:** the diagnostics of a single device start with a short note that the paths, the answers of the gateway (such as 403 or 404) and the local access are only in the diagnostics of the entry (**⋮** next to the entry under "Hubs" → **Download diagnostics**, file name `config_entry-…`). The README, the documentation and the issue form say the same.
 - **Repair notices of changed entity IDs:** with more than 50 entries, the notice of entity IDs changed to the current names and the one of kept entity IDs come in numbered parts of 50 (*(1/3)* and so on) instead of one very long list.
 - **Target supply temperature of a heating circuit:** read every 60 seconds (120 seconds with the cloud-friendly profile) together with the heating supply setpoint, instead of every 15 minutes (30), so it follows the heating curve as closely as that setpoint. It goes into the bulk request that is read every minute anyway. Where the cloud reports both as writable, they are read every 5 minutes with the settings.

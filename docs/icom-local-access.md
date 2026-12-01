@@ -22,10 +22,14 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
   gateway (for example MyDevice). If you never set one, or it was reset, the
   local access cannot be set up; the dialog then says that the gateway has no
   private password stored. There are two ways to set it:
-  1. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
+  1. Preferably in the old device app that connects only locally (for example
+     MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi
+     as the gateway.
+  2. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
      and it has no private password stored, the app asks for a new one.
-  2. Alternatively in the old device app (MyDevice, EasyRemote, IVT Anywhere),
-     with the phone in the same Wi-Fi as the gateway.
+     Pairing in the cloud app does not always set the password on the
+     gateway, though; if the dialog still says that none is stored, set it in
+     the old device app.
 
   Then enter the same one here. The integration never sets this password
   itself. The most common cause of "could not be decrypted" is a private
@@ -471,8 +475,9 @@ and the firmware update list without the cloud, the gateway's cloud (XMPP)
 connection and gateways without a local interface.
 
 **Setting or changing the gateway's private password.** Set it in the app as
-described in [What it needs](#what-it-needs): the current app asks for it
-while you pair the gateway, or use the old device app (for example MyDevice or
-EasyRemote) with the phone in the same Wi-Fi as the gateway. The password is
+described in [What it needs](#what-it-needs): preferably in the old device app
+(for example MyDevice, EasyRemote or IVT Anywhere) with the phone in the same
+Wi-Fi as the gateway, or while you pair the gateway in the current app, which
+does not always set it on the gateway. The password is
 also used by the gateway's cloud connection and by other apps, so a failed
 change could cut that connection.

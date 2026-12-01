@@ -228,7 +228,7 @@
       "local_plant_known": "Denne gateway hører allerede til et konfigureret anlæg. Vælg det anlæg i stedet for et nyt.",
       "p16_icom_cannot_connect": "Gatewayen svarede ikke. Kontrollér adressen, og at gatewayen kan nås på port 80.",
       "p16_icom_invalid_auth": "Gatewayens svar kunne ikke dekrypteres. Kontrollér begge adgangskoder; der skelnes mellem store og små bogstaver. Den private adgangskode er gatewayens personlige adgangskode (4 til 16 tegn), valgt i den aktuelle app ved parring af gatewayen eller i den gamle enheds-app.",
-      "p16_icom_no_private_password": "Gatewayen har ingen privat adgangskode gemt, for eksempel efter en nulstilling. Vælg en ny: den aktuelle app (HomeCom Easy, MyBuderus) beder om en, når du parrer gatewayen; du kan også bruge den gamle enheds-app (MyDevice, EasyRemote, IVT Anywhere) med telefonen på samme Wi-Fi som gatewayen. Prøv derefter igen her med den samme adgangskode.",
+      "p16_icom_no_private_password": "Gatewayen har ingen privat adgangskode gemt, for eksempel efter en nulstilling. Vælg en ny, helst i den gamle enheds-app, der kun forbinder lokalt (for eksempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen på samme Wi-Fi som gatewayen. Parring i den aktuelle app (HomeCom Easy, MyBuderus) beder også om en, men sætter den ikke altid på gatewayen. Prøv derefter igen her med den samme adgangskode.",
       "p16_icom_busy": "Gatewayen er optaget. Prøv igen om et par minutter.",
       "p16_icom_invalid_host": "Indtast en IP-adresse eller et værtsnavn i dit hjemmenetværk.",
       "p16_icom_invalid_gateway_password": "Indtast gateway-adgangskoden fra enhedens mærkat.",
@@ -627,7 +627,7 @@
       },
       "connection_test_auth_icom_reset": {
         "title": "Forbindelsestest",
-        "description": "Login mislykkedes: gatewayen har ikke længere en privat adgangskode gemt, for eksempel efter en nulstilling. Vælg en ny. Den aktuelle app (HomeCom Easy, MyBuderus) beder om en, når du parrer gatewayen; du kan også bruge den gamle enheds-app (MyDevice, EasyRemote, IVT Anywhere) med telefonen på samme Wi-Fi som gatewayen. Indtast derefter den samme via “Skift iCom-adgangsdata”."
+        "description": "Login mislykkedes: gatewayen har ikke længere en privat adgangskode gemt, for eksempel efter en nulstilling. Vælg en ny, helst i den gamle enheds-app, der kun forbinder lokalt (for eksempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen på samme Wi-Fi som gatewayen. Parring i den aktuelle app (HomeCom Easy, MyBuderus) beder også om en, men sætter den ikke altid på gatewayen. Indtast derefter den samme via “Skift iCom-adgangsdata”."
       },
       "connection_test_certificate_changed": {
         "title": "Forbindelsestest",
@@ -1417,7 +1417,7 @@
       "switch_program_aircon_setting": "Vælg en tilstand, som klimaanlægget tilbyder, og dertil en temperatur inden for dets område og trin samt en af dets blæserhastigheder.",
       "icom_cannot_connect": "Gatewayen svarede ikke. Kontrollér adressen, og at gatewayen kan nås på port 80.",
       "icom_invalid_auth": "Gatewayens svar kunne ikke dekrypteres. Kontrollér begge adgangskoder; der skelnes mellem store og små bogstaver. Hyppigste årsag: den private adgangskode afviger fra den, gatewayen har. Det er gatewayens personlige adgangskode (4 til 16 tegn), valgt ved parring af gatewayen i appen eller i den gamle enheds-app. Er du i tvivl om, hvilken det er, eller er den nulstillet, så vælg den igen. Den aktuelle app (HomeCom Easy, MyBuderus) beder om en ny, når du parrer gatewayen, hvis der ikke er gemt nogen. Du kan også vælge den i den gamle enheds-app (MyDevice, EasyRemote, IVT Anywhere) med telefonen på samme Wi-Fi som gatewayen. Indtast derefter den samme her. En adgangskode på varmeenhedens display er ikke denne adgangskode.",
-      "icom_no_private_password": "Gatewayen har ingen privat adgangskode gemt, for eksempel efter en nulstilling. Vælg en ny. Den aktuelle app (HomeCom Easy, MyBuderus) beder om en, når du parrer gatewayen; du kan også bruge den gamle enheds-app (MyDevice, EasyRemote, IVT Anywhere) med telefonen på samme Wi-Fi som gatewayen. Prøv derefter igen her med den samme adgangskode.",
+      "icom_no_private_password": "Gatewayen har ingen privat adgangskode gemt, for eksempel efter en nulstilling. Vælg en ny, helst i den gamle enheds-app, der kun forbinder lokalt (for eksempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen på samme Wi-Fi som gatewayen. Parring i den aktuelle app (HomeCom Easy, MyBuderus) beder også om en, men sætter den ikke altid på gatewayen. Prøv derefter igen her med den samme adgangskode.",
       "icom_busy": "Gatewayen er optaget. Prøv igen om nogle minutter.",
       "p16_icom_not_found": "Ingen gateway i hjemmenetværket svarede med disse adgangskoder. Kontrollér begge adgangskoder, eller indtast gatewayens adresse.",
       "p16_icom_several_found": "Mere end én gateway svarede med disse adgangskoder: {found}. Indtast adressen på den, du vil bruge.",

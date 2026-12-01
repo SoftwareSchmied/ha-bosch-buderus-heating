@@ -414,8 +414,10 @@ def test_the_english_texts_name_case_length_and_the_reset():
     ):
         assert "no private password stored" in text
         assert "old device app" in text and "same Wi-Fi as the gateway" in text
-        # P16.5: the current app is named first, the old device app second.
-        assert text.index("HomeCom Easy, MyBuderus") < text.index("old device app")
+        # X141: the old device app first (pairing in the current app does
+        # not always set the password on the gateway), the current app second.
+        assert text.index("old device app") < text.index("HomeCom Easy, MyBuderus")
+        assert "does not always set it on the gateway" in text
     assert (
         "dashes and spaces are ignored"
         in (options["step"]["icom_access"]["data_description"]["gateway_password"])

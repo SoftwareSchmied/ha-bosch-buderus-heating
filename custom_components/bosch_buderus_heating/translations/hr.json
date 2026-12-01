@@ -228,7 +228,7 @@
       "local_plant_known": "Ovaj pristupnik već pripada konfiguriranom sustavu. Odaberite taj sustav umjesto novog.",
       "p16_icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na priključku 80.",
       "p16_icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova se razlikuju. Privatna lozinka je osobna lozinka pristupnika (od 4 do 16 znakova), postavljena u trenutačnoj aplikaciji pri uparivanju pristupnika ili u staroj aplikaciji uređaja.",
-      "p16_icom_no_private_password": "Na pristupniku nije pohranjena privatna lozinka, na primjer nakon vraćanja na tvorničke postavke. Postavite novu: trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; alternativno upotrijebite staru aplikaciju uređaja (MyDevice, EasyRemote, IVT Anywhere) s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "p16_icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim ovdje pokušajte ponovno s istom lozinkom.",
       "p16_icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_invalid_host": "Unesite IP adresu ili naziv hosta iz vaše kućne mreže.",
       "p16_icom_invalid_gateway_password": "Unesite lozinku pristupnika s naljepnice na uređaju.",
@@ -627,7 +627,7 @@
       },
       "connection_test_auth_icom_reset": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
+        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test veze",
@@ -1417,7 +1417,7 @@
       "switch_program_aircon_setting": "Odaberite način rada koji nudi klimatizacijski uređaj i za njega temperaturu unutar njegova raspona i koraka te jednu od njegovih brzina ventilatora.",
       "icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na portu 80.",
       "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
-      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim ovdje pokušajte ponovno s istom lozinkom.",
       "icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
       "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
