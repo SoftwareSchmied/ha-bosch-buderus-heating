@@ -59,20 +59,52 @@ def test_the_icom_password_hint_names_who_sets_the_private_password():
 
 def test_the_icom_password_hints_name_both_ways_to_set_it():
     # P16.5: the current app first, the old device app as the alternative;
-    # no text claims that this integration sets the password or that the
-    # gateway has to be removed from an app.
+    # X141: without a stored private password, the old device app that
+    # connects only locally first, since pairing in the cloud app does not
+    # always set it on the gateway (#157). No text claims that this
+    # integration sets the password or that the gateway has to be removed
+    # from an app.
     options = _load(PACKAGE / "strings.json")["options"]
+    for text in (
+        options["error"]["icom_invalid_auth"],
+        options["step"]["connection_test_auth_icom"]["description"],
+    ):
+        current = text.index("current app (HomeCom Easy, MyBuderus)")
+        assert current < text.index("old device app (MyDevice", current), text
+    for text in (
+        options["error"]["icom_no_private_password"],
+        options["step"]["connection_test_auth_icom_reset"]["description"],
+    ):
+        old = text.index("old device app that connects only locally")
+        assert old < text.index("current app (HomeCom Easy, MyBuderus)"), text
+        assert "MyDevice, EasyRemote or IVT Anywhere" in text
+        assert "does not always set it on the gateway" in text
     for text in (
         options["error"]["icom_invalid_auth"],
         options["error"]["icom_no_private_password"],
         options["step"]["connection_test_auth_icom"]["description"],
         options["step"]["connection_test_auth_icom_reset"]["description"],
     ):
-        current = text.index("current app (HomeCom Easy, MyBuderus)")
-        assert current < text.index("old device app (MyDevice", current), text
         assert "same Wi-Fi as the gateway" in text
         for wrong in ("Home Assistant sets", "integration sets", "remove the gateway"):
             assert wrong not in text
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_the_missing_password_hint_names_the_old_device_app_first(path):
+    """X141: in every language, the old device apps come before the current
+    app, and the setup and the access dialog give the same hint."""
+    data = _load(path)
+    hints = (
+        data["options"]["error"]["icom_no_private_password"],
+        data["options"]["step"]["connection_test_auth_icom_reset"]["description"],
+    )
+    assert data["config"]["error"]["p16_icom_no_private_password"] == hints[0]
+    for text in hints:
+        old = text.index("MyDevice, EasyRemote")
+        assert "IVT Anywhere" in text, path
+        assert old < text.index("HomeCom Easy, MyBuderus"), path
+        assert "{" not in text and "}" not in text, path
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)

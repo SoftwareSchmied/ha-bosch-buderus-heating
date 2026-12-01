@@ -228,7 +228,7 @@
       "local_plant_known": "Tato brána již patří ke konfigurované soustavě. Zvolte tuto soustavu místo nové.",
       "p16_icom_cannot_connect": "Brána neodpověděla. Zkontrolujte adresu a zda je brána dostupná na portu 80.",
       "p16_icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Soukromé heslo je osobní heslo brány (4 až 16 znaků), nastavené v aktuální aplikaci při párování brány nebo ve staré aplikaci zařízení.",
-      "p16_icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové: aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak to zde zkuste znovu se stejným heslem.",
+      "p16_icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o něj sice také řekne, ale ne vždy ho v bráně nastaví. Pak to zde zkuste znovu se stejným heslem.",
       "p16_icom_busy": "Brána je zaneprázdněná. Zkuste to znovu za několik minut.",
       "p16_icom_invalid_host": "Zadejte IP adresu nebo název hostitele ve své domácí síti.",
       "p16_icom_invalid_gateway_password": "Zadejte heslo brány ze štítku na zařízení.",
@@ -627,7 +627,7 @@
       },
       "connection_test_auth_icom_reset": {
         "title": "Test připojení",
-        "description": "Přihlášení se nezdařilo: v bráně už není uloženo žádné soukromé heslo, například po resetu. Nastavte nové. Aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak zadejte stejné pomocí „Změnit přístupové údaje iCom“."
+        "description": "Přihlášení se nezdařilo: v bráně už není uloženo žádné soukromé heslo, například po resetu. Nastavte nové, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o něj sice také řekne, ale ne vždy ho v bráně nastaví. Pak zadejte stejné pomocí „Změnit přístupové údaje iCom“."
       },
       "connection_test_certificate_changed": {
         "title": "Test připojení",
@@ -1417,7 +1417,7 @@
       "switch_program_aircon_setting": "Zvolte režim, který klimatizace nabízí, a k němu teplotu v jejím rozsahu a krocích a jednu z jejích rychlostí ventilátoru.",
       "icom_cannot_connect": "Brána neodpověděla. Zkontrolujte adresu a zda je brána dostupná na portu 80.",
       "icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu. Aktuální aplikace (HomeCom Easy, MyBuderus) si o nové řekne při párování brány, pokud žádné není uloženo. Případně ho nastavte ve staré aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo.",
-      "icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové. Aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak to zde zkuste znovu se stejným heslem.",
+      "icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o něj sice také řekne, ale ne vždy ho v bráně nastaví. Pak to zde zkuste znovu se stejným heslem.",
       "icom_busy": "Brána je zaneprázdněná. Zkuste to znovu za několik minut.",
       "p16_icom_not_found": "Žádná brána v domácí síti neodpověděla s těmito hesly. Zkontrolujte obě hesla nebo zadejte adresu brány.",
       "p16_icom_several_found": "S těmito hesly odpovědělo více bran: {found}. Zadejte adresu té, kterou chcete použít.",

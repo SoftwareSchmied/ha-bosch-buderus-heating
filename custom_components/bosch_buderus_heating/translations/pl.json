@@ -228,7 +228,7 @@
       "local_plant_known": "Ta bramka należy już do skonfigurowanej instalacji. Wybierz tę instalację zamiast nowej.",
       "p16_icom_cannot_connect": "Brama nie odpowiedziała. Sprawdź adres i czy brama jest osiągalna na porcie 80.",
       "p16_icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Hasło prywatne to osobiste hasło bramy (od 4 do 16 znaków), ustawiane w aktualnej aplikacji podczas parowania bramy lub w starej aplikacji urządzenia.",
-      "p16_icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe: aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere) z telefonem w tej samej sieci Wi-Fi co brama. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
+      "p16_icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
       "p16_icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_invalid_host": "Wpisz adres IP lub nazwę hosta w Twojej sieci domowej.",
       "p16_icom_invalid_gateway_password": "Podaj hasło bramy z naklejki na urządzeniu.",
@@ -627,7 +627,7 @@
       },
       "connection_test_auth_icom_reset": {
         "title": "Test połączenia",
-        "description": "Logowanie nie powiodło się: w bramie nie ma już zapisanego hasła prywatnego, na przykład po resecie. Ustaw nowe. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz to samo przez „Zmień dane dostępu iCom”."
+        "description": "Logowanie nie powiodło się: w bramie nie ma już zapisanego hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie wpisz to samo przez „Zmień dane dostępu iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test połączenia",
@@ -1417,7 +1417,7 @@
       "switch_program_aircon_setting": "Wybierz tryb oferowany przez klimatyzator, a dla niego temperaturę w jego zakresie i krokach oraz jedną z jego prędkości wentylatora.",
       "icom_cannot_connect": "Brama nie odpowiedziała. Sprawdź adres i czy brama jest osiągalna na porcie 80.",
       "icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nowe podczas parowania bramy, jeśli żadne nie jest zapisane. Alternatywnie ustaw je w starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem.",
-      "icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
+      "icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
       "icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_not_found": "Żadna brama w sieci domowej nie odpowiedziała przy użyciu tych haseł. Sprawdź oba hasła lub podaj adres bramy.",
       "p16_icom_several_found": "Więcej niż jedna brama odpowiedziała przy użyciu tych haseł: {found}. Podaj adres tej, której chcesz użyć.",

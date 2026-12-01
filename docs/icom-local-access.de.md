@@ -23,10 +23,14 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
   gespeichert ist. Es gibt zwei Wege, es festzulegen:
-  1. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
+  1. Am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel
+     MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie
+     das Gateway.
+  2. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
      Koppeln kein privates Passwort gespeichert, fragt die App nach einem neuen.
-  2. Alternativ in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere),
-     mit dem Handy im selben WLAN wie das Gateway.
+     Das Koppeln in der Cloud-App setzt das Passwort aber nicht immer auf dem
+     Gateway; meldet der Dialog weiter, dass keines gespeichert ist, lege es in
+     der alten Geräte-App fest.
 
   Gib dann hier dasselbe ein. Die Integration setzt dieses Passwort nie selbst.
   Die häufigste Ursache für „ließ sich nicht entschlüsseln“ ist ein privates
@@ -512,8 +516,8 @@ Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, die
 Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
 
 **Setzen oder Ändern des privaten Gateway-Passworts.** Lege es wie unter
-[Voraussetzungen](#voraussetzungen) beschrieben in der App fest: Die aktuelle
-App fragt beim Koppeln des Gateways danach, oder du nutzt die alte Geräte-App
-(zum Beispiel MyDevice oder EasyRemote) mit dem Handy im selben WLAN wie das
-Gateway. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
+[Voraussetzungen](#voraussetzungen) beschrieben fest: am besten in der alten
+Geräte-App (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere) mit dem Handy
+im selben WLAN wie das Gateway, oder beim Koppeln in der aktuellen App, die es
+aber nicht immer auf dem Gateway setzt. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
 Apps; eine fehlgeschlagene Änderung könnte diese Verbindung trennen.

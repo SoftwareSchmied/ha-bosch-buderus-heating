@@ -228,7 +228,7 @@
       "local_plant_known": "Baineann an geata seo le córas cumraithe cheana. Roghnaigh an córas sin in ionad ceann nua.",
       "p16_icom_cannot_connect": "Níor fhreagair an geata. Seiceáil an seoladh agus gur féidir teacht ar an ngeata ar phort 80.",
       "p16_icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá cás na litreacha tábhachtach. Is é an pasfhocal príobháideach pasfhocal pearsanta an gheata (4 go 16 charachtar), a shocraítear san aip reatha agus an geata á phéireáil nó sa sean-aip ghléis.",
-      "p16_icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua: iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
+      "p16_icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua, más féidir sa sean-aip ghléis nach gceanglaíonn ach go háitiúil (mar shampla MyDevice, EasyRemote nó IVT Anywhere), agus an fón ar an Wi-Fi céanna leis an ngeata. Iarrann an phéireáil san aip reatha (HomeCom Easy, MyBuderus) ceann freisin, ach ní shocraíonn sí ar an ngeata é i gcónaí. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
       "p16_icom_busy": "Tá an geata gnóthach. Bain triail eile as i gceann cúpla nóiméad.",
       "p16_icom_invalid_host": "Cuir isteach seoladh IP nó óstainm ó do líonra baile.",
       "p16_icom_invalid_gateway_password": "Cuir isteach pasfhocal an gheata ó lipéad an ghléis.",
@@ -627,7 +627,7 @@
       },
       "connection_test_auth_icom_reset": {
         "title": "Tástáil naisc",
-        "description": "Theip ar an síniú isteach: níl aon phasfhocal príobháideach stóráilte ar an ngeata a thuilleadh, mar shampla tar éis athshocrú. Socraigh ceann nua. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach trí “Athraigh sonraí rochtana iCom”."
+        "description": "Theip ar an síniú isteach: níl aon phasfhocal príobháideach stóráilte ar an ngeata a thuilleadh, mar shampla tar éis athshocrú. Socraigh ceann nua, más féidir sa sean-aip ghléis nach gceanglaíonn ach go háitiúil (mar shampla MyDevice, EasyRemote nó IVT Anywhere), agus an fón ar an Wi-Fi céanna leis an ngeata. Iarrann an phéireáil san aip reatha (HomeCom Easy, MyBuderus) ceann freisin, ach ní shocraíonn sí ar an ngeata é i gcónaí. Ansin cuir an ceann céanna isteach trí “Athraigh sonraí rochtana iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Tástáil naisc",
@@ -1417,7 +1417,7 @@
       "switch_program_aircon_setting": "Roghnaigh modh a thairgeann an t-aerchóiritheoir agus, dó sin, teocht laistigh dá raon agus dá chéimeanna agus ceann dá luasanna lucht aeraithe.",
       "icom_cannot_connect": "Níor fhreagair an geata. Seiceáil an seoladh agus an féidir teacht ar an ngeata ar chalafort 80.",
       "icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá difríocht idir cás uachtair agus íochtair. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghairis téimh an pasfhocal seo.",
-      "icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
+      "icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua, más féidir sa sean-aip ghléis nach gceanglaíonn ach go háitiúil (mar shampla MyDevice, EasyRemote nó IVT Anywhere), agus an fón ar an Wi-Fi céanna leis an ngeata. Iarrann an phéireáil san aip reatha (HomeCom Easy, MyBuderus) ceann freisin, ach ní shocraíonn sí ar an ngeata é i gcónaí. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
       "icom_busy": "Tá an geata gnóthach. Bain triail eile as i gceann cúpla nóiméad.",
       "p16_icom_not_found": "Níor fhreagair aon gheata sa líonra baile leis na pasfhocail seo. Seiceáil an dá phasfhocal, nó cuir isteach seoladh an gheata.",
       "p16_icom_several_found": "D'fhreagair níos mó ná geata amháin leis na pasfhocail seo: {found}. Cuir isteach seoladh an chinn atá uait.",

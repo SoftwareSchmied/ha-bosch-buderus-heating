@@ -228,7 +228,7 @@
       "local_plant_known": "Ta prehod že pripada nastavljenemu sistemu. Izberite ta sistem namesto novega.",
       "p16_icom_cannot_connect": "Prehod ni odgovoril. Preverite naslov in ali je prehod dosegljiv na vratih 80.",
       "p16_icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preverite obe gesli; velike in male črke so pomembne. Zasebno geslo je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno v trenutni aplikaciji ob seznanitvi prehoda ali v stari aplikaciji naprave.",
-      "p16_icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo: trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato poskusite znova tukaj z enakim geslom.",
+      "p16_icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) ga sicer tudi zahteva, vendar ga na prehodu ne nastavi vedno. Nato poskusite znova tukaj z enakim geslom.",
       "p16_icom_busy": "Prehod je zaseden. Poskusite znova čez nekaj minut.",
       "p16_icom_invalid_host": "Vnesite naslov IP ali ime gostitelja v svojem domačem omrežju.",
       "p16_icom_invalid_gateway_password": "Vnesite geslo prehoda z nalepke na napravi.",
@@ -627,7 +627,7 @@
       },
       "connection_test_auth_icom_reset": {
         "title": "Preizkus povezave",
-        "description": "Prijava ni uspela: na prehodu ni več shranjenega zasebnega gesla, na primer po ponastavitvi. Nastavite novo. Trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato vnesite enako geslo prek »Spremeni podatke za dostop iCom«."
+        "description": "Prijava ni uspela: na prehodu ni več shranjenega zasebnega gesla, na primer po ponastavitvi. Nastavite novo, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) ga sicer tudi zahteva, vendar ga na prehodu ne nastavi vedno. Nato vnesite enako geslo prek »Spremeni podatke za dostop iCom«."
       },
       "connection_test_certificate_changed": {
         "title": "Preizkus povezave",
@@ -1417,7 +1417,7 @@
       "switch_program_aircon_setting": "Izberite način, ki ga ponuja klimatska naprava, in zanj temperaturo znotraj njenega območja in korakov ter eno od njenih hitrosti ventilatorja.",
       "icom_cannot_connect": "Prehod ni odgovoril. Preverite naslov in ali je prehod dosegljiv na vratih 80.",
       "icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preverite obe gesli; velike in male črke so pomembne. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če niste prepričani, katero je, ali po ponastavitvi ga nastavite znova. Trenutna aplikacija (HomeCom Easy, MyBuderus) ob seznanitvi prehoda zahteva novo geslo, če nobeno ni shranjeno. Lahko ga nastavite tudi v stari aplikaciji naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato tukaj vnesite enako geslo. Geslo na zaslonu ogrevalne naprave ni to geslo.",
-      "icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo. Trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato poskusite znova tukaj z enakim geslom.",
+      "icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) ga sicer tudi zahteva, vendar ga na prehodu ne nastavi vedno. Nato poskusite znova tukaj z enakim geslom.",
       "icom_busy": "Prehod je zaseden. Poskusite znova čez nekaj minut.",
       "p16_icom_not_found": "Noben prehod v domačem omrežju ni odgovoril s temi gesli. Preverite obe gesli ali vnesite naslov prehoda.",
       "p16_icom_several_found": "S temi gesli je odgovorilo več prehodov: {found}. Vnesite naslov želenega prehoda.",
