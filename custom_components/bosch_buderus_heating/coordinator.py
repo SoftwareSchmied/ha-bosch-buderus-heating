@@ -5935,7 +5935,8 @@ class BoschBuderusDataUpdateCoordinator(
                 item.fallback_result or item.bulk_result
             ):
                 # X128: the cloud answered the late read without data
-                # (refused or not there); it is not searched again.
+                # (refused, not there or another answer about the reading,
+                # P61 K5); it is not searched again.
                 recovery.drop(path)
         recovery.finish(
             found, now_monotonic, result="success" if found else "nothing_found"
@@ -7343,12 +7344,18 @@ def _known_probe_values(
 
 def _late_unanswered(reason: str) -> bool:
     """X128: a late read that got no answer: not sent, a rate limit, no
-    answer at all or a temporary error (not a refusal or a missing path)."""
+    answer at all or a temporary error. P61 K5: as in the regular poll, an
+    authorization error of the single reading and no answer in time on the
+    cloud side (401, 408, 499) are no answer either; a refusal, a missing
+    path and every other answer about the reading (403, 404, 406, ...) are."""
     return reason in (
         "not_attempted",
         "pending",
         "rate_limited",
+        "http_401",
+        "http_408",
         "http_429",
+        "http_499",
     ) or is_transient_result(reason)
 
 

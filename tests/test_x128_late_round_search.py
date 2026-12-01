@@ -31,12 +31,14 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
     RECOVERY_SCHEDULE,
 )
 from custom_components.bosch_buderus_heating.pointt import (
+    BatchItemResult,
     Gateway,
     Resource,
     ResourceMetadata,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import (
     parse_batch_response,
+    resource_error,
 )
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_precondition_428 import clock
@@ -184,6 +186,70 @@ async def test_late_reads_the_cloud_only_refuses_are_not_found_again(
         now.now += RECOVERY_SCHEDULE[-1]
         await coordinator.async_refresh()
         assert not any(LATE & set(batch) for batch in cloud.batches[after:])
+    await coordinator.async_shutdown()
+
+
+class LateAnswers(CanCloud):
+    """The late reads answer with ``status`` once the timeouts are over,
+    in a bulk request and in a single read."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(fail_with=LATE)
+        self.status = status
+
+    async def bulk(self, gateway: str, paths):
+        paths = tuple(paths)
+        if self.fail_with & set(paths) or not LATE & set(paths):
+            return await super().bulk(gateway, paths)
+        self.batches.append(paths)
+        others = {
+            item.path: item
+            for item in await super().bulk(gateway, [p for p in paths if p not in LATE])
+        }
+        self.batches.pop()
+        return tuple(
+            BatchItemResult(
+                gateway, path, self.status, error=resource_error(path, self.status)
+            )
+            if path in LATE
+            else others[path]
+            for path in paths
+        )
+
+    async def get(self, gateway: str, path: str, **kwargs) -> Resource:
+        if path in LATE:
+            raise resource_error(path, self.status)
+        return await super().get(gateway, path, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("status", "searched"), [(401, True), (408, True), (406, False), (423, False)]
+)
+async def test_only_an_answer_about_the_reading_ends_the_search(
+    hass: HomeAssistant, status: int, searched: bool
+) -> None:
+    """P61 K5: as in the regular poll, an authorization error of the single
+    reading or no answer in time on the cloud side (401, 408) is no answer:
+    the late read stays searched. A refusal or another answer about the
+    reading itself (406, 423) ends its search like 403 and 404."""
+    cloud = LateAnswers(status)
+    coordinator = _coordinator_for(hass, cloud)
+    with clock() as now:
+        await coordinator.async_refresh()
+        recovery = coordinator.discovery_recovery
+        assert set(recovery.missing) == LATE
+        cloud.fail_with.clear()
+        searched_before = len(cloud.batches)
+        now.now += RECOVERY_SCHEDULE[0]
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert any(set(batch) >= LATE for batch in cloud.batches[searched_before:])
+        if searched:
+            assert set(recovery.missing) == LATE
+            assert recovery.dropped == 0 and recovery.state == "pending"
+        else:
+            assert recovery.missing == {}
+            assert recovery.dropped == 2
     await coordinator.async_shutdown()
 
 
