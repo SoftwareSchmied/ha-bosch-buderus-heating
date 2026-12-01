@@ -4,10 +4,12 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
-Schema 53 (0.9.4) adds `write_traces` to each gateway: a trace of the last
-changes since the start of Home Assistant, with the requests each sent, the
-answers and the read-backs (see [write traces](#write-traces)); masked paths
-and fixed codes only, never a value. An entry under `connections[]` adds
+Schema 53 (0.9.4) adds `write_traces` to each gateway, to each entry of
+`wallboxes[]` and `pointt_air_conditioners[]` and to the `bacon` block of
+the additional cloud: a trace of the last changes since the start of Home
+Assistant, with the requests each sent, the answers and the read-backs (see
+[write traces](#write-traces)); masked paths and fixed codes only, never a
+value. An entry under `connections[]` adds
 `unknown_access` for a local access of a kind this version does not know (set
 up by a later version, see
 [configuration storage](configuration-storage.md)): the name of its marker,
@@ -1563,7 +1565,10 @@ anonymized inventory exporter drops this entire section.
 
 `write_traces` (schema 53) traces every change of a gateway since the start of
 Home Assistant, like `holiday_writes.last_write` traces a holiday change of an
-iCom gateway. `total` counts the changes, `recent` keeps the last 10, the
+iCom gateway. Wallboxes (`wallboxes[]`), air conditioners on a PointT gateway
+(`pointt_air_conditioners[]`) and the devices of the additional cloud
+(`bacon`, one block per account) keep the same trace of their own changes
+(see below). `total` counts the changes, `recent` keeps the last 10, the
 latest last. Each entry has:
 
 - `kind`: `setting` (a control such as a setpoint or a mode), `operation` (a
@@ -1591,6 +1596,36 @@ latest last. Each entry has:
 
 A trace never names a value, a date, a name, a gateway or another identifier;
 it is kept in memory only.
+
+The other devices use the same form:
+
+- a wallbox: `kind` `command` (start, pause, charging limit, boost and the
+  charging mode below software 4.0.0) or `setting`; `path` the cp0 command
+  or setting (`/rest/v1/cp0/cmd/pause`, `/rest/v1/cp0/conf/locked`, …,
+  `null` for a charging mode change of several steps). `result` may also be
+  `incomplete` (a charging mode change stopped after a confirmed step), and
+  a refusal of the wallbox (HTTP 4xx) is `refused`;
+- an air conditioner on a PointT gateway: `kind` `setting` or
+  `switch_program`; a program is named `/airConditioning/switchPrograms/{program}`,
+  never by its number;
+- a device of the additional cloud: it answers over MQTT, not HTTP, so
+  `status` stays `null` and `method` is `PUBLISH` (a message sent) or
+  `REPORT` (the wait for the report of the unit that confirms the
+  command); `path` is the kind of message (`shadows/state/get`,
+  `shadows/state/update`, `shadows/state`), never a topic with account or
+  device. The phases are `check` (the state read before), `send` (the
+  command), `read_back` (the report, a clarifying read) and `withdraw` (an
+  own open request taken back; type `withdraw`). A step's `outcome` is
+  `success`, `sent` (a read whose answer is not awaited), `no_ack` (the
+  command went out without an acknowledgement), `timeout`, `rejected`,
+  `unavailable`, `connection`, `busy`, `cancelled` or `error`. `kind` is
+  `setting` or `command` (a command button such as a filter reset), `path`
+  is `null`, and each entry adds `device` (`air_conditioner`,
+  `dehumidifier`, `air_purifier`, `water_heater`, `water_softener` or
+  `other`), `fields` (the names of the fields of the command, at most 10,
+  never their values) and `reason` (the error category, for example
+  `busy`, `device_unavailable` or `command_unconfirmed`). Messages a stop of
+  Home Assistant or a periodic read sends are not part of a trace.
 
 ## Request metrics
 
