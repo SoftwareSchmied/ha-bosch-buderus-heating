@@ -706,6 +706,9 @@ class DiscoveryRecovery:
         self.reference_resources = 0
         self.initially_missing = 0
         self.recovered = 0
+        # X128: late reads the cloud then refused or did not have; no longer
+        # searched, and never counted as found again.
+        self.dropped = 0
         self.attempts = 0
         self.postponed = 0
         self.last_result: str | None = None
@@ -730,6 +733,7 @@ class DiscoveryRecovery:
         self.reference_resources = reference
         self.initially_missing = len(missing)
         self.recovered = 0
+        self.dropped = 0
         self.attempts = 0
         self.postponed = 0
         self.last_result = None
@@ -770,6 +774,12 @@ class DiscoveryRecovery:
 
     def roots(self) -> tuple[str, ...]:
         return recovery_roots(self.missing)
+
+    def drop(self, path: str) -> None:
+        """X128: a late read the cloud answered without data (refused or not
+        there) is not searched any more; it is not found again either."""
+        if self.missing.pop(path, None) is not None:
+            self.dropped += 1
 
     def give_up(self, result: str) -> None:
         """End the series at once when a search cannot succeed."""
@@ -820,11 +830,7 @@ class DiscoveryRecovery:
         if not self.missing:
             self.state = "recovered"
             self._next_due = None
-            _LOGGER.info(
-                "All %d missing PointT resources were found again after %d search(es)",
-                self.initially_missing,
-                self.attempts,
-            )
+            self._log_end()
             return
         if self.attempts >= len(RECOVERY_SCHEDULE):
             self.state = "given_up"
@@ -841,6 +847,36 @@ class DiscoveryRecovery:
             self._started + RECOVERY_SCHEDULE[self.attempts],
             now + MIN_RECOVERY_GAP_SECONDS,
         )
+
+    def _log_end(self) -> None:
+        """The search ended with nothing missing: say what was found again.
+
+        X128: only paths that answered count as found again; late reads the
+        cloud refused or did not have are named as such.
+        """
+        if not self.dropped:
+            _LOGGER.info(
+                "All %d missing PointT resources were found again after %d search(es)",
+                self.initially_missing,
+                self.attempts,
+            )
+        elif self.recovered:
+            _LOGGER.info(
+                "%d of %d missing PointT resources were found again after %d "
+                "search(es); the cloud refuses or does not have the other %d, "
+                "they are not searched any more",
+                self.recovered,
+                self.recovered + self.dropped,
+                self.attempts,
+                self.dropped,
+            )
+        else:
+            _LOGGER.info(
+                "%d missing PointT resources are not searched any more after %d "
+                "search(es): the cloud refuses them or does not have them",
+                self.dropped,
+                self.attempts,
+            )
 
     def templates(self) -> list[str]:
         templates = sorted({resource_path_template(path) for path in self.missing})

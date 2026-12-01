@@ -14,6 +14,9 @@ clock the tests move. Every value is synthetic.
 
 from __future__ import annotations
 
+import logging
+
+import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.access_precondition import (
@@ -97,7 +100,7 @@ async def test_the_discovery_names_the_late_reads_a_timeout_left_unread() -> Non
 
 
 async def test_late_reads_left_unread_are_searched_again_over_real_cycles(
-    hass: HomeAssistant,
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
     cloud = _cloud_with_heater()
     coordinator = _coordinator_for(hass, cloud)
@@ -117,7 +120,8 @@ async def test_late_reads_left_unread_are_searched_again_over_real_cycles(
         cloud.fail_with.clear()
         searched = len(cloud.batches)
         now.now += RECOVERY_SCHEDULE[0]
-        await coordinator.async_refresh()
+        with caplog.at_level(logging.INFO):
+            await coordinator.async_refresh()
         assert coordinator.last_update_success
         searches = cloud.batches[searched:]
         assert any(set(batch) >= LATE for batch in searches)
@@ -128,6 +132,13 @@ async def test_late_reads_left_unread_are_searched_again_over_real_cycles(
         assert FALLBACK not in coordinator.resources
         assert recovery.missing == {}
         assert recovery.state == "recovered"
+        assert recovery.recovered == 1 and recovery.dropped == 1
+        # P44B: the log counts only the reading that answered as found again.
+        assert "All 2 missing PointT resources were found again" not in caplog.text
+        assert (
+            "1 of 2 missing PointT resources were found again after 1 search(es); "
+            "the cloud refuses or does not have the other 1" in caplog.text
+        )
         # No further search; the heater power is read like every reading.
         after = len(cloud.batches)
         for _ in range(3):
@@ -135,6 +146,44 @@ async def test_late_reads_left_unread_are_searched_again_over_real_cycles(
             await coordinator.async_refresh()
         assert not any(FALLBACK in batch for batch in cloud.batches[after:])
         assert any(HEATER_POWER in batch for batch in cloud.batches[after:])
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize("status", [403, 404])
+async def test_late_reads_the_cloud_only_refuses_are_not_found_again(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, status: int
+) -> None:
+    """P44B: a search whose late reads all answer 403 or 404 ends without
+    the log saying they were found again."""
+    cloud = CanCloud(fail_with=LATE)
+    assert not LATE & set(cloud.tree)
+    if status == 403:
+        cloud.forbidden |= LATE
+    coordinator = _coordinator_for(hass, cloud)
+    with clock() as now:
+        await coordinator.async_refresh()
+        recovery = coordinator.discovery_recovery
+        assert set(recovery.missing) == LATE
+        cloud.fail_with.clear()
+        searched = len(cloud.batches)
+        now.now += RECOVERY_SCHEDULE[0]
+        with caplog.at_level(logging.INFO):
+            await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert any(set(batch) >= LATE for batch in cloud.batches[searched:])
+        assert not LATE & set(coordinator.resources)
+        assert recovery.missing == {}
+        assert recovery.recovered == 0 and recovery.dropped == 2
+        assert "found again" not in caplog.text
+        assert (
+            "2 missing PointT resources are not searched any more after 1 "
+            "search(es): the cloud refuses them or does not have them" in caplog.text
+        )
+        # Nothing is searched later on.
+        after = len(cloud.batches)
+        now.now += RECOVERY_SCHEDULE[-1]
+        await coordinator.async_refresh()
+        assert not any(LATE & set(batch) for batch in cloud.batches[after:])
     await coordinator.async_shutdown()
 
 
