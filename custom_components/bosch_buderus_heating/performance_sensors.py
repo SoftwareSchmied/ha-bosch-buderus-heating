@@ -78,6 +78,7 @@ from .performance_history import (
 )
 from .performance_note import little_heat_attributes
 from .recordings.gating import heat_pump_source_basis
+from .update_gate import follow_clock
 from .writes import context_of
 
 if TYPE_CHECKING:
@@ -234,6 +235,14 @@ class CurrentCopSensor(_LiveSensor):
                 "Current COP (calculated)",
             ),
             cop_input_paths(coordinator),
+        )
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: the start phase and the low-COP time end with the clock,
+        # without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
         )
 
     def _required_inputs(self) -> tuple[tuple[str, ...], ...]:

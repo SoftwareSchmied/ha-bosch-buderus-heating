@@ -786,6 +786,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._main_cycle_failed = False
         # #60: this cycle sent no cloud request (nothing was due).
         self._cycle_idle = False
+        # X120: the listeners a cycle without news notifies.
+        self._clock_listeners: dict[object, CALLBACK_TYPE] = {}
         self._config_entry = config_entry
         self.polling_profile = polling_profile
         self._poll_intervals = poll_intervals
@@ -3228,9 +3230,81 @@ class BoschBuderusDataUpdateCoordinator(
             return confirmed
 
     async def _async_update_data(self) -> dict[str, ResourceSnapshot]:
+        # X120: after a cycle that requested and changed nothing, Home
+        # Assistant compares the readings (equal) instead of notifying every
+        # listener; only the listeners whose state follows the clock (holiday
+        # periods, tariff hours, time windows) look again.
+        self.always_update = True
+        self._cycle_quiet = False
+        snapshots = await self._async_update_cycle()
+        if self._cycle_quiet:
+            self.always_update = False
+            self._clock_only = True
+            try:
+                self.async_update_listeners()
+            finally:
+                self._clock_only = False
+        return snapshots
+
+    @callback
+    def async_add_clock_listener(self, update_callback: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """X120: call ``update_callback`` also after a cycle without news.
+
+        Such a cycle (nothing due, nothing requested, the same readings, a
+        usable cloud) notifies only these listeners instead of all of them:
+        entities and monitors whose state changes with the clock alone. They
+        are listeners of the coordinator as well; every other pass reaches
+        them that way, once."""
+        key = object()
+        self._clock_listeners[key] = update_callback
+
+        @callback
+        def remove() -> None:
+            self._clock_listeners.pop(key, None)
+
+        return remove
+
+    def _requests_sent(self) -> int | None:
+        """X120: the cloud requests counted so far; None when not counted."""
+        sent = getattr(self.client, "requests_sent", None)
+        return sent if isinstance(sent, int) and not isinstance(sent, bool) else None
+
+    def _quiet_cycle(
+        self,
+        previous: Mapping[str, ResourceSnapshot] | None,
+        snapshots: Mapping[str, ResourceSnapshot],
+        requests: int | None,
+        timezones: Mapping[str, tzinfo | None],
+    ) -> bool:
+        """X120: nothing was due, no request went out (also none of another
+        gateway of the account), the cloud is usable and every reading is the
+        one shown before. A pause, an outage, a hold or new readings notify
+        every listener as before."""
+        if (
+            not self._cycle_idle
+            or self._main_cycle_failed
+            or not self.last_update_success
+            or requests is None
+            or self._requests_sent() != requests
+            or self._cloud_down()[0] is not None
+            or self.holiday_timezones != timezones
+            or previous is None
+            or len(previous) != len(snapshots)
+        ):
+            return False
+        missing = object()
+        return all(
+            snapshots.get(path, missing) is snapshot
+            for path, snapshot in previous.items()
+        )
+
+    async def _async_update_cycle(self) -> dict[str, ResourceSnapshot]:
         started = monotonic()
         self._cycles_running.append(started)
         self._polls_total += 1
+        previous = self.data
+        requests = self._requests_sent()
+        timezones = self.holiday_timezones
         try:
             async with self._poll_yield.cycle():
                 self._main_cycle_failed = False
@@ -3323,6 +3397,9 @@ class BoschBuderusDataUpdateCoordinator(
                         self.startup_session.release()
                 await self._async_prepare_holiday_timezones()
                 await self._async_note_icom_holiday_marker(snapshots)
+                self._cycle_quiet = self._quiet_cycle(
+                    previous, snapshots, requests, timezones
+                )
                 return snapshots
         except Exception as err:
             self.startup_data.record_main_cycle(successful=False)
@@ -3829,6 +3906,9 @@ class BoschBuderusDataUpdateCoordinator(
     _unreachable_since: float | None = None
     # P16.2: set while a local write publishes its readings.
     _keep_cloud_state: bool = False
+    # X120: set while a cycle without news notifies the clock listeners.
+    _clock_only: bool = False
+    _cycle_quiet: bool = False
 
     # The last cycle ended with a rejected sign-in (cleared by an answered one);
     # for the "gateway reachable" sensor, which then says unknown, not off.
@@ -4072,6 +4152,9 @@ class BoschBuderusDataUpdateCoordinator(
 
     @callback
     def async_update_listeners(self) -> None:
+        if self._clock_only:
+            self._notify_clock_listeners()
+            return
         # P16c.3: the controls of an iCom plant while the cloud is down.
         self._update_local_controls()
         selection = self.local_selection
@@ -4095,6 +4178,23 @@ class BoschBuderusDataUpdateCoordinator(
             if self._update_local_served():
                 self._request_switch_read()
         self._schedule_validity_refresh()
+
+    @callback
+    def _notify_clock_listeners(self) -> None:
+        """X120: the pass after a cycle without news: only the listeners whose
+        state follows the clock, with the answers shared within one pass."""
+        if not getattr(self, "_clock_listeners", None):
+            return
+        selection = self.local_selection
+        with ExitStack() as stack:
+            if selection is not None:
+                stack.enter_context(selection.update_pass())
+            self.pass_memo = PassMemo(self.data)
+            try:
+                for update_callback in tuple(self._clock_listeners.values()):
+                    update_callback()
+            finally:
+                self.pass_memo = None
 
     def _served_period(self, path: str) -> timedelta | None:
         """The slower cloud rate this reading may use while shown locally.
