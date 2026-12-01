@@ -132,15 +132,22 @@ const months = (from, to) =>
 
     const picker = range.first();
     const open = picker.locator(".open");
-    let shownMonth = 0;
+    // The month the calendar shows, read from its 15th (never a day of a
+    // neighbouring month), counted from today's month. The calendar opens at
+    // the month of the chosen first day, which on the 1st of a month can be
+    // the month before (the dialog left open over midnight below).
+    const shownMonth = async () => {
+      const label = await picker.locator(".days button").filter({ hasText: /^15$/ }).first().getAttribute("aria-label");
+      const [, month, year] = label.split(".");
+      return months(HOLIDAY_TODAY, year + "-" + month + "-01");
+    };
     const day = async (iso) => {
       const wanted = months(HOLIDAY_TODAY, iso);
-      while (shownMonth < wanted) { await picker.locator(".next").click(); shownMonth += 1; }
-      while (shownMonth > wanted) { await picker.locator(".prev").click(); shownMonth -= 1; }
+      while (await shownMonth() < wanted) await picker.locator(".next").click();
+      while (await shownMonth() > wanted) await picker.locator(".prev").click();
       return picker.locator(".days button").filter({ hasText: new RegExp("^" + Number(iso.slice(8)) + "$") });
     };
     await open.click();
-    shownMonth = 0;
     // Another holiday's day is marked but can be chosen; yesterday cannot.
     const busy = await day(HOLIDAY_OCCUPIED);
     assert.match(await busy.getAttribute("class"), /occupied/);
@@ -170,7 +177,6 @@ const months = (from, to) =>
     assert.equal(await shown("holiday_start"), true);
     // The calendar then picks the first day again.
     await open.click();
-    shownMonth = 0;
     assert.match(await picker.locator(".hint").textContent(), /Ersten Urlaubstag/);
     await (await day(HOLIDAY_FIRST)).click();
     await (await day(HOLIDAY_LAST)).click();

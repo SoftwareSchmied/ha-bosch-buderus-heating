@@ -20,13 +20,17 @@ integration. Entities follow what each system reports, so only
 supported readings and controls appear.
 
 The cloud access (sign-in of the Bosch or Buderus app, PointT) works for all
-supported systems. With a K40/K40RF gateway (for example an MX400 internet
-module, firmware 15.00.01 or newer) you can add a local access in your home
-network or use it alone. Together, the local access supplies the readings it
-offers (more values, updated more often) and the cloud handles every change,
-because the integration uses the local interface for reading only. If the
-cloud is unavailable, readings and current faults continue from the local
-access; when it is back, the same entities carry on with their history.
+supported systems. A local access in your home network updates many readings
+more often (on K40/K40RF also with values the cloud does not offer) and keeps
+readings and current faults coming when the cloud is unavailable; when it is
+back, the same entities carry on with their history. You can use it together with the cloud or alone:
+
+- **K40/K40RF gateways** (for example an MX400 internet module, firmware
+  15.00.01 or newer): the local access reads; changes go through the cloud.
+- **iCom gateways** (KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch
+  IP module): the local access reads and changes; the cloud and the local
+  access take over for each other, also without a cloud account
+  ([iCom local access](docs/icom-local-access.md)).
 
 <table>
   <tr>
@@ -118,9 +122,9 @@ Examples of heating systems (details in [confirmed installations](docs/confirmed
 
 Access and brands:
 
-- **Local** needs K40/K40RF firmware 15.00.01 or newer and only reads; with
-  **both**, the local access reads and the cloud handles every change. Local
-  access is confirmed on heat pumps, expected on boilers.
+- **Local on K40/K40RF** needs firmware 15.00.01 or newer and only reads;
+  with **both**, the local access reads and the cloud handles every change.
+  Local access is confirmed on heat pumps, expected on boilers.
 - Room controllers and the other device families are cloud only; iCom
   gateways read and write locally, with a fallback between cloud and local
   access ([iCom local access](docs/icom-local-access.md)). The other device families
