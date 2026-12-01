@@ -22,9 +22,36 @@ def resource_path_template(path: str) -> str:
 
     Logs use this template. It first hides every identifier the diagnostics
     hide (D31): before, a zone, heat source, solar circuit or ventilation
-    child outside the canonical names stayed visible in the log only.
+    child outside the canonical names stayed visible in the log only. Unlike
+    the diagnostics (X146), it hides every unknown child of those roots, also
+    one that does not look like an identifier.
     """
-    return _logical_template(diagnostic_resource_path(path))
+    return _logical_template(_masked_children(path, names_shown=False))
+
+
+# X146: a part of a path that looks like an identifier: a run of five or more
+# digits (a serial number, a gateway ID), a hexadecimal run of eight or more
+# characters (a MAC address without separators, a UUID part, a token piece)
+# or an IPv4 address. A part with any character other than letters, digits,
+# "_" and "." (a UUID or MAC address with separators, a text with spaces) or
+# longer than 40 characters counts as well. Circuit names and names with a
+# few digits (hc1, hs1, dhw1, TB0, tl1, input2) do not.
+_PART_SAFE = re.compile(r"[A-Za-z0-9_.]{1,40}")
+_PART_IDENTIFIER = re.compile(r"\d{5,}|[0-9A-Fa-f]{8,}|\d{1,3}(?:\.\d{1,3}){3}")
+MASKED_PART = "{id}"
+
+
+def identifier_like(part: str) -> bool:
+    """Whether a part of a path could identify an installation (X146)."""
+    return _PART_SAFE.fullmatch(part) is None or bool(_PART_IDENTIFIER.search(part))
+
+
+def masked_path(path: str) -> str:
+    """A path with every part that looks like an identifier as ``{id}``."""
+    return "/".join(
+        MASKED_PART if part and identifier_like(part) else part
+        for part in path.split("/")
+    )
 
 
 def _logical_template(path: str) -> str:
@@ -53,7 +80,9 @@ def _logical_template(path: str) -> str:
 
 
 # These roots mix logical circuits with static resources. Unknown children must
-# not become trusted static names merely because they lack a circuit prefix.
+# not become trusted static names merely because they lack a circuit prefix:
+# the logs hide them; the diagnostics show them unless they look like an
+# identifier (X146).
 _DIAGNOSTIC_STATIC_CHILDREN: dict[str, frozenset[str]] = {
     "heatingCircuits": frozenset({"list"}),
     "dhwCircuits": frozenset({"list", "watertotalconsumption"}),
@@ -105,7 +134,16 @@ _DIAGNOSTIC_STATIC_CHILDREN: dict[str, frozenset[str]] = {
 
 
 def diagnostic_resource_path(path: str) -> str:
-    """Keep useful logical paths while hiding unrecognized dynamic identifiers."""
+    """Keep useful logical paths while hiding unrecognized dynamic identifiers.
+
+    X146: an unknown child of a root that mixes circuits with static
+    resources stays visible unless it looks like an identifier
+    (``identifier_like``); the logs still hide it (resource_path_template).
+    """
+    return _masked_children(path, names_shown=True)
+
+
+def _masked_children(path: str, *, names_shown: bool) -> str:
     if match := re.match(r"^/system/holidayModes/([^/]+)(?=/|$)", path):
         if re.fullmatch(r"hm[1-9][0-9]{0,2}", match.group(1)) is None:
             return re.sub(
@@ -129,6 +167,8 @@ def diagnostic_resource_path(path: str) -> str:
         if identifier.casefold() in _DIAGNOSTIC_STATIC_CHILDREN[root]:
             return path
         if re.fullmatch(canonical, identifier, re.IGNORECASE):
+            return path
+        if names_shown and not identifier_like(identifier):
             return path
         return re.sub(
             rf"^/{root}/[^/]+",

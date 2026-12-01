@@ -30,6 +30,13 @@ For a system without a cloud (P16b.1, beta) the access reads none of these
 readings itself: the system's view reads the whole tree through it
 (``tree_read``), with the same gap, pauses and stop.
 
+X146: with and without a cloud, the access surveys the gateway's tree for the
+diagnostics (icom_inventory) once after the start and then daily, only while
+none of its own reads is due and the system's view has not read for a while.
+A survey ends at the first failed connection, a series of unusable answers
+or any pause; it never pauses the access for its own sake, never changes a
+reading and creates nothing.
+
 Nothing in the diagnostics names a password, a key, an address or an ID.
 """
 
@@ -90,6 +97,7 @@ from .icom_identity import (
     compare,
     fingerprint,
 )
+from .icom_inventory import TreeInventory, result_code
 from .icom_plan import DIRECTORIES, FAULT_PATH, circuit_ids, fault_list, readings
 from .icom_write import LocalWriteStats
 from .local_api.catalog import ReadRequest
@@ -142,6 +150,9 @@ DISCOVERY_RETRY = 900.0
 RETRY_SECONDS = 60.0
 # Condition changes kept for the diagnostics.
 CONDITION_CHANGES = 20
+# X146: the survey of the tree waits this long after the last read of the
+# system's view (or of its controls), so their reads go first.
+VIEW_QUIET = 10.0
 # P16b.1: a system without a cloud is read in full by its view (icom_plant)
 # through this access. A switch, so the view of the paired readings can come
 # back without touching the access.
@@ -302,6 +313,11 @@ class IcomSource:
         # P16b.1: what a failed read of the system's view asks of the run
         # loop (a pause or the end); taken over by the loop.
         self._pending: _Verdict | None = None
+        # X146: the survey of the tree for the diagnostics, and the reads of
+        # the system's view running now and the end of the last one.
+        self.inventory = TreeInventory()
+        self._view_reads = 0
+        self._view_read_at: float | None = None
 
     # ------------------------------------------------------------ interface
 
@@ -424,11 +440,15 @@ class IcomSource:
         if client is None or self._pending is not None:
             # Also once a failure asked for a pause the loop has not begun.
             raise IcomTreeUnavailable
+        self._view_reads += 1
         try:
             reply = await client.get(path)
         except IcomError as error:
             self._tree_failed(error)
             raise
+        finally:
+            self._view_reads -= 1
+            self._view_read_at = monotonic()
         if self.current():
             self._succeeded()
             self._pauses = 0
@@ -573,6 +593,8 @@ class IcomSource:
             "identity_check_age_seconds": None
             if self._identity_at is None
             else round(now - self._identity_at),
+            # X146: the survey of the gateway's tree (masked paths and codes).
+            "tree_inventory": self.inventory.diagnostics(now, self._cloud_forbidden()),
             "resources": [
                 {
                     "path": record.request.definition.template,
@@ -814,6 +836,7 @@ class IcomSource:
         """Make no request until a cloud connection supplies the system again."""
         if self._condition is not LocalCondition.UNAVAILABLE or self._pause_until:
             self._publish(LocalCondition.UNAVAILABLE, reason="no_cloud_system")
+        self.inventory.abort(monotonic(), "no_cloud_system")
         self._identity_at = None
         self._wake.clear()
         try:
@@ -829,6 +852,8 @@ class IcomSource:
         self._pause_total += 1
         self._pause_reason = verdict.reason
         self._pause_until = monotonic() + verdict.delay
+        # X146: a survey ends with any pause; the next one follows at its date.
+        self.inventory.abort(monotonic(), "paused")
         # Readings of a confirmed access stay current until their expiry,
         # but only for the first pause; a longer outage withdraws them.
         condition = (
@@ -1164,6 +1189,7 @@ class IcomSource:
     def _identity_confirmed(self) -> None:
         self._succeeded()
         self._identity_at = self._recognised_at = monotonic()
+        self.inventory.recognised(self._identity_at)
         # The gateway answers at its address: no refusal to note.
         self._withdraw_refusal_note()
         if not self._confirmed or self._condition is not LocalCondition.READY:
@@ -1246,18 +1272,29 @@ class IcomSource:
             if self._identity_at is None or now - self._identity_at >= IDENTITY_PERIOD:
                 return _OK
             if self.tree_mode():
-                await self._tree_idle(now)
+                verdict = await self._inventory_step(now) if not self._records else None
+                if verdict is None:
+                    await self._tree_idle(now)
+                elif verdict is not _OK:
+                    return verdict
                 continue
             if now >= self._discovery_due:
                 verdict = await self._discover()
                 if verdict is not _OK:
                     return verdict
+                # The paths found are due from now on: before anything else.
+                continue
             due = sorted(
                 (r for r in self._records.values() if r.due <= now),
                 key=lambda r: r.due,
             )[:ROUND_LIMIT]
             if not due:
-                await self._idle(now)
+                # X146: the survey only reads while nothing of its own is due.
+                verdict = await self._inventory_step(now)
+                if verdict is None:
+                    await self._idle(now)
+                elif verdict is not _OK:
+                    return verdict
                 continue
             for record in due:
                 if not self.current():
@@ -1289,6 +1326,8 @@ class IcomSource:
         upcoming.append(self._discovery_due)
         if self._identity_at is not None:
             upcoming.append(self._identity_at + IDENTITY_PERIOD)
+        if self.inventory.due is not None:
+            upcoming.append(self.inventory.due)
         wait = min(IDLE_MAX, max(0.5, min(upcoming) - now))
         self._wake.clear()
         try:
@@ -1296,6 +1335,104 @@ class IcomSource:
                 await self._wake.wait()
         except TimeoutError:
             pass
+
+    # ------------------------------------------------------- X146: survey
+
+    def _view_quiet(self, now: float) -> bool:
+        """No read of the system's view (or its controls) runs or ran within
+        VIEW_QUIET seconds: the survey may read."""
+        return self._view_reads == 0 and (
+            self._view_read_at is None or now - self._view_read_at >= VIEW_QUIET
+        )
+
+    async def _inventory_step(self, now: float) -> _Verdict | None:
+        """One read of the survey of the tree; None when it has none now.
+
+        Only for a recognised gateway, never while a pause is asked for or
+        the system's view reads. A path the gateway does not offer counts as
+        an answer, like for the own reads. A failed connection ends the
+        survey without counting as a failure of the access; an overload
+        answer or an undecryptable one counts as for the own reads (the
+        gateway asks for a pause, or the passwords no longer fit), and so
+        ends the survey with the pause. Unusable answers end it after
+        FAILURES_IN_ROW in a row, without a pause.
+        """
+        inventory, client = self.inventory, self.client
+        if (
+            client is None
+            or not self._confirmed
+            or self._pending is not None
+            or not inventory.wanted(now)
+            or not self._view_quiet(now)
+        ):
+            return None
+        if not inventory.running:
+            inventory.begin(
+                now,
+                dt_util.utcnow().isoformat(timespec="seconds"),
+                circuits=self._circuits.get("hc", ()),
+                cloud_forbidden=self._cloud_forbidden(),
+            )
+        path = inventory.next_path(now)
+        if path is None:
+            return None
+        try:
+            reply = await client.get(path)
+        except IcomError as error:
+            return self._inventory_failed(path, error)
+        if not self.current():
+            return _STOP
+        self._succeeded()
+        inventory.answered(path, reply.document)
+        return _OK
+
+    def _inventory_failed(self, path: str, error: IcomError) -> _Verdict:
+        inventory, code, now = self.inventory, result_code(error), monotonic()
+        if not self.current():
+            return _STOP
+        if error.problem in PATH_PROBLEMS:
+            self._succeeded()
+            inventory.refused(path, code)
+            return _OK
+        series = inventory.failed(path, code)
+        if error.problem in (IcomProblem.BUSY, IcomProblem.UNDECRYPTABLE):
+            verdict = self._failed(error)
+            if verdict is not _OK:
+                inventory.abort(now, "stopped" if verdict.stop else "paused")
+            return verdict
+        if error.problem in PATH_FAILURES:
+            if series:
+                inventory.abort(now, "failure_series")
+            return _OK
+        # No connection, no answer in time, no iCom answer: the own reads
+        # judge the gateway; the survey stops at once.
+        inventory.abort(now, "connection")
+        return _OK
+
+    def _cloud_forbidden(self) -> frozenset[str]:
+        """The paths the cloud's discovery of this system refused with 403
+        (what it already knows, never a request)."""
+        context = self.context
+        if context is None:
+            return frozenset()
+        runtime = context.runtime
+        found: set[str] = set()
+        for key, binding in runtime.snapshot.bindings.items():
+            if binding.target_id != self.binding.target_id or binding.adapter != (
+                "pointt"
+            ):
+                continue
+            report = getattr(runtime.source_data(key), "discovery_diagnostics", None)
+            paths = getattr(report, "paths", None)
+            if not isinstance(paths, Mapping):
+                continue
+            for path, item in tuple(paths.items()):
+                if isinstance(path, str) and "http_403" in (
+                    getattr(item, "bulk_result", None),
+                    getattr(item, "fallback_result", None),
+                ):
+                    found.add(path)
+        return frozenset(found)
 
     async def _discover(self) -> _Verdict:
         """Read the circuit directories and rebuild the paths to read."""
@@ -1407,6 +1544,7 @@ class IcomSource:
     async def close(self) -> None:
         self._closed = True
         self._wake.set()
+        self.inventory.abort(monotonic(), "stopped")
         # Unloaded, removed, switched off or started again with new data:
         # the next access decides again.
         self._withdraw_refusal_note()

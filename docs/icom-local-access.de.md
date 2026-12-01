@@ -125,7 +125,8 @@ bietet. Die Kreise (Heizkreise, Warmwasserkreise, Wärmeerzeuger) stammen aus de
 Verzeichnissen des Gateways. Ein Pfad, den das Gateway nicht anbietet, wird erst
 nach einer Woche wieder abgefragt. Der lokale Zugang legt keine eigene Entität an
 und liest in dieser Version keine Zeitprogramme, Urlaubseinstellungen oder
-Aufzeichnungen. Er liest auch die Störungsliste des Gateways (siehe
+Aufzeichnungen (abgesehen von der Bestandsaufnahme unten, die nur festhält, wie
+das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 [Störungen](#störungen)).
 
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
@@ -133,6 +134,28 @@ dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt
 
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 [Ohne Cloud-Konto](#ohne-cloud-konto)).
+
+**Bestandsaufnahme des Baums für die Diagnose (0.9.4):** mit und ohne
+Cloud-Konto nimmt der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen
+des Gateways und danach alle 24 Stunden den Baum des Gateways auf. Er liest die
+Verzeichnisse unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
+`/solarCircuits`, `/system` und `/gateway` und jeden Pfad, den sie nennen,
+einige Pfade, die manche Wärmepumpen beantworten, ohne sie aufzuführen (etwa
+`/heatSources/sensors/compressorTemp` oder je Heizkreis `pumpModulation`),
+und die Pfade, die die Cloud mit 403 ablehnte; von `/recordings` nur die Namen
+der ersten Ebene. Je Pfad hält er nur das Ergebnis fest (`ok`, `http_403`,
+`http_404` oder einen anderen Code), den Typ, die Einheit und ob er
+beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
+ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
+Diagnosedaten des Eintrags (`tree_inventory`, siehe
+[Diagnose](diagnostics.md#icom-local-access)). Sie nutzt denselben Client,
+denselben Abstand und dieselbe Reihenfolge wie die übrigen Abfragen und liest
+nur, solange keine eigene Abfrage des Zugangs fällig ist und, ohne Cloud-Konto,
+die Ansicht der Anlage seit zehn Sekunden nichts gelesen hat. Sie liest
+höchstens 400 Pfade und sechs Pfadebenen tief und endet vorzeitig beim ersten
+Verbindungsfehler, nach drei unbrauchbaren Antworten in Folge oder mit jeder
+Pause des Zugangs (eine Überlastantwort pausiert den Zugang wie gewohnt); die
+nächste folgt zu ihrem nächsten Termin.
 
 ## Schonender Zugriff
 
