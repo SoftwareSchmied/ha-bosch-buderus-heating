@@ -1416,6 +1416,71 @@ async def test_a_reload_during_an_unconfirmed_command_leaves_no_busy_field(stop)
     assert await account.write_state("serial-A", {"mode": "auto"}, lambda d, v: True)
 
 
+@pytest.mark.parametrize("end", ["waiting", "stopped", "handed_over"])
+async def test_a_command_ended_before_it_was_sent_keeps_the_left_request(end):
+    """P61 R4: a command that would replace an own request left open (X134)
+    ends before its message reaches the connection: it waited for its turn
+    to send when a reload cancelled it, or its source stopped first. In the
+    cloud the old request stays, so it stays remembered and the next command
+    replaces it instead of waiting for it as busy. A command whose message
+    was handed over may be out: its value is remembered instead."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    assert bacon_session._LEFT_OPEN == {("account-A", "serial-A"): {"mode": "heat"}}
+    account = successor(shadow)
+    turn = asyncio.Event()
+    if end == "handed_over":
+        serve = shadow.publish
+
+        async def publish(name, payload, **kwargs):
+            await serve(name, payload, **kwargs)
+            if name.endswith("/update"):
+                turn.set()
+                await asyncio.Event().wait()  # no acknowledgement
+
+        account._mqtt.publish.side_effect = publish
+    else:
+        publish = account._publish
+
+        async def before_sending(serial, suffix, payload):
+            if suffix != "shadows/state/update":
+                await publish(serial, suffix, payload)
+                return
+            if end == "stopped":
+                raise BaconError("source_stopped")
+            turn.set()
+            await asyncio.Event().wait()  # the publish lock never frees
+
+        account._publish = before_sending
+    second = asyncio.create_task(
+        account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    )
+    if end == "stopped":
+        with pytest.raises(BaconError, match="command_unconfirmed"):
+            await second
+    else:
+        await turn.wait()
+        second.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await second
+    sent = end == "handed_over"
+    assert shadow.desired == {"mode": "dry" if sent else "heat"}
+    assert {
+        ("account-A", "serial-A"): {"mode": "dry" if sent else "heat"}
+    } == bacon_session._LEFT_OPEN
+    # The unit takes requests again: the next command is no busy one.
+    shadow.accepts = bool
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "auto"}, lambda d, v: True)
+    assert result.reported["mode"] == "auto"
+    assert shadow.desired == {}
+    assert bacon_session._LEFT_OPEN == {}
+
+
 async def test_a_left_request_changed_by_another_source_still_waits():
     """X134: only the own value left open is replaced. When another source
     has requested another value of the field since, a command still waits."""

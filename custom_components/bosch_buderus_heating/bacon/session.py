@@ -67,6 +67,12 @@ FATAL_SYNC_ERRORS = frozenset({"authentication", "account_changed", "source_stop
 # it, or the connection was gone. Per account and device; a reload starts a
 # new session, so they are kept here (not over a restart of Home Assistant).
 _LEFT_OPEN: dict[tuple[str, str], dict[str, Any]] = {}
+# P61 R4: set by a command around its own publish. The session marks it when
+# it hands the message to the connection (it may be out from then on, even
+# without an acknowledgement); unmarked, nothing of the command was sent.
+_HANDED_OVER: ContextVar[list[bool] | None] = ContextVar(
+    "home_comfort_bacon_handed_over", default=None
+)
 # X134b: an unload or a stop of Home Assistant first takes back the open fields
 # of running commands; all of it together waits at most this long.
 STOP_WITHDRAWAL_TIMEOUT = 2.0
@@ -314,6 +320,8 @@ class BaconAccount:
     async def _publish(self, serial: str, suffix: str, payload: str | bytes) -> None:
         if self._mqtt is None or self.client.subject is None:
             raise BaconError("connection")
+        if (handed_over := _HANDED_OVER.get()) is not None:
+            handed_over.append(True)
         await self._mqtt.publish(
             topic(self.client.subject, serial, suffix), payload, qos=1, retain=False
         )
@@ -1121,11 +1129,13 @@ class BaconAccount:
             trace = _TRACE.get()
             # P51b: when the wait for the unit's report began.
             waiting: float | None = None
+            handed_over: list[bool] = []
             try:
                 async with asyncio.timeout(self._timeout):
                     if trace is not None:
                         trace.sent = True
                     sending = monotonic()
+                    handing = _HANDED_OVER.set(handed_over)
                     # A lost PUBACK is ambiguous. Never publish the command twice.
                     try:
                         await self._publish(serial, "shadows/state/update", encoded)
@@ -1136,6 +1146,8 @@ class BaconAccount:
                         raise
                     else:
                         _trace_step("write", STATE_UPDATE, "success", sending)
+                    finally:
+                        _HANDED_OVER.reset(handing)
                     waiting = monotonic()
                     # The new value replaces the old open request.
                     _forget(own, superseded)
@@ -1190,7 +1202,14 @@ class BaconAccount:
                 device.uncertain = True
                 # X134: a stop sends nothing more; the open fields are
                 # replaced by the next command of the same field.
-                self._leave_open(serial, self._open_fields(serial, desired, trigger))
+                self._leave_open(
+                    serial,
+                    _not_replaced(
+                        self._open_fields(serial, desired, trigger),
+                        superseded,
+                        handed_over,
+                    ),
+                )
                 self._notify(serial)
                 raise
             except (TimeoutError, BaconError) as err:
@@ -1205,7 +1224,12 @@ class BaconAccount:
                 device.uncertain = True
                 self._notify(serial)
                 self._leave_open(
-                    serial, await self._withdraw(serial, desired, trigger=trigger)
+                    serial,
+                    _not_replaced(
+                        await self._withdraw(serial, desired, trigger=trigger),
+                        superseded,
+                        handed_over,
+                    ),
                 )
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
@@ -1553,6 +1577,18 @@ def _still_open(left: dict[str, Any], baseline: Shadow) -> dict[str, Any]:
         and _equal(baseline.desired[key], value)
         and not _contains(baseline.reported, {key: value})
     }
+
+
+def _not_replaced(
+    fields: dict[str, Any], superseded: dict[str, Any], handed_over: list[bool]
+) -> dict[str, Any]:
+    """P61 R4: the open fields a command leaves to remember (X134). One that
+    never reached the connection (it waited for its turn to send, or its
+    source stopped first) replaced nothing: the own value left open before
+    is still the one in the cloud and stays remembered instead of the new."""
+    if handed_over:
+        return fields
+    return {key: value for key, value in fields.items() if key not in superseded}
 
 
 def _forget(own: tuple[str, str], fields: dict[str, Any]) -> None:
