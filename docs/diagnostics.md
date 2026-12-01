@@ -13,7 +13,9 @@ value. An entry under `connections[]` adds
 `unknown_access` for a local access of a kind this version does not know (set
 up by a later version, see
 [configuration storage](configuration-storage.md)): the name of its marker,
-such as `later_access`, never a value of it. Its `phase` is `unsupported`.
+such as `later_access`, never a value of it. Its `phase` is `unsupported`
+while it is switched on and serves a system; switched off it is
+`disabled`, without a system `idle`, as for any access.
 A plant recording read locally adds `local_invalid_share` when more than half
 of the values of its last answer were invalid (see
 [plant recordings](recordings.md)).
@@ -1621,7 +1623,9 @@ The other devices use the same form:
   own open request taken back; type `withdraw`). A step's `outcome` is
   `success`, `sent` (a read whose answer is not awaited), `no_ack` (the
   command went out without an acknowledgement), `timeout`, `rejected`,
-  `unavailable`, `connection`, `busy`, `cancelled` or `error`. `kind` is
+  `unavailable`, `connection`, `not_confirmed` (the report did not
+  confirm the command for another reason), `busy`, `cancelled` or
+  `error`. `kind` is
   `setting` or `command` (a command button such as a filter reset), `path`
   is `null`, and each entry adds `device` (`air_conditioner`,
   `dehumidifier`, `air_purifier`, `water_heater`, `water_softener` or

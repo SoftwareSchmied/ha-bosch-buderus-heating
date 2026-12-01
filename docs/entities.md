@@ -1001,8 +1001,8 @@ no entity; a configured name is added dynamically.
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
 | Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes; whole degrees (Celsius) | 5 min; staggered read-back after change |
-| Target supply temperature (up to 0.9.3 a disabled reading without a name; only where the circuit reports it in °C) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 60 s, with the heating supply setpoint (15 min up to 0.9.3) |
-| Heating supply setpoint (as above; expected, untested on a real installation) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/heatingFlowSetpoint` | No | No | 60 s |
+| Target supply temperature (up to 0.9.3 a disabled reading without a name; only where the circuit reports it in °C) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 60 s, with the heating supply setpoint (15 min up to 0.9.3); 5 min where the cloud reports both as writable |
+| Heating supply setpoint (as above; expected, untested on a real installation) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/heatingFlowSetpoint` | No | No | 60 s; 5 min where the cloud reports it as writable |
 | Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
 | Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
 | Operation mode | Sensor and select | `/heatingCircuits/{hc}/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
