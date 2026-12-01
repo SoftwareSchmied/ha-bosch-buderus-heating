@@ -248,6 +248,7 @@ from .rrc_write import (
     RrcWriteStats,
 )
 from .season_paths import is_season_dependent
+from .setpoint_transition import SetpointTransitions, circuit_root, runs_in_auto
 from .start_counters import is_start_counter_path
 from .startup_data import (
     CIRCUIT_COUNT_PATH,
@@ -1027,6 +1028,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._hybrid_update_state: tuple[bool, str | None] | None = None
         # P11.5: the optimised hours of the tariff optimisation (iCom).
         self.tbso_hours = OptimisedHours()
+        # X142: a room setpoint of 0 °C at a switch point of the program.
+        self.setpoint_transitions = SetpointTransitions()
         self.rrc_write_stats = RrcWriteStats()
         self.rrc_struct_writes = RrcStructWrite()
         self._rrc_program_service = RrcProgramService(client)
@@ -4107,7 +4110,37 @@ class BoschBuderusDataUpdateCoordinator(
         the cloud reading within its validity limit. A failed or paused cloud
         cycle therefore no longer hides readings that are still valid. Without
         a cloud the local reading comes first also with the option off.
+        X142: a current room setpoint of 0 °C in the mode auto is shown as
+        its last value for a short time, then as "off" (``setpoint_transition``).
         """
+        shown = self._shown_reading(path)
+        if (root := circuit_root(path)) is None:
+            return shown
+        transitions: SetpointTransitions | None = getattr(
+            self, "setpoint_transitions", None
+        )
+        if transitions is None:
+            return shown
+        applies = not is_icom_gateway(self.gateway) and runs_in_auto(
+            self._current_value(root + "/operationMode"),
+            self._current_value(root + "/currentSuWiMode"),
+        )
+        return transitions.shown(path, shown, applies=applies, now=monotonic())
+
+    def _current_value(self, path: str) -> object:
+        """The value of a current displayed reading, else None."""
+        snapshot = self.display_snapshot(path)
+        if (
+            snapshot is None
+            or not snapshot.available
+            or snapshot.freshness is not Freshness.FRESH
+            or snapshot.resource.path != path
+        ):
+            return None
+        return snapshot.resource.value
+
+    def _shown_reading(self, path: str) -> ResourceSnapshot | None:
+        """``display_snapshot`` before the rule of X142."""
         if self.counter_guard is not None and path in self._counter_views:
             return self._counter_views[path]
         if (local := self.local_control_snapshot(path)) is not None and (

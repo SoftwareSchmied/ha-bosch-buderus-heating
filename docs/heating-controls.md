@@ -284,6 +284,17 @@ There is no general rule that 0 or less means off. Long-term statistics show a g
 instead of 0 during these periods, and an automation on "setpoint below
 15 °C" no longer triggers then.
 
+### A setpoint of 0 °C at a switch point
+
+At a switch point of its program, a controller can report the current room
+setpoint of a heating circuit as 0 °C for a few minutes before the new level
+(seen on a K30 RF). Since 0.9.4, while the circuit runs in automatic mode
+(not in summer mode, not cooling), the target sensor and the thermostat keep
+the last setpoint for up to 15 minutes instead of 0 °C. A 0 °C that lasts
+longer, or one without a recent setpoint (for example right after a start),
+is shown as off, as above: unknown with `reported_state: off`. In the modes
+off and manual, and on iCom gateways, nothing changes.
+
 ### Switching an iCom circuit off
 
 Since 0.9.3-beta.7 a heating circuit on an iCom gateway whose operating mode
@@ -1555,6 +1566,17 @@ Warmwasser-Temperaturstufen; beim Schreiben gelten weiter die gemeldeten
 Grenzen. Eine allgemeine Regel „0 oder weniger heißt aus“ gibt es nicht.
 Langzeitstatistiken zeigen in diesen Zeiten eine Lücke statt 0, und eine
 Automation auf „Sollwert unter 15 °C“ löst dann nicht mehr aus.
+
+### Ein Sollwert von 0 °C an einem Schaltpunkt
+
+An einem Schaltpunkt seines Zeitprogramms kann ein Regler den aktuellen
+Raumsollwert eines Heizkreises für einige Minuten als 0 °C melden, bevor die
+neue Stufe kommt (gesehen an einem K30 RF). Seit 0.9.4 behalten der
+Sollwert-Sensor und das Thermostat im Automatikbetrieb (nicht im Sommerbetrieb,
+nicht beim Kühlen) bis zu 15 Minuten den letzten Sollwert statt 0 °C. Dauert
+0 °C länger oder gibt es keinen aktuellen Sollwert (etwa direkt nach einem
+Start), erscheint er wie oben als aus: unbekannt mit `reported_state: off`.
+In den Betriebsarten Aus und Manuell und an iCom-Gateways ändert sich nichts.
 
 ### Einen iCom-Kreis ausschalten
 
