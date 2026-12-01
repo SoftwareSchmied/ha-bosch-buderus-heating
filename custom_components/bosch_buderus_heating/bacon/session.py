@@ -8,7 +8,7 @@ import hashlib
 import json
 import logging
 import ssl
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine, Iterable
 from time import monotonic, time
 from typing import Any
 from uuid import uuid4
@@ -61,6 +61,9 @@ FATAL_SYNC_ERRORS = frozenset({"authentication", "account_changed", "source_stop
 # it, or the connection was gone. Per account and device; a reload starts a
 # new session, so they are kept here (not over a restart of Home Assistant).
 _LEFT_OPEN: dict[tuple[str, str], dict[str, Any]] = {}
+# X134b: an unload or a stop of Home Assistant first takes back the open fields
+# of running commands; all of it together waits at most this long.
+STOP_WITHDRAWAL_TIMEOUT = 2.0
 # Shared pauses also block the state reads of the same round.
 _PAUSES = frozenset({"paused", "rate_limited"})
 WriteValidator = Callable[[Device, dict[str, Any]], bool]
@@ -88,6 +91,10 @@ class BaconAccount:
         self.invalid_messages = 0
         # X70: unconfirmed commands whose open fields were taken back.
         self.withdrawn_commands = 0
+        # X134b: the command each device runs, and the fields a stop has
+        # taken back of it already.
+        self._commands: dict[str, tuple[dict[str, Any], bool]] = {}
+        self._taken_back: dict[str, set[str]] = {}
         # P18.1: reconnects because the device list named another region.
         self.region_changes = 0
         # The broker of the current connection.
@@ -168,6 +175,8 @@ class BaconAccount:
         )
 
     async def close(self) -> None:
+        # X134b: before the connection ends, while it still sends.
+        await self.withdraw_open()
         task = self._task
         if task is not None:
             if task.done():
@@ -890,18 +899,26 @@ class BaconAccount:
             object_payload(encoded)
             if len(encoded.encode()) > MAX_BYTES:
                 raise BaconError("invalid_payload")
+            # X134b: own requests of other fields left open before are taken
+            # back with this command; one another source changed since is
+            # no longer ours (see _still_open) and stays.
+            others = {key: value for key, value in left.items() if key not in desired}
             if not trigger and _contains(baseline.reported, desired):
-                if superseded:
+                if superseded or others:
                     # The unit already shows the value: take back the old
                     # request instead of sending the same value again.
-                    await self._settle(serial, superseded)
+                    await self._settle(serial, {**superseded, **others})
                 return baseline
+            if others:
+                await self._settle(serial, others)
             self._rejected.discard(serial)
             assert self.client.subject is not None
             mqtt = self._mqtt
             generation = self.generation
             if mqtt is None:
                 raise BaconError("connection")
+            command = (desired, trigger)
+            self._commands[serial] = command
             try:
                 async with asyncio.timeout(self._timeout):
                     # A lost PUBACK is ambiguous. Never publish the command twice.
@@ -960,21 +977,63 @@ class BaconAccount:
                 )
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
+            finally:
+                if self._commands.get(serial) is command:
+                    del self._commands[serial]
+                    self._taken_back.pop(serial, None)
 
     def _open_fields(
         self, serial: str, desired: dict[str, Any], trigger: bool
     ) -> dict[str, Any]:
-        """The fields of a command the reported state does not show."""
+        """The fields of a command the reported state does not show.
+
+        Fields a stop has taken back already (X134b) are no longer open.
+        """
         if serial in self._rejected:
             # A rejected command changed nothing.
             return {}
         state = self.devices[serial].state
         reported = state.reported if state is not None else {}
+        taken = self._taken_back.get(serial, set())
         return {
             key: value
             for key, value in desired.items()
-            if trigger or not _contains(reported, {key: value})
+            if key not in taken and (trigger or not _contains(reported, {key: value}))
         }
+
+    async def withdraw_open(self, within: float = STOP_WITHDRAWAL_TIMEOUT) -> None:
+        """X134b: take back the open fields of running commands before a stop."""
+        await withdraw_open_commands((self,), within)
+
+    def _stop_withdrawals(self) -> list[Coroutine[Any, Any, None]]:
+        return [self._withdraw_on_stop(serial) for serial in tuple(self._commands)]
+
+    async def _withdraw_on_stop(self, serial: str) -> None:
+        """X134b: an unload or a stop takes back the fields of a running
+        command the unit has not taken yet, once, while the connection still
+        sends. The command then ends as before; the fields taken back are no
+        longer kept as open (X134). Without the connection nothing is sent and
+        the fields stay kept, as before."""
+        command = self._commands.get(serial)
+        if command is None:
+            return
+        fields = self._open_fields(serial, *command)
+        if (
+            not fields
+            or not self.connected
+            or self._mqtt is None
+            or serial not in self._claimed
+        ):
+            return
+        await self._send_withdrawal(serial, fields)
+        self.withdrawn_commands += 1
+        if self._commands.get(serial) is command:
+            self._taken_back.setdefault(serial, set()).update(fields)
+
+    async def _send_withdrawal(self, serial: str, fields: dict[str, Any]) -> None:
+        """Set each field to ``null``, which removes it from the requested state."""
+        encoded = json.dumps({"state": {"desired": dict.fromkeys(fields)}})
+        await self._publish(serial, "shadows/state/update", encoded)
 
     def _leave_open(self, serial: str, fields: dict[str, Any]) -> None:
         """X134: remember own fields that stay open in the requested state."""
@@ -985,10 +1044,9 @@ class BaconAccount:
         """X134: take back own open fields the unit already shows otherwise."""
         assert self.client.subject is not None
         own = (self.client.subject, serial)
-        encoded = json.dumps({"state": {"desired": dict.fromkeys(fields)}})
         with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
             async with asyncio.timeout(self._timeout):
-                await self._publish(serial, "shadows/state/update", encoded)
+                await self._send_withdrawal(serial, fields)
                 self.withdrawn_commands += 1
                 _forget(own, fields)
 
@@ -1017,10 +1075,9 @@ class BaconAccount:
             or serial not in self._claimed
         ):
             return open_fields
-        encoded = json.dumps({"state": {"desired": dict.fromkeys(open_fields)}})
         with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
             async with asyncio.timeout(self._timeout):
-                await self._publish(serial, "shadows/state/update", encoded)
+                await self._send_withdrawal(serial, open_fields)
                 self.withdrawn_commands += 1
                 return {}
         return open_fields
@@ -1188,6 +1245,33 @@ class BaconAccount:
             # P18.3: where the daily energy imports stand, per family.
             "bacon_history": history.diagnostics(self.client),
         }
+
+
+async def withdraw_open_commands(
+    accounts: Iterable[BaconAccount], within: float = STOP_WITHDRAWAL_TIMEOUT
+) -> None:
+    """X134b: best effort before an unload or a stop of Home Assistant.
+
+    The open fields of every running command are taken back at the same time,
+    in at most ``within`` seconds altogether. A failure or the time running
+    out never fails or holds up the stop; the fields then stay kept as open
+    (X134), and the next command of such a field replaces them.
+    """
+    withdrawals = [item for account in accounts for item in account._stop_withdrawals()]
+    if not withdrawals:
+        return
+    try:
+        async with asyncio.timeout(within):
+            results = await asyncio.gather(*withdrawals, return_exceptions=True)
+    except TimeoutError:
+        _LOGGER.debug("Open commands could not all be taken back before the stop")
+        return
+    for result in results:
+        if isinstance(result, BaseException):
+            _LOGGER.debug(
+                "An open command could not be taken back before the stop",
+                exc_info=result,
+            )
 
 
 def _still_open(left: dict[str, Any], baseline: Shadow) -> dict[str, Any]:

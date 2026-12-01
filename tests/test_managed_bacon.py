@@ -14,6 +14,7 @@ import pytest
 from aiohttp import web
 from homeassistant.config_entries import SOURCE_REAUTH
 
+from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.bacon.client import BaconClient
 from custom_components.bosch_buderus_heating.bacon.entity import BaconConnectivity
 from custom_components.bosch_buderus_heating.bacon.models import (
@@ -493,6 +494,93 @@ async def test_stopping_a_pending_write_never_confirms_or_replays(hass, stage):
         assert view(owner, B).available(B)
         assert not old.available(A)
         assert len(broker.connections) == 1
+
+
+async def unconfirmed_setpoint(owner, broker):
+    """A setpoint the unit does not take; return once it went out."""
+    broker.refused = {"tempSetpoint"}
+    command = asyncio.create_task(
+        view(owner).write_state(A, {"tempSetpoint": 55}, lambda *_: True)
+    )
+    await eventually(lambda: (A, {"tempSetpoint": 55}) in broker.writes)
+    return command
+
+
+async def stop_home_assistant(hass):
+    """The start of Home Assistant's stop (HomeAssistant.async_stop): stage 1
+    runs the shutdown jobs, then stage 2 cancels every background task before
+    the stop event. The later stages would also end the test's own helpers."""
+    jobs = [
+        hass.async_run_hass_job(item.job, *item.args)
+        for item in tuple(hass._shutdown_jobs)
+    ]
+    await asyncio.gather(*(job for job in jobs if job is not None))
+    for task in tuple(hass._background_tasks):
+        task.cancel("Home Assistant is stopping")
+
+
+async def test_a_reload_takes_back_an_unconfirmed_write_first(hass):
+    """X134b: the unload of a reload first takes back the setpoint the unit
+    has not taken, while the sources still send; nothing stays open, and the
+    reloaded entry's command of that field goes through at once."""
+    broker = Broker()
+    async with connected(hass, broker) as (entry, _, owner, _):
+        await eventually(lambda: ready(owner, A) and ready(owner, B))
+        account = view(owner).account
+        command = await unconfirmed_setpoint(owner, broker)
+        assert await owner.unload()
+        with pytest.raises(BaconError, match="source_stopped"):
+            await command
+        shadow = broker.data[A]["shadow"]
+        assert broker.writes == [(A, {"tempSetpoint": 55}), (A, {"tempSetpoint": None})]
+        assert shadow["state"]["desired"] == {}
+        assert account.withdrawn_commands == 1
+        assert bacon_session._LEFT_OPEN == {}
+        broker.refused.clear()
+        async with running(hass, broker, restart=entry) as (_, _, again, _):
+            await eventually(lambda: ready(again, A))
+            assert view(again).account is not account
+            result = await view(again).write_state(
+                A, {"tempSetpoint": 45}, lambda *_: True
+            )
+            assert result.reported["tempSetpoint"] == 45
+        assert broker.writes == [
+            (A, {"tempSetpoint": 55}),
+            (A, {"tempSetpoint": None}),
+            (A, {"tempSetpoint": 45}),
+        ]
+
+
+async def test_a_stop_of_home_assistant_takes_back_an_unconfirmed_write_first(hass):
+    """X134b: a stop of Home Assistant takes back the open setpoint in its
+    first stage, before the connection ends with the background tasks."""
+    broker = Broker()
+    async with connected(hass, broker) as (_, _, owner, _):
+        await eventually(lambda: ready(owner, A) and ready(owner, B))
+        account = view(owner).account
+        command = await unconfirmed_setpoint(owner, broker)
+        await stop_home_assistant(hass)
+        with pytest.raises(BaconError):
+            await command
+        await eventually(lambda: account._task.done())
+        assert broker.writes == [(A, {"tempSetpoint": 55}), (A, {"tempSetpoint": None})]
+        assert broker.data[A]["shadow"]["state"]["desired"] == {}
+        assert account.withdrawn_commands == 1
+        assert bacon_session._LEFT_OPEN == {}
+
+
+async def test_a_withdrawal_for_a_stopped_source_fails_instead_of_vanishing(hass):
+    """X134b: outside a command a withdrawal for a device whose source has
+    stopped is not dropped quietly as sent: the field then stays kept."""
+    broker = Broker()
+    async with connected(hass, broker) as (_, cloud, owner, _):
+        await eventually(lambda: ready(owner, A) and ready(owner, B))
+        account = view(owner).account
+        manager = owner.connections.management
+        manager.set_binding_enabled(manager.edit(cloud), binding(owner, A), False)
+        with pytest.raises(BaconError, match="source_stopped"):
+            await account._send_withdrawal(A, {"tempSetpoint": 55})
+        assert broker.writes == []
 
 
 async def test_a_reload_during_an_unconfirmed_write_leaves_no_busy_field(hass):
