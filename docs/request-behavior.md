@@ -128,7 +128,8 @@ readings such a failed request (a timeout, a server error or a rate limit)
 left unread, and those still waiting behind it, are searched again on the
 schedule of the search for missing parts (after 5, 15 and 60 minutes, then
 less often, for at most a day, with the usual log warning); a 403 or 404
-answer then ends their search. Otherwise none of them is read again while
+answer then ends their search, and the log names such readings as refused
+or not there instead of found again. Otherwise none of them is read again while
 running; the next discovery (a restart, a firmware change or a requested
 search) reads them once more. A directory
 that answers 404 gets no such reads. A reading that answered once and is

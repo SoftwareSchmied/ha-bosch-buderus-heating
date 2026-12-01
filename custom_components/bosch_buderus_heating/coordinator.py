@@ -5936,7 +5936,7 @@ class BoschBuderusDataUpdateCoordinator(
             ):
                 # X128: the cloud answered the late read without data
                 # (refused or not there); it is not searched again.
-                del recovery.missing[path]
+                recovery.drop(path)
         recovery.finish(
             found, now_monotonic, result="success" if found else "nothing_found"
         )
