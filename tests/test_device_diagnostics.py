@@ -118,3 +118,16 @@ async def test_the_list_is_capped_but_the_counts_cover_everything(
     assert len(report["entities"]) == 2
     assert report["entities_truncated"] is True
     assert report["device"]["entity_count"] == 4
+
+
+async def test_the_report_points_to_the_diagnostics_of_the_entry(
+    hass: HomeAssistant,
+) -> None:
+    """X147: a device's report says first where the details are."""
+    entry, device = await _setup(hass)
+    report = await async_get_device_diagnostics(hass, entry, device)
+    assert list(report)[:2] == ["diagnostics_schema", "note"]
+    note = report["note"]
+    assert "Download diagnostics" in note
+    assert "next to the entry" in note and "Hubs" in note
+    assert "config_entry-" in note

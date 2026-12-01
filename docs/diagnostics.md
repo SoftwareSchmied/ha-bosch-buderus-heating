@@ -29,7 +29,9 @@ name that looks like an identifier (five or more digits in a row, a
 hexadecimal run of eight or more characters, an address, or other characters
 than letters, digits, `_` and `.`) is still masked as `{hs}`, `{hc}` and so
 on. Names with a few digits such as `hc1`, `TB0` or `input2` stay visible.
-The logs keep masking every unknown name.
+The logs keep masking every unknown name. A device's own diagnostics start
+with a `note` that points to the diagnostics of the entry (see
+[Diagnostics of one device](#diagnostics-of-one-device)).
 
 Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
 update report was read: its last log lines, reduced by an allowlist (described
@@ -931,8 +933,12 @@ no extra requests. See [managed local access](local-runtime.md).
 
 1. Open **Settings → Devices & services**.
 2. Open **Bosch/Buderus Home Comfort**.
-3. Open the integration's three-dot menu.
-4. Select **Download diagnostics**.
+3. Open the three-dot menu **⋮** next to the entry (under "Hubs").
+4. Select **Download diagnostics** (German: **Diagnosedaten herunterladen**).
+
+The file name starts with `config_entry-`. Only this file holds the paths,
+the answers of the gateway (such as 403 or 404) and the local access; the
+diagnostics of a single device (below) do not.
 
 Always review the file before publishing it. Automatic redaction is an
 additional layer of protection, not a replacement for reviewing a file before
@@ -947,7 +953,9 @@ download stay complete (0.9.3-beta.8).
 
 Each device page also offers **Download diagnostics** (0.9.3). The report of a
 device holds the same `diagnostics_schema` and `privacy` block as the report
-of the integration and, for this one device only: whether it has a parent
+of the integration, since schema 53 a `note` (in English) that the details
+are only in the diagnostics of the entry and how to download them, and, for
+this one device only: whether it has a parent
 device and is disabled, the number of its entities and of those disabled, the
 entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 `disabled`, `not_loaded`), and one row per entity (at most 500; then

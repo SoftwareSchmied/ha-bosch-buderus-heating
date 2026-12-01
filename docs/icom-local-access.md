@@ -453,7 +453,10 @@ The protocol is implemented from public descriptions. If something does not
 work as described, please tell me in an
 [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81)
-what happened, with the diagnostics of the integration attached. Helpful in
+what happened, with the diagnostics of the entry attached (**⋮** next to the
+entry under "Hubs" → **Download diagnostics**; the file name starts with
+`config_entry-`; the diagnostics of a single device do not contain the paths
+and the local access). Helpful in
 such a report: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
 long the gateway runs without a hang; whether a change takes the expected way
