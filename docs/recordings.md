@@ -111,7 +111,10 @@ the others answer is left out for three hours. A local answer in which no
 slot is a valid value (every slot is no pair of numbers) is such a failed
 read too, not a recording: its state is `invalid`, a warning names the
 recording once, and it is also read again once after every start, as an
-update may have fixed the reading. A recording whose whole
+update may have fixed the reading. A local answer in which more than half
+of the slots are not valid is still taken with its valid slots, but a
+warning names the recording once per start and the diagnostics show the
+share of the last such answer (`local_invalid_share`). A recording whose whole
 history does not arrive within 30 seconds is read by its last two days
 only. Nothing is read while no period entity is enabled, the import is
 off and no other part of the integration needs the recordings, except once
@@ -544,7 +547,8 @@ is no pair of numbers or has a negative count is left out
 (`answer_invalid_value`), and a group whose end lies before its start is left
 out (`answer_reversed_group`); the other slots and groups are kept. An
 answer without a single valid slot is a failed read (state `invalid`, see
-above). A
+above); one in which more than half of the slots are not valid is taken and
+logged once per start (`local_invalid_share`, see above). A
 recording type other than `actual` does not drop the recording, and a group
 of another sample rate is left out as `answer_unknown_rate`.
 
@@ -590,7 +594,9 @@ a recording left out for its unit is asked again as soon as a version takes
 that unit, and once when an earlier version kept no unit for it;
 `unit_assumed: kWh` for an energy recording whose last answer named no unit
 (with the event `answer_unit_assumed_kwh`), `unit_changed` for the gas of a
-WDDW2 whose kind of unit changed, and the event `answer_gap_with_value` (see
+WDDW2 whose kind of unit changed, `local_invalid_share` (above 0.5) while the
+last local answer taken held more than half invalid slots, and the event
+`answer_gap_with_value` (see
 [counts that do not fit](#counts-that-do-not-fit));
 a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and
