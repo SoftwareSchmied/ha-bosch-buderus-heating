@@ -8,7 +8,7 @@ Versioning after its first tagged preview.
 ### Changed
 
 - **Repair notices of changed entity IDs:** with more than 50 entries, the notice of entity IDs changed to the current names and the one of kept entity IDs come in numbered parts of 50 (*(1/3)* and so on) instead of one very long list.
-- **Target supply temperature of a heating circuit:** read every 60 seconds (120 seconds with the cloud-friendly profile) together with the heating supply setpoint, instead of every 15 minutes (30), so it follows the heating curve as closely. It goes into the bulk request that is read every minute anyway.
+- **Target supply temperature of a heating circuit:** read every 60 seconds (120 seconds with the cloud-friendly profile) together with the heating supply setpoint, instead of every 15 minutes (30), so it follows the heating curve as closely. It goes into the bulk request that is read every minute anyway. Where the cloud reports both as writable, they are read every 5 minutes with the settings.
 
 ### Added
 
