@@ -70,6 +70,7 @@ from .performance import (
     ratio,
     unknown_reason,
 )
+from .update_gate import follow_clock
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceInfo
@@ -227,7 +228,15 @@ class DhwChargeMonitor:
     def subscribe(self, entry: DiscoveryLifecycle) -> None:
         """Follow the coordinator's updates while ``entry`` uses the monitor."""
         if self._unsubscribe is None:
-            self._unsubscribe = self._coordinator.async_add_listener(self.update)
+            listener = self._coordinator.async_add_listener(self.update)
+            # X120: its time windows also end after a cycle without news.
+            clock = follow_clock(self._coordinator, self.update)
+
+            def unsubscribe() -> None:
+                listener()
+                clock()
+
+            self._unsubscribe = unsubscribe
         self._users += 1
 
         def release() -> None:

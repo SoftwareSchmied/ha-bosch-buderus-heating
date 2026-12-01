@@ -89,6 +89,12 @@ class PointTClient:
         """Return privacy-safe aggregate request metrics."""
         return self._transport.metrics
 
+    @property
+    def requests_sent(self) -> int | None:
+        """X120: the requests counted so far (shared by the gateways of an
+        account); None for a client whose reads are not counted here."""
+        return self.metrics.requests_total
+
     async def get_gateways(self) -> tuple[Gateway, ...]:
         """Return the gateways visible to the current account."""
         if self._gateway_id is not None:

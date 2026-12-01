@@ -49,6 +49,8 @@ class CoordinatorView(Protocol):
     assumed_fresh: Callable[[str], Resource | None]
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
+    # X120: the cloud coordinators; read by ``update_gate.follow_clock``.
+    async_add_clock_listener: Callable[[Callable[[], None]], Callable[[], None]]
 
     @property
     def writes_locally(self) -> bool: ...

@@ -333,6 +333,23 @@ moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
 
+The coordinator still wakes every minute. Since the version after 0.9.3, a
+wake-up in which nothing is due, nothing is requested (also not by another
+system of the same account), the cloud is usable and every reading stays the
+same no longer recalculates every entity. Only the entities whose state
+changes with the clock alone look again in that minute: holiday active (of
+the system and of each circuit), next holiday, the holiday and room
+controller event calendars, the optimised tariff hour, the current level of a
+room controller hot water program and the calculated COP (start phase and low
+COP time), as well as the defrost and hot water charge tracking. Time
+programs keep their own minute timer, and the expiry of a reading keeps its
+own timer as well. Every other cycle, a pause, an outage, a failed cycle and
+new local readings update all entities as before. This saves about every
+second update pass in the cloud-friendly profile, and the passes of the
+cloud wake-ups while values are shown from the local access (their cloud
+copies are read every 15 minutes only). An iCom system without a cloud
+account keeps updating all entities every minute.
+
 Since 0.9.3-beta.7 five live values are operating values even when the system
 reports them as writable: the active heat source of a hybrid system
 (`/heatSources/hybrid/activeHeatSource`), the fan level, air quality and
@@ -859,3 +876,16 @@ fehlender Sollwert wird dabei nur am tatsächlich gemeldeten Heizkreis und bei
 bestätigtem Handbetrieb weitergeprüft. Eine erfolgreiche Antwort kann das
 Bedienelement ohne Neustart ergänzen. Vorhandene 403-Pausen und Cloud-Sperrzeiten
 bleiben erhalten.
+
+Seit der Version nach 0.9.3 berechnet ein minütliches Aufwachen, bei dem
+nichts fällig ist, nichts angefragt wird (auch nicht von einer anderen Anlage
+desselben Kontos), die Cloud nutzbar ist und alle Werte gleich bleiben, nicht
+mehr alle Entitäten neu. In dieser Minute schauen nur die Entitäten erneut,
+die sich allein mit der Uhr ändern: Urlaub aktiv (Anlage und Kreise),
+nächster Urlaub, die Urlaubs- und Ereigniskalender, die optimierte
+Tarifstunde, die aktuelle Stufe eines Warmwasserprogramms am Raumregler und
+die berechnete Leistungszahl (Startphase, Zeit mit niedriger Leistungszahl)
+sowie die Abtau- und Warmwasserladungserkennung. Zeitprogramme behalten ihren
+eigenen Minutentimer, der Ablauf eines Werts seinen eigenen Timer. Jeder
+andere Zyklus, eine Pause, ein Ausfall, ein gescheiterter Zyklus und neue
+lokale Werte aktualisieren alle Entitäten wie bisher.

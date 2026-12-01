@@ -68,6 +68,7 @@ from .pointt import (
 from .rrc_contract_absence import WEEKDAY_DESCRIPTIONS, WEEKDAY_TITLES
 from .rrc_events import EventFields, EventState, RrcEvent
 from .rrc_write import RrcWritePending
+from .update_gate import follow_clock
 from .writes import (
     ContractRejected,
     ControlLocked,
@@ -340,6 +341,10 @@ class RrcEventCalendar(
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         await self._async_resolve_timezone()
+        # X120: the current event follows the clock, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

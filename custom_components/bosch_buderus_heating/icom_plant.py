@@ -121,6 +121,11 @@ class IcomTreeClient(PointTClient):
         self._answered: set[str] = set()
         self._refusing = False
 
+    @property
+    def requests_sent(self) -> int | None:
+        """X120: the reads go to the gateway and are not counted here."""
+        return None
+
     def source(self) -> IcomSource | None:
         """The running local access of the target, looked up per read."""
         return _source(self._runtime, self._target_id)
