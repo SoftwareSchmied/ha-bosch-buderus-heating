@@ -49,7 +49,7 @@ from custom_components.bosch_buderus_heating.writes import (
     ControlUnused,
     WriteBusy,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 
@@ -144,7 +144,7 @@ def test_climate_identity_and_measurement(hass):
     _, coordinator, entity = setup(hass)
     assert entity.name == "Heating circuit 2"
     assert entity.unique_id == "gateway:heatingCircuits:hc2:climate"
-    assert entity.device_info["identifiers"] == {(DOMAIN, "gateway")}
+    assert device_info_dict(entity.device_info)["identifiers"] == {(DOMAIN, "gateway")}
     assert entity.hvac_modes == [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
     assert entity.hvac_mode == HVACMode.HEAT
     assert entity.native_target_temperature == 19

@@ -199,7 +199,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import TEMPERATURE_UNIT_CAPABILITY, MockConfigEntry
 from tests.helpers.heat_generator_contract import check_contract
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import (
@@ -2327,7 +2327,9 @@ NAMED_EXCEPTIONS += tuple(
 # - the state attribute ``temperature_unit`` of climate and water heater
 #   entities (newer versions list TEMPERATURE_UNIT in ClimateEntityStateAttribute
 #   and WaterHeaterStateAttribute and show the unit; older ones do not, also
-#   2026.9, which has both enums already but without this member);
+#   2026.9, which has both enums already but without this member; from 2026.12
+#   it is a capability attribute, still shown in the state, and the state
+#   member is deprecated);
 # - the area of an entity's device in front of a generated entity ID (newer
 #   versions have EntityNamePart; older ones build the entity ID from the
 #   device and entity name only).
@@ -2336,10 +2338,12 @@ NAMED_EXCEPTIONS += tuple(
 # state before comparing (``for_this_home_assistant``); with the feature
 # nothing is taken out, so the comparison on 2026.11 stays complete.
 HA_TEMPERATURE_UNIT: dict[str, bool] = {
-    "climate": hasattr(
+    "climate": TEMPERATURE_UNIT_CAPABILITY["climate"]
+    or hasattr(
         getattr(climate_const, "ClimateEntityStateAttribute", None), "TEMPERATURE_UNIT"
     ),
-    "water_heater": hasattr(
+    "water_heater": TEMPERATURE_UNIT_CAPABILITY["water_heater"]
+    or hasattr(
         getattr(water_heater_const, "WaterHeaterStateAttribute", None),
         "TEMPERATURE_UNIT",
     ),

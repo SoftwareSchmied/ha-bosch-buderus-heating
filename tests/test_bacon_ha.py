@@ -38,7 +38,7 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.bosch_buderus_heating.pointt import AuthTokens, Brand, Gateway
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 from tests.test_bacon_contracts import token
 from tests.test_bacon_session import emit, environment
 
@@ -255,7 +255,7 @@ async def test_entity_registry_identity_and_redacted_diagnostics(hass):
     assert entity.is_on is True
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=configured.entry_id,
-        **entity.device_info,
+        **device_info_dict(entity.device_info),
     )
     registered = er.async_get(hass).async_get_or_create(
         "binary_sensor",

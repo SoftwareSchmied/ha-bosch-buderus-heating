@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.write_policies import ContractRejec
 from custom_components.bosch_buderus_heating.writes import WriteBusy
 from tests import test_dynamic_controls
 from tests.circuit_control_helpers import coordinator_for, variant
+from tests.ha_test_helpers import device_info_dict
 from tests.test_program_names import NAME, gateway_for
 
 ICOM = "icom/tbso.json"
@@ -76,7 +77,7 @@ async def test_the_name_length_follows_the_reading_and_has_a_default(environment
     assert entity.native_max >= 1
     gateway.coordinator.data.pop(NAME)
     assert entity.native_max == entity.entity_description.native_max
-    assert entity.device_info["identifiers"]
+    assert device_info_dict(entity.device_info)["identifiers"]
 
 
 @pytest.mark.parametrize(
@@ -184,5 +185,5 @@ async def test_tariff_entities_show_nothing_for_an_outdated_reading(hass):
 async def test_tariff_entities_belong_to_the_gateway_device(hass):
     coordinator = coordinator_for(hass, variant(ICOM, "on"))
     sensor = TariffIdSensor(coordinator)
-    assert sensor.device_info["identifiers"]
+    assert device_info_dict(sensor.device_info)["identifiers"]
     await sensor.async_update()

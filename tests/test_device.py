@@ -21,7 +21,7 @@ from custom_components.bosch_buderus_heating.device import (
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
 from custom_components.bosch_buderus_heating.resource_catalog import resource_name
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 
 def _coordinator(
@@ -72,7 +72,7 @@ def test_gateway_uses_pointt_brand_and_readable_model(hass: HomeAssistant) -> No
         ),
     )
 
-    info = device_info_for_resource(coordinator, "/system/brand")
+    info = device_info_dict(device_info_for_resource(coordinator, "/system/brand"))
 
     assert info["identifiers"] == {(DOMAIN, "gateway-one")}
     assert info["manufacturer"] == "Buderus"
@@ -94,7 +94,7 @@ def test_new_function_groups_retain_registered_device_and_user_choices(
     entities = er.async_get(hass)
     original = devices.async_get_or_create(
         config_entry_id=entry.entry_id,
-        **device_info_for_resource(coordinator, "/gateway"),
+        **device_info_dict(device_info_for_resource(coordinator, "/gateway")),
     )
     devices.async_update_device(original.id, name_by_user="My heating system")
     saved = entities.async_get_or_create(
@@ -126,7 +126,7 @@ def test_new_function_groups_retain_registered_device_and_user_choices(
         for path in reversed(paths):
             registered = devices.async_get_or_create(
                 config_entry_id=entry.entry_id,
-                **device_info_for_resource(coordinator, path),
+                **device_info_dict(device_info_for_resource(coordinator, path)),
             )
             assert registered.id == original.id
             assert registered.name_by_user == "My heating system"
@@ -177,7 +177,7 @@ def test_system_info_distinguishes_controller_from_gateway(
         ),
     )
 
-    info = device_info_for_resource(coordinator, "/gateway")
+    info = device_info_dict(device_info_for_resource(coordinator, "/gateway"))
 
     assert info["model"] == "MX400"
     assert info["name"] == "MX400"
@@ -201,7 +201,7 @@ def test_ambiguous_controller_info_does_not_guess(hass: HomeAssistant) -> None:
         ),
     )
 
-    info = device_info_for_resource(coordinator, "/gateway")
+    info = device_info_dict(device_info_for_resource(coordinator, "/gateway"))
 
     assert info["model"] == "Heating system"
     assert info["name"] == "Heating"
@@ -216,7 +216,9 @@ def test_configured_brand_is_fallback_when_brand_resource_is_missing(
         gateway=Gateway("gateway-one", model="mx300"),
     )
 
-    info = device_info_for_resource(coordinator, "/heatSources/overallStatus")
+    info = device_info_dict(
+        device_info_for_resource(coordinator, "/heatSources/overallStatus")
+    )
 
     assert info["manufacturer"] == "Bosch"
     assert info["model"] == "MX300"
@@ -233,7 +235,9 @@ def test_logical_entity_uses_configured_group_on_shared_gateway(
     )
     coordinator = _coordinator(hass, resources=resources)
 
-    info = device_info_for_resource(coordinator, "/heatingCircuits/hc2/operationMode")
+    info = device_info_dict(
+        device_info_for_resource(coordinator, "/heatingCircuits/hc2/operationMode")
+    )
     name = grouped_entity_name(
         coordinator, "/heatingCircuits/hc2/operationMode", "Operation mode"
     )
@@ -253,7 +257,9 @@ def test_single_heat_source_is_identified_as_heat_pump(hass: HomeAssistant) -> N
     )
     coordinator = _coordinator(hass, resources=resources)
 
-    info = device_info_for_resource(coordinator, "/heatSources/hs1/workingTime")
+    info = device_info_dict(
+        device_info_for_resource(coordinator, "/heatSources/hs1/workingTime")
+    )
     name = grouped_entity_name(
         coordinator, "/heatSources/hs1/workingTime", "Operating time Total"
     )
@@ -286,7 +292,7 @@ def test_unknown_brand_preserves_neutral_legacy_fallback(hass: HomeAssistant) ->
         resources=(Resource("/system/brand", "Other", True),),
     )
 
-    info = device_info_for_resource(coordinator, "/system/brand")
+    info = device_info_dict(device_info_for_resource(coordinator, "/system/brand"))
 
     assert info["manufacturer"] == "Bosch Thermotechnology"
 
@@ -302,7 +308,9 @@ def test_unknown_heat_source_and_descriptive_model_keep_generic_names(
         resources=(resource,),
     )
 
-    gateway_info = device_info_for_resource(coordinator, "/system/overallStatus")
+    gateway_info = device_info_dict(
+        device_info_for_resource(coordinator, "/system/overallStatus")
+    )
     source_name = grouped_entity_name(coordinator, resource.path, "Operating time")
 
     assert gateway_info["model"] == "Compress 7000i AW"
@@ -409,7 +417,7 @@ def test_serial_numbers_without_control_or_filler_characters(
             Resource("/system/info", values=(row,)),
         ),
     )
-    info = device_info_for_resource(coordinator, "/system/brand")
+    info = device_info_dict(device_info_for_resource(coordinator, "/system/brand"))
     assert info.get("serial_number") == expected
 
 
@@ -425,5 +433,8 @@ def test_a_filler_gateway_serial_falls_back_to_the_system_info(
         ),
     )
     assert (
-        device_info_for_resource(coordinator, "/system/brand")["serial_number"] == "P-1"
+        device_info_dict(device_info_for_resource(coordinator, "/system/brand"))[
+            "serial_number"
+        ]
+        == "P-1"
     )

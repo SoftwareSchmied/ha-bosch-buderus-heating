@@ -52,7 +52,7 @@ from custom_components.bosch_buderus_heating.wallbox_sensor import (
     DESCRIPTIONS,
     WallboxSensor,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 from tests.helpers.managed_runtime import wait_for_sources, wallbox_coordinators
 from tests.test_pointt_transport_and_client import serve
 
@@ -637,14 +637,17 @@ async def test_sensors_keep_unknown_invalid_values_and_expire_all_sections(hass)
     with patch(ROOT + ".wallbox.monotonic", return_value=100) as now:
         await coord.async_refresh()
         assert all(entity.available for entity in entities)
-        assert entities[0].device_info["model"] == "Synthetic wallbox"
-        assert entities[0].device_info["manufacturer"] == "Bosch Thermotechnology"
+        assert device_info_dict(entities[0].device_info)["model"] == "Synthetic wallbox"
+        assert (
+            device_info_dict(entities[0].device_info)["manufacturer"]
+            == "Bosch Thermotechnology"
+        )
         coord._next.clear()
         data["telemetry"]["values"] = {}
         data["info"]["values"] = {}
         await coord.async_refresh()
         assert entities[0].available and entities[0].native_value is None
-        assert entities[0].device_info["model"] is None
+        assert device_info_dict(entities[0].device_info)["model"] is None
         now.return_value = 4000
         assert all(not entity.available for entity in entities)
 

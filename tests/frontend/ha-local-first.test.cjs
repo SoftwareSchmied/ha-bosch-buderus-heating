@@ -53,8 +53,10 @@ const path = require("node:path");
     await page.getByRole("button", {name: de ? "Integration hinzufügen" : "Add integration", exact: true}).first().click();
     // Wait until the list of integrations is shown, then search it. The
     // 2026.5 frontend gives the list items no role, so they are found by tag.
+    // On a narrow screen the 2026.12 frontend opens on a list of brands.
     const integrations = page.locator("ha-integration-list-item");
-    await integrations.nth(5).waitFor();
+    const brands = page.locator("dialog-add-integration").getByRole("listitem");
+    await integrations.nth(5).or(brands.nth(5)).first().waitFor();
     const search = page.getByRole("textbox").last();
     await search.fill("Home Comfort");
     await integrations.filter({has: page.getByText(process.env.LOCAL_FIRST_NAME, {exact: true})}).first().click();
@@ -62,7 +64,7 @@ const path = require("node:path");
       ? ["Cloud-Zugang", "Cloud und lokaler Zugang (empfohlen)", "Nur lokaler Zugang"]
       : ["Cloud access", "Cloud and local access (recommended)", "Local access only"];
     // The description names the choices too: only the menu items count.
-    const item = option => page.locator("ha-md-list-item, ha-list-item, mwc-list-item").filter({hasText: option}).first();
+    const item = option => page.locator("ha-md-list-item, ha-list-item-button, ha-list-item, mwc-list-item").filter({hasText: option}).first();
     for (const option of options) await item(option).waitFor({timeout: 30000});
     if (process.env.LOCAL_SETUP_OUTPUT) await page.screenshot({path: path.join(process.env.LOCAL_SETUP_OUTPUT, `menu-${de ? "de" : "en"}.png`)});
     await item(options[choice === "local_only" ? 2 : 0]).click();

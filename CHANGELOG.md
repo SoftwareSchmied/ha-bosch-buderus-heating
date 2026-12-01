@@ -30,6 +30,10 @@ Versioning after its first tagged preview.
 - **Single readings (HTTP 428):** main paths that answer with an empty list no longer start a full discovery every hour; they count as no data, like a refusal.
 - **Hot water circuits without a temperature setting on Home Assistant 2026.12:** they keep the attribute `temperature_unit`. Home Assistant 2026.12 lists it among the capabilities, which such a circuit left out. Checked with simulated readings on the 2026.12 beta.
 
+### Maintenance
+
+- **Tests for Home Assistant 2026.12:** the test suite and the dialog browser tests also run on Home Assistant 2026.12 (checked with 2026.12.0b2). Tests read device information without dictionary access, expect the temperature unit among the capabilities where Home Assistant lists it there, create a label before they use it, and find the new menu items and the brand list of the narrow "Add integration" dialog. The loop scope of asynchronous fixtures is set explicitly. The test pins stay at 2026.11.3 until 2026.12 is released.
+
 ## [0.9.3] - 2026-11-30
 
 > [!IMPORTANT]

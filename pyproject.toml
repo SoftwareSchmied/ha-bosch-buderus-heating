@@ -49,6 +49,8 @@ select = ["ASYNC", "B", "E", "F", "I", "RUF", "SIM", "UP"]
 [tool.pytest.ini_options]
 addopts = "-p no:respx --strict-config --strict-markers --cov=custom_components/bosch_buderus_heating --cov-branch --cov-report=term-missing --cov-fail-under=95"
 asyncio_mode = "auto"
+# pytest-asyncio 1.5 (Home Assistant 2026.12) warns without it; the default.
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
 # D49: a hanging test fails on its own and is named, instead of holding the
