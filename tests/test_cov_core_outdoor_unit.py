@@ -22,7 +22,7 @@ from custom_components.bosch_buderus_heating.outdoor_unit_software import (
     outdoor_unit_software_unique_id,
     track_outdoor_unit_software_sensor,
 )
-from tests.ha_test_helpers import mock_restore_cache_with_extra_data
+from tests.ha_test_helpers import device_info_dict, mock_restore_cache_with_extra_data
 from tests.test_heat_generator import (
     GATEWAY,
     NOW,
@@ -301,7 +301,7 @@ async def test_a_damaged_kept_version_is_dropped(hass: HomeAssistant) -> None:
 async def test_the_device_is_the_system_device(hass: HomeAssistant) -> None:
     coordinator = coordinator_for(hass, OWN_CLOUD)
     (entity,) = _tracked(coordinator)
-    info = entity.device_info
+    info = device_info_dict(entity.device_info)
     assert info is not None
     assert any(GATEWAY in str(value) for value in info.get("identifiers", ()))
     await coordinator.async_shutdown()

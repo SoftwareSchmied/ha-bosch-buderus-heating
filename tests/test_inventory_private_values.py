@@ -17,6 +17,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
+from tests.ha_test_helpers import device_info_dict
 
 GATEWAY = "000123"
 SERIAL = "SYNTHETIC-SERIAL-0001"
@@ -122,7 +123,7 @@ async def test_an_inventory_start_keeps_the_registered_serial_number(
         hass,
         resources=(Resource("/system/brand", "Buderus", True), stored),
     )
-    info = device_info_for_resource(coordinator, "/system/brand")
+    info = device_info_dict(device_info_for_resource(coordinator, "/system/brand"))
     assert "serial_number" not in info
     registry = dr.async_get(hass)
     entry_id = coordinator.config_entry.entry_id
@@ -140,7 +141,12 @@ async def test_an_inventory_start_keeps_the_registered_serial_number(
             discovered()["/gateway/serialId"],
         ),
     )
-    assert device_info_for_resource(live, "/system/brand")["serial_number"] == SERIAL
+    assert (
+        device_info_dict(device_info_for_resource(live, "/system/brand"))[
+            "serial_number"
+        ]
+        == SERIAL
+    )
 
 
 async def test_an_inventory_start_keeps_the_registered_model_and_versions(
@@ -171,7 +177,7 @@ async def test_an_inventory_start_keeps_the_registered_model_and_versions(
     brand = Resource("/system/brand", "Buderus", True)
     gateway = Gateway(GATEWAY, device_type="k40")
     live = _coordinator(hass, gateway=gateway, resources=(brand, info_values))
-    first = device_info_for_resource(live, "/system/brand")
+    first = device_info_dict(device_info_for_resource(live, "/system/brand"))
     assert (first["model"], first["sw_version"], first["hw_version"]) == (
         "MX400",
         "05.04.00",
@@ -184,7 +190,7 @@ async def test_an_inventory_start_keeps_the_registered_model_and_versions(
         hass, gateway=gateway, resources=(brand, stored_resource(info_values))
     )
     start.config_entry = live.config_entry
-    info = device_info_for_resource(start, "/system/brand")
+    info = device_info_dict(device_info_for_resource(start, "/system/brand"))
     for key in ("model", "model_id", "sw_version", "hw_version"):
         assert key not in info
     device = registry.async_get_or_create(config_entry_id=entry_id, **info)
@@ -199,7 +205,7 @@ async def test_an_inventory_start_keeps_the_registered_model_and_versions(
         gateway=Gateway("other-gateway", device_type="k40"),
         resources=(brand, stored_resource(info_values)),
     )
-    created = device_info_for_resource(other, "/system/brand")
+    created = device_info_dict(device_info_for_resource(other, "/system/brand"))
     assert "model" in created and "sw_version" in created
 
 

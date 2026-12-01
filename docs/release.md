@@ -17,6 +17,19 @@ command. The dialogs rely on parts of the frontend that can change between
 releases (the flow form, the dialog and its close button); a difference
 shows here before users see it.
 
+## Tests on a new Home Assistant release
+
+The suite also runs on Home Assistant 2026.12 (checked with 2026.12.0b2), next
+to the pinned 2026.11.3 and the minimum version 2026.5.4. Tests read a device
+info through `device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12
+a device info is a dataclass, and reading it like a dictionary fails a test.
+Whether climate and water heater entities list the temperature unit among
+their capabilities is detected by the feature (`TEMPERATURE_UNIT_CAPABILITY`);
+the golden files and the W0 baseline stay as recorded on 2026.11. Once 2026.12
+is released, I raise the test pins in `pyproject.toml` (`homeassistant`,
+`pytest-homeassistant`, pytest 9.2, pytest-asyncio 1.5) and run the full
+suite and the browser tests on it.
+
 ## 0.9.3 verification
 
 <!-- Fill in at the release: the date, the numbers of the final checks and
