@@ -778,7 +778,7 @@ def test_the_hybrid_blocks_use_the_current_diagnostics_schema():
         DIAGNOSTICS_SCHEMA_VERSION,
     )
 
-    assert DIAGNOSTICS_SCHEMA_VERSION == 52
+    assert DIAGNOSTICS_SCHEMA_VERSION == 53
 
 
 async def test_nothing_is_written_by_building_the_entities(

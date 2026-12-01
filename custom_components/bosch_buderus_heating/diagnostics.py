@@ -141,7 +141,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 52
+DIAGNOSTICS_SCHEMA_VERSION = 53
 _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
@@ -967,6 +967,9 @@ def _gateway_diagnostics(
         "startup_data": _startup_diagnostics(coordinator),
         # Z2: counters and point counts only, no times or levels.
         "switch_program_writes": switch_program_write_diagnostics(coordinator),
+        # Schema 53 (X115): the last write transactions with their requests,
+        # answers and read-backs; masked paths and fixed codes, no values.
+        "write_traces": coordinator.write_traces.as_dict(),
         "start_counter_recovery": coordinator.start_counter_recovery_diagnostics(),
         "technical_metadata": [
             {"path": diagnostic_resource_path(resource.path), "value": value}

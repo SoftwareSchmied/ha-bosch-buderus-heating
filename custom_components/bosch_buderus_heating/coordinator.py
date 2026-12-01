@@ -291,6 +291,15 @@ from .write_follow_up import (
     second_pass_due,
 )
 from .write_policies import RRC_HEAT_PUMP_CONTEXT, UNCHECKED_CONTEXT, rrc_kwargs
+from .write_trace import (
+    KIND_HOLIDAY,
+    KIND_OPERATION,
+    KIND_OTHER,
+    KIND_READ_LIVE,
+    KIND_SETTING,
+    KIND_SWITCH_PROGRAM,
+    WriteTraces,
+)
 from .write_window import SendWindow, send_window
 from .writes import (
     GENERIC_CONTEXT,
@@ -846,6 +855,8 @@ class BoschBuderusDataUpdateCoordinator(
         # F: which readings failed in the last refresh with failures.
         self.last_failed_refresh = LastFailedRefresh()
         self._update_lock = asyncio.Lock()
+        # X115: the traces of the last write transactions (diagnostics).
+        self.write_traces = WriteTraces()
         # U-07: a polling cycle lets a waiting write go first between two
         # requests; what the writes published meanwhile.
         self._poll_yield = PollYield(self._update_lock)
@@ -1417,6 +1428,9 @@ class BoschBuderusDataUpdateCoordinator(
         *,
         steps: int = 1,
         read_back: tuple[float, ...] | None = None,
+        kind: str = KIND_OTHER,
+        path: str | None = None,
+        route: str = "cloud",
     ) -> AsyncIterator[SendWindow]:
         """C58: hold the polling/write lock, but wait for it only so long.
 
@@ -1430,32 +1444,59 @@ class BoschBuderusDataUpdateCoordinator(
         never sent again. A write service checks the time left right before
         each request (``ensure_send_window``); a transaction that ends before
         its first request sent nothing and ends with ``WriteBusy``.
+
+        X115: every transaction leaves a trace for the diagnostics
+        (``write_traces``): ``kind`` and ``path`` say what it concerns,
+        ``route`` its way; its requests and their answers come from the
+        transport.
         """
-        limit = self._write_deadline(deadline, steps, read_back)
-        try:
-            await self._poll_yield.acquire_for_write(WRITE_LOCK_TIMEOUT.total_seconds())
-        except TimeoutError as err:
-            raise WriteBusy(
-                "Another request held the gateway; the change was not sent"
-            ) from err
+        started_at = datetime.now(UTC)
+        started = monotonic()
         window: SendWindow | None = None
+        error: BaseException | None = None
         try:
-            with send_window(limit.total_seconds()) as window:
-                async with asyncio.timeout(limit.total_seconds()) as scope:
-                    yield window
-        except TimeoutError as err:
-            if not scope.expired():
-                raise
-            _LOGGER.debug("A write transaction reached its deadline and was stopped")
-            if window is not None and not window.sent:
+            limit = self._write_deadline(deadline, steps, read_back)
+            try:
+                await self._poll_yield.acquire_for_write(
+                    WRITE_LOCK_TIMEOUT.total_seconds()
+                )
+            except TimeoutError as err:
                 raise WriteBusy(
-                    "The change could not start in time; it was not sent"
+                    "Another request held the gateway; the change was not sent"
                 ) from err
-            raise WriteDeadlineExceeded(
-                "The change was not confirmed in time; nothing is sent again"
-            ) from err
+            try:
+                with send_window(limit.total_seconds()) as window:
+                    async with asyncio.timeout(limit.total_seconds()) as scope:
+                        yield window
+            except TimeoutError as err:
+                if not scope.expired():
+                    raise
+                _LOGGER.debug(
+                    "A write transaction reached its deadline and was stopped"
+                )
+                if window is not None and not window.sent:
+                    raise WriteBusy(
+                        "The change could not start in time; it was not sent"
+                    ) from err
+                raise WriteDeadlineExceeded(
+                    "The change was not confirmed in time; nothing is sent again"
+                ) from err
+            finally:
+                self._update_lock.release()
+        except BaseException as err:
+            error = err
+            raise
         finally:
-            self._update_lock.release()
+            self.write_traces.add(
+                kind=kind,
+                path=path,
+                route=route,
+                started=started_at,
+                seconds=monotonic() - started,
+                scope=window.scope if window is not None else None,
+                sent=window is not None and window.sent,
+                error=error,
+            )
 
     def _open_cycle_reading(self, snapshots: dict[str, ResourceSnapshot]) -> None:
         """U-07: the requests of this cycle may give way to waiting writes;
@@ -1518,7 +1559,7 @@ class BoschBuderusDataUpdateCoordinator(
         """P11.6: read these readings again in one request, under the write
         lock, and publish what changed; nothing is written. A change made of
         several writes reads its inputs and checks its result with it."""
-        async with self._write_transaction():
+        async with self._write_transaction(kind=KIND_READ_LIVE):
             now_monotonic = monotonic()
             if now_monotonic < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now_monotonic)
@@ -1816,7 +1857,12 @@ class BoschBuderusDataUpdateCoordinator(
             )
         by_value = frozenset({path, *coupled_paths(path, policy)})
         read_back = policy.read_back_delays or None
-        async with self._write_transaction(read_back=read_back) as window:
+        async with self._write_transaction(
+            read_back=read_back,
+            kind=KIND_SETTING,
+            path=path,
+            route="local" if local is not None else "cloud",
+        ) as window:
             attempt.window = window
             now_monotonic = monotonic()
             if local is None and now_monotonic < self._cloud_backoff_until:
@@ -2617,7 +2663,9 @@ class BoschBuderusDataUpdateCoordinator(
         steps: int = 1,
     ) -> None:
         sent_before = self.rrc_write_stats.sent_count(contract)
-        async with self._write_transaction(steps=steps) as window:
+        async with self._write_transaction(
+            steps=steps, kind=KIND_OPERATION, path=path
+        ) as window:
             now = monotonic()
             if now < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now)
@@ -2735,6 +2783,10 @@ class BoschBuderusDataUpdateCoordinator(
         async with self._write_transaction(
             HOLIDAY_WRITE_DEADLINE,
             steps=ICOM_HOLIDAY_WRITE_STEPS if icom else HOLIDAY_WRITE_STEPS,
+            kind=KIND_HOLIDAY,
+            path=source.source_path
+            if icom and source is not None
+            else HOLIDAY_CREATE_PATH,
         ) as window:
             now_monotonic = monotonic()
             if now_monotonic < self._cloud_backoff_until:
@@ -3114,7 +3166,7 @@ class BoschBuderusDataUpdateCoordinator(
             sent = True
             stats.sent(contract)
 
-        async with self._write_transaction():
+        async with self._write_transaction(kind=KIND_SWITCH_PROGRAM, path=path):
             now = monotonic()
             if now < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now)
