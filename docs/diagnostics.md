@@ -1628,7 +1628,8 @@ The other devices use the same form:
   charging mode below software 4.0.0) or `setting`; `path` the cp0 command
   or setting (`/rest/v1/cp0/cmd/pause`, `/rest/v1/cp0/conf/locked`, …,
   `null` for a charging mode change of several steps). `result` may also be
-  `incomplete` (a charging mode change stopped after a confirmed step), and
+  `incomplete` (a charging mode change stopped after a confirmed step, or its
+  charging current was not set again after it), and
   a refusal of the wallbox (HTTP 4xx) is `refused`;
 - an air conditioner on a PointT gateway: `kind` `setting` or
   `switch_program`; a program is named `/airConditioning/switchPrograms/{program}`,

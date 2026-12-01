@@ -614,8 +614,9 @@ async def _transaction(
 def _trace_result(sent: bool, error: BaseException | None) -> str:
     """P51b: the trace code of a wallbox change; a refusal of the wallbox
     (HTTP 4xx) is ``refused``, a charging mode change that stopped after a
-    confirmed step ``incomplete``."""
-    if isinstance(error, WallboxModeIncomplete):
+    confirmed step ``incomplete``, also one whose charging current was left
+    out (WallboxLimitSkipped)."""
+    if isinstance(error, WallboxModeIncomplete | WallboxLimitSkipped):
         return "incomplete"
     if isinstance(error, WriteRejected):
         return "refused"
@@ -675,7 +676,7 @@ async def _run_transaction(
     except WriteBusy:
         outcome = "busy"
         raise
-    except WallboxModeIncomplete:
+    except WallboxModeIncomplete, WallboxLimitSkipped:
         outcome = "incomplete"
         raise
     except WriteNotConfirmed:
@@ -1102,11 +1103,13 @@ async def async_set_legacy_mode(
                 raise WallboxModeIncomplete(
                     "The charging mode change stopped after its first step"
                 ) from err
+        if skipped:
+            # Inside the change, so its trace and count say incomplete: the
+            # first step was confirmed, the second left out.
+            raise WallboxLimitSkipped("The charging current was not set again")
         return True
 
     await _transaction(coordinator, "mode", run, sleep=sleep, command=True)
-    if skipped:
-        raise WallboxLimitSkipped("The charging current was not set again")
 
 
 async def async_set_setting(
