@@ -21,7 +21,8 @@ Reads (``async_run``):
   (one that answered before only after ``LOCAL_FAILURES`` failures in a
   row), so it neither blocks the others nor makes every run read the whole
   history; an answer without any valid value counts as such a failure
-  (state ``invalid``, read again after every start too); one whose
+  (state ``invalid``, read again after every start too), one in which
+  more than half of the slots are invalid is taken but logged once; one whose
   history does not come within ``READ_SECONDS`` is read by its last two
   days only. After a day without local answers the whole
   history is read again. A run without anything to read locally, with the
@@ -164,6 +165,10 @@ LOCAL_FAILURES: Final = 2
 # failing like another failed read, but read again once after every start
 # too (an update may have fixed the reading).
 INVALID: Final = "invalid"
+# A local answer of which more than this share of its slots is no valid value
+# (X145, like the decimals 0.9.3-beta.8 rejected while it took whole numbers):
+# taken as usual, but logged once per start and named in the diagnostics.
+MOSTLY_INVALID_SHARE: Final = 0.5
 # Older days whose hours the cloud is asked for (hourly statistics).
 CLOUD_HOUR_DAYS: Final = 7
 RECHECK_MISSING: Final = timedelta(days=1)
@@ -310,6 +315,10 @@ class RecordingsManager:
         self._local_failures: dict[str, int] = {}
         # Local paths in the state ``INVALID`` read since the start.
         self._invalid_read: set[str] = set()
+        # Local paths whose last answer taken held mostly invalid slots, with
+        # their share (X145, not stored), and those logged since the start.
+        self.mostly_invalid: dict[str, float] = {}
+        self._mostly_invalid_logged: set[str] = set()
         self._full_done = False
         self.time_zone_on_the_hour: bool | None = None
         self._detected = False
@@ -1089,9 +1098,11 @@ class RecordingsManager:
                 # the diagnostics (a series that never answered gets none).
                 if (ledger := self.ledgers.get(series.key)) is not None:
                     ledger.note_issues(parsed)
+                self.mostly_invalid.pop(path, None)
                 self._local_failed(series, now, INVALID)
                 return False
             self._note_assumed(path, parsed)
+            self._note_mostly_invalid(series, parsed)
             self._ledger(series).merge(
                 parsed,
                 LOCAL,
@@ -1507,6 +1518,25 @@ class RecordingsManager:
             self.units_assumed.add(path)
         else:
             self.units_assumed.discard(path)
+
+    def _note_mostly_invalid(self, series: Series, parsed: Parsed) -> None:
+        """Whether the path's last local answer taken held mostly invalid
+        slots (X145): the valid ones are taken; a warning once per start."""
+        path = series.path
+        share = invalid_share(parsed)
+        if share <= MOSTLY_INVALID_SHARE:
+            self.mostly_invalid.pop(path, None)
+            return
+        self.mostly_invalid[path] = share
+        if path in self._mostly_invalid_logged:
+            return
+        self._mostly_invalid_logged.add(path)
+        _LOGGER.warning(
+            "The plant's recording %s answers locally with %d %% of its values"
+            " not valid; the valid ones are taken",
+            series.key,
+            round(share * 100),
+        )
 
     def _note_unit(self, path: str, unit: object) -> None:
         """Keep the unit a recording answered in, as a safe text."""
@@ -2154,6 +2184,9 @@ class RecordingsManager:
             if item.path in self.units_assumed:
                 # The last answer named no unit: taken as kWh.
                 report["unit_assumed"] = "kWh"
+            if item.path in self.mostly_invalid:
+                # The last local answer taken: mostly invalid slots (X145).
+                report["local_invalid_share"] = round(self.mostly_invalid[item.path], 2)
             if item.path in self.unit_changed:
                 # The kind of unit changed: the series was built anew.
                 report["unit_changed"] = True
@@ -2302,6 +2335,15 @@ def without_value(parsed: Parsed) -> bool:
     at least one slot that is no pair of numbers. An empty answer, gaps and
     slots of another form (``count_form``) are no such answer."""
     return not parsed.samples and parsed.issues.get("invalid_value", 0) > 0
+
+
+def invalid_share(parsed: Parsed) -> float:
+    """The share of an answer's slots that is no valid value (X145): the
+    ``invalid_value`` slots of all slots (taken, gaps included, invalid and
+    of another form); 0 for an empty answer."""
+    invalid = parsed.issues.get("invalid_value", 0)
+    slots = len(parsed.samples) + invalid + parsed.issues.get("count_form", 0)
+    return invalid / slots if slots else 0.0
 
 
 def _paths(value: object) -> dict[str, list[Any]]:
