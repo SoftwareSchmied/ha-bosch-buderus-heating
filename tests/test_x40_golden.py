@@ -833,6 +833,23 @@ def _x67_enabled(pattern: str, *, cycle: int = 1) -> tuple[Allow, ...]:
 
 
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
+    # X143: a gateway of the K30/K40 family is asked once after the start (and
+    # then daily) for the controller signals it lists below /signals, in a
+    # bulk request of its own; the fixtures answer it with 404, so nothing
+    # else follows. Diagnostics only, no entity.
+    GoldenException(
+        "X143",
+        frozenset(
+            {
+                "k40_own_cloud",
+                "k40_cloud",
+                "k40_cloud_local",
+                "connectkey_variable_tariff",
+            }
+        ),
+        (Allow("requests", r"/signals"),),
+        "The controller signals are read for the diagnostics.",
+    ),
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
     # batch moves the manual room setpoint into the next one, and the spreading

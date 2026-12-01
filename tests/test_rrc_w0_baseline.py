@@ -226,7 +226,11 @@ async def _snapshot(hass: HomeAssistant, plant: str) -> dict[str, object]:
             "entities": entities,
             "setup_requests": setup_requests,
             "setup_calls": setup_calls,
-            "cycle_requests": sorted(cloud.all_requested()),
+            # X143: the daily read of the controller signals of a K30/K40
+            # family gateway is no part of the W0 baseline.
+            "cycle_requests": sorted(
+                path for path in cloud.all_requested() if path != "/signals"
+            ),
             "writes": len(cloud.writes),
         }
         await hass.config_entries.async_unload(entry.entry_id)
