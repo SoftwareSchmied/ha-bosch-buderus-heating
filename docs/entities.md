@@ -140,7 +140,9 @@ again; their history and statistics stay.
 
 The change runs once per config entry. Entities that come back within 30 days
 of that start (for example after a cloud outage) follow as well; after that
-nothing changes any more. An entity ID made from a name in another language
+nothing changes any more. The cloud readings named after 0.9.3 (up to then
+disabled readings without a name, such as the target supply temperature of a
+heating circuit) keep their entity ID, also within these 30 days. An entity ID made from a name in another language
 than the one Home Assistant uses now stays, as Home Assistant only keeps the
 name of the last start.
 
@@ -166,7 +168,10 @@ Assistant bei einer geänderten Entity-ID nicht an: Wähle dort die
 Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und
 Statistik bleiben erhalten. Das läuft einmal je
 Konfigurationseintrag; Entitäten, die innerhalb von 30 Tagen zurückkommen,
-folgen ebenfalls, danach ändert sich nichts mehr.
+folgen ebenfalls, danach ändert sich nichts mehr. Die nach 0.9.3 benannten
+Cloud-Messwerte (bis dahin deaktivierte Messwerte ohne Namen, etwa die
+Vorlauf-Solltemperatur eines Heizkreises) behalten ihre Entity-ID, auch
+innerhalb dieser 30 Tage.
 
 The live comparison on August 16, 2026 processed all 94 reference-advertised
 readable resources without parser errors. The final entity count is dynamic

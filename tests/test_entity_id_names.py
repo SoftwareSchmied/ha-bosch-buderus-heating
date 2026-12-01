@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
@@ -872,3 +873,77 @@ async def test_a_disabled_entity_is_not_watched(hass: HomeAssistant) -> None:
     assert len(names.pending) == 2
     assert names._watched == frozenset({"sensor.heat_pump_old_b"})
     names.close()
+
+
+@pytest.mark.parametrize("round_of", ["this_version", "0_9_3"])
+async def test_readings_named_after_0_9_3_keep_their_entity_id(
+    hass: HomeAssistant, hass_storage: dict[str, Any], round_of: str
+) -> None:
+    """N15: a cloud reading named after 0.9.3 (X123) keeps the entity ID of
+    its unnamed reading, disabled or not, with its local and cloud sensors;
+    also while the round of 0.9.3 still waits for it (its 30 days). Other
+    entities of the list still move."""
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    disabled = er.RegistryEntryDisabler.INTEGRATION
+    readings = {
+        "gw:heatingCircuits:hc1:targetSupplyTemp": (
+            "targetSupplyTemp",
+            "Heating circuit 1 \N{EN DASH} Target supply temperature",
+        ),
+        "gw:heatingCircuits:hc1:targetSupplyTemp:source_local": (
+            "targetSupplyTemp (local)",
+            "Heating circuit 1 \N{EN DASH} Target supply temperature (local)",
+        ),
+        "gw:heatSources:hybrid:llhTemperature": (
+            "llhTemperature",
+            "Low loss header temperature",
+        ),
+    }
+    for unique_id, (old, _new) in readings.items():
+        _register(hass, entry, device, unique_id, old, disabled_by=disabled)
+    enabled = "gw:heatSources:fallbackOperation:status"
+    _register(hass, entry, device, enabled, "status")
+    _register(hass, entry, device, "gw:boost", "HC 1: Boost", disabled_by=disabled)
+    before = {
+        unique_id: _entity_id(hass, unique_id) for unique_id in [*readings, enabled]
+    }
+    if round_of == "0_9_3":
+        # The round of 0.9.3 began before this version and waits for them.
+        registry = er.async_get(hass)
+        noted = [
+            entity_id_names.note_entry(hass, registry, item)
+            for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+        ]
+        assert all(item is not None for item in noted)
+        hass_storage[STORAGE_PREFIX + entry.entry_id] = {
+            "version": 1,
+            "minor_version": 1,
+            "key": STORAGE_PREFIX + entry.entry_id,
+            "data": {
+                "rounds": [ROUND],
+                "started": (dt_util.utcnow() - timedelta(days=3)).isoformat(),
+                "pending": [asdict(item) for item in noted],
+                "renamed": [],
+                "kept": [],
+            },
+        }
+    await _start(hass, entry)
+    stored = hass_storage[STORAGE_PREFIX + entry.entry_id]["data"]
+    assert [item["entity_id"] for item in stored["pending"]] == [
+        "sensor.heat_pump_hc_1_boost"
+    ]
+    # This version registers them with their names.
+    for unique_id, (_old, new) in readings.items():
+        _register(hass, entry, device, unique_id, new)
+    _register(hass, entry, device, enabled, "Fallback operation")
+    _register(hass, entry, device, "gw:boost", "Heating circuit 1 \N{EN DASH} Boost")
+    await hass.async_block_till_done()
+    _added(hass, enabled)
+    await hass.async_block_till_done()
+    assert {
+        unique_id: _entity_id(hass, unique_id) for unique_id in [*readings, enabled]
+    } == before
+    assert _entity_id(hass, "gw:boost") == "sensor.heat_pump_heating_circuit_1_boost"
+    issue = _issue(hass, RENAMED_ISSUE, entry)
+    assert issue.translation_placeholders["count"] == "1"

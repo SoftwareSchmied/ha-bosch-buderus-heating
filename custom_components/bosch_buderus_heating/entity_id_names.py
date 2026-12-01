@@ -34,12 +34,18 @@ entity is fully added (or right away when it is disabled), and only to a
 free entity ID. An entity added again with its name of before leaves the
 list. The list ends after 30 days at the latest; an entity that does not
 come back by then keeps its entity ID.
+
+The cloud readings that got a name of their own after 0.9.3 (X123, the gap
+list of ``resource_catalog.GAP_READINGS``) keep the entity ID of their
+unnamed reading (N15): at every start they leave the list, also when the
+round of 0.9.3 is still running, so their new name never moves them.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
@@ -64,6 +70,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
 from .log_helpers import log_failure
+from .resource_catalog import GAP_READINGS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,6 +100,28 @@ _MOVED: Final = "moved"
 _MOVED_WAITING: Final = "moved_waiting"
 
 Word = tuple[str | None, str | None]
+
+# N15: the unique IDs of the sensors of the readings named after 0.9.3
+# (X123): "<gateway>:<path with colons>", for a paired reading also with
+# its local and cloud sensors (":source_<source>").
+_NAMED_READINGS: Final = re.compile(
+    r"^.+?:(?:"
+    + "|".join(
+        re.escape(reading.template.strip("/").replace("/", ":")).replace(r"\*", "[^:]+")
+        for reading in GAP_READINGS
+    )
+    + r")(?::source_[^:]+)?$"
+)
+
+
+def _named_reading(item: er.RegistryEntry | None) -> bool:
+    """A sensor of a reading named after 0.9.3 (X123), which keeps its
+    entity ID (N15)."""
+    return (
+        item is not None
+        and item.domain == "sensor"
+        and _NAMED_READINGS.fullmatch(item.unique_id) is not None
+    )
 
 
 @dataclass(slots=True)
@@ -302,6 +331,20 @@ class EntityIdNames:
         ]
         self.rounds.append(ROUND)
         self.started = dt_util.utcnow()
+
+    def keep_named_readings(self) -> bool:
+        """N15: the readings named after 0.9.3 (X123) keep the entity ID of
+        their unnamed reading and leave the list; True when one left."""
+        registry = er.async_get(self.hass)
+        left = [
+            noted
+            for noted in self.pending
+            if not _named_reading(registry.async_get(noted.id))
+        ]
+        if len(left) == len(self.pending):
+            return False
+        self.pending = left
+        return True
 
     @property
     def open(self) -> bool:
@@ -717,13 +760,15 @@ async def async_start_entity_id_names(
         names = EntityIdNames(
             hass, entry, store, stored if isinstance(stored, dict) else {}
         )
-        if ROUND not in names.rounds:
+        first = ROUND not in names.rounds
+        if first:
             names.note()
+        if names.keep_named_readings() or first:
             await store.async_save(names.data())
-            if names.pending:
-                _LOGGER.debug(
-                    "%d entity IDs may follow the current names", len(names.pending)
-                )
+        if first and names.pending:
+            _LOGGER.debug(
+                "%d entity IDs may follow the current names", len(names.pending)
+            )
         names.start()
         entry.async_on_unload(names.close)
     except Exception as err:  # optional: the entry starts in any case
