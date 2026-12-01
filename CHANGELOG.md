@@ -34,6 +34,10 @@ Versioning after its first tagged preview.
 
 - **Tests for Home Assistant 2026.12:** the test suite and the dialog browser tests also run on Home Assistant 2026.12 (checked with 2026.12.0b2). Tests read device information without dictionary access, expect the temperature unit among the capabilities where Home Assistant lists it there, create a label before they use it, and find the new menu items and the brand list of the narrow "Add integration" dialog. The loop scope of asynchronous fixtures is set explicitly. The test pins stay at 2026.11.3 until 2026.12 is released.
 
+### Development
+
+- The long chaos run over the coordinator of a cloud plant runs 60 examples by default instead of 500, so it ends within the hour of its timeout. A stateful run that the timeout ends stops its machine at once and no longer adds an error at teardown.
+
 ## [0.9.3] - 2026-11-30
 
 > [!IMPORTANT]
