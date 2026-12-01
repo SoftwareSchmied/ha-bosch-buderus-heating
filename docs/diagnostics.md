@@ -254,7 +254,13 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `unexpected_status`, `unexpected_form` or `error`), `status` (the HTTP
   status, if any), `hours` (the number of hours in the last answer) and
   `attempts`; never prices, tariff names or the tariff number (see
-  [heating controls](heating-controls.md#variable-electricity-tariff)).
+  [heating controls](heating-controls.md#variable-electricity-tariff)),
+  and `setpoint_transitions` (not on iCom gateways, since 0.9.4), the room
+  setpoints of 0 °C in automatic mode since the start: `zero_runs` (runs of
+  such readings), `held` (runs shown with the last value), `ended_within_hold`
+  (held runs that ended with a new value), `shown_off` (runs shown as "off")
+  and `hold_seconds`; counts only (see
+  [heating controls](heating-controls.md#a-setpoint-of-0-c-at-a-switch-point)).
 - `gateways[].system_controls`: per function (silent mode power reduction,
   start time and stop time, low-noise mode and duration, pool target of the
   heat source and pool mode) four counts: `present`, `writable`,
