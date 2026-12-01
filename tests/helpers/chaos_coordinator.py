@@ -68,9 +68,32 @@ STALL_SECONDS: Final = 1.0
 # A step whose loop stands still for longer than this hangs all the same (a
 # callback that blocks the loop).
 STALL_LIMIT_SECONDS: Final = 300.0
+# How long a run whose test ended (its time limit) may take to stop its
+# machine and the task of its last step, in real time.
+STOP_SECONDS: Final = 60.0
 _HEARTBEAT: Final = "_heartbeat"
 
 _IN_CYCLE: ContextVar[bool] = ContextVar("chaos_in_cycle", default=False)
+
+
+class MachineStopped(BaseException):
+    """The test of a state machine ended (pytest's time limit) while the
+    machine still ran: its step ends at once, and so does every later one.
+    Not an ``Exception``, so Hypothesis neither counts it as a failure of
+    the machine nor shrinks it; the machine's teardown still runs."""
+
+
+@dataclass(slots=True)
+class _Run:
+    """A state machine that runs on a loop (``run_machine``)."""
+
+    stop: threading.Event = field(default_factory=threading.Event)
+    # The tasks of the steps that run on the loop.
+    steps: set[asyncio.Task[Any]] = field(default_factory=set)
+
+
+# The state machine that runs on each loop.
+_RUNS: dict[asyncio.AbstractEventLoop, _Run] = {}
 
 
 def failure_error(failure: int | str, path: str = "/") -> PointTError:
@@ -169,8 +192,19 @@ class LoopBridge:
         return result[0] if result else 0.0
 
     def run[T](self, factory: Callable[[], Awaitable[T]]) -> T:
+        machine = _RUNS.get(self.loop)
+        if machine is not None and machine.stop.is_set():
+            raise MachineStopped("The test ended: no further step")
+
         async def step() -> T:
-            return await factory()
+            task = asyncio.current_task()
+            if machine is None or task is None:
+                return await factory()
+            machine.steps.add(task)
+            try:
+                return await factory()
+            finally:
+                machine.steps.discard(task)
 
         future = asyncio.run_coroutine_threadsafe(step(), self.loop)
         last = self._beat = os.times().elapsed
@@ -181,6 +215,9 @@ class LoopBridge:
             except concurrent.futures.TimeoutError:
                 if future.done():
                     raise  # the step itself ended with a timeout
+            if machine is not None and machine.stop.is_set():
+                future.cancel()
+                raise MachineStopped("The test ended while a step ran")
             if not self.loop.is_running():
                 # The test ended the loop (for example its time limit): the
                 # step will never end.
@@ -232,17 +269,27 @@ async def run_machine(hass: HomeAssistant, run: Callable[[], None]) -> None:
     """Run a state machine (``run``) in a thread of its own while the loop
     goes on; not in Home Assistant's executor, whose threads the entry
     needs for its own jobs (loading translations, files). pytest's log
-    capture stays bounded meanwhile (``bounded_log_capture``)."""
+    capture stays bounded meanwhile (``bounded_log_capture``).
+
+    When the test ends while the machine runs (pytest's time limit cancels
+    it), the machine stops at once (``MachineStopped``) and the task of its
+    last step ends before the test's checks for leftover tasks."""
     loop = hass.loop
     finished: asyncio.Future[None] = loop.create_future()
+    machine = _RUNS[loop] = _Run()
+
+    def settle(outcome: Callable[..., None], *args: Any) -> None:
+        # A test that ended no longer waits for the outcome.
+        if not finished.done():
+            outcome(*args)
 
     def work() -> None:
         try:
             run()
         except BaseException as err:
-            loop.call_soon_threadsafe(finished.set_exception, err)
+            loop.call_soon_threadsafe(settle, finished.set_exception, err)
         else:
-            loop.call_soon_threadsafe(finished.set_result, None)
+            loop.call_soon_threadsafe(settle, finished.set_result, None)
 
     with bounded_log_capture():
         thread = threading.Thread(target=work, name="chaos-state-machine", daemon=True)
@@ -250,7 +297,30 @@ async def run_machine(hass: HomeAssistant, run: Callable[[], None]) -> None:
         try:
             await finished
         finally:
-            thread.join()
+            try:
+                if thread.is_alive():
+                    await _stop(machine, thread)
+                if not thread.is_alive():
+                    thread.join()
+            finally:
+                del _RUNS[loop]
+
+
+async def _stop(machine: _Run, thread: threading.Thread) -> None:
+    """Stop a machine whose test ended; the loop runs meanwhile, so the step
+    it waits for ends as well (no blocking join: a step needs the loop)."""
+    machine.stop.set()
+    end = os.times().elapsed + STOP_SECONDS
+    cancelled = False
+    while (thread.is_alive() or machine.steps) and os.times().elapsed < end:
+        if not thread.is_alive() and not cancelled:
+            # The machine cancels the step it stops; one it left is cancelled
+            # here.
+            cancelled = True
+            for task in machine.steps:
+                task.cancel()
+        thread.join(0.01)
+        await asyncio.sleep(0)
 
 
 @dataclass(slots=True)
