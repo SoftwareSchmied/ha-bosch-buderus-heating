@@ -709,6 +709,9 @@ class DiscoveryRecovery:
         # X128: late reads the cloud then refused or did not have; no longer
         # searched, and never counted as found again.
         self.dropped = 0
+        # P61 K6: the late reads among the missing parts; never found before,
+        # so the warning does not count them as previously known.
+        self.late: frozenset[str] = frozenset()
         self.attempts = 0
         self.postponed = 0
         self.last_result: str | None = None
@@ -722,14 +725,17 @@ class DiscoveryRecovery:
         now: float,
         *,
         announce: bool = True,
+        late: Iterable[str] = (),
     ) -> None:
         """Start a new series after the start-up discovery.
 
         ``announce`` false: the caller keeps some of the parts first and then
         reports only the remaining ones (``announce``), as a requested or a
-        firmware discovery does (START-5).
+        firmware discovery does (START-5). ``late``: the late reads a failed
+        request left unread (X128), named apart in the warning.
         """
         self.missing = dict(missing)
+        self.late = frozenset(late)
         self.reference_resources = reference
         self.initially_missing = len(missing)
         self.recovered = 0
@@ -751,20 +757,33 @@ class DiscoveryRecovery:
         """Warn about the parts the planned search looks for, if any."""
         if self.state != "pending" or not self.missing:
             return
-        if self.reference_resources:
+        late = len(self.late.intersection(self.missing))
+        known = len(self.missing) - late
+        counts: tuple[int, ...]
+        if self.reference_resources and known and late:
+            message = (
+                "%d previously known PointT resources are missing after discovery "
+                "and %d more could not be read during discovery (%s); searching "
+                "again in %d minutes"
+            )
+            counts = (known, late)
+        elif self.reference_resources and known:
             message = (
                 "%d previously known PointT resources are missing after discovery "
                 "(%s); searching again in %d minutes"
             )
+            counts = (known,)
         else:
             message = (
-                # A root with a temporary error, or the RRC program list.
+                # A root with a temporary error, the RRC program list or the
+                # late reads a failed request left unread (X128).
                 "%d PointT resources could not be read during discovery "
                 "(%s); searching again in %d minutes"
             )
+            counts = (len(self.missing),)
         _LOGGER.warning(
             message,
-            len(self.missing),
+            *counts,
             ", ".join(self.templates()),
             RECOVERY_SCHEDULE[0] // 60,
         )

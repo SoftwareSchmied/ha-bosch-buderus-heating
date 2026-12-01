@@ -238,6 +238,7 @@ async def test_only_an_answer_about_the_reading_ends_the_search(
         await coordinator.async_refresh()
         recovery = coordinator.discovery_recovery
         assert set(recovery.missing) == LATE
+        assert recovery.late == LATE  # named apart in the warning (K6)
         cloud.fail_with.clear()
         searched_before = len(cloud.batches)
         now.now += RECOVERY_SCHEDULE[0]
