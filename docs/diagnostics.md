@@ -14,6 +14,9 @@ value. An entry under `connections[]` adds
 up by a later version, see
 [configuration storage](configuration-storage.md)): the name of its marker,
 such as `later_access`, never a value of it. Its `phase` is `unsupported`.
+A plant recording read locally adds `local_invalid_share` when more than half
+of the values of its last answer were invalid (see
+[plant recordings](recordings.md)).
 
 Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
 update report was read: its last log lines, reduced by an allowlist (described
