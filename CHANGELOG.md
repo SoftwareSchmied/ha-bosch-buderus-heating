@@ -28,6 +28,7 @@ Versioning after its first tagged preview.
 
 - **Discovery:** readings of the last discovery round (below refused directories, readings the cloud does not list, targeted reads) that a failed request (a timeout, a server error or a rate limit) left unread are searched again after 5, 15 and 60 minutes and then less often, for at most a day, instead of only at the next start. A reading the cloud then refuses or does not have is not searched any more.
 - **Single readings (HTTP 428):** main paths that answer with an empty list no longer start a full discovery every hour; they count as no data, like a refusal.
+- **Hot water circuits without a temperature setting on Home Assistant 2026.12:** they keep the attribute `temperature_unit`. Home Assistant 2026.12 lists it among the capabilities, which such a circuit left out. Checked with simulated readings on the 2026.12 beta.
 
 ## [0.9.3] - 2026-11-30
 
