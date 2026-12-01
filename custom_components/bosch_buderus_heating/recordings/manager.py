@@ -313,7 +313,9 @@ class RecordingsManager:
         self._full_read: set[str] = set()
         self._slow: set[str] = set()
         self._local_failures: dict[str, int] = {}
-        # Local paths in the state ``INVALID`` read since the start.
+        # Local paths in the state ``INVALID`` that answered again without a
+        # valid value since the start; until then each run reads them (a run
+        # that ended before them or found them busy did not).
         self._invalid_read: set[str] = set()
         # Local paths whose last answer taken held mostly invalid slots, with
         # their share (X145, not stored), and those logged since the start.
@@ -987,8 +989,6 @@ class RecordingsManager:
                 and not (state == INVALID and path not in self._invalid_read)
             ):
                 continue
-            if state == INVALID:
-                self._invalid_read.add(path)
             history = path not in self._full_read
             if state == "ok" and not history and series.key not in wanted:
                 continue  # V5: hourly only what something needs

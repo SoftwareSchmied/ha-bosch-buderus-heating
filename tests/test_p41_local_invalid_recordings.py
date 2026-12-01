@@ -336,3 +336,57 @@ async def test_a_failing_path_without_value_is_read_again_after_a_start(
     clock.now += RECHECK_MISSING
     await _hourly(again, clock)
     assert len(driver.asked(HEAT)) == asked + 1
+
+
+@pytest.mark.parametrize("stop", ["busy", "unreachable"])
+async def test_a_failing_path_is_read_after_a_start_run_that_did_not_reach_it(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, stop: str
+) -> None:
+    """Frage 25: the start run does not read the failing path (the local
+    access is busy for it, or the run ends at another path the gateway does
+    not answer): the next run reads it, not only a day later."""
+    from custom_components.bosch_buderus_heating.recordings import (
+        manager as module,
+    )
+
+    monkeypatch.setattr(module, "BUSY_RETRY_SECONDS", 0)
+    clock = Clock(local(2026, 11, 29, 17) + timedelta(minutes=20))
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    driver = PlantDriver(clock)
+    rec = await manager(hass, clock, [driver], entry=entry)
+    coordinator = rec._test_coordinator
+    yesterday = key("total_heat", Period.YESTERDAY)
+    rec.request(yesterday)
+    await rec.async_run("start")
+    driver.mode["total_heat"] = "invalid"
+    for _ in range(LOCAL_FAILURES):
+        await _hourly(rec, clock)
+    assert _state(rec, HEAT) == INVALID
+    await rec.async_close()
+
+    # After the restart the gateway does not answer the path in the start run.
+    read = driver.read_explicit
+    blocked = {"on": True}
+
+    async def held(request):
+        if blocked["on"] and request.path == HEAT.path:
+            driver.requests.append((request.path, dict(request.query)))
+            if stop == "busy":
+                return ReadResult(request, ReadState.DEFERRED, problem=ReadProblem.BUSY)
+            return None  # no answer: the run ends here
+        return await read(request)
+
+    driver.read_explicit = held
+    clock.now += timedelta(minutes=15)
+    again = RecordingsManager(hass, entry, GW, now=clock)
+    again.attach(coordinator)
+    await again.async_start(schedule=False)
+    again.request(yesterday)
+    await again.async_run("start")
+    assert _state(again, HEAT) == INVALID
+    blocked["on"] = False
+    driver.mode["total_heat"] = "ok"
+    asked = len(driver.asked(HEAT))
+    await _hourly(again, clock)
+    assert driver.asked(HEAT)[asked:] == [{"sampleRate": "all"}]
+    assert _state(again, HEAT) == "ok"
