@@ -9,7 +9,7 @@ from time import monotonic
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import callback
+from homeassistant.core import HassJob, callback
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryError,
@@ -428,6 +428,13 @@ async def _async_setup_legacy_entry(
     if (bacon := entry.runtime_data.bacon) is not None:
         bacon.attach_task(
             entry.async_create_background_task(hass, bacon.run(), "bacon_account")
+        )
+        # X134b: a stop of Home Assistant takes back open commands first,
+        # before it ends the connection.
+        entry.async_on_unload(
+            hass.async_add_shutdown_job(
+                HassJob(bacon.withdraw_open, "bacon_open_commands")
+            )
         )
     _consolidate_logical_devices(hass, entry, coordinators)
     _remove_retired_entities(hass, entry, coordinators)
