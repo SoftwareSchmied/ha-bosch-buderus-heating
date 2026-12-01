@@ -8,20 +8,28 @@ answer of each (a fixed outcome, the HTTP status and the duration), how many
 read-backs followed the write and how it ended. Like the holiday trace of
 X57.2 it never holds a value, a date, a name, a gateway or another
 identifier. It lives in memory only and starts empty with Home Assistant.
+
+P51b: wallboxes, air conditioners of the PointT cloud and the devices of the
+additional cloud (Bacon) keep the same trace of their own changes.
 """
 
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Final
+from datetime import UTC, datetime
+from time import monotonic
+from typing import TYPE_CHECKING, Final
 
 from .pointt.redaction import diagnostic_resource_path
 from .pointt.transport import WriteScope
 from .write_attempts import _write_result
 from .writes import WriteDeadlineExceeded
+
+if TYPE_CHECKING:
+    from .write_window import SendWindow
 
 # The changes the diagnostics keep, the latest last.
 RECENT_WRITE_TRACES: Final = 10
@@ -31,6 +39,9 @@ KIND_OPERATION: Final = "operation"
 KIND_HOLIDAY: Final = "holiday"
 KIND_SWITCH_PROGRAM: Final = "switch_program"
 KIND_READ_LIVE: Final = "read_live"
+# P51b: a command of a wallbox or of a device of the additional cloud (start,
+# pause, a charging limit, a reset), not a stored setting.
+KIND_COMMAND: Final = "command"
 KIND_OTHER: Final = "other"
 
 
@@ -54,17 +65,36 @@ class WriteTraces:
         scope: WriteScope | None,
         sent: bool,
         error: BaseException | None,
+        steps: list[dict[str, object]] | None = None,
+        steps_dropped: int = 0,
+        result: str | None = None,
+        extra: Mapping[str, object] | None = None,
+        mask: Callable[[str], str] | None = None,
     ) -> None:
-        """One write transaction ended (``error`` None: without an error)."""
-        steps = [dict(step) for step in scope.steps] if scope is not None else []
+        """One write transaction ended (``error`` None: without an error).
+
+        P51b: a transaction outside the PointT transport gives its own
+        ``steps`` (a step with a ``phase`` of its own keeps it), a
+        ``result`` of its own and fixed codes of its device (``extra``);
+        ``mask`` hides a part of its paths the gateway rules keep (the
+        program of an air conditioner).
+        """
+        if scope is not None:
+            steps, steps_dropped = scope.steps, scope.steps_dropped
+        steps = [dict(step) for step in steps or ()]
         writes = 0
         for step in steps:
             if step.get("type") == "write":
                 writes += 1
-                step["phase"] = "send"
+                step.setdefault("phase", "send")
             else:
-                step["phase"] = "read_back" if writes else "check"
+                step.setdefault("phase", "read_back" if writes else "check")
         sent = sent or writes > 0
+        if mask is not None:
+            path = mask(path) if path else path
+            for step in steps:
+                if isinstance(step.get("path"), str):
+                    step["path"] = mask(str(step["path"]))
         self.total += 1
         self.recent.append(
             {
@@ -78,9 +108,10 @@ class WriteTraces:
                 "writes": writes,
                 "read_backs": sum(step["phase"] == "read_back" for step in steps),
                 "steps": steps,
-                "steps_dropped": scope.steps_dropped if scope is not None else 0,
-                "result": trace_result(kind, route, sent, error),
+                "steps_dropped": max(0, steps_dropped),
+                "result": result or trace_result(kind, route, sent, error),
                 "error": type(error).__name__ if error is not None else None,
+                **(extra or {}),
             }
         )
 
@@ -103,8 +134,57 @@ def trace_result(kind: str, route: str, sent: bool, error: BaseException | None)
     return _write_result(error)
 
 
+@dataclass(slots=True)
+class TracedTransaction:
+    """P51b: what a traced transaction learns while it runs: its send window
+    (requests, answers, whether one went out) once it is open."""
+
+    window: SendWindow | None = None
+
+
+@contextmanager
+def traced_transaction(
+    traces: WriteTraces,
+    *,
+    kind: str,
+    path: str | None,
+    route: str = "cloud",
+    result: Callable[[bool, BaseException | None], str | None] | None = None,
+    mask: Callable[[str], str] | None = None,
+) -> Iterator[TracedTransaction]:
+    """P51b: trace one write transaction of a wallbox or an air conditioner
+    like a gateway change; the body sets the send window it opens.
+    ``result`` may give a code of its own for an outcome of the device."""
+    run = TracedTransaction()
+    started_at = datetime.now(UTC)
+    started = monotonic()
+    error: BaseException | None = None
+    try:
+        yield run
+    except BaseException as err:
+        error = err
+        raise
+    finally:
+        window = run.window
+        sent = window is not None and window.sent
+        traces.add(
+            kind=kind,
+            path=path,
+            route=route,
+            started=started_at,
+            seconds=monotonic() - started,
+            scope=window.scope if window is not None else None,
+            sent=sent,
+            error=error,
+            result=result(sent, error) if result is not None else None,
+            mask=mask,
+        )
+
+
 def _copy(item: Mapping[str, object]) -> dict[str, object]:
     return {
-        key: [dict(step) for step in value] if isinstance(value, list) else value
+        key: [dict(step) if isinstance(step, Mapping) else step for step in value]
+        if isinstance(value, list)
+        else value
         for key, value in item.items()
     }
