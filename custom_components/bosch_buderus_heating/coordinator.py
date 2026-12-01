@@ -5820,7 +5820,11 @@ class BoschBuderusDataUpdateCoordinator(
         if self.inventory is not None:
             self.inventory.record(self.gateway, discovered)
         self.discovery_recovery.plan(
-            missing, len(reference), monotonic(), announce=announce
+            missing,
+            len(reference),
+            monotonic(),
+            announce=announce,
+            late=self._late_search,
         )
 
     async def _async_recover_missing(

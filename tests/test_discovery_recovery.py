@@ -1321,3 +1321,32 @@ def test_many_missing_templates_are_shortened() -> None:
     assert len(templates) == 21 and templates[-1] == "…"
     recovery.plan({}, 0, 0.0)
     assert recovery.state == "none"
+
+
+def test_the_warning_names_late_reads_apart(caplog: pytest.LogCaptureFixture) -> None:
+    """P61 K6: the late reads a failed request left unread (X128) were never
+    found before; the start warning does not count them as previously
+    known, but names them apart."""
+    late = {"/heatSources/eHeater/powerElecActual", "/heatSources/x/status"}
+    missing = dict.fromkeys(["/system/sensors/x", *late], "timeout")
+    recovery = DiscoveryRecovery()
+    with caplog.at_level(logging.WARNING):
+        recovery.plan(missing, 10, 0.0, late=late)
+    assert (
+        "1 previously known PointT resources are missing after discovery and 2 "
+        "more could not be read during discovery" in caplog.text
+    )
+    caplog.clear()
+    # Only late reads: none of them was known before.
+    with caplog.at_level(logging.WARNING):
+        recovery.plan(dict.fromkeys(late, "timeout"), 10, 0.0, late=late)
+    assert "previously known" not in caplog.text
+    assert "2 PointT resources could not be read during discovery" in caplog.text
+    caplog.clear()
+    # Without late reads the warning stays as it was.
+    with caplog.at_level(logging.WARNING):
+        recovery.plan({"/system/sensors/x": "timeout"}, 10, 0.0)
+    assert (
+        "1 previously known PointT resources are missing after discovery ("
+        in caplog.text
+    )
