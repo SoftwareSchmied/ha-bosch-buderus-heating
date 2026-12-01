@@ -244,7 +244,10 @@ kept in the entry options under an opaque key (never the wallbox ID). A
 wallbox added later starts with the defaults (all off), not with the
 settings of another wallbox. **Update from 0.9.3 or older:** the settings
 saved so far go once, at the first start, to each wallbox the entry
-already had; a wallbox that is new at that start gets the defaults. Like
+already had; a wallbox that is new at that start gets the defaults. After a
+way back to 0.9.3, set the wallbox settings there again (0.9.3 reads them
+only from the entry); the next update takes those over, they win over
+the settings kept from the first update. Like
 the authentication name, these settings never appear in the diagnostics.
 Tested with simulated wallboxes only.
 

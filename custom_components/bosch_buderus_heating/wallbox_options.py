@@ -101,9 +101,12 @@ def migrated_options(
     """The options with the settings of the entry moved into the blocks of
     these wallboxes; None when the top level holds none of them.
 
-    A setting a block already has wins over the one of the entry. Without any
-    wallbox the settings of the entry are dropped: they belong to no wallbox,
-    and one that appears later starts with the defaults.
+    A setting of the entry wins over the one a block already has: blocks and
+    settings of the entry exist together only after a way back to 0.9.3,
+    which keeps the blocks and saves the settings set there again on the top
+    level, so those are the newer ones. A setting only the block has stays.
+    Without any wallbox the settings of the entry are dropped: they belong to
+    no wallbox, and one that appears later starts with the defaults.
     """
     legacy = {name: options[name] for name in SETTINGS if name in options}
     if not legacy:
@@ -112,7 +115,7 @@ def migrated_options(
     blocks = stored_blocks(options)
     for gateway_id in sorted(set(gateway_ids)):
         key = wallbox_key(gateway_id)
-        blocks[key] = {**legacy, **own_block(options, key)}
+        blocks[key] = {**own_block(options, key), **legacy}
     if blocks:
         result[OPTION_WALLBOXES] = blocks
     else:

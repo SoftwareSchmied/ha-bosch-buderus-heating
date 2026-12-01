@@ -107,19 +107,28 @@ def test_the_entry_settings_move_once_to_the_wallboxes_given():
     # Once: without settings on the top level nothing changes any more.
     assert migrated_options(moved, [GW_A, GW_B]) is None
     assert migrated_options({"polling_profile": "standard"}, [GW_A]) is None
-    # A setting a block already has wins; other blocks stay as they are.
+    # Block and entry together (a way back to 0.9.3): the setting of the
+    # entry is the newer one and wins, one only the block has stays, other
+    # blocks stay as they are.
     with_blocks = {
-        **options,
+        "polling_profile": "standard",
+        OPTION_AUTHENTICATE: False,
         OPTION_WALLBOXES: {
-            wallbox_key(GW_A): {OPTION_WALLBOX_HISTORY: False},
-            "other": {OPTION_AUTHENTICATE: False},
+            wallbox_key(GW_A): {
+                OPTION_AUTHENTICATE: True,
+                OPTION_WALLBOX_HISTORY: True,
+            },
+            "other": {OPTION_AUTHENTICATE: True},
         },
     }
     assert migrated_options(with_blocks, [GW_A, GW_A]) == {
         "polling_profile": "standard",
         OPTION_WALLBOXES: {
-            wallbox_key(GW_A): {**entry_settings, OPTION_WALLBOX_HISTORY: False},
-            "other": {OPTION_AUTHENTICATE: False},
+            wallbox_key(GW_A): {
+                OPTION_AUTHENTICATE: False,
+                OPTION_WALLBOX_HISTORY: True,
+            },
+            "other": {OPTION_AUTHENTICATE: True},
         },
     }
     # Without a wallbox the settings belong to none and are dropped; a broken
@@ -566,6 +575,59 @@ async def test_an_update_keeps_the_settings_of_the_wallbox_it_had(hass, two_wall
     diagnostics = json.dumps(await async_get_config_entry_diagnostics(hass, config))
     for private in ("Garage", wallbox_key(GW_A), GW_A, GW_B):
         assert private not in diagnostics
+    assert await hass.config_entries.async_unload(config.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_settings_set_again_under_0_9_3_win_at_the_next_update(hass, one_wallbox):
+    """Update, way back to 0.9.3, the settings set again there, update
+    again: the settings set under 0.9.3 apply, not the block the first
+    update left. 0.9.3 keeps the block and saves its form on the top level."""
+    calls = one_wallbox
+    first = {
+        OPTION_AUTHENTICATE: True,
+        OPTION_AUTHENTICATION_NAME: "Garage",
+        OPTION_WALLBOX_HISTORY: True,
+    }
+    config = entry(hass, (GW_A,), first)
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, f"{GW_A}:wallbox:cp0:state", config_entry=config
+    )
+    # The first update moves the settings of the entry into the block.
+    assert await hass.config_entries.async_setup(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    assert config.options[OPTION_WALLBOXES] == {wallbox_key(GW_A): first}
+    assert await hass.config_entries.async_unload(config.entry_id)
+    await hass.async_block_till_done()
+
+    # Back on 0.9.3, the wallbox form saved again (all three settings).
+    newer = {
+        OPTION_AUTHENTICATE: False,
+        OPTION_AUTHENTICATION_NAME: "Carport",
+        OPTION_WALLBOX_HISTORY: False,
+    }
+    hass.config_entries.async_update_entry(config, options={**config.options, **newer})
+    assert config.options[OPTION_WALLBOXES] == {wallbox_key(GW_A): first}
+
+    # The second update: the settings of 0.9.3 win over the old block.
+    assert await hass.config_entries.async_setup(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    assert config.options[OPTION_WALLBOXES] == {wallbox_key(GW_A): newer}
+    for name in newer:
+        assert name not in config.options
+    wallbox = by_gateway(config)[GW_A]
+    assert coordinator_settings(wallbox) == newer
+    assert authentication_name(wallbox) == "Carport"
+    assert (
+        _authentication_allowed(wallbox, SimpleNamespace(firmware=(5, 1, 0))) is False
+    )
+    assert not history_enabled(coordinator_settings(wallbox))
+    calls.clear()
+    await wallbox.async_refresh()
+    await hass.async_block_till_done()
+    assert calls == []
     assert await hass.config_entries.async_unload(config.entry_id)
     await hass.async_block_till_done()
 
