@@ -1161,6 +1161,10 @@ First determine where the search fails:
 
 ## Request help
 
+Attach the diagnostics of the entry, not those of a single device: **⋮** next
+to the entry (under "Hubs") → **Download diagnostics**; the file name starts
+with `config_entry-` (see [Download diagnostics](diagnostics.md#download-diagnostics)).
+
 Always remove the following data before sharing diagnostics:
 
 - redirect addresses and OAuth codes;

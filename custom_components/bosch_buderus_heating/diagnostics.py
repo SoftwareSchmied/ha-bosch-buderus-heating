@@ -142,6 +142,14 @@ from .writes import (
 from .zone_climate import zone_climate_diagnostics
 
 DIAGNOSTICS_SCHEMA_VERSION = 53
+# X147: the first field of a device's diagnostics (English, like the rest).
+DEVICE_DIAGNOSTICS_NOTE = (
+    "This file covers one device only. The paths, the answers of the gateway "
+    "(such as 403 or 404) and the local access are only in the diagnostics of "
+    "the entry: Settings → Devices & services → Bosch/Buderus Home Comfort → "
+    '⋮ next to the entry (under "Hubs") → Download diagnostics. That file '
+    "name starts with config_entry-."
+)
 _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
@@ -260,6 +268,8 @@ async def async_get_device_diagnostics(
         privacy["raw_resource_values_scope"] = "allowlisted_technical_metadata"
     return {
         "diagnostics_schema": DIAGNOSTICS_SCHEMA_VERSION,
+        # X147: users sent this report where the entry's was needed.
+        "note": DEVICE_DIAGNOSTICS_NOTE,
         "privacy": privacy,
         **report,
     }

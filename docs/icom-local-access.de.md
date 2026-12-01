@@ -494,7 +494,10 @@ Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt. Wenn etwas nicht 
 schreib mir bitte in einem
 [Issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81),
-was passiert ist, mit der Diagnose der Integration im Anhang. Hilfreich in
+was passiert ist, mit den Diagnosedaten des Eintrags im Anhang (**⋮** neben dem
+Eintrag unter „Hubs“ → **Diagnosedaten herunterladen**; der Dateiname beginnt
+mit `config_entry-`; die Diagnose eines einzelnen Geräts enthält die Pfade und
+den lokalen Zugang nicht). Hilfreich in
 einem solchen Bericht: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
 `identity_method` in der Diagnose), welche Werte
 erscheinen und wie lange das Gateway ohne Hänger läuft; ob eine Änderung den
