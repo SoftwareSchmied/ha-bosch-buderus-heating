@@ -5,7 +5,7 @@ installations without sharing access to a heating account or system. The tool
 works exclusively from an already redacted Home Assistant diagnostics report
 and does not make a cloud request.
 
-Diagnostics from schema 14 up to the current schema 52 are supported. Duration and collection decisions remain
+Diagnostics from schema 14 up to the current schema 53 are supported. Duration and collection decisions remain
 in the full diagnostics; the smaller inventory retains only its field allowlist.
 
 ## 1. Download diagnostics

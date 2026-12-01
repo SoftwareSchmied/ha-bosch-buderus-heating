@@ -4,7 +4,10 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
-Without a new schema number (0.9.4), an entry under `connections[]` adds
+Schema 53 (0.9.4) adds `write_traces` to each gateway: a trace of the last
+changes since the start of Home Assistant, with the requests each sent, the
+answers and the read-backs (see [write traces](#write-traces)); masked paths
+and fixed codes only, never a value. An entry under `connections[]` adds
 `unknown_access` for a local access of a kind this version does not know (set
 up by a later version, see
 [configuration storage](configuration-storage.md)): the name of its marker,
@@ -1555,6 +1558,39 @@ truthfully sets `contains_raw_resource_values: true` and
 `raw_resource_values_scope: allowlisted_technical_metadata`. Measurements,
 current settings, credentials and stable identifiers remain excluded. The
 anonymized inventory exporter drops this entire section.
+
+## Write traces
+
+`write_traces` (schema 53) traces every change of a gateway since the start of
+Home Assistant, like `holiday_writes.last_write` traces a holiday change of an
+iCom gateway. `total` counts the changes, `recent` keeps the last 10, the
+latest last. Each entry has:
+
+- `kind`: `setting` (a control such as a setpoint or a mode), `operation` (a
+  structured change: a program selection, a program or circuit name, an
+  event, the gateway clock, a room controller or CAN bus setting),
+  `holiday`, `switch_program` (a weekly program), `read_live` (the fresh
+  readings of a change made of several writes) or `other`;
+- `path`: the masked path it concerns (`/holidayMode` for a holiday of the
+  holiday list, `null` for a live read of several readings), `route` (`cloud` or `local` for the iCom
+  local access), `started` (UTC, to the second) and `seconds`;
+- `steps`: the cloud requests in order, at most 40 (`steps_dropped` counts
+  the rest): `phase` (`check` before the first write, `send`, `read_back`
+  after it), `type` (`read`, `bulk`, `write`), `method`, the masked
+  `path` (none for a bulk read, which gives its `bulk_size`), the HTTP
+  `status` (`null` without an answer), the `outcome` as in the request
+  metrics (`success`, `timeout`, `resource_error`, `rate_limited`, …),
+  `ms` and `attempt`. Requests of the local access are not listed;
+- `requests`, `writes`, `read_backs` and `sent` (a request that may change
+  the gateway went out);
+- `result`: `confirmed`, `nothing_sent` (the gateway already showed the
+  change), `read` (a live read), `not_confirmed`, `deadline` (stopped at the
+  deadline of the change), `refused`, `not_sent` (refused before sending),
+  `busy`, `cancelled` or `failed`, and `error`, the name of the error
+  class (for example `WriteValidationError` or `RateLimited`), never its text.
+
+A trace never names a value, a date, a name, a gateway or another identifier;
+it is kept in memory only.
 
 ## Request metrics
 
