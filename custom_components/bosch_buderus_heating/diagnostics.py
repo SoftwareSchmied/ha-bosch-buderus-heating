@@ -965,6 +965,14 @@ def _gateway_diagnostics(
         "performance": performance_diagnostics(coordinator),
         "startup_inventory": coordinator.startup_inventory_diagnostics(monotonic()),
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
+        # X143: the controller signals the cloud lists: names, types and units,
+        # values of a few setpoints and states only; K30/K40 family only.
+        **(
+            {"cloud_signals": signals.diagnostics(monotonic())}
+            if (signals := getattr(coordinator, "cloud_signals", None)) is not None
+            and coordinator.cloud_signals_apply()
+            else {}
+        ),
         # F1: the firmware update list (read-only); no gateway ID, no links.
         "firmware_updates": _firmware_update_diagnostics(coordinator),
         # X126: the last log lines of the system's software update report,

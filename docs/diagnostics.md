@@ -696,6 +696,25 @@ from before the last restart), `installed_version`, `update_version`,
 ID or a link; a version that does not look like one shows as `other`. The
 request metrics count these reads as `firmware_updates`.
 
+`cloud_signals` (schema 53, 0.9.4) appears for a gateway of the K30/K40
+family (K30 RF, K40 RF, MX300, MX400). The local access of a K40 lists
+internal values of the controller below `/signals`; this block shows whether
+the cloud offers them too. Ten minutes after the start and then once a day,
+`/signals` is read through the cloud; only when it answers with a list, the
+listed signals follow, at most 30 per request and one request per cycle,
+never during a cloud pause. It holds `outcome` (`ok`, `refused` for HTTP
+403, 404 or 405, `no_list`, `no_answer`, `server_error`,
+`unexpected_status`, `sign_in_required` or `error`), `status`, `attempts`,
+`listed`, `names_left_out` (entries of another form, or more than 256),
+`read_age_seconds`, `running` and `signals`: per signal its `name`, `type`
+and `unit`, or `status` when it gave no answer. A `value` is shown only for
+the supply and room setpoints of a heating circuit
+(`SC.HCn.FlowTempSetp`, `SC.HCn.RTSD.CurrentRoomTempSetp`,
+`SRC.HCn.FlowCtrl.ReqFlowTemp`) and its eco prevention and heat-up
+optimisation states, and only as a number, true/false or a text the signal
+offers; never for any other signal. No entity is created from it. The request
+metrics count these reads as `signals`.
+
 `system_update_logs` (schema 52, 0.9.3) appears for a gateway
 whose software update report (`/system/update/report`) was read. It holds
 the last 50 log lines of the report, at most 200 characters each:

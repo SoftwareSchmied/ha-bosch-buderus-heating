@@ -75,6 +75,7 @@ from .cloud_results import (
 
 # X51: moved to cloud_results; still importable from here.
 from .cloud_results import SIGN_IN_UNAVAILABLE as SIGN_IN_UNAVAILABLE
+from .cloud_signals import CloudSignals
 from .const import (
     DOMAIN,
     PRECONDITION_ISSUE_PREFIX,
@@ -1030,6 +1031,8 @@ class BoschBuderusDataUpdateCoordinator(
         self.tbso_hours = OptimisedHours()
         # X142: a room setpoint of 0 °C at a switch point of the program.
         self.setpoint_transitions = SetpointTransitions()
+        # X143: the controller signals the cloud lists (diagnostics only).
+        self.cloud_signals = CloudSignals()
         self.rrc_write_stats = RrcWriteStats()
         self.rrc_struct_writes = RrcStructWrite()
         self._rrc_program_service = RrcProgramService(client)
@@ -3429,6 +3432,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self._update_system_notice(snapshots)
                 self._update_hybrid_update_notice()
                 await self._async_read_tariff_hours(snapshots)
+                await self._async_read_cloud_signals()
                 if (
                     self._fault_candidates_pending
                     and self._shared_pause_remaining() <= 0
@@ -6384,6 +6388,39 @@ class BoschBuderusDataUpdateCoordinator(
         await self.tbso_hours.async_refresh(
             self,
             snapshots,
+            on_rate_limit=lambda error: self._activate_rate_limit_backoff(
+                error, monotonic()
+            ),
+        )
+
+    def cloud_signals_apply(self) -> bool:
+        """X143: the signals are read on this gateway: a K30/K40 family
+        gateway (K30 RF, K40 RF, MX300, MX400) by its reported type, whose
+        local access documents them; never an iCom gateway or a room
+        controller."""
+        from .program_names import k30_k40_gateway
+
+        return k30_k40_gateway(self.gateway.device_type)
+
+    async def _async_read_cloud_signals(self) -> None:
+        """X143: the signals the cloud lists, once after the start and then
+        daily, one request per cycle; never during a pause of the cloud
+        access, in a read-only view or before the discovery."""
+        now = monotonic()
+        if (
+            self.read_only_view
+            or not self.resources
+            or not self.last_update_success
+            or self._shared_pause_remaining() > 0
+            or now < self._cloud_backoff_until
+            or now < self._circuit_open_until
+            or not self.cloud_signals_apply()
+        ):
+            return
+        await self.cloud_signals.async_refresh(
+            self.client,
+            self.gateway.gateway_id,
+            now,
             on_rate_limit=lambda error: self._activate_rate_limit_backoff(
                 error, monotonic()
             ),
