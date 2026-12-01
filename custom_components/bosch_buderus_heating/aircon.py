@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -72,6 +73,12 @@ from .switch_program_service import (
 )
 from .switch_programs import SwitchPoint, program_kind
 from .write_policies import RRC_READ_BACK_DELAYS, ControlContext
+from .write_trace import (
+    KIND_SETTING,
+    KIND_SWITCH_PROGRAM,
+    WriteTraces,
+    traced_transaction,
+)
 from .write_window import send_window
 from .writes import (
     EnumWritePolicy,
@@ -147,6 +154,16 @@ MAX_SWITCH_POINTS: Final = 7 * 24
 
 def program_path(program: object) -> str:
     return f"{SCHEDULE_BASE}/{program}"
+
+
+def _mask_program(path: str) -> str:
+    """P51b: a trace names no program of the unit (like the rest of its
+    diagnostics); its configuration stays."""
+    return re.sub(
+        rf"^{re.escape(SCHEDULE_BASE)}/program[^/]*",
+        f"{SCHEDULE_BASE}/{{program}}",
+        path,
+    )
 
 
 def parse_switch_points(resource: Resource | None) -> list[dict[str, object]] | None:
@@ -249,6 +266,8 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         self.writes_sent = 0
         self.writes_refused = 0
         self.program_writes: dict[str, int] = {}
+        # P51b (X115): the traces of the last changes (diagnostics).
+        self.write_traces = WriteTraces()
         # P01.7: the unit's notifications. Their entities appear once the
         # list answered (``notifications_read``); 403 or 404 adds nothing.
         self.faults = FaultTracker(
@@ -511,29 +530,44 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         return False
 
     @asynccontextmanager
-    async def _transaction(self, deadline: float | None = None) -> AsyncIterator[None]:
+    async def _transaction(
+        self,
+        deadline: float | None = None,
+        *,
+        kind: str = KIND_SETTING,
+        path: str | None = None,
+    ) -> AsyncIterator[None]:
+        """One change under the unit's lock; P51b: traced like a change of a
+        gateway (``write_traces``), ``kind`` and ``path`` say what it
+        concerns."""
         if deadline is None:
             deadline = WRITE_DEADLINE_SECONDS
-        try:
-            async with asyncio.timeout(WRITE_LOCK_TIMEOUT):
-                await self._lock.acquire()
-        except TimeoutError as err:
-            raise WriteBusy("A reading held the unit; the change was not sent") from err
-        try:
-            with send_window(deadline) as window:
-                try:
-                    async with asyncio.timeout(deadline) as scope:
-                        yield
-                except TimeoutError as err:
-                    if not scope.expired():
-                        raise
-                    if window.sent:
-                        raise WriteDeadlineExceeded(
-                            "The change was not confirmed in time; not sent again"
-                        ) from err
-                    raise WriteBusy("The change could not start in time") from err
-        finally:
-            self._lock.release()
+        with traced_transaction(
+            self.write_traces, kind=kind, path=path, mask=_mask_program
+        ) as run:
+            try:
+                async with asyncio.timeout(WRITE_LOCK_TIMEOUT):
+                    await self._lock.acquire()
+            except TimeoutError as err:
+                raise WriteBusy(
+                    "A reading held the unit; the change was not sent"
+                ) from err
+            try:
+                with send_window(deadline) as window:
+                    run.window = window
+                    try:
+                        async with asyncio.timeout(deadline) as scope:
+                            yield
+                    except TimeoutError as err:
+                        if not scope.expired():
+                            raise
+                        if window.sent:
+                            raise WriteDeadlineExceeded(
+                                "The change was not confirmed in time; not sent again"
+                            ) from err
+                        raise WriteBusy("The change could not start in time") from err
+            finally:
+                self._lock.release()
 
     async def async_write(
         self,
@@ -546,7 +580,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         if not self.current() or path not in self.data.resources:
             raise WriteValidationError("The control has no current reading")
         gateway_id = self.gateway.gateway_id
-        async with self._transaction():
+        async with self._transaction(path=path):
             guards = WRITE_GUARDS.get(path, ())
             fresh = await self._fresh(gateway_id, (path, *guards))
             resource = fresh.get(path)
@@ -641,7 +675,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             raise SwitchProgramChanged
         gateway_id = self.gateway.gateway_id
         try:
-            async with self._transaction(PROGRAM_WRITE_DEADLINE_SECONDS):
+            async with self._transaction(
+                PROGRAM_WRITE_DEADLINE_SECONDS, kind=KIND_SWITCH_PROGRAM, path=path
+            ):
                 fresh = await self._fresh(gateway_id, (path, SCHEDULE_CONFIGURATION))
                 program = fresh.get(path)
                 if program is None:
@@ -765,6 +801,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             "program_writes": dict(sorted(self.program_writes.items())),
             "writes_sent": self.writes_sent,
             "writes_refused": self.writes_refused,
+            # P51b (X115): the last changes with their requests and answers;
+            # masked paths and fixed codes, no values or programs.
+            "write_traces": self.write_traces.as_dict(),
         }
 
     def _program_issues(self) -> list[str]:

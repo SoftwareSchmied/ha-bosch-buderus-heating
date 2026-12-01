@@ -7,15 +7,21 @@ import contextlib
 import hashlib
 import json
 import logging
+import re
 import ssl
 from collections.abc import Callable, Coroutine, Iterable
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from time import monotonic, time
-from typing import Any
+from typing import Any, Final
 from uuid import uuid4
 
 import aiomqtt
 
 from ..cloud_hold import GRACE_MAX_SECONDS, CloudHold
+from ..pointt.transport import MAX_TRACE_STEPS
+from ..write_trace import KIND_COMMAND, KIND_SETTING, WriteTraces
 from . import availability_report, dhw, dry, history, purifier, rac, softener
 from .client import BaconClient
 from .live_report import DISABLING, LiveReport
@@ -68,6 +74,142 @@ STOP_WITHDRAWAL_TIMEOUT = 2.0
 _PAUSES = frozenset({"paused", "rate_limited"})
 WriteValidator = Callable[[Device, dict[str, Any]], bool]
 
+# P51b (X115): the trace of a command for the diagnostics. Its steps name the
+# kind of message (a topic suffix without account or device), how it went and
+# how long it took; never a value, a serial or an account.
+STATE_GET: Final = "shadows/state/get"
+STATE_UPDATE: Final = "shadows/state/update"
+# The report of the unit a command waits for (pushed, no request).
+STATE_REPORT: Final = "shadows/state"
+# A field name of a command is kept only in this form, at most this many.
+_FIELD_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
+MAX_TRACE_FIELDS = 10
+# How a step ended, by the category of its error.
+_STEP_OUTCOMES: Final = {
+    "busy": "busy",
+    "connection": "connection",
+    "request_rejected": "rejected",
+    "state_unconfirmed": "timeout",
+}
+
+
+@dataclass(slots=True)
+class _CommandTrace:
+    """The steps of the running command; requests of other tasks (a stop's
+    withdrawal, a reading) are not part of it."""
+
+    task: asyncio.Task[Any] | None = field(default_factory=asyncio.current_task)
+    steps: list[dict[str, object]] = field(default_factory=list)
+    dropped: int = 0
+    sent: bool = False
+
+    def record(
+        self,
+        kind: str,
+        path: str,
+        outcome: str,
+        started: float,
+        *,
+        method: str = "PUBLISH",
+        phase: str | None = None,
+    ) -> None:
+        if self.task is not asyncio.current_task():
+            return
+        if len(self.steps) >= MAX_TRACE_STEPS:
+            self.dropped += 1
+            return
+        step: dict[str, object] = {
+            "type": kind,
+            "method": method,
+            "path": path,
+            "status": None,
+            "outcome": outcome,
+            "ms": round(max(0.0, monotonic() - started) * 1000),
+            "attempt": 1,
+        }
+        if phase is not None:
+            step["phase"] = phase
+        self.steps.append(step)
+
+
+_TRACE: ContextVar[_CommandTrace | None] = ContextVar(
+    "home_comfort_bacon_command_trace", default=None
+)
+
+
+def _trace_step(
+    kind: str,
+    path: str,
+    outcome: str,
+    started: float,
+    *,
+    method: str = "PUBLISH",
+    phase: str | None = None,
+) -> None:
+    """P51b: add one step to the running command's trace, if any."""
+    trace = _TRACE.get()
+    if trace is not None:
+        trace.record(kind, path, outcome, started, method=method, phase=phase)
+
+
+def _step_outcome(err: BaseException) -> str:
+    """A fixed code of how a step of a command failed."""
+    if isinstance(err, asyncio.CancelledError):
+        return "cancelled"
+    if isinstance(err, TimeoutError):
+        return "timeout"
+    if isinstance(err, aiomqtt.MqttError):
+        return "connection"
+    if isinstance(err, BaconError):
+        if err.category == "state_unconfirmed" and isinstance(
+            err.__cause__, aiomqtt.MqttError
+        ):
+            return "connection"
+        return _STEP_OUTCOMES.get(err.category, "error")
+    return "error"
+
+
+def _command_result(sent: bool, error: BaseException | None) -> str:
+    """P51b: the trace code of how a command ended."""
+    if error is None:
+        return "confirmed" if sent else "nothing_sent"
+    if isinstance(error, asyncio.CancelledError):
+        return "cancelled"
+    if isinstance(error, BaconError):
+        if error.category == "busy":
+            return "busy"
+        return "not_confirmed" if sent else "not_sent"
+    return "failed"
+
+
+def _trace_fields(desired: object) -> list[str]:
+    """The names of the fields of a command (protocol names, never values);
+    another form counts as ``other``."""
+    if not isinstance(desired, dict):
+        return []
+    names = {
+        key if isinstance(key, str) and _FIELD_NAME.fullmatch(key) else "other"
+        for key in desired
+    }
+    return sorted(names)[:MAX_TRACE_FIELDS]
+
+
+def _device_group(device: Device | None) -> str:
+    """The kind of a device as the diagnostics group it, never its model."""
+    if device is None:
+        return "other"
+    if rac.supported(device):
+        return "air_conditioner"
+    if dry.family(device) is not None:
+        return "dehumidifier"
+    if purifier.family(device) is not None:
+        return "air_purifier"
+    if dhw.family(device) is not None:
+        return "water_heater"
+    if softener.family(device) is not None:
+        return "water_softener"
+    return "other"
+
 
 class BaconAccount:
     """One selected account, with no command replay across connections."""
@@ -91,6 +233,8 @@ class BaconAccount:
         self.invalid_messages = 0
         # X70: unconfirmed commands whose open fields were taken back.
         self.withdrawn_commands = 0
+        # P51b (X115): the traces of the last commands (diagnostics).
+        self.write_traces = WriteTraces()
         # X134b: the command each device runs, and the fields a stop has
         # taken back of it already.
         self._commands: dict[str, tuple[dict[str, Any], bool]] = {}
@@ -823,6 +967,16 @@ class BaconAccount:
         )
 
     async def read_state(self, serial: str) -> Shadow:
+        started = monotonic()
+        try:
+            shadow = await self._read_state(serial)
+        except BaseException as err:
+            _trace_step("read", STATE_GET, _step_outcome(err), started)
+            raise
+        _trace_step("read", STATE_GET, "success", started)
+        return shadow
+
+    async def _read_state(self, serial: str) -> Shadow:
         if not self.connected or self._mqtt is None or serial not in self._claimed:
             raise BaconError("connection")
         if serial in self._readers:
@@ -856,7 +1010,52 @@ class BaconAccount:
         X109: a ``trigger`` (a command button such as a filter reset) is sent
         also while the unit still reports the value, and only a newer report
         of each field by the unit confirms it.
+
+        P51b (X115): every command leaves a trace for the diagnostics
+        (``write_traces``): the kind of device, the names of its fields, its
+        messages and the unit's report, and how it ended.
         """
+        trace = _CommandTrace()
+        token = _TRACE.set(trace)
+        started_at = datetime.now(UTC)
+        started = monotonic()
+        fields = _trace_fields(desired)
+        error: BaseException | None = None
+        try:
+            return await self._write_state(serial, desired, validator, trigger=trigger)
+        except BaseException as err:
+            error = err
+            raise
+        finally:
+            _TRACE.reset(token)
+            self.write_traces.add(
+                kind=KIND_COMMAND if trigger else KIND_SETTING,
+                path=None,
+                route="cloud",
+                started=started_at,
+                seconds=monotonic() - started,
+                scope=None,
+                steps=trace.steps,
+                steps_dropped=trace.dropped,
+                sent=trace.sent,
+                error=error,
+                result=_command_result(trace.sent, error),
+                extra={
+                    "device": _device_group(self.devices.get(serial)),
+                    "fields": fields,
+                    # The reviewed category of the error (``BaconError``).
+                    "reason": error.category if isinstance(error, BaconError) else None,
+                },
+            )
+
+    async def _write_state(
+        self,
+        serial: str,
+        desired: dict[str, Any],
+        validator: WriteValidator,
+        *,
+        trigger: bool = False,
+    ) -> Shadow:
         if serial not in self.devices:
             raise BaconError("invalid_identifier")
         async with self._locks[serial]:
@@ -919,11 +1118,25 @@ class BaconAccount:
                 raise BaconError("connection")
             command = (desired, trigger)
             self._commands[serial] = command
+            trace = _TRACE.get()
+            # P51b: when the wait for the unit's report began.
+            waiting: float | None = None
             try:
                 async with asyncio.timeout(self._timeout):
+                    if trace is not None:
+                        trace.sent = True
+                    sending = monotonic()
                     # A lost PUBACK is ambiguous. Never publish the command twice.
-                    with contextlib.suppress(aiomqtt.MqttError):
+                    try:
                         await self._publish(serial, "shadows/state/update", encoded)
+                    except aiomqtt.MqttError:
+                        _trace_step("write", STATE_UPDATE, "no_ack", sending)
+                    except BaseException as err:
+                        _trace_step("write", STATE_UPDATE, _step_outcome(err), sending)
+                        raise
+                    else:
+                        _trace_step("write", STATE_UPDATE, "success", sending)
+                    waiting = monotonic()
                     # The new value replaces the old open request.
                     _forget(own, superseded)
                     while True:
@@ -960,9 +1173,20 @@ class BaconAccount:
                                 for key, value in desired.items()
                             )
                         ):
+                            _trace_step(
+                                "read",
+                                STATE_REPORT,
+                                "success",
+                                waiting,
+                                method="REPORT",
+                            )
                             return current
                         await self._changed.wait()
             except asyncio.CancelledError:
+                if waiting is not None:
+                    _trace_step(
+                        "read", STATE_REPORT, "cancelled", waiting, method="REPORT"
+                    )
                 device.uncertain = True
                 # X134: a stop sends nothing more; the open fields are
                 # replaced by the next command of the same field.
@@ -970,6 +1194,14 @@ class BaconAccount:
                 self._notify(serial)
                 raise
             except (TimeoutError, BaconError) as err:
+                if waiting is not None:
+                    _trace_step(
+                        "read",
+                        STATE_REPORT,
+                        self._report_outcome(serial, device, generation, err),
+                        waiting,
+                        method="REPORT",
+                    )
                 device.uncertain = True
                 self._notify(serial)
                 self._leave_open(
@@ -981,6 +1213,18 @@ class BaconAccount:
                 if self._commands.get(serial) is command:
                     del self._commands[serial]
                     self._taken_back.pop(serial, None)
+
+    def _report_outcome(
+        self, serial: str, device: Device, generation: int, err: BaseException
+    ) -> str:
+        """P51b: why the unit's report did not confirm a command."""
+        if serial in self._rejected:
+            return "rejected"
+        if self.generation != generation or not self.connected:
+            return "connection"
+        if not self.available(serial) or device.online is not True:
+            return "unavailable"
+        return "timeout" if isinstance(err, TimeoutError) else "not_confirmed"
 
     def _open_fields(
         self, serial: str, desired: dict[str, Any], trigger: bool
@@ -1033,7 +1277,19 @@ class BaconAccount:
     async def _send_withdrawal(self, serial: str, fields: dict[str, Any]) -> None:
         """Set each field to ``null``, which removes it from the requested state."""
         encoded = json.dumps({"state": {"desired": dict.fromkeys(fields)}})
-        await self._publish(serial, "shadows/state/update", encoded)
+        started = monotonic()
+        try:
+            await self._publish(serial, "shadows/state/update", encoded)
+        except BaseException as err:
+            _trace_step(
+                "withdraw",
+                STATE_UPDATE,
+                _step_outcome(err),
+                started,
+                phase="withdraw",
+            )
+            raise
+        _trace_step("withdraw", STATE_UPDATE, "success", started, phase="withdraw")
 
     def _leave_open(self, serial: str, fields: dict[str, Any]) -> None:
         """X134: remember own fields that stay open in the requested state."""
@@ -1090,9 +1346,15 @@ class BaconAccount:
         """
         if not self.connected or serial not in self._claimed:
             return
-        with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
+        started = monotonic()
+        try:
             async with asyncio.timeout(self._timeout):
                 await self._publish(serial, "shadows/state/get", b"")
+        except (TimeoutError, BaconError, aiomqtt.MqttError) as err:
+            _trace_step("read", STATE_GET, _step_outcome(err), started)
+        else:
+            # A plain read; its answer is not awaited.
+            _trace_step("read", STATE_GET, "sent", started)
 
     def diagnostics(self) -> dict[str, object]:
         return {
@@ -1125,6 +1387,10 @@ class BaconAccount:
             "metadata_received": sum(bool(d.metadata) for d in self.devices.values()),
             "unconfirmed_commands": sum(d.uncertain for d in self.devices.values()),
             "withdrawn_commands": self.withdrawn_commands,
+            # P51b (X115): the last commands with their messages and the
+            # unit's report; fixed codes and field names, never a value, a
+            # serial or the account.
+            "write_traces": self.write_traces.as_dict(),
             "air_conditioners": {
                 "midea_climate": {
                     "identified": sum(rac.supported(d) for d in self.devices.values()),
