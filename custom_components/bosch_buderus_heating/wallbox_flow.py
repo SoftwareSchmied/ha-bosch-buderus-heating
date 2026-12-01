@@ -9,15 +9,14 @@ never shown in diagnostics or logs.
 The same step holds the opt-in history (off by default): the last charging
 session and the monthly energy, see ``wallbox_history``.
 
-X118: with more than one wallbox the step first asks which wallbox; its
-settings are stored in its own block (``wallbox_options``), and a setting
-missing there falls back to the setting of the entry. With a single wallbox
-the form edits the setting of the entry, as before.
+X118: with more than one wallbox the step first asks which wallbox. P48B:
+the form always stores the settings in the block of its wallbox
+(``wallbox_options``), also with a single wallbox and no choice, so a
+wallbox added later starts with the defaults.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -38,6 +37,7 @@ from .wallbox_options import (
     OPTION_WALLBOX_HISTORY,
     OPTION_WALLBOXES,
     settings_for_key,
+    stored_blocks,
     wallbox_key,
 )
 
@@ -64,7 +64,7 @@ def wallboxes_of(entry: ConfigEntry[Any]) -> tuple[WallboxCoordinator, ...]:
 
 class WallboxOptionsFlow(NavigatingOptionsFlow):
     _entry: ConfigEntry[Any]
-    # X118: the key of the wallbox the form edits; None: the entry setting.
+    # X118: the key of the wallbox the form edits.
     _wallbox_choice: str | None = None
 
     def _wallbox_choices(self) -> dict[str, WallboxCoordinator]:
@@ -90,8 +90,11 @@ class WallboxOptionsFlow(NavigatingOptionsFlow):
             choices = self._wallbox_choices()
             if len(choices) > 1:
                 return await self.async_step_wallbox_choice()
-            # A single wallbox follows the setting of the entry.
-            self._wallbox_choice = None
+            if not choices:
+                # The wallbox went away while the menu was open.
+                return await self._show_menu("init")
+            # P48B: a single wallbox, without a choice, but its own block.
+            self._wallbox_choice = next(iter(choices))
             return self._wallbox_form({})
         errors: dict[str, str] = {}
         allowed = user_input.get(OPTION_AUTHENTICATE) is True
@@ -154,11 +157,7 @@ class WallboxOptionsFlow(NavigatingOptionsFlow):
         )
 
     def _wallbox_form(self, errors: dict[str, str]) -> ConfigFlowResult:
-        key = self._wallbox_choice
-        if key is None:
-            # The single wallbox: what applies to it, its own block included.
-            key = next(iter(self._wallbox_choices()), None)
-        options = settings_for_key(self._entry.options, key)
+        options = settings_for_key(self._entry.options, self._wallbox_choice)
         stored_name = options.get(OPTION_AUTHENTICATION_NAME)
         return self.async_show_form(
             step_id="wallbox",
@@ -182,22 +181,12 @@ class WallboxOptionsFlow(NavigatingOptionsFlow):
         )
 
     def _save_wallbox_settings(self, settings: dict[str, object]) -> None:
+        """Only the block of the chosen wallbox; the others keep theirs."""
+        key = self._wallbox_choice
+        if key is None:
+            return
         options = dict(self._entry.options)
-        stored = options.get(OPTION_WALLBOXES)
-        blocks: dict[str, Any] = (
-            {key: value for key, value in stored.items() if isinstance(key, str)}
-            if isinstance(stored, Mapping)
-            else {}
-        )
-        if self._wallbox_choice is None:
-            # The entry setting; the wallboxes running now follow it again.
-            options.update(settings)
-            for key in self._wallbox_choices():
-                blocks.pop(key, None)
-        else:
-            blocks[self._wallbox_choice] = settings
-        if blocks:
-            options[OPTION_WALLBOXES] = blocks
-        else:
-            options.pop(OPTION_WALLBOXES, None)
+        blocks = stored_blocks(options)
+        blocks[key] = settings
+        options[OPTION_WALLBOXES] = blocks
         self.hass.config_entries.async_update_entry(self._entry, options=options)

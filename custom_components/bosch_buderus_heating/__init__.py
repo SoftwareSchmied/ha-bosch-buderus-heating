@@ -97,6 +97,7 @@ from .storage_migration import migrate_entry_storage
 from .switch_programs import is_switch_program_path
 from .ventilation_controls import is_retired_fan_level_select
 from .wallbox import WallboxCoordinator, is_wallbox
+from .wallbox_options import async_migrate_wallbox_settings
 from .write_policies import context_of, rrc_kwargs
 
 if TYPE_CHECKING:
@@ -211,6 +212,8 @@ async def async_setup_entry(
         await async_resume_gateway_exchange(hass, entry)
         # Before any source starts: no entity of this entry is running yet.
         _remove_unconfigured_gateway_entries(hass, entry)
+        # P48B: once, the wallbox settings of the entry move to its wallboxes.
+        async_migrate_wallbox_settings(hass, entry)
         # X67/X113: once, the defaults of this version on existing entries.
         await async_promote_defaults(hass, entry)
         # X114: once, the entity IDs of the current names.
@@ -224,6 +227,7 @@ async def _async_setup_legacy_entry(
     hass: HomeAssistant, entry: LegacyConfigEntry
 ) -> bool:
     """Support an explicit legacy entry without bypassing HA migration dispatch."""
+    async_migrate_wallbox_settings(hass, entry)
     try:
         configuration = EntryConfiguration(entry)
         tokens = configuration.tokens()

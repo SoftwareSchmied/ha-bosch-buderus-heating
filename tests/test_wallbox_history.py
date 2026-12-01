@@ -44,6 +44,10 @@ from custom_components.bosch_buderus_heating.wallbox_history import (
     parse_chargelog,
     parse_energyhistory,
 )
+from custom_components.bosch_buderus_heating.wallbox_options import (
+    OPTION_WALLBOXES,
+    wallbox_key,
+)
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.managed_runtime import wait_for_sources, wallbox_coordinators
 from tests.helpers.options_menu import outcome
@@ -53,6 +57,20 @@ pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 ROOT = "custom_components.bosch_buderus_heating"
 FIXTURE = Path(__file__).parent / "fixtures/contracts/pointt-wallbox/cp0-control.json"
 GW = "wallbox-A"
+
+
+def history_block(on, **more):
+    """P48B: the history setting in the block of the wallbox."""
+    settings = {OPTION_WALLBOX_HISTORY: on}
+    if more:
+        settings = {
+            "wallbox_authentication": more["authenticate"],
+            "wallbox_authentication_name": more["name"],
+            **settings,
+        }
+    return {OPTION_WALLBOXES: {wallbox_key(GW): settings}}
+
+
 # Everything below must never reach a sensor, the diagnostics or a log.
 PRIVATE = ("Bella-card", "private-meter-serial", "guid-private-1", "rfid-uuid-9")
 
@@ -320,7 +338,7 @@ def coordinator_with(hass, *, history, friendly=False, **replies):
         },
         options={
             "polling_profile": "cloud_friendly" if friendly else "standard",
-            **({OPTION_WALLBOX_HISTORY: True} if history else {}),
+            **(history_block(True) if history else {}),
         },
     )
     config.add_to_hass(hass)
@@ -397,7 +415,7 @@ async def test_switching_the_option_off_forgets_the_history_and_stops_requests(h
     await coordinator.async_refresh()
     assert coordinator.history.session is not None
     hass.config_entries.async_update_entry(
-        config, options={**config.options, OPTION_WALLBOX_HISTORY: False}
+        config, options={**config.options, **history_block(False)}
     )
     await coordinator.async_refresh()
     assert coordinator.history.session is None
@@ -615,7 +633,7 @@ def entry(hass, *, history):
         },
         options={
             "polling_profile": "standard",
-            **({OPTION_WALLBOX_HISTORY: True} if history else {}),
+            **(history_block(True) if history else {}),
         },
     )
     config.add_to_hass(hass)
@@ -726,7 +744,7 @@ async def test_with_the_option_six_sensors_show_the_reported_values(
     # Turning the option off: the entities stay but have nothing to show.
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
         hass.config_entries.async_update_entry(
-            config, options={**config.options, OPTION_WALLBOX_HISTORY: False}
+            config, options={**config.options, **history_block(False)}
         )
         reload.assert_not_called()
     assert coordinator.source.current()
@@ -797,7 +815,12 @@ async def test_the_options_step_stores_the_history_choice(hass, wallbox_cloud):
                 },
             )
             assert await outcome(hass, result) == "wallbox_saved"
-            assert config.options[OPTION_WALLBOX_HISTORY] is choice
+            # P48B: in the block of the wallbox, not in the entry.
+            assert (
+                config.options[OPTION_WALLBOXES]
+                == history_block(choice, authenticate=False, name="")[OPTION_WALLBOXES]
+            )
+            assert OPTION_WALLBOX_HISTORY not in config.options
     assert await hass.config_entries.async_unload(config.entry_id)
 
 
@@ -858,7 +881,7 @@ async def test_the_field_names_add_up_and_are_forgotten_with_the_option(hass):
     assert "card-1" not in report
     assert "s-1" not in report
     hass.config_entries.async_update_entry(
-        config, options={**config.options, OPTION_WALLBOX_HISTORY: False}
+        config, options={**config.options, **history_block(False)}
     )
     await coordinator.async_refresh()
     assert coordinator.history.field_names == ()
