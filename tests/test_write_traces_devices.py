@@ -340,6 +340,27 @@ async def test_bacon_report_outcomes(case, result, report_outcome):
     assert (report["method"], report["outcome"]) == ("REPORT", report_outcome)
 
 
+async def test_a_bacon_command_stopped_before_sending_is_not_sent():
+    """P61 K3: a check before the message reaches the connection ends the
+    command (its source stopped): the trace says ``not_sent``, not
+    ``not_confirmed``."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "off"}, bool)
+    publish = account._publish
+
+    async def stopped(serial, suffix, payload):
+        if suffix == "shadows/state/update":
+            raise BaconError("source_stopped")
+        await publish(serial, suffix, payload)
+
+    account._publish = stopped
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
+    (trace,) = account.write_traces.as_dict()["recent"]
+    assert (trace["sent"], trace["result"]) == (False, "not_sent")
+    assert shadow.updates == []
+
+
 async def test_bacon_commands_that_send_nothing_are_traced():
     account = environment()
     shadow = ShadowService(account, {"mode": "off", "fanSpeed": "low"}, bool)

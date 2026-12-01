@@ -89,7 +89,10 @@ class WriteTraces:
                 step.setdefault("phase", "send")
             else:
                 step.setdefault("phase", "read_back" if writes else "check")
-        sent = sent or writes > 0
+        if scope is not None:
+            # A transaction with steps of its own (the additional cloud)
+            # says itself whether its message reached the connection.
+            sent = sent or writes > 0
         if mask is not None:
             path = mask(path) if path else path
             for step in steps:

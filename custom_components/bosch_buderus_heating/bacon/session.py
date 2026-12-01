@@ -1132,8 +1132,6 @@ class BaconAccount:
             handed_over: list[bool] = []
             try:
                 async with asyncio.timeout(self._timeout):
-                    if trace is not None:
-                        trace.sent = True
                     sending = monotonic()
                     handing = _HANDED_OVER.set(handed_over)
                     # A lost PUBACK is ambiguous. Never publish the command twice.
@@ -1148,6 +1146,10 @@ class BaconAccount:
                         _trace_step("write", STATE_UPDATE, "success", sending)
                     finally:
                         _HANDED_OVER.reset(handing)
+                        # P61 K3: sent once the message reached the
+                        # connection, not when a check before ended it.
+                        if trace is not None and handed_over:
+                            trace.sent = True
                     waiting = monotonic()
                     # The new value replaces the old open request.
                     _forget(own, superseded)
