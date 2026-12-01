@@ -691,7 +691,7 @@ async def _run_transaction(
 
 
 def _option(coordinator: WallboxCoordinator, key: str) -> object:
-    """X118: the setting of this wallbox, else the one of the entry."""
+    """X118: the setting of this wallbox (its own block only, P48B)."""
     return coordinator_settings(coordinator).get(key)
 
 
