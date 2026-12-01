@@ -116,7 +116,8 @@ modulation, flame, pressure, supply and return temperature, energy and operating
 counters. The circuits (heating circuits, hot water circuits, heat sources) come
 from the directories of the gateway. A path the gateway does not offer is
 asked again after a week. The local access creates no entity of its own, and
-it reads no schedules, holiday settings or recordings in this version. It also
+it reads no schedules, holiday settings or recordings in this version (apart
+from the survey below, which notes only how the gateway answers). It also
 reads the gateway's fault list (see [Faults](#faults)).
 
 A value read locally replaces the cloud value only when its type and unit
@@ -124,6 +125,26 @@ agree with the cloud's, and only for readings the pair catalog lists.
 
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
+
+**Survey of the tree for the diagnostics (0.9.4):** with and without a cloud
+account, the local access surveys the gateway's tree about ten minutes after
+the gateway was first recognised and then every 24 hours. It reads the
+directories below `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
+`/solarCircuits`, `/system` and `/gateway` and every path they name, a few
+paths that some heat pumps answer without listing them (such as
+`/heatSources/sensors/compressorTemp` or, per heating circuit,
+`pumpModulation`) and the paths the cloud refused with 403; of `/recordings`
+only the names of its first level. It notes per path only the result (`ok`,
+`http_403`, `http_404` or another code), the type, the unit and whether it is
+writable, never a value. The survey creates no entity, changes no value and
+shows no repair note; it is only shown in the diagnostics of the entry
+(`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It
+uses the same client, gap and turns as the other reads and reads only while
+none of the access's own reads is due and, without a cloud account, while the
+system's view has not read for ten seconds. It reads at most 400 paths and six
+path levels deep and ends early at the first failed connection, after three
+unusable answers in a row or with any pause of the access (an overload answer
+pauses the access as usual); the next survey follows at its next date.
 
 ## Gentle access
 

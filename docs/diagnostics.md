@@ -19,13 +19,25 @@ while it is switched on and serves a system; switched off it is
 A plant recording read locally adds `local_invalid_share` when more than half
 of the values of its last answer were invalid (see
 [plant recordings](recordings.md)).
+The local access of an iCom gateway adds `tree_inventory`, a daily survey of
+the gateway's tree (see [iCom local access](#icom-local-access)): per path the
+result, type, unit and whether it is writable, never a value. In the paths of
+the discovery, an unknown name below a root that mixes circuits with fixed
+names (`/heatSources`, `/heatingCircuits`, `/dhwCircuits`, `/solarCircuits`,
+`/swCircuits`, `/zones`, `/ventilation`, `/programs`) is now shown; only a
+name that looks like an identifier (five or more digits in a row, a
+hexadecimal run of eight or more characters, an address, or other characters
+than letters, digits, `_` and `.`) is still masked as `{hs}`, `{hc}` and so
+on. Names with a few digits such as `hc1`, `TB0` or `input2` stay visible.
+The logs keep masking every unknown name.
 
 Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
 update report was read: its last log lines, reduced by an allowlist (described
 below). The paths of the auxiliary heater power
 (`/heatSources/eHeater/powerElecActual`) and the fallback operation
 (`/heatSources/fallbackOperation/status`) keep their names instead of showing
-as `/heatSources/{hs}/...`; other names below `/heatSources` stay hidden.
+as `/heatSources/{hs}/...`; other names below `/heatSources` stay hidden
+(until schema 53, see above).
 
 Schema 51 (0.9.3-beta.8) adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
@@ -2001,7 +2013,24 @@ schema unchanged. Counts, ages and fixed codes only:
   `identity_check_age_seconds`;
 - `resources`: per read path its template, `freshness`, `available`,
   `age_seconds`, `target_interval_seconds`, `problem` and `absent` (the gateway
-  does not offer it).
+  does not offer it);
+- `tree_inventory` (schema 53): the survey of the gateway's tree (see
+  [iCom local access](icom-local-access.md#what-it-reads)): `running`,
+  `running_paths_read`, `next_in_seconds`, `period_hours`, `max_paths`;
+  `last_run` (the last survey that ended, or the running one before any
+  ended) with `started_at`, `duration_seconds`, `paths_read`, `end_reason`
+  (`complete`, `limit_reached`, `connection`, `failure_series`, `paused`,
+  `stopped` or `no_cloud_system`), `not_read` (paths left when it ended),
+  `depth_limit_skipped` and `by_result`; `recordings_names` (the names of the
+  first level of `/recordings`, none of them read); and `paths`: per path
+  `path` (parts that look like an identifier as `{id}`; circuit names such as
+  `hc1` and names such as `TB0` stay), `result` (`ok`, `http_403`,
+  `http_404`, another `http_<status>` or a category such as
+  `request_timeout`), `type`, `unit`, `writeable`, `children` (the number of
+  paths a directory names), `listed` (named by a directory), `candidate` (read
+  although perhaps not listed) and `cloud_forbidden` (the cloud's discovery of
+  this system refused it with 403). Never a value, an ID, a serial number or a
+  name.
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.
