@@ -298,7 +298,10 @@ compressor's (`compressor/powerElecActual`, else
 `hs1/refrigerant/compressorElecPowerActual`) plus the electric heater's
 (`eHeater/powerElecActual`, else its coarse reading). The heater turns its
 electricity into heat one to one, so its power is added to the heat output
-as well.
+as well. The controller calculates the heater's power from its stage and
+rated power; it is not measured (see
+[Auxiliary heater values are calculated](entities.md#auxiliary-heater-values-are-calculated)).
+With the heater's breakers off it still adds to both sides.
 
 The COP is shown only while the compressor runs (the same running rule as
 the activity above). It is unknown, with the attribute `reason`:
@@ -591,6 +594,12 @@ vermutlich einer elektrischen Leistung (die Bedeutung unterscheidet sich je
 Modell und Firmware). Kürzere Einbrüche unter 1 werden unverändert angezeigt.
 Ein unbekannter Wert kommt nicht in die Langzeitstatistik. Die Arbeitszahlen der
 Zeiträume behalten ihre Grenze von 15.
+
+Die Leistung und der Verbrauch des elektrischen Zuheizers, die in Leistungszahl
+und Arbeitszahlen eingehen, berechnet die Regelung aus Stufe und Nennleistung
+des Heizstabs; gemessen werden sie nicht. Bei ausgeschalteten
+Heizstab-Sicherungen zählen sie trotzdem mit (siehe
+[Entitäten](entities.md#zuheizer-leistung-und--verbrauch-sind-berechnet)).
 
 Meldet die Anlage Brennerenergie über null in der Zähler-Sammlung oder wird
 eine Hybridanlage erkannt, sind Arbeitszahlen und Umweltenergie unbekannt

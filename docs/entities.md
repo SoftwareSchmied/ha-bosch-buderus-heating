@@ -554,7 +554,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Central heating status | Diagnostic sensor | `/heatSources/chStatus` | No | No | 60 s |
 | Compressor status (with a local access also from the refrigerant circuit status, see [observation pairs](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
 | Compressor electric power (from 0.9.3-beta.8, only where the cloud answers it; with a local access the existing local entity of the same name stays, and cloud and local reading are a [pair](observation-pairs.md#verified-pair-catalog): **Use local values for existing entities** decides which one it shows) | Sensor, W | `/heatSources/compressor/powerElecActual` | No | No | 60 s |
-| Auxiliary heater power (from 0.9.3-beta.8, only where the cloud answers it; with a local access as above) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
+| Auxiliary heater power (from 0.9.3-beta.8, only where the cloud answers it; with a local access as above; calculated by the controller, not measured, see [Auxiliary heater values are calculated](#auxiliary-heater-values-are-calculated)) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
 | Auxiliary heater modulation (up to 0.9.3 a disabled reading without a name; only where the cloud answers it in %; expected, untested on a real installation) | Diagnostic sensor, % | `/heatSources/additionalHeater/powerElecActualModulation` | No | No | 60 s |
 | Fallback operation (as above; the text as reported) | Diagnostic sensor | `/heatSources/fallbackOperation/status` | No | No | 60 s |
 | Hybrid control type (disabled; as above; the text as reported) | Diagnostic sensor | `/heatSources/hybrid/controlType` | No | No | 15 min |
@@ -1858,6 +1858,24 @@ electricity (also for the statistics of the performance factors), and an
 electricity entity created before the first reading shows the compressor
 (`calculation: compressor`).
 
+### Auxiliary heater values are calculated
+
+*Auxiliary heater power* (`/heatSources/eHeater/powerElecActual`, and its
+coarse reading) and the *Electric auxiliary-heater consumption* counters
+(`eheater` in `/heatSources/emon/…`) are not measured. The controller
+calculates them from the stage it switches on and the rated power of the
+heater (stage × rated power) and adds them up over time. They show the power
+the controller asks for, not the power that flows: with the heater's circuit
+breakers or its safety cut-out off, the controller still shows 3, 6 or 9 kW
+and still counts the energy. On my plant, with the heater's breakers off, an
+extra hot water charge showed 3 → 6 → 9 kW for about 20 minutes and the hot
+water counter of the heater rose by 2.62 kWh, while the tank heated up no
+faster than without the heater. The electricity entities that include
+`eheater`, the current COP and the performance factors carry the same
+calculated share (see [Calculated values](calculated-values.md#current-cop)).
+For the real consumption of the heater, use an energy meter in its circuit.
+Names, units and entity IDs stay as they are.
+
 On a boiler or a hybrid system (the collection reports a `burner` part, a
 hybrid system is detected, or the plant kind is `boiler` or `hybrid`), a
 total electricity taken directly from the collection's `electricity` part is
@@ -2035,6 +2053,24 @@ Hinweise:
   eintreffen. Die letzten Stunden im Dashboard können deshalb zu niedrig
   wirken und holen später auf; ein Tag kann um etwa 1 kWh von der Anzeige am
   Gerät abweichen.
+
+#### Zuheizer-Leistung und -Verbrauch sind berechnet
+
+*Leistung Zuheizer* (`/heatSources/eHeater/powerElecActual`, auch der grobe
+Wert) und die Zähler *Stromverbrauch elektrischer Zuheizer* (`eheater` in
+`/heatSources/emon/…`) sind keine Messwerte. Die Regelung berechnet sie aus
+der eingeschalteten Stufe und der Nennleistung des Heizstabs (Stufe ×
+Nennleistung) und zählt sie auf. Sie zeigen, was die Regelung anfordert, nicht
+was fließt: Sind die Sicherungen oder der Sicherheitstemperaturbegrenzer des
+Heizstabs aus, zeigt die Anlage trotzdem 3, 6 oder 9 kW und zählt weiter
+Energie. Bei meiner Anlage zeigte eine Extra-Warmwasserladung bei
+ausgeschalteten Heizstab-Sicherungen etwa 20 Minuten lang 3 → 6 → 9 kW, und
+der Warmwasserzähler des Zuheizers stieg um 2,62 kWh, während der Speicher
+nicht schneller aufheizte als ohne Heizstab. Die Stromverbrauch-Entitäten mit
+`eheater`-Anteil, die aktuelle Leistungszahl und die Arbeitszahlen enthalten
+denselben berechneten Anteil. Für den echten Verbrauch des Heizstabs hilft nur
+ein Energiezähler in seinem Stromkreis. Namen, Einheiten und Entity-IDs bleiben
+unverändert.
 
 #### Starts pro Tag und CO2 mit den Bordmitteln von Home Assistant
 
