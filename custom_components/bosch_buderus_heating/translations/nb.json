@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "Entitets-ID-er beholdt fordi den nye er opptatt ({page}/{pages})",
       "description": "{count} entitets-ID-er kunne ikke tilpasses de gjeldende navnene fordi en annen entitet allerede har den nye entitets-ID-en, eller fordi den nye entitets-ID-en allerede har sin egen historikk (gammel → ønsket): {entities}. De beholder entitets-ID-ene, historikken og statistikken sin og fortsetter å virke. Vil du bruke den nye entitets-ID-en, frigjør den og endre entitets-ID-en i innstillingene til entiteten; Home Assistant slår ikke sammen to historikker og beholder den tidligere under den gamle entitets-ID-en. Du kan ignorere denne meldingen."
+    },
+    "missing_controls": {
+      "title": "Betjeningselementer mangler",
+      "description": "{count} betjeningselementer har manglet i mer enn én time fordi gatewayen ikke lenger rapporterer innstillingene deres (navn (entitets-ID): mangler siden): {entities}. I mellomtiden er de utilgjengelige. Integrasjonen fortsetter å lete etter dem, én gang om dagen og igjen når gatewayen svarer etter et avbrudd, og legger dem til igjen selv uten ny innlasting; da forsvinner denne meldingen. Dette kan skje etter et strømbrudd i varmeanlegget. Hvis et betjeningselement ikke kommer tilbake, kontroller innstillingen på regulatoren eller i appen."
+    },
+    "missing_controls_pages": {
+      "title": "Betjeningselementer mangler ({page}/{pages})",
+      "description": "{count} betjeningselementer har manglet i mer enn én time fordi gatewayen ikke lenger rapporterer innstillingene deres (navn (entitets-ID): mangler siden): {entities}. I mellomtiden er de utilgjengelige. Integrasjonen fortsetter å lete etter dem, én gang om dagen og igjen når gatewayen svarer etter et avbrudd, og legger dem til igjen selv uten ny innlasting; da forsvinner denne meldingen. Dette kan skje etter et strømbrudd i varmeanlegget. Hvis et betjeningselement ikke kommer tilbake, kontroller innstillingen på regulatoren eller i appen."
     }
   },
   "exceptions": {

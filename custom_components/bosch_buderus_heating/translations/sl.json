@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "ID-ji entitet ohranjeni, ker je novi zaseden ({page}/{pages})",
       "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta ali ima nov ID entitete že svojo zgodovino (stari → želeni): {entities}. Ohranijo svoje ID-je entitet, zgodovino in statistiko ter še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete; Home Assistant dveh zgodovin ne združi in dosedanjo ohrani pod starim ID-jem entitete. To obvestilo lahko prezrete."
+    },
+    "missing_controls": {
+      "title": "Manjkajo upravljalni elementi",
+      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na dan in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
+    },
+    "missing_controls_pages": {
+      "title": "Manjkajo upravljalni elementi ({page}/{pages})",
+      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na dan in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
     }
   },
   "exceptions": {

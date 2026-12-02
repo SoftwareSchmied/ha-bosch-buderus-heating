@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "Identifiants d'entité conservés car le nouveau est déjà pris ({page}/{pages})",
       "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant ou le nouvel identifiant a déjà son propre historique (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité, leur historique et leurs statistiques et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité ; Home Assistant ne fusionne pas deux historiques et conserve l'historique précédent sous l'ancien identifiant. Vous pouvez ignorer cet avis."
+    },
+    "missing_controls": {
+      "title": "Commandes manquantes",
+      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par jour et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
+    },
+    "missing_controls_pages": {
+      "title": "Commandes manquantes ({page}/{pages})",
+      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par jour et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
     }
   },
   "exceptions": {

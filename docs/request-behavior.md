@@ -298,9 +298,21 @@ until one day has passed. A search waits for a working cycle, a rate limit
 postpones it, and it is charged to the same path limit. A missing path that
 answers HTTP 5xx during the search uses up that search. Only a search without
 any answer, or one that the cloud ends with three 5xx answers in a row, is
-postponed, at most 24 times; then the search waits for the next start, which
-still expects the part. A part still missing after the last search is no longer expected at
-the next start; its entities stay in the registry. Without stored resources, a
+postponed, at most 24 times. Since 0.9.4 a part that an earlier start read
+(from the stored inventory) is then not given up: after the last search of
+the schedule, and after 24 searches without an answer, it is searched once a
+day, as long as the inventory still expects it (read within the last 30
+days). When the gateway answers again after an outage that opened the
+circuit breaker (a power cut of the plant, for example), the search for such
+parts starts again with the gaps of the schedule (5, 15 and 60 minutes …).
+Found again, the part becomes available with its entities, without a reload.
+A control (select, number, switch, thermostat or water heater) whose part
+has been missing for more than an hour in this run is named in a repair
+notice of its gateway, with the time it was first missed; the notice goes
+away by itself once the control is back. Parts never read before (late reads
+of the discovery, roots and lists searched without an inventory) keep the old
+rule: still missing after the last search, they are no longer expected at the
+next start. Entities always stay in the registry. Without stored resources, a
 root that ended with a temporary error is searched again on the same schedule. Other static resources outside the reviewed
 list retain their previous behavior. Previously discovered dynamic values
 returning 404 already recover on the next regular group read, with their
@@ -753,6 +765,18 @@ technical values. See [Diagnostics](diagnostics.md) for field names and scope.
 Home-Assistant-Neustart oder bewussten Neuladen werden diese Zusatzdaten erneut
 gelesen. Ein automatischer neuer Einrichtungsversuch behält bereits erfolgreich
 gelesene Zusatzdaten, sofern die Konfiguration und Anmeldung unverändert sind.
+
+Fehlt nach einem Start ein Teil der Anlage, den ein früherer Start schon
+gelesen hat (zum Beispiel ein Bedienelement nach einem Stromausfall), sucht
+die Integration ihn nach 5, 15 und 60 Minuten und dann seltener; seit 0.9.4
+danach einmal täglich, solange er in den letzten 30 Tagen gelesen wurde, und
+nach einem Ausfall des Gateways wieder in kurzen Abständen. Antwortet er
+wieder, entstehen seine Entitäten ohne Neuladen. Fehlt ein Bedienelement
+länger als eine Stunde, nennt ein Reparaturhinweis es mit dem Zeitpunkt, seit
+dem es fehlt; der Hinweis verschwindet von selbst, wenn es zurück ist.
+Antwortet das Gateway kurz für viele bekannte Werte mit 404 (es hatte kurz
+keine Daten), bleiben die letzten Werte innerhalb ihrer Gültigkeitsgrenze
+stehen, wie bei einer Welle von 406; danach endet ein Wert wie bisher.
 
 Vorübergehend fehlende Zusatzdaten werden ohne Neustart nachgeladen. Bestehende
 Sensoren behalten ihre Identität und werden nach erfolgreichem Lesen wieder

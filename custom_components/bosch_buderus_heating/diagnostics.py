@@ -904,7 +904,11 @@ def _gateway_diagnostics(
         "activity_inputs_missing": (
             {} if context.rrc_plant else activity_inputs_missing(coordinator)
         ),
-        "discovery_recovery": coordinator.discovery_recovery.diagnostics(monotonic()),
+        "discovery_recovery": {
+            **coordinator.discovery_recovery.diagnostics(monotonic()),
+            # X149: the controls the repair notice names (a count only).
+            "controls_in_notice": getattr(coordinator, "missing_controls_named", 0),
+        },
         # Only for a zone controller; other gateways keep their report.
         **(
             {

@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "Entiteettitunnukset säilytettiin, koska uusi on varattu ({page}/{pages})",
       "description": "{count} entiteettitunnusta ei voitu muuttaa nykyisten nimien mukaisiksi, koska toisella entiteetillä on jo uusi entiteettitunnus tai uudella entiteettitunnuksella on jo oma historiansa (vanha → haluttu): {entities}. Ne säilyttävät entiteettitunnuksensa, historiansa ja tilastonsa ja toimivat edelleen. Jos haluat uuden entiteettitunnuksen, vapauta se ja muuta entiteettitunnus entiteetin asetuksista; Home Assistant ei yhdistä kahta historiaa vaan säilyttää aiemman vanhan entiteettitunnuksen alla. Voit ohittaa tämän ilmoituksen."
+    },
+    "missing_controls": {
+      "title": "Ohjauksia puuttuu",
+      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran päivässä ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
+    },
+    "missing_controls_pages": {
+      "title": "Ohjauksia puuttuu ({page}/{pages})",
+      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran päivässä ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
     }
   },
   "exceptions": {

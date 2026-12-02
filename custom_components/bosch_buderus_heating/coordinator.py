@@ -163,6 +163,7 @@ from .legacy_holidays import (
 )
 from .live_target import with_live_target
 from .log_helpers import log_failure
+from .missing_controls import MissingControlsNotice, missing_controls
 from .null_reading import carries_no_value, holds_value, is_null_reading
 from .null_reading import without_answer as null_without_answer
 from .plant_model import PlantModel
@@ -822,6 +823,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._malformed_pauses = 0
         # P21.9/X150: requests whose answers were a wave of 406 or of 404.
         self._waves: Counter[str] = Counter()
+        # X149: the repair notice of controls missing for more than an hour.
+        self._missing_controls: MissingControlsNotice | None = None
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -3449,6 +3452,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # never uses up an attempt on it.
                 if self.discovery_recovery.due(monotonic()):
                     await self._async_recover_missing(snapshots)
+                self._sync_missing_controls()
                 if self.startup_data.healthy and self.startup_session.claim(
                     self.gateway.gateway_id, monotonic()
                 ):
@@ -4448,6 +4452,9 @@ class BoschBuderusDataUpdateCoordinator(
     async def async_shutdown(self) -> None:
         # P16c.3: no local reading of the controls after the end.
         self.close_local_controls()
+        if self._missing_controls is not None:
+            # X149: a new start shows the notice again after its own hour.
+            self._missing_controls.clear()
         if self._remove_use_listener is not None:
             self._remove_use_listener()
             self._remove_use_listener = None
@@ -6143,6 +6150,36 @@ class BoschBuderusDataUpdateCoordinator(
             self.faults.process_resources(faults, successful_paths=set(faults))
         if self.inventory is not None and added:
             self.inventory.record(self.gateway, added)
+
+    @property
+    def missing_controls_named(self) -> int:
+        """X149: the controls the repair notice names now."""
+        notice = self._missing_controls
+        return notice.count if notice is not None else 0
+
+    def _sync_missing_controls(self) -> None:
+        """X149: name the controls whose reading has been missing for more than
+        an hour in a repair notice; remove it once they are back."""
+        missing = self.discovery_recovery.missing_since()
+        notice = self._missing_controls
+        if not missing and (notice is None or not notice.count):
+            return
+        if notice is None:
+            notice = self._missing_controls = MissingControlsNotice(
+                self.hass,
+                self._config_entry,
+                self.connection_id,
+                self.gateway.gateway_id,
+            )
+        notice.update(
+            missing_controls(
+                self.hass,
+                self._config_entry.entry_id,
+                self.gateway.gateway_id,
+                missing,
+                dt_util.utcnow(),
+            )
+        )
 
     def _forget_ended(self) -> None:
         """X148: parts the search ended without giving up the others (never
