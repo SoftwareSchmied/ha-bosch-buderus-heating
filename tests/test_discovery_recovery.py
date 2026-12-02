@@ -328,22 +328,24 @@ async def test_permanently_missing_part_gives_up_after_the_schedule(
         assert coordinator.last_update_success  # the normal poll goes on
     assert attempts == [1] * len(RECOVERY_SCHEDULE)
     report = coordinator.discovery_recovery.diagnostics(clock.now)
-    assert report["state"] == "given_up"
+    # X148: a part known before is searched once a day after the schedule.
+    assert report["state"] == "daily"
     assert report["attempts"] == len(RECOVERY_SCHEDULE)
     assert report["missing_reasons"] == {"http_404": 1}
     assert "still missing after 7 searches" in caplog.text
-    # No further requests for it, and the next start no longer expects it.
-    clock.now += 3 * 86400
+    assert "searching once a day" in caplog.text
+    # No further request within the day, and the next start still expects it.
+    clock.now += 86400 - 60
     before = cloud.requested(OUTDOOR)
     await coordinator.async_refresh()
     assert cloud.requested(OUTDOOR) == before
-    assert OUTDOOR not in inventory.resources(GATEWAY)
+    assert OUTDOOR in inventory.resources(GATEWAY)
     assert MODULATION in inventory.resources(GATEWAY)
     caplog.clear()
     restarted = _coordinator(hass, cloud, inventory)
     await restarted.async_refresh()
-    assert restarted.discovery_recovery.state == "complete"
-    assert "missing" not in caplog.text
+    assert restarted.discovery_recovery.state == "pending"
+    assert "1 previously known PointT resources are missing" in caplog.text
 
 
 async def test_rate_limit_postpones_the_search_without_using_an_attempt(
@@ -453,7 +455,8 @@ async def test_search_meeting_a_path_5xx_uses_its_attempts(
         searches.append(cloud.requested(OUTDOOR) - before)
 
     assert searches == [1] * len(RECOVERY_SCHEDULE) + [0]
-    assert recovery.state == "given_up"
+    # X148: known before, so it is searched once a day from now on.
+    assert recovery.state == "daily"
     assert recovery.attempts == len(RECOVERY_SCHEDULE)
     assert recovery.postponed == 0
     assert "still missing after 7 searches" in caplog.text
@@ -485,11 +488,14 @@ async def test_a_search_that_never_gets_an_answer_ends_after_its_limit(
         searches += cloud.requested(OUTDOOR) > before
         clock.now += MIN_RECOVERY_GAP_SECONDS
     assert searches == MAX_RECOVERY_POSTPONEMENTS
-    assert recovery.state == "given_up" and recovery.last_result == "unanswered"
+    # X148: a part known before is then searched once a day.
+    assert recovery.state == "daily"
     assert recovery.attempts == 0
-    assert recovery.postponed == MAX_RECOVERY_POSTPONEMENTS
-    assert recovery.diagnostics(clock.now)["next_attempt_in_seconds"] is None
-    assert "searches got no answer" in caplog.text
+    assert recovery.postponed == 0
+    next_attempt = recovery.diagnostics(clock.now)["next_attempt_in_seconds"]
+    # A day after the last postponement; the loop went on for five cycles.
+    assert next_attempt is not None and 86400 - 6 * 300 <= next_attempt <= 86400
+    assert "searching once a day" in caplog.text
     # No answer is no evidence that the part is gone: the next start still
     # expects it and searches again.
     assert OUTDOOR in inventory.resources(GATEWAY)
@@ -711,20 +717,23 @@ async def test_unusable_answer_during_the_search_uses_an_attempt(
         assert {call.kwargs["fallback_reason"] for call in reads.await_args_list} == {
             "malformed"
         }
-    assert recovery.state == "given_up"
+    # X148: known before, so searched once a day; the registry keeps it.
+    assert recovery.state == "daily"
     assert f"still missing after {len(RECOVERY_SCHEDULE)} searches" in caplog.text
-    # No longer expected at the next start, but the registry keeps it.
-    assert OUTDOOR not in inventory.resources(GATEWAY)
+    assert OUTDOOR in inventory.resources(GATEWAY)
     assert MODULATION in inventory.resources(GATEWAY)
     assert {
         item.unique_id
         for item in er.async_entries_for_config_entry(registry, entry.entry_id)
     } == registered
-    # And the series sends nothing more.
+    # Nothing more within the day, then one search.
     sent = cloud.requested("/system")
-    clock.now += 2 * 86400
+    clock.now += 86400 - 60
     await coordinator.async_refresh()
     assert cloud.requested("/system") == sent
+    clock.now += 60
+    await coordinator.async_refresh()
+    assert cloud.requested("/system") == sent + 1
 
 
 async def test_unreadable_search_envelope_is_read_individually_once(
@@ -1128,6 +1137,8 @@ async def test_diagnostics_show_the_search_without_identifiers(
         "missing_templates",
         "missing_reasons",
         "recovered",
+        "known_missing",
+        "restarts",
         "attempts",
         "attempts_planned",
         "postponed",

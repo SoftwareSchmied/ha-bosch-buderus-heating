@@ -5795,6 +5795,8 @@ class BoschBuderusDataUpdateCoordinator(
             and path != LICENSE_PATH
             and not is_startup_path(path)
         }
+        # X148: these were read before; they are searched beyond the schedule.
+        known = tuple(missing)
         # Without a stored inventory (first start, upgrade), a root that ended
         # with a temporary error is searched again as well. With an inventory,
         # a root never seen before is not expected.
@@ -5873,6 +5875,7 @@ class BoschBuderusDataUpdateCoordinator(
             monotonic(),
             announce=announce,
             late=self._late_search,
+            known=known,
         )
 
     async def _async_recover_missing(
@@ -5881,6 +5884,14 @@ class BoschBuderusDataUpdateCoordinator(
         """Search the missing subtrees once, after this cycle's poll."""
         recovery = self.discovery_recovery
         now_monotonic = monotonic()
+        if recovery.state == "daily" and self.inventory is not None:
+            # X148: a part not seen within the age limit of the inventory is
+            # no longer expected, and no longer searched.
+            expected = self.inventory.resources(self.gateway.gateway_id)
+            recovery.expire([path for path in recovery.missing if path not in expected])
+            if not recovery.missing:
+                self._forget_ended()
+                return
         budget = MAX_DISCOVERY_RESOURCES - len(self.resources)
         if (
             len(self.resources) > MAX_DISCOVERY_RESOURCES
@@ -5913,16 +5924,19 @@ class BoschBuderusDataUpdateCoordinator(
             # The poll already succeeded; the brake applies from the next cycle.
             self._activate_rate_limit_backoff(err, monotonic(), counted=not held_back)
             recovery.postpone()
+            self._forget_ended()
             return
         except PointTError as err:
             if _connection_problem(err) or isinstance(err, ServiceUnavailable):
                 # No answer is no result: the search is repeated later without
                 # using up an attempt (P41).
                 recovery.postpone(now_monotonic)
+                self._forget_ended()
                 return
             recovery.finish((), now_monotonic, result=_result_category(err, None))
             if recovery.state == "given_up":
                 self._forget_given_up()
+            self._forget_ended()
             return
         found = {
             path: resource
@@ -5995,6 +6009,7 @@ class BoschBuderusDataUpdateCoordinator(
         )
         if recovery.state == "given_up":
             self._forget_given_up()
+        self._forget_ended()
 
     def _keep_fault_candidates(
         self, pending: tuple[str, ...], *, rate_limited: bool
@@ -6128,6 +6143,13 @@ class BoschBuderusDataUpdateCoordinator(
             self.faults.process_resources(faults, successful_paths=set(faults))
         if self.inventory is not None and added:
             self.inventory.record(self.gateway, added)
+
+    def _forget_ended(self) -> None:
+        """X148: parts the search ended without giving up the others (never
+        known, or aged out) are no longer expected at the next start."""
+        ended = self.discovery_recovery.take_ended()
+        if ended and self.inventory is not None:
+            self.inventory.forget(self.gateway.gateway_id, ended)
 
     def _give_up_recovery(self, result: str) -> None:
         self.discovery_recovery.give_up(result)
@@ -7319,6 +7341,9 @@ class BoschBuderusDataUpdateCoordinator(
                 "%.0f seconds",
                 max(0.0, now_monotonic - since),
             )
+            # X148: after an outage (a power cut of the plant, for example)
+            # parts known before may be back; search them again soon.
+            self.discovery_recovery.restart(now_monotonic)
 
     def _shared_pause_remaining(self) -> float:
         """Seconds the pause of the whole cloud access still holds requests."""
