@@ -14,7 +14,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlowContext,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
 from . import rrc_platforms
@@ -102,6 +102,13 @@ class ManagedEntry:
             self.connections.subscribe(self._state_changed, local_values=False)
         )
         self.connections.start()
+        # X134b: a stop of Home Assistant takes back open commands of the
+        # cloud devices before it ends their connections.
+        self._unsubscribe.append(
+            self.hass.async_add_shutdown_job(
+                HassJob(self.withdraw_open_commands, "home_comfort_open_commands")
+            )
+        )
         if not self.entry.data.get("connections") and any(
             flow["context"].get("source") == "user"
             for flow in self.hass.config_entries.flow.async_progress_by_handler(
@@ -252,10 +259,32 @@ class ManagedEntry:
         await self.close()
         return True
 
+    async def withdraw_open_commands(self) -> None:
+        """X134b: before an unload or a stop of Home Assistant, the open fields
+        of running commands of the additional cloud devices are taken back
+        while their sources still send. Best effort, at most about two
+        seconds; it never fails or holds up the stop."""
+        from .bacon.session import withdraw_open_commands
+        from .managed_cloud import CloudConnection
+
+        try:
+            accounts = []
+            for key in tuple(self.connections.snapshot.connections):
+                driver = self.connections.connection_driver(key)
+                if isinstance(driver, CloudConnection) and (
+                    account := driver.additional.account
+                ):
+                    accounts.append(account)
+            await withdraw_open_commands(accounts)
+        except Exception:  # never fail an unload or a stop
+            _LOGGER.debug("Open commands were not taken back", exc_info=True)
+
     async def close(self) -> None:
         if self._closed:
             return
         self._closed = True
+        # X134b: first, while the sources still send.
+        await self.withdraw_open_commands()
         for unsubscribe in self._unsubscribe:
             unsubscribe()
         self._unsubscribe.clear()

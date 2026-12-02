@@ -228,7 +228,7 @@
       "local_plant_known": "Cette passerelle appartient déjà à une installation configurée. Choisissez cette installation plutôt qu'une nouvelle.",
       "p16_icom_cannot_connect": "La passerelle n'a pas répondu. Vérifiez l'adresse et que la passerelle est joignable sur le port 80.",
       "p16_icom_invalid_auth": "La réponse de la passerelle n'a pas pu être déchiffrée. Vérifiez les deux mots de passe ; majuscules et minuscules comptent. Le mot de passe privé est le mot de passe personnel de la passerelle (4 à 16 caractères), défini dans l'application actuelle lors de l'appairage de la passerelle ou dans l'ancienne application de l'appareil.",
-      "p16_icom_no_private_password": "Aucun mot de passe privé n'est enregistré sur la passerelle, par exemple après une réinitialisation. Définissez-en un nouveau : l'application actuelle (HomeCom Easy, MyBuderus) en demande un lors de l'appairage de la passerelle ; vous pouvez aussi utiliser l'ancienne application de l'appareil (MyDevice, EasyRemote, IVT Anywhere) avec le téléphone sur le même Wi-Fi que la passerelle. Réessayez ensuite ici avec le même mot de passe.",
+      "p16_icom_no_private_password": "Aucun mot de passe privé n'est enregistré sur la passerelle, par exemple après une réinitialisation. Définissez-en un nouveau, de préférence dans l'ancienne application de l'appareil qui se connecte uniquement en local (par exemple MyDevice, EasyRemote ou IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. L'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) en demande aussi un, mais ne le définit pas toujours sur la passerelle. Réessayez ensuite ici avec le même mot de passe.",
       "p16_icom_busy": "La passerelle est occupée. Réessayez dans quelques minutes.",
       "p16_icom_invalid_host": "Saisissez une adresse IP ou un nom d'hôte de votre réseau domestique.",
       "p16_icom_invalid_gateway_password": "Saisissez le mot de passe de la passerelle figurant sur l'étiquette.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test de connexion",
-        "description": "Échec de la connexion : les mots de passe ne correspondent pas à la passerelle. Vérifiez-les via « Modifier les données d'accès iCom ». Cause la plus fréquente : le mot de passe privé diffère de celui de la passerelle. C'est le mot de passe personnel de la passerelle (4 à 16 caractères), défini lors de l'appairage de la passerelle dans l'application ou dans l'ancienne application de l'appareil. Si vous ne savez pas lequel c'est, ou après une réinitialisation, définissez-le à nouveau. L'application actuelle (HomeCom Easy, MyBuderus) en demande un nouveau lors de l'appairage de la passerelle si aucun n'est enregistré. Vous pouvez aussi le définir dans l'ancienne application de l'appareil (MyDevice, EasyRemote, IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. Saisissez ensuite le même ici. Un mot de passe sur l'écran de l'appareil de chauffage n'est pas ce mot de passe."
+        "description": "Échec de la connexion : les mots de passe ne correspondent pas à la passerelle. Vérifiez-les via « Modifier les données d'accès iCom ». Cause la plus fréquente : le mot de passe privé diffère de celui de la passerelle. C'est le mot de passe personnel de la passerelle (4 à 16 caractères), défini lors de l'appairage de la passerelle dans l'application ou dans l'ancienne application de l'appareil. Si vous ne savez pas lequel c'est, ou après une réinitialisation, définissez-le à nouveau, de préférence dans l'ancienne application de l'appareil qui se connecte uniquement en local (par exemple MyDevice, EasyRemote ou IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. L'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) en demande un nouveau si aucun n'est enregistré, mais ne le définit pas toujours sur la passerelle. Saisissez ensuite le même ici. Un mot de passe sur l'écran de l'appareil de chauffage n'est pas ce mot de passe."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test de connexion",
-        "description": "Échec de la connexion : aucun mot de passe privé n'est plus enregistré sur la passerelle, par exemple après une réinitialisation. Définissez-en un nouveau. L'application actuelle (HomeCom Easy, MyBuderus) en demande un lors de l'appairage de la passerelle ; vous pouvez aussi utiliser l'ancienne application de l'appareil (MyDevice, EasyRemote, IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. Saisissez ensuite le même via « Modifier les données d'accès iCom »."
+        "description": "Échec de la connexion : aucun mot de passe privé n'est plus enregistré sur la passerelle, par exemple après une réinitialisation. Définissez-en un nouveau, de préférence dans l'ancienne application de l'appareil qui se connecte uniquement en local (par exemple MyDevice, EasyRemote ou IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. L'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) en demande aussi un, mais ne le définit pas toujours sur la passerelle. Saisissez ensuite le même via « Modifier les données d'accès iCom »."
       },
       "connection_test_certificate_changed": {
         "title": "Test de connexion",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Désactivé par défaut. Environ toutes les 30 minutes (60 minutes dans le profil économe pour le cloud), la dernière charge (début, fin, durée, énergie) et l'énergie de ce mois provenant du réseau et du solaire sont lues. Les noms de cartes, d'utilisateurs ou d'authentification ne sont jamais lus."
         }
       },
+      "wallbox_choice": {
+        "title": "Sélectionner la borne de recharge",
+        "description": "Chaque borne de recharge a ses propres réglages.",
+        "data": {
+          "wallbox": "Borne de recharge"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Résultat",
         "description": "Les réglages de la borne de recharge sont enregistrés."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Le nom peut contenir jusqu'à 64 caractères imprimables.",
       "switch_program_aircon_setting": "Choisissez un mode proposé par le climatiseur et, pour ce mode, une température dans sa plage et ses pas ainsi qu'une de ses vitesses de ventilateur.",
       "icom_cannot_connect": "La passerelle n'a pas répondu. Vérifiez l'adresse et que la passerelle est joignable sur le port 80.",
-      "icom_invalid_auth": "La réponse de la passerelle n'a pas pu être déchiffrée. Vérifiez les deux mots de passe ; majuscules et minuscules comptent. Cause la plus fréquente : le mot de passe privé diffère de celui de la passerelle. C'est le mot de passe personnel de la passerelle (4 à 16 caractères), défini lors de l'appairage de la passerelle dans l'application ou dans l'ancienne application de l'appareil. Si vous ne savez pas lequel c'est, ou après une réinitialisation, définissez-le à nouveau. L'application actuelle (HomeCom Easy, MyBuderus) en demande un nouveau lors de l'appairage de la passerelle si aucun n'est enregistré. Vous pouvez aussi le définir dans l'ancienne application de l'appareil (MyDevice, EasyRemote, IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. Saisissez ensuite le même ici. Un mot de passe sur l'écran de l'appareil de chauffage n'est pas ce mot de passe.",
-      "icom_no_private_password": "Aucun mot de passe privé n'est enregistré sur la passerelle, par exemple après une réinitialisation. Définissez-en un nouveau. L'application actuelle (HomeCom Easy, MyBuderus) en demande un lors de l'appairage de la passerelle ; vous pouvez aussi utiliser l'ancienne application de l'appareil (MyDevice, EasyRemote, IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. Réessayez ensuite ici avec le même mot de passe.",
+      "icom_invalid_auth": "La réponse de la passerelle n'a pas pu être déchiffrée. Vérifiez les deux mots de passe ; majuscules et minuscules comptent. Cause la plus fréquente : le mot de passe privé diffère de celui de la passerelle. C'est le mot de passe personnel de la passerelle (4 à 16 caractères), défini lors de l'appairage de la passerelle dans l'application ou dans l'ancienne application de l'appareil. Si vous ne savez pas lequel c'est, ou après une réinitialisation, définissez-le à nouveau, de préférence dans l'ancienne application de l'appareil qui se connecte uniquement en local (par exemple MyDevice, EasyRemote ou IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. L'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) en demande un nouveau si aucun n'est enregistré, mais ne le définit pas toujours sur la passerelle. Saisissez ensuite le même ici. Un mot de passe sur l'écran de l'appareil de chauffage n'est pas ce mot de passe.",
+      "icom_no_private_password": "Aucun mot de passe privé n'est enregistré sur la passerelle, par exemple après une réinitialisation. Définissez-en un nouveau, de préférence dans l'ancienne application de l'appareil qui se connecte uniquement en local (par exemple MyDevice, EasyRemote ou IVT Anywhere), avec le téléphone sur le même Wi-Fi que la passerelle. L'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) en demande aussi un, mais ne le définit pas toujours sur la passerelle. Réessayez ensuite ici avec le même mot de passe.",
       "icom_busy": "La passerelle est occupée. Réessayez dans quelques minutes.",
       "p16_icom_not_found": "Aucune passerelle du réseau domestique n'a répondu avec ces mots de passe. Vérifiez les deux mots de passe ou saisissez l'adresse de la passerelle.",
       "p16_icom_several_found": "Plusieurs passerelles ont répondu avec ces mots de passe : {found}. Saisissez l'adresse de celle que vous voulez.",
@@ -1787,6 +1794,10 @@
       "title": "Configuration non terminée",
       "description": "L'entrée « {title} » n'a pas encore d'accès. Sélectionnez **Configurer** sur celle-ci, puis « Configurer l'accès local » (ou connectez un accès cloud)."
     },
+    "unknown_local_access": {
+      "title": "Accès local d'une version plus récente",
+      "description": "L'entrée « {title} » possède un accès local configuré par une version plus récente de cette intégration. Cette version ne connaît pas ce type d'accès : il reste enregistré mais n'est pas utilisé, et les autres accès continuent de fonctionner. Mettez à jour l'intégration pour l'utiliser à nouveau, ou supprimez l'accès sous **Configurer → Connexions**."
+    },
     "local_only_entities_continued": {
       "title": "Les entités sont désormais lues via l'accès local",
       "description": "{count} entités utilisées affichent désormais leur valeur via l'accès local, la valeur du cloud servant de seconde source : {entities}. Leurs identifiants d'entité, réglages et historique sont conservés, donc les automatisations, scripts et tableaux de bord continuent de fonctionner. Leurs noms, catégories et états suivent désormais la valeur locale. Vous pouvez ignorer cet avis ; il disparaît après le prochain redémarrage."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Identifiants d'entité conservés car le nouveau est déjà pris",
-      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité. Vous pouvez ignorer cet avis."
+      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant ou le nouvel identifiant a déjà son propre historique (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité, leur historique et leurs statistiques et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité ; Home Assistant ne fusionne pas deux historiques et conserve l'historique précédent sous l'ancien identifiant. Vous pouvez ignorer cet avis."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Identifiants d'entité adaptés aux noms actuels ({page}/{pages})",
+      "description": "{count} identifiants d'entité portaient encore les anciens noms de leurs entités et correspondent désormais aux noms actuels, comme lors d'une nouvelle installation (ancien → nouveau) : {entities}. Les réglages, l'historique et les statistiques les ont suivis. Les automatisations, scripts, tableaux de bord et modèles qui utilisent un ancien identifiant d'entité ont besoin du nouveau. Home Assistant ne met pas à jour le tableau de bord Énergie : sélectionnez-y à nouveau les sources d'énergie et les appareils dont l'identifiant d'entité a changé ; l'historique et les statistiques sont conservés. Les identifiants d'entité que vous avez modifiés vous-même restent inchangés. Vous pouvez ignorer cet avis."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Identifiants d'entité conservés car le nouveau est déjà pris ({page}/{pages})",
+      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant ou le nouvel identifiant a déjà son propre historique (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité, leur historique et leurs statistiques et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité ; Home Assistant ne fusionne pas deux historiques et conserve l'historique précédent sous l'ancien identifiant. Vous pouvez ignorer cet avis."
+    },
+    "missing_controls": {
+      "title": "Commandes manquantes",
+      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par jour et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
+    },
+    "missing_controls_pages": {
+      "title": "Commandes manquantes ({page}/{pages})",
+      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par jour et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
     }
   },
   "exceptions": {

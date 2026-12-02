@@ -96,6 +96,7 @@ from .wallbox_leaves import (
     FW_SOLAR,
     firmware_reaches,
 )
+from .wallbox_options import coordinator_settings
 from .wallbox_sensor import wallbox_device_info
 from .writes import WriteBusy
 
@@ -590,10 +591,8 @@ def _authentication_allowed(coordinator: WallboxCoordinator, view: WallboxView) 
     """A start with the authentication on: allowed by the option, with a
     known firmware (``authenticate`` first from 5.1.0, ``start`` alone
     below it)."""
-    entry = coordinator.config_entry
     return (
-        entry is not None
-        and entry.options.get(OPTION_AUTHENTICATE) is True
+        coordinator_settings(coordinator).get(OPTION_AUTHENTICATE) is True
         and view.firmware is not None
     )
 

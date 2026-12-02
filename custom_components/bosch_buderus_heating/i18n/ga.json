@@ -339,6 +339,13 @@
     "Hot water setpoint": "Socphointe an uisce te",
     "Hot water temperature": "Teocht an uisce te",
     "Hybrid control strategy": "Straitéis rialaithe hibrideach",
+    "Auxiliary heater modulation": "Modhnú an téitheora chúnta",
+    "Fallback operation": "Oibriú cúltaca",
+    "Hybrid control type": "Cineál rialaithe hibrideach",
+    "Low loss header temperature": "Teocht an deighilteora hiodrálaigh",
+    "Outdoor unit system pressure": "Brú córais an aonaid amuigh",
+    "Target supply temperature": "Sprioctheocht an tsreafa",
+    "Heating supply setpoint": "Pointe socraithe sreafa téimh",
     "Indoor air quality": "Cáilíocht aeir istigh",
     "Indoor humidity": "Taise istigh",
     "Information": "Eolas",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Téitheoir cúnta blocáilte ag an úsáideoir",
     "Maintenance request": "Iarratas cothabhála",
     "First maintenance request": "An chéad iarratas cothabhála",
-    "Locking fault": "Locht glasála"
+    "Locking fault": "Locht glasála",
+    "set up by a newer version, not used here": "socraithe ag leagan níos nuaí, gan úsáid anseo"
   }
 }

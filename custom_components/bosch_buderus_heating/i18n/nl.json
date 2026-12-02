@@ -339,6 +339,13 @@
     "Hot water setpoint": "Instelwaarde warm water",
     "Hot water temperature": "Warmwatertemperatuur",
     "Hybrid control strategy": "Hybride regelstrategie",
+    "Auxiliary heater modulation": "Modulatie bijverwarming",
+    "Fallback operation": "Reservebedrijf",
+    "Hybrid control type": "Hybride regeltype",
+    "Low loss header temperature": "Temperatuur open verdeler",
+    "Outdoor unit system pressure": "Systeemdruk buitenunit",
+    "Target supply temperature": "Gewenste aanvoertemperatuur",
+    "Heating supply setpoint": "Aanvoersetpoint verwarming",
     "Indoor air quality": "Binnenluchtkwaliteit",
     "Indoor humidity": "Binnenluchtvochtigheid",
     "Information": "Informatie",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Bijverwarming door de gebruiker geblokkeerd",
     "Maintenance request": "Onderhoudsverzoek",
     "First maintenance request": "Eerste onderhoudsverzoek",
-    "Locking fault": "Vergrendelende storing"
+    "Locking fault": "Vergrendelende storing",
+    "set up by a newer version, not used here": "ingesteld door een nieuwere versie, hier niet gebruikt"
   }
 }

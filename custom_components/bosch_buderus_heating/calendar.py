@@ -59,7 +59,7 @@ from .holidays import (
 from .i18n import localize
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import PointTError, Resource, WriteNotConfirmed, WriteRefused
-from .update_gate import per_pass
+from .update_gate import follow_clock, per_pass
 from .writes import WriteBusy
 
 # Writes already run one at a time per gateway under the write lock: an
@@ -117,6 +117,14 @@ class BoschBuderusHolidayCalendar(
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:holiday_periods"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: the current period and today's possible changes follow the
+        # clock, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
 
     @property
     def available(self) -> bool:

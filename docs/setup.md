@@ -680,7 +680,13 @@ Was das Entfernen bewirkt und was nicht:
 - **Some entities "not provided":** if parts of the system were missing after
   the start, the integration searches them again 5, 15 and 60 minutes later
   and then every six hours until one day has passed. The log names the missing
-  parts as path templates.
+  parts as path templates. Since 0.9.4 parts that an earlier start read are
+  searched once a day after that (as long as they were read within the last
+  30 days), and again with short gaps when the gateway answers after an
+  outage, for example after a power cut of the heating system. A control
+  missing for more than an hour shows a repair notice with its name and the
+  time since when it is missing; it goes away by itself once the control is
+  back. Reloading does not help while the gateway does not report the part.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.
@@ -979,8 +985,9 @@ gateway with 428, the integration reads 15 single readings of the system
 water circuit) once in one bulk request, with each new attempt after the
 pause. Readings that answer with data are used: their entities appear and the
 notice goes. While the integration runs on these single readings, it reads
-the main paths again once an hour in one request; once they answer (for
-example after the pairing was fixed in the app), it discovers the whole
+the main paths again once an hour in one request; once they answer with
+data (an empty list is no data; for example after the pairing was fixed in
+the app), it discovers the whole
 system by itself, without a reload. If that discovery is refused with 428
 again and the single readings get no answer (a timeout, a rate limit or only
 empty values), the single readings in use stay, no notice appears and the
@@ -1159,6 +1166,10 @@ First determine where the search fails:
   error involving `bosch_buderus_heating`.
 
 ## Request help
+
+Attach the diagnostics of the entry, not those of a single device: **⋮** next
+to the entry (under "Hubs") → **Download diagnostics**; the file name starts
+with `config_entry-` (see [Download diagnostics](diagnostics.md#download-diagnostics)).
 
 Always remove the following data before sharing diagnostics:
 

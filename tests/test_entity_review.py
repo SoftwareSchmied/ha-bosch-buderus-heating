@@ -24,6 +24,7 @@ from custom_components.bosch_buderus_heating.observations import (
     from_local_observation,
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
+from tests.ha_test_helpers import device_info_dict
 from tests.test_device import _coordinator
 from tests.test_local_api import read
 
@@ -99,7 +100,7 @@ def test_a_new_device_is_named_without_the_brand(hass: HomeAssistant) -> None:
         gateway=Gateway("gateway-one", model="MX400", device_type="k40"),
         resources=(Resource("/system/brand", "Buderus", True),),
     )
-    info = device_info_for_resource(coordinator, "/gateway")
+    info = device_info_dict(device_info_for_resource(coordinator, "/gateway"))
     assert info["name"] == "MX400"
     assert info["manufacturer"] == "Buderus"  # device information, not a label
 
@@ -117,7 +118,7 @@ def test_an_existing_device_keeps_its_name(hass: HomeAssistant) -> None:
         name="Buderus MX400",
     )
     assert registered_device(hass, "gateway-one")
-    info = device_info_for_resource(coordinator, "/gateway")
+    info = device_info_dict(device_info_for_resource(coordinator, "/gateway"))
     assert "name" not in info  # Home Assistant keeps the registry name
     assert info["model"] == "MX400"
     assert registry.async_get(device.id).name == "Buderus MX400"

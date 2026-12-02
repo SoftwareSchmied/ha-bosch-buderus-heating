@@ -228,7 +228,7 @@
       "local_plant_known": "Den här gatewayen tillhör redan en konfigurerad anläggning. Välj den anläggningen i stället för en ny.",
       "p16_icom_cannot_connect": "Gatewayen svarade inte. Kontrollera adressen och att gatewayen går att nå på port 80.",
       "p16_icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Det privata lösenordet är gatewayens personliga lösenord (4 till 16 tecken), som anges i den aktuella appen vid parkoppling av gatewayen eller i den gamla enhetsappen.",
-      "p16_icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange ett nytt: den aktuella appen (HomeCom Easy, MyBuderus) ber om ett när du parkopplar gatewayen; alternativt kan du använda den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Försök sedan igen här med samma lösenord.",
+      "p16_icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange ett nytt, helst i den gamla enhetsappen som bara ansluter lokalt (till exempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen i samma Wi-Fi som gatewayen. Parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) ber också om ett, men ställer inte alltid in det på gatewayen. Försök sedan igen här med samma lösenord.",
       "p16_icom_busy": "Gatewayen är upptagen. Försök igen om några minuter.",
       "p16_icom_invalid_host": "Ange en IP-adress eller ett värdnamn i ditt hemnätverk.",
       "p16_icom_invalid_gateway_password": "Ange gatewaylösenordet från enhetens etikett.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Anslutningstest",
-        "description": "Inloggningen misslyckades: lösenorden passar inte till gatewayen. Kontrollera dem via “Ändra iCom-åtkomstuppgifter”. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt. Den aktuella appen (HomeCom Easy, MyBuderus) ber om ett nytt när du parkopplar gatewayen, om inget finns sparat. Alternativt kan du ange det i den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Skriv sedan in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet."
+        "description": "Inloggningen misslyckades: lösenorden passar inte till gatewayen. Kontrollera dem via “Ändra iCom-åtkomstuppgifter”. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt, helst i den gamla enhetsappen som bara ansluter lokalt (till exempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen i samma Wi-Fi som gatewayen. Parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) ber om ett nytt om inget finns sparat, men ställer inte alltid in det på gatewayen. Skriv sedan in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet."
       },
       "connection_test_auth_icom_reset": {
         "title": "Anslutningstest",
-        "description": "Inloggningen misslyckades: gatewayen har inte längre något privat lösenord sparat, till exempel efter en återställning. Ange ett nytt. Den aktuella appen (HomeCom Easy, MyBuderus) ber om ett när du parkopplar gatewayen; alternativt kan du använda den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Skriv sedan in samma via “Ändra iCom-åtkomstuppgifter”."
+        "description": "Inloggningen misslyckades: gatewayen har inte längre något privat lösenord sparat, till exempel efter en återställning. Ange ett nytt, helst i den gamla enhetsappen som bara ansluter lokalt (till exempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen i samma Wi-Fi som gatewayen. Parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) ber också om ett, men ställer inte alltid in det på gatewayen. Skriv sedan in samma via “Ändra iCom-åtkomstuppgifter”."
       },
       "connection_test_certificate_changed": {
         "title": "Anslutningstest",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Av som standard. Ungefär var 30:e minut (var 60:e minut i molnvänlig profil) läses den senaste laddningen (start, slut, laddtid, energi) samt denna månads energi från nätet och från solenergi. Namn på kort, användare eller autentisering läses aldrig."
         }
       },
+      "wallbox_choice": {
+        "title": "Välj laddbox",
+        "description": "Varje laddbox har sina egna inställningar.",
+        "data": {
+          "wallbox": "Laddbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultat",
         "description": "Laddboxens inställningar har sparats."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Namnet får innehålla högst 64 utskrivbara tecken.",
       "switch_program_aircon_setting": "Välj ett läge som luftkonditioneringen erbjuder och för det en temperatur inom dess intervall och steg samt en av dess fläkthastigheter.",
       "icom_cannot_connect": "Gatewayen svarade inte. Kontrollera adressen och att gatewayen går att nå på port 80.",
-      "icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt. Den aktuella appen (HomeCom Easy, MyBuderus) ber om ett nytt när du parkopplar gatewayen, om inget finns sparat. Alternativt kan du ange det i den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Skriv sedan in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet.",
-      "icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange ett nytt: den aktuella appen (HomeCom Easy, MyBuderus) ber om ett när du parkopplar gatewayen; alternativt kan du använda den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Försök sedan igen här med samma lösenord.",
+      "icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt, helst i den gamla enhetsappen som bara ansluter lokalt (till exempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen i samma Wi-Fi som gatewayen. Parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) ber om ett nytt om inget finns sparat, men ställer inte alltid in det på gatewayen. Skriv sedan in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet.",
+      "icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange ett nytt, helst i den gamla enhetsappen som bara ansluter lokalt (till exempel MyDevice, EasyRemote eller IVT Anywhere), med telefonen i samma Wi-Fi som gatewayen. Parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) ber också om ett, men ställer inte alltid in det på gatewayen. Försök sedan igen här med samma lösenord.",
       "icom_busy": "Gatewayen är upptagen. Försök igen om några minuter.",
       "p16_icom_not_found": "Ingen gateway i hemnätverket svarade med dessa lösenord. Kontrollera båda lösenorden eller ange gatewayens adress.",
       "p16_icom_several_found": "Mer än en gateway svarade med dessa lösenord: {found}. Ange adressen till den du vill använda.",
@@ -1787,6 +1794,10 @@
       "title": "Konfigurationen är inte klar",
       "description": "Posten “{title}” har ännu ingen åtkomst. Välj **Konfigurera** på den och sedan “Konfigurera lokal åtkomst” (eller anslut en molnåtkomst)."
     },
+    "unknown_local_access": {
+      "title": "Lokal åtkomst från en nyare version",
+      "description": "Posten “{title}” har en lokal åtkomst som en nyare version av den här integrationen har konfigurerat. Den här versionen känner inte till den här typen av åtkomst: den förblir sparad men används inte, och de andra åtkomsterna fortsätter att fungera. Uppdatera integrationen för att använda den igen, eller ta bort åtkomsten under **Konfigurera → Anslutningar**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteter läser nu via den lokala åtkomsten",
       "description": "{count} entiteter som används visar nu sitt värde via den lokala åtkomsten, med molnvärdet som andra källa: {entities}. Deras entitets-ID:n, inställningar och historik finns kvar, så automationer, skript och instrumentpaneler fortsätter att fungera. Deras namn, kategorier och tillstånd följer nu det lokala värdet. Du kan ignorera det här meddelandet; det försvinner efter nästa omstart."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Entitets-ID:n behölls eftersom det nya är upptaget",
-      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t (gammal → önskad): {entities}. De behåller sina entitets-ID:n och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar. Du kan ignorera det här meddelandet."
+      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t eller det nya entitets-ID:t redan har en egen historik (gammal → önskad): {entities}. De behåller sina entitets-ID:n, sin historik och statistik och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar; Home Assistant slår inte ihop två historiker och behåller den tidigare under det gamla entitets-ID:t. Du kan ignorera det här meddelandet."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entitets-ID:n anpassade till de aktuella namnen ({page}/{pages})",
+      "description": "{count} entitets-ID:n bar fortfarande de gamla namnen på sina entiteter och stämmer nu med de aktuella namnen, som vid en ny installation (gammal → ny): {entities}. Inställningar, historik och statistik följde med. Automationer, skript, instrumentpaneler och mallar som använder ett gammalt entitets-ID behöver det nya. Home Assistant uppdaterar inte energipanelen: välj där om energikällorna och enheterna med ändrat entitets-ID; historik och statistik finns kvar. Entitets-ID:n som du själv har ändrat förblir som de är. Du kan ignorera det här meddelandet."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entitets-ID:n behölls eftersom det nya är upptaget ({page}/{pages})",
+      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t eller det nya entitets-ID:t redan har en egen historik (gammal → önskad): {entities}. De behåller sina entitets-ID:n, sin historik och statistik och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar; Home Assistant slår inte ihop två historiker och behåller den tidigare under det gamla entitets-ID:t. Du kan ignorera det här meddelandet."
+    },
+    "missing_controls": {
+      "title": "Styrningar saknas",
+      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång om dagen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+    },
+    "missing_controls_pages": {
+      "title": "Styrningar saknas ({page}/{pages})",
+      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång om dagen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
     }
   },
   "exceptions": {

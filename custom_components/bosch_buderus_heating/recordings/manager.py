@@ -20,8 +20,11 @@ Reads (``async_run``):
   answers fail (another error, no recording) is tried again once a day too
   (one that answered before only after ``LOCAL_FAILURES`` failures in a
   row), so it neither blocks the others nor makes every run read the whole
-  history; one whose history does not come within ``READ_SECONDS`` is read
-  by its last two days only. After a day without local answers the whole
+  history; an answer without any valid value counts as such a failure
+  (state ``invalid``, read again after every start too), one in which
+  more than half of the slots are invalid is taken but logged once; one whose
+  history does not come within ``READ_SECONDS`` is read by its last two
+  days only. After a day without local answers the whole
   history is read again. A run without anything to read locally, with the
   local access answering, never falls back to the cloud.
 - The cloud only without a working local access and only for the nine
@@ -107,6 +110,7 @@ from .measures import (
 from .parse import (
     HOUR,
     MAX_KWH_PER_HOUR,
+    Parsed,
     Rate,
     add_months,
     cloud_unit,
@@ -157,6 +161,14 @@ CLOUD_FAILURES_PER_RUN: Final = 3
 # Failed reads in a row after which a local path that answered before is
 # treated as failing (tried again once a day).
 LOCAL_FAILURES: Final = 2
+# The state of a local path whose answers hold no valid value at all (X140):
+# failing like another failed read, but read again once after every start
+# too (an update may have fixed the reading).
+INVALID: Final = "invalid"
+# A local answer of which more than this share of its slots is no valid value
+# (X145, like the decimals 0.9.3-beta.8 rejected while it took whole numbers):
+# taken as usual, but logged once per start and named in the diagnostics.
+MOSTLY_INVALID_SHARE: Final = 0.5
 # Older days whose hours the cloud is asked for (hourly statistics).
 CLOUD_HOUR_DAYS: Final = 7
 RECHECK_MISSING: Final = timedelta(days=1)
@@ -301,6 +313,14 @@ class RecordingsManager:
         self._full_read: set[str] = set()
         self._slow: set[str] = set()
         self._local_failures: dict[str, int] = {}
+        # Local paths in the state ``INVALID`` that answered again without a
+        # valid value since the start; until then each run reads them (a run
+        # that ended before them or found them busy did not).
+        self._invalid_read: set[str] = set()
+        # Local paths whose last answer taken held mostly invalid slots, with
+        # their share (X145, not stored), and those logged since the start.
+        self.mostly_invalid: dict[str, float] = {}
+        self._mostly_invalid_logged: set[str] = set()
         self._full_done = False
         self.time_zone_on_the_hour: bool | None = None
         self._detected = False
@@ -789,7 +809,9 @@ class RecordingsManager:
             local = self.local_paths.get(series.path)
             cloud = self.cloud_paths.get(series.path)
             # A path failing after it answered keeps what was read.
-            if (local and local[0] in ("ok", "failed")) or (cloud and cloud[0] == "ok"):
+            if (local and local[0] in ("ok", "failed", INVALID)) or (
+                cloud and cloud[0] == "ok"
+            ):
                 keys.append(series.key)
         return tuple(keys)
 
@@ -961,8 +983,10 @@ class RecordingsManager:
                 continue
             if (
                 known is not None
-                and state in ("missing", "failed")
+                and state in ("missing", "failed", INVALID)
                 and now.timestamp() - float(known[1]) < RECHECK_MISSING.total_seconds()
+                # An answer without a valid value: once again after a start.
+                and not (state == INVALID and path not in self._invalid_read)
             ):
                 continue
             history = path not in self._full_read
@@ -1068,7 +1092,17 @@ class RecordingsManager:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
                 return False
+            if without_value(parsed):
+                # X140: no slot is a valid value. A failed read, not a
+                # recording; what was read before stays, the counts show in
+                # the diagnostics (a series that never answered gets none).
+                if (ledger := self.ledgers.get(series.key)) is not None:
+                    ledger.note_issues(parsed)
+                self.mostly_invalid.pop(path, None)
+                self._local_failed(series, now, INVALID)
+                return False
             self._note_assumed(path, parsed)
+            self._note_mostly_invalid(series, parsed)
             self._ledger(series).merge(
                 parsed,
                 LOCAL,
@@ -1094,14 +1128,26 @@ class RecordingsManager:
             self._local_failed(series, now)
         return False
 
-    def _local_failed(self, series: Series, now: datetime) -> None:
+    def _local_failed(
+        self, series: Series, now: datetime, state: str = "failed"
+    ) -> None:
         """A failed read: tried again once a day; a path that answered
-        before only after ``LOCAL_FAILURES`` failures in a row."""
+        before only after ``LOCAL_FAILURES`` failures in a row. ``state``:
+        ``INVALID`` for an answer without a valid value (logged once)."""
         path = series.path
         known = self.local_paths.get(path)
         count = self._local_failures.get(path, 0) + 1
         if known is None or known[0] != "ok" or count >= LOCAL_FAILURES:
-            self.local_paths[path] = ["failed", now.timestamp()]
+            if state == INVALID:
+                self._invalid_read.add(path)
+                if known is None or known[0] != INVALID:
+                    _LOGGER.warning(
+                        "The plant's recording %s answers locally without a"
+                        " valid value; it is read again once a day and after"
+                        " the next start",
+                        series.key,
+                    )
+            self.local_paths[path] = [state, now.timestamp()]
             self._local_failures.pop(path, None)
         else:
             self._local_failures[path] = count
@@ -1472,6 +1518,25 @@ class RecordingsManager:
             self.units_assumed.add(path)
         else:
             self.units_assumed.discard(path)
+
+    def _note_mostly_invalid(self, series: Series, parsed: Parsed) -> None:
+        """Whether the path's last local answer taken held mostly invalid
+        slots (X145): the valid ones are taken; a warning once per start."""
+        path = series.path
+        share = invalid_share(parsed)
+        if share <= MOSTLY_INVALID_SHARE:
+            self.mostly_invalid.pop(path, None)
+            return
+        self.mostly_invalid[path] = share
+        if path in self._mostly_invalid_logged:
+            return
+        self._mostly_invalid_logged.add(path)
+        _LOGGER.warning(
+            "The plant's recording %s answers locally with %d %% of its values"
+            " not valid; the valid ones are taken",
+            series.key,
+            round(share * 100),
+        )
 
     def _note_unit(self, path: str, unit: object) -> None:
         """Keep the unit a recording answered in, as a safe text."""
@@ -1980,7 +2045,8 @@ class RecordingsManager:
     # ---------------------------------------------------------- internal API
     def daily(self, key: str, start: date, end: date) -> tuple[DailyValue, ...]:
         """Days of a series or measure (electricity: the sum of its parts,
-        only on days every part knows).
+        only on days every part knows; X127: the environmental energy is heat
+        minus electricity).
 
         X98: a day on which one part has no data (``c <= 0``) is a gap, so
         the counters stand in for it as in ``recorded``; never a day with
@@ -1991,6 +2057,13 @@ class RecordingsManager:
         measure = next((item for item in self.measures() if item.key == key), None)
         if measure is None:
             return ()
+        return self._daily(measure, start, end)
+
+    def _daily(
+        self, measure: Measure, start: date, end: date
+    ) -> tuple[DailyValue, ...]:
+        if measure.kind == ENVIRONMENTAL:
+            return self._environmental_daily(measure, start, end)
         rows = [
             self.ledgers[part].daily(start, end)
             for part in measure.parts
@@ -2037,6 +2110,47 @@ class RecordingsManager:
             )
         return tuple(found)
 
+    def _environmental_daily(
+        self, measure: Measure, start: date, end: date
+    ) -> tuple[DailyValue, ...]:
+        """X127: the environmental energy of each day, heat minus electricity
+        (the electricity of several parts as its own measure counts it), like
+        ``recorded``: a day either has no data for, or with a negative
+        difference, is a gap; never a sum of heat and electricity."""
+        heat_key, *electricity_parts = measure.parts
+        ledger = self.ledgers.get(heat_key)
+        if ledger is None or not electricity_parts:
+            return ()
+        heat = {item.day: item for item in ledger.daily(start, end)}
+        electricity = {
+            item.day: item
+            for item in self._daily(
+                replace(
+                    measure,
+                    kind="electricity",
+                    parts=tuple(electricity_parts),
+                    primary=RECORDING,
+                ),
+                start,
+                end,
+            )
+        }
+        found: list[DailyValue] = []
+        for day in sorted(heat.keys() & electricity.keys()):
+            warm, used = heat[day], electricity[day]
+            value = warm.y - used.y
+            gap = warm.c <= 0 or used.c <= 0 or value < 0
+            found.append(
+                DailyValue(
+                    day,
+                    0.0 if gap else value,
+                    0.0 if gap else min(warm.c, used.c),
+                    warm.final and used.final,
+                    warm.source if warm.source == used.source else "mixed",
+                )
+            )
+        return tuple(found)
+
     # ---------------------------------------------------------- diagnostics
     def diagnostics(self) -> dict[str, object]:
         """Where the reads and the import stand: states, counts and ages,
@@ -2070,6 +2184,9 @@ class RecordingsManager:
             if item.path in self.units_assumed:
                 # The last answer named no unit: taken as kWh.
                 report["unit_assumed"] = "kWh"
+            if item.path in self.mostly_invalid:
+                # The last local answer taken: mostly invalid slots (X145).
+                report["local_invalid_share"] = round(self.mostly_invalid[item.path], 2)
             if item.path in self.unit_changed:
                 # The kind of unit changed: the series was built anew.
                 report["unit_changed"] = True
@@ -2213,6 +2330,22 @@ def _unit_text(value: object) -> str | None:
     return value[:UNIT_TEXT_LENGTH]
 
 
+def without_value(parsed: Parsed) -> bool:
+    """An answer in which no slot is a valid value (X140): nothing taken and
+    at least one slot that is no pair of numbers. An empty answer, gaps and
+    slots of another form (``count_form``) are no such answer."""
+    return not parsed.samples and parsed.issues.get("invalid_value", 0) > 0
+
+
+def invalid_share(parsed: Parsed) -> float:
+    """The share of an answer's slots that is no valid value (X145): the
+    ``invalid_value`` slots of all slots (taken, gaps included, invalid and
+    of another form); 0 for an empty answer."""
+    invalid = parsed.issues.get("invalid_value", 0)
+    slots = len(parsed.samples) + invalid + parsed.issues.get("count_form", 0)
+    return invalid / slots if slots else 0.0
+
+
 def _paths(value: object) -> dict[str, list[Any]]:
     if not isinstance(value, dict):
         return {}
@@ -2222,7 +2355,7 @@ def _paths(value: object) -> dict[str, list[Any]]:
         if key in BY_PATH
         and isinstance(item, list)
         and len(item) == 2
-        and item[0] in ("ok", "missing", "unit", "failed")
+        and item[0] in ("ok", "missing", "unit", "failed", INVALID)
         and isinstance(item[1], int | float)
     }
 

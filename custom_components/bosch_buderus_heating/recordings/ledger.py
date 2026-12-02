@@ -264,8 +264,7 @@ class Ledger:
                     accepted.append(self._discarded_hour(sample))
                 continue
             accepted.append(sample)
-        for key, count in parsed.issues.items():
-            self.stats[f"answer_{key}"] += count
+        self.note_issues(parsed)
         self.unplaced.update(day.isoformat() for day in parsed.unplaced_days)
         read = read_at.timestamp()
         day_samples = {s.day for s in accepted if s.rate is Rate.DAY}
@@ -316,6 +315,11 @@ class Ledger:
                     # The plant no longer has its oldest values (a reset or a
                     # new controller): what was imported stays.
                     self.stats["history_shrunk"] += 1
+
+    def note_issues(self, parsed: Parsed) -> None:
+        """Count what an answer left out (``answer_…`` in the diagnostics)."""
+        for key, count in parsed.issues.items():
+            self.stats[f"answer_{key}"] += count
 
     def _discarded_hour(self, sample: Sample) -> Sample:
         cell = self.hours.get(str(sample.hour)) if sample.hour is not None else None

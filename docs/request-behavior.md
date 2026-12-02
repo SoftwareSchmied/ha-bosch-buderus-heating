@@ -123,9 +123,17 @@ of a hybrid system) are read the same way on every plant with
 counts as an answer, so the tree is not taken as incomplete for it. A timeout
 or server error for one of these readings while the cloud answers counts as
 missing without a single read of its own, and a request for them that fails
-as a whole ends only these last reads; what the discovery found stays. None
-of them is read again while running; the next discovery (a restart, a
-firmware change or a requested search) reads them once more. A directory
+as a whole ends only these last reads; what the discovery found stays. The
+readings such a failed request (a timeout, a server error or a rate limit)
+left unread, and those still waiting behind it, are searched again on the
+schedule of the search for missing parts (after 5, 15 and 60 minutes, then
+less often, for at most a day, with the usual log warning); a 403 or 404
+answer, or another answer about the reading itself (such as 406), then ends
+their search, and the log names such readings as refused or not there
+instead of found again. As in the regular poll, a 401 of the single reading
+and no answer in time (408, 499) count as no answer: the search goes on. Otherwise none of them is read again while
+running; the next discovery (a restart, a firmware change or a requested
+search) reads them once more. A directory
 that answers 404 gets no such reads. A reading that answered once and is
 missing at a later start is searched again like every previously known part
 (with the usual log warning). On my plant this means up to 32 more reads per
@@ -184,7 +192,9 @@ inventory), I read a few known paths of such an area, by fixed rules:
 - An error of a targeted read (HTTP 5xx, 429, 428, a timeout) never ends the
   discovery and keeps every reading it found: ten single reads in a row
   that answer HTTP 5xx, a rate limit or a timeout end only the targeted
-  reads, and a 428 answer raises no repair. A rate limit pauses the cloud
+  reads, and a 428 answer raises no repair. The targeted reads a failed
+  request left unread are searched again like the late reads below refused
+  directories (see above); the rules themselves are not evaluated again. A rate limit pauses the cloud
   access as any 429 does, so the updates within that pause fail as usual;
   the fault sources that are read right after the discovery and were held
   back by the pause are read in the first update after it.
@@ -288,9 +298,21 @@ until one day has passed. A search waits for a working cycle, a rate limit
 postpones it, and it is charged to the same path limit. A missing path that
 answers HTTP 5xx during the search uses up that search. Only a search without
 any answer, or one that the cloud ends with three 5xx answers in a row, is
-postponed, at most 24 times; then the search waits for the next start, which
-still expects the part. A part still missing after the last search is no longer expected at
-the next start; its entities stay in the registry. Without stored resources, a
+postponed, at most 24 times. Since 0.9.4 a part that an earlier start read
+(from the stored inventory) is then not given up: after the last search of
+the schedule, and after 24 searches without an answer, it is searched once a
+day, as long as the inventory still expects it (read within the last 30
+days). When the gateway answers again after an outage that opened the
+circuit breaker (a power cut of the plant, for example), the search for such
+parts starts again with the gaps of the schedule (5, 15 and 60 minutes …).
+Found again, the part becomes available with its entities, without a reload.
+A control (select, number, switch, thermostat or water heater) whose part
+has been missing for more than an hour in this run is named in a repair
+notice of its gateway, with the time it was first missed; the notice goes
+away by itself once the control is back. Parts never read before (late reads
+of the discovery, roots and lists searched without an inventory) keep the old
+rule: still missing after the last search, they are no longer expected at the
+next start. Entities always stay in the registry. Without stored resources, a
 root that ended with a temporary error is searched again on the same schedule. Other static resources outside the reviewed
 list retain their previous behavior. Previously discovered dynamic values
 returning 404 already recover on the next regular group read, with their
@@ -325,6 +347,23 @@ holiday and calendar entities read keep the control group. Enabling an entity
 moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
+
+The coordinator still wakes every minute. Since the version after 0.9.3, a
+wake-up in which nothing is due, nothing is requested (also not by another
+system of the same account), the cloud is usable and every reading stays the
+same no longer recalculates every entity. Only the entities whose state
+changes with the clock alone look again in that minute: holiday active (of
+the system and of each circuit), next holiday, the holiday and room
+controller event calendars, the optimised tariff hour, the current level of a
+room controller hot water program and the calculated COP (start phase and low
+COP time), as well as the defrost and hot water charge tracking. Time
+programs keep their own minute timer, and the expiry of a reading keeps its
+own timer as well. Every other cycle, a pause, an outage, a failed cycle and
+new local readings update all entities as before. This saves about every
+second update pass in the cloud-friendly profile, and the passes of the
+cloud wake-ups while values are shown from the local access (their cloud
+copies are read every 15 minutes only). An iCom system without a cloud
+account keeps updating all entities every minute.
 
 Since 0.9.3-beta.7 five live values are operating values even when the system
 reports them as writable: the active heat source of a hybrid system
@@ -534,6 +573,13 @@ gateway's `runtime` in the diagnostics counts these pauses as
 `malformed_reading_pauses`. Checked with simulated cloud answers; with a real
 gateway it is expected, untested.
 
+A bulk answer that names the same reading twice with different content gives
+no answer for it: neither entry is taken, and the reading is handled like one
+the answer left out (a single read may recover it, the last good value stays
+within its validity limit). Before, the last entry won. Two equal entries,
+also with `/resource` in front of one path, count as one answer. Checked with
+simulated cloud answers.
+
 Some gateways answer HTTP 406 for every reading of a batch for a while, mostly
 right after a gateway timeout, for example for the firmware version, while the
 appliance keeps working. Since 0.9.3-beta.7 a batch of at least three readings
@@ -548,6 +594,20 @@ client error, or in a batch of fewer than three readings stays an answer for
 that reading. Discovery keeps its own rules, where a refused directory is
 routine. Checked with simulated cloud answers; with a real gateway it is
 expected, untested.
+
+Since 0.9.4 a short wave of HTTP 404 is bridged the same way. On my plant the
+gateway had no data for about five minutes once (the local access answered
+HTTP 5xx, the cloud 404 for readings it had delivered a minute before). A
+batch without any data in which at least three readings that still show a
+good value answer 404, and every other reading answers 404, 406, a server
+error or no answer in time, counts as such a wave: those readings keep their
+last good values within their validity limit, are not paused and are read
+again with their group. Once a value is older than its limit, its next 404
+ends it as before, so a reading that is really gone does not stay. A 404 of a
+reading without a good value, a 404 next to a reading with data or a refusal
+(403), and fewer than three such readings stay answers for the reading. The
+diagnostics count both kinds of waves (`answer_waves`). Checked with
+simulated cloud answers.
 
 ## iCom gateways
 
@@ -706,6 +766,18 @@ Home-Assistant-Neustart oder bewussten Neuladen werden diese Zusatzdaten erneut
 gelesen. Ein automatischer neuer Einrichtungsversuch behält bereits erfolgreich
 gelesene Zusatzdaten, sofern die Konfiguration und Anmeldung unverändert sind.
 
+Fehlt nach einem Start ein Teil der Anlage, den ein früherer Start schon
+gelesen hat (zum Beispiel ein Bedienelement nach einem Stromausfall), sucht
+die Integration ihn nach 5, 15 und 60 Minuten und dann seltener; seit 0.9.4
+danach einmal täglich, solange er in den letzten 30 Tagen gelesen wurde, und
+nach einem Ausfall des Gateways wieder in kurzen Abständen. Antwortet er
+wieder, entstehen seine Entitäten ohne Neuladen. Fehlt ein Bedienelement
+länger als eine Stunde, nennt ein Reparaturhinweis es mit dem Zeitpunkt, seit
+dem es fehlt; der Hinweis verschwindet von selbst, wenn es zurück ist.
+Antwortet das Gateway kurz für viele bekannte Werte mit 404 (es hatte kurz
+keine Daten), bleiben die letzten Werte innerhalb ihrer Gültigkeitsgrenze
+stehen, wie bei einer Welle von 406; danach endet ein Wert wie bisher.
+
 Vorübergehend fehlende Zusatzdaten werden ohne Neustart nachgeladen. Bestehende
 Sensoren behalten ihre Identität und werden nach erfolgreichem Lesen wieder
 verfügbar. Die Wartezeiten steigen nach Fehlern von 1 auf 2, 5, 15 und 30 Minuten
@@ -845,3 +917,16 @@ fehlender Sollwert wird dabei nur am tatsächlich gemeldeten Heizkreis und bei
 bestätigtem Handbetrieb weitergeprüft. Eine erfolgreiche Antwort kann das
 Bedienelement ohne Neustart ergänzen. Vorhandene 403-Pausen und Cloud-Sperrzeiten
 bleiben erhalten.
+
+Seit der Version nach 0.9.3 berechnet ein minütliches Aufwachen, bei dem
+nichts fällig ist, nichts angefragt wird (auch nicht von einer anderen Anlage
+desselben Kontos), die Cloud nutzbar ist und alle Werte gleich bleiben, nicht
+mehr alle Entitäten neu. In dieser Minute schauen nur die Entitäten erneut,
+die sich allein mit der Uhr ändern: Urlaub aktiv (Anlage und Kreise),
+nächster Urlaub, die Urlaubs- und Ereigniskalender, die optimierte
+Tarifstunde, die aktuelle Stufe eines Warmwasserprogramms am Raumregler und
+die berechnete Leistungszahl (Startphase, Zeit mit niedriger Leistungszahl)
+sowie die Abtau- und Warmwasserladungserkennung. Zeitprogramme behalten ihren
+eigenen Minutentimer, der Ablauf eines Werts seinen eigenen Timer. Jeder
+andere Zyklus, eine Pause, ein Ausfall, ein gescheiterter Zyklus und neue
+lokale Werte aktualisieren alle Entitäten wie bisher.

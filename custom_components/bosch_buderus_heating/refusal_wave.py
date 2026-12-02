@@ -15,18 +15,28 @@ A 406 in a request with fewer than three readings, or next to a reading with
 data or another client error, stays an explicit answer for that reading. The
 discovery keeps its own rules: there a refused directory (403 or 406) is
 routine and its known children are read instead.
+
+X150: a gateway without data for a few minutes (seen after a power cut: the
+local access answered HTTP 5xx, the cloud 404 for readings it had just
+delivered) gives the same kind of wave with 404. Such a 404 is held like a
+406 of a wave only for a reading that still shows a good value within its
+validity limit (``held``), and only while at least three of them come in
+one request without any data. Afterwards, or for a reading without a good
+value, the 404 is an explicit answer again, so a reading that is really gone
+ends as before.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
 from typing import Final
 
-from .pointt import BatchItemResult, RefusalWave
+from .pointt import BatchItemResult, NotFoundWave, RefusalWave
 from .pointt.models import no_answer_in_time
 
 NOT_ACCEPTABLE: Final = 406
+NOT_FOUND: Final = 404
 # Answers that a path not offered by the device gives every time.
 SETTLED_REFUSALS: Final = frozenset({403, 404})
 _NONE: Final[Mapping[str, int]] = {}
@@ -78,6 +88,54 @@ def without_refusal_wave(
         else item
         for item in results
     )
+
+
+def _held_not_found(item: BatchItemResult, held: Collection[str]) -> bool:
+    return item.resource is None and item.status == NOT_FOUND and item.path in held
+
+
+def is_not_found_wave(
+    results: Iterable[BatchItemResult], held: Collection[str]
+) -> bool:
+    """X150: at least three readings that still show a good value (``held``)
+    answer 404, and no reading of the request has data: every other one
+    answers 404, 406, a server error or nothing in time (408, 499)."""
+    items = tuple(results)
+    return sum(_held_not_found(item, held) for item in items) >= MIN_WAVE_ITEMS and all(
+        item.resource is None
+        and item.status is not None
+        and (
+            item.status in (NOT_FOUND, NOT_ACCEPTABLE)
+            or item.status >= 500
+            or no_answer_in_time(item.status)
+        )
+        for item in items
+    )
+
+
+def without_waves(
+    results: tuple[BatchItemResult, ...], held: Collection[str]
+) -> tuple[tuple[BatchItemResult, ...], str | None]:
+    """The results with the items of a wave as answers without data, and the
+    kind of the wave (``not_acceptable`` or ``not_found``, X150) or None.
+
+    A 404 wave turns the 404 of each held reading and every 406 of the
+    request; a 404 of a reading without a good value stays explicit.
+    """
+    if is_not_found_wave(results, held):
+        return (
+            tuple(
+                replace(item, status=None, error=NotFoundWave())
+                if _held_not_found(item, held)
+                else replace(item, status=None, error=RefusalWave())
+                if item.status == NOT_ACCEPTABLE
+                else item
+                for item in results
+            ),
+            "not_found",
+        )
+    converted = without_refusal_wave(results)
+    return converted, "not_acceptable" if converted is not results else None
 
 
 def is_wave_item(result: BatchItemResult) -> bool:

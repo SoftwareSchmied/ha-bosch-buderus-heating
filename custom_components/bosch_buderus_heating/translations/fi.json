@@ -228,7 +228,7 @@
       "local_plant_known": "Tämä yhdyskäytävä kuuluu jo määritettyyn järjestelmään. Valitse kyseinen järjestelmä uuden sijaan.",
       "p16_icom_cannot_connect": "Yhdyskäytävä ei vastannut. Tarkista osoite ja että yhdyskäytävä on tavoitettavissa portissa 80.",
       "p16_icom_invalid_auth": "Yhdyskäytävän vastausta ei voitu purkaa. Tarkista molemmat salasanat; isot ja pienet kirjaimet ovat merkitseviä. Yksityinen salasana on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan nykyisessä sovelluksessa yhdyskäytävän pariliitoksen yhteydessä tai vanhassa laitesovelluksessa.",
-      "p16_icom_no_private_password": "Yhdyskäytävään ei ole tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi: nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää sitä yhdyskäytävän pariliitoksen aikana; vaihtoehtoisesti käytä vanhaa laitesovellusta (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Yritä sitten uudelleen tässä samalla salasanalla.",
+      "p16_icom_no_private_password": "Yhdyskäytävään ei ole tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi, mieluiten vanhassa laitesovelluksessa, joka muodostaa vain paikallisen yhteyden (esimerkiksi MyDevice, EasyRemote tai IVT Anywhere), puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Nykyisen sovelluksen (HomeCom Easy, MyBuderus) pariliitos pyytää myös salasanaa, mutta ei aina aseta sitä yhdyskäytävään. Yritä sitten uudelleen tässä samalla salasanalla.",
       "p16_icom_busy": "Yhdyskäytävä on varattu. Yritä uudelleen muutaman minuutin kuluttua.",
       "p16_icom_invalid_host": "Anna kotiverkkosi IP-osoite tai isäntänimi.",
       "p16_icom_invalid_gateway_password": "Anna laitteen tarrassa oleva yhdyskäytävän salasana.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Yhteystesti",
-        "description": "Kirjautuminen epäonnistui: salasanat eivät sovi yhdyskäytävään. Tarkista ne valinnalla “Muuta iCom-käyttötietoja”. Yleisin syy: yksityinen salasana poikkeaa yhdyskäytävään tallennetusta. Se on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan yhdyskäytävän pariliitoksessa sovelluksessa tai vanhassa laitesovelluksessa. Jos et ole varma, mikä se on, tai se on nollattu, aseta se uudelleen. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää uutta salasanaa yhdyskäytävän pariliitoksen aikana, jos sellaista ei ole tallennettu. Vaihtoehtoisesti aseta se vanhassa laitesovelluksessa (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Anna sitten sama salasana tähän. Lämmityslaitteen näytöllä oleva salasana ei ole tämä salasana."
+        "description": "Kirjautuminen epäonnistui: salasanat eivät sovi yhdyskäytävään. Tarkista ne valinnalla “Muuta iCom-käyttötietoja”. Yleisin syy: yksityinen salasana poikkeaa yhdyskäytävään tallennetusta. Se on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan yhdyskäytävän pariliitoksessa sovelluksessa tai vanhassa laitesovelluksessa. Jos et ole varma, mikä se on, tai se on nollattu, aseta se uudelleen, mieluiten vanhassa laitesovelluksessa, joka muodostaa vain paikallisen yhteyden (esimerkiksi MyDevice, EasyRemote tai IVT Anywhere), puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Nykyisen sovelluksen (HomeCom Easy, MyBuderus) pariliitos pyytää uutta salasanaa, jos sellaista ei ole tallennettu, mutta ei aina aseta sitä yhdyskäytävään. Anna sitten sama salasana tähän. Lämmityslaitteen näytöllä oleva salasana ei ole tämä salasana."
       },
       "connection_test_auth_icom_reset": {
         "title": "Yhteystesti",
-        "description": "Kirjautuminen epäonnistui: yhdyskäytävään ei ole enää tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää sitä yhdyskäytävän pariliitoksen aikana; vaihtoehtoisesti käytä vanhaa laitesovellusta (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Anna sitten sama salasana valinnalla “Muuta iCom-käyttötietoja”."
+        "description": "Kirjautuminen epäonnistui: yhdyskäytävään ei ole enää tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi, mieluiten vanhassa laitesovelluksessa, joka muodostaa vain paikallisen yhteyden (esimerkiksi MyDevice, EasyRemote tai IVT Anywhere), puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Nykyisen sovelluksen (HomeCom Easy, MyBuderus) pariliitos pyytää myös salasanaa, mutta ei aina aseta sitä yhdyskäytävään. Anna sitten sama salasana valinnalla “Muuta iCom-käyttötietoja”."
       },
       "connection_test_certificate_changed": {
         "title": "Yhteystesti",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan."
         }
       },
+      "wallbox_choice": {
+        "title": "Valitse latausasema",
+        "description": "Jokaisella latausasemalla on omat asetuksensa.",
+        "data": {
+          "wallbox": "Latausasema"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Tulos",
         "description": "Latausaseman asetukset on tallennettu."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Nimessä voi olla enintään 64 tulostettavaa merkkiä.",
       "switch_program_aircon_setting": "Valitse toimintatila, jonka ilmastointilaite tarjoaa, ja sille lämpötila sen alueella ja portain sekä yksi sen puhaltimen nopeuksista.",
       "icom_cannot_connect": "Yhdyskäytävä ei vastannut. Tarkista osoite ja että yhdyskäytävä on tavoitettavissa portissa 80.",
-      "icom_invalid_auth": "Yhdyskäytävän vastausta ei voitu purkaa. Tarkista molemmat salasanat; isot ja pienet kirjaimet ovat merkitseviä. Yleisin syy: yksityinen salasana poikkeaa yhdyskäytävään tallennetusta. Se on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan yhdyskäytävän pariliitoksessa sovelluksessa tai vanhassa laitesovelluksessa. Jos et ole varma, mikä se on, tai se on nollattu, aseta se uudelleen. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää uutta salasanaa yhdyskäytävän pariliitoksen aikana, jos sellaista ei ole tallennettu. Vaihtoehtoisesti aseta se vanhassa laitesovelluksessa (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Anna sitten sama salasana tähän. Lämmityslaitteen näytöllä oleva salasana ei ole tämä salasana.",
-      "icom_no_private_password": "Yhdyskäytävään ei ole tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi. Nykyinen sovellus (HomeCom Easy, MyBuderus) pyytää sitä yhdyskäytävän pariliitoksen aikana; vaihtoehtoisesti käytä vanhaa laitesovellusta (MyDevice, EasyRemote, IVT Anywhere) puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Yritä sitten uudelleen tässä samalla salasanalla.",
+      "icom_invalid_auth": "Yhdyskäytävän vastausta ei voitu purkaa. Tarkista molemmat salasanat; isot ja pienet kirjaimet ovat merkitseviä. Yleisin syy: yksityinen salasana poikkeaa yhdyskäytävään tallennetusta. Se on yhdyskäytävän henkilökohtainen salasana (4–16 merkkiä), joka asetetaan yhdyskäytävän pariliitoksessa sovelluksessa tai vanhassa laitesovelluksessa. Jos et ole varma, mikä se on, tai se on nollattu, aseta se uudelleen, mieluiten vanhassa laitesovelluksessa, joka muodostaa vain paikallisen yhteyden (esimerkiksi MyDevice, EasyRemote tai IVT Anywhere), puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Nykyisen sovelluksen (HomeCom Easy, MyBuderus) pariliitos pyytää uutta salasanaa, jos sellaista ei ole tallennettu, mutta ei aina aseta sitä yhdyskäytävään. Anna sitten sama salasana tähän. Lämmityslaitteen näytöllä oleva salasana ei ole tämä salasana.",
+      "icom_no_private_password": "Yhdyskäytävään ei ole tallennettu yksityistä salasanaa, esimerkiksi nollauksen jälkeen. Aseta uusi, mieluiten vanhassa laitesovelluksessa, joka muodostaa vain paikallisen yhteyden (esimerkiksi MyDevice, EasyRemote tai IVT Anywhere), puhelimen ollessa samassa Wi-Fi-verkossa kuin yhdyskäytävä. Nykyisen sovelluksen (HomeCom Easy, MyBuderus) pariliitos pyytää myös salasanaa, mutta ei aina aseta sitä yhdyskäytävään. Yritä sitten uudelleen tässä samalla salasanalla.",
       "icom_busy": "Yhdyskäytävä on varattu. Yritä uudelleen muutaman minuutin kuluttua.",
       "p16_icom_not_found": "Mikään kotiverkon yhdyskäytävä ei vastannut näillä salasanoilla. Tarkista molemmat salasanat tai anna yhdyskäytävän osoite.",
       "p16_icom_several_found": "Useampi kuin yksi yhdyskäytävä vastasi näillä salasanoilla: {found}. Anna haluamasi yhdyskäytävän osoite.",
@@ -1787,6 +1794,10 @@
       "title": "Asennus ei ole valmis",
       "description": "Merkinnällä ”{title}” ei ole vielä yhteyttä. Valitse sen kohdalla **Määritä** ja sen jälkeen ”Määritä paikallinen yhteys” (tai yhdistä pilviyhteys)."
     },
+    "unknown_local_access": {
+      "title": "Uudemman version paikallinen yhteys",
+      "description": "Merkinnällä ”{title}” on paikallinen yhteys, jonka tämän integraation uudempi versio on määrittänyt. Tämä versio ei tunne tätä yhteystyyppiä: yhteys pysyy tallennettuna, mutta sitä ei käytetä, ja muut yhteydet toimivat edelleen. Päivitä integraatio, jotta voit käyttää sitä taas, tai poista yhteys kohdassa **Määritä → Yhteydet**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteetit lukevat nyt paikallisen yhteyden kautta",
       "description": "{count} käytössä olevaa entiteettiä näyttää nyt arvonsa paikallisen yhteyden kautta, ja pilven arvo on toinen lähde: {entities}. Niiden entiteettitunnukset, asetukset ja historia säilyvät, joten automaatiot, skriptit ja kojelaudat toimivat edelleen. Niiden nimet, luokat ja tilat seuraavat nyt paikallista arvoa. Voit ohittaa tämän ilmoituksen; se katoaa seuraavan uudelleenkäynnistyksen jälkeen."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Entiteettitunnukset säilytettiin, koska uusi on varattu",
-      "description": "{count} entiteettitunnusta ei voitu muuttaa nykyisten nimien mukaisiksi, koska toisella entiteetillä on jo uusi entiteettitunnus (vanha → haluttu): {entities}. Ne säilyttävät entiteettitunnuksensa ja toimivat edelleen. Jos haluat uuden entiteettitunnuksen, vapauta se ja muuta entiteettitunnus entiteetin asetuksista. Voit ohittaa tämän ilmoituksen."
+      "description": "{count} entiteettitunnusta ei voitu muuttaa nykyisten nimien mukaisiksi, koska toisella entiteetillä on jo uusi entiteettitunnus tai uudella entiteettitunnuksella on jo oma historiansa (vanha → haluttu): {entities}. Ne säilyttävät entiteettitunnuksensa, historiansa ja tilastonsa ja toimivat edelleen. Jos haluat uuden entiteettitunnuksen, vapauta se ja muuta entiteettitunnus entiteetin asetuksista; Home Assistant ei yhdistä kahta historiaa vaan säilyttää aiemman vanhan entiteettitunnuksen alla. Voit ohittaa tämän ilmoituksen."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entiteettitunnukset vastaavat nyt nykyisiä nimiä ({page}/{pages})",
+      "description": "{count} entiteettitunnusta sisälsi vielä entiteettiensä vanhat nimet ja vastaa nyt nykyisiä nimiä kuten uudessa asennuksessa (vanha → uusi): {entities}. Asetukset, historia ja tilastot siirtyivät mukana. Vanhaa entiteettitunnusta käyttävät automaatiot, skriptit, kojelaudat ja mallit tarvitsevat uuden. Home Assistant ei päivitä energiakojelautaa: valitse siellä uudelleen energialähteet ja laitteet, joiden entiteettitunnus muuttui; historia ja tilastot säilyvät. Itse muuttamasi entiteettitunnukset pysyvät ennallaan. Voit ohittaa tämän ilmoituksen."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entiteettitunnukset säilytettiin, koska uusi on varattu ({page}/{pages})",
+      "description": "{count} entiteettitunnusta ei voitu muuttaa nykyisten nimien mukaisiksi, koska toisella entiteetillä on jo uusi entiteettitunnus tai uudella entiteettitunnuksella on jo oma historiansa (vanha → haluttu): {entities}. Ne säilyttävät entiteettitunnuksensa, historiansa ja tilastonsa ja toimivat edelleen. Jos haluat uuden entiteettitunnuksen, vapauta se ja muuta entiteettitunnus entiteetin asetuksista; Home Assistant ei yhdistä kahta historiaa vaan säilyttää aiemman vanhan entiteettitunnuksen alla. Voit ohittaa tämän ilmoituksen."
+    },
+    "missing_controls": {
+      "title": "Ohjauksia puuttuu",
+      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran päivässä ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
+    },
+    "missing_controls_pages": {
+      "title": "Ohjauksia puuttuu ({page}/{pages})",
+      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran päivässä ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
     }
   },
   "exceptions": {

@@ -339,6 +339,13 @@
     "Hot water setpoint": "Nastavljena vrednost tople vode",
     "Hot water temperature": "Temperatura tople vode",
     "Hybrid control strategy": "Strategija hibridne regulacije",
+    "Auxiliary heater modulation": "Modulacija dodatnega grelnika",
+    "Fallback operation": "Nadomestno delovanje",
+    "Hybrid control type": "Vrsta hibridne regulacije",
+    "Low loss header temperature": "Temperatura hidravlične kretnice",
+    "Outdoor unit system pressure": "Tlak v sistemu zunanje enote",
+    "Target supply temperature": "Ciljna temperatura dvižnega voda",
+    "Heating supply setpoint": "Nastavljena temperatura dvižnega voda ogrevanja",
     "Indoor air quality": "Kakovost zraka v prostoru",
     "Indoor humidity": "Vlažnost v prostoru",
     "Information": "Informacija",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Dodatni grelnik blokiral uporabnik",
     "Maintenance request": "Zahteva za vzdrževanje",
     "First maintenance request": "Prva zahteva za vzdrževanje",
-    "Locking fault": "Blokirna napaka"
+    "Locking fault": "Blokirna napaka",
+    "set up by a newer version, not used here": "nastavila novejša različica, tukaj ni v uporabi"
   }
 }

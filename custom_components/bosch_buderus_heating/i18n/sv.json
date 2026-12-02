@@ -339,6 +339,13 @@
     "Hot water setpoint": "Börvärde varmvatten",
     "Hot water temperature": "Varmvattentemperatur",
     "Hybrid control strategy": "Hybridregleringsstrategi",
+    "Auxiliary heater modulation": "Tillsatsvärmens modulering",
+    "Fallback operation": "Reservdrift",
+    "Hybrid control type": "Hybridregleringstyp",
+    "Low loss header temperature": "Temperatur i hydraulisk separator",
+    "Outdoor unit system pressure": "Utedelens systemtryck",
+    "Target supply temperature": "Önskad framledningstemperatur",
+    "Heating supply setpoint": "Börvärde framledning värme",
     "Indoor air quality": "Inomhusluftkvalitet",
     "Indoor humidity": "Inomhusluftfuktighet",
     "Information": "Information",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Tillsatsvärme spärrad av användaren",
     "Maintenance request": "Underhållsbegäran",
     "First maintenance request": "Första underhållsbegäran",
-    "Locking fault": "Låsande fel"
+    "Locking fault": "Låsande fel",
+    "set up by a newer version, not used here": "konfigurerad av en nyare version, används inte här"
   }
 }

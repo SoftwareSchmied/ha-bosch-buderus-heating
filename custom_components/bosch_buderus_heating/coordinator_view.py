@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
+    from .cloud_signals import CloudSignals
     from .coordinator import ResourceSnapshot, SnapshotSource
     from .discovery import DiscoveryDiagnostics
     from .entity_use import EntityUse
@@ -43,12 +44,21 @@ class CoordinatorView(Protocol):
     last_write_route: str
     local_selection: LocalSelection | None
     discovery_diagnostics: DiscoveryDiagnostics
+    cloud_signals: CloudSignals
+
+    @property
+    def missing_controls_named(self) -> int:
+        """X149: the controls the repair notice names now."""
+        ...
+
     entity_use: EntityUse | None
     pass_memo: PassMemo | None
     source: SnapshotSource | object
     assumed_fresh: Callable[[str], Resource | None]
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
+    # X120: the cloud coordinators; read by ``update_gate.follow_clock``.
+    async_add_clock_listener: Callable[[Callable[[], None]], Callable[[], None]]
 
     @property
     def writes_locally(self) -> bool: ...

@@ -51,7 +51,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     async_setup_entry,
     build_sensor_descriptions,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 from tests.helpers.rrc_cloud import load_tree
 
 
@@ -202,8 +202,10 @@ def test_temperature_sensor_value_identity_and_device(hass: HomeAssistant) -> No
     assert sensor.available
     assert sensor.native_value == 32.5
     assert sensor.unique_id == "gateway-one:gateway:supply_temperature"
-    assert sensor.device_info["manufacturer"] == "Bosch Thermotechnology"
-    assert sensor.device_info["model"] == "MX300"
+    assert (
+        device_info_dict(sensor.device_info)["manufacturer"] == "Bosch Thermotechnology"
+    )
+    assert device_info_dict(sensor.device_info)["model"] == "MX300"
 
 
 def test_optional_heat_source_power_has_safe_measurement_metadata(
@@ -527,8 +529,10 @@ def test_dynamic_circuit_uses_configured_name_and_stable_device(
     assert sensor.entity_description.device_class is SensorDeviceClass.ENUM
     assert sensor.entity_description.translation_key == "heating_circuit_operation_mode"
     assert sensor.entity_description.options == ["off", "manual", "auto"]
-    assert sensor.device_info["name"] == "MX300"  # C8: no brand
-    assert sensor.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
+    assert device_info_dict(sensor.device_info)["name"] == "MX300"  # C8: no brand
+    assert device_info_dict(sensor.device_info)["identifiers"] == {
+        (DOMAIN, "gateway-one")
+    }
     assert sensor.name == "Obergeschoss \N{EN DASH} Operation mode"
 
 
@@ -2057,7 +2061,7 @@ async def test_next_holiday_sensor_exposes_upcoming_period(
         "all_day": False,
     }
     assert next_holiday.unique_id == "gateway-one:next_holiday"
-    assert next_holiday.device_info["model"] == "MX300"
+    assert device_info_dict(next_holiday.device_info)["model"] == "MX300"
 
 
 def test_unknown_scalar_capability_remains_diagnostics_only() -> None:
@@ -2097,7 +2101,7 @@ def test_fault_count_sensors_expose_bounded_details(hass: HomeAssistant) -> None
         "fault": 1,
         "warning": 1,
     }
-    assert notifications.device_info["model"] == "Heating system"
+    assert device_info_dict(notifications.device_info)["model"] == "Heating system"
 
 
 def test_default_policy_enables_user_values_and_keeps_technical_values_opt_in() -> None:

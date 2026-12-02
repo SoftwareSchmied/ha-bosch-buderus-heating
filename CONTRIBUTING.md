@@ -45,6 +45,13 @@ the hour, while its default of 300 does not:
 BBH_HYPOTHESIS_PROFILE=chaos BBH_CHAOS_EXAMPLES=60 pytest -m chaos -p no:cacheprovider --timeout 3600 --no-cov
 ```
 
+The run over the coordinator of a cloud plant
+(`tests/test_chaos_coordinator.py`) takes about 15 seconds per example alone
+and longer next to the other chaos tests; its default of 60 fits into the
+hour. When the
+timeout ends a stateful run, the test fails with the timeout alone: the
+machine stops at its next step and leaves no task behind.
+
 During a stateful run and during each example over random answers, pytest's
 log capture takes no record, so a long run does not grow by gigabytes; when a
 run fails, its report shows the last 2,000 log records (of the last failing

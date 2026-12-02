@@ -52,7 +52,7 @@ from custom_components.bosch_buderus_heating.managed_local_plant import (
     registered_local_only_paths,
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 from tests.test_local_api import NOW, read
 from tests.test_local_faults import ITEM
 from tests.test_local_selection import LOCAL_BINDING, TARGET, FakeSnapshot
@@ -659,7 +659,7 @@ async def test_a_known_device_keeps_its_registry_metadata(hass: HomeAssistant) -
     coordinator, runtime = await plant(hass)
     coordinator.connection_id = None  # the brand of a legacy entry
     runtime.publish(everyday())
-    info = device_info_for_resource(coordinator, CURRENT)
+    info = device_info_dict(device_info_for_resource(coordinator, CURRENT))
     # Unknown device: full metadata, as before.
     assert info.get("manufacturer") and "model" in info
     registry = dr.async_get(hass)
@@ -670,12 +670,14 @@ async def test_a_known_device_keeps_its_registry_metadata(hass: HomeAssistant) -
         serial_number="serial-1",
         sw_version="1.2.3",
     )
-    assert device_info_for_resource(coordinator, CURRENT) == {
+    assert device_info_dict(device_info_for_resource(coordinator, CURRENT)) == {
         "identifiers": info["identifiers"]
     }
     # A cloud view still sends everything.
     coordinator.read_only_view = False
-    assert device_info_for_resource(coordinator, CURRENT).get("manufacturer")
+    assert device_info_dict(device_info_for_resource(coordinator, CURRENT)).get(
+        "manufacturer"
+    )
     await coordinator.async_release_retention()
 
 

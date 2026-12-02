@@ -228,7 +228,7 @@
       "local_plant_known": "Dieses Gateway gehört bereits zu einer eingerichteten Anlage. Wähle diese Anlage statt einer neuen.",
       "p16_icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
       "p16_icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Das private Passwort ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt in der aktuellen App beim Koppeln des Gateways oder in der alten Geräte-App.",
-      "p16_icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
+      "p16_icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt zwar ebenfalls danach, setzt es aber nicht immer auf dem Gateway. Versuche es dann hier mit demselben Passwort erneut.",
       "p16_icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
       "p16_icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",
       "p16_icom_invalid_gateway_password": "Gib das Gateway-Passwort vom Aufkleber des Geräts ein.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Verbindungstest",
-        "description": "Anmeldung fehlgeschlagen: Die Passwörter passen nicht zum Gateway. Prüfe sie über „iCom-Zugangsdaten ändern“. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort."
+        "description": "Anmeldung fehlgeschlagen: Die Passwörter passen nicht zum Gateway. Prüfe sie über „iCom-Zugangsdaten ändern“. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt nach einem neuen, wenn keines gespeichert ist, setzt es aber nicht immer auf dem Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort."
       },
       "connection_test_auth_icom_reset": {
         "title": "Verbindungstest",
-        "description": "Anmeldung fehlgeschlagen: Auf dem Gateway ist kein privates Passwort mehr gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Gib dann dasselbe über „iCom-Zugangsdaten ändern“ ein."
+        "description": "Anmeldung fehlgeschlagen: Auf dem Gateway ist kein privates Passwort mehr gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt zwar ebenfalls danach, setzt es aber nicht immer auf dem Gateway. Gib dann dasselbe über „iCom-Zugangsdaten ändern“ ein."
       },
       "connection_test_certificate_changed": {
         "title": "Verbindungstest",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen."
         }
       },
+      "wallbox_choice": {
+        "title": "Wallbox auswählen",
+        "description": "Jede Wallbox hat ihre eigenen Einstellungen.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Ergebnis",
         "description": "Die Wallbox-Einstellungen sind gespeichert."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Der Name darf bis zu 64 druckbare Zeichen enthalten.",
       "switch_program_aircon_setting": "Wähle eine Betriebsart, die das Klimagerät anbietet, und dazu eine Temperatur in ihrem Bereich und ihren Schritten sowie eine ihrer Lüfterstufen.",
       "icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
-      "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
-      "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
+      "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt nach einem neuen, wenn keines gespeichert ist, setzt es aber nicht immer auf dem Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
+      "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt zwar ebenfalls danach, setzt es aber nicht immer auf dem Gateway. Versuche es dann hier mit demselben Passwort erneut.",
       "icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
       "p16_icom_not_found": "Kein Gateway im Heimnetz hat mit diesen Passwörtern geantwortet. Prüfe beide Passwörter oder gib die Adresse des Gateways ein.",
       "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein.",
@@ -1787,6 +1794,10 @@
       "title": "Einrichtung nicht abgeschlossen",
       "description": "Der Eintrag „{title}“ hat noch keinen Zugang. Wähle bei ihm **Konfigurieren** und dann „Lokalen Zugang einrichten“ (oder verbinde einen Cloud-Zugang)."
     },
+    "unknown_local_access": {
+      "title": "Lokaler Zugang einer neueren Version",
+      "description": "Der Eintrag „{title}“ hat einen lokalen Zugang, den eine neuere Version dieser Integration eingerichtet hat. Diese Version kennt diese Art von Zugang nicht: Er bleibt gespeichert, wird aber nicht genutzt, und die anderen Zugänge arbeiten weiter. Aktualisiere die Integration, um ihn wieder zu nutzen, oder entferne den Zugang unter **Konfigurieren → Verbindungen**."
+    },
     "local_only_entities_continued": {
       "title": "Entitäten lesen jetzt über den lokalen Zugang",
       "description": "{count} genutzte Entitäten zeigen ihren Wert jetzt über den lokalen Zugang, mit dem Cloud-Wert als zweiter Quelle: {entities}. Entity-IDs, Einstellungen und Verlauf bleiben, Automationen, Skripte und Dashboards funktionieren also weiter. Name, Kategorie und Zustände folgen jetzt dem lokalen Wert. Du kannst diesen Hinweis ignorieren; er verschwindet nach dem nächsten Neustart."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Entity-IDs behalten, weil die neue vergeben ist",
-      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität. Du kannst diesen Hinweis ignorieren."
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entity-IDs an die aktuellen Namen angepasst ({page}/{pages})",
+      "description": "{count} Entity-IDs trugen noch die alten Namen ihrer Entitäten und passen jetzt zu den aktuellen Namen, wie bei einer Neuinstallation (alt → neu): {entities}. Einstellungen, Verlauf und Statistiken sind mitgezogen. Automationen, Skripte, Dashboards und Vorlagen, die eine alte Entity-ID nutzen, brauchen die neue. Das Energie-Dashboard passt Home Assistant nicht an: Wähle dort die Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und Statistik bleiben erhalten. Selbst geänderte Entity-IDs bleiben, wie sie sind. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entity-IDs behalten, weil die neue vergeben ist ({page}/{pages})",
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
+    },
+    "missing_controls": {
+      "title": "Bedienelemente fehlen",
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+    },
+    "missing_controls_pages": {
+      "title": "Bedienelemente fehlen ({page}/{pages})",
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     }
   },
   "exceptions": {

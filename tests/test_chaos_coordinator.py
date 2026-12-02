@@ -614,9 +614,12 @@ async def _warm_up(hass, freezer) -> None:
 
 def _settings() -> settings:
     if CHAOS:
+        # An example takes about 15 seconds alone (100 took 24 minutes) and
+        # longer next to the other chaos tests: 500 ran past the timeout of
+        # an hour (seed 22), 60 leave room for twice as long.
         return settings(
             settings.default,
-            max_examples=int(os.environ.get("BBH_CHAOS_EXAMPLES", "500")),
+            max_examples=int(os.environ.get("BBH_CHAOS_EXAMPLES", "60")),
             stateful_step_count=60,
             suppress_health_check=(HealthCheck.too_slow,),
         )

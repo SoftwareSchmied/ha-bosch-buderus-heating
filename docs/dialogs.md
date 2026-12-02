@@ -143,7 +143,9 @@ With a wallbox the settings menu has the step **Wallbox**. It allows the
 integration to authenticate before a start (off by default) and takes the
 optional authentication name of the vendor app. Without this permission,
 the start button stays unavailable on a wallbox that requires
-authentication. See [wallboxes](pointt-wallboxes.md).
+authentication. The form applies to one wallbox only; with more than one
+wallbox the step first asks which. A wallbox added later starts with the
+defaults. See [wallboxes](pointt-wallboxes.md).
 
 ## Reconfigure (older entries)
 

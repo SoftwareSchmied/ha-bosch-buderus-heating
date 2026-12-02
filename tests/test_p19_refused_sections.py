@@ -99,7 +99,7 @@ PRIORITY = (
     "/system/powerConstraints/affectedDomain/additionalHeaterPrimaryCircuit",
     "/system/powerConstraints/affectedDomain/refrigerantCircuit",
 )
-# Readings without a reviewed name (generic entities when they answer).
+# Readings of the gap list named later (X123, ``test_p47_gap_readings``).
 NAMELESS = (
     "/heatSources/additionalHeater/powerElecActualModulation",
     FALLBACK,

@@ -14,6 +14,7 @@ from collections.abc import Iterable
 from .access_precondition import PASSWORD_CHANGED_STATUS, refusal_status
 from .pointt import AuthenticationError, PointTError, ResourceOmitted, SignInUnavailable
 from .pointt.exceptions import (
+    NotFoundWave,
     ProtocolError,
     RefusalWave,
     RequestTimeout,
@@ -274,6 +275,9 @@ def _pointt_result(error: PointTError | None) -> str:
     name = error.__class__.__name__.lower()
     if isinstance(error, SignInUnavailable):
         return SIGN_IN_UNAVAILABLE
+    if isinstance(error, NotFoundWave):
+        # X150: 404 for readings with a good value in a request without data.
+        return "not_found_wave"
     if isinstance(error, RefusalWave):
         return "refusal_wave"
     if "timeout" in name:

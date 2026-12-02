@@ -228,7 +228,7 @@
       "local_plant_known": "Deze gateway hoort al bij een geconfigureerde installatie. Kies die installatie in plaats van een nieuwe.",
       "p16_icom_cannot_connect": "De gateway heeft niet geantwoord. Controleer het adres en of de gateway bereikbaar is op poort 80.",
       "p16_icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Het privéwachtwoord is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld in de huidige app bij het koppelen van de gateway of in de oude apparaat-app.",
-      "p16_icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in: de huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
+      "p16_icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt er ook om, maar stelt het niet altijd in op de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
       "p16_icom_busy": "De gateway is bezet. Probeer het over een paar minuten opnieuw.",
       "p16_icom_invalid_host": "Voer een IP-adres of hostnaam uit je thuisnetwerk in.",
       "p16_icom_invalid_gateway_password": "Voer het gatewaywachtwoord van het etiket op het apparaat in.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Verbindingstest",
-        "description": "Aanmelden mislukt: de wachtwoorden passen niet bij de gateway. Controleer ze via “iCom-toegangsgegevens wijzigen”. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in. De huidige app (HomeCom Easy, MyBuderus) vraagt bij het koppelen van de gateway om een nieuw wachtwoord als er geen is opgeslagen. Je kunt het ook instellen in de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord."
+        "description": "Aanmelden mislukt: de wachtwoorden passen niet bij de gateway. Controleer ze via “iCom-toegangsgegevens wijzigen”. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt om een nieuw wachtwoord als er geen is opgeslagen, maar stelt het niet altijd in op de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord."
       },
       "connection_test_auth_icom_reset": {
         "title": "Verbindingstest",
-        "description": "Aanmelden mislukt: op de gateway is geen privéwachtwoord meer opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in. De huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hetzelfde in via “iCom-toegangsgegevens wijzigen”."
+        "description": "Aanmelden mislukt: op de gateway is geen privéwachtwoord meer opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt er ook om, maar stelt het niet altijd in op de gateway. Voer daarna hetzelfde in via “iCom-toegangsgegevens wijzigen”."
       },
       "connection_test_certificate_changed": {
         "title": "Verbindingstest",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen."
         }
       },
+      "wallbox_choice": {
+        "title": "Laadpaal selecteren",
+        "description": "Elke laadpaal heeft eigen instellingen.",
+        "data": {
+          "wallbox": "Laadpaal"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultaat",
         "description": "De instellingen van de laadpaal zijn opgeslagen."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "De naam mag maximaal 64 afdrukbare tekens bevatten.",
       "switch_program_aircon_setting": "Kies een modus die de airconditioner biedt en daarvoor een temperatuur binnen het bereik en de stappen ervan en een van de ventilatorsnelheden.",
       "icom_cannot_connect": "De gateway antwoordde niet. Controleer het adres en of de gateway bereikbaar is op poort 80.",
-      "icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in. De huidige app (HomeCom Easy, MyBuderus) vraagt bij het koppelen van de gateway om een nieuw wachtwoord als er geen is opgeslagen. Je kunt het ook instellen in de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord.",
-      "icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in. De huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
+      "icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt om een nieuw wachtwoord als er geen is opgeslagen, maar stelt het niet altijd in op de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord.",
+      "icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt er ook om, maar stelt het niet altijd in op de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
       "icom_busy": "De gateway is bezet. Probeer het over enkele minuten opnieuw.",
       "p16_icom_not_found": "Geen enkele gateway in het thuisnetwerk heeft met deze wachtwoorden geantwoord. Controleer beide wachtwoorden of voer het adres van de gateway in.",
       "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt.",
@@ -1787,6 +1794,10 @@
       "title": "Configuratie niet voltooid",
       "description": "De invoer \"{title}\" heeft nog geen toegang. Kies **Configureren** bij deze invoer en daarna \"Lokale toegang instellen\" (of verbind een cloudtoegang)."
     },
+    "unknown_local_access": {
+      "title": "Lokale toegang van een nieuwere versie",
+      "description": "De invoer \"{title}\" heeft een lokale toegang die een nieuwere versie van deze integratie heeft ingesteld. Deze versie kent dit soort toegang niet: hij blijft opgeslagen, maar wordt niet gebruikt, en de andere toegangen blijven werken. Werk de integratie bij om hem weer te gebruiken, of verwijder de toegang onder **Configureren → Verbindingen**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteiten lezen nu via de lokale toegang",
       "description": "{count} gebruikte entiteiten tonen hun waarde nu via de lokale toegang, met de cloudwaarde als tweede bron: {entities}. Hun entiteits-ID's, instellingen en geschiedenis blijven behouden, dus automatiseringen, scripts en dashboards blijven werken. Hun namen, categorieën en toestanden volgen nu de lokale waarde. Je kunt deze melding negeren; ze verdwijnt na de volgende herstart."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is",
-      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit. Je kunt deze melding negeren."
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft of het nieuwe entiteits-ID al een eigen geschiedenis heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's, geschiedenis en statistieken en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit; Home Assistant voegt twee geschiedenissen niet samen en bewaart de eerdere onder het oude entiteits-ID. Je kunt deze melding negeren."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entiteits-ID's aangepast aan de huidige namen ({page}/{pages})",
+      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is ({page}/{pages})",
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft of het nieuwe entiteits-ID al een eigen geschiedenis heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's, geschiedenis en statistieken en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit; Home Assistant voegt twee geschiedenissen niet samen en bewaart de eerdere onder het oude entiteits-ID. Je kunt deze melding negeren."
+    },
+    "missing_controls": {
+      "title": "Bediening ontbreekt",
+      "description": "{count} bedieningselementen ontbreken al meer dan een uur, omdat de gateway hun instellingen niet meer meldt (naam (entiteits-ID): ontbreekt sinds): {entities}. Zolang zijn ze niet beschikbaar. De integratie blijft ernaar zoeken, eenmaal per dag en opnieuw wanneer de gateway na een storing weer antwoordt, en voegt ze zelf weer toe zonder herladen; deze melding verdwijnt dan. Dit kan gebeuren na een stroomstoring van de verwarmingsinstallatie. Komt een bedieningselement niet terug, controleer dan de instelling op de regelaar of in de app."
+    },
+    "missing_controls_pages": {
+      "title": "Bediening ontbreekt ({page}/{pages})",
+      "description": "{count} bedieningselementen ontbreken al meer dan een uur, omdat de gateway hun instellingen niet meer meldt (naam (entiteits-ID): ontbreekt sinds): {entities}. Zolang zijn ze niet beschikbaar. De integratie blijft ernaar zoeken, eenmaal per dag en opnieuw wanneer de gateway na een storing weer antwoordt, en voegt ze zelf weer toe zonder herladen; deze melding verdwijnt dan. Dit kan gebeuren na een stroomstoring van de verwarmingsinstallatie. Komt een bedieningselement niet terug, controleer dan de instelling op de regelaar of in de app."
     }
   },
   "exceptions": {

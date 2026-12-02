@@ -49,6 +49,7 @@ from .exceptions import (
 )
 from .metrics import RequestMetrics, bulk_resource_count, request_category
 from .models import JsonValue
+from .redaction import diagnostic_resource_path
 from .retry_after import (
     MAX_CLOUD_PAUSE_SECONDS,
     bounded_cloud_pause,
@@ -125,10 +126,22 @@ class WriteScope:
     deadline: float
     task: asyncio.Task[Any] | None = field(default_factory=running_task)
     ended: bool = False
+    # X115: the requests of the transaction for its trace in the diagnostics
+    # (fixed codes, a masked path, the status and the duration; never a
+    # value, a gateway or an identifier); at most MAX_TRACE_STEPS.
+    steps: list[dict[str, object]] = field(default_factory=list)
+    steps_dropped: int = 0
 
     def applies(self) -> bool:
         """Whether a request started here belongs to this transaction."""
         return not self.ended and self.task is running_task()
+
+    def record(self, step: dict[str, object]) -> None:
+        """X115: one request of this transaction, for its trace."""
+        if len(self.steps) >= MAX_TRACE_STEPS:
+            self.steps_dropped += 1
+            return
+        self.steps.append(step)
 
 
 # P03.1: the write transaction of the running task (its send window), or
@@ -145,6 +158,8 @@ _BETWEEN_ATTEMPTS: ContextVar[Callable[[], Awaitable[None]] | None] = ContextVar
 # The shortest limit a request of a write transaction gets near its end; the
 # transaction's own deadline stops it in any case.
 MIN_REQUEST_SECONDS = 1.0
+# X115: the requests one write transaction keeps for its trace.
+MAX_TRACE_STEPS = 40
 
 
 @contextmanager
@@ -158,6 +173,44 @@ def write_deadline(deadline: float) -> Iterator[WriteScope]:
     finally:
         scope.ended = True
         _WRITE_DEADLINE.reset(token)
+
+
+def _trace_request(
+    *,
+    method: str,
+    category: str,
+    resource_path: str | None,
+    status: int | None,
+    outcome: str,
+    duration_ms: float,
+    attempt: int,
+    bulk_size: int,
+) -> None:
+    """X115: add one request to the trace of the running task's write
+    transaction; nothing outside one. The path is masked like every path of
+    the diagnostics; a bulk read gives only its size."""
+    scope = _WRITE_DEADLINE.get()
+    if scope is None or not scope.applies():
+        return
+    kind = (
+        "bulk" if category == "bulk" else "read" if method.upper() == "GET" else "write"
+    )
+    step: dict[str, object] = {
+        "type": kind,
+        "method": method.upper(),
+        "path": (
+            diagnostic_resource_path(resource_path)
+            if kind != "bulk" and resource_path
+            else None
+        ),
+        "status": status if status is not None and 100 <= status <= 599 else None,
+        "outcome": outcome,
+        "ms": round(max(0.0, duration_ms)),
+        "attempt": max(1, attempt),
+    }
+    if kind == "bulk":
+        step["bulk_size"] = max(0, bulk_size)
+    scope.record(step)
 
 
 def current_write_deadline() -> float | None:
@@ -574,22 +627,31 @@ class PointTTransport:
             outcome = "internal_error"
             raise
         finally:
+            duration_ms = (monotonic() - started) * 1000
+            category = request_category(path)
+            bulk_size = bulk_resource_count(json_body) if category == "bulk" else 0
             request_sequence = self.metrics.record_request(
-                category=request_category(path),
+                category=category,
                 method=method,
                 status=status,
                 outcome=outcome,
-                duration_ms=(monotonic() - started) * 1000,
-                bulk_size=(
-                    bulk_resource_count(json_body)
-                    if request_category(path) == "bulk"
-                    else 0
-                ),
+                duration_ms=duration_ms,
+                bulk_size=bulk_size,
                 request_type=request_type,
                 attempt=attempt,
                 retry=attempt > 1,
                 fallback_reason=fallback_reason,
                 resource_path=resource_path,
+            )
+            _trace_request(
+                method=method,
+                category=category,
+                resource_path=resource_path,
+                status=status,
+                outcome=outcome,
+                duration_ms=duration_ms,
+                attempt=attempt,
+                bulk_size=bulk_size,
             )
         return result, request_sequence
 

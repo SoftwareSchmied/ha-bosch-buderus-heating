@@ -611,7 +611,16 @@ class PointTWaterHeater(
                     4,
                 )
             return capabilities
-        return {"operation_list": self.operation_list} if self.operation_list else {}
+        # From Home Assistant 2026.12 the temperature unit is a capability too;
+        # it stays, as before it was a state attribute of every water heater.
+        capabilities = {
+            key: value
+            for key, value in (super()._live_capabilities() or {}).items()
+            if key == "temperature_unit"
+        }
+        if self.operation_list:
+            capabilities["operation_list"] = self.operation_list
+        return capabilities
 
     @property
     def device_info(self) -> DeviceInfo:

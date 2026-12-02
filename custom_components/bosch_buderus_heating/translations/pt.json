@@ -228,7 +228,7 @@
       "local_plant_known": "Este gateway já pertence a um sistema configurado. Escolha esse sistema em vez de um novo.",
       "p16_icom_cannot_connect": "O gateway não respondeu. Verifique o endereço e se o gateway está acessível na porta 80.",
       "p16_icom_invalid_auth": "Não foi possível desencriptar a resposta do gateway. Verifique ambas as palavras-passe; maiúsculas e minúsculas contam. A palavra-passe privada é a palavra-passe pessoal do gateway (de 4 a 16 caracteres), definida na aplicação atual ao emparelhar o gateway ou na antiga aplicação do aparelho.",
-      "p16_icom_no_private_password": "O gateway não tem nenhuma palavra-passe privada guardada, por exemplo após uma reposição. Defina uma nova: a aplicação atual (HomeCom Easy, MyBuderus) pede uma ao emparelhar o gateway; em alternativa, utilize a antiga aplicação do aparelho (MyDevice, EasyRemote, IVT Anywhere) com o telemóvel na mesma rede Wi-Fi que o gateway. Depois tente novamente aqui com a mesma palavra-passe.",
+      "p16_icom_no_private_password": "O gateway não tem nenhuma palavra-passe privada guardada, por exemplo após uma reposição. Defina uma nova, de preferência na antiga aplicação do aparelho que se liga apenas localmente (por exemplo MyDevice, EasyRemote ou IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. O emparelhamento na aplicação atual (HomeCom Easy, MyBuderus) também pede uma, mas nem sempre a define no gateway. Depois tente de novo aqui com a mesma palavra-passe.",
       "p16_icom_busy": "O gateway está ocupado. Tente novamente dentro de alguns minutos.",
       "p16_icom_invalid_host": "Introduza um endereço IP ou um nome de anfitrião da sua rede doméstica.",
       "p16_icom_invalid_gateway_password": "Introduza a palavra-passe do gateway da etiqueta do aparelho.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Teste de ligação",
-        "description": "Falha no início de sessão: as palavras-passe não correspondem ao gateway. Verifique-as através de “Alterar os dados de acesso iCom”. Causa mais frequente: a palavra-passe privada difere da que o gateway tem. É a palavra-passe pessoal do gateway (de 4 a 16 caracteres), definida ao emparelhar o gateway na aplicação ou na antiga aplicação do aparelho. Se não tiver a certeza de qual é, ou após uma reposição, defina-a de novo. A aplicação atual (HomeCom Easy, MyBuderus) pede uma nova ao emparelhar o gateway, se não houver nenhuma guardada. Em alternativa, defina-a na antiga aplicação do aparelho (MyDevice, EasyRemote, IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. Depois introduza aqui a mesma. Uma palavra-passe no ecrã do aparelho de aquecimento não é esta palavra-passe."
+        "description": "Falha no início de sessão: as palavras-passe não correspondem ao gateway. Verifique-as através de “Alterar os dados de acesso iCom”. Causa mais frequente: a palavra-passe privada difere da que o gateway tem. É a palavra-passe pessoal do gateway (de 4 a 16 caracteres), definida ao emparelhar o gateway na aplicação ou na antiga aplicação do aparelho. Se não tiver a certeza de qual é, ou após uma reposição, defina-a de novo, de preferência na antiga aplicação do aparelho que se liga apenas localmente (por exemplo MyDevice, EasyRemote ou IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. O emparelhamento na aplicação atual (HomeCom Easy, MyBuderus) pede uma nova se não houver nenhuma guardada, mas nem sempre a define no gateway. Depois introduza aqui a mesma. Uma palavra-passe no ecrã do aparelho de aquecimento não é esta palavra-passe."
       },
       "connection_test_auth_icom_reset": {
         "title": "Teste de ligação",
-        "description": "Falha no início de sessão: o gateway já não tem nenhuma palavra-passe privada guardada, por exemplo após uma reposição. Defina uma nova. A aplicação atual (HomeCom Easy, MyBuderus) pede uma ao emparelhar o gateway; em alternativa, utilize a antiga aplicação do aparelho (MyDevice, EasyRemote, IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. Depois introduza a mesma através de “Alterar os dados de acesso iCom”."
+        "description": "Falha no início de sessão: o gateway já não tem nenhuma palavra-passe privada guardada, por exemplo após uma reposição. Defina uma nova, de preferência na antiga aplicação do aparelho que se liga apenas localmente (por exemplo MyDevice, EasyRemote ou IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. O emparelhamento na aplicação atual (HomeCom Easy, MyBuderus) também pede uma, mas nem sempre a define no gateway. Depois introduza a mesma através de “Alterar os dados de acesso iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Teste de ligação",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Desativado por predefinição. Aproximadamente a cada 30 minutos (a cada 60 minutos no perfil económico para a nuvem) são lidos o último carregamento (início, fim, duração, energia) e a energia deste mês da rede e do solar. Nomes de cartões, utilizadores ou de autenticação nunca são lidos."
         }
       },
+      "wallbox_choice": {
+        "title": "Selecionar posto de carregamento",
+        "description": "Cada posto de carregamento tem as suas próprias definições.",
+        "data": {
+          "wallbox": "Posto de carregamento"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultado",
         "description": "As definições do posto de carregamento foram guardadas."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "O nome pode conter até 64 caracteres imprimíveis.",
       "switch_program_aircon_setting": "Escolha um modo que o ar condicionado ofereça e, para ele, uma temperatura dentro do seu intervalo e passos e uma das suas velocidades de ventilador.",
       "icom_cannot_connect": "O gateway não respondeu. Verifique o endereço e se o gateway está acessível na porta 80.",
-      "icom_invalid_auth": "Não foi possível desencriptar a resposta do gateway. Verifique ambas as palavras-passe; maiúsculas e minúsculas contam. Causa mais frequente: a palavra-passe privada difere da que o gateway tem. É a palavra-passe pessoal do gateway (de 4 a 16 caracteres), definida ao emparelhar o gateway na aplicação ou na antiga aplicação do aparelho. Se não tiver a certeza de qual é, ou após uma reposição, defina-a de novo. A aplicação atual (HomeCom Easy, MyBuderus) pede uma nova ao emparelhar o gateway, se não houver nenhuma guardada. Em alternativa, defina-a na antiga aplicação do aparelho (MyDevice, EasyRemote, IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. Depois introduza aqui a mesma. Uma palavra-passe no ecrã do aparelho de aquecimento não é esta palavra-passe.",
-      "icom_no_private_password": "O gateway não tem nenhuma palavra-passe privada guardada, por exemplo após uma reposição. Defina uma nova. A aplicação atual (HomeCom Easy, MyBuderus) pede uma ao emparelhar o gateway; em alternativa, utilize a antiga aplicação do aparelho (MyDevice, EasyRemote, IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. Depois tente de novo aqui com a mesma palavra-passe.",
+      "icom_invalid_auth": "Não foi possível desencriptar a resposta do gateway. Verifique ambas as palavras-passe; maiúsculas e minúsculas contam. Causa mais frequente: a palavra-passe privada difere da que o gateway tem. É a palavra-passe pessoal do gateway (de 4 a 16 caracteres), definida ao emparelhar o gateway na aplicação ou na antiga aplicação do aparelho. Se não tiver a certeza de qual é, ou após uma reposição, defina-a de novo, de preferência na antiga aplicação do aparelho que se liga apenas localmente (por exemplo MyDevice, EasyRemote ou IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. O emparelhamento na aplicação atual (HomeCom Easy, MyBuderus) pede uma nova se não houver nenhuma guardada, mas nem sempre a define no gateway. Depois introduza aqui a mesma. Uma palavra-passe no ecrã do aparelho de aquecimento não é esta palavra-passe.",
+      "icom_no_private_password": "O gateway não tem nenhuma palavra-passe privada guardada, por exemplo após uma reposição. Defina uma nova, de preferência na antiga aplicação do aparelho que se liga apenas localmente (por exemplo MyDevice, EasyRemote ou IVT Anywhere), com o telemóvel na mesma rede Wi-Fi que o gateway. O emparelhamento na aplicação atual (HomeCom Easy, MyBuderus) também pede uma, mas nem sempre a define no gateway. Depois tente de novo aqui com a mesma palavra-passe.",
       "icom_busy": "O gateway está ocupado. Tente novamente dentro de alguns minutos.",
       "p16_icom_not_found": "Nenhum gateway da rede doméstica respondeu com estas palavras-passe. Verifique ambas as palavras-passe ou introduza o endereço do gateway.",
       "p16_icom_several_found": "Mais do que um gateway respondeu com estas palavras-passe: {found}. Introduza o endereço do gateway pretendido.",
@@ -1787,6 +1794,10 @@
       "title": "Configuração não concluída",
       "description": "A entrada \"{title}\" ainda não tem nenhum acesso. Selecione **Configurar** nela e depois \"Configurar o acesso local\" (ou ligue um acesso à cloud)."
     },
+    "unknown_local_access": {
+      "title": "Acesso local de uma versão mais recente",
+      "description": "A entrada \"{title}\" tem um acesso local configurado por uma versão mais recente desta integração. Esta versão não conhece este tipo de acesso: fica guardado, mas não é utilizado, e os outros acessos continuam a funcionar. Atualize a integração para o voltar a utilizar ou remova o acesso em **Configurar → Ligações**."
+    },
     "local_only_entities_continued": {
       "title": "As entidades leem agora através do acesso local",
       "description": "{count} entidades em uso mostram agora o seu valor através do acesso local, com o valor da nuvem como segunda fonte: {entities}. Os seus IDs de entidade, definições e histórico mantêm-se, por isso automatizações, scripts e painéis continuam a funcionar. Os seus nomes, categorias e estados seguem agora o valor local. Pode ignorar este aviso; desaparece após o próximo reinício."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "IDs de entidade mantidos porque o novo já está ocupado",
-      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade. Pode ignorar este aviso."
+      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade ou o novo ID de entidade já tem um histórico próprio (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade, o histórico e as estatísticas e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade; o Home Assistant não junta dois históricos e mantém o anterior sob o ID de entidade antigo. Pode ignorar este aviso."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "IDs de entidade adaptados aos nomes atuais ({page}/{pages})",
+      "description": "{count} IDs de entidade ainda tinham os nomes antigos das suas entidades e agora correspondem aos nomes atuais, como numa instalação nova (antigo → novo): {entities}. As definições, o histórico e as estatísticas acompanharam-nos. Automatizações, scripts, painéis e modelos que usam um ID de entidade antigo precisam do novo. O Home Assistant não atualiza o painel de energia: volte a selecionar aí as fontes de energia e os dispositivos com um ID de entidade alterado; o histórico e as estatísticas mantêm-se. Os IDs de entidade que alterou manualmente mantêm-se. Pode ignorar este aviso."
+    },
+    "entity_ids_kept_pages": {
+      "title": "IDs de entidade mantidos porque o novo já está ocupado ({page}/{pages})",
+      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade ou o novo ID de entidade já tem um histórico próprio (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade, o histórico e as estatísticas e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade; o Home Assistant não junta dois históricos e mantém o anterior sob o ID de entidade antigo. Pode ignorar este aviso."
+    },
+    "missing_controls": {
+      "title": "Controlos em falta",
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
+    },
+    "missing_controls_pages": {
+      "title": "Controlos em falta ({page}/{pages})",
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
     }
   },
   "exceptions": {

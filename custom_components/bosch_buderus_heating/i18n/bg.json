@@ -339,6 +339,13 @@
     "Hot water setpoint": "Зададена стойност за гореща вода",
     "Hot water temperature": "Температура на горещата вода",
     "Hybrid control strategy": "Стратегия за хибридно регулиране",
+    "Auxiliary heater modulation": "Модулация на допълнителния нагревател",
+    "Fallback operation": "Резервен режим",
+    "Hybrid control type": "Тип хибридно регулиране",
+    "Low loss header temperature": "Температура на хидравличния разделител",
+    "Outdoor unit system pressure": "Налягане в системата на външното тяло",
+    "Target supply temperature": "Целева температура на подаване",
+    "Heating supply setpoint": "Зададена температура на подаване за отопление",
     "Indoor air quality": "Качество на въздуха в помещението",
     "Indoor humidity": "Влажност в помещението",
     "Information": "Информация",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Допълнителният нагревател е блокиран от потребителя",
     "Maintenance request": "Заявка за поддръжка",
     "First maintenance request": "Първа заявка за поддръжка",
-    "Locking fault": "Повреда със заключване"
+    "Locking fault": "Повреда със заключване",
+    "set up by a newer version, not used here": "настроен от по-нова версия, тук не се използва"
   }
 }

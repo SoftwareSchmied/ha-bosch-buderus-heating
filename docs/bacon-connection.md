@@ -232,7 +232,19 @@ that the reported state does not show is taken back once with `null` in
 `state.desired` (never after a rejection or without the connection; counted
 as `withdrawn_commands`). A field the unit did not take, for example Turbo while
 Eco is on, then no longer blocks later commands of that field and is not carried
-out much later. Expected, untested on a real unit. Except after a cancellation, a plain state read follows
+out much later. Expected, untested on a real unit. Before an unload (also the
+one of a reload) or a stop of Home Assistant ends the connection, the open
+fields of a running command are taken back once with `null` while the
+connection still sends (X134b; best effort, at most about two seconds
+altogether, never holding up the stop). When that does not get through, or a
+lost connection stops a command, its open fields are kept per account and
+device (not over a restart of Home Assistant), and the next command of such a
+field replaces the own open request instead of waiting as `busy` (X134). When
+the unit already shows the new value, the own open request is taken back once
+with `null`. The next command to a device also takes back the device's other
+own open requests kept this way, for example Turbo. An open request that
+another source changed since is never taken back and still makes a command of
+that field wait. Except after a cancellation, a plain state read follows
 at once while the connection still holds the device; its full response clears
 the uncertainty, as any regular read does. Family adapters
 must check state generation and the uncertainty flag before displaying
@@ -464,7 +476,19 @@ in `state.desired` zurück (nie nach einer Ablehnung oder ohne Verbindung;
 Diagnose `withdrawn_commands`). Ein Feld, das das Gerät nicht übernommen hat,
 etwa Turbo bei aktivem Eco, sperrt so keine späteren Befehle dieses Felds mehr
 und wird nicht viel später doch noch ausgeführt. Erwartet, an keinem echten
-Gerät getestet. Zahlen vergleiche ich dabei nach ihrem Wert, 22 und
+Gerät getestet. Bevor ein Entladen (auch beim Neuladen) oder ein Stopp von Home
+Assistant die Verbindung beendet, nehme ich die offenen Felder eines laufenden
+Befehls einmal mit `null` zurück, solange die Verbindung noch sendet (X134b;
+nach bestem Bemühen, insgesamt höchstens etwa zwei Sekunden, der Stopp wartet
+nie länger). Kommt das nicht durch oder stoppt eine verlorene Verbindung einen
+Befehl, merke ich mir seine offenen Felder je Konto und Gerät (nicht über einen
+Neustart von Home Assistant hinweg). Der nächste Befehl eines solchen Felds
+ersetzt dann die eigene offene Anforderung, statt als `busy` zu warten (X134).
+Zeigt das Gerät den neuen Wert bereits, nehme ich die eigene offene Anforderung
+einmal mit `null` zurück. Der nächste Befehl an ein Gerät nimmt auch die
+übrigen so gemerkten eigenen offenen Anforderungen dieses Geräts zurück, etwa
+Turbo. Eine offene Anforderung, die eine andere Bedienung inzwischen geändert
+hat, nehme ich nie zurück; ein Befehl desselben Felds wartet dann weiterhin. Zahlen vergleiche ich dabei nach ihrem Wert, 22 und
 22.0 sind also gleich. Ohne belegte serverseitige Konfliktsperre können
 gleichzeitige Änderungen durch andere Bedienungen nicht vollständig
 ausgeschlossen werden. Es gibt keinen allgemeinen Schreibdienst.

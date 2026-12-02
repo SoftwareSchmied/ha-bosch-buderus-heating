@@ -228,7 +228,7 @@
       "local_plant_known": "Táto brána už patrí do nakonfigurovaného systému. Vyberte tento systém namiesto nového.",
       "p16_icom_cannot_connect": "Brána neodpovedala. Skontrolujte adresu a či je brána dosiahnuteľná na porte 80.",
       "p16_icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; rozlišujú sa veľké a malé písmená. Súkromné heslo je osobné heslo brány (4 až 16 znakov), nastavené v aktuálnej aplikácii pri párovaní brány alebo v starej aplikácii zariadenia.",
-      "p16_icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové: aktuálna aplikácia (HomeCom Easy, MyBuderus) si ho vyžiada pri párovaní brány; prípadne použite starú aplikáciu zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom to tu skúste znova s rovnakým heslom.",
+      "p16_icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si ho síce tiež vyžiada, ale nie vždy ho v bráne nastaví. Potom to tu skúste znova s rovnakým heslom.",
       "p16_icom_busy": "Brána je zaneprázdnená. Skúste to znova o niekoľko minút.",
       "p16_icom_invalid_host": "Zadajte IP adresu alebo názov hostiteľa vo vašej domácej sieti.",
       "p16_icom_invalid_gateway_password": "Zadajte heslo brány zo štítka na zariadení.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test pripojenia",
-        "description": "Prihlásenie zlyhalo: heslá k bráne nesedia. Skontrolujte ich cez „Zmeniť prístupové údaje iCom“. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si pri párovaní brány vyžiada nové, ak nie je uložené žiadne. Prípadne ho nastavte v starej aplikácii zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo."
+        "description": "Prihlásenie zlyhalo: heslá k bráne nesedia. Skontrolujte ich cez „Zmeniť prístupové údaje iCom“. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si vyžiada nové, ak nie je uložené žiadne, ale nie vždy ho v bráne nastaví. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test pripojenia",
-        "description": "Prihlásenie zlyhalo: v bráne už nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si ho vyžiada pri párovaní brány; prípadne použite starú aplikáciu zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom zadajte rovnaké cez „Zmeniť prístupové údaje iCom“."
+        "description": "Prihlásenie zlyhalo: v bráne už nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si ho síce tiež vyžiada, ale nie vždy ho v bráne nastaví. Potom zadajte rovnaké cez „Zmeniť prístupové údaje iCom“."
       },
       "connection_test_certificate_changed": {
         "title": "Test pripojenia",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Predvolene vypnuté. Približne každých 30 minút (60 minút v profile šetrnom k cloudu) sa číta posledné nabíjanie (začiatok, koniec, doba, energia) a energia za tento mesiac zo siete a zo solárnych zdrojov. Mená kariet, používateľov ani overenia sa nikdy nečítajú."
         }
       },
+      "wallbox_choice": {
+        "title": "Výber nabíjacej stanice",
+        "description": "Každá nabíjacia stanica má vlastné nastavenia.",
+        "data": {
+          "wallbox": "Nabíjacia stanica"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Výsledok",
         "description": "Nastavenia nabíjacej stanice sú uložené."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Názov môže obsahovať najviac 64 tlačiteľných znakov.",
       "switch_program_aircon_setting": "Vyberte režim, ktorý klimatizácia ponúka, a k nemu teplotu v jej rozsahu a krokoch a jednu z jej rýchlostí ventilátora.",
       "icom_cannot_connect": "Brána neodpovedala. Skontrolujte adresu a či je brána dostupná na porte 80.",
-      "icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; záleží na veľkých a malých písmenách. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si pri párovaní brány vyžiada nové, ak nie je uložené žiadne. Prípadne ho nastavte v starej aplikácii zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo.",
-      "icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si ho vyžiada pri párovaní brány; prípadne použite starú aplikáciu zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom to tu skúste znova s rovnakým heslom.",
+      "icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; záleží na veľkých a malých písmenách. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si vyžiada nové, ak nie je uložené žiadne, ale nie vždy ho v bráne nastaví. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo.",
+      "icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si ho síce tiež vyžiada, ale nie vždy ho v bráne nastaví. Potom to tu skúste znova s rovnakým heslom.",
       "icom_busy": "Brána je zaneprázdnená. Skúste to znova o niekoľko minút.",
       "p16_icom_not_found": "Žiadna brána v domácej sieti neodpovedala s týmito heslami. Skontrolujte obe heslá alebo zadajte adresu brány.",
       "p16_icom_several_found": "S týmito heslami odpovedala viac ako jedna brána: {found}. Zadajte adresu tej, ktorú chcete.",
@@ -1787,6 +1794,10 @@
       "title": "Nastavenie nie je dokončené",
       "description": "Záznam „{title}“ zatiaľ nemá žiadny prístup. Vyberte pri ňom **Konfigurovať** a potom „Nastaviť lokálny prístup“ (alebo pripojte cloudový prístup)."
     },
+    "unknown_local_access": {
+      "title": "Lokálny prístup z novšej verzie",
+      "description": "Záznam „{title}“ má lokálny prístup, ktorý nastavila novšia verzia tejto integrácie. Táto verzia tento druh prístupu nepozná: zostáva uložený, ale nepoužíva sa, a ostatné prístupy fungujú ďalej. Ak ho chcete znova používať, aktualizujte integráciu, alebo prístup odstráňte v **Konfigurovať → Pripojenia**."
+    },
     "local_only_entities_continued": {
       "title": "Entity sa teraz čítajú cez lokálny prístup",
       "description": "{count} používaných entít teraz zobrazuje svoju hodnotu cez miestny prístup, hodnota z cloudu je druhým zdrojom: {entities}. Ich ID entít, nastavenia a história zostávajú, takže automatizácie, skripty a dashboardy ďalej fungujú. Ich názvy, kategórie a stavy sa teraz riadia miestnou hodnotou. Toto upozornenie môžete ignorovať; po ďalšom reštarte zmizne."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "ID entít ponechané, pretože nové je obsadené",
-      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita (staré → požadované): {entities}. Ponechávajú si svoje ID entít a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity. Toto upozornenie môžete ignorovať."
+      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita alebo už má nové ID entity vlastnú históriu (staré → požadované): {entities}. Ponechávajú si svoje ID entít, históriu aj štatistiky a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity; Home Assistant dve histórie nespája a doterajšiu ponechá pod starým ID entity. Toto upozornenie môžete ignorovať."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID entít upravené podľa aktuálnych názvov ({page}/{pages})",
+      "description": "{count} ID entít ešte nieslo staré názvy svojich entít a teraz zodpovedá aktuálnym názvom, ako pri novej inštalácii (staré → nové): {entities}. Nastavenia, história a štatistiky sa presunuli s nimi. Automatizácie, skripty, dashboardy a šablóny, ktoré používajú staré ID entity, potrebujú nové. Home Assistant neupraví energetický panel: energetické zdroje a zariadenia so zmeneným ID entity tam vyberte znova; história a štatistiky zostanú zachované. ID entít, ktoré ste zmenili sami, zostávajú bez zmeny. Toto upozornenie môžete ignorovať."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID entít ponechané, pretože nové je obsadené ({page}/{pages})",
+      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita alebo už má nové ID entity vlastnú históriu (staré → požadované): {entities}. Ponechávajú si svoje ID entít, históriu aj štatistiky a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity; Home Assistant dve histórie nespája a doterajšiu ponechá pod starým ID entity. Toto upozornenie môžete ignorovať."
+    },
+    "missing_controls": {
+      "title": "Chýbajú ovládacie prvky",
+      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz denne a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
+    },
+    "missing_controls_pages": {
+      "title": "Chýbajú ovládacie prvky ({page}/{pages})",
+      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz denne a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
     }
   },
   "exceptions": {

@@ -246,14 +246,14 @@ because going back is only possible by restoring it. 0.9 needs Home Assistant
 
 ## Feedback, support and diagnostics
 
-**Feedback on 0.9.x:** please share how the integration works on your system in the [0.9.x feedback discussion](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/111). Let Home Assistant run for at least a few hours first (ideally half a day, so that slower readings, counters and the firmware check have values), then attach the diagnostics: **Settings → Devices & services → Bosch/Buderus Home Comfort → ⋮ → Download diagnostics**. The file is redacted (no serial numbers, tokens, e-mail or addresses), but please have a quick look before posting. It lets me check that everything on your system is read and shown correctly, and it adds your heat generator model to the model table.
+**Feedback on 0.9.x:** please share how the integration works on your system in the [0.9.x feedback discussion](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/111). Let Home Assistant run for at least a few hours first (ideally half a day, so that slower readings, counters and the firmware check have values), then attach the diagnostics of the entry: **Settings → Devices & services → Bosch/Buderus Home Comfort → ⋮ next to the entry (under "Hubs") → Download diagnostics** (the file name starts with `config_entry-`; the diagnostics of a single device do not contain the details). The file is redacted (no serial numbers, tokens, e-mail or addresses), but please have a quick look before posting. It lets me check that everything on your system is read and shown correctly, and it adds your heat generator model to the model table.
 
 - **Questions and ideas:** [GitHub Discussions](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions)
   (**Questions and help**, **Ideas and requests**, **Installations and examples**), please in English.
 - **Your system:** add it to [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 - **Bugs:** open an [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/new/choose).
   Check the [troubleshooting](docs/setup.md#troubleshooting) first, download the
-  diagnostics before reloading, and note the time and exact message.
+  diagnostics of the entry (as above) before reloading, and note the time and exact message.
 
 Never publish tokens, sign-in return addresses, gateway IDs, serial numbers or
 unredacted API responses. The [diagnostics guide](docs/diagnostics.md) explains

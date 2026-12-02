@@ -11,6 +11,7 @@ import pytest
 from hypothesis import settings as hypothesis_settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 
+from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
 from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
@@ -84,6 +85,14 @@ def ha_deprecation_guard() -> Iterator[DeprecationReports]:
     """Fail every test whose code uses a deprecated Home Assistant API of this
     integration (tests/helpers/deprecation_guard.py)."""
     yield from guarded_test()
+
+
+@pytest.fixture(autouse=True)
+def bacon_fields_left_open() -> Iterator[None]:
+    """X134: own open command fields outlive a session; never a test."""
+    bacon_session._LEFT_OPEN.clear()
+    yield
+    bacon_session._LEFT_OPEN.clear()
 
 
 @pytest.fixture
