@@ -21,6 +21,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     EVENT_HOMEASSISTANT_STOP,
     PERCENTAGE,
+    REVOLUTIONS_PER_MINUTE,
     EntityCategory,
     Platform,
     UnitOfEnergy,
@@ -169,6 +170,8 @@ from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_pa
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
     APPLIANCE_FLAG_PATTERN,
+    ENERGY_MONITORING_PATH,
+    FAN_SPEED_SETPOINT_PATH,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
     CapabilityMaturity,
@@ -806,6 +809,9 @@ def _track_resource_sensors(
             for path, snapshot in (coordinator.data or {}).items()
             if snapshot.available
         }
+        # P69: a reading the cloud refuses, read by a local iCom access,
+        # becomes the entity the cloud's reading would have (same ID).
+        recovered.update(coordinator.icom_supplement_resources())
         if unchanged_input(checked, recovered):
             return
         entities = []
@@ -1765,6 +1771,8 @@ _UNKNOWN_KINDS: dict[str, ValueKind] = {
 # The run time of a ventilation unit only grows: a growing total, as the same
 # reading from the local access, so that entity can continue as this one.
 _VENTILATION_RUN_TIME = re.compile(r"^/ventilation/zone[^/]+/applianceRunTime$")
+# P69: the spellings of a speed in revolutions per minute.
+_SPEED_UNITS = frozenset({"rpm", "RPM", "1/min"})
 
 
 def _unknown_description(
@@ -3065,12 +3073,19 @@ def _measurement_attributes(
             energy_unit[0],
             SensorDeviceClass.ENERGY,
             (
-                SensorStateClass.TOTAL_INCREASING
+                # P69: a recording set by hand on the gateway, no growing
+                # total; an energy is never a measurement.
+                None
+                if path == ENERGY_MONITORING_PATH
+                else SensorStateClass.TOTAL_INCREASING
                 if path.endswith(("Consumption", "/solarYield"))
                 else SensorStateClass.MEASUREMENT
             ),
             energy_unit[1],
         )
+    if path == FAN_SPEED_SETPOINT_PATH and unit in _SPEED_UNITS:
+        # P69: a fan speed setpoint of an iCom gateway, in revolutions.
+        return REVOLUTIONS_PER_MINUTE, None, SensorStateClass.MEASUREMENT, 1.0
     if unit in {"l", "L"}:
         return (
             UnitOfVolume.LITERS,
