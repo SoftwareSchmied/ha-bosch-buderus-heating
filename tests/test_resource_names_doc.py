@@ -46,6 +46,10 @@ def named_paths() -> dict[str, tuple[list[str], list[str]]]:
         add(path, catalog._GERMAN_PATH_NAMES[path], english)
     for path, (german, english) in catalog._HEAT_PUMP_PATH_NAMES.items():
         add(path, german, english)
+    # P69: the readings an iCom gateway answers locally ("hs*" for one heat
+    # source).
+    for reading in catalog.ICOM_LOCAL_READINGS:
+        add(reading.template, *reading.names)
     for path, key in catalog._FURTHER_PROGRAM_NAMES.items():
         add(path, name_part("de", key), name_part("en", key))
     for field, key in catalog._HOLIDAY_SLOT_NAMES.items():

@@ -59,6 +59,16 @@ from tests.test_x128_can_round import (
     _discover,
 )
 
+# P69: the operating times below the refused ``/heatSources/workingTime`` of
+# the CAN plant, read in the same late round (``section_children``); the
+# cloud does not have them.
+WORKING = frozenset(
+    {
+        "/heatSources/workingTime/centralHeating",
+        "/heatSources/workingTime/secondBurner",
+    }
+)
+UNREAD = LATE | WORKING
 HEATER_POWER = "/heatSources/eHeater/powerElecActual"
 FALLBACK = "/heatSources/fallbackOperation/status"
 HOUR = 3600.0
@@ -91,7 +101,7 @@ async def test_the_discovery_names_the_late_reads_a_timeout_left_unread() -> Non
     found = await _discover(_cloud_with_heater(), report)
     assert set(found) >= CAN_READS
     assert report.stop_reason == "complete"
-    assert set(report.late_unread) == LATE
+    assert set(report.late_unread) == UNREAD
     # A discovery without a failure leaves nothing unread.
     clean = DiscoveryDiagnostics()
     await _discover(_cloud_with_heater(frozenset()), clean)
@@ -113,10 +123,10 @@ async def test_late_reads_left_unread_are_searched_again_over_real_cycles(
         assert HEATER_POWER not in coordinator.resources
         recovery = coordinator.discovery_recovery
         assert recovery.state == "pending"
-        assert set(recovery.missing) == LATE
+        assert set(recovery.missing) == UNREAD
         assert set(recovery.missing.values()) == {"timeout"}
         diagnostics = recovery.diagnostics(now.now)
-        assert diagnostics["missing"] == 2
+        assert diagnostics["missing"] == len(UNREAD)
         assert diagnostics["next_attempt_in_seconds"] == RECOVERY_SCHEDULE[0]
         # The cloud answers again; the search runs after its first wait.
         cloud.fail_with.clear()
@@ -134,12 +144,12 @@ async def test_late_reads_left_unread_are_searched_again_over_real_cycles(
         assert FALLBACK not in coordinator.resources
         assert recovery.missing == {}
         assert recovery.state == "recovered"
-        assert recovery.recovered == 1 and recovery.dropped == 1
+        assert recovery.recovered == 1 and recovery.dropped == 1 + len(WORKING)
         # P44B: the log counts only the reading that answered as found again.
-        assert "All 2 missing PointT resources were found again" not in caplog.text
+        assert "All 4 missing PointT resources were found again" not in caplog.text
         assert (
-            "1 of 2 missing PointT resources were found again after 1 search(es); "
-            "the cloud refuses or does not have the other 1" in caplog.text
+            "1 of 4 missing PointT resources were found again after 1 search(es); "
+            "the cloud refuses or does not have the other 3" in caplog.text
         )
         # No further search; the heater power is read like every reading.
         after = len(cloud.batches)
@@ -165,7 +175,7 @@ async def test_late_reads_the_cloud_only_refuses_are_not_found_again(
     with clock() as now:
         await coordinator.async_refresh()
         recovery = coordinator.discovery_recovery
-        assert set(recovery.missing) == LATE
+        assert set(recovery.missing) == UNREAD
         cloud.fail_with.clear()
         searched = len(cloud.batches)
         now.now += RECOVERY_SCHEDULE[0]
@@ -175,10 +185,10 @@ async def test_late_reads_the_cloud_only_refuses_are_not_found_again(
         assert any(set(batch) >= LATE for batch in cloud.batches[searched:])
         assert not LATE & set(coordinator.resources)
         assert recovery.missing == {}
-        assert recovery.recovered == 0 and recovery.dropped == 2
+        assert recovery.recovered == 0 and recovery.dropped == len(UNREAD)
         assert "found again" not in caplog.text
         assert (
-            "2 missing PointT resources are not searched any more after 1 "
+            "4 missing PointT resources are not searched any more after 1 "
             "search(es): the cloud refuses them or does not have them" in caplog.text
         )
         # Nothing is searched later on.
@@ -237,8 +247,8 @@ async def test_only_an_answer_about_the_reading_ends_the_search(
     with clock() as now:
         await coordinator.async_refresh()
         recovery = coordinator.discovery_recovery
-        assert set(recovery.missing) == LATE
-        assert recovery.late == LATE  # named apart in the warning (K6)
+        assert set(recovery.missing) == UNREAD
+        assert recovery.late == UNREAD  # named apart in the warning (K6)
         cloud.fail_with.clear()
         searched_before = len(cloud.batches)
         now.now += RECOVERY_SCHEDULE[0]
@@ -246,11 +256,12 @@ async def test_only_an_answer_about_the_reading_ends_the_search(
         assert coordinator.last_update_success
         assert any(set(batch) >= LATE for batch in cloud.batches[searched_before:])
         if searched:
+            # The operating times the cloud does not have are dropped.
             assert set(recovery.missing) == LATE
-            assert recovery.dropped == 0 and recovery.state == "pending"
+            assert recovery.dropped == len(WORKING) and recovery.state == "pending"
         else:
             assert recovery.missing == {}
-            assert recovery.dropped == 2
+            assert recovery.dropped == len(UNREAD)
     await coordinator.async_shutdown()
 
 
@@ -262,12 +273,12 @@ async def test_a_late_read_without_an_answer_stays_searched(
     with clock() as now:
         await coordinator.async_refresh()
         recovery = coordinator.discovery_recovery
-        assert set(recovery.missing) == LATE
+        assert set(recovery.missing) == UNREAD
         # The search itself times out again: nothing is dropped.
         now.now += RECOVERY_SCHEDULE[0]
         await coordinator.async_refresh()
         assert coordinator.last_update_success
-        assert set(recovery.missing) == LATE
+        assert set(recovery.missing) == UNREAD
         assert recovery.state == "pending"
     await coordinator.async_shutdown()
 
