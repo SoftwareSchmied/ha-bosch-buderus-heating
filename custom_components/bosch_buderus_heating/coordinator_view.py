@@ -45,6 +45,12 @@ class CoordinatorView(Protocol):
     local_selection: LocalSelection | None
     discovery_diagnostics: DiscoveryDiagnostics
     cloud_signals: CloudSignals
+
+    @property
+    def missing_controls_named(self) -> int:
+        """X149: the controls the repair notice names now."""
+        ...
+
     entity_use: EntityUse | None
     pass_memo: PassMemo | None
     source: SnapshotSource | object
