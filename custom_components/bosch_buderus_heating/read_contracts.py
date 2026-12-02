@@ -11,6 +11,12 @@ from .unit_contracts import NUMBER_TYPES
 
 RUNTIME_PARTS = ("total", "ch", "cooling", "dhw")
 _SOURCE_RUNTIME = re.compile(r"^/heatSources/[^/:]+/(workingTime|operationHours)$")
+# P69 (#157): single operating times of an iCom gateway (a number of minutes),
+# read locally while the cloud refuses them.
+_SCALAR_RUNTIME = re.compile(
+    r"^(?:/heatSources/workingTime/(?:totalSystem|centralHeating|secondBurner)"
+    r"|/dhwCircuits/dhw[0-9]{1,3}/workingTime)$"
+)
 _MONITOR_COLLECTION = re.compile(r"^/dhwCircuits/[^/:]+/monitorValues$")
 _TIME_UNITS = {
     **dict.fromkeys(("s", "sec", "secs", "seconds"), ("s", 1 / 3600)),
@@ -27,7 +33,7 @@ def is_monitor_collection(path: str) -> bool:
 def is_runtime_path(path: str) -> bool:
     """Match reviewed duration leaves without selecting unrelated counters."""
     return (
-        path == "/heatSources/workingTime/totalSystem"
+        _SCALAR_RUNTIME.fullmatch(path) is not None
         or _SOURCE_RUNTIME.fullmatch(path) is not None
     )
 
@@ -79,7 +85,10 @@ def assess_runtime(resource: Resource) -> RuntimeAssessment:
     """Interpret duration units on every update; never reuse an old scale."""
     if not is_runtime_path(resource.path):
         return RuntimeAssessment(False, "not_runtime")
-    multipart = resource.path.endswith("/workingTime")
+    # Only a heat source's own working time has parts (heating, hot water).
+    multipart = _SOURCE_RUNTIME.fullmatch(
+        resource.path
+    ) is not None and resource.path.endswith("/workingTime")
     expected = (None, "emonValue") if multipart else tuple(sorted(NUMBER_TYPES))
     if resource.references or resource.metadata.resource_type not in expected:
         return RuntimeAssessment(False, "unsupported_schema")

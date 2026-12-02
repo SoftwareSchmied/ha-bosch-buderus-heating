@@ -61,6 +61,12 @@ _SECTION_EXTRA_CHILDREN: tuple[str, ...] = (
     "/heatSources/hybrid/controlType",
     "/heatSources/hybrid/llhTemperature",
     "/heatSources/hybrid/oduSystemPressure",
+    # P69 (#157): an iCom gateway's operating times and its consumption
+    # recording; the cloud is asked first, the local access reads them only
+    # when the cloud refuses them as well (``icom_supplements``).
+    "/heatSources/workingTime/centralHeating",
+    "/heatSources/workingTime/secondBurner",
+    "/heatSources/energyMonitoring/consumption",
 )
 # P19-F4: the software update of the system (``/system/update/status`` and
 # ``report``) is read this way as well; its report is shown only as a

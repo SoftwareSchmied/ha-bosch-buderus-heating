@@ -125,6 +125,9 @@ class LocalSelection:
         self._registered_local_only: frozenset[str] = frozenset()
         # Last answer of the cloud check, only for the diagnostics summary.
         self._without_cloud = False
+        # P69: the answers of the readings the cloud refuses at the last
+        # ``changed()`` (path -> resource), to tell new answers apart.
+        self._last_supplements: dict[str, Resource] = {}
 
     def serve_registered_local_only(self, paths: frozenset[str]) -> None:
         """Also supply these registered local-only paths (never new ones)."""
@@ -443,6 +446,38 @@ class LocalSelection:
                 sent += int(refresh(paths))
         return sent
 
+    def supplement_snapshots(self) -> Mapping[str, ResourceSnapshot]:
+        """P69: the current local answers of the readings the cloud refuses
+        (an iCom access, ``icom_supplements``), as the snapshots of their
+        cloud entities; independent of the ``local_values`` option, since
+        the cloud has no value of them. Within an update pass: read once."""
+        return self._cached("supplements", self._compute_supplements)
+
+    def _compute_supplements(self) -> dict[str, ResourceSnapshot]:
+        from .coordinator import Freshness, ResourceSnapshot, SnapshotSource
+
+        found: dict[str, ResourceSnapshot] = {}
+        source_driver = getattr(self._runtime, "source_driver", None)
+        if not callable(source_driver):
+            return found
+        for binding_id in self._local_bindings():
+            driver = source_driver(binding_id)
+            readings = getattr(driver, "supplement_readings", None)
+            if not callable(readings):
+                continue
+            for path, reading in readings().items():
+                if path in found:
+                    continue
+                found[path] = ResourceSnapshot(
+                    reading.resource,
+                    True,
+                    reading.observed_at,
+                    reading.observed_at,
+                    source=SnapshotSource.LOCAL,
+                    freshness=Freshness.FRESH,
+                )
+        return found
+
     def running_sources(self) -> tuple[object, ...]:
         """The running local source drivers of this target, enabled first.
 
@@ -679,6 +714,21 @@ class LocalSelection:
                         )
         writes = self._write_marker(readings)
         access = self.has_local_access
+        # P69: a new answer of a reading the cloud refuses (or one that came
+        # or went) changes its entity alone.
+        supplements = {
+            path: snapshot.resource
+            for path, snapshot in self._compute_supplements().items()
+        }
+        earlier_supplements, self._last_supplements = (
+            self._last_supplements,
+            supplements,
+        )
+        supplement_changes = frozenset(
+            path
+            for path in supplements.keys() | earlier_supplements.keys()
+            if supplements.get(path) != earlier_supplements.get(path)
+        )
         self._last_marker = (enabled, readings, local_only, writes, access)
         self.changed_paths = (
             None
@@ -694,8 +744,9 @@ class LocalSelection:
                     )
                 )
             )
+            | supplement_changes
         )
-        return not (
+        return bool(supplement_changes) or not (
             previous is not None
             and previous[0] == enabled
             and previous[3] == writes
