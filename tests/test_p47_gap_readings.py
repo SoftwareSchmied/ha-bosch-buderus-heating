@@ -44,6 +44,8 @@ HEADER = "/heatSources/hybrid/llhTemperature"
 ODU_PRESSURE = "/heatSources/hybrid/oduSystemPressure"
 TARGET = "/heatingCircuits/hc1/targetSupplyTemp"
 FLOW_SETPOINT = "/heatingCircuits/hc2/heatingFlowSetpoint"
+# P69 (#157): the pump at the heat source of an iCom heat pump.
+PRIMARY_PUMP = "/heatSources/CHpumpModulation"
 PATHS = (
     MODULATION,
     FALLBACK,
@@ -52,6 +54,7 @@ PATHS = (
     ODU_PRESSURE,
     TARGET,
     FLOW_SETPOINT,
+    PRIMARY_PUMP,
 )
 # The default of each (P47 recommendation: what a plant shows as operating
 # value is enabled, the setting of the hybrid control is not).
@@ -63,6 +66,7 @@ ENABLED = {
     ODU_PRESSURE: True,
     TARGET: True,
     FLOW_SETPOINT: True,
+    PRIMARY_PUMP: True,
 }
 
 

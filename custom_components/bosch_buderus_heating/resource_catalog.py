@@ -376,7 +376,201 @@ GAP_READINGS: tuple[GapReading, ...] = (
         frozenset({"floatValue"}),
         frozenset({"C"}),
     ),
+    # P69 (#157): the pump at the heat source, in percent; the cloud offers it
+    # on an iCom heat pump (before an unnamed, disabled reading).
+    GapReading(
+        "/heatSources/CHpumpModulation",
+        ("Modulation Primärpumpe", "Primary pump modulation"),
+        frozenset({"floatValue"}),
+        frozenset({"%"}),
+    ),
 )
+
+
+_TEMPERATURE: Final = frozenset({"C"})
+_PERCENT: Final = frozenset({"%"})
+_NUMBER: Final = frozenset({"floatValue"})
+_TEXT: Final = frozenset({"stringValue"})
+# P69 (#157): readings an iCom gateway answers locally while the cloud refuses
+# them (HTTP 403) or never reaches them (below a directory it refuses). With a
+# local iCom access they are read locally for the cloud entity of the same
+# path (``icom_supplements``); a system without a cloud reads them with its
+# tree. Each has a name, the shape its value must have and its default
+# enablement; a reading in another shape gives no entity. The meaning is
+# expected from the gateway's tree, untested with values on a real
+# installation. A "*" stands for exactly one circuit; "hs*" for one heat
+# source.
+ICOM_LOCAL_READINGS: tuple[GapReading, ...] = (
+    GapReading(
+        "/heatingCircuits/*/pumpModulation",
+        ("Pumpenmodulation", "Pump modulation"),
+        _NUMBER,
+        _PERCENT,
+    ),
+    GapReading(
+        "/heatSources/applianceSupplyTemperature",
+        ("Vorlauftemperatur Wärmeerzeuger", "Heat source supply temperature"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    GapReading(
+        "/heatSources/supplyTemperatureSetpoint",
+        ("Vorlauf-Solltemperatur Wärmeerzeuger", "Heat source supply setpoint"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    GapReading(
+        "/system/sensors/temperatures/switch",
+        ("Temperatur hydraulische Weiche", "Low loss header temperature"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    GapReading("/heatingCircuits/*/status", ("Kreisstatus", "Circuit status"), _TEXT),
+    GapReading("/dhwCircuits/*/status", ("Kreisstatus", "Circuit status"), _TEXT),
+    # The operating times are counters in minutes, shown in hours
+    # (``read_contracts.is_runtime_path``).
+    GapReading(
+        "/dhwCircuits/*/workingTime",
+        ("Betriebszeit", "Operating time"),
+        _NUMBER,
+        frozenset({"min"}),
+    ),
+    GapReading(
+        "/dhwCircuits/*/waterFlow",
+        ("Wasserdurchfluss", "Water flow"),
+        _NUMBER,
+        frozenset({"l/min", "L/min"}),
+    ),
+    GapReading(
+        "/heatSources/workingTime/centralHeating",
+        ("Betriebszeit Heizen", "Heating operating time"),
+        _NUMBER,
+        frozenset({"min"}),
+    ),
+    GapReading(
+        "/heatSources/workingTime/secondBurner",
+        ("Betriebszeit Zuheizer", "Auxiliary heater operating time"),
+        _NUMBER,
+        frozenset({"min"}),
+    ),
+    # Disabled: most likely the same as the heat source's supply temperature,
+    # technical setpoints, static or settings shown only as a reading.
+    GapReading(
+        "/system/appliance/actualSupplyTemperature",
+        ("Vorlauftemperatur Gerät", "Appliance supply temperature"),
+        _NUMBER,
+        _TEMPERATURE,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/burnerModulationSetpoint",
+        ("Modulations-Sollwert", "Modulation setpoint"),
+        _NUMBER,
+        _PERCENT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/powerSetpoint",
+        ("Leistungs-Sollwert", "Power setpoint"),
+        _NUMBER,
+        _PERCENT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/fanSpeed_setpoint",
+        ("Lüfterdrehzahl-Sollwert", "Fan speed setpoint"),
+        _NUMBER,
+        frozenset({"rpm", "RPM", "1/min"}),
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/nominalCHPower",
+        ("Nennleistung Heizen", "Nominal heating power"),
+        _NUMBER,
+        frozenset({"kW"}),
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/nominalDHWPower",
+        ("Nennleistung Warmwasser", "Nominal hot water power"),
+        _NUMBER,
+        frozenset({"kW"}),
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/ChimneySweeper",
+        ("Schornsteinfeger-Betrieb", "Chimney sweeper mode"),
+        _TEXT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/hs*/actualModulation",
+        ("Modulation", "Modulation"),
+        _NUMBER,
+        _PERCENT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/hs*/flameStatus",
+        ("Wärmeerzeuger aktiv", "Heat source active"),
+        _TEXT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatingCircuits/*/fastHeatupFactor",
+        ("Schnellaufheizung", "Fast heat-up factor"),
+        _NUMBER,
+        _PERCENT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatingCircuits/*/temperatureRoomSetpoint",
+        ("Raum-Solltemperatur", "Room setpoint temperature"),
+        _NUMBER,
+        _TEMPERATURE,
+        enabled=False,
+    ),
+    GapReading(
+        "/system/minOutdoorTemp",
+        ("Minimale Außentemperatur", "Minimum outdoor temperature"),
+        _NUMBER,
+        _TEMPERATURE,
+        enabled=False,
+    ),
+    GapReading(
+        "/system/systemType",
+        ("Anlagenart", "System variant"),
+        _TEXT,
+        enabled=False,
+    ),
+    # The fuel or consumption recording of the appliance (writable on the
+    # gateway, set by hand): no growing total.
+    GapReading(
+        "/heatSources/energyMonitoring/consumption",
+        ("Verbrauch Energie-Monitoring", "Energy monitoring consumption"),
+        _NUMBER,
+        frozenset({"kWh"}),
+        enabled=False,
+    ),
+)
+ENERGY_MONITORING_PATH: Final = "/heatSources/energyMonitoring/consumption"
+FAN_SPEED_SETPOINT_PATH: Final = "/heatSources/fanSpeed_setpoint"
+_ICOM_LOCAL_PATTERNS = tuple(
+    (re.compile(reading.pattern), reading) for reading in ICOM_LOCAL_READINGS
+)
+
+
+@lru_cache(maxsize=1024)
+def icom_local_reading(path: str) -> GapReading | None:
+    """P69: the reviewed reading of ``ICOM_LOCAL_READINGS`` for a path."""
+    return next(
+        (
+            reading
+            for pattern, reading in _ICOM_LOCAL_PATTERNS
+            if pattern.fullmatch(path)
+        ),
+        None,
+    )
 
 
 _POWER_CONSTRAINTS = "/system/powerConstraints/"
@@ -562,6 +756,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/(?:activationStatus|stopTemp))$",
         # X123: the readings of the gap analysis.
         *(reading.pattern for reading in GAP_READINGS),
+        # P69: the readings an iCom gateway answers locally.
+        *(reading.pattern for reading in ICOM_LOCAL_READINGS),
     )
 )
 
@@ -625,6 +821,8 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/activationStatus)$",
         # X123: the readings of the gap analysis that are enabled.
         *(reading.pattern for reading in GAP_READINGS if reading.enabled),
+        # P69: the enabled readings an iCom gateway answers locally.
+        *(reading.pattern for reading in ICOM_LOCAL_READINGS if reading.enabled),
     )
 )
 
@@ -744,6 +942,14 @@ _APP_RESOURCE_SCHEMA_RULES = (
             re.compile(reading.pattern), reading.resource_types, reading.units
         )
         for reading in GAP_READINGS
+    ),
+    # P69: the readings an iCom gateway answers locally, in their reviewed
+    # shape (the operating times by their read contract, before these rules).
+    *(
+        _EntitySchemaRule(
+            re.compile(reading.pattern), reading.resource_types, reading.units
+        )
+        for reading in ICOM_LOCAL_READINGS
     ),
 )
 
@@ -2258,7 +2464,9 @@ def resource_name(
         return name_part(language, _HOLIDAY_SLOT_NAMES[leaf], number=slot)
     tail = path.rsplit("/", 1)[-1]
     app_path = _APP_PATH_ROOT.sub(r"/\1/*/", path)
-    if (app_names := _APP_PATH_NAMES.get(app_path)) is not None:
+    if (local_reading := icom_local_reading(path)) is not None:
+        base = localize(language, *local_reading.names)  # P69
+    elif (app_names := _APP_PATH_NAMES.get(app_path)) is not None:
         base = localize(language, *app_names)
     elif (
         program := _FURTHER_PROGRAM_NAMES.get(_PROGRAM_ROOT.sub(r"/\1/*/", path))

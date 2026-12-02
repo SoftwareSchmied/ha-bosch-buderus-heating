@@ -127,6 +127,25 @@ reads the gateway's fault list (see [Faults](#faults)).
 A value read locally replaces the cloud value only when its type and unit
 agree with the cloud's, and only for readings the pair catalog lists.
 
+**Readings the cloud refuses (0.9.4, #157):** some iCom gateways answer
+readings locally that the cloud refuses (403) or never reaches, because they
+lie below a directory the cloud refuses. For a fixed list of reviewed
+readings (pump modulation of a heating circuit, the heat source's supply
+temperature and setpoint, the low loss header temperature, circuit status,
+operating times, water flow and some disabled technical values, see
+[entities](entities.md)) the local access reads them itself, but only while
+the cloud's last discovery refused them (403, 404) or never reached them;
+operating times and the consumption recording are asked of the cloud first.
+The value feeds the entity the cloud's reading would have (same unique ID,
+name and rules): if the cloud answers the reading later, it continues that
+entity and the local access stops reading it. This is the only case in which
+an iCom access adds entities. The reads go in the access's own turns:
+measured values every minute, texts and operating times every five minutes,
+readings disabled by default every 15 minutes. A reading the gateway refuses
+as well is not asked again until the next survey of the tree answers it.
+Diagnostics: `local_supplements` (path, period, state, code and age, never a
+value). Expected, untested with values on a real installation.
+
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
 
@@ -134,11 +153,15 @@ For a system without a cloud account the whole tree is read instead (see
 account, the local access surveys the gateway's tree about ten minutes after
 the gateway was first recognised and then every 24 hours. It reads the
 directories below `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
-`/solarCircuits`, `/system` and `/gateway` and every path they name, a few
-paths that some heat pumps answer without listing them (such as
-`/heatSources/sensors/compressorTemp` or, per heating circuit,
-`pumpModulation`) and the paths the cloud refused with 403; of `/recordings`
-only the names of its first level. It notes per path only the result (`ok`,
+`/solarCircuits`, `/system` and `/gateway` and, since 0.9.4, `/application`,
+`/gservice-tariff`, `/devices` and `/systemStates` (roots that public
+KM200/iCom tree lists name; a 404 is an answer too), every path they name, a
+few paths that some heat pumps answer without listing them (such as
+`/heatSources/sensors/compressorTemp`, `/heatSources/systemPressure` or, per
+heating circuit, `pumpModulation`), the readings the access reads for the
+cloud (above) and the paths the cloud refused with 403; of `/recordings`
+only the names of its first level. A path read before the directory that
+names it counts as `listed` too (0.9.4). It notes per path only the result (`ok`,
 `http_403`, `http_404` or another code), the type, the unit and whether it is
 writable, never a value. The survey creates no entity, changes no value and
 shows no repair note; it is only shown in the diagnostics of the entry
