@@ -136,6 +136,27 @@ das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
 dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt.
 
+**Werte, die die Cloud sperrt (0.9.4, #157):** manche iCom-Gateways liefern
+lokal Werte, die die Cloud sperrt (403) oder nie erreicht, weil sie unter
+einem gesperrten Verzeichnis liegen. Eine feste Liste geprüfter Werte
+(Pumpenmodulation eines Heizkreises, Vorlauftemperatur und -Solltemperatur
+des Wärmeerzeugers, Temperatur der hydraulischen Weiche, Kreisstatus,
+Betriebszeiten, Wasserdurchfluss und einige deaktivierte technische Werte,
+siehe [Entitäten](entities.md)) liest der lokale Zugang selbst, aber nur,
+solange die letzte Erkennung der Cloud sie mit 403 oder 404 abgelehnt oder
+nie erreicht hat; Betriebszeiten und die Verbrauchserfassung fragt die
+Integration zuerst bei der Cloud an. Der Wert speist die Entität, die der
+Cloud-Wert hätte (dieselbe eindeutige ID, derselbe Name, dieselben Regeln):
+liefert die Cloud den Wert später, führt sie diese Entität fort, und der
+lokale Zugang liest ihn nicht mehr. Nur in diesem Fall legt ein iCom-Zugang
+Entitäten an. Die Abfragen laufen in den eigenen Runden des Zugangs:
+Messwerte jede Minute, Texte und Betriebszeiten alle fünf Minuten,
+standardmäßig deaktivierte Werte alle 15 Minuten. Einen Wert, den auch das
+Gateway ablehnt, fragt der Zugang erst wieder ab, wenn die nächste
+Bestandsaufnahme des Baums ihn beantwortet. Diagnose: `local_supplements`
+(Pfad, Takt, Zustand, Code und Alter, nie ein Wert). Erwartet, mit Werten auf
+einer echten Anlage noch ungetestet.
+
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 [Ohne Cloud-Konto](#ohne-cloud-konto)).
 
@@ -143,11 +164,16 @@ Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 Cloud-Konto nimmt der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen
 des Gateways und danach alle 24 Stunden den Baum des Gateways auf. Er liest die
 Verzeichnisse unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
-`/solarCircuits`, `/system` und `/gateway` und jeden Pfad, den sie nennen,
-einige Pfade, die manche Wärmepumpen beantworten, ohne sie aufzuführen (etwa
-`/heatSources/sensors/compressorTemp` oder je Heizkreis `pumpModulation`),
-und die Pfade, die die Cloud mit 403 ablehnte; von `/recordings` nur die Namen
-der ersten Ebene. Je Pfad hält er nur das Ergebnis fest (`ok`, `http_403`,
+`/solarCircuits`, `/system` und `/gateway` und seit 0.9.4 `/application`,
+`/gservice-tariff`, `/devices` und `/systemStates` (Wurzeln aus öffentlichen
+KM200/iCom-Baumlisten; auch ein 404 ist eine Antwort), jeden Pfad, den sie
+nennen, einige Pfade, die manche Wärmepumpen beantworten, ohne sie
+aufzuführen (etwa `/heatSources/sensors/compressorTemp`,
+`/heatSources/systemPressure` oder je Heizkreis `pumpModulation`), die Werte,
+die der Zugang für die Cloud liest (oben), und die Pfade, die die Cloud mit
+403 ablehnte; von `/recordings` nur die Namen der ersten Ebene. Ein Pfad, der
+vor dem Verzeichnis gelesen wird, das ihn nennt, gilt ebenfalls als
+`listed` (0.9.4). Je Pfad hält er nur das Ergebnis fest (`ok`, `http_403`,
 `http_404` oder einen anderen Code), den Typ, die Einheit und ob er
 beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
 ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
