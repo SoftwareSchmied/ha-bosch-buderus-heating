@@ -5,9 +5,34 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+## [0.9.4-beta.2] - 2026-12-02
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - Pre-release for testing; 0.9.3 stays the stable release. Make a backup before the update. HACS offers this version once beta versions are shown for the integration (*Show beta versions*).
+> - **Coming from 0.9.3,** this version also brings the changes of 0.9.4-beta.1: wallbox settings are kept per wallbox (going back to 0.9.3, set them there again), and in automatic mode a room setpoint of 0 °C keeps the last setpoint for up to 15 minutes and then shows as unknown with `reported_state: off`; check automations on the room setpoint.
+> - **Primary pump modulation:** the cloud reading *CHpump Modulation* is now *Primary pump modulation* and enabled by default. An existing entity keeps its entity ID; if the integration had disabled it, the start enables it, unless you disabled it yourself or switched off *Enable newly added entities* for the entry. Then enable it in the entity settings if you want it.
+> - With a local iCom access next to the cloud, new diagnostic sensors can appear for readings the cloud refuses (see Added). The diagnostics stay at schema 53.
+
+This beta adds one thing for iCom gateways with the local access next to the cloud: readings the cloud refuses but the gateway answers locally become entities, such as the pump modulation per heating circuit, the supply temperature of the heat source and the operating times.
+
+**Where I would appreciate help:** if you use an iCom gateway with the local access and the cloud, please check whether the new sensors show plausible values, and attach the diagnostics of the entry to an issue after about an hour (**⋮** next to the entry under "Hubs" → **Download diagnostics**, file name `config_entry-…`). Its `local_supplements` shows which readings the local access reads and how the gateway answers.
+
+Unless an item says otherwise, I tested it with simulated gateways and answers only.
+
 ### Added
 
-- **iCom: readings the cloud refuses, read locally (#157):** with a local iCom access next to the cloud, readings the cloud refuses (403) or never reaches but the gateway answers locally become entities: enabled are *Pump modulation* per heating circuit, *Heat source supply temperature* and *setpoint*, *Low loss header temperature*, *Circuit status* of heating and hot water circuits, the operating times of heating, auxiliary heater and hot water (in hours) and the hot water *Water flow*; further technical values come disabled (such as nominal power, fan speed setpoint or minimum outdoor temperature). The local access reads them only while the cloud does not deliver them (measured values every minute, texts and operating times every five minutes, disabled ones every 15 minutes); each is the entity the cloud's reading would have, so a cloud that answers later continues it without a duplicate. The cloud's *CHpump Modulation* is now *Primary pump modulation* and enabled. The survey of the tree also checks `/application`, `/gservice-tariff`, `/devices` and `/systemStates` and shows paths read before their directory as listed. Checked with a simulated gateway; values on a real installation still open.
+- **iCom: readings the cloud refuses, read locally (#157):** with a local iCom access next to the cloud, readings the cloud refuses (403) or never reaches, but the gateway answers locally, become entities. Ten are enabled: *Pump modulation* per heating circuit, *Heat source supply temperature* and *Heat source supply setpoint*, *Low loss header temperature*, *Circuit status* of heating and hot water circuits, the operating times of heating, auxiliary heater and hot water (in hours) and the hot water *Water flow*. Fourteen further technical values come disabled, such as nominal power, fan speed setpoint or minimum outdoor temperature; settings among them are only shown, never changed. The local access reads them only while the cloud does not deliver them (measured values every minute, texts and operating times every five minutes, disabled ones every 15 minutes); the cloud is asked first for the operating times of heating and auxiliary heater and for the consumption recording. Each value feeds the entity the cloud's reading would have, so a cloud that answers later continues it without a duplicate. A reading the gateway refuses as well is not asked again until the next survey of the tree answers it. The diagnostics of the entry show this as `local_supplements`: per path the period, the state, the code and the age, never a value. Checked with a simulated gateway; values on a real installation still open. Thank you, oliw78, for the diagnostics in #157 that showed which readings the gateway answers locally.
+- **Primary pump modulation:** the cloud's *CHpump Modulation* of an iCom heat pump, until now a disabled reading without a reviewed name, is now *Primary pump modulation* (%) in every language and enabled by default; with a local iCom access it is also read locally where the cloud refuses it.
+
+### Changed
+
+- **iCom: the survey of the tree checks more roots:** besides the circuit roots, `/system` and `/gateway`, the daily survey of the local tree also reads `/application`, `/gservice-tariff`, `/devices` and `/systemStates` (a 404 counts as an answer), a few more paths some heat pumps answer without listing them, such as `/heatSources/systemPressure`, and the readings of the local access above. Its limits stay the same (at most 400 paths).
+
+### Fixed
+
+- **iCom survey: `listed` for paths read early:** a path the survey read before the directory that names it now counts as `listed` too; before, it showed as not listed.
 
 ## [0.9.4-beta.1] - 2026-12-02
 
