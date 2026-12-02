@@ -201,7 +201,7 @@ from .poll_slots import plan_poll_slots
 from .poll_yield import CycleWrites, PollYield, changed_paths
 from .program_names import ProgramNameService, is_writable_name_path, name_shows
 from .refresh_outage import RefreshOutageLog
-from .refusal_wave import without_refusal_wave
+from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
 from .room_controller_support import (
@@ -820,6 +820,8 @@ class BoschBuderusDataUpdateCoordinator(
         # readable value, per reading, and the pauses this caused.
         self._malformed_streak: dict[str, int] = {}
         self._malformed_pauses = 0
+        # P21.9/X150: requests whose answers were a wave of 406 or of 404.
+        self._waves: Counter[str] = Counter()
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -4539,6 +4541,11 @@ class BoschBuderusDataUpdateCoordinator(
             ).total_seconds(),
             # X78: readings paused after unreadable answers in a row.
             "malformed_reading_pauses": self._malformed_pauses,
+            # X150: requests answered by a wave of 406 or of 404 (counts only).
+            "answer_waves": {
+                "not_acceptable": self._waves["not_acceptable"],
+                "not_found": self._waves["not_found"],
+            },
             # X55: fault sources of the discovery read again later, and in
             # how many seconds (null: right after a rate limit's pause).
             "fault_sources_waiting": len(self._fault_candidates_pending),
@@ -4894,8 +4901,12 @@ class BoschBuderusDataUpdateCoordinator(
 
             bulk_item_fallback: tuple[BatchItemResult, ...] = ()
             # P21.9: HTTP 406 for every reading is a short refusal of the
-            # gateway, handled like server errors for all readings.
-            results = without_refusal_wave(results)
+            # gateway, handled like server errors for all readings. X150: so
+            # is a 404 for readings that still show a good value, in a request
+            # without any data (the gateway had no data for a moment).
+            results, wave = without_waves(results, self._wave_held(snapshots, results))
+            if wave is not None:
+                self._waves[wave] += 1
             # B02: decided before any result is applied or read again.
             gateway_unanswered = _gateway_unanswered(results)
             gateway_answered = gateway_answered or any(
@@ -6843,6 +6854,29 @@ class BoschBuderusDataUpdateCoordinator(
                 # gets this exception. Forbidden-resource pauses remain intact.
                 self._negative_until.pop(setpoint_path, None)
         return successful
+
+    def _wave_held(
+        self,
+        snapshots: Mapping[str, ResourceSnapshot],
+        results: tuple[BatchItemResult, ...],
+    ) -> frozenset[str]:
+        """X150: the readings answered 404 that still show a good value: not
+        ended by an explicit answer and within their validity limit. Only
+        looked at when enough of them came without any data."""
+        paths = [item.path for item in results if item.status == NOT_FOUND]
+        if len(paths) < MIN_WAVE_ITEMS or any(
+            item.resource is not None for item in results
+        ):
+            return frozenset()
+        now = dt_util.utcnow()
+        return frozenset(
+            path
+            for path in paths
+            if (snapshot := snapshots.get(path)) is not None
+            and not snapshot.ended
+            and holds_value(snapshot.resource)
+            and not self._expired(snapshot, now)
+        )
 
     def _record_capability(
         self, path: str, result: str, source: SnapshotSource

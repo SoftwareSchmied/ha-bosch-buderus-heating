@@ -583,6 +583,20 @@ that reading. Discovery keeps its own rules, where a refused directory is
 routine. Checked with simulated cloud answers; with a real gateway it is
 expected, untested.
 
+Since 0.9.4 a short wave of HTTP 404 is bridged the same way. On my plant the
+gateway had no data for about five minutes once (the local access answered
+HTTP 5xx, the cloud 404 for readings it had delivered a minute before). A
+batch without any data in which at least three readings that still show a
+good value answer 404, and every other reading answers 404, 406, a server
+error or no answer in time, counts as such a wave: those readings keep their
+last good values within their validity limit, are not paused and are read
+again with their group. Once a value is older than its limit, its next 404
+ends it as before, so a reading that is really gone does not stay. A 404 of a
+reading without a good value, a 404 next to a reading with data or a refusal
+(403), and fewer than three such readings stay answers for the reading. The
+diagnostics count both kinds of waves (`answer_waves`). Checked with
+simulated cloud answers.
+
 ## iCom gateways
 
 Gateways that report the device type `icom` (for example KM200, KM100, KM50
