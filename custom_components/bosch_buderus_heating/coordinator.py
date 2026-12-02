@@ -4049,6 +4049,28 @@ class BoschBuderusDataUpdateCoordinator(
         shown = self.displayed_cloud_snapshot(path)
         return shown if _snapshot_is_fresh(shown) else snapshot
 
+    def icom_supplement(self, path: str) -> ResourceSnapshot | None:
+        """P69 (#157): the current local answer of a reading the cloud refuses
+        (``icom_supplements``); None while the cloud has the reading itself,
+        so a cloud that offers it later continues the same entity."""
+        selection = self.local_selection
+        if selection is None or path in (self.data or {}):
+            return None
+        return selection.supplement_snapshots().get(path)
+
+    def icom_supplement_resources(self) -> dict[str, Resource]:
+        """P69: the readings the cloud refuses that have a current local
+        answer, as resources for their entities (none the cloud has)."""
+        selection = self.local_selection
+        if selection is None:
+            return {}
+        data = self.data or {}
+        return {
+            path: snapshot.resource
+            for path, snapshot in selection.supplement_snapshots().items()
+            if path not in data
+        }
+
     def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
         """Return the cloud snapshot, marked unavailable once it has expired.
 
@@ -4153,6 +4175,9 @@ class BoschBuderusDataUpdateCoordinator(
         """``display_snapshot`` before the rule of X142."""
         if self.counter_guard is not None and path in self._counter_views:
             return self._counter_views[path]
+        if (supplement := self.icom_supplement(path)) is not None:
+            # P69: a reading the cloud refuses, read by the local access.
+            return supplement
         if (local := self.local_control_snapshot(path)) is not None and (
             not _snapshot_is_fresh((self.data or {}).get(path))
         ):

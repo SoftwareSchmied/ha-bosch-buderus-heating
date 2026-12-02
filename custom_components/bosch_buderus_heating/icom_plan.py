@@ -5,8 +5,10 @@ The local access reads only the readings the cloud pair catalog lists
 (observations.PAIR_CATALOG): they replace the cloud's value of the same path
 when the type and unit agree and the user chose local values (or the cloud is
 not usable). Any other path would become a local-only entity, which an iCom
-access never creates. The circuits of the installation come from the
-directories of the gateway, so no number is assumed.
+access never creates, with one exception (P69, #157): a fixed list of
+reviewed readings the cloud refuses is read locally for the cloud entity of
+the same path (``icom_supplements``). The circuits of the installation come
+from the directories of the gateway, so no number is assumed.
 
 The gateway's error list (``/notifications``, P16.4) is read as well. It
 becomes no entity: it feeds the fault tracking as a second source, in the
