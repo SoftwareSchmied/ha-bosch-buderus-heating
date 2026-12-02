@@ -36,4 +36,8 @@ body:
     id: diagnostics
     attributes:
       label: Redacted diagnostics or logs
-      description: Attach only output produced by the integration's redacted diagnostics.
+      description: >-
+        Attach only output produced by the integration's redacted diagnostics:
+        Settings → Devices & services → Bosch/Buderus Home Comfort → ⋮ next to the entry
+        (under "Hubs") → Download diagnostics. The file name starts with config_entry-;
+        the diagnostics of a single device do not contain the details.

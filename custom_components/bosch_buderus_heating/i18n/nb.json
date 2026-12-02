@@ -339,6 +339,13 @@
     "Hot water setpoint": "Settpunkt for varmtvann",
     "Hot water temperature": "Varmtvanntemperatur",
     "Hybrid control strategy": "Hybrid reguleringsstrategi",
+    "Auxiliary heater modulation": "Modulering tilleggsvarme",
+    "Fallback operation": "Reservedrift",
+    "Hybrid control type": "Hybrid reguleringstype",
+    "Low loss header temperature": "Temperatur hydraulisk separator",
+    "Outdoor unit system pressure": "Systemtrykk utedel",
+    "Target supply temperature": "Ønsket turtemperatur",
+    "Heating supply setpoint": "Settpunkt turtemperatur oppvarming",
     "Indoor air quality": "Inneluftkvalitet",
     "Indoor humidity": "Luftfuktighet inne",
     "Information": "Informasjon",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Tilleggsvarme sperret av brukeren",
     "Maintenance request": "Vedlikeholdsforespørsel",
     "First maintenance request": "Første vedlikeholdsforespørsel",
-    "Locking fault": "Låsende feil"
+    "Locking fault": "Låsende feil",
+    "set up by a newer version, not used here": "satt opp av en nyere versjon, ikke i bruk her"
   }
 }

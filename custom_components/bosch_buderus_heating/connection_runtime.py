@@ -36,6 +36,7 @@ from .pointt.retry_after import (
     MIN_CLOUD_PAUSE_SECONDS,
 )
 from .source_restarts import StartHistory, StartReason
+from .unknown_access import sync_unknown_access_issues
 
 _LOGGER = logging.getLogger(__name__)
 CLOSE_TIMEOUT = 5.0
@@ -400,6 +401,8 @@ class ConnectionRuntime:
         # Why each access and source started, recent starts with their time.
         self._connection_starts = StartHistory()
         self._source_starts = StartHistory()
+        # X119: the repair notes of local accesses of an unknown kind.
+        self._unknown_access_issues: set[str] = set()
         self._closed = False
         self._started = False
         self._unsubscribe: list[Callable[[], None]] = []
@@ -552,7 +555,11 @@ class ConnectionRuntime:
                     self._hold_without_cloud(key)
                     self._start_dormant(key, connection)
                 continue
-            if connection.kind not in self._factories:
+            if (
+                connection.kind not in self._factories
+                # X119: a local access of a later version is kept, never run.
+                or connection.unknown_access is not None
+            ):
                 self._connection_phases[key] = ConnectionPhase.UNSUPPORTED
                 continue
             run = self._runs.get(key)
@@ -563,6 +570,9 @@ class ConnectionRuntime:
                 run.task = self._task(self._connect(run))
             elif run.connected:
                 self._synchronize_sources(run)
+        self._unknown_access_issues = sync_unknown_access_issues(
+            self.hass, self.entry, snapshot, self._unknown_access_issues
+        )
         self._synchronize_target_views()
         self._notify()
 

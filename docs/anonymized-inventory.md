@@ -5,15 +5,16 @@ installations without sharing access to a heating account or system. The tool
 works exclusively from an already redacted Home Assistant diagnostics report
 and does not make a cloud request.
 
-Diagnostics from schema 14 up to the current schema 52 are supported. Duration and collection decisions remain
+Diagnostics from schema 14 up to the current schema 53 are supported. Duration and collection decisions remain
 in the full diagnostics; the smaller inventory retains only its field allowlist.
 
 ## 1. Download diagnostics
 
 1. Open **Settings → Devices & services**.
 2. Open **Bosch/Buderus Home Comfort**.
-3. Open the three-dot menu.
-4. Select **Download diagnostics**.
+3. Open the three-dot menu **⋮** next to the entry (under "Hubs").
+4. Select **Download diagnostics**. The file name starts with `config_entry-`;
+   the diagnostics of a single device are not enough.
 5. Review the file yourself before sharing it.
 
 ## 2. Create the smaller inventory

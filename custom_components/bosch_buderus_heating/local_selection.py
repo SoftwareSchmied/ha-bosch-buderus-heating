@@ -421,6 +421,10 @@ class LocalSelection:
             # A switched-off access stops its requests: no local access then.
             if isinstance(settings, Mapping) and settings.get("enabled") is False:
                 continue
+            # X119: neither has a local access of a later version, kept unused.
+            stored = getattr(snapshot, "connections", {}).get(connection_id)
+            if getattr(stored, "unknown_access", None) is not None:
+                continue
             result.append(binding_id)
         return tuple(result)
 

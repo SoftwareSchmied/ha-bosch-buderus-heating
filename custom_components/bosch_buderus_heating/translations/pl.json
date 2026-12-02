@@ -228,7 +228,7 @@
       "local_plant_known": "Ta bramka należy już do skonfigurowanej instalacji. Wybierz tę instalację zamiast nowej.",
       "p16_icom_cannot_connect": "Brama nie odpowiedziała. Sprawdź adres i czy brama jest osiągalna na porcie 80.",
       "p16_icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Hasło prywatne to osobiste hasło bramy (od 4 do 16 znaków), ustawiane w aktualnej aplikacji podczas parowania bramy lub w starej aplikacji urządzenia.",
-      "p16_icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe: aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere) z telefonem w tej samej sieci Wi-Fi co brama. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
+      "p16_icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
       "p16_icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_invalid_host": "Wpisz adres IP lub nazwę hosta w Twojej sieci domowej.",
       "p16_icom_invalid_gateway_password": "Podaj hasło bramy z naklejki na urządzeniu.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test połączenia",
-        "description": "Logowanie nie powiodło się: hasła nie pasują do bramy. Sprawdź je przez „Zmień dane dostępu iCom”. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nowe podczas parowania bramy, jeśli żadne nie jest zapisane. Alternatywnie ustaw je w starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem."
+        "description": "Logowanie nie powiodło się: hasła nie pasują do bramy. Sprawdź je przez „Zmień dane dostępu iCom”. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) prosi o nowe, jeśli żadne nie jest zapisane, ale nie zawsze ustawia je w bramie. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test połączenia",
-        "description": "Logowanie nie powiodło się: w bramie nie ma już zapisanego hasła prywatnego, na przykład po resecie. Ustaw nowe. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz to samo przez „Zmień dane dostępu iCom”."
+        "description": "Logowanie nie powiodło się: w bramie nie ma już zapisanego hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie wpisz to samo przez „Zmień dane dostępu iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test połączenia",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane."
         }
       },
+      "wallbox_choice": {
+        "title": "Wybierz stację ładowania",
+        "description": "Każda stacja ładowania ma własne ustawienia.",
+        "data": {
+          "wallbox": "Stacja ładowania"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Wynik",
         "description": "Ustawienia stacji ładowania zostały zapisane."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Nazwa może zawierać do 64 drukowalnych znaków.",
       "switch_program_aircon_setting": "Wybierz tryb oferowany przez klimatyzator, a dla niego temperaturę w jego zakresie i krokach oraz jedną z jego prędkości wentylatora.",
       "icom_cannot_connect": "Brama nie odpowiedziała. Sprawdź adres i czy brama jest osiągalna na porcie 80.",
-      "icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nowe podczas parowania bramy, jeśli żadne nie jest zapisane. Alternatywnie ustaw je w starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem.",
-      "icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
+      "icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) prosi o nowe, jeśli żadne nie jest zapisane, ale nie zawsze ustawia je w bramie. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem.",
+      "icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
       "icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_not_found": "Żadna brama w sieci domowej nie odpowiedziała przy użyciu tych haseł. Sprawdź oba hasła lub podaj adres bramy.",
       "p16_icom_several_found": "Więcej niż jedna brama odpowiedziała przy użyciu tych haseł: {found}. Podaj adres tej, której chcesz użyć.",
@@ -1787,6 +1794,10 @@
       "title": "Konfiguracja nie została zakończona",
       "description": "Wpis „{title}” nie ma jeszcze żadnego dostępu. Wybierz przy nim **Konfiguruj**, a następnie „Skonfiguruj dostęp lokalny” (albo połącz dostęp przez chmurę)."
     },
+    "unknown_local_access": {
+      "title": "Dostęp lokalny z nowszej wersji",
+      "description": "Wpis „{title}” ma dostęp lokalny skonfigurowany przez nowszą wersję tej integracji. Ta wersja nie zna tego rodzaju dostępu: pozostaje on zapisany, ale nie jest używany, a pozostałe dostępy działają dalej. Zaktualizuj integrację, aby znów z niego korzystać, albo usuń dostęp w **Konfiguruj → Połączenia**."
+    },
     "local_only_entities_continued": {
       "title": "Encje są teraz odczytywane przez dostęp lokalny",
       "description": "{count} używanych encji pokazuje teraz swoją wartość przez dostęp lokalny, a wartość z chmury jest drugim źródłem: {entities}. Ich identyfikatory encji, ustawienia i historia pozostają, więc automatyzacje, skrypty i pulpity działają dalej. Ich nazwy, kategorie i stany wynikają teraz z wartości lokalnej. Możesz zignorować to powiadomienie; zniknie po następnym ponownym uruchomieniu."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Identyfikatory encji zachowane, bo nowy jest zajęty",
-      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator (stary → żądany): {entities}. Zachowują swoje identyfikatory encji i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji. Możesz zignorować to powiadomienie."
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Identyfikatory encji dopasowane do obecnych nazw ({page}/{pages})",
+      "description": "{count} identyfikatorów encji nadal zawierało stare nazwy swoich encji, a teraz odpowiada obecnym nazwom, jak przy nowej instalacji (stary → nowy): {entities}. Ustawienia, historia i statystyki zostały przeniesione razem z nimi. Automatyzacje, skrypty, pulpity i szablony, które używają starego identyfikatora encji, potrzebują nowego. Home Assistant nie aktualizuje pulpitu energii: wybierz tam ponownie źródła energii i urządzenia ze zmienionym identyfikatorem encji; historia i statystyki zostają zachowane. Identyfikatory encji zmienione przez Ciebie pozostają bez zmian. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Identyfikatory encji zachowane, bo nowy jest zajęty ({page}/{pages})",
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
+    },
+    "missing_controls": {
+      "title": "Brak elementów sterowania",
+      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz dziennie i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+    },
+    "missing_controls_pages": {
+      "title": "Brak elementów sterowania ({page}/{pages})",
+      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz dziennie i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
     }
   },
   "exceptions": {

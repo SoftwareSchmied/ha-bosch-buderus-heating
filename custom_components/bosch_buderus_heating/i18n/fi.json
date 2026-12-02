@@ -339,6 +339,13 @@
     "Hot water setpoint": "Lämpimän käyttöveden asetusarvo",
     "Hot water temperature": "Lämpimän käyttöveden lämpötila",
     "Hybrid control strategy": "Hybridisäätöstrategia",
+    "Auxiliary heater modulation": "Lisälämmittimen modulaatio",
+    "Fallback operation": "Varakäyttö",
+    "Hybrid control type": "Hybridisäätötapa",
+    "Low loss header temperature": "Hydraulisen erottimen lämpötila",
+    "Outdoor unit system pressure": "Ulkoyksikön järjestelmäpaine",
+    "Target supply temperature": "Tavoiteltu menolämpötila",
+    "Heating supply setpoint": "Lämmityksen menolämpötilan asetusarvo",
     "Indoor air quality": "Sisäilmanlaatu",
     "Indoor humidity": "Sisäilman kosteus",
     "Information": "Tiedot",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Käyttäjä on estänyt lisälämmittimen",
     "Maintenance request": "Huoltopyyntö",
     "First maintenance request": "Ensimmäinen huoltopyyntö",
-    "Locking fault": "Lukitseva vika"
+    "Locking fault": "Lukitseva vika",
+    "set up by a newer version, not used here": "uudemman version määrittämä, ei käytössä tässä"
   }
 }

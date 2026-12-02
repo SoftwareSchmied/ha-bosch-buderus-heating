@@ -107,7 +107,14 @@ unit. A recording whose reads fail (another error, an answer that is no
 recording, a server error of the local data port) is tried again once a day
 (locally after two failures in a row when it answered before; what was read
 stays) and never holds up the others; a cloud recording that fails while
-the others answer is left out for three hours. A recording whose whole
+the others answer is left out for three hours. A local answer in which no
+slot is a valid value (every slot is no pair of numbers) is such a failed
+read too, not a recording: its state is `invalid`, a warning names the
+recording once, and it is also read again once after every start, as an
+update may have fixed the reading. A local answer in which more than half
+of the slots are not valid is still taken with its valid slots, but a
+warning names the recording once per start and the diagnostics show the
+share of the last such answer (`local_invalid_share`). A recording whose whole
 history does not arrive within 30 seconds is read by its last two days
 only. Nothing is read while no period entity is enabled, the import is
 off and no other part of the integration needs the recordings, except once
@@ -538,7 +545,10 @@ negative `y` and slots still to come are not counted.
 A local recording is read slot by slot, like a cloud recording: a slot that
 is no pair of numbers or has a negative count is left out
 (`answer_invalid_value`), and a group whose end lies before its start is left
-out (`answer_reversed_group`); the other slots and groups are kept. A
+out (`answer_reversed_group`); the other slots and groups are kept. An
+answer without a single valid slot is a failed read (state `invalid`, see
+above); one in which more than half of the slots are not valid is taken and
+logged once per start (`local_invalid_share`, see above). A
 recording type other than `actual` does not drop the recording, and a group
 of another sample rate is left out as `answer_unknown_rate`.
 
@@ -559,7 +569,7 @@ bound of a recording under that recording.
 
 The section `recordings` of each gateway shows, without values, dates or
 identifiers: whether the import is on, the state per recording (`ok`,
-`missing`, `forbidden`, `unit`, `failed`) for local and cloud, how many hours, days
+`missing`, `forbidden`, `unit`, `failed`, locally also `invalid`) for local and cloud, how many hours, days
 and months are known, how many hours the import is behind, discarded values
 with their reason, local and cloud differences, days whose hours could not
 be placed, the last runs (reason, source, number of reads, and for an
@@ -584,7 +594,9 @@ a recording left out for its unit is asked again as soon as a version takes
 that unit, and once when an earlier version kept no unit for it;
 `unit_assumed: kWh` for an energy recording whose last answer named no unit
 (with the event `answer_unit_assumed_kwh`), `unit_changed` for the gas of a
-WDDW2 whose kind of unit changed, and the event `answer_gap_with_value` (see
+WDDW2 whose kind of unit changed, `local_invalid_share` (above 0.5) while the
+last local answer taken held more than half invalid slots, and the event
+`answer_gap_with_value` (see
 [counts that do not fit](#counts-that-do-not-fit));
 a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and

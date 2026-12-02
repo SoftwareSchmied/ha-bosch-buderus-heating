@@ -228,7 +228,7 @@
       "local_plant_known": "Ovaj pristupnik već pripada konfiguriranom sustavu. Odaberite taj sustav umjesto novog.",
       "p16_icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na priključku 80.",
       "p16_icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova se razlikuju. Privatna lozinka je osobna lozinka pristupnika (od 4 do 16 znakova), postavljena u trenutačnoj aplikaciji pri uparivanju pristupnika ili u staroj aplikaciji uređaja.",
-      "p16_icom_no_private_password": "Na pristupniku nije pohranjena privatna lozinka, na primjer nakon vraćanja na tvorničke postavke. Postavite novu: trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; alternativno upotrijebite staru aplikaciju uređaja (MyDevice, EasyRemote, IVT Anywhere) s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "p16_icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim ovdje pokušajte ponovno s istom lozinkom.",
       "p16_icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_invalid_host": "Unesite IP adresu ili naziv hosta iz vaše kućne mreže.",
       "p16_icom_invalid_gateway_password": "Unesite lozinku pristupnika s naljepnice na uređaju.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjerite ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
+        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjerite ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) traži novu ako nijedna nije spremljena, ali je ne postavlja uvijek na pristupniku. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
+        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test veze",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju."
         }
       },
+      "wallbox_choice": {
+        "title": "Odabir zidnog punjača",
+        "description": "Svaki zidni punjač ima vlastite postavke.",
+        "data": {
+          "wallbox": "Zidni punjač"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Rezultat",
         "description": "Postavke zidnog punjača su spremljene."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Naziv smije sadržavati najviše 64 ispisiva znaka.",
       "switch_program_aircon_setting": "Odaberite način rada koji nudi klimatizacijski uređaj i za njega temperaturu unutar njegova raspona i koraka te jednu od njegovih brzina ventilatora.",
       "icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na portu 80.",
-      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
-      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) traži novu ako nijedna nije spremljena, ali je ne postavlja uvijek na pristupniku. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
+      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim ovdje pokušajte ponovno s istom lozinkom.",
       "icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
       "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
@@ -1787,6 +1794,10 @@
       "title": "Konfiguracija nije dovršena",
       "description": "Unos „{title}” još nema pristup. Odaberite na njemu **Konfiguriraj**, a zatim „Postavljanje lokalnog pristupa” (ili povežite pristup putem oblaka)."
     },
+    "unknown_local_access": {
+      "title": "Lokalni pristup novije verzije",
+      "description": "Unos „{title}” ima lokalni pristup koji je postavila novija verzija ove integracije. Ova verzija ne poznaje tu vrstu pristupa: ostaje spremljen, ali se ne koristi, a ostali pristupi rade dalje. Ažurirajte integraciju kako biste ga ponovno koristili ili uklonite pristup pod **Konfiguriraj → Veze**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteti sada čitaju putem lokalnog pristupa",
       "description": "{count} korištenih entiteta sada prikazuje svoju vrijednost putem lokalnog pristupa, a vrijednost iz oblaka je drugi izvor: {entities}. Njihovi ID-ovi entiteta, postavke i povijest ostaju, pa automatizacije, skripte i nadzorne ploče i dalje rade. Njihovi nazivi, kategorije i stanja sada slijede lokalnu vrijednost. Ovu obavijest možete zanemariti; nestaje nakon sljedećeg ponovnog pokretanja."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "ID-ovi entiteta zadržani jer je novi zauzet",
-      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta i nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta. Ovu obavijest možete zanemariti."
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID-ovi entiteta prilagođeni trenutačnim nazivima ({page}/{pages})",
+      "description": "{count} ID-ova entiteta još je nosilo stare nazive svojih entiteta i sada odgovara trenutačnim nazivima, kao kod nove instalacije (stari → novi): {entities}. Postavke, povijest i statistika premješteni su s njima. Automatizacije, skripte, nadzorne ploče i predlošci koji koriste stari ID entiteta trebaju novi. Home Assistant ne ažurira nadzornu ploču za energiju: ondje ponovno odaberite izvore energije i uređaje s promijenjenim ID-om entiteta; povijest i statistika ostaju sačuvani. ID-ovi entiteta koje ste sami promijenili ostaju kakvi jesu. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID-ovi entiteta zadržani jer je novi zauzet ({page}/{pages})",
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
+    },
+    "missing_controls": {
+      "title": "Nedostaju upravljački elementi",
+      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom dnevno i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+    },
+    "missing_controls_pages": {
+      "title": "Nedostaju upravljački elementi ({page}/{pages})",
+      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom dnevno i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
     }
   },
   "exceptions": {

@@ -11,6 +11,8 @@ the registry entries and their entity IDs are made by Home Assistant itself.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from dataclasses import asdict
 from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
@@ -21,12 +23,14 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.recorder import DATA_INSTANCE
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import entity_id_names
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.entity_id_names import (
     KEPT_ISSUE,
+    PAGE,
     RENAMED_ISSUE,
     ROUND,
     STORAGE_PREFIX,
@@ -676,3 +680,270 @@ async def test_every_language(hass: HomeAssistant, language: str) -> None:
     )
     assert _entity_id(hass, "gw:a") != old_id
     assert made.entity_id == _entity_id(hass, "gw:a") + "_2"
+
+
+# ------------------------------------------- X129: an entity ID with a history
+
+
+class _Recorder:
+    """The answer of the recorder: the entity IDs with a history of their own."""
+
+    def __init__(self, recorded: set[str], error: Exception | None) -> None:
+        self.recorded = recorded
+        self.error = error
+        self.asked: list[str] = []
+
+    async def __call__(
+        self, hass: HomeAssistant, entity_ids: frozenset[str]
+    ) -> frozenset[str]:
+        self.asked.extend(sorted(entity_ids))
+        if self.error is not None:
+            raise self.error
+        return frozenset(entity_ids & self.recorded)
+
+
+@pytest.fixture
+def recorder(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., _Recorder]:
+    def use(recorded: set[str], error: Exception | None = None) -> _Recorder:
+        answer = _Recorder(recorded, error)
+        monkeypatch.setitem(hass.data, DATA_INSTANCE, object())
+        monkeypatch.setattr(entity_id_names, "_async_recorded", answer)
+        return answer
+
+    return use
+
+
+async def test_a_new_entity_id_with_a_history_of_its_own_keeps_the_old_one(
+    hass: HomeAssistant, recorder: Callable[..., _Recorder]
+) -> None:
+    """Home Assistant does not merge two histories: it would keep the history
+    of the entity under its old entity ID and continue the other one."""
+    answer = recorder({"sensor.heat_pump_new"})
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    _register(hass, entry, device, "gw:a", "Old")
+    _register(hass, entry, device, "gw:b", "Old B")
+    await _start(hass, entry)
+    _register(hass, entry, device, "gw:a", "New")
+    _register(hass, entry, device, "gw:b", "New B")
+    _added(hass, "gw:a")
+    _added(hass, "gw:b")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _entity_id(hass, "gw:a") == "sensor.heat_pump_old"
+    assert _entity_id(hass, "gw:b") == "sensor.heat_pump_new_b"
+    assert _issue(hass, KEPT_ISSUE, entry).translation_placeholders == {
+        "count": "1",
+        "entities": "sensor.heat_pump_old" + ARROW + "sensor.heat_pump_new",
+    }
+    assert _issue(hass, RENAMED_ISSUE, entry).translation_placeholders == {
+        "count": "1",
+        "entities": "sensor.heat_pump_old_b" + ARROW + "sensor.heat_pump_new_b",
+    }
+    # Each entity ID is asked once.
+    assert sorted(answer.asked) == ["sensor.heat_pump_new", "sensor.heat_pump_new_b"]
+
+
+async def test_without_an_answer_of_the_recorder_the_entity_id_moves(
+    hass: HomeAssistant,
+    recorder: Callable[..., _Recorder],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    recorder({"sensor.heat_pump_new"}, RuntimeError("secret"))
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    _register(hass, entry, device, "gw:a", "Old")
+    await _start(hass, entry)
+    _register(hass, entry, device, "gw:a", "New")
+    _added(hass, "gw:a")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _entity_id(hass, "gw:a") == "sensor.heat_pump_new"
+    assert _issue(hass, KEPT_ISSUE, entry) is None
+    assert (
+        "The recorder could not say which entity IDs have a history (RuntimeError)"
+        in caplog.text
+    )
+    # The error itself only in the details (debug).
+    assert not [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.WARNING and "secret" in record.getMessage()
+    ]
+
+
+async def test_an_entity_id_moved_away_in_this_run_counts_as_free(
+    hass: HomeAssistant, recorder: Callable[..., _Recorder]
+) -> None:
+    """The recorder moves the history of B in its own queue: the entity ID B
+    leaves is free for A, whatever the recorder still has under it."""
+    answer = recorder({"sensor.heat_pump_old_b"})
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    _register(hass, entry, device, "gw:a", "Old A")
+    _register(hass, entry, device, "gw:b", "Old B")
+    await _start(hass, entry)
+    _register(hass, entry, device, "gw:a", "Old B")
+    _added(hass, "gw:a")
+    _register(hass, entry, device, "gw:b", "New B")
+    _added(hass, "gw:b")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _entity_id(hass, "gw:b") == "sensor.heat_pump_new_b"
+    hass.states.async_remove("sensor.heat_pump_old_b")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _entity_id(hass, "gw:a") == "sensor.heat_pump_old_b"
+    assert answer.asked == ["sensor.heat_pump_new_b"]
+
+
+async def test_many_changes_come_in_numbered_parts(
+    hass: HomeAssistant, freezer: Any
+) -> None:
+    entry = _entry(hass)
+    renamed = [[f"sensor.old_{n}", f"sensor.new_{n}"] for n in range(2 * PAGE + 20)]
+    # A part left from a longer list.
+    left = f"{RENAMED_ISSUE}_{entry.entry_id}_4"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        left,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=f"{RENAMED_ISSUE}_pages",
+    )
+    names = entity_id_names.EntityIdNames(
+        hass,
+        entry,
+        entity_id_names._store(hass, entry.entry_id),
+        {
+            "rounds": [ROUND],
+            "started": dt_util.utcnow().isoformat(),
+            "renamed": renamed,
+            "kept": renamed[:3],
+        },
+    )
+    names.start()
+    issues = ir.async_get(hass)
+    parts = [
+        issues.async_get_issue(DOMAIN, f"{RENAMED_ISSUE}_{entry.entry_id}{suffix}")
+        for suffix in ("", "_2", "_3")
+    ]
+    assert [part.translation_key for part in parts] == [f"{RENAMED_ISSUE}_pages"] * 3
+    assert [
+        (part.translation_placeholders["page"], part.translation_placeholders["pages"])
+        for part in parts
+    ] == [("1", "3"), ("2", "3"), ("3", "3")]
+    assert {part.translation_placeholders["count"] for part in parts} == {"120"}
+    listed = [
+        pair.split(ARROW)
+        for part in parts
+        for pair in part.translation_placeholders["entities"].split(", ")
+    ]
+    assert listed == renamed
+    assert len(parts[0].translation_placeholders["entities"].split(", ")) == PAGE
+    assert issues.async_get_issue(DOMAIN, left) is None
+    # Few entity IDs kept: one notice as before.
+    kept = _issue(hass, KEPT_ISSUE, entry)
+    assert kept.translation_key == KEPT_ISSUE
+    assert set(kept.translation_placeholders) == {"count", "entities"}
+    # The round ends: every part goes.
+    freezer.tick(timedelta(days=31))
+    names._show_notices()
+    assert not [issue_id for domain, issue_id in issues.issues if domain == DOMAIN]
+
+
+async def test_a_disabled_entity_is_not_watched(hass: HomeAssistant) -> None:
+    """A disabled entity writes no state (enabled, its entry loads again)."""
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    _register(
+        hass,
+        entry,
+        device,
+        "gw:a",
+        "Old",
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    )
+    _register(hass, entry, device, "gw:b", "Old B")
+    names = entity_id_names.EntityIdNames(
+        hass, entry, entity_id_names._store(hass, entry.entry_id), {}
+    )
+    names.note()
+    names.start()
+    await hass.async_block_till_done()
+    assert len(names.pending) == 2
+    assert names._watched == frozenset({"sensor.heat_pump_old_b"})
+    names.close()
+
+
+@pytest.mark.parametrize("round_of", ["this_version", "0_9_3"])
+async def test_readings_named_after_0_9_3_keep_their_entity_id(
+    hass: HomeAssistant, hass_storage: dict[str, Any], round_of: str
+) -> None:
+    """N15: a cloud reading named after 0.9.3 (X123) keeps the entity ID of
+    its unnamed reading, disabled or not, with its local and cloud sensors;
+    also while the round of 0.9.3 still waits for it (its 30 days). Other
+    entities of the list still move."""
+    entry = _entry(hass)
+    device = _device(hass, entry)
+    disabled = er.RegistryEntryDisabler.INTEGRATION
+    readings = {
+        "gw:heatingCircuits:hc1:targetSupplyTemp": (
+            "targetSupplyTemp",
+            "Heating circuit 1 \N{EN DASH} Target supply temperature",
+        ),
+        "gw:heatingCircuits:hc1:targetSupplyTemp:source_local": (
+            "targetSupplyTemp (local)",
+            "Heating circuit 1 \N{EN DASH} Target supply temperature (local)",
+        ),
+        "gw:heatSources:hybrid:llhTemperature": (
+            "llhTemperature",
+            "Low loss header temperature",
+        ),
+    }
+    for unique_id, (old, _new) in readings.items():
+        _register(hass, entry, device, unique_id, old, disabled_by=disabled)
+    enabled = "gw:heatSources:fallbackOperation:status"
+    _register(hass, entry, device, enabled, "status")
+    _register(hass, entry, device, "gw:boost", "HC 1: Boost", disabled_by=disabled)
+    before = {
+        unique_id: _entity_id(hass, unique_id) for unique_id in [*readings, enabled]
+    }
+    if round_of == "0_9_3":
+        # The round of 0.9.3 began before this version and waits for them.
+        registry = er.async_get(hass)
+        noted = [
+            entity_id_names.note_entry(hass, registry, item)
+            for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+        ]
+        assert all(item is not None for item in noted)
+        hass_storage[STORAGE_PREFIX + entry.entry_id] = {
+            "version": 1,
+            "minor_version": 1,
+            "key": STORAGE_PREFIX + entry.entry_id,
+            "data": {
+                "rounds": [ROUND],
+                "started": (dt_util.utcnow() - timedelta(days=3)).isoformat(),
+                "pending": [asdict(item) for item in noted],
+                "renamed": [],
+                "kept": [],
+            },
+        }
+    await _start(hass, entry)
+    stored = hass_storage[STORAGE_PREFIX + entry.entry_id]["data"]
+    assert [item["entity_id"] for item in stored["pending"]] == [
+        "sensor.heat_pump_hc_1_boost"
+    ]
+    # This version registers them with their names.
+    for unique_id, (_old, new) in readings.items():
+        _register(hass, entry, device, unique_id, new)
+    _register(hass, entry, device, enabled, "Fallback operation")
+    _register(hass, entry, device, "gw:boost", "Heating circuit 1 \N{EN DASH} Boost")
+    await hass.async_block_till_done()
+    _added(hass, enabled)
+    await hass.async_block_till_done()
+    assert {
+        unique_id: _entity_id(hass, unique_id) for unique_id in [*readings, enabled]
+    } == before
+    assert _entity_id(hass, "gw:boost") == "sensor.heat_pump_heating_circuit_1_boost"
+    issue = _issue(hass, RENAMED_ISSUE, entry)
+    assert issue.translation_placeholders["count"] == "1"

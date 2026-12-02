@@ -62,6 +62,7 @@ from .derived_store import DerivedStore, derived_store, stored_number
 from .device import device_info_for_resource, grouped_entity_name
 from .heat_source_kind import defrost_evidence, note_defrost_evidence
 from .i18n import localize
+from .update_gate import follow_clock
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceInfo
@@ -225,7 +226,15 @@ class DefrostMonitor:
         also while only one platform attaches its entities again.
         """
         if self._unsubscribe is None:
-            self._unsubscribe = self._coordinator.async_add_listener(self.update)
+            listener = self._coordinator.async_add_listener(self.update)
+            # X120: its time windows also end after a cycle without news.
+            clock = follow_clock(self._coordinator, self.update)
+
+            def unsubscribe() -> None:
+                listener()
+                clock()
+
+            self._unsubscribe = unsubscribe
         self._users += 1
 
         def release() -> None:

@@ -20,6 +20,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 
 from custom_components.bosch_buderus_heating import (
     _consolidate_logical_devices,
@@ -382,9 +383,11 @@ async def test_on_off_on_restores_names_and_areas(hass: HomeAssistant) -> None:
     await _start(hass, entry)
     found = _components(hass, entry)
     room = ar.async_get(hass).async_create("Technik")
+    # Home Assistant 2026.12 accepts only labels that exist.
+    label = lr.async_get(hass).async_create("Heizung")
     mine = found[f"{GW}:component:16:253"]
     registry.async_update_device(
-        mine.id, name_by_user="Mein Regler", area_id=room.id, labels={"heizung"}
+        mine.id, name_by_user="Mein Regler", area_id=room.id, labels={label.label_id}
     )
     hass.config_entries.async_update_entry(entry, options={OPTION: False})
     assert remove_all(hass, entry) == 3  # also the customised one (M32)
@@ -399,7 +402,7 @@ async def test_on_off_on_restores_names_and_areas(hass: HomeAssistant) -> None:
     assert set(again) == EXPECTED
     back = again[f"{GW}:component:16:253"]
     assert back.name_by_user == "Mein Regler"
-    assert back.area_id == room.id and back.labels == {"heizung"}
+    assert back.area_id == room.id and back.labels == {label.label_id}
 
 
 async def test_the_parent_comes_first_and_links_later(hass: HomeAssistant) -> None:

@@ -4,9 +4,10 @@ cloud does not list them (P19) keep their names in the diagnostics.
 On my plant the diagnostics showed the electric power of the auxiliary heater
 and the fallback operation as ``/heatSources/{hs}/...``, hidden like an
 unknown heat source, so they looked as if they were never asked. They are
-fixed names, read like every other path; an unknown name below /heatSources
-stays hidden. The cycle is real, on the anonymized cloud inventory of my
-plant: the power answers with a value, the fallback operation with 404.
+fixed names, read like every other path; since X146 an unknown name below
+/heatSources is shown as well unless it looks like an identifier. The cycle
+is real, on the anonymized cloud inventory of my plant: the power answers
+with a value, the fallback operation with 404.
 """
 
 from __future__ import annotations
@@ -39,10 +40,23 @@ def test_the_late_readings_keep_their_names(path: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "path", ["/heatSources/private-id/powerElecActual", "/heatSources/eHeater2/x"]
+    "path",
+    [
+        "/heatSources/private-id/powerElecActual",
+        "/heatSources/123456789/x",
+        "/heatSources/0016d3cca427/x",
+    ],
 )
-def test_an_unknown_name_below_heat_sources_stays_hidden(path: str) -> None:
+def test_an_identifier_below_heat_sources_stays_hidden(path: str) -> None:
     assert diagnostic_resource_path(path).startswith("/heatSources/{hs}/")
+
+
+def test_an_unknown_name_below_heat_sources_is_shown_but_not_logged() -> None:
+    """X146: a name that is no identifier stays visible in the diagnostics."""
+    assert diagnostic_resource_path("/heatSources/eHeater2/x") == (
+        "/heatSources/eHeater2/x"
+    )
+    assert resource_path_template("/heatSources/eHeater2/x") == "/heatSources/{hs}/x"
 
 
 async def test_the_diagnostics_name_both_readings_after_a_discovery(

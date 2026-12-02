@@ -608,6 +608,34 @@ def resource_error(path: str, status: int) -> ResourceError:
     return ResourceError(path, status)
 
 
+def _same_json(first: object, second: object) -> bool:
+    """Equal JSON values; ``1`` and ``1.0`` are equal, ``true`` and ``1`` not."""
+    if isinstance(first, Mapping) and isinstance(second, Mapping):
+        return first.keys() == second.keys() and all(
+            _same_json(first[key], second[key]) for key in first
+        )
+    if isinstance(first, list | tuple) and isinstance(second, list | tuple):
+        return len(first) == len(second) and all(
+            _same_json(one, other) for one, other in zip(first, second, strict=True)
+        )
+    if _plain_number(first) and _plain_number(second):
+        return first == second
+    return type(first) is type(second) and first == second
+
+
+def _plain_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _same_bulk_item(first: Mapping[str, object], second: Mapping[str, object]) -> bool:
+    """X135: two bulk items of one path with the same answer; the spelling of
+    the path itself (with or without ``/resource``) does not count."""
+    return _same_json(
+        {key: value for key, value in first.items() if key != "resourcePath"},
+        {key: value for key, value in second.items() if key != "resourcePath"},
+    )
+
+
 def parse_batch_response(
     payload: object, *, gateway_id: str, requested_paths: Sequence[str]
 ) -> tuple[BatchItemResult, ...]:
@@ -637,6 +665,9 @@ def parse_batch_response(
         message="Bulk gateway item did not contain resource paths",
     )
     indexed: dict[str, Mapping[str, object]] = {}
+    # X135: a path the answer names twice with different content; neither
+    # entry is taken, as which one belongs to the reading cannot be told.
+    contradicted: set[str] = set()
     for raw_item in raw_items:
         if not isinstance(raw_item, Mapping):
             # X91: an item that is no object answers for no path; the paths
@@ -646,11 +677,15 @@ def parse_batch_response(
         raw_path = item.get("resourcePath")
         if isinstance(raw_path, str):
             try:
-                indexed[_response_resource_path(raw_path)] = item
+                response_path = _response_resource_path(raw_path)
             except InvalidPayload:
                 # Ignore an unindexable item; requested paths absent from the
                 # remaining response still receive their own malformed result.
                 continue
+            previous = indexed.get(response_path)
+            if previous is not None and not _same_bulk_item(previous, item):
+                contradicted.add(response_path)
+            indexed[response_path] = item
 
     results: list[BatchItemResult] = []
     for requested in requested_paths:
@@ -663,6 +698,21 @@ def parse_batch_response(
                     path=path,
                     status=None,
                     error=ResourceOmitted("Bulk response omitted a requested path"),
+                )
+            )
+            continue
+        if path in contradicted:
+            # X135: no usable answer for the reading, as if left out: a single
+            # read may recover it, the last good value stays within its limit.
+            results.append(
+                BatchItemResult(
+                    gateway_id=gateway_id,
+                    path=path,
+                    status=None,
+                    error=ResourceOmitted(
+                        "Bulk response answered a requested path twice "
+                        "with different content"
+                    ),
                 )
             )
             continue

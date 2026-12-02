@@ -228,7 +228,7 @@
       "local_plant_known": "Tato brána již patří ke konfigurované soustavě. Zvolte tuto soustavu místo nové.",
       "p16_icom_cannot_connect": "Brána neodpověděla. Zkontrolujte adresu a zda je brána dostupná na portu 80.",
       "p16_icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Soukromé heslo je osobní heslo brány (4 až 16 znaků), nastavené v aktuální aplikaci při párování brány nebo ve staré aplikaci zařízení.",
-      "p16_icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové: aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak to zde zkuste znovu se stejným heslem.",
+      "p16_icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o něj sice také řekne, ale ne vždy ho v bráně nastaví. Pak to zde zkuste znovu se stejným heslem.",
       "p16_icom_busy": "Brána je zaneprázdněná. Zkuste to znovu za několik minut.",
       "p16_icom_invalid_host": "Zadejte IP adresu nebo název hostitele ve své domácí síti.",
       "p16_icom_invalid_gateway_password": "Zadejte heslo brány ze štítku na zařízení.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test připojení",
-        "description": "Přihlášení se nezdařilo: hesla k bráně nepasují. Zkontrolujte je pomocí „Změnit přístupové údaje iCom“. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu. Aktuální aplikace (HomeCom Easy, MyBuderus) si o nové řekne při párování brány, pokud žádné není uloženo. Případně ho nastavte ve staré aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo."
+        "description": "Přihlášení se nezdařilo: hesla k bráně nepasují. Zkontrolujte je pomocí „Změnit přístupové údaje iCom“. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o nové řekne, pokud žádné není uloženo, ale ne vždy ho v bráně nastaví. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test připojení",
-        "description": "Přihlášení se nezdařilo: v bráně už není uloženo žádné soukromé heslo, například po resetu. Nastavte nové. Aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak zadejte stejné pomocí „Změnit přístupové údaje iCom“."
+        "description": "Přihlášení se nezdařilo: v bráně už není uloženo žádné soukromé heslo, například po resetu. Nastavte nové, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o něj sice také řekne, ale ne vždy ho v bráně nastaví. Pak zadejte stejné pomocí „Změnit přístupové údaje iCom“."
       },
       "connection_test_certificate_changed": {
         "title": "Test připojení",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou."
         }
       },
+      "wallbox_choice": {
+        "title": "Výběr nabíjecí stanice",
+        "description": "Každá nabíjecí stanice má vlastní nastavení.",
+        "data": {
+          "wallbox": "Nabíjecí stanice"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Výsledek",
         "description": "Nastavení nabíjecí stanice je uloženo."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "Název smí obsahovat nejvýše 64 tisknutelných znaků.",
       "switch_program_aircon_setting": "Zvolte režim, který klimatizace nabízí, a k němu teplotu v jejím rozsahu a krocích a jednu z jejích rychlostí ventilátoru.",
       "icom_cannot_connect": "Brána neodpověděla. Zkontrolujte adresu a zda je brána dostupná na portu 80.",
-      "icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu. Aktuální aplikace (HomeCom Easy, MyBuderus) si o nové řekne při párování brány, pokud žádné není uloženo. Případně ho nastavte ve staré aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo.",
-      "icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové. Aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak to zde zkuste znovu se stejným heslem.",
+      "icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o nové řekne, pokud žádné není uloženo, ale ne vždy ho v bráně nastaví. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo.",
+      "icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové, nejlépe ve staré aplikaci zařízení, která se připojuje jen lokálně (například MyDevice, EasyRemote nebo IVT Anywhere), s telefonem ve stejné Wi-Fi síti jako brána. Párování v aktuální aplikaci (HomeCom Easy, MyBuderus) si o něj sice také řekne, ale ne vždy ho v bráně nastaví. Pak to zde zkuste znovu se stejným heslem.",
       "icom_busy": "Brána je zaneprázdněná. Zkuste to znovu za několik minut.",
       "p16_icom_not_found": "Žádná brána v domácí síti neodpověděla s těmito hesly. Zkontrolujte obě hesla nebo zadejte adresu brány.",
       "p16_icom_several_found": "S těmito hesly odpovědělo více bran: {found}. Zadejte adresu té, kterou chcete použít.",
@@ -1787,6 +1794,10 @@
       "title": "Nastavení není dokončeno",
       "description": "Položka „{title}“ zatím nemá žádný přístup. Vyberte u ní **Konfigurovat** a potom „Nastavit místní přístup“ (nebo připojte cloudový přístup)."
     },
+    "unknown_local_access": {
+      "title": "Místní přístup z novější verze",
+      "description": "Položka „{title}“ má místní přístup, který nastavila novější verze této integrace. Tato verze tento druh přístupu nezná: zůstává uložený, ale nepoužívá se, a ostatní přístupy fungují dál. Chcete-li ho znovu používat, aktualizujte integraci, nebo přístup odeberte v **Konfigurovat → Připojení**."
+    },
     "local_only_entities_continued": {
       "title": "Entity nyní čtou přes místní přístup",
       "description": "{count} používaných entit nyní zobrazuje svou hodnotu přes místní přístup, hodnota z cloudu je druhým zdrojem: {entities}. Jejich ID entit, nastavení a historie zůstávají, takže automatizace, skripty a dashboardy dál fungují. Jejich názvy, kategorie a stavy se nyní řídí místní hodnotou. Toto upozornění můžete ignorovat; po příštím restartu zmizí."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "ID entit ponechána, protože nové je obsazené",
-      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita (staré → požadované): {entities}. Ponechávají si svá ID entit a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity. Toto upozornění můžete ignorovat."
+      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita nebo už má nové ID entity vlastní historii (staré → požadované): {entities}. Ponechávají si svá ID entit, historii i statistiky a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity; Home Assistant dvě historie nespojuje a dosavadní ponechá pod starým ID entity. Toto upozornění můžete ignorovat."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID entit upravena podle aktuálních názvů ({page}/{pages})",
+      "description": "{count} ID entit ještě neslo staré názvy svých entit a nyní odpovídá aktuálním názvům, jako u nové instalace (staré → nové): {entities}. Nastavení, historie a statistiky se přesunuly s nimi. Automatizace, skripty, dashboardy a šablony, které používají staré ID entity, potřebují nové. Home Assistant neupraví energetický panel: energetické zdroje a zařízení se změněným ID entity tam vyberte znovu; historie a statistiky zůstanou zachovány. ID entit, která jste změnili sami, zůstávají beze změny. Toto upozornění můžete ignorovat."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID entit ponechána, protože nové je obsazené ({page}/{pages})",
+      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita nebo už má nové ID entity vlastní historii (staré → požadované): {entities}. Ponechávají si svá ID entit, historii i statistiky a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity; Home Assistant dvě historie nespojuje a dosavadní ponechá pod starým ID entity. Toto upozornění můžete ignorovat."
+    },
+    "missing_controls": {
+      "title": "Chybí ovládací prvky",
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+    },
+    "missing_controls_pages": {
+      "title": "Chybí ovládací prvky ({page}/{pages})",
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
     }
   },
   "exceptions": {

@@ -128,8 +128,11 @@ included. Where the integration names the device differently now, the new
 device name comes with it. The registry entry stays the same, so settings,
 area, history and long-term statistics move with the entity. An entity ID you
 set yourself stays, and so does an entity ID whose new one another entity
-already has. A repair notice lists every change (old → new) and, separately,
-every entity ID that stayed because its new one is taken. Automations,
+already has or already has a history or statistics of its own (for example
+of an entity removed earlier; Home Assistant does not merge two histories). A
+repair notice lists every change (old → new) and, separately, every entity ID
+that stayed because its new one is taken; with more than 50 entries a notice
+comes in numbered parts. Automations,
 scripts, dashboards and templates that use an old entity ID need the new one.
 Home Assistant does not update the Energy dashboard when an entity ID
 changes: choose the energy sources and devices with a changed entity ID there
@@ -137,7 +140,9 @@ again; their history and statistics stay.
 
 The change runs once per config entry. Entities that come back within 30 days
 of that start (for example after a cloud outage) follow as well; after that
-nothing changes any more. An entity ID made from a name in another language
+nothing changes any more. The cloud readings named after 0.9.3 (up to then
+disabled readings without a name, such as the target supply temperature of a
+heating circuit) keep their entity ID, also within these 30 days. An entity ID made from a name in another language
 than the one Home Assistant uses now stays, as Home Assistant only keeps the
 name of the last start.
 
@@ -153,15 +158,20 @@ dem Bereich, sowie ihrer Nummer wie `_2`), wechselt auf die Entity-ID ihres
 aktuellen Namens, auch deaktivierte Entitäten; ein neuer Gerätename der
 Integration kommt dabei mit. Der Registry-Eintrag bleibt derselbe, Einstellungen,
 Bereich, Verlauf und Langzeitstatistik ziehen mit. Selbst gesetzte Entity-IDs
-bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität hat. Eine
-Reparaturmeldung listet jede Änderung (alt → neu) und getrennt jede wegen
-Belegung behaltene Entity-ID. Automationen, Skripte, Dashboards und Vorlagen mit
+bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität oder schon
+einen eigenen Verlauf hat (etwa von einer früher entfernten Entität; Home
+Assistant führt zwei Verläufe nicht zusammen). Eine Reparaturmeldung listet jede
+Änderung (alt → neu) und getrennt jede wegen Belegung behaltene Entity-ID; ab
+mehr als 50 Einträgen kommt eine Meldung in nummerierten Teilen. Automationen, Skripte, Dashboards und Vorlagen mit
 einer alten Entity-ID brauchen die neue. Das Energie-Dashboard passt Home
 Assistant bei einer geänderten Entity-ID nicht an: Wähle dort die
 Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und
 Statistik bleiben erhalten. Das läuft einmal je
 Konfigurationseintrag; Entitäten, die innerhalb von 30 Tagen zurückkommen,
-folgen ebenfalls, danach ändert sich nichts mehr.
+folgen ebenfalls, danach ändert sich nichts mehr. Die nach 0.9.3 benannten
+Cloud-Messwerte (bis dahin deaktivierte Messwerte ohne Namen, etwa die
+Vorlauf-Solltemperatur eines Heizkreises) behalten ihre Entity-ID, auch
+innerhalb dieser 30 Tage.
 
 The live comparison on August 16, 2026 processed all 94 reference-advertised
 readable resources without parser errors. The final entity count is dynamic
@@ -544,7 +554,12 @@ counters—not holiday dates, names, or raw configuration data.
 | Central heating status | Diagnostic sensor | `/heatSources/chStatus` | No | No | 60 s |
 | Compressor status (with a local access also from the refrigerant circuit status, see [observation pairs](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
 | Compressor electric power (from 0.9.3-beta.8, only where the cloud answers it; with a local access the existing local entity of the same name stays, and cloud and local reading are a [pair](observation-pairs.md#verified-pair-catalog): **Use local values for existing entities** decides which one it shows) | Sensor, W | `/heatSources/compressor/powerElecActual` | No | No | 60 s |
-| Auxiliary heater power (from 0.9.3-beta.8, only where the cloud answers it; with a local access as above) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
+| Auxiliary heater power (from 0.9.3-beta.8, only where the cloud answers it; with a local access as above; calculated by the controller, not measured, see [Auxiliary heater values are calculated](#auxiliary-heater-values-are-calculated)) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
+| Auxiliary heater modulation (up to 0.9.3 a disabled reading without a name; only where the cloud answers it in %; expected, untested on a real installation) | Diagnostic sensor, % | `/heatSources/additionalHeater/powerElecActualModulation` | No | No | 60 s |
+| Fallback operation (as above; the text as reported) | Diagnostic sensor | `/heatSources/fallbackOperation/status` | No | No | 60 s |
+| Hybrid control type (disabled; as above; the text as reported) | Diagnostic sensor | `/heatSources/hybrid/controlType` | No | No | 15 min |
+| Low loss header temperature (as above; °C) | Diagnostic sensor, °C | `/heatSources/hybrid/llhTemperature` | No | No | 60 s |
+| Outdoor unit system pressure (as above; a pressure unit) | Diagnostic sensor, bar | `/heatSources/hybrid/oduSystemPressure` | No | No | 60 s |
 | Power constraint states (from 0.9.3-beta.8, only where the cloud answers them): the domains a power limitation affects and every other power constraint state, with the names, states and defaults of the same [local readings](#readings-only-the-local-access-provides) (silent mode and utility power block enabled, all others disabled; the meaning of the states is expected, untested on a real installation); with a local access the existing local entity stays and the cloud reading is its second source | Sensor, state | `/system/powerConstraints/affectedDomain/…`, `/system/powerConstraints/…/status` | No | No | 60 s (`…/status`), 15 min (domains) |
 | Auxiliary-heater status | Sensor | `/heatSources/Source/eHeater/status` | No | No | 60 s |
 | Primary auxiliary-heater status | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
@@ -991,6 +1006,8 @@ no entity; a configured name is added dynamically.
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
 | Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes; whole degrees (Celsius) | 5 min; staggered read-back after change |
+| Target supply temperature (up to 0.9.3 a disabled reading without a name; only where the circuit reports it in °C) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/targetSupplyTemp` | No | No | 60 s, with the heating supply setpoint (15 min up to 0.9.3); 5 min where the cloud reports both as writable |
+| Heating supply setpoint (as above; expected, untested on a real installation) | Diagnostic sensor, °C | `/heatingCircuits/{hc}/heatingFlowSetpoint` | No | No | 60 s; 5 min where the cloud reports it as writable |
 | Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
 | Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
 | Operation mode | Sensor and select | `/heatingCircuits/{hc}/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
@@ -1841,6 +1858,24 @@ electricity (also for the statistics of the performance factors), and an
 electricity entity created before the first reading shows the compressor
 (`calculation: compressor`).
 
+### Auxiliary heater values are calculated
+
+*Auxiliary heater power* (`/heatSources/eHeater/powerElecActual`, and its
+coarse reading) and the *Electric auxiliary-heater consumption* counters
+(`eheater` in `/heatSources/emon/…`) are not measured. The controller
+calculates them from the stage it switches on and the rated power of the
+heater (stage × rated power) and adds them up over time. They show the power
+the controller asks for, not the power that flows: with the heater's circuit
+breakers or its safety cut-out off, the controller still shows 3, 6 or 9 kW
+and still counts the energy. On my plant, with the heater's breakers off, an
+extra hot water charge showed 3 → 6 → 9 kW for about 20 minutes and the hot
+water counter of the heater rose by 2.62 kWh, while the tank heated up no
+faster than without the heater. The electricity entities that include
+`eheater`, the current COP and the performance factors carry the same
+calculated share (see [Calculated values](calculated-values.md#current-cop)).
+For the real consumption of the heater, use an energy meter in its circuit.
+Names, units and entity IDs stay as they are.
+
 On a boiler or a hybrid system (the collection reports a `burner` part, a
 hybrid system is detected, or the plant kind is `boiler` or `hybrid`), a
 total electricity taken directly from the collection's `electricity` part is
@@ -2018,6 +2053,24 @@ Hinweise:
   eintreffen. Die letzten Stunden im Dashboard können deshalb zu niedrig
   wirken und holen später auf; ein Tag kann um etwa 1 kWh von der Anzeige am
   Gerät abweichen.
+
+#### Zuheizer-Leistung und -Verbrauch sind berechnet
+
+*Leistung Zuheizer* (`/heatSources/eHeater/powerElecActual`, auch der grobe
+Wert) und die Zähler *Stromverbrauch elektrischer Zuheizer* (`eheater` in
+`/heatSources/emon/…`) sind keine Messwerte. Die Regelung berechnet sie aus
+der eingeschalteten Stufe und der Nennleistung des Heizstabs (Stufe ×
+Nennleistung) und zählt sie auf. Sie zeigen, was die Regelung anfordert, nicht
+was fließt: Sind die Sicherungen oder der Sicherheitstemperaturbegrenzer des
+Heizstabs aus, zeigt die Anlage trotzdem 3, 6 oder 9 kW und zählt weiter
+Energie. Bei meiner Anlage zeigte eine Extra-Warmwasserladung bei
+ausgeschalteten Heizstab-Sicherungen etwa 20 Minuten lang 3 → 6 → 9 kW, und
+der Warmwasserzähler des Zuheizers stieg um 2,62 kWh, während der Speicher
+nicht schneller aufheizte als ohne Heizstab. Die Stromverbrauch-Entitäten mit
+`eheater`-Anteil, die aktuelle Leistungszahl und die Arbeitszahlen enthalten
+denselben berechneten Anteil. Für den echten Verbrauch des Heizstabs hilft nur
+ein Energiezähler in seinem Stromkreis. Namen, Einheiten und Entity-IDs bleiben
+unverändert.
 
 #### Starts pro Tag und CO2 mit den Bordmitteln von Home Assistant
 

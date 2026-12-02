@@ -339,6 +339,13 @@
     "Hot water setpoint": "Požadovaná hodnota teplé vody",
     "Hot water temperature": "Teplota teplé vody",
     "Hybrid control strategy": "Strategie hybridní regulace",
+    "Auxiliary heater modulation": "Modulace přídavného topení",
+    "Fallback operation": "Náhradní provoz",
+    "Hybrid control type": "Typ hybridní regulace",
+    "Low loss header temperature": "Teplota hydraulické výhybky",
+    "Outdoor unit system pressure": "Tlak v soustavě venkovní jednotky",
+    "Target supply temperature": "Cílová výstupní teplota",
+    "Heating supply setpoint": "Požadovaná výstupní teplota vytápění",
     "Indoor air quality": "Kvalita vnitřního vzduchu",
     "Indoor humidity": "Vnitřní vlhkost",
     "Information": "Informace",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Přídavné topení zablokováno uživatelem",
     "Maintenance request": "Požadavek na údržbu",
     "First maintenance request": "První požadavek na údržbu",
-    "Locking fault": "Porucha s uzamčením"
+    "Locking fault": "Porucha s uzamčením",
+    "set up by a newer version, not used here": "nastaveno novější verzí, zde se nepoužívá"
   }
 }

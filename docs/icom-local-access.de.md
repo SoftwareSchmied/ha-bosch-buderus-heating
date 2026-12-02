@@ -23,10 +23,14 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
   gespeichert ist. Es gibt zwei Wege, es festzulegen:
-  1. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
+  1. Am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel
+     MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie
+     das Gateway.
+  2. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
      Koppeln kein privates Passwort gespeichert, fragt die App nach einem neuen.
-  2. Alternativ in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere),
-     mit dem Handy im selben WLAN wie das Gateway.
+     Das Koppeln in der Cloud-App setzt das Passwort aber nicht immer auf dem
+     Gateway; meldet der Dialog weiter, dass keines gespeichert ist, lege es in
+     der alten Geräte-App fest.
 
   Gib dann hier dasselbe ein. Die Integration setzt dieses Passwort nie selbst.
   Die häufigste Ursache für „ließ sich nicht entschlüsseln“ ist ein privates
@@ -125,7 +129,8 @@ bietet. Die Kreise (Heizkreise, Warmwasserkreise, Wärmeerzeuger) stammen aus de
 Verzeichnissen des Gateways. Ein Pfad, den das Gateway nicht anbietet, wird erst
 nach einer Woche wieder abgefragt. Der lokale Zugang legt keine eigene Entität an
 und liest in dieser Version keine Zeitprogramme, Urlaubseinstellungen oder
-Aufzeichnungen. Er liest auch die Störungsliste des Gateways (siehe
+Aufzeichnungen (abgesehen von der Bestandsaufnahme unten, die nur festhält, wie
+das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 [Störungen](#störungen)).
 
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
@@ -133,6 +138,28 @@ dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt
 
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 [Ohne Cloud-Konto](#ohne-cloud-konto)).
+
+**Bestandsaufnahme des Baums für die Diagnose (0.9.4):** mit und ohne
+Cloud-Konto nimmt der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen
+des Gateways und danach alle 24 Stunden den Baum des Gateways auf. Er liest die
+Verzeichnisse unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
+`/solarCircuits`, `/system` und `/gateway` und jeden Pfad, den sie nennen,
+einige Pfade, die manche Wärmepumpen beantworten, ohne sie aufzuführen (etwa
+`/heatSources/sensors/compressorTemp` oder je Heizkreis `pumpModulation`),
+und die Pfade, die die Cloud mit 403 ablehnte; von `/recordings` nur die Namen
+der ersten Ebene. Je Pfad hält er nur das Ergebnis fest (`ok`, `http_403`,
+`http_404` oder einen anderen Code), den Typ, die Einheit und ob er
+beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
+ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
+Diagnosedaten des Eintrags (`tree_inventory`, siehe
+[Diagnose](diagnostics.md#icom-local-access)). Sie nutzt denselben Client,
+denselben Abstand und dieselbe Reihenfolge wie die übrigen Abfragen und liest
+nur, solange keine eigene Abfrage des Zugangs fällig ist und, ohne Cloud-Konto,
+die Ansicht der Anlage seit zehn Sekunden nichts gelesen hat. Sie liest
+höchstens 400 Pfade und sechs Pfadebenen tief und endet vorzeitig beim ersten
+Verbindungsfehler, nach drei unbrauchbaren Antworten in Folge oder mit jeder
+Pause des Zugangs (eine Überlastantwort pausiert den Zugang wie gewohnt); die
+nächste folgt zu ihrem nächsten Termin.
 
 ## Schonender Zugriff
 
@@ -445,7 +472,7 @@ antwortet, zählt sie wieder.
 | Text | Bedeutung |
 |---|---|
 | Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit, oder das Gerät unter der Adresse hat die Prüfung anders abgelehnt (etwa HTTP 400 oder 410, vielleicht ein anderes Gerät); Adresse und Port 80 prüfen. |
-| Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
+| Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast, oder lege es wie unter [Voraussetzungen](#voraussetzungen) beschrieben neu fest, am besten in der alten Geräte-App (das Koppeln in der aktuellen App setzt es nicht immer auf dem Gateway). |
 | Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
 | Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, sein eigener Kennungspfad lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage (HTTP 408) oder eine leere Antwort, oder jeder Pfad der Prüfung lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage oder eine leere Antwort (ein solcher Pfad wiegt schwerer als eine Ablehnung der anderen); später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
@@ -471,7 +498,10 @@ Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt. Wenn etwas nicht 
 schreib mir bitte in einem
 [Issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81),
-was passiert ist, mit der Diagnose der Integration im Anhang. Hilfreich in
+was passiert ist, mit den Diagnosedaten des Eintrags im Anhang (**⋮** neben dem
+Eintrag unter „Hubs“ → **Diagnosedaten herunterladen**; der Dateiname beginnt
+mit `config_entry-`; die Diagnose eines einzelnen Geräts enthält die Pfade und
+den lokalen Zugang nicht). Hilfreich in
 einem solchen Bericht: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
 `identity_method` in der Diagnose), welche Werte
 erscheinen und wie lange das Gateway ohne Hänger läuft; ob eine Änderung den
@@ -486,8 +516,8 @@ Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, die
 Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
 
 **Setzen oder Ändern des privaten Gateway-Passworts.** Lege es wie unter
-[Voraussetzungen](#voraussetzungen) beschrieben in der App fest: Die aktuelle
-App fragt beim Koppeln des Gateways danach, oder du nutzt die alte Geräte-App
-(zum Beispiel MyDevice oder EasyRemote) mit dem Handy im selben WLAN wie das
-Gateway. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
+[Voraussetzungen](#voraussetzungen) beschrieben fest: am besten in der alten
+Geräte-App (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere) mit dem Handy
+im selben WLAN wie das Gateway, oder beim Koppeln in der aktuellen App, die es
+aber nicht immer auf dem Gateway setzt. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
 Apps; eine fehlgeschlagene Änderung könnte diese Verbindung trennen.

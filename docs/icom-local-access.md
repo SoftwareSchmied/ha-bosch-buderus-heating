@@ -22,10 +22,14 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
   gateway (for example MyDevice). If you never set one, or it was reset, the
   local access cannot be set up; the dialog then says that the gateway has no
   private password stored. There are two ways to set it:
-  1. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
+  1. Preferably in the old device app that connects only locally (for example
+     MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi
+     as the gateway.
+  2. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
      and it has no private password stored, the app asks for a new one.
-  2. Alternatively in the old device app (MyDevice, EasyRemote, IVT Anywhere),
-     with the phone in the same Wi-Fi as the gateway.
+     Pairing in the cloud app does not always set the password on the
+     gateway, though; if the dialog still says that none is stored, set it in
+     the old device app.
 
   Then enter the same one here. The integration never sets this password
   itself. The most common cause of "could not be decrypted" is a private
@@ -116,7 +120,8 @@ modulation, flame, pressure, supply and return temperature, energy and operating
 counters. The circuits (heating circuits, hot water circuits, heat sources) come
 from the directories of the gateway. A path the gateway does not offer is
 asked again after a week. The local access creates no entity of its own, and
-it reads no schedules, holiday settings or recordings in this version. It also
+it reads no schedules, holiday settings or recordings in this version (apart
+from the survey below, which notes only how the gateway answers). It also
 reads the gateway's fault list (see [Faults](#faults)).
 
 A value read locally replaces the cloud value only when its type and unit
@@ -124,6 +129,26 @@ agree with the cloud's, and only for readings the pair catalog lists.
 
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
+
+**Survey of the tree for the diagnostics (0.9.4):** with and without a cloud
+account, the local access surveys the gateway's tree about ten minutes after
+the gateway was first recognised and then every 24 hours. It reads the
+directories below `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
+`/solarCircuits`, `/system` and `/gateway` and every path they name, a few
+paths that some heat pumps answer without listing them (such as
+`/heatSources/sensors/compressorTemp` or, per heating circuit,
+`pumpModulation`) and the paths the cloud refused with 403; of `/recordings`
+only the names of its first level. It notes per path only the result (`ok`,
+`http_403`, `http_404` or another code), the type, the unit and whether it is
+writable, never a value. The survey creates no entity, changes no value and
+shows no repair note; it is only shown in the diagnostics of the entry
+(`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It
+uses the same client, gap and turns as the other reads and reads only while
+none of the access's own reads is due and, without a cloud account, while the
+system's view has not read for ten seconds. It reads at most 400 paths and six
+path levels deep and ends early at the first failed connection, after three
+unusable answers in a row or with any pause of the access (an overload answer
+pauses the access as usual); the next survey follows at its next date.
 
 ## Gentle access
 
@@ -406,7 +431,7 @@ still reads that list every six hours, and once it answers, it counts again.
 | Text | Meaning |
 |---|---|
 | The gateway did not answer | No connection within the time limit, or the device at the address refused the check otherwise (for example HTTP 400 or 410, perhaps another device); check the address and port 80. |
-| The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
+| The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it, or set it again as described in [What it needs](#what-it-needs), preferably in the old device app (pairing in the current app does not always set it on the gateway). |
 | No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
 | The gateway is busy | It answered with an overload message, its own ID path answered with a server error, a request timeout (HTTP 408) or an empty answer, or every path of the check failed with a server error, a request timeout or an empty answer (one such path outweighs a refusal of the others); try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
@@ -432,7 +457,10 @@ The protocol is implemented from public descriptions. If something does not
 work as described, please tell me in an
 [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81)
-what happened, with the diagnostics of the integration attached. Helpful in
+what happened, with the diagnostics of the entry attached (**⋮** next to the
+entry under "Hubs" → **Download diagnostics**; the file name starts with
+`config_entry-`; the diagnostics of a single device do not contain the paths
+and the local access). Helpful in
 such a report: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
 long the gateway runs without a hang; whether a change takes the expected way
@@ -447,8 +475,9 @@ and the firmware update list without the cloud, the gateway's cloud (XMPP)
 connection and gateways without a local interface.
 
 **Setting or changing the gateway's private password.** Set it in the app as
-described in [What it needs](#what-it-needs): the current app asks for it
-while you pair the gateway, or use the old device app (for example MyDevice or
-EasyRemote) with the phone in the same Wi-Fi as the gateway. The password is
+described in [What it needs](#what-it-needs): preferably in the old device app
+(for example MyDevice, EasyRemote or IVT Anywhere) with the phone in the same
+Wi-Fi as the gateway, or while you pair the gateway in the current app, which
+does not always set it on the gateway. The password is
 also used by the gateway's cloud connection and by other apps, so a failed
 change could cut that connection.

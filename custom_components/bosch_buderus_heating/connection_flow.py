@@ -165,6 +165,10 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             binding.connection_id == edit.connection_id
             for binding in current_snapshot.bindings.values()
         )
+        # X119: a local access of a later version can only be switched off or
+        # removed here.
+        usable = connection.unknown_access is None
+        local = connection.kind == LOCAL_KIND and usable
         from .connection_status import connection_description
 
         self._back_target = "connections"
@@ -176,13 +180,13 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 ),
             },
             menu_options=[
-                "connection_test",
+                *(["connection_test"] if usable else []),
                 "connection_enabled",
-                "connection_targets",
-                *(["local_polling"] if connection.kind == LOCAL_KIND else []),
+                *(["connection_targets"] if usable else []),
+                *(["local_polling"] if local else []),
                 *(
                     ["local_values"]
-                    if connection.kind == LOCAL_KIND
+                    if local
                     and linked
                     # A system without a cloud is always shown and changed
                     # through its local access: no choice to offer.
@@ -193,22 +197,21 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 ),
                 *(
                     ["local_setup"]
-                    if connection.kind == LOCAL_KIND
+                    if local
                     and not is_icom_connection(connection.to_data())
                     and setup_support(self.hass) is not None
                     else []
                 ),
                 *(
                     ["icom_setup"]
-                    if connection.kind == LOCAL_KIND
+                    if local
                     and is_icom_connection(connection.to_data())
                     and setup_support(self.hass) is not None
                     else []
                 ),
                 *(
                     ["local_tokens"]
-                    if connection.kind == LOCAL_KIND
-                    and token_management_available(connection.to_data())
+                    if local and token_management_available(connection.to_data())
                     else []
                 ),
                 *(

@@ -176,7 +176,9 @@ Limits:
 - Charges are counted only while Home Assistant runs. A charge already
   running at a start, or one whose readings are missing for more than
   15 minutes (an outage), is not counted, because its start or end is
-  unknown; a shorter gap keeps the charge.
+  unknown; a shorter gap keeps the charge. A defrost does not change that:
+  such a charge does not count from the defrost's end, nor does a charge
+  right after a defrost during which Home Assistant started.
 - The duration is good to about one polling interval. The counters change
   only every few minutes and in 0.01 kWh steps, so a short charge has a
   coarse COP. Because the hot water counters count hot water only, the event
@@ -200,8 +202,11 @@ in der das 3-Wege-Ventil danach noch auf Warmwasser steht (höchstens
 2 Minuten nach dem Ende der Abtauung). Fehlen die
 Zähler zu Beginn oder am Ende, ändern sie sich unplausibel oder gibt es einen
 Brenneranteil ohne Zähler der Wärmepumpe, sind Energie und COP `null` und
-`reason` nennt den Grund. Eine Ladung, deren Werte länger als 15 Minuten
-fehlen (Ausfall), wird nicht gemeldet. Erwartet, an keiner echten Anlage über
+`reason` nennt den Grund. Eine Ladung, die beim Start von Home Assistant
+schon läuft, wird nicht gemeldet, auch nicht ab dem Ende einer Abtauung, die
+sie unterbricht; ebenso wenig eine Ladung direkt nach einer Abtauung, während
+der Home Assistant gestartet ist. Eine Ladung, deren Werte länger als
+15 Minuten fehlen (Ausfall), wird nicht gemeldet. Erwartet, an keiner echten Anlage über
 viele Ladungen getestet.
 
 ## Net heat counters
@@ -293,7 +298,10 @@ compressor's (`compressor/powerElecActual`, else
 `hs1/refrigerant/compressorElecPowerActual`) plus the electric heater's
 (`eHeater/powerElecActual`, else its coarse reading). The heater turns its
 electricity into heat one to one, so its power is added to the heat output
-as well.
+as well. The controller calculates the heater's power from its stage and
+rated power; it is not measured (see
+[Auxiliary heater values are calculated](entities.md#auxiliary-heater-values-are-calculated)).
+With the heater's breakers off it still adds to both sides.
 
 The COP is shown only while the compressor runs (the same running rule as
 the activity above). It is unknown, with the attribute `reason`:
@@ -586,6 +594,12 @@ vermutlich einer elektrischen Leistung (die Bedeutung unterscheidet sich je
 Modell und Firmware). Kürzere Einbrüche unter 1 werden unverändert angezeigt.
 Ein unbekannter Wert kommt nicht in die Langzeitstatistik. Die Arbeitszahlen der
 Zeiträume behalten ihre Grenze von 15.
+
+Die Leistung und der Verbrauch des elektrischen Zuheizers, die in Leistungszahl
+und Arbeitszahlen eingehen, berechnet die Regelung aus Stufe und Nennleistung
+des Heizstabs; gemessen werden sie nicht. Bei ausgeschalteten
+Heizstab-Sicherungen zählen sie trotzdem mit (siehe
+[Entitäten](entities.md#zuheizer-leistung-und--verbrauch-sind-berechnet)).
 
 Meldet die Anlage Brennerenergie über null in der Zähler-Sammlung oder wird
 eine Hybridanlage erkannt, sind Arbeitszahlen und Umweltenergie unbekannt

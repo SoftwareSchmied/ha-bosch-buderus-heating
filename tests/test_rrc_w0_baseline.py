@@ -111,6 +111,7 @@ import os
 from contextlib import nullcontext
 from enum import Enum
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -118,6 +119,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating.pointt import Gateway
+from tests.ha_test_helpers import TEMPERATURE_UNIT_CAPABILITY
 from tests.helpers.rrc_cloud import (
     Clock,
     RrcCloud,
@@ -224,12 +226,38 @@ async def _snapshot(hass: HomeAssistant, plant: str) -> dict[str, object]:
             "entities": entities,
             "setup_requests": setup_requests,
             "setup_calls": setup_calls,
-            "cycle_requests": sorted(cloud.all_requested()),
+            # X143: the daily read of the controller signals of a K30/K40
+            # family gateway is no part of the W0 baseline.
+            "cycle_requests": sorted(
+                path for path in cloud.all_requested() if path != "/signals"
+            ),
             "writes": len(cloud.writes),
         }
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
     return snapshot
+
+
+def _with_temperature_unit(
+    entities: list[dict[str, Any]], unit: str | None
+) -> list[dict[str, Any]]:
+    """The entities with the temperature unit among the capabilities of every
+    climate and water heater (``unit``), or without it (None).
+
+    The file is kept as Home Assistant 2026.11 registers the entities. From
+    2026.12 Home Assistant lists the temperature unit among the capabilities
+    (``TEMPERATURE_UNIT_CAPABILITY``); nothing else changes.
+    """
+    rows = []
+    for row in entities:
+        if TEMPERATURE_UNIT_CAPABILITY.get(row["domain"]):
+            capabilities = dict(row["capabilities"] or {})
+            capabilities.pop("temperature_unit", None)
+            if unit is not None:
+                capabilities["temperature_unit"] = unit
+            row = {**row, "capabilities": capabilities}
+        rows.append(row)
+    return rows
 
 
 @pytest.mark.parametrize("plant", sorted(PLANTS))
@@ -251,13 +279,18 @@ async def test_entities_and_requests_match_the_state_before_w0(
                 "plants": {},
             }
         )
-        stored["plants"][plant] = snapshot
+        stored["plants"][plant] = {
+            **snapshot,
+            "entities": _with_temperature_unit(snapshot["entities"], None),
+        }
         BASELINE.write_text(
             json.dumps(stored, indent=1, sort_keys=True) + "\n", encoding="utf-8"
         )
         return
     expected = json.loads(BASELINE.read_text(encoding="utf-8"))["plants"][plant]
-    assert snapshot["entities"] == expected["entities"]
+    assert snapshot["entities"] == _with_temperature_unit(
+        expected["entities"], hass.config.units.temperature_unit
+    )
     assert snapshot["setup_requests"] == expected["setup_requests"]
     assert snapshot["setup_calls"] == expected["setup_calls"]
     assert snapshot["cycle_requests"] == expected["cycle_requests"]

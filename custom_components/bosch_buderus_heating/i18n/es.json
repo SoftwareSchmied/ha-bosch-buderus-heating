@@ -339,6 +339,13 @@
     "Hot water setpoint": "Consigna del agua caliente",
     "Hot water temperature": "Temperatura del agua caliente",
     "Hybrid control strategy": "Estrategia de regulación híbrida",
+    "Auxiliary heater modulation": "Modulación de la calefacción auxiliar",
+    "Fallback operation": "Funcionamiento de reserva",
+    "Hybrid control type": "Tipo de regulación híbrida",
+    "Low loss header temperature": "Temperatura del separador hidráulico",
+    "Outdoor unit system pressure": "Presión del sistema de la unidad exterior",
+    "Target supply temperature": "Temperatura de impulsión objetivo",
+    "Heating supply setpoint": "Consigna de impulsión de calefacción",
     "Indoor air quality": "Calidad del aire interior",
     "Indoor humidity": "Humedad interior",
     "Information": "Información",
@@ -891,6 +898,7 @@
     "Auxiliary heater blocked by the user": "Calefacción auxiliar bloqueada por el usuario",
     "Maintenance request": "Solicitud de mantenimiento",
     "First maintenance request": "Primera solicitud de mantenimiento",
-    "Locking fault": "Avería con bloqueo"
+    "Locking fault": "Avería con bloqueo",
+    "set up by a newer version, not used here": "configurado por una versión más reciente, no se usa aquí"
   }
 }

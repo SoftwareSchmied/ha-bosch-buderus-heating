@@ -141,7 +141,15 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 52
+DIAGNOSTICS_SCHEMA_VERSION = 53
+# X147: the first field of a device's diagnostics (English, like the rest).
+DEVICE_DIAGNOSTICS_NOTE = (
+    "This file covers one device only. The paths, the answers of the gateway "
+    "(such as 403 or 404) and the local access are only in the diagnostics of "
+    "the entry: Settings → Devices & services → Bosch/Buderus Home Comfort → "
+    '⋮ next to the entry (under "Hubs") → Download diagnostics. That file '
+    "name starts with config_entry-."
+)
 _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
@@ -260,6 +268,8 @@ async def async_get_device_diagnostics(
         privacy["raw_resource_values_scope"] = "allowlisted_technical_metadata"
     return {
         "diagnostics_schema": DIAGNOSTICS_SCHEMA_VERSION,
+        # X147: users sent this report where the entry's was needed.
+        "note": DEVICE_DIAGNOSTICS_NOTE,
         "privacy": privacy,
         **report,
     }
@@ -331,6 +341,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             "starts": state.connection_starts(key),
             "request_metrics": {},
         }
+        if (unknown := getattr(record, "unknown_access", None)) is not None:
+            # X119: the marker of a kind of local access of a later version,
+            # kept unused; a fixed key name, never a value of it.
+            report["unknown_access"] = unknown
         if record.kind == CLOUD_KIND:
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
@@ -890,7 +904,11 @@ def _gateway_diagnostics(
         "activity_inputs_missing": (
             {} if context.rrc_plant else activity_inputs_missing(coordinator)
         ),
-        "discovery_recovery": coordinator.discovery_recovery.diagnostics(monotonic()),
+        "discovery_recovery": {
+            **coordinator.discovery_recovery.diagnostics(monotonic()),
+            # X149: the controls the repair notice names (a count only).
+            "controls_in_notice": getattr(coordinator, "missing_controls_named", 0),
+        },
         # Only for a zone controller; other gateways keep their report.
         **(
             {
@@ -951,6 +969,14 @@ def _gateway_diagnostics(
         "performance": performance_diagnostics(coordinator),
         "startup_inventory": coordinator.startup_inventory_diagnostics(monotonic()),
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
+        # X143: the controller signals the cloud lists: names, types and units,
+        # values of a few setpoints and states only; K30/K40 family only.
+        **(
+            {"cloud_signals": signals.diagnostics(monotonic())}
+            if (signals := getattr(coordinator, "cloud_signals", None)) is not None
+            and coordinator.cloud_signals_apply()
+            else {}
+        ),
         # F1: the firmware update list (read-only); no gateway ID, no links.
         "firmware_updates": _firmware_update_diagnostics(coordinator),
         # X126: the last log lines of the system's software update report,
@@ -963,6 +989,9 @@ def _gateway_diagnostics(
         "startup_data": _startup_diagnostics(coordinator),
         # Z2: counters and point counts only, no times or levels.
         "switch_program_writes": switch_program_write_diagnostics(coordinator),
+        # Schema 53 (X115): the last write transactions with their requests,
+        # answers and read-backs; masked paths and fixed codes, no values.
+        "write_traces": coordinator.write_traces.as_dict(),
         "start_counter_recovery": coordinator.start_counter_recovery_diagnostics(),
         "technical_metadata": [
             {"path": diagnostic_resource_path(resource.path), "value": value}

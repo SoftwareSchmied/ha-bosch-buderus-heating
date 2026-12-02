@@ -228,7 +228,7 @@
       "local_plant_known": "This gateway already belongs to a configured system. Choose that system instead of a new one.",
       "p16_icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
       "p16_icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. The private password is the personal password of the gateway (4 to 16 characters), set in the current app while pairing the gateway or in the old device app.",
-      "p16_icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
+      "p16_icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) also asks for one, but does not always set it on the gateway. Then try again here with the same password.",
       "p16_icom_busy": "The gateway is busy. Try again in a few minutes.",
       "p16_icom_invalid_host": "Enter an IP address or host name of your home network.",
       "p16_icom_invalid_gateway_password": "Enter the gateway password from the device sticker.",
@@ -623,11 +623,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Connection test",
-        "description": "Sign-in failed: the passwords do not fit the gateway. Check them via “Change iCom access data”. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password."
+        "description": "Sign-in failed: the passwords do not fit the gateway. Check them via “Change iCom access data”. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) asks for a new one if none is stored, but does not always set it on the gateway. Then enter the same one here. A password on the heater display is not this password."
       },
       "connection_test_auth_icom_reset": {
         "title": "Connection test",
-        "description": "Sign-in failed: the gateway has no private password stored any more, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one via “Change iCom access data”."
+        "description": "Sign-in failed: the gateway has no private password stored any more, for example after a reset. Set a new one, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) also asks for one, but does not always set it on the gateway. Then enter the same one via “Change iCom access data”."
       },
       "connection_test_certificate_changed": {
         "title": "Connection test",
@@ -1115,6 +1115,13 @@
           "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read."
         }
       },
+      "wallbox_choice": {
+        "title": "Select wallbox",
+        "description": "Each wallbox has its own settings.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Result",
         "description": "The wallbox settings are saved."
@@ -1409,8 +1416,8 @@
       "wallbox_name_invalid": "The name may contain up to 64 printable characters.",
       "switch_program_aircon_setting": "Choose a mode the air conditioner offers and, for it, a temperature within its range and steps and one of its fan speeds.",
       "icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
-      "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password.",
-      "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
+      "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) asks for a new one if none is stored, but does not always set it on the gateway. Then enter the same one here. A password on the heater display is not this password.",
+      "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) also asks for one, but does not always set it on the gateway. Then try again here with the same password.",
       "icom_busy": "The gateway is busy. Try again in a few minutes.",
       "p16_icom_not_found": "No gateway in the home network answered with these passwords. Check both passwords, or enter the gateway's address.",
       "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want.",
@@ -1787,6 +1794,10 @@
       "title": "Setup not finished",
       "description": "The entry \"{title}\" has no access yet. Select **Configure** on it and then \"Set up local access\" (or connect a cloud access)."
     },
+    "unknown_local_access": {
+      "title": "Local access of a newer version",
+      "description": "The entry \"{title}\" has a local access that a newer version of this integration set up. This version does not know this kind of access: it stays saved but unused, and the other accesses keep working. Update the integration to use it again, or remove the access under **Configure → Connections**."
+    },
     "local_only_entities_continued": {
       "title": "Entities now read from the local access",
       "description": "{count} entities in use now show their reading from the local access, with the cloud reading as the second source: {entities}. Their entity IDs, settings and history stay, so automations, scripts and dashboards keep working. Their names, categories and states now follow the local reading. You can ignore this notice; it disappears after the next restart."
@@ -1809,7 +1820,23 @@
     },
     "entity_ids_kept": {
       "title": "Entity IDs kept because the new one is taken",
-      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID (old → wanted): {entities}. They keep their entity IDs and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity. You can ignore this notice."
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID or the new entity ID already has a history of its own (old → wanted): {entities}. They keep their entity IDs, history and statistics and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity; Home Assistant does not merge two histories and keeps the earlier one under the old entity ID. You can ignore this notice."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entity IDs changed to the current names ({page}/{pages})",
+      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Home Assistant does not update the Energy dashboard: choose the energy sources and devices with a changed entity ID there again; their history and statistics stay. Entity IDs you changed yourself stay as they are. You can ignore this notice."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entity IDs kept because the new one is taken ({page}/{pages})",
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID or the new entity ID already has a history of its own (old → wanted): {entities}. They keep their entity IDs, history and statistics and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity; Home Assistant does not merge two histories and keeps the earlier one under the old entity ID. You can ignore this notice."
+    },
+    "missing_controls": {
+      "title": "Controls missing",
+      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once a day and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
+    },
+    "missing_controls_pages": {
+      "title": "Controls missing ({page}/{pages})",
+      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once a day and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
     }
   },
   "exceptions": {
