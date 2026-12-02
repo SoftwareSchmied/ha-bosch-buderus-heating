@@ -1,0 +1,113 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a dashboard, your own card, an automation or an energy evaluation built with the integration.
+        Everything here is shared **as is, without support**. English is preferred, German is fine too.
+        Do not include tokens, serial numbers, gateway IDs, addresses, network details or names of people, also not in entity IDs or screenshots.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you sharing?
+      multiple: true
+      options:
+        - Dashboard
+        - Custom card
+        - Automation
+        - Energy evaluation
+    validations:
+      required: true
+  - type: dropdown
+    id: device_class
+    attributes:
+      label: Device class
+      multiple: true
+      options:
+        - Heat pump
+        - Hybrid
+        - Boiler
+        - Room controller
+        - Air conditioning / ventilation
+        - Wallbox
+        - Hot water
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Access
+      multiple: true
+      options:
+        - Cloud
+        - Local K40/MX400
+        - Local iCom
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Device model and gateway, if you like.
+      placeholder: "WLW176i-12 + MX400"
+  - type: input
+    id: home_assistant
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.3"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      placeholder: "0.9.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: cards
+    attributes:
+      label: Cards needed
+      multiple: true
+      options:
+        - Standard Home Assistant cards only
+        - HACS cards (names below)
+        - Own code (included below)
+    validations:
+      required: true
+  - type: input
+    id: hacs_cards
+    attributes:
+      label: HACS cards used
+      description: Names of the HACS cards, if any.
+      placeholder: "apexcharts-card, mushroom"
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag one or more images here. Blur names, addresses and serial numbers.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What does it show?
+      description: A few words on what it shows and how you use it.
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Configuration or code
+      description: >-
+        Paste YAML or code in a code block (three backticks before and after).
+        For longer code, attach a file (.js, .yaml, .txt or .zip) or link a Gist or repository.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before posting
+      options:
+        - label: I removed tokens, serial numbers, addresses and names (also from entity IDs and screenshots).
+          required: true
+        - label: The shared code may be used freely under the MIT license.
+          required: true
