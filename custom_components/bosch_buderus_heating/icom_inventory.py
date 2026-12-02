@@ -37,6 +37,13 @@ ROOTS: Final = (
     "/solarCircuits",
     "/system",
     "/gateway",
+    # P69: roots that public KM200/iCom tree lists name (a 404 is an answer
+    # too): the application settings, the tariff service, the devices on
+    # the bus and the states of a system on a CAN bus.
+    "/application",
+    "/gservice-tariff",
+    "/devices",
+    "/systemStates",
 )
 # Only the names of its first level: no recording is read.
 RECORDINGS: Final = "/recordings"
@@ -51,6 +58,14 @@ CANDIDATES: Final = (
     "/heatSources/applianceSupplyTemperature",
     "/heatSources/energyMonitoring/consumption",
     "/heatSources/Source/Compressor/power",
+    # P69: further names of public iCom tree lists that a directory does not
+    # always name.
+    "/heatSources/cumulatedHeatEnergySecondBurner",
+    "/heatSources/systemPressure",
+    "/heatSources/poolStatus",
+    "/heatSources/poolSetpointTemperature",
+    "/heatSources/cooling",
+    "/system/sensors/outdoorTemperatures/t1",
 )
 # Per heating circuit the gateway lists.
 CIRCUIT_CANDIDATES: Final = ("/heatingCircuits/{hc}/pumpModulation",)
@@ -146,6 +161,17 @@ class TreeInventory:
         self.due: float | None = None
         self._run: _Run | None = None
         self._last: _Run | None = None
+        # P69: the surveys that ended by themselves (all read, or the bound).
+        self.completed = 0
+
+    def results(self) -> Mapping[str, str]:
+        """P69: the result of every path the last survey that ended by itself
+        read (the paths unmasked, for the access only; never in the
+        diagnostics)."""
+        run = self._last
+        if run is None or run.end_reason not in (COMPLETE, LIMIT):
+            return {}
+        return {path: item.result for path, item in run.entries.items()}
 
     @property
     def running(self) -> bool:
@@ -168,14 +194,19 @@ class TreeInventory:
         *,
         circuits: Iterable[str] = (),
         cloud_forbidden: Iterable[str] = (),
+        extra_candidates: Iterable[str] = (),
     ) -> None:
         """Start a survey: the candidates first, then the paths the cloud
-        refused, then the roots and what their directories name."""
+        refused, then the roots and what their directories name.
+
+        ``extra_candidates``: P69, the paths the access reads for readings the
+        cloud refuses (``icom_supplements``), so every survey answers them.
+        """
         forbidden = frozenset(path for path in cloud_forbidden if isinstance(path, str))
         run = _Run(now, started_at, cloud_forbidden=forbidden)
         self._run = run
         self.due = now + PERIOD
-        for path in CANDIDATES:
+        for path in (*CANDIDATES, *extra_candidates):
             self._add(run, path, candidate=True)
         for circuit in circuits:
             self._circuit_candidates(run, circuit)
@@ -272,6 +303,8 @@ class TreeInventory:
         run.ended, run.end_reason = now, reason
         self._run = None
         self._last = run
+        if reason in (COMPLETE, LIMIT):
+            self.completed += 1
 
     def _circuit_candidates(self, run: _Run, circuit: str) -> None:
         for template in CIRCUIT_CANDIDATES:
@@ -343,7 +376,10 @@ class TreeInventory:
                     "unit": item.unit,
                     "writeable": item.writeable,
                     "children": item.children,
-                    "listed": item.listed,
+                    # A path read before the directory that names it counts
+                    # as listed too (P69: before, only what was known when
+                    # it was read).
+                    "listed": item.listed or path in shown.listed,
                     "candidate": item.candidate,
                     "cloud_forbidden": path in forbidden,
                 }

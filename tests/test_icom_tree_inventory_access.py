@@ -69,7 +69,8 @@ async def test_a_survey_reads_the_tree_without_disturbing_the_readings(
         assert shown["/heatingCircuits/hc1"]["result"] == "ok"
         assert shown["/heatSources/hs1/flameStatus"]["result"] == "http_403"
         pump = shown["/heatingCircuits/hc1/pumpModulation"]
-        assert pump["candidate"] and pump["listed"] is False
+        # P69: read before its circuit's directory, which names it: listed.
+        assert pump["candidate"] and pump["listed"] is True
         assert pump["result"] == "http_403"
         assert shown["/heatSources/sensors/collectorInTemp"]["result"] == "http_404"
         assert shown[OUTDOOR]["unit"] == "C" and shown[OUTDOOR]["type"] == "floatValue"
