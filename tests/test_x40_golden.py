@@ -1474,6 +1474,27 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/application/tbso/(?:enable|electricity/tariffID)"),),
         "The variable tariff of an iCom gateway is read every hour.",
     ),
+    # P69.1 (#157): below a refused ``/heatSources/workingTime`` the cloud is
+    # asked for the operating times of heating and auxiliary heater first
+    # (the fixtures have none: 403 or 404, no entity).
+    GoldenException(
+        "P69.1",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "requests",
+                r"/heatSources/workingTime/(?:centralHeating|secondBurner)",
+            ),
+        ),
+        "The cloud is asked first for the operating times an iCom gateway "
+        "may answer only locally.",
+    ),
     # P11.6: the settings of the variable tariff of a K30/K40 that the fixture
     # reports as writable become controls, all created disabled: the three
     # heating setpoints and the four switches (the tariff has no list).
