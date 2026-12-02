@@ -13,7 +13,7 @@ Versioning after its first tagged preview.
 > - Pre-release for testing; 0.9.3 stays the stable release. Make a backup before the update. HACS offers this version once beta versions are shown for the integration (*Show beta versions*).
 > - **Coming from 0.9.3,** this version also brings the changes of 0.9.4-beta.1: wallbox settings are kept per wallbox (going back to 0.9.3, set them there again), and in automatic mode a room setpoint of 0 °C keeps the last setpoint for up to 15 minutes and then shows as unknown with `reported_state: off`; check automations on the room setpoint.
 > - **Primary pump modulation:** the cloud reading *CHpump Modulation* is now *Primary pump modulation* and enabled by default. An existing entity keeps its entity ID; if the integration had disabled it, the start enables it, unless you disabled it yourself or switched off *Enable newly added entities* for the entry. Then enable it in the entity settings if you want it.
-> - With a local iCom access next to the cloud, new diagnostic sensors can appear for readings the cloud refuses (see Added). The diagnostics stay at schema 53.
+> - With a local iCom access next to the cloud, new sensors can appear for readings the cloud refuses (see Added). The diagnostics stay at schema 53.
 
 This beta adds one thing for iCom gateways with the local access next to the cloud: readings the cloud refuses but the gateway answers locally become entities, such as the pump modulation per heating circuit, the supply temperature of the heat source and the operating times.
 
