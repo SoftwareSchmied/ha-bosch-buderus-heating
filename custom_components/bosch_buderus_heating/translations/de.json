@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "Entity-IDs behalten, weil die neue vergeben ist ({page}/{pages})",
       "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
+    },
+    "missing_controls": {
+      "title": "Bedienelemente fehlen",
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+    },
+    "missing_controls_pages": {
+      "title": "Bedienelemente fehlen ({page}/{pages})",
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     }
   },
   "exceptions": {

@@ -19,6 +19,16 @@ while it is switched on and serves a system; switched off it is
 A plant recording read locally adds `local_invalid_share` when more than half
 of the values of its last answer were invalid (see
 [plant recordings](recordings.md)).
+`discovery_recovery` adds `known_missing` (missing parts an earlier start
+read), `restarts` (how often the gateway answered again after an outage and
+the search started again) and `controls_in_notice` (the controls the repair
+notice of missing controls names); its `state` can be `daily` (parts known
+before searched once a day after the schedule) and its `last_result`
+`expired` (not read within the 30 days of the inventory, no longer
+searched). `runtime` adds `answer_waves`: the requests answered by a wave of
+406 (`not_acceptable`) or, new, of 404 (`not_found`), whose readings kept
+their last good values; their readings show the category
+`no_answer_notfoundwave` and the result `not_found_wave`. Counts only.
 The local access of an iCom gateway adds `tree_inventory`, a daily survey of
 the gateway's tree (see [iCom local access](#icom-local-access)): per path the
 result, type, unit and whether it is writable, never a value. In the paths of
@@ -648,7 +658,8 @@ that were discovered before were missing after the start-up discovery and how
 the search for them went:
 
 - `state`: `none` (nothing known before and nothing missing), `complete`
-  (nothing missing), `pending`, `recovered` or `given_up`;
+  (nothing missing), `pending`, `daily` (since 0.9.4: parts known before,
+  searched once a day after the schedule), `recovered` or `given_up`;
 - `reference_resources`, `missing_at_start`, `missing` and `recovered`: counts;
 - the parts include the late reads of the last discovery (below refused
   directories, the readings the cloud does not list, the targeted reads)
@@ -665,7 +676,8 @@ the search for them went:
   HTTP 5xx got an answer and uses an attempt. After 24 postponements the
   series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next
-  start.
+  start. Since 0.9.4 parts known before go on with `daily` instead, in both
+  cases.
 
 `startup_inventory` shows how the gateway started: `mode` is `live` or
 `inventory` (the cloud did not answer during start-up and the saved resources

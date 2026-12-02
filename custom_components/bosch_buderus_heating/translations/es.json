@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "ID de entidad conservados porque el nuevo está ocupado ({page}/{pages})",
       "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad o el nuevo ID de entidad ya tiene un historial propio (antiguo → deseado): {entities}. Conservan sus ID de entidad, su historial y sus estadísticas y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad; Home Assistant no une dos historiales y mantiene el anterior bajo el ID de entidad antiguo. Puedes ignorar este aviso."
+    },
+    "missing_controls": {
+      "title": "Faltan controles",
+      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez al día y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
+    },
+    "missing_controls_pages": {
+      "title": "Faltan controles ({page}/{pages})",
+      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez al día y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
     }
   },
   "exceptions": {

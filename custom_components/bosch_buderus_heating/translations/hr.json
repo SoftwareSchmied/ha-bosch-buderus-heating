@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "ID-ovi entiteta zadržani jer je novi zauzet ({page}/{pages})",
       "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
+    },
+    "missing_controls": {
+      "title": "Nedostaju upravljački elementi",
+      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom dnevno i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+    },
+    "missing_controls_pages": {
+      "title": "Nedostaju upravljački elementi ({page}/{pages})",
+      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom dnevno i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
     }
   },
   "exceptions": {

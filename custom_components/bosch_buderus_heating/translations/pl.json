@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "Identyfikatory encji zachowane, bo nowy jest zajęty ({page}/{pages})",
       "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
+    },
+    "missing_controls": {
+      "title": "Brak elementów sterowania",
+      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz dziennie i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+    },
+    "missing_controls_pages": {
+      "title": "Brak elementów sterowania ({page}/{pages})",
+      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz dziennie i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
     }
   },
   "exceptions": {

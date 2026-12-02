@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "Aitheantais eintitis coinnithe mar go bhfuil an ceann nua tógtha ({page}/{pages})",
       "description": "Níorbh fhéidir {count} aitheantas eintitis a chur in oiriúint do na hainmneacha reatha mar go bhfuil an t-aitheantas nua ag eintiteas eile cheana nó go bhfuil a stair féin ag an aitheantas nua cheana (sean → ceann atá uait): {entities}. Coinníonn siad a n-aitheantais eintitis, a stair agus a staitisticí agus leanann siad ag obair. Chun an t-aitheantas nua a úsáid, saor é agus athraigh an t-aitheantas i socruithe an eintitis; ní chumascann Home Assistant dhá stair agus coinníonn sé an stair roimhe faoin sean-aitheantas. Is féidir leat neamhaird a dhéanamh den fhógra seo."
+    },
+    "missing_controls": {
+      "title": "Rialuithe ar iarraidh",
+      "description": "Tá {count} rialú ar iarraidh le níos mó ná uair an chloig mar nach dtuairiscíonn an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Idir an dá linn níl siad ar fáil. Leanann an comhtháthú ag cuardach orthu, uair sa lá agus arís nuair a fhreagraíonn an geata tar éis briste, agus cuireann sé ar ais iad leis féin gan athluchtú; imíonn an fógra seo ansin. Is féidir leis seo tarlú tar éis gearradh cumhachta ar an gcóras téimh. Mura dtagann rialú ar ais, seiceáil an socrú ar an rialtóir nó san aip."
+    },
+    "missing_controls_pages": {
+      "title": "Rialuithe ar iarraidh ({page}/{pages})",
+      "description": "Tá {count} rialú ar iarraidh le níos mó ná uair an chloig mar nach dtuairiscíonn an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Idir an dá linn níl siad ar fáil. Leanann an comhtháthú ag cuardach orthu, uair sa lá agus arís nuair a fhreagraíonn an geata tar éis briste, agus cuireann sé ar ais iad leis féin gan athluchtú; imíonn an fógra seo ansin. Is féidir leis seo tarlú tar éis gearradh cumhachta ar an gcóras téimh. Mura dtagann rialú ar ais, seiceáil an socrú ar an rialtóir nó san aip."
     }
   },
   "exceptions": {

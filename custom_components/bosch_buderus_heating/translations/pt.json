@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "IDs de entidade mantidos porque o novo já está ocupado ({page}/{pages})",
       "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade ou o novo ID de entidade já tem um histórico próprio (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade, o histórico e as estatísticas e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade; o Home Assistant não junta dois históricos e mantém o anterior sob o ID de entidade antigo. Pode ignorar este aviso."
+    },
+    "missing_controls": {
+      "title": "Controlos em falta",
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
+    },
+    "missing_controls_pages": {
+      "title": "Controlos em falta ({page}/{pages})",
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
     }
   },
   "exceptions": {

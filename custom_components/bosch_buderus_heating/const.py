@@ -47,6 +47,8 @@ SIGN_IN_ANSWER_LOST_ISSUE_PREFIX: Final = "sign_in_answer_lost_"
 # L-05: the gateway is still loading or has not detected its heating system
 # (the prefix is followed by the notice, then the entry).
 SYSTEM_NOTICE_ISSUE_PREFIX: Final = "system_notice_"
+# X149: controls of a gateway missing for more than an hour.
+MISSING_CONTROLS_ISSUE_PREFIX: Final = "missing_controls_"
 
 
 def polling_profile_from_options(options: Mapping[str, Any]) -> PollingProfile:

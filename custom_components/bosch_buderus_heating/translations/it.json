@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "ID entità mantenuti perché il nuovo è già in uso ({page}/{pages})",
       "description": "{count} ID entità non si sono potuti adattare ai nomi attuali perché un'altra entità ha già il nuovo ID entità o il nuovo ID entità ha già una cronologia propria (vecchio → desiderato): {entities}. Mantengono i loro ID entità, la cronologia e le statistiche e continuano a funzionare. Per usare il nuovo ID entità, liberalo e cambia l'ID nelle impostazioni dell'entità; Home Assistant non unisce due cronologie e mantiene quella precedente sotto il vecchio ID entità. Puoi ignorare questo avviso."
+    },
+    "missing_controls": {
+      "title": "Comandi mancanti",
+      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta al giorno e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
+    },
+    "missing_controls_pages": {
+      "title": "Comandi mancanti ({page}/{pages})",
+      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta al giorno e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
     }
   },
   "exceptions": {

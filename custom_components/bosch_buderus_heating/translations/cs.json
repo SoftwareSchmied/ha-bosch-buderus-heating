@@ -1829,6 +1829,14 @@
     "entity_ids_kept_pages": {
       "title": "ID entit ponechána, protože nové je obsazené ({page}/{pages})",
       "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita nebo už má nové ID entity vlastní historii (staré → požadované): {entities}. Ponechávají si svá ID entit, historii i statistiky a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity; Home Assistant dvě historie nespojuje a dosavadní ponechá pod starým ID entity. Toto upozornění můžete ignorovat."
+    },
+    "missing_controls": {
+      "title": "Chybí ovládací prvky",
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+    },
+    "missing_controls_pages": {
+      "title": "Chybí ovládací prvky ({page}/{pages})",
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
     }
   },
   "exceptions": {
