@@ -168,6 +168,10 @@ ICOM_TEMPERATURE_PATHS = re.compile(
     r"|/dhwCircuits/dhw[0-9]+/(?:actualTemp|currentSetpoint)"
     r"|/heatSources/(?:actualSupplyTemperature|returnTemperature"
     r"|additionalHeater/flowTemp|hs[0-9]+/supplyFlowCondenserTemp)"
+    # P69 (#157): the measured temperatures an iCom gateway answers locally.
+    r"|/heatSources/(?:applianceSupplyTemperature|supplyTemperatureSetpoint)"
+    r"|/system/sensors/temperatures/switch"
+    r"|/system/appliance/actualSupplyTemperature"
 )
 
 

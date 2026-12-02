@@ -30,6 +30,12 @@ For a system without a cloud (P16b.1, beta) the access reads none of these
 readings itself: the system's view reads the whole tree through it
 (``tree_read``), with the same gap, pauses and stop.
 
+P69 (#157): with a cloud, the access also reads a fixed list of readings the
+cloud refuses or never reaches (icom_supplements), only while the cloud's
+last discovery did not get them, in its own turns and with its own periods;
+they feed the cloud's entities of the same paths. Without a cloud the view
+reads them with the tree, so the access reads none of them itself.
+
 X146: with and without a cloud, the access surveys the gateway's tree for the
 diagnostics (icom_inventory) once after the start and then daily, only while
 none of its own reads is due and the system's view has not read for a while.
@@ -99,6 +105,13 @@ from .icom_identity import (
 )
 from .icom_inventory import TreeInventory, result_code
 from .icom_plan import DIRECTORIES, FAULT_PATH, circuit_ids, fault_list, readings
+from .icom_supplements import (
+    CloudView,
+    SupplementReading,
+    SupplementReadings,
+    expand,
+    wanted,
+)
 from .icom_write import LocalWriteStats
 from .local_api.catalog import ReadRequest
 from .local_api.decoder import decode_resource
@@ -113,6 +126,8 @@ from .local_polling.inventory import (
 from .local_polling.policy import period
 from .local_state import LocalCondition, LocalSourceState, forget_validated
 from .log_helpers import log_failure
+from .pointt.exceptions import InvalidPayload
+from .pointt.parsers import parse_resource
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,6 +168,11 @@ CONDITION_CHANGES = 20
 # X146: the survey of the tree waits this long after the last read of the
 # system's view (or of its controls), so their reads go first.
 VIEW_QUIET = 10.0
+# P69: how often the list of readings the cloud refuses is worked out again
+# from the cloud's discovery (no request).
+SUPPLEMENT_PLAN_PERIOD = 60.0
+# The ends of a cloud discovery that ran through within its bounds.
+_DISCOVERY_ENDS = frozenset({"complete", "depth_limit", "resource_limit"})
 # P16b.1: a system without a cloud is read in full by its view (icom_plant)
 # through this access. A switch, so the view of the paired readings can come
 # back without touching the access.
@@ -318,6 +338,10 @@ class IcomSource:
         self.inventory = TreeInventory()
         self._view_reads = 0
         self._view_read_at: float | None = None
+        # P69: the readings the cloud refuses, read here for its entities.
+        self.supplements = SupplementReadings()
+        self._supplement_plan_at: float | None = None
+        self._surveys_seen = 0
 
     # ------------------------------------------------------------ interface
 
@@ -595,6 +619,9 @@ class IcomSource:
             else round(now - self._identity_at),
             # X146: the survey of the gateway's tree (masked paths and codes).
             "tree_inventory": self.inventory.diagnostics(now, self._cloud_forbidden()),
+            # P69: the readings the cloud refuses, read locally (paths,
+            # periods, ages and codes; never a value).
+            "local_supplements": self.supplements.diagnostics(now),
             "resources": [
                 {
                     "path": record.request.definition.template,
@@ -738,6 +765,8 @@ class IcomSource:
             for view in views
             if view.available and view.observation is not None
         ]
+        # P69: an expired local reading of the cloud's refused list as well.
+        waits.extend(self.supplements.expiries(now))
         if not waits or self._closed:
             return
         self._expiry = asyncio.get_running_loop().call_later(
@@ -1288,7 +1317,8 @@ class IcomSource:
                 (r for r in self._records.values() if r.due <= now),
                 key=lambda r: r.due,
             )[:ROUND_LIMIT]
-            if not due:
+            extra = self._supplements_due(now)[: ROUND_LIMIT - len(due)]
+            if not due and not extra:
                 # X146: the survey only reads while nothing of its own is due.
                 verdict = await self._inventory_step(now)
                 if verdict is None:
@@ -1302,14 +1332,22 @@ class IcomSource:
                 verdict = await self._read(record)
                 if verdict is not _OK:
                     return verdict
+            for path in extra:
+                if not self.current():
+                    return _STOP
+                verdict = await self._read_supplement(path)
+                if verdict is not _OK:
+                    return verdict
             self._publish(LocalCondition.READY)
         return _STOP
 
     async def _tree_idle(self, now: float) -> None:
         """P16b.1: the view reads everything; the access only keeps its own
         readings out and waits for the next check of the gateway's ID."""
-        if self._records:
+        if self._records or self.supplements:
             self._records.clear()
+            # P69: the view reads the refused readings with the tree.
+            self.supplements.clear()
             self._publish(LocalCondition.READY)
         # Read at once when a cloud supplies the system again.
         self._discovery_due = now
@@ -1324,6 +1362,8 @@ class IcomSource:
     async def _idle(self, now: float) -> None:
         upcoming = [r.due for r in self._records.values()]
         upcoming.append(self._discovery_due)
+        if self._confirmed and (supplement := self.supplements.next_due()) is not None:
+            upcoming.append(supplement)
         if self._identity_at is not None:
             upcoming.append(self._identity_at + IDENTITY_PERIOD)
         if self.inventory.due is not None:
@@ -1372,6 +1412,8 @@ class IcomSource:
                 dt_util.utcnow().isoformat(timespec="seconds"),
                 circuits=self._circuits.get("hc", ()),
                 cloud_forbidden=self._cloud_forbidden(),
+                # P69: every survey answers the paths of the refused list.
+                extra_candidates=tuple(expand(self._circuits)),
             )
         path = inventory.next_path(now)
         if path is None:
@@ -1433,6 +1475,117 @@ class IcomSource:
                 ):
                     found.add(path)
         return frozenset(found)
+
+    # ------------------------------------- P69: readings the cloud refuses
+
+    def supplement_readings(self) -> Mapping[str, SupplementReading]:
+        """P69: the current local answers of the readings the cloud refuses,
+        in the cloud's form; empty unless the access is recognised and ready
+        or merely paused (like its own readings)."""
+        if (
+            not self.current()
+            or not self._confirmed
+            or self._condition not in (LocalCondition.READY, LocalCondition.PAUSED)
+            or not self.supplements
+        ):
+            return {}
+        return self.supplements.current(monotonic())
+
+    def _supplements_due(self, now: float) -> list[str]:
+        """The paths of the refused list to read now (none before the
+        gateway was recognised)."""
+        if not self._confirmed:
+            return []
+        self._plan_supplements(now)
+        return self.supplements.due(now)
+
+    def _plan_supplements(self, now: float) -> None:
+        """Take over a finished survey of the tree, then, at most once a
+        minute, which paths the cloud's last discovery did not get. Without
+        such a discovery (not yet, or one running) the plan stays."""
+        inventory = self.inventory
+        if inventory.completed != self._surveys_seen:
+            self._surveys_seen = inventory.completed
+            self.supplements.survey(inventory.results(), now)
+        if (
+            self._supplement_plan_at is not None
+            and now - self._supplement_plan_at < SUPPLEMENT_PLAN_PERIOD
+        ):
+            return
+        self._supplement_plan_at = now
+        view = self._cloud_view()
+        if view is not None:
+            self.supplements.plan(wanted(expand(self._circuits), view), now)
+
+    def _cloud_view(self) -> CloudView | None:
+        """What the cloud's last finished discovery of this system knows: the
+        paths it reads and the result of each path it asked (no request)."""
+        context = self.context
+        if context is None:
+            return None
+        runtime = context.runtime
+        for key, binding in runtime.snapshot.bindings.items():
+            if binding.target_id != self.binding.target_id or binding.adapter != (
+                "pointt"
+            ):
+                continue
+            data = runtime.source_data(key)
+            report = getattr(data, "discovery_diagnostics", None)
+            resources = getattr(data, "resources", None)
+            paths = getattr(report, "paths", None)
+            if (
+                getattr(report, "stop_reason", None) not in _DISCOVERY_ENDS
+                or not isinstance(paths, Mapping)
+                or not isinstance(resources, Mapping)
+            ):
+                continue
+            results: dict[str, str] = {}
+            for path, item in tuple(paths.items()):
+                result = getattr(item, "fallback_result", None) or getattr(
+                    item, "bulk_result", None
+                )
+                if isinstance(path, str) and isinstance(result, str):
+                    results[path] = result
+            return CloudView(
+                frozenset(path for path in resources if isinstance(path, str)),
+                results,
+            )
+        return None
+
+    async def _read_supplement(self, path: str) -> _Verdict:
+        """One read of the refused list, counted like one of the own reads:
+        a refusal (403, 404) waits for the next survey, a failed request is
+        asked again soon and counts for the pauses."""
+        client = self.client
+        assert client is not None
+        started = monotonic()
+        try:
+            reply = await client.get(path)
+        except IcomError as error:
+            if not self.current():
+                return _STOP
+            if error.problem in PATH_PROBLEMS:
+                # The gateway answered, only not for this path.
+                self._succeeded()
+                self.supplements.refused(path, result_code(error))
+                return _OK
+            self.supplements.failed(path, result_code(error), started)
+            return self._failed(error)
+        if not self.current():
+            return _STOP
+        self._succeeded()
+        try:
+            resource = parse_resource(reply.document, path=path)
+        except InvalidPayload, ValueError, KeyError, TypeError:
+            self.supplements.undecodable(path, started)
+            return _OK
+        if resource.references or not resource.has_value:
+            # A directory or an answer without a value: no reading.
+            self.supplements.undecodable(path, started)
+            return _OK
+        self.supplements.answered(path, resource, monotonic(), datetime.now(UTC))
+        self._pauses = 0
+        return _OK
 
     async def _discover(self) -> _Verdict:
         """Read the circuit directories and rebuild the paths to read."""

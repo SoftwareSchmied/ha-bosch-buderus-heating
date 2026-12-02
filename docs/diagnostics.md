@@ -2076,7 +2076,13 @@ schema unchanged. Counts, ages and fixed codes only:
   paths a directory names), `listed` (named by a directory), `candidate` (read
   although perhaps not listed) and `cloud_forbidden` (the cloud's discovery of
   this system refused it with 403). Never a value, an ID, a serial number or a
-  name.
+  name. Since 0.9.4 `listed` is also true for a path read before the
+  directory that names it;
+- `local_supplements` (0.9.4, schema 53): the readings the cloud refuses that
+  the access reads for the cloud's entities (see
+  [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
+  `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
+  (such as `http_403`), `age_seconds` and `reads`. Never a value.
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.
