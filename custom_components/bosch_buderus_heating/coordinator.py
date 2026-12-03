@@ -5570,6 +5570,11 @@ class BoschBuderusDataUpdateCoordinator(
     def assumed_fresh(self, path: str) -> Resource | None:
         return self._stored_resources.get(path) if self._assume_stored else None
 
+    @property
+    def assuming_stored(self) -> bool:
+        """P71: within ``stored_as_fresh``; an answer worked out there differs."""
+        return self._assume_stored
+
     def _confirm_inventory(self, snapshots: dict[str, ResourceSnapshot]) -> None:
         """Once a day, mark stored resources read successfully as current."""
         if self.inventory is None:

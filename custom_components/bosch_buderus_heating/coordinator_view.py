@@ -55,6 +55,12 @@ class CoordinatorView(Protocol):
     pass_memo: PassMemo | None
     source: SnapshotSource | object
     assumed_fresh: Callable[[str], Resource | None]
+
+    @property
+    def assuming_stored(self) -> bool:
+        """P71: deciding entity creation from the stored inventory."""
+        ...
+
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
     # X120: the cloud coordinators; read by ``update_gate.follow_clock``.
