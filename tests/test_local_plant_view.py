@@ -571,9 +571,7 @@ async def test_the_report_tells_supplemented_entities_of_an_icom_gateway(
     )
     from tests.helpers.write_contract import ContractGateway, contract_coordinator
 
-    coordinator = contract_coordinator(
-        hass, ContractGateway(), device_type=device_type
-    )
+    coordinator = contract_coordinator(hass, ContractGateway(), device_type=device_type)
     gateway_id = coordinator.gateway.gateway_id
     entries = [
         SimpleNamespace(
