@@ -5,6 +5,14 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **High CPU load with the local access of a K30/K40 (#150):** every local reading that became current or changed started its own update of all entities, and each zone climate searched all readings for its heating circuit several times in every update. On a plant with many zones this kept a small machine such as a Home Assistant Green busy, above all in the first minutes after the local access starts. The circuit of a zone is now worked out once per update, and new local readings update the entities at most once every five seconds (see Changed). Measured on a simulated plant with eight zones: one update takes about half the time, and 177 readings arriving one by one need 46 instead of 176 updates; the effect on a real installation is still open. Thank you, davehen, for the diagnostics and the CPU graph in #150.
+
+### Changed
+
+- **Local readings update at most once every five seconds:** the first new reading after a quiet spell still shows at once; readings that follow within five seconds show together when the five seconds have passed, none is left out. Changes you make (a setting, its confirmation and the local read-back after it), a changed fault list and a change of the local access still update at once. The diagnostics count the readings that waited and the combined updates in `update_load` (schema stays 53).
+
 ## [0.9.4-beta.2] - 2026-12-02
 
 > [!IMPORTANT]
