@@ -19,15 +19,18 @@ shows here before users see it.
 
 ## Tests on a new Home Assistant release
 
-The suite also runs on Home Assistant 2026.12 (checked with 2026.12.0b2), next
-to the pinned 2026.11.3 and the minimum version 2026.5.4. Tests read a device
-info through `device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12
-a device info is a dataclass, and reading it like a dictionary fails a test.
-Whether climate and water heater entities list the temperature unit among
-their capabilities is detected by the feature (`TEMPERATURE_UNIT_CAPABILITY`);
-the golden files and the W0 baseline stay as recorded on 2026.11. Once 2026.12
-is released, I raise the test pins in `pyproject.toml` (`homeassistant`,
-`pytest-homeassistant`, pytest 9.2, pytest-asyncio 1.5) and run the full
+The test pins in `pyproject.toml` follow the newest Home Assistant release,
+now 2026.12.0: `homeassistant` and `pytest-homeassistant` 2026.12.0 with the
+pytest 9.2 and pytest-asyncio 1.5 it pins. CI also runs the suite on 2026.9.2
+and on the minimum version 2026.5.4. Tests read a device info through
+`device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12 a device info
+is a dataclass, and reading it like a dictionary fails a test. Whether climate
+and water heater entities list the temperature unit among their capabilities
+is detected by the feature (`TEMPERATURE_UNIT_CAPABILITY`); the golden files
+and the W0 baseline stay as recorded on 2026.11. From 2026.12 the dialog
+browser tests also need the requirements of the `hassio` component
+(`aiohasupervisor`), because `assist_pipeline` loads it. When a new Home
+Assistant release comes out, I raise these pins together and run the full
 suite and the browser tests on it.
 
 ## 0.9.3 verification
