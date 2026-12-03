@@ -366,7 +366,7 @@ copies are read every 15 minutes only). An iCom system without a cloud
 account keeps updating all entities every minute.
 
 New readings of the local access of a K30/K40 gateway update the entities at
-most once every five seconds (since the version after 0.9.4-beta.2, #150).
+most once every five seconds (since 0.9.4-beta.3, #150).
 The local access publishes after every single read; the first new reading
 after a quiet spell still updates at once, readings that follow within five
 seconds are collected and update together when the five seconds have passed,

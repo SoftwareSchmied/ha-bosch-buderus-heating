@@ -5,17 +5,31 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+## [0.9.4-beta.3] - 2026-12-03
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - Pre-release for testing; 0.9.3 stays the stable release. Make a backup before the update. The Marketplace or HACS offers this version once beta versions are shown for the integration (*Show beta versions*).
+> - **Coming from 0.9.3,** this version also brings the changes of 0.9.4-beta.1 and 0.9.4-beta.2: wallbox settings are kept per wallbox (going back to 0.9.3, set them there again); in automatic mode a room setpoint of 0 °C keeps the last setpoint for up to 15 minutes and then shows as unknown with `reported_state: off`; *Primary pump modulation* is enabled by default; with a local iCom access next to the cloud, new sensors can appear for readings the cloud refuses.
+> - **Local access of a K30/K40:** new local readings now update the entities at most once every five seconds, so a reading can show up to five seconds later than before. Your own changes still show at once (see Changed).
+
+This beta mainly lowers the CPU load of the local access of a K30/K40 gateway (#150). It also makes the iCom diagnostics clearer, and the tests now run against Home Assistant 2026.12.
+
+**Where I would appreciate help:** if you use the local access of a K30/K40, above all on a small machine such as a Home Assistant Green, please watch the CPU load for at least an hour after the start, not only the first minutes, and attach the diagnostics of the entry to #150 (**⋮** next to the entry under "Hubs" → **Download diagnostics**, file name `config_entry-…`). Its `update_load` shows how many updates ran and how many were combined.
+
+Unless an item says otherwise, I tested it with simulated gateways and answers only.
+
 ### Fixed
 
 - **High CPU load with the local access of a K30/K40 (#150):** every local reading that became current or changed started its own update of all entities, and each zone climate searched all readings for its heating circuit several times in every update. On a plant with many zones this kept a small machine such as a Home Assistant Green busy, above all in the first minutes after the local access starts. The circuit of a zone is now worked out once per update, and new local readings update the entities at most once every five seconds (see Changed). Measured on a simulated plant with eight zones: one update takes about half the time, and 177 readings arriving one by one need 46 instead of 176 updates; the effect on a real installation is still open. Thank you, davehen, for the diagnostics and the CPU graph in #150.
-
 - **iCom diagnostics: locally read entities no longer listed as needing the cloud:** in `local_plant_view`, the entities the local iCom access feeds for readings the cloud refuses are now listed as `supplemented` instead of `needs_cloud`; the counts follow.
 
 ### Changed
 
 - **Local readings update at most once every five seconds:** the first new reading after a quiet spell still shows at once; readings that follow within five seconds show together when the five seconds have passed, none is left out. Changes you make (a setting, its confirmation and the local read-back after it), a changed fault list and a change of the local access still update at once. The diagnostics count the readings that waited and the combined updates in `update_load` (schema stays 53).
-
 - **iCom diagnostics: why a locally read value is not shown:** `local_supplements` now also tells per path whether the entity shows the last answer (`display: shown`) or why not, as a fixed code such as `negative`, `null`, `off_marker`, `error_marker`, `out_of_range` or `type_mismatch`; never the value. The rules for the values stay the same. The diagnostics stay at schema 53.
+- **Tests on Home Assistant 2026.12:** the tests now run against Home Assistant 2026.12.0; the minimum version stays 2026.5.
 
 ## [0.9.4-beta.2] - 2026-12-02
 

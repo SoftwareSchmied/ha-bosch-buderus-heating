@@ -766,8 +766,8 @@ update passes, and the number, average and longest duration of update passes,
 how many took at least 400 ms (Home Assistant's threshold for a slow state
 update) and the largest number of entities in one pass. It helps to tell
 whether a slow state update came from Python's garbage collector or from the
-integration. It contains no paths, values or identifiers. Since the version
-after 0.9.4-beta.2 (schema still 53) it also counts the changes of local
+integration. It contains no paths, values or identifiers. Since
+0.9.4-beta.3 (schema still 53) it also counts the changes of local
 readings that waited for a combined update (`local_updates_combined`) and
 those combined updates (`local_combined_passes`); see
 [request behavior](request-behavior.md#normal-polling-and-request-savings).
