@@ -23,18 +23,33 @@ rules), so a cloud that offers the reading later continues the same entity.
 A system without a cloud reads its whole tree with the same rules
 (``icom_plant``): there the list is not needed and nothing is read twice.
 
+P72: the diagnostics tell per path why its entity shows no value
+(``display``, a fixed code such as ``negative`` or ``off_marker``), worked
+out with the rule functions the sensor applies; never the value.
+
 Pure logic: no Home Assistant import, no clock, no request.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final
 
 from .pointt import Resource
-from .resource_catalog import ICOM_LOCAL_READINGS, GapReading
+from .read_contracts import assess_runtime, is_runtime_path
+from .reading_placeholders import is_placeholder, outside_icom_range
+from .resource_catalog import (
+    GAP_READINGS,
+    ICOM_LOCAL_READINGS,
+    GapReading,
+    icom_local_reading,
+    supports_entity,
+)
+from .setpoint_off import reported_off
+from .unit_contracts import canonical_unit, implied_unit, read_types
 
 # The periods of the readings, in seconds.
 LIVE: Final = 60.0
@@ -80,6 +95,12 @@ TEMPLATES: Final[tuple[tuple[str, float], ...]] = (
 )
 
 
+def listed(path: str) -> bool:
+    """Whether a path is a reading of the list (P72: its entity is fed by
+    the local access while the cloud does not offer it)."""
+    return path == PRIMARY_PUMP or icom_local_reading(path) is not None
+
+
 def expand(circuits: Mapping[str, Iterable[str]]) -> dict[str, float]:
     """The paths of the list for the circuits found, with their period.
 
@@ -121,6 +142,127 @@ def wanted(paths: Mapping[str, float], cloud: CloudView) -> dict[str, float]:
         if result is None or result in REFUSED:
             found[path] = period
     return found
+
+
+# P72: why the entity of a path shows no value, as a fixed code (never the
+# value). "shown": the last answer gives a value.
+SHOWN: Final = "shown"
+NO_ANSWER: Final = "no_answer"  # no answer with a value is held
+EXPIRED: Final = "expired"  # the last answer is older than three periods
+NULL: Final = "null"  # the answer holds no value ("value": null)
+NEGATIVE: Final = "negative"  # below 0 where only 0 and above are readings
+OUT_OF_RANGE: Final = "out_of_range"  # outside the plausible range
+OFF_MARKER: Final = "off_marker"  # the entry "off" of its state list
+ERROR_MARKER: Final = "error_marker"  # an error entry of its state list
+INVALID_MARKERS: Final = "invalid_markers"  # a state list that is no list
+PLACEHOLDER: Final = "placeholder"  # a value standing for "no measurement"
+TYPE_MISMATCH: Final = "type_mismatch"  # another type than reviewed
+UNIT_MISMATCH: Final = "unit_mismatch"  # another unit than reviewed
+OTHER: Final = "other"
+DISPLAY_CODES: Final = frozenset(
+    {
+        SHOWN,
+        NO_ANSWER,
+        EXPIRED,
+        NULL,
+        NEGATIVE,
+        OUT_OF_RANGE,
+        OFF_MARKER,
+        ERROR_MARKER,
+        INVALID_MARKERS,
+        PLACEHOLDER,
+        TYPE_MISMATCH,
+        UNIT_MISMATCH,
+        OTHER,
+    }
+)
+# The reasons of the read contract of an operating time, as display codes.
+_RUNTIME_REASONS: Final = {
+    "missing_value": NULL,
+    "not_numeric": TYPE_MISMATCH,
+    "not_finite": OUT_OF_RANGE,
+    "device_error_value": ERROR_MARKER,
+    "invalid_error_metadata": INVALID_MARKERS,
+    "unsupported_schema": TYPE_MISMATCH,
+    "missing_unit": UNIT_MISMATCH,
+    "unsupported_unit": UNIT_MISMATCH,
+}
+# The decimal markers a sensor never shows as a number (``_native_scalar``).
+_SCALAR_MARKERS: Final = frozenset({32767.0, -32768.0})
+
+
+def _reviewed_types(path: str) -> frozenset[str]:
+    reading = icom_local_reading(path) or next(
+        (item for item in GAP_READINGS if item.template == path), None
+    )
+    return read_types(reading.resource_types) if reading is not None else frozenset()
+
+
+def display(resource: Resource) -> str:
+    """P72: why the entity of an answer of the list shows no value (a fixed
+    code), or ``shown``; never the value.
+
+    The same rules in the same order as the sensor of an iCom gateway
+    (``sensor.BoschBuderusSensor._native_reading``), with the same rule
+    functions, for the entity this answer gives: the reviewed shape
+    (``supports_entity``), the "off" of the state list (``setpoint_off``),
+    the read contract of an operating time (``read_contracts``), the error
+    markers of the state list (``pointt.parsers``), the placeholders and the
+    plausible range of an iCom gateway (``reading_placeholders``). The
+    rules themselves stay where they are.
+    """
+    path = resource.path
+    unit = implied_unit(path, resource.metadata.unit, icom=True)
+    if is_runtime_path(path):
+        assessment = assess_runtime(resource)
+        if not assessment.supported:
+            return _RUNTIME_REASONS.get(assessment.reason or "", OTHER)
+    elif not supports_entity(
+        # The unit an iCom gateway implies, as the entity is built with it.
+        resource
+        if unit == resource.metadata.unit
+        else replace(resource, metadata=replace(resource.metadata, unit=unit))
+    ):
+        if resource.metadata.resource_type in _reviewed_types(path):
+            return UNIT_MISMATCH
+        return TYPE_MISMATCH
+    if reported_off(resource, icom=True):
+        return OFF_MARKER
+    if is_runtime_path(path):
+        reading = assess_runtime(resource).reading(None)
+        if reading.value is not None:
+            return SHOWN
+        if reading.reason == "out_of_range":
+            value = resource.value
+            if isinstance(value, int | float) and value < 0:
+                return NEGATIVE
+            return OUT_OF_RANGE
+        return _RUNTIME_REASONS.get(reading.reason or "", OTHER)
+    value = resource.value
+    if value is None:
+        return NULL
+    if isinstance(value, bool | list | dict):
+        return TYPE_MISMATCH
+    if isinstance(value, float) and not math.isfinite(value):
+        return OUT_OF_RANGE
+    if isinstance(value, float) and value in _SCALAR_MARKERS:
+        return PLACEHOLDER
+    if isinstance(value, str):
+        # A number reported as text is never shown as a number (P22).
+        numeric = resource.metadata.resource_type in read_types(
+            frozenset({"floatValue"})
+        )
+        return TYPE_MISMATCH if numeric else SHOWN
+    if not isinstance(value, int | float):
+        return TYPE_MISMATCH
+    if value in resource.metadata.numeric_error_values:
+        return ERROR_MARKER
+    if is_placeholder(path, unit, value):
+        return PLACEHOLDER
+    shown_unit = canonical_unit(unit)
+    if outside_icom_range(path, shown_unit, value):
+        return NEGATIVE if shown_unit == "%" else OUT_OF_RANGE
+    return SHOWN
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,7 +412,8 @@ class SupplementReadings:
         ]
 
     def diagnostics(self, now: float) -> list[dict[str, object]]:
-        """Paths, periods, ages and fixed codes; never a value."""
+        """Paths, periods, ages and fixed codes; never a value. P72:
+        ``display`` tells why the entity shows no value, or ``shown``."""
         current = self.current(now)
         return [
             {
@@ -286,6 +429,11 @@ class SupplementReadings:
                 if item.observed is None
                 else round(max(0.0, now - item.observed)),
                 "reads": item.reads,
+                "display": NO_ANSWER
+                if item.resource is None
+                else display(item.resource)
+                if path in current
+                else EXPIRED,
             }
             for path, item in sorted(self._items.items())
         ]

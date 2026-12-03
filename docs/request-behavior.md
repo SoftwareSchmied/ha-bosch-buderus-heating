@@ -365,6 +365,18 @@ cloud wake-ups while values are shown from the local access (their cloud
 copies are read every 15 minutes only). An iCom system without a cloud
 account keeps updating all entities every minute.
 
+New readings of the local access of a K30/K40 gateway update the entities at
+most once every five seconds (since 0.9.4-beta.3, #150).
+The local access publishes after every single read; the first new reading
+after a quiet spell still updates at once, readings that follow within five
+seconds are collected and update together when the five seconds have passed,
+none is left out. A change of the fault list, of the option *local values*,
+of the local access itself, of whether the cloud can be used, or of a change
+you made (a setting, its confirmation and the local read-back after it) still
+updates every entity at once. A reading that disappears and comes back while such an update waits is
+not shown as missing in between. The diagnostics count the readings that
+waited and the combined updates (`update_load`).
+
 Since 0.9.3-beta.7 five live values are operating values even when the system
 reports them as writable: the active heat source of a hybrid system
 (`/heatSources/hybrid/activeHeatSource`), the fan level, air quality and

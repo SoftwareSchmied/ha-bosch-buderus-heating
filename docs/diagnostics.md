@@ -639,7 +639,10 @@ requests and changes no availability.
   (free text), `multipart` or `unsupported_shape`;
 - `counts`, `matching`, `only_local` (entities only the local access could
   give), `needs_cloud` (entities that need the cloud, such as controls, with
-  `needs_cloud_domains`), `local_only_with_cloud_path` (readings of paths the
+  `needs_cloud_domains`), `supplemented` (since 0.9.4-beta.3: on an iCom
+  gateway, the entities the local access feeds for readings the cloud refuses,
+  see `local_supplements`; before, they were listed under `needs_cloud`),
+  `local_only_with_cloud_path` (readings of paths the
   cloud offers that still become local-only sensors, because the cloud form
   gives no entity) and `mismatches` (differences in unit, device
   class, state class or allowed values; for entities only the registry knows,
@@ -763,7 +766,11 @@ update passes, and the number, average and longest duration of update passes,
 how many took at least 400 ms (Home Assistant's threshold for a slow state
 update) and the largest number of entities in one pass. It helps to tell
 whether a slow state update came from Python's garbage collector or from the
-integration. It contains no paths, values or identifiers.
+integration. It contains no paths, values or identifiers. Since
+0.9.4-beta.3 (schema still 53) it also counts the changes of local
+readings that waited for a combined update (`local_updates_combined`) and
+those combined updates (`local_combined_passes`); see
+[request behavior](request-behavior.md#normal-polling-and-request-savings).
 
 Schema 37 adds `observation_pairs[].local_values.write_checks` (per catalog
 measurement: local read-backs after a confirmed cloud write that agree, differ,
@@ -2082,7 +2089,14 @@ schema unchanged. Counts, ages and fixed codes only:
   the access reads for the cloud's entities (see
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
-  (such as `http_403`), `age_seconds` and `reads`. Never a value.
+  (such as `http_403`), `age_seconds` and `reads`. Since 0.9.4-beta.3 (still
+  schema 53) also `display`: whether the entity shows the last answer
+  (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
+  three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry
+  "off" of the state list), `error_marker` (an error entry of the state
+  list), `invalid_markers`, `placeholder`, `type_mismatch`, `unit_mismatch`
+  or `other`. The rules are those of the entity, for the entity this answer
+  gives. Never a value.
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.

@@ -30,6 +30,7 @@ from custom_components.bosch_buderus_heating.local_api.decoder import decode_res
 from custom_components.bosch_buderus_heating.local_only_sensor import (
     BoschBuderusLocalOnlySensor,
 )
+from tests.helpers.local_passes import passes_at_once
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import Clock, cloud_patches
 from tests.test_local_capture import CONTEXT, OBSERVED_AT, observations
@@ -119,6 +120,7 @@ def _local_access(count: int, holder: dict[str, Any]) -> Iterator[None]:
 
     def init(self: Any, source: Any, client: Any, gateway: Any) -> None:
         original(self, source, client, gateway)
+        passes_at_once(self)  # P71: the measured pass runs at once
         target = source.binding.target_id
         runtime = _Runtime(target, _readings(count, 20.0))
         self.local_selection = LocalSelection(runtime, target)
