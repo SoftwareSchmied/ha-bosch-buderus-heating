@@ -598,9 +598,10 @@ def _publish(owner, observations) -> None:
 
 @pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
 async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> None:
+    from tests.helpers.local_passes import passes_at_once
     from tests.test_local_backed import ReadingBackend, local_values
     from tests.test_managed_platforms import native
-    from tests.test_managed_pointt import eventually, running
+    from tests.test_managed_pointt import eventually, running, source_for
 
     hass.config.components.add(DOMAIN)
     backend = ReadingBackend()
@@ -613,6 +614,7 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
     ):
         await owner.start_platforms()
         await eventually(lambda: native(owner, "sensor", sensor_id))
+        passes_at_once(source_for(owner, GATEWAY))  # P71
         _publish(
             owner,
             [

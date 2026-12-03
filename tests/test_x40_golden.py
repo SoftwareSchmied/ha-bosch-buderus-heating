@@ -175,6 +175,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from enum import Enum
 from itertools import groupby
 from pathlib import Path
@@ -189,17 +190,23 @@ from homeassistant.core import HomeAssistant, StateMachine
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.data import tokens_to_data
+from custom_components.bosch_buderus_heating.local_pacing import LOCAL_PASS_SPACING
 from custom_components.bosch_buderus_heating.pointt import (
     AuthTokens,
     Gateway,
     Resource,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
-from tests.ha_test_helpers import TEMPERATURE_UNIT_CAPABILITY, MockConfigEntry
+from tests.ha_test_helpers import (
+    TEMPERATURE_UNIT_CAPABILITY,
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from tests.helpers.heat_generator_contract import check_contract
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import (
@@ -2951,6 +2958,13 @@ async def _run_pointt(
         clock.now += 3600
         await source_of(entry).async_refresh()
         await hass.async_block_till_done()
+        if plant.options.get("local"):
+            # P71: the combined pass of local readings (at most 5 s later)
+            # belongs to the cycle.
+            async_fire_time_changed(
+                hass, dt_util.utcnow() + timedelta(seconds=LOCAL_PASS_SPACING + 1)
+            )
+            await hass.async_block_till_done()
         cycle = _cloud_requests(cloud)
         writes.phase(None)
         snapshot = _snapshot(hass, entry, writes)
