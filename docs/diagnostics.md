@@ -639,7 +639,10 @@ requests and changes no availability.
   (free text), `multipart` or `unsupported_shape`;
 - `counts`, `matching`, `only_local` (entities only the local access could
   give), `needs_cloud` (entities that need the cloud, such as controls, with
-  `needs_cloud_domains`), `local_only_with_cloud_path` (readings of paths the
+  `needs_cloud_domains`), `supplemented` (since 0.9.4-beta.3: on an iCom
+  gateway, the entities the local access feeds for readings the cloud refuses,
+  see `local_supplements`; before, they were listed under `needs_cloud`),
+  `local_only_with_cloud_path` (readings of paths the
   cloud offers that still become local-only sensors, because the cloud form
   gives no entity) and `mismatches` (differences in unit, device
   class, state class or allowed values; for entities only the registry knows,

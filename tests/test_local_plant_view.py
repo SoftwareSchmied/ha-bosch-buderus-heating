@@ -477,6 +477,7 @@ def test_shadow_comparison_counts_and_lists() -> None:
         "matching": 1,
         "only_local": 1,
         "needs_cloud": 2,
+        "supplemented": 0,
         "local_only_with_cloud_path": 1,
         "mismatches": 0,
     }
@@ -491,6 +492,103 @@ def test_shadow_comparison_counts_and_lists() -> None:
     assert report["needs_cloud_domains"] == {"number": 1, "sensor": 1}
     assert "A1B2C3D4E5" not in repr(report)
     assert report["truncated"] is False
+
+
+def test_locally_supplemented_entities_need_no_cloud() -> None:
+    """P72: the entities the local iCom access feeds for readings the cloud
+    refuses (P69) are listed as supplemented, not as needing the cloud."""
+    pump = cloud(
+        "/heatingCircuits/hc1/pumpModulation", "floatValue", 40, unitOfMeasure="%"
+    )
+    hours = cloud(
+        "/heatSources/workingTime/centralHeating", "floatValue", 0, unitOfMeasure="mins"
+    )
+    status = cloud("/dhwCircuits/dhw1/status", "stringValue", "ACTIVE")
+    primary = cloud(
+        "/heatSources/CHpumpModulation", "floatValue", 12, unitOfMeasure="%"
+    )
+    supplemented = description_shapes(
+        {item.path: item for item in (pump, hours, status, primary)}
+    )
+    assert len(supplemented) == 4
+    registry = {
+        **supplemented,
+        ("number", "heatingCircuits:hc1:manualRoomSetpoint"): EntityShape(),
+    }
+    view = build_local_plant_view([])
+    # The cloud reads the primary pump itself: its entity stays a cloud one.
+    report = shadow_comparison(
+        view,
+        cloud={},
+        registry=registry,
+        cloud_paths={primary.path},
+        icom_supplements=True,
+    )
+    assert report["supplemented"] == [
+        "sensor:dhwCircuits:dhw1:status",
+        "sensor:heatSources:workingTime:centralHeating",
+        "sensor:heatingCircuits:hc1:pumpModulation",
+    ]
+    assert report["needs_cloud"] == [
+        "number:heatingCircuits:hc1:manualRoomSetpoint",
+        "sensor:heatSources:CHpumpModulation",
+    ]
+    assert report["counts"]["supplemented"] == 3
+    assert report["counts"]["needs_cloud"] == 2
+    assert report["counts"]["cloud"] == 5
+    assert report["needs_cloud_domains"] == {"number": 1, "sensor": 1}
+    assert "40" not in repr(report["supplemented"])
+    # Without a local iCom access the same entities need the cloud.
+    other = shadow_comparison(
+        view, cloud={}, registry=registry, cloud_paths={primary.path}
+    )
+    assert other["supplemented"] == []
+    assert other["counts"]["needs_cloud"] == 5
+    assert other["needs_cloud_domains"] == {"number": 1, "sensor": 4}
+
+
+def test_a_matching_local_entity_is_never_supplemented() -> None:
+    """A reading the local view itself yields stays matching (P49b)."""
+    path, observation, resource = form("float")
+    view = build_local_plant_view([observation])
+    report = shadow_comparison(
+        view,
+        cloud=description_shapes({path: resource}),
+        registry={},
+        icom_supplements=True,
+    )
+    assert report["counts"]["matching"] == 1
+    assert report["supplemented"] == [] and report["needs_cloud"] == []
+
+
+@pytest.mark.parametrize(("device_type", "icom"), [("icom", True), (None, False)])
+async def test_the_report_tells_supplemented_entities_of_an_icom_gateway(
+    hass, device_type, icom
+) -> None:
+    """P72: the diagnostics hand the kind of gateway to the comparison."""
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        _local_plant_view,
+    )
+    from tests.helpers.write_contract import ContractGateway, contract_coordinator
+
+    coordinator = contract_coordinator(
+        hass, ContractGateway(), device_type=device_type
+    )
+    gateway_id = coordinator.gateway.gateway_id
+    entries = [
+        SimpleNamespace(
+            domain="sensor",
+            unique_id=f"{gateway_id}:heatingCircuits:hc1:pumpModulation",
+            unit_of_measurement="%",
+            original_device_class=None,
+            capabilities={"state_class": "measurement"},
+        )
+    ]
+    report = _local_plant_view(coordinator, [], entries)
+    listed = ["sensor:heatingCircuits:hc1:pumpModulation"]
+    assert report["supplemented"] == (listed if icom else [])
+    assert report["needs_cloud"] == ([] if icom else listed)
+    assert gateway_id not in repr(report)
 
 
 def test_shadow_comparison_reports_shape_differences() -> None:
