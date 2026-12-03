@@ -2086,7 +2086,14 @@ schema unchanged. Counts, ages and fixed codes only:
   the access reads for the cloud's entities (see
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
-  (such as `http_403`), `age_seconds` and `reads`. Never a value.
+  (such as `http_403`), `age_seconds` and `reads`. Since 0.9.4-beta.3 (still
+  schema 53) also `display`: whether the entity shows the last answer
+  (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
+  three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry
+  "off" of the state list), `error_marker` (an error entry of the state
+  list), `invalid_markers`, `placeholder`, `type_mismatch`, `unit_mismatch`
+  or `other`. The rules are those of the entity, for the entity this answer
+  gives. Never a value.
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.

@@ -26,6 +26,7 @@ from custom_components.bosch_buderus_heating.icom_inventory import (
     TreeInventory,
 )
 from custom_components.bosch_buderus_heating.icom_supplements import (
+    DISPLAY_CODES,
     EXPIRY_PERIODS,
     LIVE,
     PRIMARY_PUMP,
@@ -35,10 +36,12 @@ from custom_components.bosch_buderus_heating.icom_supplements import (
     TEMPLATES,
     CloudView,
     SupplementReadings,
+    display,
     expand,
     wanted,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.resource_catalog import (
     GAP_READINGS,
     ICOM_LOCAL_READINGS,
@@ -256,6 +259,107 @@ def test_the_diagnostics_hold_no_value() -> None:
     assert shown[SUPPLY]["state"] == "refused"
     assert shown[SUPPLY]["problem"] == "http_403"
     assert "47.25" not in repr(shown)
+
+
+# ------------------------------------- P72: why an entity shows no value
+
+
+FAST = "/heatingCircuits/hc1/fastHeatupFactor"
+MIN_OUTDOOR = "/system/minOutdoorTemp"
+
+
+def _answer(path: str, value, unit: str | None, *, kind="floatValue", **extra):
+    """An answer as the gateway sends it, through the parser of the access."""
+    document = {"id": path, "type": kind, "value": value, "writeable": 0}
+    if unit is not None:
+        document["unitOfMeasure"] = unit
+    document.update(extra)
+    return parse_resource(document, path=path)
+
+
+@pytest.mark.parametrize(
+    ("resource", "code"),
+    [
+        (_answer(FAST, 50, "%"), "shown"),
+        (_answer(FAST, 0, "%"), "shown"),
+        (_answer(FAST, -1, "%"), "negative"),
+        (_answer(FAST, -0.5, "%"), "negative"),
+        (_answer(FAST, None, "%"), "null"),
+        (_answer(FAST, -1, "%", state=[{"off": -1}]), "off_marker"),
+        (_answer(FAST, 255, "%", state=[{"invalid": 255}]), "error_marker"),
+        (_answer(FAST, 0, "%", state=[{"na": 0}]), "shown"),
+        (_answer(FAST, 32767.0, "%"), "placeholder"),
+        (_answer(FAST, "high", "%"), "type_mismatch"),
+        (_answer(FAST, 50, "kW"), "unit_mismatch"),
+        (_answer(FAST, "50", None, kind="stringValue"), "type_mismatch"),
+        (_answer(SUPPLY, 41.5, "C"), "shown"),
+        (_answer(SUPPLY, 41.5, None), "shown"),  # an iCom temperature in °C
+        (_answer(SUPPLY, -1, "C"), "shown"),
+        (_answer(SUPPLY, 255, "C"), "out_of_range"),
+        (_answer(SUPPLY, -3276.8, "C"), "placeholder"),
+        (_answer(MIN_OUTDOOR, -12, None), "unit_mismatch"),
+        (_answer(HEATING_TIME, 0, "mins"), "shown"),
+        (_answer(DHW_TIME, 1500, "min"), "shown"),
+        (_answer(HEATING_TIME, -1, "mins"), "negative"),
+        (_answer(HEATING_TIME, None, "mins"), "null"),
+        (_answer(HEATING_TIME, 0, "mins", state=[{"off": 0}]), "off_marker"),
+        (
+            _answer(HEATING_TIME, 65535, "mins", state=[{"invalid": 65535}]),
+            "error_marker",
+        ),
+        (_answer(HEATING_TIME, 10, "mins", state={"invalid": 1}), "invalid_markers"),
+        (_answer(HEATING_TIME, 2.0**60, "mins"), "out_of_range"),
+        (_answer(HEATING_TIME, 10, "kWh"), "unit_mismatch"),
+        (_answer(HEATING_TIME, 10, None), "unit_mismatch"),
+        (_answer(HEATING_TIME, "ten", "mins", kind="stringValue"), "type_mismatch"),
+        (_answer(STATUS, "ACTIVE", None, kind="stringValue"), "shown"),
+        (_answer(STATUS, None, None, kind="stringValue"), "null"),
+        (_answer(STATUS, 1, None), "type_mismatch"),
+        (_answer(PRIMARY_PUMP, 12, "%"), "shown"),
+        (_answer(PRIMARY_PUMP, -2, "%"), "negative"),
+        (_answer(NOMINAL, -1, "kW"), "shown"),  # no range for a power
+    ],
+    ids=lambda item: (
+        f"{item.path.rsplit('/', 1)[-1]}:{item.value!r}:{item.metadata.unit}"
+        if isinstance(item, Resource)
+        else str(item)
+    ),
+)
+def test_the_display_code_tells_why_no_value_is_shown(resource, code) -> None:
+    assert display(resource) == code
+    assert code in DISPLAY_CODES
+
+
+def test_the_diagnostics_tell_the_display_code_never_the_value() -> None:
+    readings = SupplementReadings()
+    readings.plan(
+        {FAST: RARE, PUMP: LIVE, SUPPLY: LIVE, STATUS: SLOW, NOMINAL: RARE}, 0.0
+    )
+    readings.answered(FAST, _answer(FAST, -7.25, "%"), 0.0, NOW)
+    readings.answered(PUMP, _answer(PUMP, 47.25, "%"), 0.0, NOW)
+    readings.answered(
+        STATUS, _answer(STATUS, "QX7", None, kind="stringValue"), 0.0, NOW
+    )
+    readings.answered(NOMINAL, _answer(NOMINAL, 12.75, "kW"), 0.0, NOW)
+    readings.failed(NOMINAL, "request_timeout", 10.0)
+    readings.refused(SUPPLY, "http_403")
+    shown = {item["path"]: item for item in readings.diagnostics(10.0)}
+    assert shown[FAST]["display"] == "negative"
+    assert shown[PUMP]["display"] == "shown"
+    assert shown[STATUS]["display"] == "shown"
+    assert shown[SUPPLY]["display"] == "no_answer"
+    # The last value stays while it is valid, with its code.
+    assert shown[NOMINAL]["display"] == "shown"
+    # An answer older than three periods: expired.
+    late = {
+        item["path"]: item for item in readings.diagnostics(EXPIRY_PERIODS * LIVE + 1)
+    }
+    assert late[PUMP]["state"] == "waiting" and late[PUMP]["display"] == "expired"
+    assert late[FAST]["display"] == "negative"
+    text = repr([shown, late])
+    for value in ("7.25", "47.25", "QX7", "12.75"):
+        assert value not in text
+    assert {item["display"] for item in shown.values()} <= DISPLAY_CODES
 
 
 def test_the_survey_answers_the_list_and_counts_finished_runs() -> None:
