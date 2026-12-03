@@ -143,8 +143,9 @@ an iCom access adds entities. The reads go in the access's own turns:
 measured values every minute, texts and operating times every five minutes,
 readings disabled by default every 15 minutes. A reading the gateway refuses
 as well is not asked again until the next survey of the tree answers it.
-Diagnostics: `local_supplements` (path, period, state, code and age, never a
-value). Expected, untested with values on a real installation.
+Diagnostics: `local_supplements` (path, period, state, code, age and, since
+0.9.4-beta.3, `display`: why the entity shows no value, such as `negative`,
+`null` or `off_marker`; never a value). Expected, untested with values on a real installation.
 
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).

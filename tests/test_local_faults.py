@@ -19,6 +19,7 @@ from custom_components.bosch_buderus_heating.faults import (
 from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
 from custom_components.bosch_buderus_heating.local_api.models import Fault, FaultList
 from custom_components.bosch_buderus_heating.pointt import Resource
+from tests.helpers.local_passes import immediate_local_passes
 
 NOW = datetime(2026, 11, 6, 3, 0, tzinfo=UTC)
 ITEM = {"ccd": 521, "dcd": "4U", "orig": "8", "dlv": "8", "fc": "4"}
@@ -268,6 +269,7 @@ def test_the_fault_hook_never_blocks_local_value_updates(caplog) -> None:
         ),
         async_update_listeners=MagicMock(),
     )
+    immediate_local_passes(fake)
     for _ in range(3):
         ManagedPointTCoordinator._local_updated(fake)
     assert fake.async_update_listeners.call_count == 3
@@ -543,6 +545,7 @@ def test_a_local_fault_event_refreshes_the_entities(monkeypatch) -> None:
         _local_fault_failure=MagicMock(),
         async_update_listeners=MagicMock(),
     )
+    immediate_local_passes(hook)
     managed_pointt.ManagedPointTCoordinator._local_updated(hook)
     hook.async_update_listeners.assert_called_once()
 

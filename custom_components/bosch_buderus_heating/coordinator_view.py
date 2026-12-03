@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from .coordinator import ResourceSnapshot, SnapshotSource
     from .discovery import DiscoveryDiagnostics
     from .entity_use import EntityUse
+    from .local_pacing import LocalPassPacer
     from .local_selection import LocalSelection
     from .pointt import Gateway, Resource
     from .update_gate import PassMemo
@@ -55,6 +56,12 @@ class CoordinatorView(Protocol):
     pass_memo: PassMemo | None
     source: SnapshotSource | object
     assumed_fresh: Callable[[str], Resource | None]
+
+    @property
+    def assuming_stored(self) -> bool:
+        """P71: deciding entity creation from the stored inventory."""
+        ...
+
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
     # X120: the cloud coordinators; read by ``update_gate.follow_clock``.
@@ -71,13 +78,14 @@ class CoordinatorView(Protocol):
     @property
     def rrc_program_admin_issue(self) -> str | None: ...
 
-    # Only the local view of a K40 (ManagedPointTCoordinator); the last two
+    # Only the local view of a K40 (ManagedPointTCoordinator); the last three
     # are ended for every coordinator by the view's cancel helpers.
     local_refreshing: bool
     local_changed_paths: frozenset[str] | None
     inventory_view: bool
     _hold_task: asyncio.Task[None] | None
     _inventory_expiry: Callable[[], None] | None
+    _local_passes: LocalPassPacer
 
     # Only a plant without a cloud account (iCom).
     without_cloud: bool

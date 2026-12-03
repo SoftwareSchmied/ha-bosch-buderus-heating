@@ -256,6 +256,10 @@ async def test_a_dormant_view_is_refused_while_the_access_is_on(hass) -> None:
         runtime._connection_phases[cloud] = ConnectionPhase.DISABLED
         assert runtime.retain_dormant(fresh, coordinator)
         runtime._retained.clear()
+        # P71: the view dropped by hand above ends like a released one, with
+        # no combined pass of local readings still waiting.
+        await coordinator.async_release_retention()
+        coordinator._local_passes.cancel()
 
 
 async def test_a_dormant_connection_never_requests(hass) -> None:

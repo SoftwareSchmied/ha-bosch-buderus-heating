@@ -815,6 +815,7 @@ def _local_plant_view(
         cloud_paths=cloud_paths,
         templates_compatible=compatible_templates(view, templates),
         per_source_entities=per_source,
+        icom_supplements=context_of(coordinator).icom,
     )
 
 
