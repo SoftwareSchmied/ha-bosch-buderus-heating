@@ -18,6 +18,7 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
+from tests.helpers.local_passes import passes_at_once
 from tests.test_connection_runtime import build, settle
 from tests.test_local_backed import (
     GATEWAY,
@@ -125,6 +126,7 @@ async def test_a_paired_local_reading_notifies_once(hass) -> None:
             lambda: getattr(source_for(owner, GATEWAY).source, "_published", False)
         )
         await settle(hass)
+        passes_at_once(source_for(owner, GATEWAY))  # P71: pacing aside here
         notified = []
         remove = runtime.subscribe(lambda: notified.append(1))
         try:
@@ -202,6 +204,7 @@ async def test_the_same_local_answer_read_again_updates_no_entity(hass) -> None:
         coordinator = source_for(owner, GATEWAY)
         await eventually(lambda: getattr(coordinator.source, "_published", False))
         await settle(hass)
+        passes_at_once(coordinator)  # P71: pacing aside here
         passes = []
         original = coordinator.async_update_listeners
 
