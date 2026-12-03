@@ -53,7 +53,8 @@ jobs:
           import sys
           # Native service descriptions import these HA base components.
           requirements = set()
-          for component in ("frontend", "conversation", "camera", "tts", "ffmpeg", "assist_pipeline"):
+          # From 2026.12 assist_pipeline also loads hassio (aiohasupervisor).
+          for component in ("frontend", "conversation", "camera", "tts", "ffmpeg", "assist_pipeline", "hassio"):
               manifest = importlib.resources.files("homeassistant").joinpath("components", component, "manifest.json")
               requirements.update(json.loads(manifest.read_text()).get("requirements", []))
           subprocess.check_call([sys.executable, "-m", "pip", "install", *sorted(requirements)])
