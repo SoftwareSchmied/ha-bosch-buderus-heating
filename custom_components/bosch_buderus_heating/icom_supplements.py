@@ -95,6 +95,12 @@ TEMPLATES: Final[tuple[tuple[str, float], ...]] = (
 )
 
 
+def listed(path: str) -> bool:
+    """Whether a path is a reading of the list (P72: its entity is fed by
+    the local access while the cloud does not offer it)."""
+    return path == PRIMARY_PUMP or icom_local_reading(path) is not None
+
+
 def expand(circuits: Mapping[str, Iterable[str]]) -> dict[str, float]:
     """The paths of the list for the circuits found, with their period.
 
