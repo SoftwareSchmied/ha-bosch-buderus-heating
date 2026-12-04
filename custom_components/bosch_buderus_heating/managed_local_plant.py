@@ -19,6 +19,9 @@ platforms. Its data is rebuilt from the local readings on every publication:
   counter the cloud never offered for the system (a plant set up with the
   local access only) starts from its first local reading (X75).
 - The local error list alone decides the fault state.
+- The entities follow a changed view at most once per five seconds (P76,
+  like the local readings of a cloud view, P71); a changed fault state at
+  once.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ import logging
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.config_entries import ConfigEntry
@@ -74,6 +77,8 @@ _LOGGER = logging.getLogger(__name__)
 LOCAL_PLANT_MODE = "local_plant"
 # A reading of the view that the local access does not supply right now.
 LOCAL_NOT_CURRENT_CATEGORY = "local_not_current"
+# P76: what the pacer gathers for a changed view (it has no paths of its own).
+_VIEW_CHANGED: Final = frozenset({"local_plant_view"})
 _COUNTER_CLASSES = frozenset(
     {SensorStateClass.TOTAL, SensorStateClass.TOTAL_INCREASING}
 )
@@ -503,8 +508,25 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
             self._fault_list_failure.failed(error)
         else:
             self._fault_list_failure.succeeded()
-        if changed or faults_changed:
-            self.async_update_listeners()
+        if faults_changed:
+            # A changed fault state shows at once and takes a waiting pass
+            # along (as with the readings of a cloud view, P71).
+            self._local_passes.changed(None)
+        elif changed:
+            # P76 (#150): the first change after a quiet spell at once, later
+            # ones together, at most one pass per 5 s; nothing is lost, the
+            # view itself is already up to date.
+            self._local_passes.changed(_VIEW_CHANGED)
+
+    @callback
+    def _local_pass(self, paths: frozenset[str] | None) -> None:
+        """The update pass of a changed view: every entity looks again (the
+        view has no narrowing by path)."""
+        if self.local_selection is None or not (
+            self.source.current() or self.local_retained
+        ):
+            return  # ended while a combined pass waited
+        self.async_update_listeners()
 
     def display_snapshot(self, path: str) -> ResourceSnapshot | None:
         if path in self._counter_paths:
