@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Slå tilgang på eller av",
-        "description": "Deaktivering gjelder bare denne tilgangen. Andre tilkoblinger fortsetter å kjøre. Anlegg og entiteter beholdes.",
+        "description": "Deaktivering gjelder bare denne tilgangen. Andre tilkoblinger fortsetter å kjøre. Anlegg og entiteter beholdes. Når skytilgangen er slått av, leses og styres et iCom-anlegg med aktivert lokal tilgang fullt ut via den.",
         "data": {
           "enabled": "Tilgang slått på"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Fjern skytilgang",
-        "description": "Påloggingen fjernes. Valgte anlegg med aktivert lokal tilgang viser fortsatt sine lokale måleverdier (tellere fortsetter fra siste viste verdi); et iCom-anlegg beholder også styringen sin via den lokale tilgangen, alle andre anlegg er skrivebeskyttet. Anlegg uten slik tilgang beholder entitetene sine uten gjeldende verdier. Hvis du logger på igjen senere, fortsetter de samme entitetene. For en midlertidig pause slår du heller av tilgangen.",
+        "description": "Påloggingen fjernes. Valgte anlegg med aktivert lokal tilgang viser fortsatt sine lokale måleverdier (tellere fortsetter fra siste viste verdi); et iCom-anlegg beholder også styringen sin via den lokale tilgangen, alle andre anlegg er skrivebeskyttet. Anlegg uten slik tilgang beholder entitetene sine uten gjeldende verdier. Hvis du logger på igjen senere, fortsetter de samme entitetene. For en pause slår du heller av tilgangen: påloggingen forblir lagret. Et iCom-anlegg med aktivert lokal tilgang fungerer da også fullt ut via den, også varig.",
         "data": {
           "confirm": "Fjern denne tilgangen"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Bare mulig via skytilgangen: dette anlegget er satt opp uten skykonto. Ingenting ble sendt."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Bare mulig via skytilgangen: skytilgangen til dette anlegget er slått av. Slå den på for å bruke dette. Ingenting ble sendt."
     },
     "holiday_end_not_after_start": {
       "message": "Slutten må være etter starten. Velg en senere slutt."

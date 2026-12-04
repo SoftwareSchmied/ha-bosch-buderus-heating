@@ -464,14 +464,19 @@ class IcomSource:
     def tree_mode(self) -> bool:
         """P16b.1: whether the system's view reads the whole tree through this
         access (a system without a cloud). The access then reads nothing of
-        its own but the gateway's ID."""
+        its own but the gateway's ID.
+
+        X152: also while the system's cloud access is switched off, and while
+        its view is handed to that cloud switched on again (until it
+        publishes): the same view, so the gateway is never asked twice.
+        """
         context = self.context
-        return (
-            LOCAL_PLANT_TREE
-            and context is not None
-            and not self._cloud_bound()
-            and self._local_plant()
-        )
+        if not LOCAL_PLANT_TREE or context is None:
+            return False
+        if not self._cloud_bound():
+            return self._local_plant()
+        check = getattr(context.runtime, "local_tree_target", None)
+        return callable(check) and check(self.binding.target_id) is True
 
     async def tree_read(self, path: str) -> IcomReply:
         """P16b.1: one read of the system's view, through this access.
