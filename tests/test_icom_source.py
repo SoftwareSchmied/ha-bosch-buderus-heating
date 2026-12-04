@@ -863,6 +863,43 @@ async def test_refresh_does_nothing_while_the_access_is_paused(hass, gateway, ru
     assert source(p).refresh(("/heatSources/flameStatus",)) == 0
 
 
+async def test_searching_again_asks_the_paths_the_gateway_did_not_offer(
+    hass, gateway, running
+):
+    # X154: a search on request searches the circuits again and asks the
+    # paths the gateway did not offer at once, not only after a week.
+    p = running
+    await until(hass, lambda: len(source(p).diagnostics()["resources"]) > 35)
+    await until(hass, lambda: source(p).rescan_state() == "ready")
+    absent = [
+        record.request.path for record in source(p)._records.values() if record.absent
+    ]
+    assert absent, "the fixture does not offer every pair path"
+    counts = {path: gateway.count(path) for path in absent}
+    directories = gateway.count("/heatingCircuits")
+    assert source(p).rescan() == "planned"
+    await until(
+        hass,
+        lambda: (
+            all(gateway.count(path) > counts[path] for path in absent)
+            and gateway.count("/heatingCircuits") > directories
+        ),
+    )
+    # The search is over; nothing the gateway did not answer for is gone.
+    await until(hass, lambda: source(p).rescan_state() == "ready")
+    assert {record.request.path for record in source(p)._records.values()} >= set(
+        absent
+    )
+
+
+async def test_searching_again_waits_while_the_access_is_paused(hass, gateway, running):
+    p = running
+    gateway.hang = True
+    await until(hass, lambda: source(p).pause_reason == "connection")
+    assert source(p).rescan_state() == "paused"
+    assert source(p).rescan() == "paused"
+
+
 async def test_the_connection_test_reads_the_identity_once(
     hass, gateway, running, monkeypatch
 ):
