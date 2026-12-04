@@ -5,6 +5,11 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local iCom access: a value no longer disappears for a week after a single 404 (#166):** a path that had given a value and then answered 404 or 403 once was not asked again for a week, so values such as the modulation stayed unavailable for a week or until a restart. Such a path now counts as missing only for now: it is asked again after 5 and 15 minutes and then hourly until it answers, its last value stays until it expires, and the entity shows a value again as soon as the gateway answers. A circuit directory that listed circuits keeps them the same way, and a path the daily survey of the tree answers is asked again at once. Paths that never gave a value are still asked weekly. The diagnostics show such a path with `transient_not_found` (stage and next attempt; schema stays 53). Thank you for the detailed report in #166.
+- **Local access of a K30/K40: a path that gave a value is asked again within an hour:** after 403, 404 or 406 such a path was asked again only after its period, for daily values a day later; it is now asked again hourly at the latest. Paths that never gave a value keep their pauses of one hour, six hours and a week.
+
 ## [0.9.4-beta.3] - 2026-12-03
 
 > [!IMPORTANT]
