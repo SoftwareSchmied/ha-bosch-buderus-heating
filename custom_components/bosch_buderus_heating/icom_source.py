@@ -10,6 +10,11 @@ requests, so the access is careful:
 * each reading has the period of the K40 polling policy, at least the
   configured local interval and never below 120 s;
 * a path the gateway does not offer (404, 403) is asked again after a week;
+  one that gave a value in this run (or that a survey of the tree answered)
+  is missing only for now (X153, #166): it is asked again after 5 and 15
+  minutes and then hourly until it answers, and its last value stays until
+  it expires; a circuit directory that listed circuits keeps them the same
+  way;
 * two failed requests in a row (timeout, no connection, no answer of the
   gateway) pause the whole access; each further pause in a row is longer
   (1, 2, 5, 10, 20, 30 minutes) until a reading works again; an overload
@@ -105,6 +110,7 @@ from .icom_identity import (
 )
 from .icom_inventory import TreeInventory, result_code
 from .icom_plan import DIRECTORIES, FAULT_PATH, circuit_ids, fault_list, readings
+from .icom_supplements import OK as SURVEY_OK
 from .icom_supplements import (
     CloudView,
     SupplementReading,
@@ -119,6 +125,7 @@ from .local_api.errors import LocalResourceError
 from .local_api.models import LocalObservation
 from .local_polling.inventory import (
     NOT_FOUND_RETRY,
+    SEEN_NOT_FOUND_RETRY,
     Freshness,
     ResourceView,
     late_after,
@@ -249,6 +256,11 @@ class _Record:
     failures: int = 0
     # The gateway does not offer this path (asked again after a week).
     absent: bool = False
+    # X153: the path gave a value in this run (or a survey answered it), so a
+    # 404 or 403 is taken as missing only for now.
+    seen: bool = False
+    # X153: such answers in a row since the last value (the retry stage).
+    transient: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -342,6 +354,8 @@ class IcomSource:
         self.supplements = SupplementReadings()
         self._supplement_plan_at: float | None = None
         self._surveys_seen = 0
+        # X153: circuit directories missing in a row after they listed circuits.
+        self._directories_missing = 0
 
     # ------------------------------------------------------------ interface
 
@@ -613,6 +627,9 @@ class IcomSource:
             # P16.3: the searches for the gateway (counts, a masked name).
             "address_search": _address_diagnostics(self.connection.factory.hass),
             "circuits": {key: len(ids) for key, ids in sorted(self._circuits.items())},
+            # X153: circuit directories that listed circuits and now answer
+            # 404 or 403 in a row (their circuits are kept); 0 normally.
+            "circuit_directories_missing": self._directories_missing,
             "discovery_complete": len(self._circuits) == len(DIRECTORIES),
             "identity_check_age_seconds": None
             if self._identity_at is None
@@ -632,6 +649,11 @@ class IcomSource:
                     or self.period(record.request),
                     "problem": record.problem or record.last_failure,
                     "absent": record.absent,
+                    # X153: a path that gave a value and now answers 404 or
+                    # 403: how often in a row and when it is asked again.
+                    "transient_not_found": _transient(
+                        record.transient, record.due, now
+                    ),
                 }
                 for record in self._records.values()
                 if record.attempted
@@ -1172,8 +1194,8 @@ class IcomSource:
         week (paths) or a day (directories)."""
         now = monotonic()
         for record in self._records.values():
-            if record.absent:
-                record.absent = False
+            if record.absent or record.transient:
+                record.absent, record.transient = False, 0
                 record.due = now
         self._discovery_due = now
 
@@ -1506,7 +1528,9 @@ class IcomSource:
         inventory = self.inventory
         if inventory.completed != self._surveys_seen:
             self._surveys_seen = inventory.completed
-            self.supplements.survey(inventory.results(), now)
+            results = inventory.results()
+            self.supplements.survey(results, now)
+            self._survey_records(results, now)
         if (
             self._supplement_plan_at is not None
             and now - self._supplement_plan_at < SUPPLEMENT_PLAN_PERIOD
@@ -1516,6 +1540,18 @@ class IcomSource:
         view = self._cloud_view()
         if view is not None:
             self.supplements.plan(wanted(expand(self._circuits), view), now)
+
+    def _survey_records(self, results: Mapping[str, str], now: float) -> None:
+        """X153: a path of the own reads that a survey of the tree answered
+        has given a value in this run: a 404 or 403 of it is missing only for
+        now, and one waiting for a week is asked again at once."""
+        for path, record in self._records.items():
+            if results.get(path) != SURVEY_OK:
+                continue
+            record.seen = True
+            if record.absent:
+                record.absent, record.problem = False, None
+                record.due = min(record.due, now)
 
     def _cloud_view(self) -> CloudView | None:
         """What the cloud's last finished discovery of this system knows: the
@@ -1567,7 +1603,7 @@ class IcomSource:
             if error.problem in PATH_PROBLEMS:
                 # The gateway answered, only not for this path.
                 self._succeeded()
-                self.supplements.refused(path, result_code(error))
+                self.supplements.refused(path, result_code(error), started)
                 return _OK
             self.supplements.failed(path, result_code(error), started)
             return self._failed(error)
@@ -1593,14 +1629,20 @@ class IcomSource:
         assert client is not None
         found: dict[str, tuple[str, ...]] = {}
         complete = True
+        missing = False
         for key, (directory, prefix) in DIRECTORIES.items():
             try:
                 reply = await client.get(directory)
             except IcomError as error:
                 if error.problem in PATH_PROBLEMS:
+                    self._failures_in_row = 0
+                    if self._circuits.get(key):
+                        # X153: it listed circuits before: missing only for
+                        # now; its circuits and their readings stay.
+                        missing = True
+                        continue
                     # No such circuits on this installation.
                     found[key] = ()
-                    self._failures_in_row = 0
                     continue
                 verdict = self._failed(error)
                 if verdict is not _OK:
@@ -1613,9 +1655,14 @@ class IcomSource:
         for key, ids in found.items():
             previous[key] = ids
         self._circuits = previous
-        self._discovery_due = monotonic() + (
-            DISCOVERY_PERIOD if complete else DISCOVERY_RETRY
-        )
+        delay = DISCOVERY_PERIOD if complete else DISCOVERY_RETRY
+        if missing:
+            stage = min(self._directories_missing, len(SEEN_NOT_FOUND_RETRY) - 1)
+            delay = min(delay, SEEN_NOT_FOUND_RETRY[stage])
+            self._directories_missing += 1
+        else:
+            self._directories_missing = 0
+        self._discovery_due = monotonic() + delay
         self._rebuild()
         return _OK
 
@@ -1674,6 +1721,7 @@ class IcomSource:
         record.previous_success = observation.observed_monotonic
         record.observation, record.problem, record.absent = observation, None, False
         record.failures, record.last_failure = 0, None
+        record.seen, record.transient = True, 0
         record.scheduled_period = interval
         record.due = started + interval
         self._pauses = 0
@@ -1685,6 +1733,16 @@ class IcomSource:
         if error.problem in PATH_PROBLEMS:
             # The gateway answered, only not for this path.
             self._succeeded()
+            if record.seen:
+                # X153 (#166): it gave a value in this run, so it is missing
+                # only for now (a busy gateway can answer 404 for a path it
+                # has): asked again after 5 and 15 minutes, then hourly; the
+                # last value stays until it expires.
+                stage = min(record.transient, len(SEEN_NOT_FOUND_RETRY) - 1)
+                record.transient += 1
+                record.last_failure = error.problem.value
+                record.due = started + SEEN_NOT_FOUND_RETRY[stage]
+                return _OK
             record.observation, record.absent = None, True
             record.problem = error.problem.value
             record.due = started + NOT_FOUND_RETRY
@@ -1721,6 +1779,13 @@ class IcomSource:
                 )
         # X105: the check cache of the published states is not needed any more.
         forget_validated(self.binding.connection_id)
+
+
+def _transient(stage: int, due: float, now: float) -> dict[str, int] | None:
+    """X153: the retry stage of a path missing only for now, or None."""
+    if not stage:
+        return None
+    return {"stage": stage, "next_in_seconds": round(max(0.0, due - now))}
 
 
 def refusal_issue_id(entry_id: str, connection_id: str) -> str:
