@@ -84,7 +84,11 @@ class RecordingsView:
         values = []
         for part in measure.parts:
             ledger = self._manager.ledgers.get(part)
-            value = month_value(ledger, first, today) if ledger is not None else None
+            value = (
+                month_value(ledger, first, today, self._manager.day_complete)
+                if ledger is not None
+                else None
+            )
             if value is None:
                 return None
             values.append(value)

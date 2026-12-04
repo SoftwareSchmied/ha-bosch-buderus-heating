@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Energy and performance factors on days with defrosts or an outage:** a heat pump leaves an hour with negative energy (a defrost takes heat back from the hot water) out of its hourly recording, but nets it in its month values. The previous month and the year of the recorded energy now take the plant's confirmed month value, so heating plus hot water is the total again (on my heat pump November's hot water is 119 kWh instead of 128.72 kWh); in the first three days of a month the integration reads the month value again until it is confirmed. The performance factors take the heat and the electricity of a day from the same source (the counters first) and no longer use a day the plant recorded only partly (on my heat pump heating 4.37 instead of 4.62 on a day with six hours not recorded), so a factor no longer changes after midnight once the recording is confirmed. *Yesterday (system recording)* shows how many hours the plant recorded (`hours_recorded`, `hours_in_day`, `hours_with_value`), a month or year summed from days how many of them were recorded only partly (`incomplete_days`). The documentation named switching between heating and hot water as the cause; the cause is the defrost. I checked this against ten days of recordings of my heat pump; the read after the change of month is tested with simulated answers only.
+
 ## [0.9.4-beta.3] - 2026-12-03
 
 > [!IMPORTANT]

@@ -102,6 +102,10 @@ class DailyValue:
         return self.y / self.c if self.mean else self.y
 
     mean: bool = False
+    # P77: False when the plant recorded fewer hours of the day than it has
+    # (it was off or not reachable, ``RecordingsManager.day_complete``); an
+    # hour one series leaves out on its own (a defrost) does not count.
+    complete: bool = True
 
 
 @dataclass(slots=True)

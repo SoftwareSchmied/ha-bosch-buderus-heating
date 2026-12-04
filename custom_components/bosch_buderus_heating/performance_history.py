@@ -17,14 +17,19 @@ Where the values come from:
   start during the day, and for a mode not read in that time, it is the
   counters' long-term statistic at midnight. Without either, today stays
   unknown until the next midnight.
-* Earlier days: the plant's own recordings (``recordings``) for the
-  electricity and the total heat, the counters' long-term statistics for the
-  heat per mode (the recordings count hours in which the plant switches
-  between the modes for both). Each falls back to the other source.
-  Months without all of their days take the plant's month value.
+* Earlier days: the heat and the electricity of a day always come from the
+  same source (P77): the counters' long-term statistics where they have
+  both, else the plant's own recordings (``recordings``) where they have
+  both. The counters are complete and net the defrost; the plant leaves
+  hours with negative energy (a defrost that takes heat back from the hot
+  water) out of its hourly recording, so its hot water is too high there,
+  and a day the plant recorded only partly (off or not reachable) is no
+  day of the recordings at all. Only where neither has both, each comes
+  from where it is. Months without all of their days take the plant's
+  month value.
 * A hybrid system's heat pump (modes ``hp:*``): its own recordings under its
   heat source (heat and compressor, all modes) first, its counters'
-  statistics only where those are missing.
+  statistics only where those are missing; also in pairs.
 
 A boiler (P14.4, ``boiler_efficiency``): once a boiler efficiency sensor
 asks for it (``track_boiler``), the heat, the fuel (the burner), the
@@ -296,6 +301,8 @@ class PerformanceHistory:
         self._recorded_months: dict[tuple[str, str], dict[date, Amount]] = {}
         # Today's recorded hours of a heat pump's modes (``_today_recorded``).
         self._recorded_today: dict[tuple[str, str], Amount] = {}
+        # P77: confirmed recorded days left out as recorded only partly.
+        self._incomplete: dict[tuple[str, str], int] = {}
         self._counted: dict[tuple[str, str], dict[date, float]] = {}
         # First and last counted day per counter (``_counted_amount``).
         self._counted_span: dict[tuple[str, str], tuple[date, date]] = {}
@@ -939,6 +946,7 @@ class PerformanceHistory:
         recorded: dict[tuple[str, str], dict[date, Amount]] = {}
         months: dict[tuple[str, str], dict[date, Amount]] = {}
         current: dict[tuple[str, str], Amount] = {}
+        incomplete: dict[tuple[str, str], int] = {}
         pump = self._heat_pump_recording_keys()
         wanted = {
             **RECORDING_KEYS,
@@ -959,8 +967,13 @@ class PerformanceHistory:
             for value in view.daily(key, start, yesterday):
                 amount = value.value
                 # Only confirmed days: a day still open (yesterday before its
-                # second read) falls back to the counters.
+                # second read) falls back to the counters. P77: a day the
+                # plant recorded only partly (off or not reachable for some
+                # hours) is no day of the recordings either.
                 if amount is not None and amount >= 0 and value.final:
+                    if not value.complete:
+                        incomplete[item] = incomplete.get(item, 0) + 1
+                        continue
                     days[value.day] = Amount(amount, _recording_source(value.source))
             recorded[item] = days
             found: dict[date, Amount] = {}
@@ -982,6 +995,7 @@ class PerformanceHistory:
             months[item] = found
         self._recorded, self._recorded_months = recorded, months
         self._recorded_today = current
+        self._incomplete = incomplete
         self._first.clear()
 
     async def async_refresh(self, *, full: bool = False) -> None:
@@ -1070,12 +1084,9 @@ class PerformanceHistory:
 
     # ------------------------------------------------------------- periods
     def _amount(self, mode: str, quantity: str, day: date) -> Amount | None:
+        """A boiler's quantity of a day (P14.4): the recordings first."""
         recorded = self._recorded.get((mode, quantity), {}).get(day)
-        counted = self._counted_amount((mode, quantity), day)
-        if quantity == HEAT and mode != "total" and not is_heat_pump_mode(mode):
-            # Heat per mode: the counters first (see the module text).
-            return counted or recorded
-        return recorded or counted
+        return recorded or self._counted_amount((mode, quantity), day)
 
     def _counted_amount(self, item: tuple[str, str], day: date) -> Amount | None:
         """A day's change of the counters, unless a neighbouring day has no
@@ -1101,8 +1112,24 @@ class PerformanceHistory:
         return Amount(value, COUNTERS)
 
     def _pair(self, mode: str, day: date) -> tuple[Amount, Amount] | None:
-        heat = self._amount(mode, HEAT, day)
-        power = self._amount(mode, ELECTRICITY, day)
+        """P77: a day's heat and electricity from the same source: the
+        counters where they have both (a heat pump of a hybrid system: its
+        recordings first), else the other source where it has both. Only
+        where neither has both, each comes from where it is, as before."""
+        counted = (
+            self._counted_amount((mode, HEAT), day),
+            self._counted_amount((mode, ELECTRICITY), day),
+        )
+        recorded = (
+            self._recorded.get((mode, HEAT), {}).get(day),
+            self._recorded.get((mode, ELECTRICITY), {}).get(day),
+        )
+        order = (recorded, counted) if is_heat_pump_mode(mode) else (counted, recorded)
+        for heat, power in order:
+            if heat is not None and power is not None:
+                return heat, power
+        heat = counted[0] or recorded[0]
+        power = counted[1] or recorded[1]
         return (heat, power) if heat is not None and power is not None else None
 
     def _month_pair(self, mode: str, first: date) -> tuple[Amount, Amount] | None:
@@ -1360,6 +1387,11 @@ class PerformanceHistory:
             "days_counted": {
                 f"{mode}_{quantity}": len(days)
                 for (mode, quantity), days in sorted(self._counted.items())
+            },
+            # P77: confirmed recorded days left out, recorded only partly.
+            "days_recorded_incomplete": {
+                f"{mode}_{quantity}": count
+                for (mode, quantity), count in sorted(self._incomplete.items())
             },
             "today_start": self._baseline_method
             if self._baseline_day == self.today()
