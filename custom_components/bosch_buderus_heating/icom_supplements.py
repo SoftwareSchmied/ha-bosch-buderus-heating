@@ -15,7 +15,9 @@ rules), so a cloud that offers the reading later continues the same entity.
 * A reading the gateway refuses as well (403, 404) is not asked again until
   the next survey of the tree (``icom_inventory``) answers it; one the
   survey answers with 403 or 404 is not read at all until a later survey
-  answers it.
+  answers it. X153 (#166): a reading that was answered before is missing only
+  for now instead: asked again after 5 and 15 minutes, then hourly, and a
+  survey's refusal does not stop its reads.
 * A failed request (no answer, an unusable answer) is asked again after a
   minute at the latest and counts for the pauses of the access.
 * A reading is shown for three of its periods after its last answer.
@@ -59,6 +61,11 @@ RARE: Final = 900.0
 EXPIRY_PERIODS: Final = 3
 # A failed request is asked again after at most this many seconds.
 RETRY: Final = 60.0
+# X153 (#166): a path answered before and refused now is asked again after
+# these delays (the last one from then on); the same steps as
+# local_polling.inventory.SEEN_NOT_FOUND_RETRY, kept here so this module
+# stays pure logic.
+SEEN_NOT_FOUND_RETRY: Final = (300.0, 900.0, 3600.0)
 # A defensive bound of the paths of one access, not a device limit.
 MAX_PATHS: Final = 96
 # The answers of the cloud's discovery (and of the survey) that say the path
@@ -288,6 +295,10 @@ class _Item:
     problem: str | None = None
     failures: int = 0
     reads: int = 0
+    # X153: answered once, so a refusal is missing only for now; the
+    # refusals in a row since the last answer (the retry stage).
+    seen: bool = False
+    transient: int = 0
 
 
 class SupplementReadings:
@@ -338,14 +349,24 @@ class SupplementReadings:
             return
         item.resource, item.observed_at, item.observed = resource, at, now
         item.absent, item.problem, item.failures = None, None, 0
+        item.seen, item.transient = True, 0
         item.reads += 1
         item.due = now + item.period
 
-    def refused(self, path: str, code: str) -> None:
+    def refused(self, path: str, code: str, now: float) -> None:
         """The gateway does not offer the path (403, 404): its value goes and
-        it waits for the next survey of the tree."""
+        it waits for the next survey of the tree. X153: a path answered before
+        is missing only for now: asked again after 5 and 15 minutes, then
+        hourly; its last value stays until it expires."""
         item = self._items.get(path)
         if item is None:
+            return
+        if item.seen:
+            stage = min(item.transient, len(SEEN_NOT_FOUND_RETRY) - 1)
+            item.transient += 1
+            item.problem = code
+            item.reads += 1
+            item.due = now + SEEN_NOT_FOUND_RETRY[stage]
             return
         item.resource = item.observed_at = item.observed = None
         item.absent, item.problem, item.failures = code, code, 0
@@ -378,6 +399,9 @@ class SupplementReadings:
         refused path the survey did not read is asked once more."""
         for path, item in self._items.items():
             result = results.get(path)
+            if result in REFUSED and item.seen:
+                # X153: answered before: its own reads decide.
+                continue
             if result in REFUSED:
                 item.resource = item.observed_at = item.observed = None
                 item.absent = item.problem = result
@@ -429,6 +453,13 @@ class SupplementReadings:
                 if item.observed is None
                 else round(max(0.0, now - item.observed)),
                 "reads": item.reads,
+                # X153: a path answered before that is refused now.
+                "transient_not_found": None
+                if not item.transient
+                else {
+                    "stage": item.transient,
+                    "next_in_seconds": round(max(0.0, item.due - now)),
+                },
                 "display": NO_ANSWER
                 if item.resource is None
                 else display(item.resource)
