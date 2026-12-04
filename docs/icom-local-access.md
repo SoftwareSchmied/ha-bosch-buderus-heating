@@ -294,7 +294,11 @@ and the readings come back once the gateway answers normally again. What only
 the cloud offers is missing: recordings (energy history), the
 firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
-removed, the system continues in the same way.
+removed or switched off (switched off: 0.9.4, #166), the system continues in
+the same way, under the same entities. Switched off, the sign-in stays saved:
+switching the cloud connection on again keeps the system read through the
+local access until the cloud has delivered its first values, then the cloud
+takes over the same entities.
 
 **Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every
@@ -377,7 +381,8 @@ periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
 cloud does not answer (they are then refused); without a cloud access they are
 not written, and the two actions for the gateway clock and the CAN holiday
-say that they need a cloud account. The gateway's own settings (passwords,
+say that they need a cloud account (with the cloud access switched off: that
+it must be switched on). The gateway's own settings (passwords,
 firmware, network, clock) are never written through the local access. The diagnostics count the local
 writes (sent, confirmed, not confirmed, refused), the first way of each change
 and why it was chosen, each change the other way took over (by direction and

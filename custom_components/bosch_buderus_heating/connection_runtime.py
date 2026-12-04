@@ -132,6 +132,33 @@ def plant_gateway(kind: str, target: Mapping[str, Any]) -> str | None:
     return gateway if isinstance(gateway, str) else None
 
 
+def cloud_state(
+    snapshot: ConfigurationSnapshot, target_id: str, options: JsonObject | None = None
+) -> str | None:
+    """X152: how the cloud reaches a system now, from the configuration.
+
+    ``"on"``: a selected system of a switched-on cloud access; ``"off"``:
+    every selected cloud binding of the system belongs to a switched-off
+    access (its sign-in and selection stay); None: no selected cloud binding
+    (none, removed or the system deselected).
+    """
+    options = snapshot.to_options() if options is None else options
+    bindings = section(options, "bindings")
+    connections = section(options, "connections")
+    state: str | None = None
+    for key, binding in snapshot.bindings.items():
+        if (
+            binding.target_id != target_id
+            or binding.adapter != "pointt"
+            or not bindings.get(key, {}).get("enabled")
+        ):
+            continue
+        if connections.get(binding.connection_id, {}).get("enabled"):
+            return "on"
+        state = "off"
+    return state
+
+
 class CachedConfiguration(ConfigurationManagement):
     """Parse the entry's configuration once per stored version.
 
@@ -579,24 +606,29 @@ class ConnectionRuntime:
     # ----------------------------------- R1: systems without a cloud access
 
     def target_view_gateways(self, *, marked: bool = False) -> dict[str, str]:
-        """Targets shown from their local readings after their cloud access
-        was removed (R1, P49b), with their gateway.
+        """Targets shown from their local readings without a cloud, with
+        their gateway.
 
-        Only with the explicit mark set when the access was removed, no cloud
-        binding of the target and an enabled local access (``marked``: every
-        marked target, with or without a local access, for its kept
-        descriptions; the mark stays when the local access is removed).
+        R1 (P49b): with the explicit mark set when the cloud access was
+        removed, no cloud binding of the target and an enabled local access
+        (``marked``: every marked target, with or without a local access,
+        for its kept descriptions; the mark stays when the local access is
+        removed). X152: also an iCom system whose cloud access is switched off
+        while its local access is on; it is read in full like a system whose
+        cloud access was removed (not with ``marked``: its cloud binding
+        keeps its descriptions).
         """
         from .local_selection import LocalSelection
 
         snapshot = self.snapshot
-        options = section(snapshot.to_options(), "targets")
+        options = section(self._options(), "targets")
         result: dict[str, str] = {}
         for target_id, target in snapshot.targets.items():
-            if options.get(target_id, {}).get("local_plant") is not True or any(
+            removed = options.get(target_id, {}).get("local_plant") is True and not any(
                 binding.target_id == target_id and binding.adapter == "pointt"
                 for binding in snapshot.bindings.values()
-            ):
+            )
+            if not removed and (marked or not self.switched_off_tree(target_id)):
                 continue
             gateway = plant_gateway(target.kind, target.to_data())
             if isinstance(gateway, str) and (
@@ -605,11 +637,99 @@ class ConnectionRuntime:
                 result[target_id] = gateway
         return result
 
+    # ---------- X152: an iCom system with its cloud access switched off
+
+    def cloud_state(self, target_id: str) -> str | None:
+        """X152: "on", "off" (switched off) or None (see ``cloud_state``)."""
+        return cloud_state(self.snapshot, target_id, self._options())
+
+    def _icom_tree(self, target_id: str) -> bool:
+        """Whether the target can be read in full through an enabled iCom
+        access (P16b.1)."""
+        from .icom_plant import icom_plant_target
+        from .local_selection import LocalSelection
+
+        return (
+            icom_plant_target(self, target_id)
+            and LocalSelection(self, target_id).has_local_access
+        )
+
+    def switched_off_tree(self, target_id: str) -> bool:
+        """X152: an iCom system whose cloud access is switched off and whose
+        local access is on is read in full through it, like one whose cloud
+        access was removed: the same entities, controls and fault list, only
+        the sign-in stays. Never a K30/K40 system (their view is unchanged)."""
+        return self.cloud_state(target_id) == "off" and self._icom_tree(target_id)
+
+    def tree_handover_allowed(self, target_id: str) -> bool:
+        """X152: the cloud access of such a system was switched on again: its
+        view keeps reading the gateway until the cloud publishes."""
+        return self.cloud_state(target_id) == "on" and self._icom_tree(target_id)
+
+    def tree_handover(self, target_id: str) -> object | None:
+        """X152: the view of the target kept for its cloud switched on again
+        (until that publishes), if any."""
+        for binding_id, (data, _) in self._retained.items():
+            binding = self.snapshot.bindings.get(binding_id)
+            if (
+                binding is not None
+                and binding.target_id == target_id
+                and getattr(data, "reads_gateway_tree", False) is True
+            ):
+                return data
+        return None
+
+    def local_tree_target(self, target_id: str) -> bool:
+        """X152: whether the iCom access of a target with a cloud binding
+        reads for the system's view: the cloud access is switched off, or the
+        view is handed to the cloud switched on again (``IcomSource``)."""
+        return (
+            self.switched_off_tree(target_id)
+            or self.tree_handover(target_id) is not None
+        )
+
+    def _hand_to_tree(self, target_id: str) -> None:
+        """X152: the view of a switched-off cloud binding ends before the
+        target's full view starts; the build waits until it saved its fault
+        baseline (like the bindings of a removed cloud access, R1)."""
+        for key, binding in self.snapshot.bindings.items():
+            if binding.target_id != target_id or binding.adapter != "pointt":
+                continue
+            self._target_waits.setdefault(target_id, set()).add(key)
+            retained = self._retained.get(key)
+            if retained is not None and (
+                getattr(retained[0], "reads_gateway_tree", False) is not True
+            ):
+                self._release(key)
+
+    def _settle_tree_handovers(self, eligible: Mapping[str, str]) -> None:
+        """X152: a view handed to the cloud switched on again goes back to
+        its target when the cloud is switched off again before it published;
+        one no longer wanted (the local access off) ends."""
+        for binding_id, (data, _) in tuple(self._retained.items()):
+            if getattr(data, "reads_gateway_tree", False) is not True:
+                continue
+            binding = self.snapshot.bindings.get(binding_id)
+            target_id = binding.target_id if binding is not None else None
+            if (
+                target_id is not None
+                and target_id in eligible
+                and target_id not in self._target_views
+                and target_id not in self._target_building
+            ):
+                del self._retained[binding_id]
+                self._target_views[target_id] = data
+                continue
+            check = getattr(data, "retain_for_local", None)
+            if check is None or not check():
+                self._release(binding_id)
+
     def target_views(self) -> dict[str, object]:
         return dict(self._target_views)
 
     def _synchronize_target_views(self) -> None:
         eligible = self.target_view_gateways()
+        self._settle_tree_handovers(eligible)
         for target_id, view in tuple(self._target_views.items()):
             outdated = getattr(view, "outdated", None)
             if target_id not in eligible:
@@ -622,6 +742,7 @@ class ConnectionRuntime:
                 self._next_target_generation(target_id)  # the build is dropped
         for target_id, gateway_id in eligible.items():
             if target_id not in self._target_views:
+                self._hand_to_tree(target_id)
                 self._start_target_view(target_id, gateway_id)
 
     def _next_target_generation(self, target_id: str) -> int:
@@ -1315,7 +1436,12 @@ class ConnectionRuntime:
         for binding_id, (data, _) in tuple(self._retained.items()):
             binding = self.snapshot.bindings.get(binding_id)
             hold = getattr(data, "hold_without_cloud", None)
-            if binding is None or binding.connection_id != connection_id:
+            if (
+                binding is None
+                or binding.connection_id != connection_id
+                # X152: read in full instead; this view ends.
+                or self.switched_off_tree(binding.target_id)
+            ):
                 continue
             if hold is not None:
                 try:
@@ -1348,6 +1474,8 @@ class ConnectionRuntime:
                 or not options[binding_id]["enabled"]
                 or binding_id in self._retained
                 or binding_id in self._dormant
+                # X152: the system is read in full through its iCom access.
+                or self.switched_off_tree(binding.target_id)
             ):
                 continue
             context = SourceContext(
@@ -1366,9 +1494,18 @@ class ConnectionRuntime:
         local_plant: bool = False,
     ) -> None:
         try:
-            if (releasing := self._releasing.get(binding_id)) is not None:
+            releasing = [
+                task
+                for task in (
+                    self._releasing.get(binding_id),
+                    # X152: the full view of the system (its local access off).
+                    self._releasing.get(_TARGET_KEY + binding.target_id),
+                )
+                if task is not None
+            ]
+            if releasing:
                 # The released view saves its fault baseline first (P49b).
-                await asyncio.wait((releasing,), timeout=CLOSE_TIMEOUT)
+                await asyncio.wait(releasing, timeout=CLOSE_TIMEOUT)
             await build(binding_id, binding, context)
         except asyncio.CancelledError:
             raise
@@ -1551,6 +1688,8 @@ class ConnectionRuntime:
             or binding_id in self._retained
             or binding.connection_id != generation.connection_id
             or generation.connection_id not in self.snapshot.connections
+            # X152: the system is read in full through its iCom access.
+            or self.switched_off_tree(binding.target_id)
             # Not after an invalid configuration was rejected.
             or self.connection_phase(generation.connection_id)
             is not ConnectionPhase.DISABLED

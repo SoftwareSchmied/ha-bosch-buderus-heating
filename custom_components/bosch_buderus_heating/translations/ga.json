@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Cas air nó múch an rochtain",
-        "description": "Ní théann díchumasú i bhfeidhm ach ar an rochtain seo. Leanann naisc eile ar aghaidh ag rith. Coinnítear córais agus aonáin.",
+        "description": "Ní théann díchumasú i bhfeidhm ach ar an rochtain seo. Leanann naisc eile ar aghaidh ag rith. Coinnítear córais agus aonáin. Nuair atá an rochtain néil múchta, léitear agus rialaítear córas iCom a bhfuil rochtain áitiúil chumasaithe aige go hiomlán tríthi.",
         "data": {
           "enabled": "Rochtain ar siúl"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Bain rochtain néil",
-        "description": "Bainfear an síniú isteach. Coinníonn córais roghnaithe a bhfuil rochtain áitiúil chumasaithe acu a léamh áitiúla á dtaispeáint (leanann na háireamháin ón luach deireanach a taispeánadh); coinníonn córas iCom a rialuithe tríd an rochtain áitiúil freisin, tá gach córas eile inléite amháin. Coinníonn córais gan rochtain den sórt sin a n-aonáin gan luachanna reatha. Má shíníonn tú isteach arís níos déanaí, leanann na haonáin chéanna ar aghaidh. Le haghaidh sosa sealadach, múch an rochtain ina ionad.",
+        "description": "Bainfear an síniú isteach. Coinníonn córais roghnaithe a bhfuil rochtain áitiúil chumasaithe acu a léamh áitiúla á dtaispeáint (leanann na háireamháin ón luach deireanach a taispeánadh); coinníonn córas iCom a rialuithe tríd an rochtain áitiúil freisin, tá gach córas eile inléite amháin. Coinníonn córais gan rochtain den sórt sin a n-aonáin gan luachanna reatha. Má shíníonn tú isteach arís níos déanaí, leanann na haonáin chéanna ar aghaidh. Le haghaidh sosa, múch an rochtain ina ionad: fanann an síniú isteach sábháilte. Ansin oibríonn córas iCom a bhfuil rochtain áitiúil chumasaithe aige go hiomlán tríthi freisin, go buan fiú.",
         "data": {
           "confirm": "Bain an rochtain seo"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Ní féidir é seo ach tríd an rochtain néil: socraíodh an córas seo gan chuntas néil. Níor seoladh aon rud."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Ní féidir é seo ach tríd an rochtain néil: tá rochtain néil an chórais seo múchta. Cas air í chun é seo a úsáid. Níor seoladh aon rud."
     },
     "holiday_end_not_after_start": {
       "message": "Caithfidh an deireadh a bheith tar éis an tosaithe. Roghnaigh deireadh níos déanaí."

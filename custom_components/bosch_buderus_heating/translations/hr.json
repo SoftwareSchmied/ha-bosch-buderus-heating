@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Uključi ili isključi pristup",
-        "description": "Isključivanje utječe samo na ovaj pristup. Ostale veze nastavljaju raditi. Sustavi i entiteti se zadržavaju.",
+        "description": "Isključivanje utječe samo na ovaj pristup. Ostale veze nastavljaju raditi. Sustavi i entiteti se zadržavaju. Kada je pristup putem oblaka isključen, iCom sustav s uključenim lokalnim pristupom u potpunosti se čita i upravlja preko njega.",
         "data": {
           "enabled": "Pristup uključen"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Uklanjanje pristupa putem oblaka",
-        "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (brojila nastavljaju od zadnje prikazane vrijednosti); iCom sustav pritom zadržava i upravljanje putem lokalnog pristupa, svaki drugi sustav je samo za čitanje. Sustavi bez takvog pristupa zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za privremenu stanku umjesto toga isključite pristup.",
+        "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (brojila nastavljaju od zadnje prikazane vrijednosti); iCom sustav pritom zadržava i upravljanje putem lokalnog pristupa, svaki drugi sustav je samo za čitanje. Sustavi bez takvog pristupa zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za stanku umjesto toga isključite pristup: prijava ostaje spremljena. iCom sustav s uključenim lokalnim pristupom tada također u potpunosti radi preko njega, i trajno.",
         "data": {
           "confirm": "Ukloni ovaj pristup"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Moguće samo preko pristupa putem oblaka: ovaj je sustav postavljen bez računa u oblaku. Ništa nije poslano."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Moguće samo preko pristupa putem oblaka: pristup putem oblaka ovog sustava je isključen. Uključite ga da biste ovo koristili. Ništa nije poslano."
     },
     "holiday_end_not_after_start": {
       "message": "Kraj mora biti nakon početka. Odaberite kasniji kraj."

@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Toegang in- of uitschakelen",
-        "description": "Uitschakelen heeft alleen invloed op deze toegang. Andere verbindingen blijven actief. Installaties en entiteiten blijven behouden.",
+        "description": "Uitschakelen heeft alleen invloed op deze toegang. Andere verbindingen blijven actief. Installaties en entiteiten blijven behouden. Met de cloudtoegang uitgeschakeld wordt een iCom-installatie met een ingeschakelde lokale toegang volledig via die toegang uitgelezen en bediend.",
         "data": {
           "enabled": "Toegang ingeschakeld"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloudtoegang verwijderen",
-        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (tellers gaan verder vanaf de laatst getoonde waarde); een iCom-installatie behoudt daarbij haar bediening via de lokale toegang, elke andere installatie is alleen-lezen. Installaties zonder zo'n toegang behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een tijdelijke pauze liever uit.",
+        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (tellers gaan verder vanaf de laatst getoonde waarde); een iCom-installatie behoudt daarbij haar bediening via de lokale toegang, elke andere installatie is alleen-lezen. Installaties zonder zo'n toegang behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een pauze liever uit: de aanmelding blijft bewaard. Een iCom-installatie met een ingeschakelde lokale toegang werkt dan ook volledig via die toegang, ook blijvend.",
         "data": {
           "confirm": "Deze toegang verwijderen"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Alleen mogelijk via de cloudtoegang: dit systeem is ingesteld zonder cloudaccount. Er is niets verzonden."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Alleen mogelijk via de cloudtoegang: de cloudtoegang van deze installatie is uitgeschakeld. Schakel deze in om dit te gebruiken. Er is niets verzonden."
     },
     "holiday_end_not_after_start": {
       "message": "Het einde moet na het begin liggen. Kies een later einde."

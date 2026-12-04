@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Ativar ou desativar o acesso",
-        "description": "Desativar afeta apenas este acesso. As outras ligações continuam em funcionamento. As instalações e as entidades são mantidas.",
+        "description": "Desativar afeta apenas este acesso. As outras ligações continuam em funcionamento. As instalações e as entidades são mantidas. Com o acesso à cloud desativado, uma instalação iCom com um acesso local ativado é lida e controlada por completo através dele.",
         "data": {
           "enabled": "Acesso ativado"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Remover acesso à cloud",
-        "description": "O início de sessão será removido. As instalações selecionadas com um acesso local ativado continuam a mostrar os respetivos valores locais (os contadores continuam a partir do último valor apresentado); uma instalação iCom mantém também os seus controlos através do acesso local, qualquer outra instalação fica apenas de leitura. As instalações sem esse acesso mantêm as suas entidades sem valores atuais. Se iniciar sessão novamente mais tarde, as mesmas entidades continuam. Para uma pausa temporária, desative antes o acesso.",
+        "description": "O início de sessão será removido. As instalações selecionadas com um acesso local ativado continuam a mostrar os respetivos valores locais (os contadores continuam a partir do último valor apresentado); uma instalação iCom mantém também os seus controlos através do acesso local, qualquer outra instalação fica apenas de leitura. As instalações sem esse acesso mantêm as suas entidades sem valores atuais. Se iniciar sessão novamente mais tarde, as mesmas entidades continuam. Para uma pausa, desative antes o acesso: o início de sessão fica guardado. Uma instalação iCom com um acesso local ativado funciona então também por completo através dele, mesmo de forma permanente.",
         "data": {
           "confirm": "Remover este acesso"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Só é possível através do acesso à cloud: este sistema está configurado sem conta na cloud. Nada foi enviado."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Só é possível através do acesso à cloud: o acesso à cloud desta instalação está desativado. Ative-o para usar esta função. Nada foi enviado."
     },
     "holiday_end_not_after_start": {
       "message": "O fim tem de ser posterior ao início. Escolha um fim mais tardio."

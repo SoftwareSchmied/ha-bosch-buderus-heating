@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Tænd eller sluk for adgang",
-        "description": "Hvis du deaktiverer, påvirker det kun denne adgang. Andre forbindelser kører videre. Anlæg og entiteter bevares.",
+        "description": "Hvis du deaktiverer, påvirker det kun denne adgang. Andre forbindelser kører videre. Anlæg og entiteter bevares. Når cloudadgangen er slået fra, læses og styres et iCom-anlæg med en aktiveret lokal adgang fuldt ud via den.",
         "data": {
           "enabled": "Adgang tændt"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Fjern cloudadgang",
-        "description": "Loginet fjernes. Valgte anlæg med en aktiveret lokal adgang bliver ved med at vise deres lokale måleværdier (tællere fortsætter fra den sidst viste værdi); et iCom-anlæg beholder også sin styring via den lokale adgang, alle andre anlæg er skrivebeskyttede. Anlæg uden en sådan adgang beholder deres entiteter uden aktuelle værdier. Hvis du logger ind igen senere, fortsætter de samme entiteter. Slå i stedet adgangen fra, hvis du kun vil sætte den på pause.",
+        "description": "Loginet fjernes. Valgte anlæg med en aktiveret lokal adgang bliver ved med at vise deres lokale måleværdier (tællere fortsætter fra den sidst viste værdi); et iCom-anlæg beholder også sin styring via den lokale adgang, alle andre anlæg er skrivebeskyttede. Anlæg uden en sådan adgang beholder deres entiteter uden aktuelle værdier. Hvis du logger ind igen senere, fortsætter de samme entiteter. Slå i stedet adgangen fra, hvis du vil holde pause: loginet forbliver gemt. Et iCom-anlæg med en aktiveret lokal adgang kører så også fuldt ud via den, også varigt.",
         "data": {
           "confirm": "Fjern denne adgang"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Kun muligt via cloudadgangen: dette anlæg er sat op uden cloudkonto. Der blev ikke sendt noget."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Kun muligt via cloudadgangen: cloudadgangen til dette anlæg er slået fra. Slå den til for at bruge dette. Der blev ikke sendt noget."
     },
     "holiday_end_not_after_start": {
       "message": "Slutningen skal ligge efter starten. Vælg en senere slutning."
