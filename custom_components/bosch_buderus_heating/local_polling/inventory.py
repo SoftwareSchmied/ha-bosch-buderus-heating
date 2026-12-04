@@ -27,6 +27,11 @@ from .policy import (
 
 NOT_FOUND_STATUSES = frozenset({403, 404, 406})
 NOT_FOUND_RETRY = 7 * 86400
+# X153 (#166): a path that gave a value before and then answers 403, 404 or
+# 406 may be missing only for now (a busy or restarting gateway): it is asked
+# again after five and 15 minutes and then hourly until it answers again, never
+# later. Only a path that never gave a value waits up to NOT_FOUND_RETRY.
+SEEN_NOT_FOUND_RETRY = (300.0, 900.0, 3600.0)
 # 409 means "not available now" (for example a tariff function switched off in
 # the app), which the owner can change at any time: it is no error, but asked
 # again sooner than a path the gateway does not have.
@@ -307,6 +312,11 @@ class ResourceInventory:
         if record.confirmed:
             record.invalid = not timed_out
             self._retry_soon(record, now, interval)
+            if result.status in NOT_FOUND_STATUSES:
+                # X153: a path that gave a value is missing only for now: never
+                # longer than an hour without a new question, also when its
+                # period is longer (for example daily values).
+                record.due = min(record.due, now + SEEN_NOT_FOUND_RETRY[-1])
         else:
             schedule = (
                 (300, 900, 3600, 86400)
