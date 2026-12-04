@@ -149,7 +149,10 @@ request can restore the same record. A timeout after HTTP starts leaves the last
 value usable only within its original validity period.
 
 New forbidden or missing paths retry after one, six and then 168 hours (a
-week); a changed answer schema keeps that pause. A path answering 409 (its
+week); a changed answer schema keeps that pause. A path that gave a value
+before (0.9.4, #166) is never paused that long: after 403, 404 or 406 it is
+retried after 30, 60, 120 and 300 seconds and then at least hourly, also when its
+period is longer; after a restart such a path is read at once. A path answering 409 (its
 function is switched off, for example the tariff function in the app) is no
 error: it counts as unavailable and is asked again after 15 minutes, one hour
 and then every six hours. An answer that is no valid JSON (for example raw

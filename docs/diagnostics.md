@@ -2063,10 +2063,15 @@ schema unchanged. Counts, ages and fixed codes only:
   cloud connection supplies the system and nothing is requested;
 - `circuits`: how many heating circuits (`hc`), hot water circuits (`dhw`) and
   heat sources (`hs`) the gateway lists, `discovery_complete` and
-  `identity_check_age_seconds`;
+  `identity_check_age_seconds`; since 0.9.4 (still schema 53) also
+  `circuit_directories_missing`: how often in a row a circuit directory that
+  listed circuits answered 404 or 403 (its circuits are kept; `0` normally);
 - `resources`: per read path its template, `freshness`, `available`,
   `age_seconds`, `target_interval_seconds`, `problem` and `absent` (the gateway
-  does not offer it);
+  does not offer it); since 0.9.4 (still schema 53) also `transient_not_found`:
+  for a path that gave a value and now answers 404 or 403 (missing only for
+  now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
+  `null`;
 - `tree_inventory` (schema 53): the survey of the gateway's tree (see
   [iCom local access](icom-local-access.md#what-it-reads)): `running`,
   `running_paths_read`, `next_in_seconds`, `period_hours`, `max_paths`;
@@ -2089,7 +2094,8 @@ schema unchanged. Counts, ages and fixed codes only:
   the access reads for the cloud's entities (see
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
-  (such as `http_403`), `age_seconds` and `reads`. Since 0.9.4-beta.3 (still
+  (such as `http_403`), `age_seconds`, `reads` and, since 0.9.4,
+  `transient_not_found` (as for `resources`). Since 0.9.4-beta.3 (still
   schema 53) also `display`: whether the entity shows the last answer
   (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
   three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry
