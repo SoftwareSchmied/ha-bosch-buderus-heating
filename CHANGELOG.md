@@ -5,6 +5,14 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Repeated work when an update starts during another (#150):** answers that are worked out once per update (for example the heating circuit of a zone) were dropped when new local readings started an update while another one was running, for example during the first full update after a start; the rest of the outer update then worked them out again for every entity. The outer update now keeps them; nothing shown changes.
+
+### Changed
+
+- **A plant shown from its local readings alone updates at most once every five seconds (#150):** the view of a plant from its local readings alone (for example a K30/K40 whose cloud access is switched off or removed) now combines its updates like the local access next to the cloud since 0.9.4-beta.3: the first change after a quiet spell shows at once, changes that follow within five seconds show together when the five seconds have passed, none is left out. A changed fault list still updates at once. As the entities of a new view are created a little later, a heat source's entities can be named after the heat pump right away (as with the cloud) instead of "Heat generator" first. `update_load` in the diagnostics counts these updates as well (schema stays 53). An iCom system read in full through its local access was not affected: it updates with its own polling cycles.
+
 ## [0.9.4-beta.3] - 2026-12-03
 
 > [!IMPORTANT]
