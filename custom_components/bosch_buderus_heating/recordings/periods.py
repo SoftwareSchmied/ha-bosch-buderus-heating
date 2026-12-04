@@ -1,10 +1,13 @@
 """The values of a series for yesterday, a month and a year.
 
-The periods follow the days of the plant. A month is the sum of its days
-when every day since the first of the month (or since the first recorded
-day) is known, otherwise the plant's own month value (the month still
-running: the known days, or its month value where larger); a year is the sum of
-its months since the first recorded month. A value is final when every
+The periods follow the days of the plant. A finished month of energy is
+the plant's own month value once it is confirmed (P77: the plant leaves
+hours with negative energy, a defrost, out of its hours and days but nets
+them in its months); any other month is the sum of its days when every day
+since the first of the month (or since the first recorded day) is known,
+otherwise the plant's own month value (the month still running: the known
+days, or its month value where larger); a year is the sum of its months
+since the first recorded month. A value is final when every
 part is final; a value of a past period is only shown once it is final
 (``manager``), so "previous month" changes after the first confirmed read
 of the finished month.
@@ -16,6 +19,7 @@ a gap has no value, and a month that is a gap adds nothing to its year.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
@@ -23,6 +27,10 @@ from typing import Final
 
 from .ledger import Cell, Ledger
 from .parse import add_months, month_start
+from .series import Quantity
+
+# P77: whether the plant recorded a day completely (``DailyValue.complete``).
+type Complete = Callable[[date], bool]
 
 
 class Period(StrEnum):
@@ -42,6 +50,9 @@ _PAST: Final = frozenset(
 )
 # Coarser resolution wins when parts are combined.
 _RESOLUTIONS: Final = ("hourly", "daily", "monthly")
+# P77: a finished month of energy waits this many days after its end for the
+# plant's own month value to be confirmed before its days stand in.
+MONTH_CONFIRM_DAYS: Final = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +69,8 @@ class PeriodValue:
     # Parts counted as 0 because they had no data at all in the period
     # (``eheater``, see ``RecordingsManager.recorded``).
     missing: frozenset[str] = frozenset()
+    # P77: days summed in although the plant recorded them only partly.
+    incomplete_days: int = 0
 
     @property
     def gap(self) -> bool:
@@ -102,6 +115,8 @@ def combine(values: list[PeriodValue]) -> PeriodValue | None:
         max((item.resolution for item in values), key=_RESOLUTIONS.index),
         frozenset().union(*(item.sources for item in values)),
         frozenset().union(*(item.missing for item in values)),
+        # The parts share their days.
+        max(item.incomplete_days for item in values),
     )
 
 
@@ -127,12 +142,56 @@ def _day(ledger: Ledger, day: date) -> PeriodValue | None:
     return _cell_value(cell, day, day + timedelta(days=1), "daily")
 
 
-def month_value(ledger: Ledger, first: date, today: date) -> PeriodValue | None:
-    """One month, from its days or from the plant's month value."""
+def _incomplete(days: list[PeriodValue], complete: Complete | None, today: date) -> int:
+    """P77: how many of the days before today the plant recorded only partly
+    (today is never complete yet)."""
+    if complete is None:
+        return 0
+    return sum(1 for item in days if item.start < today and not complete(item.start))
+
+
+def _plant_month(
+    ledger: Ledger, cell: Cell | None, end: date, today: date
+) -> str | None:
+    """P77: the plant's own value of a finished month of energy.
+
+    The plant leaves the hours with negative energy (a defrost that takes
+    heat back from the hot water) out of its hourly recording, but its month
+    value nets them: heating plus hot water then is the total. So a finished
+    month of energy takes the plant's month value once it is confirmed
+    (``final``). Until then, for ``MONTH_CONFIRM_DAYS`` days after the end, the
+    sum of the days stands in without being final (a past month waits for
+    the month value); afterwards the days count as before. None: no such
+    value (another quantity, a month still running, no data)."""
+    if (
+        today < end
+        or ledger.series.quantity is not Quantity.ENERGY
+        or cell is None
+        or float(cell[1]) <= 0
+    ):
+        return None
+    if cell[4]:
+        return "final"
+    if today < end + timedelta(days=MONTH_CONFIRM_DAYS):
+        return "open"
+    return None
+
+
+def month_value(
+    ledger: Ledger, first: date, today: date, complete: Complete | None = None
+) -> PeriodValue | None:
+    """One month, from the plant's month value (a finished month of energy,
+    ``_plant_month``), from its days or else from the plant's month value.
+    ``complete``: whether the plant recorded a day completely (P77); a sum of
+    days names those it did not (``incomplete_days``)."""
     end = add_months(first, 1)
     history = ledger.first_day()
     if history is None or history >= end or first > today:
         return None
+    cell = ledger.month(first)
+    plant = _plant_month(ledger, cell, end, today)
+    if plant == "final" and cell is not None:
+        return _cell_value(cell, first, end, "monthly")
     last = min(end - timedelta(days=1), today)
     begin = max(first, history)
     days: list[PeriodValue] = []
@@ -146,26 +205,35 @@ def month_value(ledger: Ledger, first: date, today: date) -> PeriodValue | None:
         day += timedelta(days=1)
     else:
         if days:
-            # A month still running is never final.
+            # A month still running is never final; a finished one whose
+            # month value is still open waits for it.
             return PeriodValue(
                 first,
                 end,
                 sum(item.y for item in days),
                 sum(item.c for item in days),
-                all(item.final for item in days) and last == end - timedelta(days=1),
+                all(item.final for item in days)
+                and last == end - timedelta(days=1)
+                and plant != "open",
                 "daily",
                 frozenset().union(*(item.sources for item in days)),
+                incomplete_days=_incomplete(days, complete, today),
             )
-    cell = ledger.month(first)
     if today < end:
-        return _running_month(ledger, first, begin, last, cell)
+        return _running_month(ledger, first, begin, last, cell, complete, today)
     if cell is None:
         return None
     return _cell_value(cell, first, end, "monthly")
 
 
 def _running_month(
-    ledger: Ledger, first: date, begin: date, last: date, cell: Cell | None
+    ledger: Ledger,
+    first: date,
+    begin: date,
+    last: date,
+    cell: Cell | None,
+    complete: Complete | None,
+    today: date,
 ) -> PeriodValue | None:
     """The month still running with a day missing. Its month value is read
     at the start of Home Assistant and not again, so the known days count;
@@ -203,10 +271,13 @@ def _running_month(
         False,
         "daily",
         frozenset().union(*(item.sources for item in known)),
+        incomplete_days=_incomplete(known, complete, today),
     )
 
 
-def year_value(ledger: Ledger, year: int, today: date) -> PeriodValue | None:
+def year_value(
+    ledger: Ledger, year: int, today: date, complete: Complete | None = None
+) -> PeriodValue | None:
     history = ledger.first_day()
     if history is None or history.year > year or year > today.year:
         return None
@@ -215,7 +286,7 @@ def year_value(ledger: Ledger, year: int, today: date) -> PeriodValue | None:
     months: list[PeriodValue] = []
     month = first
     while month <= last:
-        value = month_value(ledger, month, today)
+        value = month_value(ledger, month, today, complete)
         if value is None:
             return None
         months.append(value)
@@ -232,14 +303,17 @@ def year_value(ledger: Ledger, year: int, today: date) -> PeriodValue | None:
         all(item.final for item in months) and last == date(year, 12, 1),
         max((item.resolution for item in months), key=_RESOLUTIONS.index),
         frozenset().union(*(item.sources for item in months)),
+        incomplete_days=sum(item.incomplete_days for item in months),
     )
 
 
-def period_value(ledger: Ledger, period: Period, today: date) -> PeriodValue | None:
+def period_value(
+    ledger: Ledger, period: Period, today: date, complete: Complete | None = None
+) -> PeriodValue | None:
     """The value of ``period`` as the plant recorded it, or None."""
     start, _ = bounds(period, today)
     if period is Period.YESTERDAY:
         return _day(ledger, start)
     if period in (Period.CURRENT_MONTH, Period.PREVIOUS_MONTH):
-        return month_value(ledger, start, today)
-    return year_value(ledger, start.year, today)
+        return month_value(ledger, start, today, complete)
+    return year_value(ledger, start.year, today, complete)
