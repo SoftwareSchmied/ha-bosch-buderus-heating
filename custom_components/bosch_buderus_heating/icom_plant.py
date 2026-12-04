@@ -349,6 +349,14 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         """Never kept for another source: a cloud added later starts anew."""
         return False
 
+    def rescan_state(self) -> str:
+        """X154: a search on request discovers like the cloud's, from the
+        gateway; a pause of the local access counts like a cloud pause."""
+        source = _source(self._host.runtime, self._host.binding.target_id)
+        if source is not None and source.pause_reason is not None:
+            return "paused"
+        return super().rescan_state()
+
     def _local_faults_updated(self, selection: Any) -> bool:
         """The coordinator reads the error list itself, as the cloud does."""
         return False

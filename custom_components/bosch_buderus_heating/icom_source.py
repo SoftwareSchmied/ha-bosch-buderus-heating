@@ -391,6 +391,38 @@ class IcomSource:
             self._wake.set()
         return count
 
+    def rescan_state(self) -> str:
+        """X154: whether a search on request can start now (``rescan``):
+        ``ready``, ``running`` (a search is due or running), ``paused`` or
+        ``unavailable``. While the system's view reads the whole tree, that
+        view searches (its discovery): the access has nothing of its own."""
+        if not self.current() or self.client is None or self.tree_mode():
+            return "unavailable"
+        if self._pause_remaining_raw() > 0 or self._pending is not None:
+            return "paused"
+        if not self._confirmed or self._condition is not LocalCondition.READY:
+            return "unavailable"
+        if self._discovery_due <= monotonic():
+            return "running"
+        return "ready"
+
+    def rescan(self) -> str:
+        """X154: search the circuits of the gateway again with the next turn
+        of the access, and ask the readings it did not offer again then (not
+        only after a week). Like the regular search, it removes nothing the
+        gateway did not answer for; within the access's gap and pauses."""
+        state = self.rescan_state()
+        if state != "ready":
+            return state
+        now = monotonic()
+        for record in self._records.values():
+            if record.absent:
+                record.absent = False
+                record.due = now
+        self._discovery_due = now
+        self._wake.set()
+        return "planned"
+
     def write_ready(self) -> IcomClient | None:
         """P16.2: the client for a local write, None when one must not be sent.
 
