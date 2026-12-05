@@ -22,8 +22,9 @@ of the values of its last answer were invalid (see
 `discovery_recovery` adds `known_missing` (missing parts an earlier start
 read), `restarts` (how often the gateway answered again after an outage and
 the search started again) and `controls_in_notice` (the controls the repair
-notice of missing controls names); its `state` can be `daily` (parts known
-before searched once a day after the schedule) and its `last_result`
+notice of missing controls names); its `state` can be `hourly` (parts known
+before searched every hour after the schedule; `daily` and once a day up to
+0.9.4-beta.3) and its `last_result`
 `expired` (not read within the 30 days of the inventory, no longer
 searched). `runtime` adds `answer_waves`: the requests answered by a wave of
 406 (`not_acceptable`) or, new, of 404 (`not_found`), whose readings kept
@@ -663,8 +664,9 @@ that were discovered before were missing after the start-up discovery and how
 the search for them went:
 
 - `state`: `none` (nothing known before and nothing missing), `complete`
-  (nothing missing), `pending`, `daily` (since 0.9.4: parts known before,
-  searched once a day after the schedule), `recovered` or `given_up`;
+  (nothing missing), `pending`, `hourly` (since 0.9.4: parts known before,
+  searched every hour after the schedule; up to 0.9.4-beta.3 `daily`, once a
+  day), `recovered` or `given_up`;
 - `reference_resources`, `missing_at_start`, `missing` and `recovered`: counts;
 - the parts include the late reads of the last discovery (below refused
   directories, the readings the cloud does not list, the targeted reads)
@@ -681,8 +683,11 @@ the search for them went:
   HTTP 5xx got an answer and uses an attempt. After 24 postponements the
   series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next
-  start. Since 0.9.4 parts known before go on with `daily` instead, in both
-  cases.
+  start. Since 0.9.4 parts known before go on with `hourly` instead, in both
+  cases. While parts known before are missing, `next_attempt_in_seconds` is
+  never more than 3600 after the first hour, also between the steps of the
+  schedule: those searches look only for the parts known before and count in
+  `attempts`, not in the steps of `attempts_planned`.
 
 `startup_inventory` shows how the gateway started: `mode` is `live` or
 `inventory` (the cloud did not answer during start-up and the saved resources
@@ -1195,7 +1200,9 @@ polling group still determines the next read. A previously discovered resource
 returning 404 is unavailable but has no local 24-hour pause. It is tried again
 at its next group poll and recovers on a valid response. Pauses for repeated
 403 responses, gateway timeouts, and never-successful optional fault probes
-remain visible here. Static resources have no recurring polling group.
+remain visible here. Since 0.9.4 a 403 or 404 pause of a resource read before
+(in this run, or within the 30 days of the stored inventory) lasts at most
+3600 seconds; one never read keeps 24 hours. Static resources have no recurring polling group.
 
 Known optional fault paths that have never returned a resource remain as
 capability placeholders and are checked again after their 24-hour pause. They
@@ -1592,8 +1599,9 @@ These fault-parser fields retain their existing meanings in schema 15.
 
 `/heatSources/{hs}/activefailure` and `failurelist` are probed only for heat
 sources found during discovery. A 404 or 403 counts as "not supported": that
-path pauses for 24 hours (counted in the gateway `runtime` as
-`negative_pauses_active`), and a 403 or 404 never clears a known fault by
+path pauses for 24 hours, a source read before (in this run or within the 30
+days of the stored inventory) for at most an hour since 0.9.4 (counted in the
+gateway `runtime` as `negative_pauses_active`), and a 403 or 404 never clears a known fault by
 itself; a source that was read once and then keeps answering 403 or 404 for
 a day is no longer required (see
 [faults](faults.md#fault-sources-that-no-longer-exist)).

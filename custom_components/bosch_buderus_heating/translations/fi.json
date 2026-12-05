@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Ohjauksia puuttuu",
-      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran päivässä ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
+      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran tunnissa ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
     },
     "missing_controls_pages": {
       "title": "Ohjauksia puuttuu ({page}/{pages})",
-      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran päivässä ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
+      "description": "{count} ohjausta on puuttunut yli tunnin, koska yhdyskäytävä ei enää ilmoita niiden asetuksia (nimi (entiteettitunnus): puuttuu alkaen): {entities}. Sillä aikaa ne eivät ole käytettävissä. Integraatio etsii niitä edelleen, kerran tunnissa ja uudelleen, kun yhdyskäytävä vastaa katkoksen jälkeen, ja lisää ne itse takaisin ilman uudelleenlatausta; tämä ilmoitus poistuu silloin. Näin voi käydä lämmitysjärjestelmän sähkökatkon jälkeen. Jos ohjaus ei palaa, tarkista asetus säätimestä tai sovelluksesta."
     }
   },
   "exceptions": {

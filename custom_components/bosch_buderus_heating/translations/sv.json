@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Styrningar saknas",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång om dagen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
     },
     "missing_controls_pages": {
       "title": "Styrningar saknas ({page}/{pages})",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång om dagen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
     }
   },
   "exceptions": {
