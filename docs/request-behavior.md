@@ -621,6 +621,25 @@ reading without a good value, a 404 next to a reading with data or a refusal
 diagnostics count both kinds of waves (`answer_waves`). Checked with
 simulated cloud answers.
 
+### A reading refused for now (403)
+
+A reading with a value that the cloud refuses (HTTP 403) is read again with
+its group once; the second refusal in a row pauses it, and its entity is
+unavailable meanwhile, as before. Until 0.9.4-beta.3 that pause lasted 24
+hours. Since 0.9.4 a reading the plant gave before (in this run, or read
+within the last 30 days according to the stored inventory) waits at most one
+hour and is then asked again, at most once an hour, until it answers (#166).
+The first answer brings its entity back and starts the count anew. The same
+one-hour limit holds for a 403 or 404 of a fault list or a registered start
+counter read before, whether the discovery, the later read of the fault lists
+or the regular poll gets it. A path this plant never gave keeps the 24-hour
+pause, so it adds no requests. A known reading that answers 404 is still read
+again with its group, without a pause. An iCom system read without a cloud
+follows the same rules. Rate limits (429), sign-in pauses, the waves of 406
+or 404 and the search for missing parts are unchanged. The diagnostics show
+the shorter pause in `polling_pause_remaining_seconds`. Checked with
+simulated cloud and gateway answers.
+
 ## iCom gateways
 
 Gateways that report the device type `icom` (for example KM200, KM100, KM50
@@ -789,6 +808,10 @@ dem es fehlt; der Hinweis verschwindet von selbst, wenn es zurück ist.
 Antwortet das Gateway kurz für viele bekannte Werte mit 404 (es hatte kurz
 keine Daten), bleiben die letzten Werte innerhalb ihrer Gültigkeitsgrenze
 stehen, wie bei einer Welle von 406; danach endet ein Wert wie bisher.
+Sperrt die Cloud einen Wert, den die Anlage schon geliefert hat, zweimal in
+Folge (403), fragt die Integration ihn seit 0.9.4 nach höchstens einer Stunde
+wieder ab statt nach einem Tag, danach höchstens stündlich, bis er wieder
+kommt. Ein Pfad, den die Anlage nie geliefert hat, wartet weiter einen Tag.
 
 Vorübergehend fehlende Zusatzdaten werden ohne Neustart nachgeladen. Bestehende
 Sensoren behalten ihre Identität und werden nach erfolgreichem Lesen wieder
