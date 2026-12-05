@@ -114,6 +114,7 @@ from .parse import (
     Rate,
     add_months,
     cloud_unit,
+    day_hours,
     hourly_energy_limit,
     is_cloud_recording,
     local_midnight,
@@ -121,7 +122,14 @@ from .parse import (
     parse_cloud,
     parse_local,
 )
-from .periods import Period, PeriodValue, bounds, combine, period_value
+from .periods import (
+    MONTH_CONFIRM_DAYS,
+    Period,
+    PeriodValue,
+    bounds,
+    combine,
+    period_value,
+)
 from .series import (
     ALL_SERIES,
     BY_KEY,
@@ -189,6 +197,10 @@ VALUES_DELAY: Final = 1.0
 # much later: a past hour counts only after two reads with the same value
 # (rule 5), so yesterday is shown then instead of after the hourly run.
 CONFIRM_DELAY: Final = 300.0
+# P77: a series counts the hours of a day (``c`` up to 24, one per hour) once
+# one of its days has at least this many; only such series show whether the
+# plant recorded a day completely.
+HOUR_COUNTED_MIN: Final = 20
 # A unit text shown in the diagnostics.
 # The unit text kept for the diagnostics: the unit only, never a value.
 UNIT_TEXT_LENGTH: Final = 16
@@ -250,6 +262,12 @@ class Shown:
     # The electric heater's share of the electricity in percent (compressor
     # and heater recorded with data in the period), else None.
     heater_share: float | None = None
+    # P77, yesterday from the recordings: the hours the plant recorded at
+    # all, the hours of the day and the hours of this series with a value
+    # (an hour with negative energy, a defrost, has none); else None.
+    hours: tuple[int, int, int | None] | None = None
+    # P77: days of a month or year the plant recorded only partly.
+    incomplete_days: int = 0
 
 
 def _source_text(sources: frozenset[str]) -> str:
@@ -287,6 +305,12 @@ class RecordingsManager:
         # The electric heater's share of a published electricity
         # (``heater_share``); not stored either.
         self._heater_shares: dict[str, float] = {}
+        # P77: the hours of a published yesterday and the partly recorded
+        # days of a published month or year; not stored either.
+        self._day_hours: dict[str, tuple[int, int, int | None]] = {}
+        self._incomplete_days: dict[str, int] = {}
+        # P77: series known to count the hours of a day (``HOUR_COUNTED_MIN``).
+        self._hour_counted: set[str] = set()
         self.cloud_done: set[str] = set()
         self.last_local_ok: float | None = None
         self.offset_mismatch: bool | None = None
@@ -997,7 +1021,9 @@ class RecordingsManager:
                 known is not None
                 and now.timestamp() - float(known[1]) > LOCAL_FULL_AFTER.total_seconds()
             )
-            whole = (history or state != "ok" or outdated) and path not in self._slow
+            whole = (
+                history or state != "ok" or outdated or self._month_open(series, today)
+            ) and path not in self._slow
             todo.append((series, whole))
         succeeded = False
         reachable = True
@@ -1048,6 +1074,21 @@ class RecordingsManager:
             local_series
         )
         return succeeded or (reachable and not busy)
+
+    def _month_open(self, series: Series, today: date) -> bool:
+        """P77: the plant's value of the month that just ended is not
+        confirmed yet (``periods._plant_month``). The hourly reads (``PT1H``)
+        bring no month value, so such a series is read with its history
+        again in the first days of the month until its month value is final
+        (two reads after the end of the month with the same value)."""
+        if series.quantity is not Quantity.ENERGY:
+            return False
+        first = month_start(today)
+        if today >= first + timedelta(days=MONTH_CONFIRM_DAYS):
+            return False
+        ledger = self.ledgers.get(series.key)
+        cell = ledger.month(add_months(first, -1)) if ledger is not None else None
+        return cell is not None and float(cell[1]) > 0 and not cell[4]
 
     def _local_series(self) -> tuple[Series, ...]:
         """The local paths of a run: the catalogue's, the circuits' shown by
@@ -1874,7 +1915,9 @@ class RecordingsManager:
         for part in measure.parts:
             ledger = self.ledgers.get(part)
             values[part] = (
-                period_value(ledger, period, today) if ledger is not None else None
+                period_value(ledger, period, today, self.day_complete)
+                if ledger is not None
+                else None
             )
         if measure.kind == ENVIRONMENTAL:
             heat, *electricity_parts = measure.parts
@@ -1958,15 +2001,13 @@ class RecordingsManager:
                 # until then the last one shown stays (with its dates).
                 if not spec.period.past:
                     self.published.pop(spec.key, None)
-                    self._missing_parts.pop(spec.key, None)
-                    self._heater_shares.pop(spec.key, None)
+                    self._forget(spec.key)
                 continue
             value = candidate.value(spec.measure.mean)
             if value is None:
                 # A gap: no value rather than the last one or a zero.
                 self.published.pop(spec.key, None)
-                self._missing_parts.pop(spec.key, None)
-                self._heater_shares.pop(spec.key, None)
+                self._forget(spec.key)
                 continue
             item: list[Any] = [
                 candidate.start.isoformat(),
@@ -1998,6 +2039,49 @@ class RecordingsManager:
                 self._heater_shares.pop(spec.key, None)
             else:
                 self._heater_shares[spec.key] = share
+            self._note_completeness(spec, candidate)
+
+    def _forget(self, key: str) -> None:
+        """What is worked out with a published value, once it is gone."""
+        self._missing_parts.pop(key, None)
+        self._heater_shares.pop(key, None)
+        self._day_hours.pop(key, None)
+        self._incomplete_days.pop(key, None)
+
+    def _note_completeness(self, spec: EntitySpec, candidate: PeriodValue) -> None:
+        """P77: for a value from the recordings, how completely the plant
+        recorded it: yesterday's hours, the partly recorded days of a month
+        or a year."""
+        self._day_hours.pop(spec.key, None)
+        self._incomplete_days.pop(spec.key, None)
+        if "counters" in candidate.sources:
+            return
+        if candidate.incomplete_days:
+            self._incomplete_days[spec.key] = candidate.incomplete_days
+        if spec.period is not Period.YESTERDAY:
+            return
+        day = candidate.start
+        recorded = self.day_hours_recorded(day)
+        if recorded is None:
+            return
+        own: int | None = None
+        measure = spec.measure
+        if (
+            measure.quantity is Quantity.ENERGY
+            and len(measure.parts) == 1
+            and measure.kind != ENVIRONMENTAL
+            and (ledger := self.ledgers.get(measure.parts[0])) is not None
+            and ledger in self._hour_counted_ledgers()
+            and (cell := ledger.day(day)) is not None
+        ):
+            # The hours of this series with a value: fewer than the plant
+            # recorded where it left out hours with negative energy.
+            own = round(float(cell[1]))
+        self._day_hours[spec.key] = (
+            recorded,
+            day_hours(day, dt_util.get_default_time_zone()),
+            own,
+        )
 
     def _heater_share(self, spec: EntitySpec, today: date) -> float | None:
         """The electric heater's share of a recorded electricity in percent:
@@ -2038,6 +2122,8 @@ class RecordingsManager:
                 date.fromisoformat(item[5]) if len(item) > 5 else None,
                 self._missing_parts.get(spec.key, ()),
                 self._heater_shares.get(spec.key),
+                self._day_hours.get(spec.key),
+                self._incomplete_days.get(spec.key, 0),
             )
         except TypeError, ValueError:
             return None
@@ -2057,7 +2143,59 @@ class RecordingsManager:
         measure = next((item for item in self.measures() if item.key == key), None)
         if measure is None:
             return ()
-        return self._daily(measure, start, end)
+        counted = self._hour_counted_ledgers()
+        return tuple(
+            item
+            if self.day_complete(item.day, counted)
+            else replace(item, complete=False)
+            for item in self._daily(measure, start, end)
+        )
+
+    def _hour_counted_ledgers(self) -> list[Ledger]:
+        """P77: the energy series that count the hours of a day, one value
+        per hour (``HOUR_COUNTED_MIN``); not a series of mean samples, whose
+        days always count every hour, and none behind an iCom gateway."""
+        if icom_gateway(self.coordinator()):
+            return []
+        found: list[Ledger] = []
+        for key, ledger in self.ledgers.items():
+            series = ledger.series
+            if series.quantity is not Quantity.ENERGY or series.minute_sums:
+                continue
+            if key not in self._hour_counted:
+                if not any(
+                    float(cell[1]) >= HOUR_COUNTED_MIN for cell in ledger.days.values()
+                ):
+                    continue
+                self._hour_counted.add(key)
+            found.append(ledger)
+        return found
+
+    def day_hours_recorded(
+        self, day: date, counted: list[Ledger] | None = None
+    ) -> int | None:
+        """P77: how many hours of a day the plant recorded at all: the most
+        hours any energy series has a value for. A defrost leaves out an hour
+        of one series only (its energy is negative); while the plant is off
+        or not reachable every series lacks the hour. None without a series
+        that counts hours."""
+        found: float | None = None
+        for ledger in self._hour_counted_ledgers() if counted is None else counted:
+            cell = ledger.day(day)
+            if cell is not None and (found is None or float(cell[1]) > found):
+                found = float(cell[1])
+        return None if found is None else round(found)
+
+    def day_complete(self, day: date, counted: list[Ledger] | None = None) -> bool:
+        """P77: whether the plant recorded every hour of a day (at least 24,
+        or the 23 of the day summer time begins). Unknown counts as complete,
+        as before: a plant whose series do not count hours, a day no energy
+        series knows."""
+        found = self.day_hours_recorded(day, counted)
+        if found is None:
+            return True
+        hours = day_hours(day, dt_util.get_default_time_zone())
+        return found >= min(24, hours)
 
     def _daily(
         self, measure: Measure, start: date, end: date

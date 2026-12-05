@@ -94,6 +94,10 @@ class RecordingPeriodSensor(SensorEntity):
             "heat_generator",
             "parts_missing",
             "calculated_electric_heater_share_percent",
+            "hours_recorded",
+            "hours_in_day",
+            "hours_with_value",
+            "incomplete_days",
         }
     )
 
@@ -210,4 +214,17 @@ class RecordingPeriodSensor(SensorEntity):
         if shown.heater_share is not None:
             # P15.3: heater / (compressor + heater), calculated.
             attributes["calculated_electric_heater_share_percent"] = shown.heater_share
+        if shown.hours is not None:
+            # P77: yesterday as the plant recorded it. Fewer hours recorded
+            # than the day has: the plant was off or not reachable for a
+            # while, the value is incomplete. Fewer hours with a value than
+            # recorded: hours with negative energy (a defrost) left out.
+            recorded, in_day, own = shown.hours
+            attributes["hours_recorded"] = recorded
+            attributes["hours_in_day"] = in_day
+            if own is not None:
+                attributes["hours_with_value"] = own
+        if shown.incomplete_days:
+            # P77: days of the period the plant recorded only partly.
+            attributes["incomplete_days"] = shown.incomplete_days
         return attributes
