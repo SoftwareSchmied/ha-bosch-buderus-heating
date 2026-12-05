@@ -385,8 +385,8 @@ of the local access itself, of whether the cloud can be used, or of a change
 you made (a setting, its confirmation and the local read-back after it) still
 updates every entity at once. A reading that disappears and comes back while such an update waits is
 not shown as missing in between. The diagnostics count the readings that
-waited and the combined updates (`update_load`). Since the version after
-0.9.4-beta.3 the same applies to a plant shown from its local readings alone
+waited and the combined updates (`update_load`). Since 0.9.4-beta.4 the
+same applies to a plant shown from its local readings alone
 (the local plant view without a usable cloud); a changed fault list updates
 it at once. An iCom system read in full through its local access updates
 with its own polling cycles and never per reading.
