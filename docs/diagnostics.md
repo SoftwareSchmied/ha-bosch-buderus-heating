@@ -199,7 +199,9 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `recordings_attached`, the number of counter entities found
   (`counter_entities`), the number of days and months per mode and quantity
   from the recordings (`days_recorded`, `months_recorded`) and from the
-  counters' statistics (`days_counted`), how today's start was found
+  counters' statistics (`days_counted`), the confirmed recorded days left
+  out because the plant recorded them only partly
+  (`days_recorded_incomplete`), how today's start was found
   (`today_start`: `midnight`, `statistics`, `midnight_and_statistics` (some
   modes from their last readings, the others from the statistic) or `null`;
   `today_modes`;
