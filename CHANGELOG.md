@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Changed
+
+- **Missing parts known before are searched every hour:** a part of the plant that an earlier start read (within the last 30 days) and that is missing after a start is now searched every hour from the first hour on, until it is back, instead of every six hours on the first day and once a day after it. Found again, its entities come back without a reload. All missing parts share one search, a rate limit postpones it as before, and after an outage of the gateway the search starts again with short gaps. For one missing part this is 24 requests a day instead of one. Parts never read before keep the old schedule. The diagnostics show `hourly` instead of `daily` for such a search. This showed with the auxiliary heater mode, which the cloud answered with 404 for more than a week. Checked with simulated cloud cycles and a simulated iCom gateway.
+
 ### Fixed
 
 - **A reading the cloud refuses for now no longer stays away for a day (#166):** when the cloud refused a reading that had delivered values twice in a row (HTTP 403), the integration did not ask for it again for 24 hours, also on an iCom system read without a cloud. Now a reading the plant gave before (in this run, or within the last 30 days according to the stored inventory) is asked again after at most an hour, then at most hourly until it answers, and its entity is back with the first answer. The same holds for a fault list or start counter read before that answers 403 or 404. Paths the plant never gave keep the 24-hour pause, so they cause no extra requests.
