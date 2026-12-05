@@ -1,24 +1,62 @@
 name: Feature request
-description: Propose one capability with evidence and a clear user benefit.
+description: Suggest a new reading, control or improvement.
 title: "[Feature]: "
 labels: [enhancement]
 body:
-  - type: textarea
-    id: use_case
+  - type: markdown
     attributes:
-      label: Use case
-      description: What user problem should this solve?
-    validations:
-      required: true
-  - type: textarea
-    id: evidence
-    attributes:
-      label: Available evidence
-      description: Mention device families and redacted structural evidence; never paste secrets or raw responses.
+      value: |
+        Thanks for the idea! English is preferred, German is fine too.
+        Please do not paste tokens, serial numbers, gateway IDs, IP addresses or raw cloud responses.
   - type: dropdown
-    id: behavior
+    id: brand
     attributes:
-      label: Requested behavior
-      options: [Read-only entity, Control, Diagnostics, Other]
+      label: Brand
+      options: [Bosch, Buderus, Junkers, IVT, Other]
     validations:
       required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Heat pump or boiler, controller and gateway with firmware, as far as you know them.
+      placeholder: "WLW176i-12 · HMI800 · MX400 firmware 15.00.01"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Cloud only
+        - Cloud and local access
+        - Local access only
+        - Cloud access switched off, local access on
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change?
+      options:
+        - New reading
+        - New control
+        - Change to something that exists
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: benefit
+    attributes:
+      label: How would it help you?
+  - type: textarea
+    id: app
+    attributes:
+      label: Does the app show it?
+      description: Where in MyBuderus, Bosch HomeCom Easy or another app you see it. A screenshot helps a lot (blur names and serial numbers).

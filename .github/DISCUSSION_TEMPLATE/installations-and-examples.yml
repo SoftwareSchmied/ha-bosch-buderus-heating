@@ -1,0 +1,63 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing your installation! It helps others with the same system. English is preferred, German is fine too.
+        Please do not paste tokens, serial numbers, gateway IDs, IP addresses or raw cloud responses.
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      placeholder: "0.9.4-beta.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: brand
+    attributes:
+      label: Brand
+      options: [Bosch, Buderus, Junkers, IVT, Other]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Heat pump or boiler, controller and gateway with firmware, as far as you know them.
+      placeholder: "WLW176i-12 · HMI800 · MX400 firmware 15.00.01"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Cloud only
+        - Cloud and local access
+        - Local access only
+        - Cloud access switched off, local access on
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+      description: Readings and entities that show plausible values.
+    validations:
+      required: true
+  - type: textarea
+    id: controls
+    attributes:
+      label: Controls you tested
+      description: For example operating mode, setpoints, hot water, holidays. Write what happened.
+  - type: textarea
+    id: issues
+    attributes:
+      label: What does not work or looks odd
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (optional)
+      description: >-
+        After a few hours, use ⋮ next to the entry under Settings → Devices & services →
+        Bosch/Buderus Home Comfort → Download diagnostics and drop the file config_entry-….json here.
+        It is already redacted.
