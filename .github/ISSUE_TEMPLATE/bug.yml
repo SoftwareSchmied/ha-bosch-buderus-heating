@@ -1,39 +1,75 @@
 name: Bug report
-description: Report reproducible incorrect behavior without sensitive data.
+description: Something in the integration does not work as expected.
 title: "[Bug]: "
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Do not include tokens, redirect URLs, gateway IDs, serial numbers, network identifiers, or raw cloud responses.
+      value: |
+        Thanks for taking the time to report this! English is preferred, German is fine too.
+        The diagnostics of the integration are already redacted. Please do not paste tokens, serial numbers, gateway IDs, IP addresses or raw cloud responses into the text.
   - type: input
     id: version
     attributes:
       label: Integration version
+      placeholder: "0.9.4-beta.4"
     validations:
       required: true
   - type: input
     id: home_assistant
     attributes:
       label: Home Assistant version
+      placeholder: "2026.12.0"
     validations:
       required: true
   - type: dropdown
     id: brand
     attributes:
       label: Brand
-      options: [Bosch, Buderus]
+      options: [Bosch, Buderus, Junkers, IVT, Other]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Heat pump or boiler, controller and gateway with firmware, as far as you know them.
+      placeholder: "WLW176i-12 · HMI800 · MX400 firmware 15.00.01"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Cloud only
+        - Cloud and local access
+        - Local access only
+        - Cloud access switched off, local access on
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
       label: What happened?
-      description: Describe expected and actual behavior and minimal reproduction steps.
+      placeholder: |
+        Expected:
+        What happened instead:
+        Since when or after which update:
+        Affected entity IDs:
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
-      label: Redacted diagnostics or logs
-      description: Attach only output produced by the integration's redacted diagnostics.
+      label: Diagnostics
+      description: >-
+        Let the integration run for about an hour, then use ⋮ next to the entry
+        under Settings → Devices & services → Bosch/Buderus Home Comfort → Download diagnostics,
+        and drop the file config_entry-….json here. This helps most.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt (optional)
+      description: Error messages from Settings → System → Logs that mention the integration.
+      render: text
