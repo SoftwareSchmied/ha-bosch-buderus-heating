@@ -447,7 +447,7 @@ async def test_the_view_of_the_system_reads_its_faults_by_the_icom_rules(
     async def build(host, gateway_id, inventory, **kwargs):
         seen.update(kwargs, gateway_id=gateway_id)
 
-    async def build_tree(hass, entry, runtime, target_id, gateway_id):
+    async def build_tree(hass, entry, runtime, target_id, gateway_id, **kwargs):
         seen.update(device_type="icom", gateway_id=gateway_id, tree=True)
 
     monkeypatch.setattr(managed_local_plant, "async_build_local_plant", build)

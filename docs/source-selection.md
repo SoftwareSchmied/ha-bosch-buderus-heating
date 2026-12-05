@@ -273,7 +273,25 @@ local access, its entities stay in place:
   [faults](faults.md#timing-and-reliability));
 - once the cloud answers again, it takes over without new entities.
 
-For a temporary pause, switch the cloud access off rather than removing it.
+An iCom system with its iCom local access on is the exception (0.9.4, #166):
+with its cloud access switched off it is read in full through the local
+access, exactly like a system whose cloud access was removed
+([without a cloud account](icom-local-access.md#without-a-cloud-account)):
+the same devices and entities with the same IDs, the controls and the fault
+list through the local access, nothing requested from the cloud, and
+**Search the system again** searches through the access. This holds at start
+and when the cloud access is switched off while Home Assistant runs. When the
+cloud access is switched on again, the system keeps being read through the
+local access until the cloud has delivered its first values; the cloud then
+takes over the same entities. With the local access off, the rules above
+apply; with the local access paused or unreachable, the system waits for it.
+
+To stop the cloud for a while or for good, switch the cloud access off rather
+than removing it: the sign-in stays saved, and the switch brings the cloud
+back. For an iCom system with its local access on, a switched-off cloud
+access is full operation through the local access, also for good; the only
+difference from a removed cloud access is that the sign-in stays saved and
+the cloud comes back by the switch.
 
 A cloud that does not answer for a cycle or two leaves no error in the log:
 the failed cycles of an outage are debug messages. Once the outage has lasted

@@ -391,6 +391,38 @@ class IcomSource:
             self._wake.set()
         return count
 
+    def rescan_state(self) -> str:
+        """X154: whether a search on request can start now (``rescan``):
+        ``ready``, ``running`` (a search is due or running), ``paused`` or
+        ``unavailable``. While the system's view reads the whole tree, that
+        view searches (its discovery): the access has nothing of its own."""
+        if not self.current() or self.client is None or self.tree_mode():
+            return "unavailable"
+        if self._pause_remaining_raw() > 0 or self._pending is not None:
+            return "paused"
+        if not self._confirmed or self._condition is not LocalCondition.READY:
+            return "unavailable"
+        if self._discovery_due <= monotonic():
+            return "running"
+        return "ready"
+
+    def rescan(self) -> str:
+        """X154: search the circuits of the gateway again with the next turn
+        of the access, and ask the readings it did not offer again then (not
+        only after a week). Like the regular search, it removes nothing the
+        gateway did not answer for; within the access's gap and pauses."""
+        state = self.rescan_state()
+        if state != "ready":
+            return state
+        now = monotonic()
+        for record in self._records.values():
+            if record.absent:
+                record.absent = False
+                record.due = now
+        self._discovery_due = now
+        self._wake.set()
+        return "planned"
+
     def write_ready(self) -> IcomClient | None:
         """P16.2: the client for a local write, None when one must not be sent.
 
@@ -432,14 +464,19 @@ class IcomSource:
     def tree_mode(self) -> bool:
         """P16b.1: whether the system's view reads the whole tree through this
         access (a system without a cloud). The access then reads nothing of
-        its own but the gateway's ID."""
+        its own but the gateway's ID.
+
+        X152: also while the system's cloud access is switched off, and while
+        its view is handed to that cloud switched on again (until it
+        publishes): the same view, so the gateway is never asked twice.
+        """
         context = self.context
-        return (
-            LOCAL_PLANT_TREE
-            and context is not None
-            and not self._cloud_bound()
-            and self._local_plant()
-        )
+        if not LOCAL_PLANT_TREE or context is None:
+            return False
+        if not self._cloud_bound():
+            return self._local_plant()
+        check = getattr(context.runtime, "local_tree_target", None)
+        return callable(check) and check(self.binding.target_id) is True
 
     async def tree_read(self, path: str) -> IcomReply:
         """P16b.1: one read of the system's view, through this access.

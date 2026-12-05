@@ -28,15 +28,18 @@ unreachable), a system with a local access always shows its readings from the
 local access, whether the option is on or off, **read-only**: there are no
 controls, time programs or holidays. An iCom gateway keeps its controls (not
 time programs and holidays) through the local access while that is ready
-([writing](icom-local-access.md#writing)). When the cloud comes back, it takes over
-the same entities; entity IDs and history stay.
+([writing](icom-local-access.md#writing)). With the cloud access switched off
+or removed, an iCom gateway with its local access on is read in full and
+controlled through it, like [without a cloud account](icom-local-access.md#without-a-cloud-account);
+switched off, the sign-in stays saved for the way back. When the cloud comes
+back, it takes over the same entities; entity IDs and history stay.
 
 | What you do | What you get |
 | --- | --- |
 | Set up with cloud and local access | full operation, readings updated often |
 | Set up with local access only | readings only, no operation (an iCom gateway: the entities and controls of a cloud system, through its local access, [without a cloud account](icom-local-access.md#without-a-cloud-account)) |
-| Switch the cloud access off | local readings continue, no operation |
-| Remove the cloud access | local readings continue, no operation |
+| Switch the cloud access off | local readings continue, no operation (an iCom gateway with its local access on: full operation through it, the sign-in stays saved) |
+| Remove the cloud access | local readings continue, no operation (an iCom gateway with its local access on: full operation through it) |
 | Add the cloud access later | the same system gains its operation, entities and history stay |
 
 ## Details
