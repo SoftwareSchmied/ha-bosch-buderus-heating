@@ -53,6 +53,7 @@ from custom_components.bosch_buderus_heating.managed_local_plant import (
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from tests.ha_test_helpers import MockConfigEntry, device_info_dict
+from tests.helpers.local_passes import passes_at_once
 from tests.test_local_api import NOW, read
 from tests.test_local_faults import ITEM
 from tests.test_local_selection import LOCAL_BINDING, TARGET, FakeSnapshot
@@ -170,6 +171,9 @@ async def plant(
     client = AsyncMock()
     coordinator = LocalPlantCoordinator(source, client, Gateway(GATEWAY), **kwargs)
     coordinator.client_mock = client
+    # P76: every change of the view refreshes at once here; the pacing has
+    # tests of its own (test_p76_local_plant_pacing).
+    passes_at_once(coordinator)
     # As a retained view: kept on its local readings.
     await coordinator.async_stop_source(retain=True)
     return coordinator, runtime

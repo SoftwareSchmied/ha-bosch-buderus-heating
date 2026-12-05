@@ -318,8 +318,12 @@ einen Tag pausiert, und die Werte kommen zurück, sobald das Gateway wieder
 normal antwortet. Es fehlt, was nur die Cloud bietet:
 Aufzeichnungen (Energieverlauf), die Liste der Firmware-Updates, die optimierten
 Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
-Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt, läuft die Anlage auf
-dieselbe Weise weiter.
+Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt oder ausgeschaltet
+(ausgeschaltet: 0.9.4, #166), läuft die Anlage auf dieselbe Weise unter
+denselben Entitäten weiter. Ausgeschaltet bleibt die Anmeldung gespeichert:
+Wird die Cloud-Verbindung wieder eingeschaltet, liest der lokale Zugang die
+Anlage weiter, bis die Cloud ihre ersten Werte geliefert hat; dann übernimmt
+die Cloud dieselben Entitäten.
 
 **Lokale Bedienung.** Die Anlage bekommt die Bedienelemente einer
 Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede
@@ -409,7 +413,8 @@ einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
 über die Cloud, auch solange die Cloud nicht antwortet (sie werden dann
 abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben, und die beiden
 Aktionen für Gateway-Uhr und CAN-Urlaub melden, dass sie ein Cloud-Konto
-brauchen. Die eigenen
+brauchen (bei ausgeschaltetem Cloud-Zugang: dass er eingeschaltet werden
+muss). Die eigenen
 Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie über
 den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen Schreibvorgänge
 (gesendet, bestätigt, nicht bestätigt, abgelehnt), den ersten Weg jeder

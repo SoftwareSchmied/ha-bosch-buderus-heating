@@ -22,8 +22,9 @@ of the values of its last answer were invalid (see
 `discovery_recovery` adds `known_missing` (missing parts an earlier start
 read), `restarts` (how often the gateway answered again after an outage and
 the search started again) and `controls_in_notice` (the controls the repair
-notice of missing controls names); its `state` can be `daily` (parts known
-before searched once a day after the schedule) and its `last_result`
+notice of missing controls names); its `state` can be `hourly` (parts known
+before searched every hour after the schedule; `daily` and once a day up to
+0.9.4-beta.3) and its `last_result`
 `expired` (not read within the 30 days of the inventory, no longer
 searched). `runtime` adds `answer_waves`: the requests answered by a wave of
 406 (`not_acceptable`) or, new, of 404 (`not_found`), whose readings kept
@@ -199,7 +200,9 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `recordings_attached`, the number of counter entities found
   (`counter_entities`), the number of days and months per mode and quantity
   from the recordings (`days_recorded`, `months_recorded`) and from the
-  counters' statistics (`days_counted`), how today's start was found
+  counters' statistics (`days_counted`), the confirmed recorded days left
+  out because the plant recorded them only partly
+  (`days_recorded_incomplete`), how today's start was found
   (`today_start`: `midnight`, `statistics`, `midnight_and_statistics` (some
   modes from their last readings, the others from the statistic) or `null`;
   `today_modes`;
@@ -661,8 +664,9 @@ that were discovered before were missing after the start-up discovery and how
 the search for them went:
 
 - `state`: `none` (nothing known before and nothing missing), `complete`
-  (nothing missing), `pending`, `daily` (since 0.9.4: parts known before,
-  searched once a day after the schedule), `recovered` or `given_up`;
+  (nothing missing), `pending`, `hourly` (since 0.9.4: parts known before,
+  searched every hour after the schedule; up to 0.9.4-beta.3 `daily`, once a
+  day), `recovered` or `given_up`;
 - `reference_resources`, `missing_at_start`, `missing` and `recovered`: counts;
 - the parts include the late reads of the last discovery (below refused
   directories, the readings the cloud does not list, the targeted reads)
@@ -679,8 +683,11 @@ the search for them went:
   HTTP 5xx got an answer and uses an attempt. After 24 postponements the
   series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next
-  start. Since 0.9.4 parts known before go on with `daily` instead, in both
-  cases.
+  start. Since 0.9.4 parts known before go on with `hourly` instead, in both
+  cases. While parts known before are missing, `next_attempt_in_seconds` is
+  never more than 3600 after the first hour, also between the steps of the
+  schedule: those searches look only for the parts known before and count in
+  `attempts`, not in the steps of `attempts_planned`.
 
 `startup_inventory` shows how the gateway started: `mode` is `live` or
 `inventory` (the cloud did not answer during start-up and the saved resources
@@ -769,7 +776,8 @@ whether a slow state update came from Python's garbage collector or from the
 integration. It contains no paths, values or identifiers. Since
 0.9.4-beta.3 (schema still 53) it also counts the changes of local
 readings that waited for a combined update (`local_updates_combined`) and
-those combined updates (`local_combined_passes`); see
+those combined updates (`local_combined_passes`), since 0.9.4-beta.4 also
+those of a plant shown from its local readings alone; see
 [request behavior](request-behavior.md#normal-polling-and-request-savings).
 
 Schema 37 adds `observation_pairs[].local_values.write_checks` (per catalog
@@ -1192,7 +1200,9 @@ polling group still determines the next read. A previously discovered resource
 returning 404 is unavailable but has no local 24-hour pause. It is tried again
 at its next group poll and recovers on a valid response. Pauses for repeated
 403 responses, gateway timeouts, and never-successful optional fault probes
-remain visible here. Static resources have no recurring polling group.
+remain visible here. Since 0.9.4 a 403 or 404 pause of a resource read before
+(in this run, or within the 30 days of the stored inventory) lasts at most
+3600 seconds; one never read keeps 24 hours. Static resources have no recurring polling group.
 
 Known optional fault paths that have never returned a resource remain as
 capability placeholders and are checked again after their 24-hour pause. They
@@ -1589,8 +1599,9 @@ These fault-parser fields retain their existing meanings in schema 15.
 
 `/heatSources/{hs}/activefailure` and `failurelist` are probed only for heat
 sources found during discovery. A 404 or 403 counts as "not supported": that
-path pauses for 24 hours (counted in the gateway `runtime` as
-`negative_pauses_active`), and a 403 or 404 never clears a known fault by
+path pauses for 24 hours, a source read before (in this run or within the 30
+days of the stored inventory) for at most an hour since 0.9.4 (counted in the
+gateway `runtime` as `negative_pauses_active`), and a 403 or 404 never clears a known fault by
 itself; a source that was read once and then keeps answering 403 or 404 for
 a day is no longer required (see
 [faults](faults.md#fault-sources-that-no-longer-exist)).
@@ -2063,10 +2074,15 @@ schema unchanged. Counts, ages and fixed codes only:
   cloud connection supplies the system and nothing is requested;
 - `circuits`: how many heating circuits (`hc`), hot water circuits (`dhw`) and
   heat sources (`hs`) the gateway lists, `discovery_complete` and
-  `identity_check_age_seconds`;
+  `identity_check_age_seconds`; since 0.9.4 (still schema 53) also
+  `circuit_directories_missing`: how often in a row a circuit directory that
+  listed circuits answered 404 or 403 (its circuits are kept; `0` normally);
 - `resources`: per read path its template, `freshness`, `available`,
   `age_seconds`, `target_interval_seconds`, `problem` and `absent` (the gateway
-  does not offer it);
+  does not offer it); since 0.9.4 (still schema 53) also `transient_not_found`:
+  for a path that gave a value and now answers 404 or 403 (missing only for
+  now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
+  `null`;
 - `tree_inventory` (schema 53): the survey of the gateway's tree (see
   [iCom local access](icom-local-access.md#what-it-reads)): `running`,
   `running_paths_read`, `next_in_seconds`, `period_hours`, `max_paths`;
@@ -2089,7 +2105,8 @@ schema unchanged. Counts, ages and fixed codes only:
   the access reads for the cloud's entities (see
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
-  (such as `http_403`), `age_seconds` and `reads`. Since 0.9.4-beta.3 (still
+  (such as `http_403`), `age_seconds`, `reads` and, since 0.9.4,
+  `transient_not_found` (as for `resources`). Since 0.9.4-beta.3 (still
   schema 53) also `display`: whether the entity shows the last answer
   (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
   three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry

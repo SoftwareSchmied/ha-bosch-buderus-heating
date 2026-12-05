@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Zapnout nebo vypnout přístup",
-        "description": "Vypnutí se týká pouze tohoto přístupu. Ostatní připojení nadále běží. Soustavy a entity zůstávají zachovány.",
+        "description": "Vypnutí se týká pouze tohoto přístupu. Ostatní připojení nadále běží. Soustavy a entity zůstávají zachovány. Je-li cloudový přístup vypnutý, soustava iCom se zapnutým místním přístupem se přes něj plně čte i ovládá.",
         "data": {
           "enabled": "Přístup zapnut"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstranění cloudového přístupu",
-        "description": "Přihlášení bude odstraněno. Vybrané soustavy se zapnutým místním přístupem nadále zobrazují své místní hodnoty (počítadla pokračují od poslední zobrazené hodnoty); soustava iCom si přitom ponechá ovládání přes místní přístup, každá jiná soustava je pouze pro čtení. Soustavy bez takového přístupu si ponechají své entity bez aktuálních hodnot. Pokud se později znovu přihlásíte, stejné entity budou pokračovat. Pro dočasné pozastavení přístup raději vypněte.",
+        "description": "Přihlášení bude odstraněno. Vybrané soustavy se zapnutým místním přístupem nadále zobrazují své místní hodnoty (počítadla pokračují od poslední zobrazené hodnoty); soustava iCom si přitom ponechá ovládání přes místní přístup, každá jiná soustava je pouze pro čtení. Soustavy bez takového přístupu si ponechají své entity bez aktuálních hodnot. Pokud se později znovu přihlásíte, stejné entity budou pokračovat. Pro pozastavení přístup raději vypněte: přihlášení zůstane uložené. Soustava iCom se zapnutým místním přístupem pak přes něj běží rovněž v plném rozsahu, i trvale.",
         "data": {
           "confirm": "Odstranit tento přístup"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Chybí ovládací prvky",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
     },
     "missing_controls_pages": {
       "title": "Chybí ovládací prvky ({page}/{pages})",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Možné jen přes cloudový přístup: tento systém je nastaven bez cloudového účtu. Nic nebylo odesláno."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Možné jen přes cloudový přístup: cloudový přístup této soustavy je vypnutý. Zapněte jej, chcete-li to použít. Nic nebylo odesláno."
     },
     "holiday_end_not_after_start": {
       "message": "Konec musí být po začátku. Zvolte pozdější konec."

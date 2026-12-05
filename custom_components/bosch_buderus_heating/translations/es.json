@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Activar o desactivar el acceso",
-        "description": "Desactivarlo afecta solo a este acceso. Las demás conexiones siguen funcionando. Se conservan las instalaciones y las entidades.",
+        "description": "Desactivarlo afecta solo a este acceso. Las demás conexiones siguen funcionando. Se conservan las instalaciones y las entidades. Con el acceso a la nube desactivado, una instalación iCom con un acceso local activado se lee y controla por completo a través de él.",
         "data": {
           "enabled": "Acceso activado"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Eliminar el acceso a la nube",
-        "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (los contadores continúan desde el último valor mostrado); una instalación iCom conserva además sus controles a través del acceso local, cualquier otra instalación queda en solo lectura. Las instalaciones sin ese acceso conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa temporal, desactiva el acceso en su lugar.",
+        "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (los contadores continúan desde el último valor mostrado); una instalación iCom conserva además sus controles a través del acceso local, cualquier otra instalación queda en solo lectura. Las instalaciones sin ese acceso conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa, desactiva el acceso en su lugar: el inicio de sesión se conserva. Una instalación iCom con un acceso local activado funciona entonces también por completo a través de él, incluso de forma permanente.",
         "data": {
           "confirm": "Eliminar este acceso"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Faltan controles",
-      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez al día y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
+      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez por hora y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
     },
     "missing_controls_pages": {
       "title": "Faltan controles ({page}/{pages})",
-      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez al día y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
+      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez por hora y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Solo es posible a través del acceso a la nube: este sistema está configurado sin cuenta en la nube. No se envió nada."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Solo es posible a través del acceso a la nube: el acceso a la nube de esta instalación está desactivado. Actívalo para usar esto. No se envió nada."
     },
     "holiday_end_not_after_start": {
       "message": "El fin debe ser posterior al inicio. Elige un fin posterior."

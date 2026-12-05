@@ -89,6 +89,8 @@ class CoordinatorView(Protocol):
 
     # Only a plant without a cloud account (iCom).
     without_cloud: bool
+    # X152: only an iCom view whose cloud access is switched off.
+    cloud_switched_off: bool
 
 
 #: The names of the members of ``CoordinatorView``.

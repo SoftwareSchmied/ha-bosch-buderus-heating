@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Ativar ou desativar o acesso",
-        "description": "Desativar afeta apenas este acesso. As outras ligações continuam em funcionamento. As instalações e as entidades são mantidas.",
+        "description": "Desativar afeta apenas este acesso. As outras ligações continuam em funcionamento. As instalações e as entidades são mantidas. Com o acesso à cloud desativado, uma instalação iCom com um acesso local ativado é lida e controlada por completo através dele.",
         "data": {
           "enabled": "Acesso ativado"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Remover acesso à cloud",
-        "description": "O início de sessão será removido. As instalações selecionadas com um acesso local ativado continuam a mostrar os respetivos valores locais (os contadores continuam a partir do último valor apresentado); uma instalação iCom mantém também os seus controlos através do acesso local, qualquer outra instalação fica apenas de leitura. As instalações sem esse acesso mantêm as suas entidades sem valores atuais. Se iniciar sessão novamente mais tarde, as mesmas entidades continuam. Para uma pausa temporária, desative antes o acesso.",
+        "description": "O início de sessão será removido. As instalações selecionadas com um acesso local ativado continuam a mostrar os respetivos valores locais (os contadores continuam a partir do último valor apresentado); uma instalação iCom mantém também os seus controlos através do acesso local, qualquer outra instalação fica apenas de leitura. As instalações sem esse acesso mantêm as suas entidades sem valores atuais. Se iniciar sessão novamente mais tarde, as mesmas entidades continuam. Para uma pausa, desative antes o acesso: o início de sessão fica guardado. Uma instalação iCom com um acesso local ativado funciona então também por completo através dele, mesmo de forma permanente.",
         "data": {
           "confirm": "Remover este acesso"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Controlos em falta",
-      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por hora e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
     },
     "missing_controls_pages": {
       "title": "Controlos em falta ({page}/{pages})",
-      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por hora e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Só é possível através do acesso à cloud: este sistema está configurado sem conta na cloud. Nada foi enviado."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Só é possível através do acesso à cloud: o acesso à cloud desta instalação está desativado. Ative-o para usar esta função. Nada foi enviado."
     },
     "holiday_end_not_after_start": {
       "message": "O fim tem de ser posterior ao início. Escolha um fim mais tardio."

@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Zugang ein- oder ausschalten",
-        "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten.",
+        "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten. Ist der Cloud-Zugang ausgeschaltet, wird eine iCom-Anlage mit eingeschaltetem lokalem Zugang vollständig über diesen gelesen und bedient.",
         "data": {
           "enabled": "Zugang eingeschaltet"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloud-Zugang entfernen",
-        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine vorübergehende Pause schalte den Zugang besser aus.",
+        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine Pause schalte den Zugang besser aus: Die Anmeldung bleibt gespeichert. Eine iCom-Anlage mit eingeschaltetem lokalem Zugang läuft dann ebenfalls vollständig über ihn, auch dauerhaft.",
         "data": {
           "confirm": "Diesen Zugang entfernen"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Bedienelemente fehlen",
-      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     },
     "missing_controls_pages": {
       "title": "Bedienelemente fehlen ({page}/{pages})",
-      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet. Es wurde nichts gesendet."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Nur über den Cloud-Zugang möglich: Der Cloud-Zugang dieser Anlage ist ausgeschaltet. Schalte ihn ein, um das zu nutzen. Es wurde nichts gesendet."
     },
     "holiday_end_not_after_start": {
       "message": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende."

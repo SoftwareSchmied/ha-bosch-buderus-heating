@@ -300,11 +300,21 @@ answers HTTP 5xx during the search uses up that search. Only a search without
 any answer, or one that the cloud ends with three 5xx answers in a row, is
 postponed, at most 24 times. Since 0.9.4 a part that an earlier start read
 (from the stored inventory) is then not given up: after the last search of
-the schedule, and after 24 searches without an answer, it is searched once a
-day, as long as the inventory still expects it (read within the last 30
-days). When the gateway answers again after an outage that opened the
-circuit breaker (a power cut of the plant, for example), the search for such
-parts starts again with the gaps of the schedule (5, 15 and 60 minutes …).
+the schedule, and after 24 searches without an answer, it is searched every
+hour, as long as the inventory still expects it (read within the last 30
+days). From the first hour on it is also searched every hour between the
+six-hour steps of the first day; those searches look only for such parts.
+All missing parts go into one search, normally one bulk request; a rate
+limit postpones it like every search. For one missing part this is 26
+requests on the first day instead of 7 and then 24 a day instead of one,
+compared with about 1,440 bulk requests a day of the regular polling (720
+with the cloud-friendly profile). Until 0.9.4-beta.3 such a part was
+searched once a day after the first day. A part no longer read within the 30
+days keeps only the schedule and then ends, like a part never read. When the
+gateway answers again after an outage that opened the circuit breaker (a
+power cut of the plant, for example), the search for such
+parts starts again with the gaps of the schedule (5, 15 and 60 minutes, then
+every hour).
 Found again, the part becomes available with its entities, without a reload.
 A control (select, number, switch, thermostat or water heater) whose part
 has been missing for more than an hour in this run is named in a repair
@@ -375,7 +385,11 @@ of the local access itself, of whether the cloud can be used, or of a change
 you made (a setting, its confirmation and the local read-back after it) still
 updates every entity at once. A reading that disappears and comes back while such an update waits is
 not shown as missing in between. The diagnostics count the readings that
-waited and the combined updates (`update_load`).
+waited and the combined updates (`update_load`). Since 0.9.4-beta.4 the
+same applies to a plant shown from its local readings alone
+(the local plant view without a usable cloud); a changed fault list updates
+it at once. An iCom system read in full through its local access updates
+with its own polling cycles and never per reading.
 
 Since 0.9.3-beta.7 five live values are operating values even when the system
 reports them as writable: the active heat source of a hybrid system
@@ -621,6 +635,25 @@ reading without a good value, a 404 next to a reading with data or a refusal
 diagnostics count both kinds of waves (`answer_waves`). Checked with
 simulated cloud answers.
 
+### A reading refused for now (403)
+
+A reading with a value that the cloud refuses (HTTP 403) is read again with
+its group once; the second refusal in a row pauses it, and its entity is
+unavailable meanwhile, as before. Until 0.9.4-beta.3 that pause lasted 24
+hours. Since 0.9.4 a reading the plant gave before (in this run, or read
+within the last 30 days according to the stored inventory) waits at most one
+hour and is then asked again, at most once an hour, until it answers (#166).
+The first answer brings its entity back and starts the count anew. The same
+one-hour limit holds for a 403 or 404 of a fault list or a registered start
+counter read before, whether the discovery, the later read of the fault lists
+or the regular poll gets it. A path this plant never gave keeps the 24-hour
+pause, so it adds no requests. A known reading that answers 404 is still read
+again with its group, without a pause. An iCom system read without a cloud
+follows the same rules. Rate limits (429), sign-in pauses, the waves of 406
+or 404 and the search for missing parts are unchanged. The diagnostics show
+the shorter pause in `polling_pause_remaining_seconds`. Checked with
+simulated cloud and gateway answers.
+
 ## iCom gateways
 
 Gateways that report the device type `icom` (for example KM200, KM100, KM50
@@ -780,15 +813,21 @@ gelesene Zusatzdaten, sofern die Konfiguration und Anmeldung unverändert sind.
 
 Fehlt nach einem Start ein Teil der Anlage, den ein früherer Start schon
 gelesen hat (zum Beispiel ein Bedienelement nach einem Stromausfall), sucht
-die Integration ihn nach 5, 15 und 60 Minuten und dann seltener; seit 0.9.4
-danach einmal täglich, solange er in den letzten 30 Tagen gelesen wurde, und
-nach einem Ausfall des Gateways wieder in kurzen Abständen. Antwortet er
+die Integration ihn nach 5, 15 und 60 Minuten und danach seit 0.9.4 jede
+Stunde (bis 0.9.4-beta.3 nach dem ersten Tag nur einmal täglich), solange er
+in den letzten 30 Tagen gelesen wurde, und nach einem Ausfall des Gateways
+wieder in kurzen Abständen. Alle fehlenden Teile gehen in eine gemeinsame
+Suche; für ein fehlendes Teil sind das 24 Anfragen am Tag. Antwortet er
 wieder, entstehen seine Entitäten ohne Neuladen. Fehlt ein Bedienelement
 länger als eine Stunde, nennt ein Reparaturhinweis es mit dem Zeitpunkt, seit
 dem es fehlt; der Hinweis verschwindet von selbst, wenn es zurück ist.
 Antwortet das Gateway kurz für viele bekannte Werte mit 404 (es hatte kurz
 keine Daten), bleiben die letzten Werte innerhalb ihrer Gültigkeitsgrenze
 stehen, wie bei einer Welle von 406; danach endet ein Wert wie bisher.
+Sperrt die Cloud einen Wert, den die Anlage schon geliefert hat, zweimal in
+Folge (403), fragt die Integration ihn seit 0.9.4 nach höchstens einer Stunde
+wieder ab statt nach einem Tag, danach höchstens stündlich, bis er wieder
+kommt. Ein Pfad, den die Anlage nie geliefert hat, wartet weiter einen Tag.
 
 Vorübergehend fehlende Zusatzdaten werden ohne Neustart nachgeladen. Bestehende
 Sensoren behalten ihre Identität und werden nach erfolgreichem Lesen wieder

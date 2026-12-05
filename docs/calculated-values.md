@@ -364,7 +364,7 @@ defrosts, so the heat taken back from the water is netted.
 | Period | Heat and electricity from |
 |---|---|
 | Today | The counters now minus the counters at midnight |
-| Earlier days | The plant recordings for the electricity and the total heat, the counters' long-term statistics for the heat per mode; each falls back to the other |
+| Earlier days | Heat and electricity of a day from the same source: the counters' long-term statistics where they have both, else the plant recordings where they have both |
 | Since commissioning | The device's counters |
 
 - The counters at midnight are the last readings before midnight while Home
@@ -379,21 +379,36 @@ defrosts, so the heat taken back from the water is netted.
   minutes before midnight, they are the counters' long-term statistic in the
   hour before midnight. Without either, today stays unknown until
   the next midnight. The start of the day is saved, so a restart keeps it.
-- The heat per mode comes from the counters first because the plant gives
-  an hour in which it switches between heating and hot water to both modes.
-  The manufacturer's app shows the recorded heat per mode, so its heating
-  and hot water values (and factors) can be higher than these. A day the counters' statistics cover only partly (the first day of a new
-  counter) never counts. Home Assistant off for a whole day puts that day's
+- The heat and the electricity of a day always come from the same source,
+  for every mode: the counters first, as they are complete and net the
+  defrost. The plant leaves an hour with negative energy (a defrost that
+  takes heat back from the hot water) out of its hourly recording, so its
+  hot water is too high on such a day and heating plus hot water is more
+  than the total (see [plant recordings](recordings.md#period-entities)).
+  Taking the heat from one source and the electricity from the other made a
+  day the plant recorded only partly look better than it was (on a real
+  installation 4.62 instead of 4.37 for heating on a day with six hours not
+  recorded). The attributes `heat_source` and `electricity_source` name
+  the source; only where neither source has both quantities of a day does
+  each come from where it is. The manufacturer's app shows the recorded heat
+  per mode, so its heating and hot water values (and factors) can be higher
+  than these. A day the counters' statistics cover only partly (the first
+  day of a new counter) never counts. Home Assistant off for a whole day puts that day's
   energy into the counters' change of the next day; where the recordings
   fill the day itself, the counters of the days next to it do not count
   either, so nothing is counted twice.
 - With [plant recordings](recordings.md) the history goes back to the first
-  recorded day, also on a new installation. Only days the recordings have
-  confirmed count; until then (yesterday shortly after midnight) the
-  counters stand in. They also stand in for a day on which one part of the
-  recorded electricity (compressor or electric heater) has no data, so such
-  a day never counts the compressor alone. A month whose days are not all
-  known takes the plant's month value (whole kWh on some plants). Without
+  recorded day, also on a new installation: they stand in for the days
+  without counters' statistics. Only days the recordings have confirmed
+  count, and only days the plant recorded completely: a day with fewer
+  hours than it has (the plant off or not reachable for a while) is no day
+  of the recordings (`days_recorded_incomplete` in the diagnostics). A day
+  on which one part of the recorded electricity (compressor or electric
+  heater) has no data is no day of the recordings either, so such a day
+  never counts the compressor alone. Neither does a day's value change when
+  the recording of yesterday is confirmed after midnight. A month whose days
+  are not all known takes the plant's month value (whole kWh on some
+  plants). Without
   recordings the counters' long-term statistics are used where Home
   Assistant has them.
 - Below 0.1 kWh electricity or above 15 a factor is unknown.
@@ -594,6 +609,17 @@ vermutlich einer elektrischen Leistung (die Bedeutung unterscheidet sich je
 Modell und Firmware). Kürzere Einbrüche unter 1 werden unverändert angezeigt.
 Ein unbekannter Wert kommt nicht in die Langzeitstatistik. Die Arbeitszahlen der
 Zeiträume behalten ihre Grenze von 15.
+
+Wärme und Strom eines vergangenen Tages kommen für jeden Modus aus derselben
+Quelle: zuerst aus den Langzeitstatistiken der Zähler, wenn sie beide Werte
+haben, sonst aus den Anlagenaufzeichnungen, wenn diese beide haben. Die Zähler
+sind vollständig und verrechnen das Abtauen. Die Anlage lässt eine Stunde mit
+negativer Energie (beim Abtauen holt die Wärmepumpe Wärme aus dem Warmwasser
+zurück) in ihrer Stundenaufzeichnung aus; ihr Warmwasser ist an solchen Tagen
+zu hoch, und Heizung plus Warmwasser liegt über Gesamt. Ein Tag, den die Anlage
+nur teilweise aufgezeichnet hat (eine Zeit lang aus oder nicht erreichbar), zählt
+aus den Aufzeichnungen nicht (`days_recorded_incomplete` in der Diagnose). Die
+Attribute `heat_source` und `electricity_source` nennen die Quelle.
 
 Die Leistung und der Verbrauch des elektrischen Zuheizers, die in Leistungszahl
 und Arbeitszahlen eingehen, berechnet die Regelung aus Stufe und Nennleistung

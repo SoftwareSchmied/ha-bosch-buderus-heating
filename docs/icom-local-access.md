@@ -119,7 +119,8 @@ cloud offers for outdoor temperature, circuit and hot water status, setpoints,
 modulation, flame, pressure, supply and return temperature, energy and operating
 counters. The circuits (heating circuits, hot water circuits, heat sources) come
 from the directories of the gateway. A path the gateway does not offer is
-asked again after a week. The local access creates no entity of its own, and
+asked again after a week; one that gave a value before is missing only for
+now and is asked again much sooner (see [Gentle access](#gentle-access)). The local access creates no entity of its own, and
 it reads no schedules, holiday settings or recordings in this version (apart
 from the survey below, which notes only how the gateway answers). It also
 reads the gateway's fault list (see [Faults](#faults)).
@@ -142,7 +143,9 @@ entity and the local access stops reading it. This is the only case in which
 an iCom access adds entities. The reads go in the access's own turns:
 measured values every minute, texts and operating times every five minutes,
 readings disabled by default every 15 minutes. A reading the gateway refuses
-as well is not asked again until the next survey of the tree answers it.
+as well is not asked again until the next survey of the tree answers it; one
+it answered before is asked again after 5 and 15 minutes and then hourly
+(0.9.4, #166).
 Diagnostics: `local_supplements` (path, period, state, code, age and, since
 0.9.4-beta.3, `display`: why the entity shows no value, such as `negative`,
 `null` or `off_marker`; never a value). Expected, untested with values on a real installation.
@@ -187,7 +190,16 @@ therefore:
   values every five, counters and the firmware every 15, descriptive values
   hourly and identifiers daily (the access's **local polling frequency** can only
   make this slower; values below two minutes count as two minutes);
-- stops asking a path that answered 404 or 403 for a week;
+- stops asking a path that answered 404 or 403 for a week, but only when it
+  never gave a value. A path that gave a value since the start (or that the
+  survey of the tree answered) and then answers 404 or 403 is missing only for
+  now (0.9.4, #166; such gateways can answer 404 for a path they have when
+  they are busy or starting): it is asked again after 5 and 15 minutes and
+  then hourly until it answers. Its last value stays until it expires (three
+  periods), then the entity is unavailable; once the gateway answers again,
+  the value is back at once. A circuit directory that listed circuits and
+  answers 404 or 403 keeps its circuits the same way. Diagnostics:
+  `transient_not_found` per path;
 - treats a path the gateway answers unusably (a server error, an empty
   answer, a text that is no JSON object such as null, a number, a list or a
   cut-off text, or one nested more than 64 levels deep) as a
@@ -294,7 +306,11 @@ and the readings come back once the gateway answers normally again. What only
 the cloud offers is missing: recordings (energy history), the
 firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
-removed, the system continues in the same way.
+removed or switched off (switched off: 0.9.4, #166), the system continues in
+the same way, under the same entities. Switched off, the sign-in stays saved:
+switching the cloud connection on again keeps the system read through the
+local access until the cloud has delivered its first values, then the cloud
+takes over the same entities.
 
 **Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every
@@ -377,7 +393,8 @@ periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
 cloud does not answer (they are then refused); without a cloud access they are
 not written, and the two actions for the gateway clock and the CAN holiday
-say that they need a cloud account. The gateway's own settings (passwords,
+say that they need a cloud account (with the cloud access switched off: that
+it must be switched on). The gateway's own settings (passwords,
 firmware, network, clock) are never written through the local access. The diagnostics count the local
 writes (sent, confirmed, not confirmed, refused), the first way of each change
 and why it was chosen, each change the other way took over (by direction and

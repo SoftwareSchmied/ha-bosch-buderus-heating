@@ -1185,6 +1185,16 @@ class FaultTracker:
         """A view that was never kept: it never writes the baseline (P49b)."""
         self._handed_over = True
 
+    def _holding_for_next_source(self) -> bool:
+        """The baseline was handed to a starting source (with an owner) within
+        the hold: this tracker's display stays as it is (X152)."""
+        return (
+            self._handed_over
+            and self._hand_over_owner is not None
+            and self._handed_over_at is not None
+            and self._clock() - self._handed_over_at <= HAND_OVER_HOLD.total_seconds()
+        )
+
     @property
     def baseline_known(self) -> bool:
         """The stored baseline was read, or a cloud read set one (A1).
@@ -1427,6 +1437,11 @@ class FaultTracker:
         observed_at: datetime | None = None,
     ) -> tuple[FaultLifecycleEvent, ...]:
         """Apply one cycle, requiring complete success before resolving faults."""
+        if self._holding_for_next_source():
+            # X152: an iCom system read in full handed its baseline to its
+            # cloud switched on again: its faults stay unchanged until that
+            # source publishes or gives it back, so none is announced twice.
+            return ()
         now = observed_at or datetime.now(UTC)
         self._expire_local()
         previous_sources = set(self._required_source_keys)
