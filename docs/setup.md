@@ -681,9 +681,10 @@ Was das Entfernen bewirkt und was nicht:
   the start, the integration searches them again 5, 15 and 60 minutes later
   and then every six hours until one day has passed. The log names the missing
   parts as path templates. Since 0.9.4 parts that an earlier start read are
-  searched once a day after that (as long as they were read within the last
-  30 days), and again with short gaps when the gateway answers after an
-  outage, for example after a power cut of the heating system. A control
+  searched every hour from the first hour on (as long as they were read
+  within the last 30 days), and again with short gaps when the gateway
+  answers after an outage, for example after a power cut of the heating
+  system. A control
   missing for more than an hour shows a repair notice with its name and the
   time since when it is missing; it goes away by itself once the control is
   back. Reloading does not help while the gateway does not report the part.
