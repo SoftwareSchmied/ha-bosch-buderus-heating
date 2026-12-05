@@ -5927,13 +5927,17 @@ class BoschBuderusDataUpdateCoordinator(
         """Search the missing subtrees once, after this cycle's poll."""
         recovery = self.discovery_recovery
         now_monotonic = monotonic()
-        if recovery.state == "daily" and self.inventory is not None:
+        if recovery.known and self.inventory is not None:
             # X148: a part not seen within the age limit of the inventory is
-            # no longer expected, and no longer searched.
+            # no longer expected, and no longer searched after the schedule
+            # (P79: nor every hour during it).
             expected = self.inventory.resources(self.gateway.gateway_id)
             recovery.expire([path for path in recovery.missing if path not in expected])
             if not recovery.missing:
                 self._forget_ended()
+                return
+            if not recovery.due(now_monotonic):
+                # P79: the hourly search was for that part only.
                 return
         budget = MAX_DISCOVERY_RESOURCES - len(self.resources)
         if (
@@ -5952,7 +5956,9 @@ class BoschBuderusDataUpdateCoordinator(
             found = await async_discover_resources(
                 self.client,
                 self.gateway.gateway_id,
-                roots=recovery.roots(),
+                # P79: between two steps of the schedule only the parts known
+                # before, all in one search.
+                roots=recovery.roots(now_monotonic),
                 maximum_resources=budget,
                 diagnostics=report,
                 # Start-up values are queued, not read, within the shared budget.

@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Bedienelemente fehlen",
-      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     },
     "missing_controls_pages": {
       "title": "Bedienelemente fehlen ({page}/{pages})",
-      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal täglich und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     }
   },
   "exceptions": {

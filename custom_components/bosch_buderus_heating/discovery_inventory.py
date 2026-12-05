@@ -49,10 +49,11 @@ MAX_AGE = timedelta(days=30)
 MAX_RESOURCES_PER_GATEWAY = 1024
 # Seconds after the start-up discovery: 5, 15 and 60 minutes, then every six
 # hours until one day has passed. Afterwards only the next load searches again
-# for parts never seen before; X148: parts known before are searched once a
-# day (DAILY_RECOVERY_SECONDS) while the inventory still expects them.
+# for parts never seen before. X148/P79: parts known before are searched at
+# least every hour (HOURLY_RECOVERY_SECONDS) from the first hour on, also
+# after the schedule, while the inventory still expects them.
 RECOVERY_SCHEDULE = (300, 900, 3600, 21600, 43200, 64800, 86400)
-DAILY_RECOVERY_SECONDS = 86400
+HOURLY_RECOVERY_SECONDS = 3600
 MIN_RECOVERY_GAP_SECONDS = 300
 # START-2: a search without an answer moves without using an attempt. After
 # this many such postponements (two hours at the minimum gap) the series ends
@@ -725,8 +726,9 @@ class DiscoveryRecovery:
         self.postponed = 0
         self.last_result: str | None = None
         # X148: the missing parts the inventory knew before (not the late
-        # reads, roots or lists searched without one); they are searched once
-        # a day after the schedule and again after an outage of the gateway.
+        # reads, roots or lists searched without one); P79: they are searched
+        # every hour between and after the steps of the schedule, and again
+        # with short gaps after an outage of the gateway.
         self.known: frozenset[str] = frozenset()
         # X149: since when each missing part is missing (UTC), kept while it
         # stays missing across further discoveries.
@@ -737,6 +739,9 @@ class DiscoveryRecovery:
         # inventory) that the owner still has to forget.
         self.ended: tuple[str, ...] = ()
         self._started = 0.0
+        # P79: the steps of the schedule done; the hourly searches of the
+        # parts known before in between do not count.
+        self._step = 0
         self._next_due: float | None = None
 
     def plan(
@@ -771,6 +776,7 @@ class DiscoveryRecovery:
         self.postponed = 0
         self.last_result = None
         self._started = now
+        self._step = 0
         if not missing:
             self.state = "none" if reference == 0 else "complete"
             self._next_due = None
@@ -818,8 +824,29 @@ class DiscoveryRecovery:
     def due(self, now: float) -> bool:
         return self._next_due is not None and now >= self._next_due
 
-    def roots(self) -> tuple[str, ...]:
+    def roots(self, now: float | None = None) -> tuple[str, ...]:
+        """The subtrees to search. P79: an hourly search between two steps
+        of the schedule (``now`` given) looks only for the parts known
+        before; the others keep to the schedule."""
+        if now is not None and not self._scheduled(now):
+            known = self._known_missing()
+            if known:
+                return recovery_roots(known)
         return recovery_roots(self.missing)
+
+    def _scheduled(self, now: float) -> bool:
+        """Whether a search at ``now`` is the next step of the schedule.
+
+        Without missing parts known before every search is one, as before.
+        """
+        return (
+            self.state == "pending"
+            and self._step < len(RECOVERY_SCHEDULE)
+            and (
+                now >= self._started + RECOVERY_SCHEDULE[self._step]
+                or not self._known_missing()
+            )
+        )
 
     def drop(self, path: str) -> None:
         """X128: a late read the cloud answered without data (refused or not
@@ -847,13 +874,13 @@ class DiscoveryRecovery:
         Without an own pause (rate limit: the coordinator's brake applies), the
         search is due again at once; after no answer it waits the minimum gap.
         After MAX_RECOVERY_POSTPONEMENTS the series ends (START-2): the parts
-        stay expected, so the next start searches for them again. X148: parts
-        known before are then searched once a day instead.
+        stay expected, so the next start searches for them again. X148/P79:
+        parts known before are then searched every hour instead.
         """
         self.postponed += 1
         if self.postponed >= MAX_RECOVERY_POSTPONEMENTS and self._known_missing():
             base = now if now is not None else self._next_due or self._started
-            self._search_daily(base)
+            self._search_hourly(base)
             return
         if self.postponed >= MAX_RECOVERY_POSTPONEMENTS:
             self.last_result = "unanswered"
@@ -871,7 +898,12 @@ class DiscoveryRecovery:
             self._next_due = max(self._next_due, now + MIN_RECOVERY_GAP_SECONDS)
 
     def finish(self, found: Iterable[str], now: float, *, result: str) -> None:
-        """Record one attempt and plan the next one, or give up."""
+        """Record one attempt and plan the next one, or give up.
+
+        ``now``: the time the search started, as given to ``roots``.
+        """
+        if self._scheduled(now):
+            self._step += 1
         found_paths = set(found)
         recovered = [path for path in self.missing if path in found_paths]
         for path in recovered:
@@ -885,59 +917,63 @@ class DiscoveryRecovery:
             self._next_due = None
             self._log_end()
             return
-        if self.state == "daily":
-            self._next_due = now + DAILY_RECOVERY_SECONDS
+        if self.state == "hourly":
+            self._next_due = now + HOURLY_RECOVERY_SECONDS
             _LOGGER.debug(
                 "%d previously known PointT resources are still missing; "
-                "searching again in one day (%s)",
+                "searching again in one hour (%s)",
                 len(self.missing),
                 ", ".join(self.templates()),
             )
             return
-        if self.attempts >= len(RECOVERY_SCHEDULE) and self._known_missing():
-            self._search_daily(now)
+        if self._step >= len(RECOVERY_SCHEDULE) and self._known_missing():
+            self._search_hourly(now)
             return
-        if self.attempts >= len(RECOVERY_SCHEDULE):
+        if self._step >= len(RECOVERY_SCHEDULE):
             self.state = "given_up"
             self._next_due = None
             _LOGGER.warning(
                 "%d PointT resources are still missing after %d searches (%s); "
                 "they are no longer expected at the next start",
                 len(self.missing),
-                self.attempts,
+                self._step,
                 ", ".join(self.templates()),
             )
             return
         self._next_due = max(
-            self._started + RECOVERY_SCHEDULE[self.attempts],
+            self._started + RECOVERY_SCHEDULE[self._step],
             now + MIN_RECOVERY_GAP_SECONDS,
         )
+        if self._known_missing():
+            # P79: a part known before waits at most an hour, also between
+            # the six-hour steps of the first day.
+            self._next_due = min(self._next_due, now + HOURLY_RECOVERY_SECONDS)
 
     def _known_missing(self) -> list[str]:
         return [path for path in self.missing if path in self.known]
 
-    def _search_daily(self, now: float) -> None:
-        """X148: the schedule is over and parts known before are missing:
-        they are searched once a day; the others end as before."""
+    def _search_hourly(self, now: float) -> None:
+        """X148/P79: the schedule is over and parts known before are missing:
+        they are searched every hour; the others end as before."""
         others = tuple(path for path in self.missing if path not in self.known)
         if others:
             _LOGGER.warning(
                 "%d PointT resources are still missing after %d searches (%s); "
                 "they are no longer expected at the next start",
                 len(others),
-                self.attempts,
+                self._step,
                 ", ".join(_templates(others)),
             )
             for path in others:
                 del self.missing[path]
                 self.since.pop(path, None)
             self.ended = (*self.ended, *others)
-        self.state = "daily"
+        self.state = "hourly"
         self.postponed = 0
-        self._next_due = now + DAILY_RECOVERY_SECONDS
+        self._next_due = now + HOURLY_RECOVERY_SECONDS
         _LOGGER.warning(
             "%d previously known PointT resources are still missing after %d "
-            "searches (%s); searching once a day and again when the gateway "
+            "searches (%s); searching once an hour and again when the gateway "
             "answers after an outage",
             len(self.missing),
             self.attempts,
@@ -948,13 +984,14 @@ class DiscoveryRecovery:
         """X148: the gateway answers again after an outage (a power cut of the
         plant, for example): the search for parts known before starts again
         with the short gaps of the schedule."""
-        if self.state not in ("pending", "daily") or not self._known_missing():
+        if self.state not in ("pending", "hourly") or not self._known_missing():
             return False
         self.state = "pending"
         self.attempts = 0
         self.postponed = 0
         self.restarts += 1
         self._started = now
+        self._step = 0
         self._next_due = now + RECOVERY_SCHEDULE[0]
         _LOGGER.info(
             "The gateway answers again after an outage; searching %d missing "
@@ -967,9 +1004,30 @@ class DiscoveryRecovery:
 
     def expire(self, paths: Iterable[str]) -> None:
         """X148: parts the inventory no longer expects (not seen within its
-        age limit) are not searched any more."""
-        expired = tuple(path for path in paths if path in self.missing)
+        age limit) are not searched any more.
+
+        P79: during the schedule they are no longer taken as known before:
+        they keep to the schedule and end with it, like parts never read.
+        """
+        expired = tuple(
+            path for path in paths if path in self.missing and path in self.known
+        )
         if not expired:
+            return
+        self.known = self.known.difference(expired)
+        if self.state == "pending":
+            _LOGGER.info(
+                "%d previously known PointT resources were not seen for %d days; "
+                "searching them only until the schedule ends (%s)",
+                len(expired),
+                MAX_AGE.days,
+                ", ".join(_templates(expired)),
+            )
+            if not self._known_missing() and self._next_due is not None:
+                step = min(self._step, len(RECOVERY_SCHEDULE) - 1)
+                self._next_due = max(
+                    self._next_due, self._started + RECOVERY_SCHEDULE[step]
+                )
             return
         for path in expired:
             del self.missing[path]
@@ -1046,8 +1104,8 @@ class DiscoveryRecovery:
             "missing_templates": self.templates(),
             "missing_reasons": dict(sorted(reasons.items())),
             "recovered": self.recovered,
-            # X148: missing parts known before (searched daily after the
-            # schedule) and how often an outage started the search again.
+            # X148: missing parts known before (P79: searched every hour) and
+            # how often an outage started the search again.
             "known_missing": len(self._known_missing()),
             "restarts": self.restarts,
             "attempts": self.attempts,
