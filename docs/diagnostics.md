@@ -769,7 +769,8 @@ whether a slow state update came from Python's garbage collector or from the
 integration. It contains no paths, values or identifiers. Since
 0.9.4-beta.3 (schema still 53) it also counts the changes of local
 readings that waited for a combined update (`local_updates_combined`) and
-those combined updates (`local_combined_passes`); see
+those combined updates (`local_combined_passes`), since the version after
+0.9.4-beta.3 also those of a plant shown from its local readings alone; see
 [request behavior](request-behavior.md#normal-polling-and-request-savings).
 
 Schema 37 adds `observation_pairs[].local_values.write_checks` (per catalog

@@ -40,7 +40,9 @@ class PassMemo:
     """X105: answers that stay the same during one synchronous update pass.
 
     The coordinator holds one while it notifies its listeners; it belongs to
-    the snapshots of that pass, so a pass that replaces them asks again."""
+    the snapshots of that pass, so a pass that replaces them asks again. A
+    pass started during another one has its own memo and gives the outer
+    pass its memo back when it ends (P76)."""
 
     __slots__ = ("answers", "data")
 

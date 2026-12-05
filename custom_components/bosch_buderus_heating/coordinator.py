@@ -4289,11 +4289,15 @@ class BoschBuderusDataUpdateCoordinator(
                 # New readings may answer an earlier confirmed write.
                 selection.check_writes(datetime.now(UTC))
             self._refresh_counter_views()
+            # P76: a pass started by a listener of this one (new local
+            # readings published during it) gives the outer pass its memo
+            # back when it ends; after the outermost pass none is left.
+            outer = self.pass_memo
             self.pass_memo = PassMemo(self.data)
             try:
                 super().async_update_listeners()
             finally:
-                self.pass_memo = None
+                self.pass_memo = outer
             # O45: the shown sources of this pass decide the cloud rates.
             if self._update_local_served():
                 self._request_switch_read()
@@ -4309,12 +4313,13 @@ class BoschBuderusDataUpdateCoordinator(
         with ExitStack() as stack:
             if selection is not None:
                 stack.enter_context(selection.update_pass())
+            outer = self.pass_memo  # P76: see async_update_listeners
             self.pass_memo = PassMemo(self.data)
             try:
                 for update_callback in tuple(self._clock_listeners.values()):
                     update_callback()
             finally:
-                self.pass_memo = None
+                self.pass_memo = outer
 
     def _served_period(self, path: str) -> timedelta | None:
         """The slower cloud rate this reading may use while shown locally.
