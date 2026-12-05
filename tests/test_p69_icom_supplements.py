@@ -32,6 +32,7 @@ from custom_components.bosch_buderus_heating.icom_supplements import (
     PRIMARY_PUMP,
     RARE,
     RETRY,
+    SEEN_NOT_FOUND_RETRY,
     SLOW,
     TEMPLATES,
     CloudView,
@@ -39,6 +40,9 @@ from custom_components.bosch_buderus_heating.icom_supplements import (
     display,
     expand,
     wanted,
+)
+from custom_components.bosch_buderus_heating.local_polling import (
+    inventory as polling_inventory,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -212,10 +216,10 @@ def test_a_reading_is_read_in_its_period_and_shown_three_periods() -> None:
 def test_a_refusal_waits_for_the_next_survey() -> None:
     readings = SupplementReadings()
     readings.plan({PUMP: LIVE, SUPPLY: LIVE, STATUS: SLOW}, 0.0)
-    readings.answered(PUMP, _number(PUMP, 40, "%"), 0.0, NOW)
-    readings.refused(PUMP, "http_403")
-    readings.refused(SUPPLY, "http_404")
-    assert PUMP not in readings.current(1.0)  # its value goes at once
+    # Neither was answered before (X153: one that was is missing only for now).
+    readings.refused(PUMP, "http_403", 0.0)
+    readings.refused(SUPPLY, "http_404", 0.0)
+    assert PUMP not in readings.current(1.0)
     assert readings.due(10_000.0) == [STATUS]
     assert readings.next_due() == 0.0
     # The survey answers the pump, refuses the supply temperature and
@@ -225,6 +229,43 @@ def test_a_refusal_waits_for_the_next_survey() -> None:
     # A survey that did not read a refused path lets it be asked once more.
     readings.survey({}, 30_000.0)
     assert readings.due(30_000.0) == [PUMP, SUPPLY, STATUS]
+
+
+def test_a_reading_answered_before_is_refused_only_for_now() -> None:
+    """X153 (#166): a reading the gateway answered and now refuses (403,
+    404) is asked again after 5 and 15 minutes, then hourly, not only after
+    the next survey; its last value stays until it expires, and a survey's
+    refusal does not stop its reads. A reading never answered still waits."""
+    readings = SupplementReadings()
+    readings.plan({PUMP: LIVE, SUPPLY: LIVE}, 0.0)
+    readings.answered(PUMP, _number(PUMP, 40, "%"), 0.0, NOW)
+    readings.refused(PUMP, "http_404", 10.0)
+    readings.refused(SUPPLY, "http_404", 10.0)
+    assert PUMP in readings.current(11.0)  # until it expires
+    assert PUMP not in readings.current(EXPIRY_PERIODS * LIVE)
+    shown = {item["path"]: item for item in readings.diagnostics(10.0)}
+    assert shown[PUMP]["transient_not_found"] == {"stage": 1, "next_in_seconds": 300}
+    assert shown[PUMP]["state"] == "current" and shown[PUMP]["problem"] == "http_404"
+    assert shown[SUPPLY]["transient_not_found"] is None
+    assert shown[SUPPLY]["state"] == "refused"
+    now, waits = 10.0, []
+    for _ in range(4):
+        due = readings.next_due()
+        assert due is not None
+        waits.append(due - now)
+        now = due
+        assert readings.due(now) == [PUMP]
+        readings.refused(PUMP, "http_403", now)
+    assert waits == [300.0, 900.0, 3600.0, 3600.0]
+    # A survey that refuses it does not stop its reads.
+    readings.survey({PUMP: "http_404", SUPPLY: "http_404"}, now)
+    assert readings.due(now + 3600.0) == [PUMP]
+    # It answers again: its period and no stage.
+    readings.answered(PUMP, _number(PUMP, 41, "%"), now + 3600.0, NOW)
+    assert readings.next_due() == now + 3600.0 + LIVE
+    shown = {item["path"]: item for item in readings.diagnostics(now + 3600.0)}
+    assert shown[PUMP]["transient_not_found"] is None
+    assert SEEN_NOT_FOUND_RETRY == polling_inventory.SEEN_NOT_FOUND_RETRY
 
 
 def test_a_failed_request_is_asked_again_within_a_minute() -> None:
@@ -253,7 +294,7 @@ def test_the_diagnostics_hold_no_value() -> None:
     readings = SupplementReadings()
     readings.plan({PUMP: LIVE, SUPPLY: LIVE}, 0.0)
     readings.answered(PUMP, _number(PUMP, 47.25, "%"), 0.0, NOW)
-    readings.refused(SUPPLY, "http_403")
+    readings.refused(SUPPLY, "http_403", 5.0)
     shown = {item["path"]: item for item in readings.diagnostics(10.0)}
     assert shown[PUMP]["state"] == "current" and shown[PUMP]["age_seconds"] == 10
     assert shown[SUPPLY]["state"] == "refused"
@@ -342,7 +383,7 @@ def test_the_diagnostics_tell_the_display_code_never_the_value() -> None:
     )
     readings.answered(NOMINAL, _answer(NOMINAL, 12.75, "kW"), 0.0, NOW)
     readings.failed(NOMINAL, "request_timeout", 10.0)
-    readings.refused(SUPPLY, "http_403")
+    readings.refused(SUPPLY, "http_403", 5.0)
     shown = {item["path"]: item for item in readings.diagnostics(10.0)}
     assert shown[FAST]["display"] == "negative"
     assert shown[PUMP]["display"] == "shown"
