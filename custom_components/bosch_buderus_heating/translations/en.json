@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Switch access on or off",
-        "description": "Disabling affects only this access. Other connections continue running. Systems and entities are retained.",
+        "description": "Disabling affects only this access. Other connections continue running. Systems and entities are retained. With the cloud access switched off, an iCom system with an enabled local access is read and controlled in full through it.",
         "data": {
           "enabled": "Access switched on"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Remove cloud access",
-        "description": "The sign-in will be removed. Selected systems with an enabled local access keep showing their local readings (counters continue from the last shown value); an iCom system also keeps its controls through the local access, every other system is read-only. Systems without such an access keep their entities without current values. If you sign in again later, the same entities continue. For a temporary pause, switch the access off instead.",
+        "description": "The sign-in will be removed. Selected systems with an enabled local access keep showing their local readings (counters continue from the last shown value); an iCom system also keeps its controls through the local access, every other system is read-only. Systems without such an access keep their entities without current values. If you sign in again later, the same entities continue. For a pause, switch the access off instead: the sign-in stays saved. An iCom system with an enabled local access then also works fully through it, also for good.",
         "data": {
           "confirm": "Remove this access"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Only possible through the cloud access: this system is set up without a cloud account. Nothing was sent."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Only possible through the cloud access: the cloud access of this system is switched off. Switch it on to use this. Nothing was sent."
     },
     "holiday_end_not_after_start": {
       "message": "The end must be after the start. Please choose a later end."

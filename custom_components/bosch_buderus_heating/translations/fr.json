@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Activer ou désactiver l'accès",
-        "description": "La désactivation n'affecte que cet accès. Les autres connexions continuent de fonctionner. Les installations et les entités sont conservées.",
+        "description": "La désactivation n'affecte que cet accès. Les autres connexions continuent de fonctionner. Les installations et les entités sont conservées. Lorsque l'accès cloud est désactivé, une installation iCom dotée d'un accès local activé est lue et commandée entièrement via celui-ci.",
         "data": {
           "enabled": "Accès activé"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Supprimer l'accès cloud",
-        "description": "La connexion au compte sera supprimée. Les installations sélectionnées dotées d'un accès local activé continuent d'afficher leurs valeurs locales (les compteurs repartent de la dernière valeur affichée) ; une installation iCom conserve en outre ses commandes via l'accès local, toute autre installation passe en lecture seule. Les installations sans un tel accès conservent leurs entités sans valeurs actuelles. Si vous vous reconnectez plus tard, les mêmes entités continuent. Pour une pause temporaire, désactivez plutôt l'accès.",
+        "description": "La connexion au compte sera supprimée. Les installations sélectionnées dotées d'un accès local activé continuent d'afficher leurs valeurs locales (les compteurs repartent de la dernière valeur affichée) ; une installation iCom conserve en outre ses commandes via l'accès local, toute autre installation passe en lecture seule. Les installations sans un tel accès conservent leurs entités sans valeurs actuelles. Si vous vous reconnectez plus tard, les mêmes entités continuent. Pour une pause, désactivez plutôt l'accès : la connexion au compte reste enregistrée. Une installation iCom dotée d'un accès local activé fonctionne alors aussi entièrement via celui-ci, même durablement.",
         "data": {
           "confirm": "Supprimer cet accès"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Possible uniquement via l'accès cloud : ce système est configuré sans compte cloud. Rien n'a été envoyé."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Possible uniquement via l'accès cloud : l'accès cloud de ce système est désactivé. Activez-le pour utiliser cette fonction. Rien n'a été envoyé."
     },
     "holiday_end_not_after_start": {
       "message": "La fin doit être postérieure au début. Veuillez choisir une fin plus tardive."

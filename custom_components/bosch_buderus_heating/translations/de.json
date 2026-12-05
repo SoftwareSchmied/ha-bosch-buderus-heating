@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Zugang ein- oder ausschalten",
-        "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten.",
+        "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten. Ist der Cloud-Zugang ausgeschaltet, wird eine iCom-Anlage mit eingeschaltetem lokalem Zugang vollständig über diesen gelesen und bedient.",
         "data": {
           "enabled": "Zugang eingeschaltet"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloud-Zugang entfernen",
-        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine vorübergehende Pause schalte den Zugang besser aus.",
+        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine Pause schalte den Zugang besser aus: Die Anmeldung bleibt gespeichert. Eine iCom-Anlage mit eingeschaltetem lokalem Zugang läuft dann ebenfalls vollständig über ihn, auch dauerhaft.",
         "data": {
           "confirm": "Diesen Zugang entfernen"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet. Es wurde nichts gesendet."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Nur über den Cloud-Zugang möglich: Der Cloud-Zugang dieser Anlage ist ausgeschaltet. Schalte ihn ein, um das zu nutzen. Es wurde nichts gesendet."
     },
     "holiday_end_not_after_start": {
       "message": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende."

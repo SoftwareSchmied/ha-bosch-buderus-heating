@@ -204,12 +204,21 @@ class _Platform:
             return {}
         runtime = self.owner.connections
         sources: dict[str, _Source] = {}
+        # X152: the full view of an iCom system kept for its cloud switched on
+        # again stays attached as its target's view until the cloud publishes.
+        trees: dict[str, object] = {}
         for key, binding in tuple(runtime.snapshot.bindings.items()):
             # P40: a stopped cloud source stays attached while local readings
             # back it, so its entities keep showing local values.
             value = runtime.display_data(key)
             context = runtime.display_context(key)
             if value is None or context is None:
+                continue
+            if (
+                getattr(value, "reads_gateway_tree", False) is True
+                and runtime.source_data(key) is None
+            ):
+                trees[binding.target_id] = value
                 continue
 
             def current(key: str = key, value: object = value) -> bool:
@@ -259,7 +268,7 @@ class _Platform:
             sources[key] = _Source(value, scope, prefix, context)
         # R1 (P49b): systems whose cloud access was removed, shown from their
         # local readings. No context: nothing is recorded for a binding.
-        for target_id, view in runtime.target_views().items():
+        for target_id, view in {**trees, **runtime.target_views()}.items():
             if not isinstance(view, BoschBuderusDataUpdateCoordinator) or (
                 self.name not in _READ_ONLY_PLATFORMS
                 # P16b.2: an iCom system with local control offers controls.
@@ -268,8 +277,9 @@ class _Platform:
                 continue
 
             def shown(target_id: str = target_id, value: object = view) -> bool:
-                return (
-                    not self._closed and runtime.target_views().get(target_id) is value
+                return not self._closed and (
+                    runtime.target_views().get(target_id) is value
+                    or runtime.tree_handover(target_id) is value
                 )
 
             scope = PlatformScope(

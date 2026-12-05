@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Włącz lub wyłącz dostęp",
-        "description": "Wyłączenie dotyczy tylko tego dostępu. Pozostałe połączenia nadal działają. Instalacje i encje są zachowane.",
+        "description": "Wyłączenie dotyczy tylko tego dostępu. Pozostałe połączenia nadal działają. Instalacje i encje są zachowane. Gdy dostęp przez chmurę jest wyłączony, instalacja iCom z włączonym dostępem lokalnym jest w pełni odczytywana i sterowana przez niego.",
         "data": {
           "enabled": "Dostęp włączony"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Usuń dostęp przez chmurę",
-        "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (liczniki kontynuują od ostatniej pokazanej wartości); instalacja iCom zachowuje przy tym sterowanie przez dostęp lokalny, każda inna instalacja jest tylko do odczytu. Instalacje bez takiego dostępu zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp tymczasowo, wyłącz go zamiast usuwać.",
+        "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (liczniki kontynuują od ostatniej pokazanej wartości); instalacja iCom zachowuje przy tym sterowanie przez dostęp lokalny, każda inna instalacja jest tylko do odczytu. Instalacje bez takiego dostępu zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp, wyłącz go zamiast usuwać: logowanie pozostaje zapisane. Instalacja iCom z włączonym dostępem lokalnym działa wtedy również w pełni przez niego, także na stałe.",
         "data": {
           "confirm": "Usuń ten dostęp"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Możliwe tylko przez dostęp przez chmurę: ten system skonfigurowano bez konta w chmurze. Nic nie wysłano."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Możliwe tylko przez dostęp przez chmurę: dostęp przez chmurę tej instalacji jest wyłączony. Włącz go, aby z tego skorzystać. Nic nie wysłano."
     },
     "holiday_end_not_after_start": {
       "message": "Koniec musi być po początku. Wybierz późniejszy koniec."

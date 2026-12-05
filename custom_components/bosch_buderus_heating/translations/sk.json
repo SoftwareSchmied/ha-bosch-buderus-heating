@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Zapnúť alebo vypnúť prístup",
-        "description": "Zakázanie sa týka iba tohto prístupu. Ostatné pripojenia naďalej fungujú. Systémy a entity zostanú zachované.",
+        "description": "Zakázanie sa týka iba tohto prístupu. Ostatné pripojenia naďalej fungujú. Systémy a entity zostanú zachované. Keď je cloudový prístup vypnutý, systém iCom so zapnutým lokálnym prístupom sa cezeň plne číta aj ovláda.",
         "data": {
           "enabled": "Prístup zapnutý"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstránenie cloudového prístupu",
-        "description": "Prihlásenie sa odstráni. Vybrané systémy so zapnutým lokálnym prístupom budú naďalej zobrazovať svoje lokálne hodnoty (počítadlá pokračujú od poslednej zobrazenej hodnoty); systém iCom si pritom ponechá ovládacie prvky cez lokálny prístup, každý iný systém je iba na čítanie. Systémy bez takého prístupu si ponechajú svoje entity bez aktuálnych hodnôt. Ak sa neskôr prihlásite znova, tie isté entity budú pokračovať. Pri dočasnej pauze prístup radšej vypnite.",
+        "description": "Prihlásenie sa odstráni. Vybrané systémy so zapnutým lokálnym prístupom budú naďalej zobrazovať svoje lokálne hodnoty (počítadlá pokračujú od poslednej zobrazenej hodnoty); systém iCom si pritom ponechá ovládacie prvky cez lokálny prístup, každý iný systém je iba na čítanie. Systémy bez takého prístupu si ponechajú svoje entity bez aktuálnych hodnôt. Ak sa neskôr prihlásite znova, tie isté entity budú pokračovať. Na pozastavenie prístup radšej vypnite: prihlásenie zostane uložené. Systém iCom so zapnutým lokálnym prístupom potom cezeň beží tiež v plnom rozsahu, aj natrvalo.",
         "data": {
           "confirm": "Odstrániť tento prístup"
         }
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Možné len cez cloudový prístup: tento systém je nastavený bez cloudového účtu. Nič sa neodoslalo."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Možné len cez cloudový prístup: cloudový prístup tohto systému je vypnutý. Ak to chcete použiť, zapnite ho. Nič sa neodoslalo."
     },
     "holiday_end_not_after_start": {
       "message": "Koniec musí byť po začiatku. Vyberte neskorší koniec."

@@ -5,6 +5,14 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **iCom with the cloud access switched off is read in full through the local access (#166):** until now, switching off the cloud access of an iCom system kept only a read-only view of the paired readings, meant as a short pause; values the cloud had delivered stayed unavailable. With the iCom local access on, a switched-off cloud access now works exactly like a removed one: the whole tree is read from the gateway under the same devices, entities and IDs, the controls and the fault list go through the local access, and nothing is asked of the cloud. The sign-in stays saved. Switching the cloud access on again keeps the system read through the local access until the cloud has delivered its first values; the cloud then takes over the same entities. K30/K40 systems keep their previous behaviour. Thank you, p75hr7g7ys-art, for the detailed report in #166.
+
+### Changed
+
+- **Search the system again also searches through an iCom access (#166):** an iCom system read in full through its local access (without a cloud account, or with the cloud access removed or switched off) now runs the same discovery as through the cloud, read from the gateway, and removes nothing. An iCom access beside a running cloud searches its circuits again and asks the readings it did not offer before once more, instead of waiting up to a week. The gateway clock and the CAN holiday say that the cloud access must be switched on when it is switched off.
+
 ## [0.9.4-beta.3] - 2026-12-03
 
 > [!IMPORTANT]
