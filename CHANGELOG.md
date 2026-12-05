@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A reading the cloud refuses for now no longer stays away for a day (#166):** when the cloud refused a reading that had delivered values twice in a row (HTTP 403), the integration did not ask for it again for 24 hours, also on an iCom system read without a cloud. Now a reading the plant gave before (in this run, or within the last 30 days according to the stored inventory) is asked again after at most an hour, then at most hourly until it answers, and its entity is back with the first answer. The same holds for a fault list or start counter read before that answers 403 or 404. Paths the plant never gave keep the 24-hour pause, so they cause no extra requests.
+
 ## [0.9.4-beta.3] - 2026-12-03
 
 > [!IMPORTANT]

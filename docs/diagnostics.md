@@ -1192,7 +1192,9 @@ polling group still determines the next read. A previously discovered resource
 returning 404 is unavailable but has no local 24-hour pause. It is tried again
 at its next group poll and recovers on a valid response. Pauses for repeated
 403 responses, gateway timeouts, and never-successful optional fault probes
-remain visible here. Static resources have no recurring polling group.
+remain visible here. Since 0.9.4 a 403 or 404 pause of a resource read before
+(in this run, or within the 30 days of the stored inventory) lasts at most
+3600 seconds; one never read keeps 24 hours. Static resources have no recurring polling group.
 
 Known optional fault paths that have never returned a resource remain as
 capability placeholders and are checked again after their 24-hour pause. They
@@ -1589,8 +1591,9 @@ These fault-parser fields retain their existing meanings in schema 15.
 
 `/heatSources/{hs}/activefailure` and `failurelist` are probed only for heat
 sources found during discovery. A 404 or 403 counts as "not supported": that
-path pauses for 24 hours (counted in the gateway `runtime` as
-`negative_pauses_active`), and a 403 or 404 never clears a known fault by
+path pauses for 24 hours, a source read before (in this run or within the 30
+days of the stored inventory) for at most an hour since 0.9.4 (counted in the
+gateway `runtime` as `negative_pauses_active`), and a 403 or 404 never clears a known fault by
 itself; a source that was read once and then keeps answering 403 or 404 for
 a day is no longer required (see
 [faults](faults.md#fault-sources-that-no-longer-exist)).
