@@ -434,6 +434,12 @@ class DiscoveryInventory:
             self._confirm_saved_at = moment
             self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
 
+    def knows(self, gateway_id: str, path: str) -> bool:
+        """P78: whether this gateway gave the resource within the age limit."""
+        stored = self._gateways.get(gateway_id)
+        item = stored.resources.get(path) if stored is not None else None
+        return item is not None and item.seen >= datetime.now(UTC) - MAX_AGE
+
     def seen(self, gateway_id: str) -> dict[str, datetime]:
         stored = self._gateways.get(gateway_id)
         return (

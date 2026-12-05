@@ -408,6 +408,12 @@ NOT_FOUND_PAUSE = timedelta(hours=24)
 
 
 FORBIDDEN_PAUSE = timedelta(hours=24)
+# P78 (#166): a reading the plant gave before (in this run, or read within the
+# age limit of the stored inventory) is refused (403) or missing (404) only
+# for now: it waits at most this long instead of a day, and is then asked
+# again, at most hourly, until it answers. A reading never given keeps the
+# pauses above, so it adds no requests.
+KNOWN_READING_PAUSE = timedelta(hours=1)
 GATEWAY_TIMEOUT_PAUSE = timedelta(minutes=15)
 # X55: fault sources of a discovery that got no answer (a server error, a
 # timeout, left out of the answer) are read again after 15 minutes, one hour
@@ -5222,7 +5228,7 @@ class BoschBuderusDataUpdateCoordinator(
             if result == "http_403" or (
                 result == "http_404" and path not in self.registered_start_counter_paths
             ):
-                pause = FORBIDDEN_PAUSE if result == "http_403" else NOT_FOUND_PAUSE
+                pause = self._refusal_pause(path, 403 if result == "http_403" else 404)
                 self._negative_until[path] = monotonic() + pause.total_seconds()
 
     def start_counter_recovery_diagnostics(self) -> dict[str, object]:
@@ -5467,7 +5473,7 @@ class BoschBuderusDataUpdateCoordinator(
                     SnapshotSource.DISCOVERY,
                 )
                 if result.status in (403, 404):
-                    pause = FORBIDDEN_PAUSE if result.status == 403 else NOT_FOUND_PAUSE
+                    pause = self._refusal_pause(result.path, result.status)
                     self._negative_until[result.path] = (
                         monotonic() + pause.total_seconds()
                     )
@@ -6147,7 +6153,7 @@ class BoschBuderusDataUpdateCoordinator(
                 SnapshotSource.DISCOVERY,
             )
             if result.status in (403, 404):
-                pause = FORBIDDEN_PAUSE if result.status == 403 else NOT_FOUND_PAUSE
+                pause = self._refusal_pause(result.path, result.status)
                 self._negative_until[result.path] = (
                     now_monotonic + pause.total_seconds()
                 )
@@ -6923,7 +6929,7 @@ class BoschBuderusDataUpdateCoordinator(
                     # So does a leaf that only some season mode offers.
                     self._negative_until.pop(result.path, None)
                 else:
-                    pause = FORBIDDEN_PAUSE if result.status == 403 else NOT_FOUND_PAUSE
+                    pause = self._refusal_pause(result.path, result.status)
                     self._negative_until[result.path] = (
                         now_monotonic + pause.total_seconds()
                     )
@@ -7000,7 +7006,8 @@ class BoschBuderusDataUpdateCoordinator(
         elif (
             status == 403 and snapshot.consecutive_failures >= FORBIDDEN_PAUSE_THRESHOLD
         ):
-            pause = FORBIDDEN_PAUSE
+            # P78: a reading given before waits at most an hour.
+            pause = self._refusal_pause(snapshot.resource.path, status)
         elif no_answer_in_time(status):
             # P03.2: no answer in time (408, 499) waits like a gateway timeout.
             pause = GATEWAY_TIMEOUT_PAUSE
@@ -7008,6 +7015,29 @@ class BoschBuderusDataUpdateCoordinator(
             self._negative_until[snapshot.resource.path] = (
                 now_monotonic + pause.total_seconds()
             )
+
+    def _refusal_pause(self, path: str, status: int | None) -> timedelta:
+        """The pause of a reading the cloud refused (403) or does not have
+        (404), as an answer about the reading itself.
+
+        P78 (#166): a reading the plant gave before is refused or missing only
+        for now (``KNOWN_READING_PAUSE``); any other keeps its day-long pause.
+        """
+        pause = FORBIDDEN_PAUSE if status == 403 else NOT_FOUND_PAUSE
+        if self._known_reading(path):
+            return min(pause, KNOWN_READING_PAUSE)
+        return pause
+
+    def _known_reading(self, path: str) -> bool:
+        """P78: whether the plant gave this reading before: in this run (any
+        successful read or write, also before a further discovery), or as
+        the stored inventory knows it (read within its age limit)."""
+        metrics = self._capability_metrics.get(path)
+        if metrics is not None and metrics.successful:
+            return True
+        return self.inventory is not None and self.inventory.knows(
+            self.gateway.gateway_id, path
+        )
 
     def _pause_lone_unanswered_reading(
         self, result: BatchItemResult, now_monotonic: float
