@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Chybí ovládací prvky",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
     },
     "missing_controls_pages": {
       "title": "Chybí ovládací prvky ({page}/{pages})",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou denně a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
     }
   },
   "exceptions": {

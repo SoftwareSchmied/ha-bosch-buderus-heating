@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Comandi mancanti",
-      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta al giorno e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
+      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta all'ora e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
     },
     "missing_controls_pages": {
       "title": "Comandi mancanti ({page}/{pages})",
-      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta al giorno e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
+      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta all'ora e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
     }
   },
   "exceptions": {

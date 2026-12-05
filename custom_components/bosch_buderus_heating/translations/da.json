@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Styringer mangler",
-      "description": "{count} styringer har manglet i mere end en time, fordi gatewayen ikke længere rapporterer deres indstillinger (navn (enheds-id): mangler siden): {entities}. Imens er de ikke tilgængelige. Integrationen bliver ved med at søge efter dem, en gang om dagen og igen, når gatewayen svarer efter et udfald, og tilføjer dem selv igen uden genindlæsning; så forsvinder denne meddelelse. Det kan ske efter en strømafbrydelse i varmeanlægget. Hvis en styring ikke kommer tilbage, så kontrollér indstillingen på styringen eller i appen."
+      "description": "{count} styringer har manglet i mere end en time, fordi gatewayen ikke længere rapporterer deres indstillinger (navn (enheds-id): mangler siden): {entities}. Imens er de ikke tilgængelige. Integrationen bliver ved med at søge efter dem, en gang i timen og igen, når gatewayen svarer efter et udfald, og tilføjer dem selv igen uden genindlæsning; så forsvinder denne meddelelse. Det kan ske efter en strømafbrydelse i varmeanlægget. Hvis en styring ikke kommer tilbage, så kontrollér indstillingen på styringen eller i appen."
     },
     "missing_controls_pages": {
       "title": "Styringer mangler ({page}/{pages})",
-      "description": "{count} styringer har manglet i mere end en time, fordi gatewayen ikke længere rapporterer deres indstillinger (navn (enheds-id): mangler siden): {entities}. Imens er de ikke tilgængelige. Integrationen bliver ved med at søge efter dem, en gang om dagen og igen, når gatewayen svarer efter et udfald, og tilføjer dem selv igen uden genindlæsning; så forsvinder denne meddelelse. Det kan ske efter en strømafbrydelse i varmeanlægget. Hvis en styring ikke kommer tilbage, så kontrollér indstillingen på styringen eller i appen."
+      "description": "{count} styringer har manglet i mere end en time, fordi gatewayen ikke længere rapporterer deres indstillinger (navn (enheds-id): mangler siden): {entities}. Imens er de ikke tilgængelige. Integrationen bliver ved med at søge efter dem, en gang i timen og igen, når gatewayen svarer efter et udfald, og tilføjer dem selv igen uden genindlæsning; så forsvinder denne meddelelse. Det kan ske efter en strømafbrydelse i varmeanlægget. Hvis en styring ikke kommer tilbage, så kontrollér indstillingen på styringen eller i appen."
     }
   },
   "exceptions": {

@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Controls missing",
-      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once a day and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
+      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once an hour and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
     },
     "missing_controls_pages": {
       "title": "Controls missing ({page}/{pages})",
-      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once a day and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
+      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once an hour and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
     }
   },
   "exceptions": {

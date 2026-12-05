@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Commandes manquantes",
-      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par jour et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
+      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par heure et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
     },
     "missing_controls_pages": {
       "title": "Commandes manquantes ({page}/{pages})",
-      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par jour et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
+      "description": "{count} commandes manquent depuis plus d'une heure, car la passerelle ne signale plus leurs réglages (nom (ID d'entité) : manquante depuis) : {entities}. En attendant, elles sont indisponibles. L'intégration continue de les chercher, une fois par heure et de nouveau quand la passerelle répond après une panne, et les rajoute d'elle-même sans rechargement ; cet avis disparaît alors. Cela peut arriver après une coupure de courant de l'installation de chauffage. Si une commande ne revient pas, vérifiez le réglage sur le régulateur ou dans l'application."
     }
   },
   "exceptions": {
