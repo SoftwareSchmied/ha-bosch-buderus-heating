@@ -5,9 +5,12 @@ of its compressor and heater series (the plant records no electricity of
 its own). Each measure has five periods. Its value comes from the plant's
 recording first (local, then cloud) and from the integration's own counters
 when no recording is there; only the heat per mode (heating, hot water)
-comes from the counters first, because the plant counts the hours in which
-it switches between the modes for both of them. Energy measures with a
-counter have a second, disabled entity with the other method to compare.
+comes from the counters first: the plant leaves the hours with negative
+energy (a defrost that takes heat back from the hot water) out of its
+hourly recording, so its hot water (and heating plus hot water against the
+total) is too high on a day with defrosts, while the counters net them (P77).
+Energy measures with a counter have a second, disabled entity with the other
+method to compare.
 
 The heat pump's own series of a hybrid system (``heat_source``) have
 measures, with the compressor alone as their electricity, but no entities:

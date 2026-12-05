@@ -234,6 +234,33 @@ def test_unconfirmed_path_backoff(status, problem, delays):
         now = record.due
 
 
+@pytest.mark.parametrize(
+    "status,problem",
+    [(403, "forbidden"), (404, "not_found"), (406, "not_acceptable")],
+)
+def test_a_path_that_gave_a_value_is_never_paused_longer_than_an_hour(status, problem):
+    """X153 (#166): a path that gave a value and then answers 403, 404 or 406
+    is missing only for now: after the quick retries it is asked again hourly
+    at the latest, also when its period is a day, never weekly."""
+    request = request_for_path("/gateway/versionHardware")
+    inventory = ResourceInventory(CONTEXT.identity)
+    record = inventory.add(request, 0)
+    inventory.accept(success(request, 0), 0)
+    assert inventory.period(request) > 3600
+    now, waits = 10.0, []
+    for _ in range(len(inventory_module.QUICK_RETRY) + 2):
+        inventory.accept(missing(request, status=status, problem=problem), now)
+        waits.append(record.due - now)
+        now = record.due
+    assert waits == [*inventory_module.QUICK_RETRY, 3600.0, 3600.0]
+    assert record.confirmed and record.failures == 0
+    assert not inventory.view(record, now, source_ready=True).available
+    # It answers again: shown at once, its own period again.
+    inventory.accept(success(request, now), now)
+    assert inventory.view(record, now, source_ready=True).available
+    assert record.retries == 0 and record.due == now + inventory.period(request)
+
+
 def test_an_unreadable_answer_marks_only_its_path_and_is_not_asked_again_at_once():
     other = request_for_path("/gateway/brand")
     inventory = ResourceInventory(CONTEXT.identity)
@@ -865,6 +892,23 @@ def test_restored_negatives_keep_reason_failures_and_pause(schema_changed):
     )
     view = restored.inventory.view(record, 1000, source_ready=True)
     assert view.problem == "not_found" and not view.available
+
+
+def test_a_stored_path_that_gave_a_value_is_read_at_once_after_a_restart():
+    """X153: whatever pause a confirmed path carried in the file (also a week
+    written by an older version), it is read at once after a restart."""
+    planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
+    planner.inventory.add(REQUEST, 0)
+    planner.inventory.accept(success(REQUEST, 0), 0)
+    planner.inventory.accept(missing(REQUEST), 10)
+    saved = checkpoint(planner, 20)
+    row = next(r for r in saved["records"] if r["path"] == REQUEST.path)
+    assert row["confirmed"] and row["remaining"] <= 3600
+    row["remaining"] = 604800.0
+    restored = PollPlanner(ResourceInventory(CONTEXT.identity), 1000)
+    restore(restored, saved, 1000)
+    record = restored.inventory.records[REQUEST.target]
+    assert record.confirmed and record.due == 1000
 
 
 def test_a_stored_409_keeps_its_reason_and_pause_also_after_a_schema_change():

@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Abilita o disabilita l'accesso",
-        "description": "La disabilitazione riguarda solo questo accesso. Le altre connessioni continuano a funzionare. Impianti ed entità vengono conservati.",
+        "description": "La disabilitazione riguarda solo questo accesso. Le altre connessioni continuano a funzionare. Impianti ed entità vengono conservati. Con l'accesso cloud disattivato, un impianto iCom con un accesso locale abilitato viene letto e comandato completamente tramite esso.",
         "data": {
           "enabled": "Accesso abilitato"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Rimuovi accesso cloud",
-        "description": "Il login verrà rimosso. Gli impianti selezionati con un accesso locale abilitato continuano a mostrare i loro valori locali (i contatori proseguono dall'ultimo valore mostrato); un impianto iCom mantiene inoltre i suoi comandi tramite l'accesso locale, ogni altro impianto è in sola lettura. Gli impianti senza tale accesso mantengono le loro entità senza valori aggiornati. Se in seguito effettui di nuovo il login, le stesse entità proseguono. Per una pausa temporanea, disattiva invece l'accesso.",
+        "description": "Il login verrà rimosso. Gli impianti selezionati con un accesso locale abilitato continuano a mostrare i loro valori locali (i contatori proseguono dall'ultimo valore mostrato); un impianto iCom mantiene inoltre i suoi comandi tramite l'accesso locale, ogni altro impianto è in sola lettura. Gli impianti senza tale accesso mantengono le loro entità senza valori aggiornati. Se in seguito effettui di nuovo il login, le stesse entità proseguono. Per una pausa, disattiva invece l'accesso: il login resta salvato. Un impianto iCom con un accesso locale abilitato funziona allora completamente anche tramite esso, anche in modo permanente.",
         "data": {
           "confirm": "Rimuovi questo accesso"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Comandi mancanti",
-      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta al giorno e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
+      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta all'ora e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
     },
     "missing_controls_pages": {
       "title": "Comandi mancanti ({page}/{pages})",
-      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta al giorno e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
+      "description": "{count} comandi mancano da più di un'ora perché il gateway non ne segnala più le impostazioni (nome (ID entità): manca da): {entities}. Nel frattempo non sono disponibili. L'integrazione continua a cercarli, una volta all'ora e di nuovo quando il gateway risponde dopo un'interruzione, e li aggiunge di nuovo da sola senza ricaricare; questo avviso scompare allora. Può succedere dopo un'interruzione di corrente dell'impianto di riscaldamento. Se un comando non torna, controlla l'impostazione sul regolatore o nell'app."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Possibile solo tramite l'accesso cloud: questo impianto è configurato senza account cloud. Non è stato inviato nulla."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Possibile solo tramite l'accesso cloud: l'accesso cloud di questo impianto è disattivato. Attivalo per usare questa funzione. Non è stato inviato nulla."
     },
     "holiday_end_not_after_start": {
       "message": "La fine deve essere successiva all'inizio. Scegli una fine più tarda."

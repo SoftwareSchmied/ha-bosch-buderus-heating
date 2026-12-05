@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Slå på eller av åtkomst",
-        "description": "Inaktivering påverkar bara den här åtkomsten. Andra anslutningar fortsätter att köra. Anläggningar och entiteter behålls.",
+        "description": "Inaktivering påverkar bara den här åtkomsten. Andra anslutningar fortsätter att köra. Anläggningar och entiteter behålls. När molnåtkomsten är avstängd läses och styrs en iCom-anläggning med aktiverad lokal åtkomst fullt ut via den.",
         "data": {
           "enabled": "Åtkomst påslagen"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Ta bort molnåtkomst",
-        "description": "Inloggningen tas bort. Valda anläggningar med aktiverad lokal åtkomst fortsätter visa sina lokala mätvärden (räknare fortsätter från det senast visade värdet); en iCom-anläggning behåller dessutom sin styrning via den lokala åtkomsten, alla andra anläggningar är skrivskyddade. Anläggningar utan sådan åtkomst behåller sina entiteter utan aktuella värden. Om du loggar in igen senare fortsätter samma entiteter. För en tillfällig paus, stäng i stället av åtkomsten.",
+        "description": "Inloggningen tas bort. Valda anläggningar med aktiverad lokal åtkomst fortsätter visa sina lokala mätvärden (räknare fortsätter från det senast visade värdet); en iCom-anläggning behåller dessutom sin styrning via den lokala åtkomsten, alla andra anläggningar är skrivskyddade. Anläggningar utan sådan åtkomst behåller sina entiteter utan aktuella värden. Om du loggar in igen senare fortsätter samma entiteter. För en paus, stäng i stället av åtkomsten: inloggningen förblir sparad. En iCom-anläggning med aktiverad lokal åtkomst fungerar då också fullt ut via den, även varaktigt.",
         "data": {
           "confirm": "Ta bort den här åtkomsten"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Styrningar saknas",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång om dagen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
     },
     "missing_controls_pages": {
       "title": "Styrningar saknas ({page}/{pages})",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång om dagen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Endast möjligt via molnåtkomsten: det här systemet är konfigurerat utan molnkonto. Inget skickades."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Endast möjligt via molnåtkomsten: molnåtkomsten för den här anläggningen är avstängd. Slå på den för att använda detta. Inget skickades."
     },
     "holiday_end_not_after_start": {
       "message": "Slutet måste ligga efter starten. Välj ett senare slut."

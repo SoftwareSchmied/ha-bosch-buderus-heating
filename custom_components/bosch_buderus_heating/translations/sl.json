@@ -687,7 +687,7 @@
       },
       "connection_enabled": {
         "title": "Vklopi ali izklopi dostop",
-        "description": "Onemogočenje vpliva le na ta dostop. Druge povezave še naprej delujejo. Sistemi in entitete so ohranjeni.",
+        "description": "Onemogočenje vpliva le na ta dostop. Druge povezave še naprej delujejo. Sistemi in entitete so ohranjeni. Ko je dostop prek oblaka izklopljen, se sistem iCom z omogočenim lokalnim dostopom v celoti bere in upravlja prek njega.",
         "data": {
           "enabled": "Dostop vklopljen"
         }
@@ -708,7 +708,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstranitev dostopa prek oblaka",
-        "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (števci se nadaljujejo od zadnje prikazane vrednosti); sistem iCom pri tem obdrži tudi upravljanje prek lokalnega dostopa, vsak drug sistem je samo za branje. Sistemi brez takšnega dostopa obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za začasen premor raje izklopite dostop.",
+        "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (števci se nadaljujejo od zadnje prikazane vrednosti); sistem iCom pri tem obdrži tudi upravljanje prek lokalnega dostopa, vsak drug sistem je samo za branje. Sistemi brez takšnega dostopa obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za premor raje izklopite dostop: prijava ostane shranjena. Sistem iCom z omogočenim lokalnim dostopom nato prav tako v celoti deluje prek njega, tudi trajno.",
         "data": {
           "confirm": "Odstrani ta dostop"
         }
@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Manjkajo upravljalni elementi",
-      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na dan in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
+      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na uro in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
     },
     "missing_controls_pages": {
       "title": "Manjkajo upravljalni elementi ({page}/{pages})",
-      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na dan in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
+      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na uro in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
     }
   },
   "exceptions": {
@@ -1986,6 +1986,9 @@
     },
     "action_needs_cloud_account": {
       "message": "Mogoče samo prek dostopa prek oblaka: ta sistem je nastavljen brez računa v oblaku. Nič ni bilo poslano."
+    },
+    "action_needs_cloud_switched_on": {
+      "message": "Mogoče samo prek dostopa prek oblaka: dostop prek oblaka tega sistema je izklopljen. Vklopite ga, če želite to uporabiti. Nič ni bilo poslano."
     },
     "holiday_end_not_after_start": {
       "message": "Konec mora biti po začetku. Izberite poznejši konec."
