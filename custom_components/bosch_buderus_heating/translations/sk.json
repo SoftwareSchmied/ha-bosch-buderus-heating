@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Chýbajú ovládacie prvky",
-      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz denne a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
+      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz za hodinu a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
     },
     "missing_controls_pages": {
       "title": "Chýbajú ovládacie prvky ({page}/{pages})",
-      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz denne a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
+      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz za hodinu a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
     }
   },
   "exceptions": {

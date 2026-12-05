@@ -1832,11 +1832,11 @@
     },
     "missing_controls": {
       "title": "Controlos em falta",
-      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por hora e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
     },
     "missing_controls_pages": {
       "title": "Controlos em falta ({page}/{pages})",
-      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por dia e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
+      "description": "{count} controlos estão em falta há mais de uma hora porque o gateway já não comunica as suas definições (nome (ID de entidade): em falta desde): {entities}. Entretanto não estão disponíveis. A integração continua a procurá-los, uma vez por hora e de novo quando o gateway responde após uma falha, e volta a adicioná-los por si sem recarregar; este aviso desaparece então. Isto pode acontecer após um corte de energia do sistema de aquecimento. Se um controlo não voltar, verifique a definição no controlador ou na app."
     }
   },
   "exceptions": {
