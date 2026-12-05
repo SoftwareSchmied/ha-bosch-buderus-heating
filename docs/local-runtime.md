@@ -96,7 +96,9 @@ change:
 - the three installation date signals are read once a day;
 - device serial numbers are no longer searched or read;
 - a path the gateway answers with 403, 404 or 406 is asked again after one
-  hour, six hours and then weekly instead of daily. A firmware change, a new
+  hour, six hours and then weekly instead of daily. This holds only for a path
+  that never gave a value: one that did is asked again within an hour at the
+  latest (0.9.4, #166). A firmware change, a new
   sign-in or changed connection settings and **Search the system again** still
   ask such paths again at once; a changed answer schema alone keeps the pause.
 - a path the gateway answers with 409 (its function is switched off, for

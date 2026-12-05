@@ -57,7 +57,9 @@ _NOT_FOUND_PROBLEMS = frozenset(
     {"forbidden", "not_found", "not_acceptable", "conflict"}
 )
 _PROBLEM = re.compile(r"[a-z0-9_]{1,64}")
-# The longest pause a stored record may carry: the weekly "not found" retry.
+# The longest pause a stored record may carry: the weekly "not found" retry of
+# a path never read. A confirmed record (it gave a value once) is due at once
+# after a restart, whatever pause it carried (X153).
 _MAX_REMAINING = float(NOT_FOUND_RETRY)
 # Schema key per catalog template: it depends on the definition only.
 _SCHEMA_KEYS: dict[str, str] = {}
