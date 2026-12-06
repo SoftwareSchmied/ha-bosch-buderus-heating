@@ -285,8 +285,10 @@ class PrimarySpreadSensor(_LiveSensor):
         return (RETURN,)
 
     def _inputs_current(self) -> bool:
-        # The supply counts as the value counts it: TC3 only read locally.
-        return super()._inputs_current() and spread_supply(self.coordinator) is not None
+        # The supply counts as the value counts it (TC3 where the plant has it).
+        return (
+            super()._inputs_current() and spread_supply(self.coordinator)[0] is not None
+        )
 
     def _derive(self) -> LiveResult:
         return primary_spread(self.coordinator)
