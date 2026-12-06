@@ -130,7 +130,10 @@ async def test_resuming_an_already_saved_setup_dismisses_remaining_notice(
     entry, _, _, target = registered(hass)
     await discover(hass)
     with monkeypatch.context() as patch:
-        patch.setattr(flow, "dismiss_configured_discoveries", lambda hass: None)
+        async def kept(hass):
+            return None
+
+        patch.setattr(flow, "async_dismiss_known_discoveries", kept)
         await finish_options(hass, entry, target)
     assert hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     handler = BoschBuderusOptionsFlow(entry)

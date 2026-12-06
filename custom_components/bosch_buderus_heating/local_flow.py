@@ -36,6 +36,7 @@ from .const import DOMAIN
 from .ha_schema import validation as vol
 from .local_address import (
     announced_gateway_known,
+    async_dismiss_known_discoveries,
     follow_address,
     saved_local_accesses,
 )
@@ -54,7 +55,6 @@ from .local_credentials import LocalCredentialError, TokenOrigin, load_local_acc
 from .local_discovery import (
     configured_discovery,
     discovery_endpoints,
-    dismiss_configured_discoveries,
     forget_discovery_flow,
     remember_discovery,
     single_discovery,
@@ -1158,7 +1158,7 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             current = self._local_management().current()
             status = await journal.recovery_status(record.attempt_id, current)
             if status == RecoveryStatus.APPLIED:
-                dismiss_configured_discoveries(self.hass)
+                await async_dismiss_known_discoveries(self.hass)
                 return self.async_abort(reason="local_setup_complete")
             actions = (
                 ["continue", "discard", "later"]
@@ -1310,7 +1310,7 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
             )
             self._local_attempt("local_result", None)
             self._local_phase = "local_done"
-            dismiss_configured_discoveries(self.hass)
+            await async_dismiss_known_discoveries(self.hass)
         else:
             self._local_phase = "local_result"
 
