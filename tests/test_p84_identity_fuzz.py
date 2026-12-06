@@ -110,7 +110,7 @@ def test_any_cloud_answer_joins_or_refuses_with_a_fixed_reason(cloud, local_seri
 def _forms(number: int):
     """The forms a whole number can take in a decoded answer."""
     forms: list[object] = [number, Decimal(number)]
-    if abs(number) <= 2**53:
+    if abs(number) < 2**53:
         # Text keeps all digits: beyond the exact whole numbers of a double
         # only a number may be rounded (P81, E1), so text compares there
         # only with text.
@@ -123,10 +123,10 @@ def _forms(number: int):
 @SETTINGS
 @given(
     number=st.one_of(
-        st.integers(min_value=0, max_value=2**53),
-        st.integers(min_value=2**53 + 1, max_value=2**80),
+        st.integers(min_value=0, max_value=2**53 - 1),
+        st.integers(min_value=2**53, max_value=2**80),
         st.integers(min_value=-(2**60), max_value=-1),
-        st.sampled_from([0, 7, 1000, 1111, 9999, 10000, 2**53]),
+        st.sampled_from([0, 7, 1000, 1111, 9999, 10000, 2**53 - 1, 2**53]),
     ),
     data=st.data(),
 )

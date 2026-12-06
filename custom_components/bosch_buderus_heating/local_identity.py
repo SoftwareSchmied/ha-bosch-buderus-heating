@@ -128,8 +128,9 @@ _SERIAL_PLACEHOLDERS = frozenset(
 )
 
 
-# P81 (#169): the largest whole number every JSON parser and writer keeps
-# exactly (the whole numbers of a double). The vendor's own example of a
+# P81 (#169): the whole numbers every JSON parser and writer keeps exactly
+# are those below this limit (a double holds 2^53 itself, but 2^53 + 1 is
+# rounded to it, so 2^53 may stand for either). The vendor's own example of a
 # CS6800iAW reports a module serial number as 5.703731019068751e+21: a double
 # that kept 16 of the serial number's digits. Such a number cannot prove that
 # two serial numbers are the same (serial numbers of one batch differ in the
@@ -151,7 +152,7 @@ def _exact_number(value: int | float | Decimal) -> int | None:
         if not math.isfinite(value) or not value.is_integer():
             return None
         value = int(value)
-    return value if abs(value) <= _EXACT_NUMBER_LIMIT else None
+    return value if abs(value) < _EXACT_NUMBER_LIMIT else None
 
 
 def _module_serial(value: object) -> str | None:
