@@ -5662,8 +5662,10 @@ class BoschBuderusDataUpdateCoordinator(
             for path in kept:
                 if path in previous_data and path not in discovered:
                     discovered[path] = previous_data[path]
-                # Polled as before; not also searched as missing (P46).
+                # Polled as before; not also searched as missing (P46), and
+                # missing anew later from then on (X149, P85).
                 self.discovery_recovery.missing.pop(path, None)
+                self.discovery_recovery.since.pop(path, None)
             recovery = self.discovery_recovery
             # START-5: only the parts not kept are missing.
             recovery.initially_missing = len(recovery.missing)
