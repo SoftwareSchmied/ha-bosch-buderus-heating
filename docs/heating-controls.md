@@ -129,7 +129,8 @@ calls are rejected before any write; select the mode separately first. Since
 cards, scripts and bridges do) is accepted; only a different mode is
 rejected. Also since 0.9.3-beta.8 a thermostat that can be switched off can
 be switched on again (`climate.turn_on`, for example by a voice assistant):
-an iCom circuit switched off with 0 in its current mode, otherwise in the
+an iCom circuit switched off with 0, or since 0.9.4-beta.5 a circuit
+switched off with its summer/winter switching, in its current mode, otherwise in the
 mode the circuit had before the off (kept over a restart of Home Assistant),
 otherwise in auto, heat or cool, whichever is offered first. A circuit that
 is not off stays as it is.
@@ -320,6 +321,45 @@ setpoint sensors show unknown with `reported_state: off`.
 
 This is expected, untested on a real system; reports are welcome.
 
+### Switching a circuit off with its summer/winter switching
+
+Since 0.9.4-beta.5 a heating circuit whose operating mode offers no "off"
+(only `auto` and `manual`), but whose summer/winter switching
+(`suWiSwitchMode`) is writable and offers `off`, can be switched off from
+the thermostat. Some K30 and K40 gateways report such circuits. The
+thermostat writes `suWiSwitchMode` = `off` and confirms it by reading it
+back; the operating mode stays as it is. The thermostat shows off while this
+setting reads `off`, whatever the circuit's status (`currentSuWiMode`)
+says, also when it was set in the select **Summer/winter switching** or in
+the app. This switches the whole circuit off, its cooling as well.
+
+- Switching on: heat or auto writes the value the switching had before the
+  off (`automatic` or `forced`). The thermostat keeps it over a restart of
+  Home Assistant and also takes a value set in the select or the app.
+  Without a known value it writes `automatic` (the heating limit decides as
+  usual), or `forced` when the circuit does not offer `automatic`. A mode
+  other than the current one is written first, then the switching; if the
+  mode is refused, nothing else is sent and the circuit stays off.
+  `climate.turn_on` switches on in the current mode.
+- A target temperature while the circuit is off changes only the setpoint;
+  the circuit stays off.
+- Only where the switching offers `off` together with `automatic` or
+  `forced` and reads a known value. Not on iCom gateways (they keep the off
+  with the setpoint 0 above), not on room controllers, not with the control
+  type `ISRC` or `constants`, and not on a plant that reports the central
+  season switching (`/system/seasonOptimizer/mode`): which of the two
+  settings applies there is not known, so the central select stays the way
+  to switch the season.
+- Each change reads the mode, the season, the control type and the
+  switching again first; if anything changed, nothing is sent. After a
+  change that was not confirmed, the thermostat shows no mode and sends
+  nothing until the switching is read again.
+- After a confirmed change of the switching (also in the select), the
+  circuit's status is read again about five seconds later.
+
+I tested this with simulated answers only; it is expected, untested on a
+real system. Reports are welcome.
+
 ### Heating and cooling season
 
 Since 0.9.3-beta.7 the thermostat follows the circuit's season. It comes from
@@ -341,9 +381,11 @@ a circuit; a reading of it that is not valid or not known still makes the
 season unclear, and it is read again before every change. While the season
 is unclear, the thermostat stays shown with its mode, target and room
 temperature, but offers no change (`write_lock` `season`); a change is
-refused with a message naming the season. The thermostat never writes a
-season (`suWiSwitchMode`, `seasonOptimizer/mode`); these stay with their
-own entities.
+refused with a message naming the season. The thermostat never writes the
+central season switching (`seasonOptimizer/mode`); it writes a circuit's
+summer/winter switching (`suWiSwitchMode`) only to switch a circuit off
+whose mode offers no "off", and on again (see
+[above](#switching-a-circuit-off-with-its-summerwinter-switching)).
 
 - **K30/K40 gateways, cooling.** On K30/K40 gateways the heating circuit
   thermostat now follows the circuit's season like the HomeCom Easy app:
@@ -447,8 +489,8 @@ Reports are welcome.
 | Cooling temperature | `cooling/temperatureLevels/on` | number | no |
 | Heating temperature, setback temperature | `temperatureLevels/comfort2`, `eco` | number | yes (since 0.9.0) |
 
-- **Summer/winter switching** of one circuit (iCom/KM200 gateways): the
-  options are the codes the circuit offers among `automatic`
+- **Summer/winter switching** of one circuit (iCom/KM200 gateways, some
+  K30/K40 gateways): the options are the codes the circuit offers among `automatic`
   (Automatic), `forced` (Heating only), `cooling` (Cooling only) and `off`
   (Off); another code is left out. The central season
   switching of a K40 stays as it is (see [season switching](season-switching.md)).
@@ -1457,7 +1499,8 @@ Ziel mitschickt (manche Karten, Skripte und Brücken tun das); nur eine andere
 Betriebsart wird abgewiesen. Ebenfalls seit 0.9.3-beta.8 lässt sich ein
 Thermostat, das sich ausschalten lässt, auch wieder einschalten
 (`climate.turn_on`, etwa per Sprachassistent): ein mit 0 ausgeschalteter
-iCom-Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
+iCom-Kreis oder seit 0.9.4-beta.5 ein mit seiner Sommer-/Winterumschaltung
+ausgeschalteter Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
 Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
 automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
 Kreis, der nicht aus ist, bleibt, wie er ist.
@@ -1606,6 +1649,48 @@ unbekannt mit `reported_state: off`.
 
 Erwartet, an keiner echten Anlage getestet; Rückmeldungen sind willkommen.
 
+### Einen Kreis mit seiner Sommer-/Winterumschaltung ausschalten
+
+Seit 0.9.4-beta.5 lässt sich ein Heizkreis, dessen Betriebsart kein „Aus“
+anbietet (nur `auto` und `manual`), dessen Sommer-/Winterumschaltung
+(`suWiSwitchMode`) aber schreibbar ist und `off` anbietet, am Thermostat
+ausschalten. Manche K30- und K40-Gateways melden solche Kreise. Das
+Thermostat schreibt `suWiSwitchMode` = `off` und bestätigt es durch
+Rücklesen; die Betriebsart bleibt, wie sie ist. Das Thermostat zeigt Aus,
+solange diese Einstellung `off` lautet, unabhängig vom Status des Kreises
+(`currentSuWiMode`), auch wenn sie in der Auswahl
+**Sommer-/Winterumschaltung** oder in der App gesetzt wurde. Damit ist der
+ganze Kreis aus, auch sein Kühlen.
+
+- Einschalten: Heizen oder Automatisch schreibt den Wert, den die
+  Umschaltung vor dem Ausschalten hatte (`automatic` oder `forced`). Das
+  Thermostat behält ihn über einen Neustart von Home Assistant und übernimmt
+  auch einen Wert, der in der Auswahl oder der App gesetzt wurde. Ohne
+  bekannten Wert schreibt es `automatic` (die Heizgrenze entscheidet wie
+  gewohnt), oder `forced`, wenn der Kreis `automatic` nicht anbietet. Eine
+  andere als die aktuelle Betriebsart wird zuerst geschrieben, dann die
+  Umschaltung; wird die Betriebsart abgelehnt, wird nichts weiter gesendet
+  und der Kreis bleibt aus. `climate.turn_on` schaltet in der aktuellen
+  Betriebsart ein.
+- Eine Zieltemperatur bei ausgeschaltetem Kreis ändert nur den Sollwert; der
+  Kreis bleibt aus.
+- Nur, wenn die Umschaltung `off` zusammen mit `automatic` oder `forced`
+  anbietet und einen bekannten Wert liest. Nicht an iCom-Gateways (dort
+  bleibt das Ausschalten mit dem Sollwert 0 oben), nicht an Raumreglern,
+  nicht mit der Regelungsart `ISRC` oder `constants` und nicht an einer
+  Anlage, die die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`)
+  meldet: Welche der beiden Einstellungen dort gilt, ist nicht bekannt,
+  deshalb bleibt dort die zentrale Auswahl der Weg, die Saison zu wechseln.
+- Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
+  Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Nach einer
+  nicht bestätigten Änderung zeigt das Thermostat keine Betriebsart und
+  sendet nichts, bis die Umschaltung wieder gelesen ist.
+- Nach einer bestätigten Änderung der Umschaltung (auch in der Auswahl) wird
+  der Status des Kreises etwa fünf Sekunden später neu gelesen.
+
+Ich habe das nur mit simulierten Antworten getestet; erwartet, an keiner
+echten Anlage getestet. Rückmeldungen sind willkommen.
+
 ### Heiz- und Kühlsaison
 
 Seit 0.9.3-beta.7 folgt das Thermostat der Saison des Kreises. Sie kommt aus
@@ -1628,8 +1713,11 @@ Saison aber weiter unklar, und sie wird vor jeder Änderung neu gelesen.
 Solange die Saison unklar ist, bleibt das Thermostat mit Betriebsart, Ziel und
 Raumtemperatur sichtbar, bietet aber keine Änderung an (`write_lock`
 `season`); eine Änderung wird mit einer Meldung abgelehnt, die die Saison
-nennt. Das Thermostat schreibt nie eine Saison (`suWiSwitchMode`,
-`seasonOptimizer/mode`); die bleiben bei ihren eigenen Entitäten.
+nennt. Das Thermostat schreibt nie die zentrale Saisonumschaltung
+(`seasonOptimizer/mode`); die Sommer-/Winterumschaltung eines Kreises
+(`suWiSwitchMode`) schreibt es nur, um einen Kreis ohne „Aus“ in der
+Betriebsart aus- und wieder einzuschalten (siehe
+[oben](#einen-kreis-mit-seiner-sommer-winterumschaltung-ausschalten)).
 
 - **K30/K40-Gateways, Kühlen.** An K30/K40-Gateways folgt das
   Heizkreis-Thermostat jetzt der Saison des Kreises wie die App HomeCom Easy:
@@ -1738,7 +1826,8 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 | Kühltemperatur | `cooling/temperatureLevels/on` | Zahl | nein |
 | Heiztemperatur, Absenktemperatur | `temperatureLevels/comfort2`, `eco` | Zahl | ja (seit 0.9.0) |
 
-- **Sommer-/Winterumschaltung** eines Kreises (iCom/KM200-Gateways): Die
+- **Sommer-/Winterumschaltung** eines Kreises (iCom/KM200-Gateways, manche
+  K30/K40-Gateways): Die
   Optionen sind die vom Kreis angebotenen Codes aus `automatic`
   (Automatisch), `forced` (Nur Heizbetrieb), `cooling` (Nur Kühlbetrieb)
   und `off` (Aus); andere Codes werden ausgelassen. Die

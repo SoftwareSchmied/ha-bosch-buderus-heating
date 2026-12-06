@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Thermostat off through the summer/winter switching of a circuit:** a heating circuit whose operating mode offers only automatic and manual, but whose summer/winter switching (`suWiSwitchMode`) is writable with "off", as some K30 and K40 gateways report it, now offers *Off* on its thermostat. Off writes the switching to "off"; heat or auto write back the value it had before (kept over a restart, else *Automatic*, else *Heating only*), and another mode is written first, so a refused mode leaves the circuit off. The thermostat shows off from this setting, not from the circuit's status. It is not offered on iCom gateways (they keep the off with the setpoint 0), on room controllers, or on a plant that also reports the central season switching, where it is not known which of the two settings applies. After a change of the switching, the circuit's status is read again about five seconds later. Existing entities and IDs stay the same. I tested this with simulated answers only.
+
 ### Fixed
 
 - **Local access of a K30/K40: a server error of a path without a value no longer pauses all local reads (#168):** some gateways answer a path they do not support with a server error (HTTP 5xx) instead of 404, for example an MX400 for the radio readings `rfErrorCause` and `rfPairedStatus` of a paired RC120 RF. Every such answer paused all local reads for a minute, and as the search asked these paths again and again, this happened several times an hour; without a cloud the fault entities were unavailable for over a minute each time. Such a server error now pauses only that path, which is asked again after 15 minutes, an hour and then daily. A server error of a path that gave a value, and a second server error in a row, still pause the local reads as before, so an overloaded gateway keeps its protection. A short pause of the local access also no longer makes the fault entities unavailable: the fault list read before stays valid within its usual maximum age of 15 minutes, like the values. The diagnostics count server errors per path template (`server_errors_by_template`, schema stays 53), so the path behind them can be seen. I tested this with simulated answers only: an automated test with a simulated gateway that answers the two radio paths with 503 runs two hours of polling on a simulated clock; it is not yet confirmed on an affected gateway. Thank you, lalavtata-rgb, for the timestamps and the diagnostics in #168.
@@ -18,6 +22,7 @@ Versioning after its first tagged preview.
 
 ### Documentation
 
+- **Season switching per heating circuit:** the page said that a K40 reports no summer/winter switching per heating circuit. Some K30 and K40 gateways do, sometimes for one circuit only; the page and the heating controls (English and German) now say so.
 - **Sign-in through the Network tab:** the setup guide now also describes copying the app address from the `location` header of the `callback` request (status 302) in the Network tab of Firefox or Chrome, also when Chrome signs in with a saved passkey and shows only a blocked form submission without a code. The guide no longer sends Firefox users to Chrome.
 
 ## [0.9.4-beta.4] - 2026-12-05
