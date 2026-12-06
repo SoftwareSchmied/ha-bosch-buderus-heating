@@ -5977,7 +5977,7 @@ class BoschBuderusDataUpdateCoordinator(
         except RateLimited as err:
             # The poll already succeeded; the brake applies from the next cycle.
             self._activate_rate_limit_backoff(err, monotonic(), counted=not held_back)
-            recovery.postpone()
+            recovery.postpone(limited_at=now_monotonic)
             self._forget_ended()
             return
         except PointTError as err:
