@@ -191,9 +191,13 @@ the plant's own month value once a read after the end of the month has
 confirmed it: unlike the days, it nets the defrost hours, so heating plus
 hot water is the total (on a real installation November: heating 1786 + hot
 water 119 = total 1905 kWh, while the days add up to 128.72 kWh of hot
-water). Some plants round older monthly values to whole kWh. The hourly
+water). Some plants round older monthly values to whole kWh. Where the
+month value holds a value discarded as implausible (it exceeds the month's
+days by at least half that value), the month is summed from its days
+instead. The hourly
 reads bring no month value, so in the first three days of a month an
-energy recording whose last month is not confirmed yet is read with its
+energy recording whose last month is not confirmed yet (or not reported
+yet, while the month before has a confirmed value) is read with its
 whole history again every hour until it is (usually twice); until then the
 previous month keeps showing the month before. Without a confirmed month
 value after these three days, and for every other recording (starts,
@@ -516,50 +520,64 @@ of the month.
   [period entities](#period-entities)): the imported hours of hot water (and
   heating plus hot water against the total) are higher than the counters by
   that energy, as in the plant's days.
-- **Month correction.** Once the plant has confirmed the value of a finished
-  month of energy (two equal reads after the month, as for the
-  [period entities](#period-entities)), the difference between that value
-  and the rows imported for the month is written as **one row in the last
-  hour of the month** (with that hour's own energy where it has some). Hot
-  water then has, for example, 119 kWh in November instead of 128.72, and
-  heating plus hot water is the total for the month. A negative correction
-  shows as a negative hour on the last evening of the month. Rows already
-  imported are never changed for it. Details:
+- **Month correction.** Every finished month of energy in the statistics
+  ends up with the value the recording entity shows for that month
+  (*previous month*, see [period entities](#period-entities)); a year is the
+  sum of its months, so it is the entity's year as well. Once that value is
+  final (the plant's month value confirmed by two equal reads after the
+  month), the difference between it and the rows imported for the month is
+  written as **one row in the last hour of the month** (with that hour's own
+  energy where it has some). Hot water then has, for example, 119 kWh in
+  November instead of 128.72, and heating plus hot water is the total for
+  the month. A negative correction shows as a negative hour on the last
+  evening of the month. Rows already imported are never changed for it.
+  Details:
+  - Every difference of half a hundredth (0.005 kWh, the resolution of the
+    plant's values) or more is corrected, whatever its size or sign
+    (`import_month_fix_not_needed` below that).
   - The last hour of the month (and what follows) waits for the month value,
     at most 3 days after the month. With the local access it is usually
     confirmed within about two hours; read from the cloud it can take a day
     or two, and the new month's rows come only then. It also waits when the
     plant has not reported the month yet but has a confirmed value for the
-    month before. Without a confirmed value the import goes on without
-    correction (`import_month_fix_unconfirmed`, or
-    `import_month_fix_no_value` without any month value).
-  - Only energy recordings kept as the plant's sums, for every heat source
-    including the heat pump of a hybrid system, local and cloud alike; not
-    behind an iCom gateway (its months are worked out from samples of the
-    mean), not starts, working time or temperatures.
+    month before. Without a confirmed value the entities count the month's
+    days, and so does the import (`import_month_fix_unconfirmed` while the
+    value is not final); should the plant's value be confirmed later while
+    the month's last row is still kept (8 days), the month is imported again
+    with it.
+  - Where the plant's month value holds a value discarded as implausible
+    (see [plausibility bound](#plausibility-bound)), that is, it exceeds the
+    sum of the month's days by at least half that value, the month is
+    counted from its days, in the entities as in the statistics; with a day
+    missing the plant's month value stays for both. The diagnostics count
+    such months (`import_month_doubtful`).
+  - Every energy recording, for every heat source including the heat pump
+    of a hybrid system and an iCom gateway, local and cloud alike; not
+    starts, working time or temperatures.
+  - **Days:** as a rule a day of the statistics is the entity's day
+    (*yesterday*). Exceptions: the last day of a corrected month also holds
+    the month's correction (the plant nets the defrost hours only in its
+    months, not in its hours and days), and days the import fills from a
+    month's rest (days without data of their own) have no day of their
+    own.
   - Only a month the import has from its first day on. An import begins at
     the plant's first recorded month and fills that month up to its month
     value anyway (see above); `import_month_fix_partial` only guards an
     import that began within a month.
-  - Differences below 1 kWh are left (the plant rounds its month values,
-    `import_month_fix_not_needed`), and so are a negative difference of more
-    than half the imported month and a month with a value discarded as
-    implausible, which the plant's month value still holds
-    (`import_month_fix_implausible`).
   - The correction is written once: after a restart, a lost save or a new
     import it is written again in the same hour, replacing the earlier row,
-    never on top of it. Should an hour of the month change later (within
-    the 8 days of rows the import keeps), the month is imported again from
-    there with a new correction; so is a correction already written whose
-    month value changed.
+    never on top of it. Should an hour of the month or the month's value
+    change later (within the 8 days of rows the import keeps), the month is
+    imported again from there with a new correction.
   - The diagnostics count the corrections written per recording
     (`import_month_corrections`, again after such a change), without
     values.
   A running import does not correct months that ended before the update to
   this version; a new import (a new entry, or the import switched on for
   the first time or after deleting the statistics) corrects every month of
-  the history. Where the exact hours matter, use the counter entities in
-  the energy dashboard.
+  the history. So the months, and the years made of them, match the
+  entities for every month corrected this way; a month value that changes
+  more than 8 days after its month is not followed.
 - Values with a start more than an hour ahead, before the first recorded
   day, below zero or above the plausibility bound (90 kWh per hour for a
   heat pump, 500 for a boiler, days and months scaled, see
@@ -675,7 +693,8 @@ WDDW2 whose kind of unit changed, `local_invalid_share` (above 0.5) while the
 last local answer taken held more than half invalid slots, and the event
 `answer_gap_with_value` (see
 [counts that do not fit](#counts-that-do-not-fit)), and the events of the
-month correction (`import_month_corrections` and `import_month_fix_…`, see
+month correction (`import_month_corrections`, `import_month_fix_…` and
+`import_month_doubtful`, see
 [import](#import-into-the-statistics));
 a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and
