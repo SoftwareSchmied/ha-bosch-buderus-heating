@@ -420,6 +420,12 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
         # offered as a repair note, never as another gateway.
         if owners and await follow_address(self.hass, self._local_choices):
             return self.async_abort(reason="local_address_moved")
+        # An ignored announcement (or one of an entry with its ID) ends here,
+        # before the handshake below and its share of the address checks.
+        if self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, discovery_unique_id(discovery_info)
+        ):
+            return self.async_abort(reason="already_configured")
         # P81 (#169): a configured gateway announced at an address its access
         # does not use (saved as a host name, or a second address), proven by
         # the certificate confirmed at setup: no notice of a new gateway.
