@@ -14,6 +14,11 @@ Every write of a climate or its clear button reads the circuit's
 ``controlType`` again on the gateway, together with the mode and the heating
 context, right before its one request; a change since it was shown refuses
 the write unsent.
+
+P91: a circuit whose mode offers no "off" but whose summer/winter switching
+(``suWiSwitchMode``) is writable with "off" is switched off there; heat or
+auto write the previous value of the switching back (``circuit_switch_off``).
+Expected, untested on a real device.
 """
 
 from __future__ import annotations
@@ -48,15 +53,17 @@ from homeassistant.helpers.restore_state import (
 )
 from homeassistant.helpers.temperature import display_temp
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import (
     TemperatureConverter,
     TemperatureDeltaConverter,
 )
 
-from . import circuit_controls, rrc, setpoint_off
+from . import circuit_controls, circuit_switch_off, rrc, setpoint_off
 from .circuit_controls import (
     COOLING_LEVEL_POLICY,
     COOLING_SETPOINT_POLICY,
+    SUMMER_WINTER_MODE_POLICY,
     display_minimum,
 )
 from .const import DOMAIN
@@ -313,6 +320,9 @@ class HeatingCircuitClimate(
     _last_manual: float | None = None
     # X94: the last mode other than off of each side, for turn_on.
     _last_on: dict[str, HVACMode] | None = None
+    # P91: the last value of the summer/winter switching that switched the
+    # circuit on (``circuit_switch_off``).
+    _last_switch: str | None = None
     # P10.6: whether a listed zone belongs to the circuit, as last known.
     _zoned_last = False
 
@@ -331,6 +341,13 @@ class HeatingCircuitClimate(
         self.extra_resource_paths = (
             *circuit_input_paths(coordinator, root),
             root + "/" + _BOOST,
+            # P91: the switching that may switch the circuit off (never on
+            # an iCom gateway).
+            *(
+                ()
+                if context_of(coordinator).icom
+                else (root + "/" + circuit_switch_off.SWITCH_LEAF,)
+            ),
         )
 
     def _resource(self, suffix: str, *, strict: bool = False) -> Resource | None:
@@ -567,8 +584,14 @@ class HeatingCircuitClimate(
         if self._view(strict=False).side == COOL_SIDE:
             cooling = self._cooling_mode(strict=False)
             return _COOL_MODES.get(str(cooling.value)) if cooling else None
-        if self._icom_off_now(mode, strict=False):
+        if (
+            self._icom_off_now(mode, strict=False)
+            or self._switch_off_now(mode, strict=False) is not None
+        ):
             return HVACMode.OFF
+        if self._switch_unsettled(mode):
+            # P91: whether the circuit is off is not known now.
+            return None
         return _MODES.get(mode.value.strip().lower())
 
     @property
@@ -686,7 +709,10 @@ class HeatingCircuitClimate(
         if (
             mode is not None
             and HVACMode.OFF not in modes
-            and self._icom_off_offered(mode, strict=False)
+            and (
+                self._icom_off_offered(mode, strict=False)
+                or self._switch_offered(mode, strict=False) is not None
+            )
         ):
             modes.insert(0, HVACMode.OFF)
         return modes
@@ -925,7 +951,8 @@ class HeatingCircuitClimate(
 
     async def async_turn_on(self) -> None:
         """X94: switch a circuit that is off on again: an iCom circuit off
-        with 0 in its current mode (P10.3), else in the mode its side had
+        with 0 or a circuit off with its summer/winter switching in its
+        current mode (P10.3, P91), else in the mode its side had
         before (kept over a restart), else auto, heat or cool as offered. A
         circuit that is not off stays as it is."""
         if self.hvac_mode != HVACMode.OFF:
@@ -933,7 +960,11 @@ class HeatingCircuitClimate(
         modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
         shown = self._shown_mode
         wanted: HVACMode | None = None
-        if shown is not None and self._icom_off_now(shown, strict=False):
+        if shown is not None and (
+            self._icom_off_now(shown, strict=False)
+            or self._switch_off_now(shown, strict=False) is not None
+        ):
+            # P10.3, P91: on again in the mode it still has.
             wanted = _MODES.get(str(shown.value))
         if wanted not in modes:
             wanted = (self._last_on or {}).get(self._view(strict=False).side)
@@ -1071,10 +1102,110 @@ class HeatingCircuitClimate(
     def _icom_off_offered(self, mode: Resource, *, strict: bool) -> bool:
         return self._icom_off_target(mode, strict=strict) is not None
 
+    # P91: off with the summer/winter switching ------------------------------
+
+    def _switch(self, *, strict: bool) -> Resource | None:
+        """The circuit's summer/winter switching as the off of its climate
+        (``circuit_switch_off``): a valid reading of a known value that the
+        switching select can write (``SUMMER_WINTER_MODE_POLICY``), with "off"
+        and a value that switches on again advertised. None on an iCom
+        gateway (off with 0, P10.3), while the plant reports the central
+        season switching, and while the circuit runs on constant values or
+        is run by a room controller (``ISRC``); a room controller's own
+        circuits never take this policy."""
+        if not self._switch_allowed(strict=strict):
+            return None
+        resource = self._resource(circuit_switch_off.SWITCH_LEAF, strict=strict)
+        return resource if self._switch_qualifies(resource) else None
+
+    def _switch_allowed(self, *, strict: bool) -> bool:
+        """P91: whether this circuit may be switched off with its switching at
+        all (the gateway, the plant and the control type)."""
+        return not (
+            self._icom
+            or circuit_switch_off.CENTRAL_SEASON_PATH in (self.coordinator.data or {})
+            or circuit_switch_off.CENTRAL_SEASON_PATH in self.coordinator.resources
+            or self._read_only_control(strict=strict, types=_NO_TEMPORARY_CONTROL_TYPES)
+        )
+
+    def _switch_qualifies(self, resource: Resource | None) -> bool:
+        """P91: a reading of the switching that the switching select can
+        write, with "off" and a value that switches on again advertised and
+        a current value among the advertised known ones: "off" or one that
+        switches on again (``switches``), never cooling only."""
+        if resource is None or not isinstance(resource.value, str):
+            return False
+        assessment = assess_control(resource, context_of(self.coordinator))
+        return (
+            assessment.eligible
+            and assessment.policy is SUMMER_WINTER_MODE_POLICY
+            and assessment.current_value_issue is None
+            and resource.value in assessment.options
+            # Not from cooling only: on again would change the season choice.
+            and circuit_switch_off.switches(resource.value)
+            and circuit_switch_off.offered(assessment.options)
+        )
+
+    def _switch_unsettled(self, mode: Resource) -> bool:
+        """P91: the switching decides whether this circuit is off, but has no
+        valid reading now (a write that was not confirmed, a failed reading):
+        its last reading qualifies with valid flags and is still within its
+        validity limit. The climate then shows no mode and changes nothing.
+        A switching reported as not used, or one whose last good reading is
+        past its validity limit, decides nothing: the mode is shown again."""
+        if not setpoint_off.mode_without_off(mode):
+            return False
+        path = f"{self.root}/{circuit_switch_off.SWITCH_LEAF}"
+        snapshot = (self.coordinator.data or {}).get(path)
+        if snapshot is None:
+            return False
+        resource = snapshot.resource
+        metadata = resource.metadata
+        if (
+            resource.path != path
+            or not resource.has_value
+            or resource.has_values
+            or not metadata.availability_flags_valid
+            or metadata.available is False
+            or metadata.used is False
+            or not self._switch_allowed(strict=False)
+            or not self._switch_qualifies(resource)
+            or self._switch(strict=False) is not None
+        ):
+            return False
+        limit = self.coordinator.validity_limit(snapshot)
+        return limit is not None and dt_util.utcnow() - snapshot.last_success <= limit
+
+    def _switch_offered(self, mode: Resource, *, strict: bool) -> Resource | None:
+        """P91: the switching that switches this circuit off, while its mode
+        advertises its modes without "off"."""
+        if not setpoint_off.mode_without_off(mode):
+            return None
+        return self._switch(strict=strict)
+
+    def _switch_off_now(self, mode: Resource, *, strict: bool) -> Resource | None:
+        """P91: the switching while it switches this circuit off (the
+        setting reads "off", whatever the circuit's status says)."""
+        switch = self._switch_offered(mode, strict=strict)
+        if switch is None or switch.value != circuit_switch_off.SWITCH_OFF:
+            return None
+        return switch
+
+    def _remember_switch(self, switch: Resource | None = None) -> None:
+        """P91: keep the last value of the switching that switches the
+        circuit on, to write it back after an off."""
+        if switch is None:
+            switch = self._switch(strict=False)
+        if switch is not None and (
+            value := circuit_switch_off.remembered(switch.value)
+        ):
+            self._last_switch = value
+
     @callback
     def _handle_coordinator_update(self) -> None:
         self._remember_manual()
         self._remember_on_mode()
+        self._remember_switch()
         super()._handle_coordinator_update()
 
     def _remember_on_mode(self) -> None:
@@ -1116,8 +1247,13 @@ class HeatingCircuitClimate(
             self._last_on = _restored_on_modes(stored.get(_LAST_ON)) | (
                 self._last_on or {}
             )
+            if self._last_switch is None:
+                self._last_switch = circuit_switch_off.remembered(
+                    stored.get(circuit_switch_off.STORE_KEY)
+                )
         self._remember_manual()
         self._remember_on_mode()
+        self._remember_switch()
 
     @property
     def extra_restore_state_data(self) -> ExtraStoredData | None:
@@ -1126,6 +1262,8 @@ class HeatingCircuitClimate(
             data[_LAST_MANUAL] = self._last_manual
         if self._last_on:
             data[_LAST_ON] = {side: str(mode) for side, mode in self._last_on.items()}
+        if self._last_switch is not None:
+            data[circuit_switch_off.STORE_KEY] = self._last_switch
         return RestoredExtraData(data) if data else None
 
     # Commands ---------------------------------------------------------------
@@ -1167,8 +1305,25 @@ class HeatingCircuitClimate(
             hvac_mode == HVACMode.OFF
             and "off" not in assess_control(mode, context_of(self.coordinator)).options
         ):
+            if (switch := self._switch_offered(mode, strict=True)) is not None:
+                if switch.value != circuit_switch_off.SWITCH_OFF:
+                    await self._async_switch_circuit_off(switch, expected)
+                # Off already: nothing to send.
+                return
             await self._async_switch_off(mode, expected)
             return
+        if (switch := self._switch_off_now(mode, strict=True)) is not None:
+            await self._async_switch_circuit_on(switch, mode, hvac_mode, expected)
+            return
+        if (
+            self._switch_unsettled(mode)
+            or self._switch_off_now(mode, strict=False) is not None
+        ):
+            # P91: not known whether the circuit is off, or shown as off
+            # without a current reading of the switching: nothing is sent.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_validation_failed"
+            )
         if self._icom_off_now(mode, strict=True) and hvac_mode == _MODES.get(
             str(mode.value)
         ):
@@ -1271,6 +1426,77 @@ class HeatingCircuitClimate(
             policy,
             expected=expected,
             fresh=(target,),
+        )
+
+    async def _async_switch_circuit_off(
+        self, switch: Resource, expected: tuple[Resource, ...]
+    ) -> None:
+        """P91: switch the circuit off with its summer/winter switching: one
+        request, read back as "off". The value before is kept to switch on
+        again. A change of the switching since it was shown sends nothing."""
+        self._remember_switch(switch)
+        await async_set_control(
+            self.coordinator,
+            switch.path,
+            circuit_switch_off.SWITCH_OFF,
+            SUMMER_WINTER_MODE_POLICY,
+            expected=(*expected, switch),
+        )
+
+    async def _async_switch_circuit_on(
+        self,
+        switch: Resource,
+        mode: Resource,
+        hvac_mode: HVACMode,
+        expected: tuple[Resource, ...],
+    ) -> None:
+        """P91: switch a circuit off with its summer/winter switching on again
+        in ``hvac_mode``. Another mode than the current one is written first,
+        so the circuit stays off when that fails; then the switching takes
+        its value from before the off (kept over a restart), else
+        ``automatic``, else ``forced`` (``restore_value``). Each write is
+        one request with a read-back; a change since it was shown sends
+        nothing."""
+        options = assess_control(switch, context_of(self.coordinator)).options
+        value = circuit_switch_off.restore_value(self._last_switch, options)
+        raw = next(raw for raw, mapped in _MODES.items() if mapped == hvac_mode)
+        if value is None or raw == "off":
+            raise _invalid()
+        if raw != mode.value:
+            await async_set_control(
+                self.coordinator,
+                mode.path,
+                raw,
+                HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+                expected=(*expected, switch),
+            )
+            # The switching is written with the readings after the mode.
+            current = self._checked_mode(strict=True)
+            switch_now = (
+                self._switch_off_now(current, strict=True)
+                if current is not None
+                else None
+            )
+            view = self._view(strict=True)
+            guard = self._control_type_guard()
+            if (
+                current is None
+                or switch_now is None
+                or guard is None
+                or self._lock_reason(view) is not None
+            ):
+                # The new mode is confirmed, the circuit stays off; a cloud
+                # that cannot be used now is named first.
+                if (down := cloud_down_error(self.coordinator)) is not None:
+                    raise down
+                raise _invalid()
+            switch, expected = switch_now, (current, *view.guards, *guard)
+        await async_set_control(
+            self.coordinator,
+            switch.path,
+            value,
+            SUMMER_WINTER_MODE_POLICY,
+            expected=(*expected, switch),
         )
 
     def _refusal(self) -> ServiceValidationError:
