@@ -21,10 +21,12 @@ This beta mainly keeps the local access of a K30/K40 reading when the gateway an
 **Where I would appreciate help:** if you use an MX400 or another K30/K40 gateway with the local access and a paired RC120 RF, please let it run for a few hours and attach the diagnostics of the entry to #168 (**⋮** next to the entry under "Hubs" → **Download diagnostics**, file name `config_entry-…`). If you set up a K30/K40 locally, please connect its cloud access again (**Configure → Connect cloud access**); if a message appears, please attach the diagnostics of the entry to #169.
 
 Unless an item says otherwise, I tested it with simulated gateways and answers only.
+
 ### Added
 
 - **Heating curve and room influence of a heating circuit:** where the gateway reports them as writable with limits (an iCom gateway does), the base point and the end point of the heating curve (`heatCurveMin`, `heatCurveMax`) and the room influence (`roomInfluence`) of a circuit are now numbers, enabled, in the category configuration, with the limits and the step of the gateway. The base point never goes above the end point: each change reads the other point again and is refused unsent when it would cross it. Room controllers keep their own heating curve settings. The readings stay with their entity IDs and say "(state)" next to the new control. I tested this with simulated answers only.
 - **Control type of a heating circuit as a selection (disabled by default):** where the gateway reports `controlType` as writable with a list, a selection offers the advertised values, never single room control (`ISRC`), which needs a room controller. After a confirmed change the thermostat and the circuit settings follow the new control type at once (for example read-only with `constants`). The selection is not part of the controls dialog. I tested this with simulated answers only.
+- **Thermostat off through the summer/winter switching of a circuit:** a heating circuit whose operating mode offers only automatic and manual, but whose summer/winter switching (`suWiSwitchMode`) is writable with "off", as some K30 and K40 gateways report it, now offers *Off* on its thermostat. Off writes the switching to "off"; heat or auto write back the value it had before (kept over a restart, else *Automatic*, else *Heating only*), and another mode is written first, so a refused mode leaves the circuit off. The thermostat shows off from this setting, not from the circuit's status. It is not offered on iCom gateways (they keep the off with the setpoint 0), on room controllers, or on a plant that also reports the central season switching, where it is not known which of the two settings applies. After a change of the switching, the circuit's status is read again about five seconds later. Existing entities and IDs stay the same. I tested this with simulated answers only.
 
 ### Fixed
 
@@ -55,6 +57,7 @@ Unless an item says otherwise, I tested it with simulated gateways and answers o
 
 ### Documentation
 
+- **Season switching per heating circuit:** the page said that a K40 reports no summer/winter switching per heating circuit. Some K30 and K40 gateways do, sometimes for one circuit only; the page and the heating controls (English and German) now say so.
 - **Sign-in through the Network tab:** the setup guide now also describes copying the app address from the `location` header of the `callback` request (status 302) in the Network tab of Firefox or Chrome, also when Chrome signs in with a saved passkey and shows only a blocked form submission without a code. The guide no longer sends Firefox users to Chrome.
 
 ## [0.9.4-beta.4] - 2026-12-05
