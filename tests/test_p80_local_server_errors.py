@@ -667,3 +667,49 @@ async def test_the_client_rules_for_server_errors(gateways, clock) -> None:
             "/devices/{deviceId}/rfPairedStatus": 2,
             "/heatingCircuits/{heatingCircuitId}/currentRoomSetpoint": 1,
         }
+
+
+async def test_a_pause_ends_the_series_of_server_errors(gateways, clock) -> None:
+    """RV5 (P83 B3): two new paths answer a server error one after the
+    other; the second pauses the access. After the pause its own next server
+    error is not the second in a row again: only that path waits, and it is
+    known for its server error from then on. (A server error of another new
+    path right after the pause still pauses: an overloaded gateway, see
+    test_an_overloaded_gateway_pauses_within_two_answers.)"""
+    from tests.test_local_read import client
+
+    statuses: list[int] = []
+
+    async def reply(raw, writer):
+        writer.write(wire_reply(b"{}", status=statuses.pop(0)))
+        await writer.drain()
+
+    _, seen, _, binding = await gateways(reply)
+    transport_client, budget = client(binding, clock)
+    first, second = RADIO
+    async with transport_client:
+        statuses.extend((503, 503))
+        result = await transport_client.read(first, unconfirmed=True)
+        assert result.state is ReadState.PATH_ERROR
+        clock.advance(2)
+        result = await transport_client.read(second, unconfirmed=True)
+        assert result.state is ReadState.ACCESS_ERROR
+        assert budget.remaining_seconds == 60
+        clock.advance(61)
+        # The first answer after the pause: a server error of the path that
+        # paused is an error of this path only.
+        statuses.extend((503, 503))
+        result = await transport_client.read(second, unconfirmed=True)
+        assert result.state is ReadState.PATH_ERROR, result
+        assert budget.pause_seconds == 0
+        clock.advance(2)
+        # Known for it now: never a pause, also right after another one.
+        result = await transport_client.read(second, unconfirmed=True)
+        assert result.state is ReadState.PATH_ERROR
+        assert budget.pause_seconds == 0
+        assert len(seen) == 4
+        # A server error of a path that gave a value still pauses at once.
+        statuses.append(503)
+        clock.advance(2)
+        result = await transport_client.read(LIVE[0])
+        assert result.state is ReadState.ACCESS_ERROR

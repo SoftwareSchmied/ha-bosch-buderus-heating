@@ -268,6 +268,9 @@ class LocalReadClient:
         self._server_errors: Counter[str] = Counter()
         # P80: paths without a value so far that answered a server error.
         self._server_error_paths: set[str] = set()
+        # RV5: the path whose server error paused the reads last; its next
+        # server error is no second one in a row of other paths.
+        self._paused_by: str | None = None
 
     @property
     def metrics(self) -> ReadMetrics:
@@ -513,6 +516,7 @@ class LocalReadClient:
                 status,
                 request.definition.template,
             )
+            self._paused_by = request.target
             return await self._access_error(
                 request, attempt, ReadProblem.SERVICE_UNAVAILABLE, delay
             )
@@ -621,7 +625,13 @@ class LocalReadClient:
         ) as response:
             attempt.answered = monotonic()
             attempt.status = response.status
-            attempt.after_server_error = self._server_error_last
+            # RV5: the path that paused the reads ends their series for itself:
+            # its own next server error (after the pause) is an error of this
+            # path; one of any other path still pauses, as P80 wants for an
+            # overloaded gateway.
+            attempt.after_server_error = (
+                self._server_error_last and request.target != self._paused_by
+            )
             if not (
                 response.status >= 500
                 and attempt.unconfirmed
