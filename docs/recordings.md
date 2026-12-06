@@ -594,7 +594,8 @@ of the month.
   recordings when the entry unloads. Should that record be older than the
   imported rows (Home Assistant ended without saving, after a power cut for
   example), the rows after its last imported hour are written again
-  (counted as `import_rows_unknown`); the sum never falls.
+  (counted as `import_rows_unknown`); writing them again never lowers the
+  sum.
 - The statistic IDs are derived from the gateway with a key of this Home
   Assistant: a new entry for the same gateway continues the same statistics
   and writes the available history again on top of the sum before it; the
