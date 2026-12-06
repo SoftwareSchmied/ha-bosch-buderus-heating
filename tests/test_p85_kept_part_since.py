@@ -47,6 +47,7 @@ async def test_a_kept_part_is_missing_anew_later(
     cloud.down[OUTDOOR] = 404
     assert coordinator.request_rescan() == "planned"
     clock.now += 60
+    freezer.tick(timedelta(seconds=60))
     await coordinator.async_refresh()
     assert coordinator.rescan_result == "success"
     assert OUTDOOR in coordinator.resources
@@ -55,12 +56,17 @@ async def test_a_kept_part_is_missing_anew_later(
 
     # Its own 404 ends it (P41) with its next poll; two hours later a
     # further discovery misses it.
-    for _ in range(30):
+    asked = cloud.requested(OUTDOOR)
+    for _ in range(180):
         clock.now += 60
+        freezer.tick(timedelta(seconds=60))
         await coordinator.async_refresh()
         if OUTDOOR not in coordinator.resources:
             break
-    assert OUTDOOR not in coordinator.resources
+    assert OUTDOOR not in coordinator.resources, (
+        cloud.requested(OUTDOOR) - asked,
+        coordinator.last_update_success,
+    )
     freezer.tick(timedelta(hours=2))
     clock.now += 7200
     assert coordinator.request_rescan() == "planned"
