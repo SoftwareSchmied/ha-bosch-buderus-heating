@@ -38,9 +38,10 @@ URLs, domain and archive name remain unchanged. See
 - In CI, the job named after each required check judges the parts of its
   suite. When a change touches only documentation or GitHub forms, the full
   suites do not run; the tests that read documentation run instead, and the
-  required checks pass with them. A push to a work branch runs the quality
-  checks; the older Home Assistant versions and the browser tests run for the
-  pull request and on `main`.
+  required checks pass with them. A push to `main` always runs the full
+  suites. A push to a work branch runs the quality checks; the older Home
+  Assistant versions and the browser tests run for the pull request and on
+  `main`.
 - Branches must be current before merging.
 - Review conversations must be resolved.
 - Force pushes and branch deletion are disabled.
