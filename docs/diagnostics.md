@@ -722,7 +722,7 @@ the search for them went:
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
   HTTP 5xx got an answer and uses an attempt. `postponed` counts the
-  postponements in a row; an answered search sets it back to 0 (0.9.4). After
+  postponements in a row; an answered search sets it back to 0 (0.9.4-beta.5). After
   24 postponements in a row the
   series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next

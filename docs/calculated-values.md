@@ -408,7 +408,7 @@ defrosts, so the heat taken back from the water is netted.
   never counts the compressor alone. Neither does a day's value change when
   the recording of yesterday is confirmed after midnight. A month whose days
   are not all known takes the plant's month value (whole kWh on some
-  plants). Since 0.9.4-beta.6 so does a finished month with a day whose heat
+  plants). Since 0.9.4-beta.5 so does a finished month with a day whose heat
   comes from the recordings (no counters' statistics for that day, for
   example on a new installation, and the heat pump of a hybrid system, whose
   own recordings come first): the plant leaves a defrost out of its days, so
@@ -649,7 +649,7 @@ zu hoch, und Heizung plus Warmwasser liegt über Gesamt. Ein Tag, den die Anlage
 nur teilweise aufgezeichnet hat (eine Zeit lang aus oder nicht erreichbar), zählt
 aus den Aufzeichnungen nicht (`days_recorded_incomplete` in der Diagnose). Die
 Attribute `heat_source` und `electricity_source` nennen die Quelle.
-Seit 0.9.4-beta.6 nimmt ein abgeschlossener Monat mit einem Tag, dessen Wärme
+Seit 0.9.4-beta.5 nimmt ein abgeschlossener Monat mit einem Tag, dessen Wärme
 aus den Aufzeichnungen kommt (ohne Zählerstatistik an diesem Tag, etwa bei
 einer neuen Installation, und bei der Wärmepumpe einer Hybridanlage, deren
 eigene Aufzeichnungen zuerst zählen), den Monatswert der Anlage, denn er
