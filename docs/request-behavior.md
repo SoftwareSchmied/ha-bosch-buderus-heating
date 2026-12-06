@@ -971,7 +971,7 @@ bestätigtem Handbetrieb weitergeprüft. Eine erfolgreiche Antwort kann das
 Bedienelement ohne Neustart ergänzen. Vorhandene 403-Pausen und Cloud-Sperrzeiten
 bleiben erhalten.
 
-Seit der Version nach 0.9.3 berechnet ein minütliches Aufwachen, bei dem
+Seit 0.9.4-beta.1 berechnet ein minütliches Aufwachen, bei dem
 nichts fällig ist, nichts angefragt wird (auch nicht von einer anderen Anlage
 desselben Kontos), die Cloud nutzbar ist und alle Werte gleich bleiben, nicht
 mehr alle Entitäten neu. In dieser Minute schauen nur die Entitäten erneut,
