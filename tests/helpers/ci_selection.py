@@ -225,16 +225,29 @@ class _Selection:
     def pytest_report_header(self) -> str:
         return f"{self.header}: {len(self.selected)} of {len(self.files)} test files"
 
-    def pytest_ignore_collect(self, collection_path: Path) -> bool | None:
-        if collection_path.suffix != ".py":
-            return None
+    def _other(self, path: Path) -> bool:
+        """A test file of another job."""
+        if path.suffix != ".py":
+            return False
         try:
-            name = collection_path.relative_to(self.root).as_posix()
+            name = path.relative_to(self.root).as_posix()
         except ValueError:
-            return None
-        if name in self.files and name not in self.selected:
-            return True
-        return None
+            return False
+        return name in self.files and name not in self.selected
+
+    def pytest_ignore_collect(self, collection_path: Path) -> bool | None:
+        return True if self._other(collection_path) else None
+
+    def pytest_collection_modifyitems(
+        self, config: pytest.Config, items: list[pytest.Item]
+    ) -> None:
+        """A test file named on the command line is collected even so (pytest
+        asks the hook above only while it walks a directory): its tests are
+        deselected here."""
+        other = [item for item in items if self._other(item.path)]
+        if other:
+            config.hook.pytest_deselected(items=other)
+            items[:] = [item for item in items if not self._other(item.path)]
 
 
 class DurationStore:

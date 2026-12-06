@@ -87,6 +87,19 @@ def test_a_part_leaves_out_only_the_test_files_of_other_parts() -> None:
         assert selection.pytest_ignore_collect(ROOT / path) is None
     assert selection.pytest_ignore_collect(Path("/elsewhere/test_b.py")) is None
     assert selection.pytest_report_header() == "x: 1 of 2 test files"
+    # A test file named on the command line: its tests are deselected.
+    deselected: list[object] = []
+    config = SimpleNamespace(
+        hook=SimpleNamespace(pytest_deselected=lambda items: deselected.extend(items))
+    )
+    items = [
+        SimpleNamespace(path=ROOT / name)
+        for name in ("tests/test_a.py", "tests/test_b.py", "tests/helpers/x.py")
+    ]
+    kept = list(items)
+    selection.pytest_collection_modifyitems(config, kept)
+    assert kept == [items[0], items[2]]
+    assert deselected == [items[1]]
 
 
 def test_the_run_times_of_a_run_are_stored(
