@@ -1336,6 +1336,7 @@
       "controls_locked": "O equipamento bloqueia atualmente esta definição. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente mais tarde.",
       "controls_unused": "O equipamento não utiliza esta definição de momento. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_curve_order": "A curva de aquecimento e os limites de ida têm de manter a ordem: o ponto base e a temperatura de ida mínima não acima do ponto final nem da temperatura de ida máxima. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_heat_curve_order": "O ponto base da curva de aquecimento tem de ficar igual ou abaixo do ponto final. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_weather_control_off": "Esta definição do circuito de aquecimento só funciona com a regulação em função da temperatura exterior, e o circuito usa atualmente outra regulação. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_extra_dhw_duration_zero": "A água quente extra precisa de uma duração superior a 0 minutos. Defina primeiro a duração. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "extra_hot_water_full_hours": "Esta instalação define a duração da água quente extra em horas completas. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "A curva de aquecimento e os limites de ida têm de manter a ordem: o ponto base e a temperatura de ida mínima não acima do ponto final nem da temperatura de ida máxima. Não foi enviado nada; altere primeiro o outro limite."
     },
+    "heat_curve_order": {
+      "message": "O ponto base da curva de aquecimento tem de ficar igual ou abaixo do ponto final. Não foi enviado nada; altere primeiro o outro ponto."
+    },
     "rrc_weather_control_off": {
       "message": "Esta definição do circuito de aquecimento só funciona com a regulação em função da temperatura exterior, e o circuito usa atualmente outra regulação. Não foi enviado nada."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Início do arrefecimento conforme a temperatura exterior"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Ponto base da curva de aquecimento"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Ponto final da curva de aquecimento"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influência da divisão"
+      },
       "season_cooling_threshold": {
         "name": "Início do arrefecimento conforme a temperatura exterior"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Apenas aquecimento",
           "cooling": "Apenas arrefecimento",
           "off": "Desligada"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Tipo de regulação",
+        "state": {
+          "room": "Regulado pela temperatura ambiente",
+          "outdoor": "Regulado pela temperatura exterior",
+          "wdc": "Compensado pelas condições climatéricas",
+          "wdcoptimized": "Compensado pelas condições climatéricas otimizado",
+          "wdcsimplified": "Compensado pelas condições climatéricas simplificado",
+          "mpc": "Regulação preditiva baseada em modelo",
+          "room_flow_temperature": "Temperatura de ida regulada pelo ambiente",
+          "room_power": "Potência regulada pelo ambiente",
+          "constant": "Regulação constante",
+          "valve_feedback_control": "Regulação com retorno da válvula",
+          "isrc": "Regulação individual por divisão (iSRC)",
+          "vbh": "VBH",
+          "external": "Regulação externa"
         }
       },
       "cooling_operation_mode": {

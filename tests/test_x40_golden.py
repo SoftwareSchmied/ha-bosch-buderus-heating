@@ -757,6 +757,25 @@ def _z3_f2_reading(before: Any, after: Any) -> bool:
     return after in (renamed, renamed + K_E3_SUFFIX)
 
 
+# P90: the heating curve, the room influence and the control type of a
+# circuit; their readings get the state suffix of K-E3 next to the control.
+P90_CURVE = r"gateway-one:heatingCircuits:hc[12]:(?:heatCurveM(?:in|ax)|roomInfluence)"
+P90_CONTROL_TYPE = r"gateway-one:heatingCircuits:hc1:controlType"
+
+
+def _p90_before(name: Any) -> bool:
+    return isinstance(name, str) and not name.endswith(K_E3_SUFFIX)
+
+
+def _p90_after(name: Any) -> bool:
+    return isinstance(name, str) and name.endswith(K_E3_SUFFIX)
+
+
+def _p90_state_twin(before: Any, after: Any) -> bool:
+    """Only the state suffix is added; the name stays."""
+    return isinstance(before, str) and after == before + K_E3_SUFFIX
+
+
 K_E3_PLANTS = frozenset(
     {
         "connectkey_cooling_programs",
@@ -2400,6 +2419,65 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         (Allow("requests", r"/heatingCircuits/hc1/cooling/humiditySync"),),
         "The humidity sync below a refused cooling directory is read directly.",
+    ),
+    # P90.1: the heating curve points and the room influence of a circuit
+    # that the gateway reports writable with limits are numbers; their
+    # readings stay and say "(state)", the entity IDs stay. The RRC circuit
+    # fixture is not recognised as a room controller in this harness, so its
+    # circuits get the generic numbers too.
+    GoldenException(
+        "P90.1",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_circuit",
+            }
+        ),
+        (
+            Allow("new_entity", P90_CURVE + ":control", platform="number"),
+            Allow(
+                "changed_entity",
+                P90_CURVE,
+                "original_name",
+                _p90_before,
+                _p90_after,
+                platform="sensor",
+                pair=_p90_state_twin,
+            ),
+        ),
+        "The heating curve and the room influence of a circuit are settings.",
+    ),
+    # P90.5: the control type of a circuit the gateway reports writable with
+    # a list is a selection, disabled by default; its reading says "(state)".
+    GoldenException(
+        "P90.5",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_season_circuit",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+            }
+        ),
+        (
+            Allow("new_entity", P90_CONTROL_TYPE + ":control", platform="select"),
+            Allow(
+                "changed_entity",
+                P90_CONTROL_TYPE,
+                "original_name",
+                _p90_before,
+                _p90_after,
+                platform="sensor",
+                pair=_p90_state_twin,
+            ),
+        ),
+        "The control type of a circuit is a disabled selection.",
     ),
 )
 

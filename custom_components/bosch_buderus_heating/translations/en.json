@@ -1336,6 +1336,7 @@
       "controls_locked": "The appliance currently locks this setting. This change was not sent. Previously confirmed changes remain applied. Try again later.",
       "controls_unused": "The appliance does not use this setting at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_curve_order": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_heat_curve_order": "The base point of the heating curve must stay at or below its end point. This change was not sent. Previously confirmed changes remain applied.",
       "controls_weather_control_off": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_extra_dhw_duration_zero": "Extra hot water needs a duration of more than 0 minutes. Set the duration first. This change was not sent. Previously confirmed changes remain applied.",
       "extra_hot_water_full_hours": "This system sets the extra hot water duration in full hours. This change was not sent. Previously confirmed changes remain applied.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. Nothing was sent; change the other limit first."
     },
+    "heat_curve_order": {
+      "message": "The base point of the heating curve must stay at or below its end point. Nothing was sent; change the other point first."
+    },
     "rrc_weather_control_off": {
       "message": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. Nothing was sent."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Cooling start outdoor temperature"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heating curve base point"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heating curve end point"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Room influence"
+      },
       "season_cooling_threshold": {
         "name": "Cooling start outdoor temperature"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Heating only",
           "cooling": "Cooling only",
           "off": "Off"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Control type",
+        "state": {
+          "room": "Room temperature controlled",
+          "outdoor": "Outdoor temperature controlled",
+          "wdc": "Weather-compensated",
+          "wdcoptimized": "Optimized weather-compensated",
+          "wdcsimplified": "Simplified weather-compensated",
+          "mpc": "Model predictive control",
+          "room_flow_temperature": "Room-controlled flow temperature",
+          "room_power": "Room-controlled power",
+          "constant": "Constant control",
+          "valve_feedback_control": "Valve feedback control",
+          "isrc": "Individual room control (iSRC)",
+          "vbh": "VBH",
+          "external": "External control"
         }
       },
       "cooling_operation_mode": {

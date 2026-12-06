@@ -173,7 +173,13 @@ async def async_set_guarded(
     guards = write_guards(
         coordinator, path, policy, include_target=False, include_coupled=False
     )
-    if guards is None:
+    if guards is None or (
+        # P90: the other point of the heating curve is no guard (it is read
+        # again with the write), but without a current reading of it the
+        # order cannot be checked, so nothing is sent.
+        policy in hc_controls_extra.CURVE_POLICIES
+        and write_guards(coordinator, path, policy, include_target=False) is None
+    ):
         if (down := cloud_down_error(coordinator)) is not None:
             raise down
         raise ServiceValidationError(

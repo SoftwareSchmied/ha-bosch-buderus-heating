@@ -1336,6 +1336,7 @@
       "controls_locked": "Die Anlage sperrt diese Einstellung gerade. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es später erneut.",
       "controls_unused": "Die Anlage nutzt diese Einstellung gerade nicht. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_curve_order": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_heat_curve_order": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_weather_control_off": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_extra_dhw_duration_zero": "Extra-Warmwasser braucht eine Dauer von mehr als 0 Minuten. Stelle zuerst die Dauer ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "extra_hot_water_full_hours": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Es wurde nichts gesendet; ändere zuerst die andere Grenze."
     },
+    "heat_curve_order": {
+      "message": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Es wurde nichts gesendet; ändere zuerst den anderen Punkt."
+    },
     "rrc_weather_control_off": {
       "message": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Es wurde nichts gesendet."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heizkurve Fußpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heizkurve Endpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Raumeinfluss"
+      },
       "season_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Nur Heizbetrieb",
           "cooling": "Nur Kühlbetrieb",
           "off": "Aus"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Regelungsart",
+        "state": {
+          "room": "Raumtemperaturgeführt",
+          "outdoor": "Außentemperaturgeführt",
+          "wdc": "Witterungsgeführt",
+          "wdcoptimized": "Witterungsgeführt optimiert",
+          "wdcsimplified": "Witterungsgeführt vereinfacht",
+          "mpc": "Modellprädiktive Regelung",
+          "room_flow_temperature": "Raumgeführte Vorlauftemperatur",
+          "room_power": "Raumgeführte Leistung",
+          "constant": "Konstantregelung",
+          "valve_feedback_control": "Ventilrückführungsregelung",
+          "isrc": "Einzelraumregelung (iSRC)",
+          "vbh": "VBH",
+          "external": "Externe Regelung"
         }
       },
       "cooling_operation_mode": {

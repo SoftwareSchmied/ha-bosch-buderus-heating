@@ -1336,6 +1336,7 @@
       "controls_locked": "L'apparecchio al momento blocca questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova più tardi.",
       "controls_unused": "L'apparecchio al momento non utilizza questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_curve_order": "La curva di riscaldamento e i limiti di mandata devono restare in ordine: il punto base e la temperatura di mandata minima non sopra il punto finale né sopra la temperatura di mandata massima. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_heat_curve_order": "Il punto base della curva di riscaldamento deve restare pari o inferiore al punto finale. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_weather_control_off": "Questa impostazione del circuito di riscaldamento funziona solo con la regolazione in base alla temperatura esterna, e al momento il circuito usa un'altra regolazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_extra_dhw_duration_zero": "L'acqua calda extra richiede una durata superiore a 0 minuti. Imposta prima la durata. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "extra_hot_water_full_hours": "Questo impianto imposta la durata dell'acqua calda extra in ore intere. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "La curva di riscaldamento e i limiti di mandata devono restare in ordine: il punto base e la temperatura di mandata minima non sopra il punto finale né sopra la temperatura di mandata massima. Non è stato inviato nulla; modifica prima l'altro limite."
     },
+    "heat_curve_order": {
+      "message": "Il punto base della curva di riscaldamento deve restare pari o inferiore al punto finale. Non è stato inviato nulla; modifica prima l'altro punto."
+    },
     "rrc_weather_control_off": {
       "message": "Questa impostazione del circuito di riscaldamento funziona solo con la regolazione in base alla temperatura esterna, e al momento il circuito usa un'altra regolazione. Non è stato inviato nulla."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punto base della curva di riscaldamento"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punto finale della curva di riscaldamento"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influenza dell'ambiente"
+      },
       "season_cooling_threshold": {
         "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Solo riscaldamento",
           "cooling": "Solo raffrescamento",
           "off": "Spenta"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Tipo di regolazione",
+        "state": {
+          "room": "Regolazione sulla temperatura ambiente",
+          "outdoor": "Regolazione sulla temperatura esterna",
+          "wdc": "Climatica",
+          "wdcoptimized": "Climatica ottimizzata",
+          "wdcsimplified": "Climatica semplificata",
+          "mpc": "Regolazione predittiva (MPC)",
+          "room_flow_temperature": "Temperatura di mandata regolata sull'ambiente",
+          "room_power": "Potenza regolata sull'ambiente",
+          "constant": "Regolazione costante",
+          "valve_feedback_control": "Regolazione con retroazione della valvola",
+          "isrc": "Regolazione dei singoli ambienti (iSRC)",
+          "vbh": "VBH",
+          "external": "Regolazione esterna"
         }
       },
       "cooling_operation_mode": {
