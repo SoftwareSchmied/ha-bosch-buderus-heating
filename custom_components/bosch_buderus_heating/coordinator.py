@@ -50,6 +50,15 @@ from .circuit_controls import (
     evidence_answers,
     room_controller_check_complete,
 )
+from .circuit_temporary_lookup import (
+    LOOKUP_DELAYS,
+    LOOKUP_RETRIES_WITHOUT_ANSWER,
+    NOT_FOUND_CATEGORY,
+    circuit_temporary_path,
+    is_circuit_temporary,
+    lookup_budget,
+    target_mode,
+)
 from .cloud_hold import GRACE_CYCLES, CloudHold, LastFailedRefresh
 from .cloud_results import (
     NO_ANSWER_PREFIX,
@@ -886,6 +895,11 @@ class BoschBuderusDataUpdateCoordinator(
         self._manual_setpoint_candidates: dict[str, str] = {}
         self._manual_setpoint_recovery_closed = False
         self.zone_recovery = RecoveryBudget()
+        # P93: the reads of a heating circuit's temporary setpoint after a
+        # change to auto (``circuit_temporary_lookup``).
+        self.circuit_temporary_lookup = lookup_budget()
+        # P93: lookups of an episode that got no answer.
+        self._lookup_unanswered: dict[str, int] = {}
         self._polls_total = 0
         self._poll_failures = 0
         self._last_poll_duration_ms: float | None = None
@@ -1292,6 +1306,22 @@ class BoschBuderusDataUpdateCoordinator(
             setpoint_path = (
                 mode_path.removesuffix("/operationMode") + "/manualRoomSetpoint"
             )
+            temporary_path = circuit_temporary_path(mode_path)
+            if (
+                temporary_path is not None
+                and mode is not None
+                and _snapshot_is_fresh(mode)
+            ):
+                if mode.resource.value == "auto":
+                    # As before, no manual setpoint is looked for in auto; P93:
+                    # the temporary setpoint of the mode once instead.
+                    self._reset_manual_setpoint_recovery(setpoint_path)
+                    self._queue_circuit_temporary_lookup(
+                        mode_path, temporary_path, snapshots
+                    )
+                    return
+                # Another mode: the next change to auto may look again.
+                self._reset_manual_setpoint_recovery(temporary_path)
         target = snapshots.get(setpoint_path)
         if _snapshot_is_fresh(target) or (
             mode is not None
@@ -1325,8 +1355,66 @@ class BoschBuderusDataUpdateCoordinator(
             )
         )
 
+    def _queue_circuit_temporary_lookup(
+        self,
+        mode_path: str,
+        setpoint_path: str,
+        snapshots: dict[str, ResourceSnapshot],
+    ) -> None:
+        """P93: read a circuit's temporary setpoint once after a change to auto.
+
+        Only while it is not known or answered "not found" (another failure
+        of a known setpoint is left to the regular poll), once per change of
+        the mode, within the budget; never on a room controller. While the
+        cloud pauses nothing is started and no budget is used: a later poll
+        asks. A pause of the setpoint for another reason than "not found" (a
+        refusal, lasting server errors) holds.
+        """
+        target = snapshots.get(setpoint_path)
+        if (
+            _snapshot_is_fresh(target)
+            or (target is not None and target.last_error_category != NOT_FOUND_CATEGORY)
+            or setpoint_path in self._manual_setpoint_attempted
+            or self.control_context().rrc_plant
+        ):
+            return
+        now = monotonic()
+        metrics = self._capability_metrics.get(setpoint_path)
+        if (
+            now < self._cloud_backoff_until
+            or now < self._circuit_open_until
+            or self._shared_pause_remaining() > 0
+            or (
+                self._resource_is_paused(setpoint_path, now)
+                and metrics is not None
+                and metrics.last_result != "not_found"
+            )
+        ):
+            return
+        if setpoint_path not in self.resources and not (
+            self.startup_data.reserve_discovery((setpoint_path,))
+        ):
+            return
+        if not self.circuit_temporary_lookup.allow(setpoint_path, now):
+            return
+        if setpoint_path not in self.resources:
+            # Found, it is polled with its group from then on.
+            self._manual_setpoint_candidates[setpoint_path] = mode_path
+        # A "not found" from the time of another mode (the start's discovery
+        # pauses it for a day) no longer holds.
+        self._negative_until.pop(setpoint_path, None)
+        self._manual_setpoint_attempted.add(setpoint_path)
+        self._manual_setpoint_tasks[setpoint_path] = (
+            self.hass.async_create_background_task(
+                self._async_recover_manual_setpoint(mode_path, setpoint_path),
+                f"{DOMAIN} look up temporary setpoint",
+                eager_start=False,
+            )
+        )
+
     def _reset_manual_setpoint_recovery(self, setpoint_path: str) -> None:
         """End this episode without letting an old task remove its successor."""
+        self._lookup_unanswered.pop(setpoint_path, None)
         self._manual_setpoint_attempted.discard(setpoint_path)
         self._manual_setpoint_candidates.pop(setpoint_path, None)
         task = self._manual_setpoint_tasks.pop(setpoint_path, None)
@@ -1336,9 +1424,15 @@ class BoschBuderusDataUpdateCoordinator(
     async def _async_recover_manual_setpoint(
         self, mode_path: str, setpoint_path: str
     ) -> None:
-        """Recheck only the missing value without bypassing cloud rate limits."""
+        """Recheck only the missing value without bypassing cloud rate limits.
+
+        P93: a circuit's temporary setpoint is read once (``LOOKUP_DELAYS``).
+        """
+        temporary = is_circuit_temporary(setpoint_path)
+        # P93: the controller answered for it (found, or not offered).
+        answered = False
         try:
-            for delay in MANUAL_SETPOINT_RETRY_DELAYS:
+            for delay in LOOKUP_DELAYS if temporary else MANUAL_SETPOINT_RETRY_DELAYS:
                 await asyncio.sleep(delay)
                 async with self._update_lock:
                     snapshots = dict(self.data or {})
@@ -1346,7 +1440,7 @@ class BoschBuderusDataUpdateCoordinator(
                     if (
                         self._manual_setpoint_recovery_closed
                         or not _manual_mode_active(
-                            mode_path, snapshots, required_mode(setpoint_path)
+                            mode_path, snapshots, target_mode(setpoint_path)
                         )
                         or _snapshot_is_fresh(target)
                     ):
@@ -1410,6 +1504,11 @@ class BoschBuderusDataUpdateCoordinator(
                     # is a temporary failure of the reading, and the regular
                     # poll reads it again; only a whole request decides about
                     # a new sign-in (the AuthenticationError above).
+                    # A 406 is a short refusal of the gateway, no answer.
+                    answered = bool(successes) or (
+                        bool(results)
+                        and all(result.status in (403, 404) for result in results)
+                    )
                     if (
                         successes
                         or not results
@@ -1419,6 +1518,8 @@ class BoschBuderusDataUpdateCoordinator(
                     ):
                         if successes and is_zone_target(setpoint_path):
                             self.zone_recovery.recovered += 1
+                        elif successes and temporary:
+                            self.circuit_temporary_lookup.recovered += 1
                         return
         finally:
             if self._manual_setpoint_tasks.get(setpoint_path) is asyncio.current_task():
@@ -1428,6 +1529,25 @@ class BoschBuderusDataUpdateCoordinator(
                 # within the budget; until then the setpoint is not polled.
                 self._manual_setpoint_attempted.discard(setpoint_path)
                 self._manual_setpoint_candidates.pop(setpoint_path, None)
+            elif (
+                temporary
+                and setpoint_path not in self.resources
+                and setpoint_path not in self._manual_setpoint_tasks
+            ):
+                # P93: not offered in this mode: neither polled nor asked
+                # again before the next change to auto. Without an answer (an
+                # error, a pause at the time of the read) a later poll may ask
+                # once more, within the budget; a cancelled read (the mode
+                # changed, an unload) counts for nothing.
+                self._manual_setpoint_candidates.pop(setpoint_path, None)
+                task = asyncio.current_task()
+                if answered:
+                    self._lookup_unanswered.pop(setpoint_path, None)
+                elif (task is None or not task.cancelling()) and (
+                    count := self._lookup_unanswered.get(setpoint_path, 0) + 1
+                ) <= LOOKUP_RETRIES_WITHOUT_ANSWER:
+                    self._lookup_unanswered[setpoint_path] = count
+                    self._manual_setpoint_attempted.discard(setpoint_path)
 
     def cancel_manual_setpoint_recovery(self) -> None:
         """Cancel outstanding recovery tasks when the integration is unloaded."""
@@ -1437,6 +1557,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._manual_setpoint_tasks.clear()
         self._manual_setpoint_attempted.clear()
         self._manual_setpoint_candidates.clear()
+        self._lookup_unanswered.clear()
 
     @asynccontextmanager
     async def _write_transaction(
@@ -6954,7 +7075,7 @@ class BoschBuderusDataUpdateCoordinator(
         for setpoint_path in missing_manual_setpoints:
             mode_path = self._manual_setpoint_candidates.get(setpoint_path)
             if mode_path is not None and _manual_mode_active(
-                mode_path, snapshots, required_mode(setpoint_path)
+                mode_path, snapshots, target_mode(setpoint_path)
             ):
                 # Only an absent manual target on a confirmed manual circuit
                 # gets this exception. Forbidden-resource pauses remain intact.
