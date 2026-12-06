@@ -11,13 +11,18 @@ the same hour, never twice.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+import json
+from datetime import UTC, date, timedelta
 from types import SimpleNamespace
 
 import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.local_api.models import (
+    RecordingGroup,
+    RecordingSample,
+)
 from custom_components.bosch_buderus_heating.local_read import (
     ReadProblem,
     ReadResult,
@@ -31,7 +36,7 @@ from custom_components.bosch_buderus_heating.recordings.manager import (
 from custom_components.bosch_buderus_heating.recordings.series import BY_KEY, BY_PATH
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_p88_month_fix import LAST_HOUR, _plant
-from tests.test_recordings_core import local, recording
+from tests.test_recordings_core import Z, local, recording
 from tests.test_recordings_manager import Clock, Driver, manager
 from tests.test_recordings_recorder import _rows
 from tests.test_start_counters import (
@@ -40,6 +45,7 @@ from tests.test_start_counters import (
 
 SERIES = ("total_heat", "ch_heat", "dhw_heat", "total_compressor")
 NETTED = local(2026, 12, 1) + timedelta(minutes=50)
+SPIKE = local(2026, 11, 27, 4).timestamp()
 
 
 class DefrostPlant(Driver):
@@ -54,6 +60,34 @@ class DefrostPlant(Driver):
         groups = _plant(series.key, self.clock(), netted_from=NETTED)
         if dict(request.query).get("sampleRate") != "all":
             groups = groups[1:2]
+        return ReadResult(
+            request,
+            ReadState.SUCCESS,
+            200,
+            observation=SimpleNamespace(data=recording(*groups, unit="kWh")),
+        )
+
+
+class SpikyPlant(DefrostPlant):
+    """Hot water with one hour of 5000 kWh on 27 November (discarded)."""
+
+    async def read_explicit(self, request):
+        result = await super().read_explicit(request)
+        if request.path != BY_KEY["dhw_heat"].path or result.observation is None:
+            return result
+        data = result.observation.data
+        groups = []
+        for group in data.groups:
+            samples = list(group.samples)
+            if group.sample_rate == "PT1H":
+                index = int((SPIKE - group.start.timestamp()) // 3600)
+                if 0 <= index < len(samples):
+                    samples[index] = RecordingSample(5000.0, 1)
+            groups.append(
+                RecordingGroup(
+                    group.sample_rate, group.start, group.end, tuple(samples)
+                )
+            )
         return ReadResult(
             request,
             ReadState.SUCCESS,
@@ -117,43 +151,54 @@ async def test_the_month_correction_reaches_the_recorder_once(
     rec.stop()
 
 
-async def test_behind_an_icom_gateway_no_month_is_corrected(
+async def test_the_statistics_equal_the_entities_after_restart_and_new_import(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
     hass: HomeAssistant,
-    monkeypatch,
 ) -> None:
-    """Behind an iCom gateway the month comes from samples of the mean, no
-    value of the plant: nothing is corrected, nothing waits."""
-    seen: list[bool] = []
-    real = Ledger.plan
-
-    def plan(self, *args, **kwargs):
-        seen.append(kwargs.get("month_fix", True))
-        return real(self, *args, **kwargs)
-
-    monkeypatch.setattr(Ledger, "plan", plan)
-    monkeypatch.setattr(
-        "custom_components.bosch_buderus_heating.recordings.manager.icom_gateway",
-        lambda _coordinator: True,
-    )
-    clock = Clock(datetime(2026, 12, 7, 9, 20, tzinfo=UTC))
+    """Real runs into the recorder over the end of November, with a value of
+    hot water discarded as implausible, a lost save and a new import: every
+    month of every recording in the statistics is what the recording entity
+    shows for the previous month."""
+    clock = Clock(local(2026, 11, 30, 22) + timedelta(minutes=20))
     entry = MockConfigEntry(domain=DOMAIN, data={}, options={OPTION_IMPORT: True})
-    rec = await manager(hass, clock, [DefrostPlant(clock)], entry=entry)
+    rec = await manager(hass, clock, [SpikyPlant(clock)], entry=entry)
     await rec.async_run("start")
-    assert seen and not any(seen)
-    # Without its coordinator the plant is not known to be no iCom: no
-    # correction either.
-    monkeypatch.undo()
-    monkeypatch.setattr(Ledger, "plan", plan)
-    monkeypatch.setattr(rec, "coordinator", lambda: None)
-    seen.clear()
-    clock.now += timedelta(hours=1)
-    await rec.async_run("hourly")
-    assert seen and not any(seen)
-    assert not any(
-        ledger.imp and ledger.imp.get("fixes") for ledger in rec.ledgers.values()
-    )
+    for hour in range(1, 9):
+        clock.now += timedelta(hours=1)
+        saved = {key: rec.ledgers[key].to_dict() for key in SERIES}
+        saved = json.loads(json.dumps(saved))
+        await rec.async_run("hourly")
+        await _november(hass, statistic_id(rec.digest, BY_KEY["dhw_heat"]))
+        if hour == 4:
+            # Home Assistant ended before the record of this run was saved.
+            for key in SERIES:
+                rec.ledgers[key] = Ledger(BY_KEY[key], saved[key])
+            rec._positions_checked.clear()
+        if hour == 6:
+            # A new import of one recording.
+            rec.ledgers["ch_heat"].stop_import()
+    assert set(rec.ledgers["dhw_heat"].doubtful) == {"2026-11"}
+    # The lost save: rows written again (and their correction once).
+    assert sum(rec.ledgers[key].stats["import_rows_unknown"] for key in SERIES) >= 1
+    specs = {spec.key: spec for spec in rec.specs()}
+    compared = 0
+    for key in SERIES:
+        series = BY_KEY[key]
+        name = series.path.removeprefix("/recordings/").replace("/", ":")
+        spec = specs.get(f"{name}:previous_month")
+        assert spec is not None, sorted(specs)
+        rec.request(spec.key)
+        rec._publish_all(clock(), Z)
+        shown = rec.shown(spec)
+        assert shown is not None and shown.value is not None
+        november, _ = await _november(hass, statistic_id(rec.digest, series))
+        assert november == pytest.approx(shown.value, abs=0.005), key
+        compared += 1
+    assert compared == len(SERIES)
+    # The spike is not in the plant's month value of hot water: it stays.
+    november, _ = await _november(hass, statistic_id(rec.digest, BY_KEY["dhw_heat"]))
+    assert november == pytest.approx(119.0)
     rec.stop()
 
 

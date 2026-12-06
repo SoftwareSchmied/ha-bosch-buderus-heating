@@ -30,8 +30,10 @@ from custom_components.bosch_buderus_heating.recordings.ledger import (
 )
 from custom_components.bosch_buderus_heating.recordings.periods import (
     MONTH_CONFIRM_DAYS,
+    Period,
+    period_value,
 )
-from custom_components.bosch_buderus_heating.recordings.series import BY_KEY
+from custom_components.bosch_buderus_heating.recordings.series import BY_KEY, Quantity
 from tests.test_recordings_core import Z, days, hours, local, months, read, utc
 
 FIXTURE = json.loads(
@@ -118,7 +120,6 @@ def _run(
     *,
     netted_from: datetime,
     full: bool = False,
-    month_fix: bool = True,
 ) -> Plan:
     """One run as the manager makes it: read, settle, prune, import."""
     read(
@@ -129,7 +130,7 @@ def _run(
     ledger.prune(moment)
     if not ledger.importing:
         assert ledger.start_import(0.0, Z)
-    plan = ledger.plan(moment, Z, month_fix=month_fix)
+    plan = ledger.plan(moment, Z)
     statistic.apply(plan)
     return plan
 
@@ -142,7 +143,7 @@ def _restarted(ledger: Ledger) -> Ledger:
 # ------------------------------------------------------------ one import
 @pytest.mark.parametrize(
     ("name", "fix"),
-    [("dhw_heat", -9.72), ("ch_heat", 2.67), ("total_heat", None)],
+    [("dhw_heat", -9.72), ("ch_heat", 2.67), ("total_heat", -0.07)],
 )
 def test_a_confirmed_month_gets_one_correction_in_its_last_hour(name, fix) -> None:
     """Read a week after the month: everything final at once. Hot water
@@ -156,11 +157,7 @@ def test_a_confirmed_month_gets_one_correction_in_its_last_hour(name, fix) -> No
     steps = statistic.steps()
     hour = _hour_value(name, LAST_HOUR)
     assert hour is not None
-    if fix is None:
-        assert "import_month_corrections" not in ledger.stats
-        assert ledger.stats["import_month_fix_not_needed"] == 1
-        assert statistic.change(*NOVEMBER) == pytest.approx(imported)
-        return
+    assert month - imported == pytest.approx(fix, abs=0.005)
     assert ledger.stats["import_month_corrections"] == 1
     assert statistic.change(*NOVEMBER) == pytest.approx(month)
     # In the last hour of November, with that hour's own energy.
@@ -191,8 +188,9 @@ def test_heating_plus_hot_water_is_the_total_in_the_imported_month() -> None:
         statistic = Statistic()
         _run(Ledger(BY_KEY[name]), statistic, now, netted_from=now, full=True)
         found[name] = statistic.change(*NOVEMBER)
+    # 1786 + 119 = 1905, to the hundredth.
     assert found["ch_heat"] + found["dhw_heat"] == pytest.approx(
-        found["total_heat"], abs=0.1
+        found["total_heat"], abs=0.005
     )
 
 
@@ -269,11 +267,12 @@ def test_a_save_lost_after_the_correction_writes_it_once_more_not_twice() -> Non
     assert len(ledger.imp["fixes"]) == 1  # type: ignore[index]
 
 
-def test_a_month_value_never_confirmed_lets_the_import_go_on_after_the_wait() -> None:
+def test_a_month_value_never_confirmed_counts_its_days_like_the_entities() -> None:
     """A month value read during the month only (never again after its
     end) is not confirmed: the last hour waits for MONTH_FIX_WAIT_DAYS (as
-    long as the month entities, P77), then the import goes on without a
-    correction."""
+    long as the month entities, P77). Then the entities show the sum of the
+    days, and so do the statistics. Confirmed later, while the last row is
+    kept, the month is imported again with the plant's value."""
     assert MONTH_FIX_WAIT_DAYS == MONTH_CONFIRM_DAYS
     ledger, statistic = Ledger(DHW), Statistic()
     now = local(2026, 12, 1) + timedelta(minutes=20)
@@ -282,11 +281,22 @@ def test_a_month_value_never_confirmed_lets_the_import_go_on_after_the_wait() ->
     statistic.apply(ledger.plan(local(2026, 12, 3, 23).astimezone(UTC), Z))
     assert ledger.hours[str(LAST_HOUR)][4]
     assert max(statistic.rows) < LAST_HOUR
-    statistic.apply(ledger.plan(local(2026, 12, 4).astimezone(UTC), Z))
+    moment = local(2026, 12, 4).astimezone(UTC)
+    statistic.apply(ledger.plan(moment, Z))
     assert LAST_HOUR in statistic.rows
-    assert ledger.stats["import_month_fix_unconfirmed"] == 1
+    assert ledger.stats["import_month_fix_not_needed"] == 1
     assert "import_month_corrections" not in ledger.stats
-    assert statistic.change(*NOVEMBER) == pytest.approx(128.72, abs=0.01)
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2026, 12, 4))
+    assert entity is not None and entity.final
+    assert statistic.change(*NOVEMBER) == pytest.approx(entity.y)
+    assert entity.y == pytest.approx(128.72, abs=0.005)
+    # The plant's value comes after all.
+    ledger.months["2026-11-01"][3:] = [2, True]
+    plan = ledger.plan(moment + timedelta(hours=1), Z)
+    statistic.apply(plan)
+    assert plan.clear is not None and plan.clear[0] == LAST_HOUR
+    assert statistic.change(*NOVEMBER) == pytest.approx(119.0)
+    assert ledger.stats["import_month_corrections"] == 1
 
 
 # ----------------------------------------------------- month and year change
@@ -395,50 +405,45 @@ def test_a_month_the_import_began_in_is_not_corrected() -> None:
     assert "import_month_corrections" not in ledger.stats
 
 
-def test_a_small_or_implausible_difference_is_not_corrected() -> None:
-    small, _ = _final_import(month=128.0)
-    assert small.stats["import_month_fix_not_needed"] == 1
-    large, statistic = _final_import(month=60.0)
-    assert large.stats["import_month_fix_implausible"] == 1
-    assert statistic.change(*NOVEMBER) == pytest.approx(128.72, abs=0.01)
-    # More energy in the month than in the rows is taken (hours the plant
-    # no longer had when they were read).
-    more, statistic = _final_import(month=400.0)
-    assert more.stats["import_month_corrections"] == 1
-    assert statistic.change(*NOVEMBER) == pytest.approx(400.0)
+def test_every_difference_above_the_resolution_is_corrected() -> None:
+    """The entities show the confirmed month value whatever it is, so the
+    statistics take it too; only a difference below half a hundredth (the
+    plant's resolution) is left."""
+    for month in (128.0, 60.0, 400.0):
+        ledger, statistic = _final_import(month=month)
+        assert ledger.stats["import_month_corrections"] == 1, month
+        assert statistic.change(*NOVEMBER) == pytest.approx(month)
+    tiny, statistic = _final_import(month=128.722)
+    assert tiny.stats["import_month_fix_not_needed"] == 1
+    assert statistic.change(*NOVEMBER) == pytest.approx(128.722, abs=0.005)
 
 
-def test_icom_temperatures_and_samples_of_the_mean_are_never_corrected() -> None:
-    now = local(2026, 12, 7) + timedelta(minutes=20)
-    ledger = Ledger(DHW)
-    read(ledger, now, *_plant("dhw_heat", now, netted_from=now), full=True)
-    assert ledger.start_import(0.0, Z)
-    ledger.plan(now.astimezone(UTC), Z, month_fix=False)
-    assert not ledger.imp.get("fixes")  # type: ignore[union-attr]
-    assert not any(key.startswith("import_month") for key in ledger.stats)
-    # Behind an iCom gateway nothing waits either.
-    waiting = Ledger(DHW)
-    netted = local(2026, 12, 1, 3)
-    statistic = Statistic()
-    early = local(2026, 12, 1, 1) + timedelta(minutes=20)
-    for moment in (early - timedelta(hours=1), early):
-        _run(waiting, statistic, moment, netted_from=netted, full=True, month_fix=False)
-    assert max(statistic.rows) == LAST_HOUR
-    for key in ("outdoor_temperature", "total_starts"):
-        assert not Ledger(BY_KEY[key])._fix_wanted(True)
+def test_temperatures_starts_and_working_time_are_never_corrected() -> None:
+    for key in ("outdoor_temperature", "total_starts", "total_working_time"):
+        assert not Ledger(BY_KEY[key])._fix_wanted()
+    # Energy kept as samples of the mean (iCom, minute sums) is corrected
+    # like any other: the entities show its month value too.
     minute = next(item for item in BY_KEY.values() if item.minute_sums)
-    assert not Ledger(minute)._fix_wanted(True)
+    assert Ledger(minute)._fix_wanted() is (minute.quantity is Quantity.ENERGY)
 
 
 def test_an_unreadable_record_of_corrections_keeps_the_import() -> None:
     ledger, _ = _final_import()
     data = json.loads(json.dumps(ledger.to_dict()))
-    data["import"]["fixes"] = {"x": [1], "12": ["2026-11", "a", 1.0], "13": "no"}
+    data["import"]["fixes"] = {
+        "x": [1],
+        "12": ["2026-11", "a", 1.0],
+        "13": "no",
+        "14": ["November", 1.0, 1.0],
+        "15": ["2026-13", 1.0, None],
+        "16": ["2026-11", 0.0, None],
+    }
     data["import"]["from"] = "yesterday"
     legacy = copy.deepcopy(data)
     del legacy["import"]["from"]
     kept = Ledger(DHW, data)
-    assert kept.importing and kept.imp["fixes"] == {}  # type: ignore[index]
+    assert kept.importing
+    assert kept.imp["fixes"] == {"16": ["2026-11", 0.0, None]}  # type: ignore[index]
     assert "from" not in kept.imp  # type: ignore[operator]
     data["import"]["fixes"] = "broken"
     assert Ledger(DHW, data).imp["fixes"] == {}  # type: ignore[index]
@@ -547,7 +552,7 @@ def test_a_day_rest_in_the_last_hour_takes_the_correction_without_churn() -> Non
 def test_a_month_not_reported_yet_waits_when_the_month_before_has_its_value() -> None:
     """The plant keeps month values (October is confirmed), November's has
     not been read yet: the last hour waits as for an open value, then the
-    import goes on, counted as ``import_month_fix_no_value``."""
+    import goes on with the days, as the entities show them."""
     ledger, statistic = Ledger(DHW), Statistic()
     now = local(2026, 12, 1, 6)
     read(
@@ -566,26 +571,128 @@ def test_a_month_not_reported_yet_waits_when_the_month_before_has_its_value() ->
     assert max(statistic.rows) < LAST_HOUR
     statistic.apply(ledger.plan(local(2026, 12, 4, 1).astimezone(UTC), Z))
     assert LAST_HOUR in statistic.rows
-    assert ledger.stats["import_month_fix_no_value"] == 1
+    # October (its rest of the month) and November: nothing to correct.
+    assert ledger.stats["import_month_fix_not_needed"] == 2
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2026, 12, 4))
+    assert entity is not None
+    assert statistic.change(*NOVEMBER) == pytest.approx(entity.y)
     # Without a confirmed month before, nothing waits.
     plain = Ledger(DHW)
     read(plain, now, *_plant("dhw_heat", now, netted_from=now)[:2], full=True)
     assert not plain.month_awaited(date(2026, 11, 1))
 
 
-def test_a_month_with_a_value_discarded_as_implausible_is_not_corrected() -> None:
-    """The plant's month holds what was discarded: a correction would bring
-    it back in one hour."""
+@pytest.mark.parametrize("held", [True, False], ids=["in_month", "not_in_month"])
+def test_a_month_with_a_value_discarded_as_implausible(held) -> None:
+    """Where the plant's month value holds a value discarded as implausible
+    (it exceeds the days by half that value or more), the entities and the
+    statistics both count the month's days (the same rule); otherwise both
+    keep the plant's month value."""
     ledger, statistic = Ledger(DHW), Statistic()
     now = local(2026, 12, 7) + timedelta(minutes=20)
     groups = _plant("dhw_heat", now, netted_from=now)
     spike = hours(local(2026, 11, 27, 4), [(5000.0, 1)])
     read(ledger, now, *groups, full=True)
     read(ledger, now, spike)
+    if held:
+        ledger.months["2026-11-01"][0] = 119.0 + 5000.0
     assert ledger.stats["discarded_implausible"] == 1
-    assert ledger.doubtful == {"2026-11"}
-    assert Ledger(DHW, json.loads(json.dumps(ledger.to_dict()))).doubtful == {"2026-11"}
+    assert ledger.doubtful == {"2026-11": 5000.0}
+    again = Ledger(DHW, json.loads(json.dumps(ledger.to_dict())))
+    assert again.doubtful == {"2026-11": 5000.0}
     assert ledger.start_import(0.0, Z)
     statistic.apply(ledger.plan(now.astimezone(UTC), Z))
-    assert ledger.stats["import_month_fix_implausible"] == 1
-    assert "import_month_corrections" not in ledger.stats
+    assert ledger.stats["import_month_doubtful"] == 1
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2026, 12, 7))
+    assert entity is not None and entity.final
+    assert statistic.change(*NOVEMBER) == pytest.approx(entity.y)
+    if held:
+        assert entity.resolution == "daily"
+        assert entity.y == pytest.approx(128.72, abs=0.005)
+        assert "import_month_corrections" not in ledger.stats
+    else:
+        assert entity.y == 119.0
+        assert ledger.stats["import_month_corrections"] == 1
+
+
+def test_a_month_confirmed_after_the_wait_without_a_last_hour_is_redone() -> None:
+    """The month's last hour is a gap (a defrost) and the month value is
+    confirmed only after the wait: the month counts its days with a row of
+    no energy in the last hour that keeps the decision; once the plant's
+    value is final, the month is imported again with it."""
+    ledger, statistic = _october_2027(True), Statistic()
+    ledger.months["2027-10-01"][3:] = [0, False]
+    assert ledger.start_import(0.0, Z)
+    last = utc(local(2027, 10, 31, 23))
+    october = (utc(local(2027, 10, 1)), utc(local(2027, 11, 1)))
+    moment = local(2027, 11, 4, 1).astimezone(UTC)
+    statistic.apply(ledger.plan(moment, Z))
+    assert statistic.steps()[last] == 0.0
+    assert ledger.imp["fixes"][str(last)] == ["2027-10", 0.0, 71.0]  # type: ignore[index]
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2027, 11, 4))
+    assert entity is not None and statistic.change(*october) == pytest.approx(entity.y)
+    ledger = _restarted(ledger)
+    ledger.months["2027-10-01"][3:] = [2, True]
+    plan = ledger.plan(moment + timedelta(hours=1), Z)
+    statistic.apply(plan)
+    assert plan.clear is not None and plan.clear[0] == last
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2027, 11, 4))
+    assert entity is not None and entity.y == 68.0
+    assert statistic.change(*october) == pytest.approx(68.0)
+    assert ledger.stats["import_month_corrections"] == 1
+
+
+# ------------------------------------------------------------ the invariant
+@pytest.mark.parametrize("name", sorted(FIXTURE["hours"]))
+def test_the_statistics_equal_the_entities_for_every_finished_month(name) -> None:
+    """Hourly runs over the end of November with a restart: November in the
+    statistics is what the recording entity shows for the previous month,
+    for every energy recording of the plant. A day of the statistics is the
+    entity's day (``yesterday``) except the month's last day, which holds
+    the correction of the month."""
+    ledger, statistic = Ledger(BY_KEY[name]), Statistic()
+    netted = local(2026, 12, 1) + timedelta(minutes=50)
+    now = local(2026, 11, 30, 18) + timedelta(minutes=20)
+    _run(ledger, statistic, now, netted_from=netted, full=True)
+    while now < local(2026, 12, 2, 6):
+        now += timedelta(hours=1)
+        _run(ledger, statistic, now, netted_from=netted)
+        if now == local(2026, 12, 1, 3) + timedelta(minutes=20):
+            ledger = _restarted(ledger)
+    today = now.astimezone(Z).date()
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, today)
+    assert entity is not None and entity.final
+    assert entity.y == FIXTURE["november"][name][0]
+    assert statistic.change(*NOVEMBER) == pytest.approx(entity.y, abs=0.005)
+    fix = sum(item[1] for item in ledger.imp["fixes"].values())  # type: ignore[index]
+    for offset in range(6):
+        day = date(2026, 11, 25) + timedelta(days=offset)
+        shown = period_value(ledger, Period.YESTERDAY, day + timedelta(days=1))
+        assert shown is not None
+        begin = utc(local(day.year, day.month, day.day))
+        change = statistic.change(begin, begin + 24 * 3600)
+        extra = fix if day == date(2026, 11, 30) else 0.0
+        assert change == pytest.approx(shown.y + extra, abs=0.005), day
+
+
+def test_the_year_of_the_statistics_is_the_year_of_the_entities() -> None:
+    """Two corrected months and the change of year: 2026 in the statistics
+    is the entity's previous year (the sum of its months)."""
+    ledger, statistic = Ledger(DHW), Statistic()
+    hourly = [(0.5, 1)] * 48
+    hourly[5] = hourly[6] = (0.0, 0)
+    read(
+        ledger,
+        local(2027, 1, 4, 12),
+        days(date(2026, 11, 1), [(1.8, 24)] * 30 + [(2.0, 24)] * 30),
+        hours(local(2026, 12, 31), hourly),
+        months(date(2026, 11, 1), [(52.0, 1), (68.0, 1), (11.0, 1)]),
+        full=True,
+    )
+    assert ledger.start_import(0.0, Z)
+    statistic.apply(ledger.plan(local(2027, 1, 4, 12).astimezone(UTC), Z))
+    year = period_value(ledger, Period.PREVIOUS_YEAR, date(2027, 1, 4))
+    assert year is not None and year.final and year.y == pytest.approx(120.0)
+    span = (utc(local(2026, 1, 1)), utc(local(2027, 1, 1)))
+    assert statistic.change(*span) == pytest.approx(year.y)
+    assert ledger.stats["import_month_corrections"] == 2

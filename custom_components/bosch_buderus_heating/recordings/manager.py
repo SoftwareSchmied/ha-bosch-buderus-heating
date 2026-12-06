@@ -1614,10 +1614,6 @@ class RecordingsManager:
             return
         instance = get_instance(self.hass)
         can_clear = clears_ranges(instance)
-        coordinator = self.coordinator()
-        # P88: months are corrected only for a plant known not to be behind
-        # an iCom gateway.
-        month_fix = coordinator is not None and not icom_gateway(coordinator)
         language = self.hass.config.language
         written = 0
         failed = 0
@@ -1649,15 +1645,7 @@ class RecordingsManager:
                     self._begin_import(ledger, wanted, earlier, zone, can_clear)
                 if later is not None:
                     self._unknown_rows(ledger, wanted, later, can_clear)
-                plan = ledger.plan(
-                    now,
-                    zone,
-                    can_clear=can_clear,
-                    commit=False,
-                    # P88: behind an iCom gateway an energy month is worked
-                    # out from samples of the mean, no value of the plant.
-                    month_fix=month_fix,
-                )
+                plan = ledger.plan(now, zone, can_clear=can_clear, commit=False)
                 if any(row[0] % HOUR for row in plan.rows):
                     # A plant clock off the full hour: nothing is written.
                     report["import_rows_not_on_the_hour"] = (
