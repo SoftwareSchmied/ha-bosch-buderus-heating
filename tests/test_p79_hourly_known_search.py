@@ -352,3 +352,45 @@ async def test_rate_limits_in_a_row_hold_the_hourly_search_for_an_hour(
         await coordinator.async_refresh()
         minute += 1
     assert recovery.state == "recovered"
+
+
+def test_only_rate_limits_in_a_row_hold_the_hourly_search() -> None:
+    """RV5: an answered search or one without an answer ends a series of
+    rate limits; a single rate limit after it is followed by the search as
+    soon as the pause is over, also after many earlier postponements."""
+    recovery = DiscoveryRecovery()
+    recovery.plan({OUTDOOR: "http_404"}, 2, 0.0, known=(OUTDOOR,))
+    now = 0.0
+    while recovery.state != "hourly":
+        now += MINUTE
+        if recovery.due(now):
+            recovery.roots(now)
+            recovery.finish((), now, result="nothing_found")
+
+    def next_search(at: float) -> float:
+        while not recovery.due(at):
+            at += MINUTE
+        return at
+
+    for ending in ("answered", "unanswered"):
+        now = next_search(now)
+        for _ in range(23 - recovery.postponed):
+            recovery.postpone(limited_at=now)
+            assert recovery.due(now)
+        assert recovery.postponed == 23
+        if ending == "answered":
+            recovery.finish((), now, result="nothing_found")
+        else:
+            recovery.postpone(now)
+        assert recovery.postponed == 0
+        now = next_search(now)
+        recovery.postpone(limited_at=now)
+        assert recovery.due(now), ending
+    # 24 in a row: an hour after the last one.
+    assert recovery.postponed == 1
+    for _ in range(23):
+        recovery.postpone(limited_at=now)
+    assert not recovery.due(now)
+    assert recovery.due(now + HOURLY_RECOVERY_SECONDS)
+    assert not recovery.due(now + HOURLY_RECOVERY_SECONDS - 1)
+    assert recovery.state == "hourly"
