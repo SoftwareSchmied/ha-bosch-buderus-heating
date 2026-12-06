@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import logging
 import math
-import re
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from typing import Any
@@ -93,20 +92,13 @@ def _all_logs() -> Iterator[list[logging.LogRecord]]:
         root.removeHandler(handler)
 
 
-# Home Assistant itself shows a text state beyond its length as unknown and
-# logs that (a finding of P84, left as it is).
-_TOO_LONG = re.compile(r"is longer than 255, falling back to unknown$")
-
-
 def _problems(records: list[logging.LogRecord]) -> list[str]:
+    # P85: a text state beyond Home Assistant's length is unknown before
+    # Home Assistant would log that, so no record is exempt any more.
     return [
         f"{record.name}: {record.getMessage()[:300]}"
         for record in records
-        if (record.exc_info is not None or record.levelno >= logging.ERROR)
-        and not (
-            record.name == "homeassistant.core"
-            and _TOO_LONG.search(record.getMessage())
-        )
+        if record.exc_info is not None or record.levelno >= logging.ERROR
     ]
 
 

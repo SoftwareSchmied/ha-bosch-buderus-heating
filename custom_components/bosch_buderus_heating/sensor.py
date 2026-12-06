@@ -2066,6 +2066,10 @@ class BoschBuderusSensor(
     @property
     def native_value(self) -> str | int | float | None:
         value = self._native_reading()
+        if isinstance(value, str) and len(value) > _MAX_SENSOR_STATE_LENGTH:
+            # P85 (P84 #7): Home Assistant shows a longer state as unknown
+            # and logs an error each time; unknown at once, without one.
+            return None
         if isinstance(value, bool) or not isinstance(value, int | float):
             return value
         if (guard := self._exchange_guard) is not None:

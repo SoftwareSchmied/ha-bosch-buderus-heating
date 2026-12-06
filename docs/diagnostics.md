@@ -715,7 +715,9 @@ the search for them went:
 - `attempts`, `attempts_planned`, `postponed` (rate limits, and searches that
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
-  HTTP 5xx got an answer and uses an attempt. After 24 postponements the
+  HTTP 5xx got an answer and uses an attempt. `postponed` counts the
+  postponements in a row; an answered search sets it back to 0 (0.9.4). After
+  24 postponements in a row the
   series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next
   start. Since 0.9.4 parts known before go on with `hourly` instead, in both
@@ -2117,7 +2119,8 @@ schema unchanged. Counts, ages and fixed codes only:
   does not offer it); since 0.9.4 (still schema 53) also `transient_not_found`:
   for a path that gave a value and now answers 404 or 403 (missing only for
   now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
-  `null`;
+  `null`; an unusable answer of the path ends it, a failed request (for
+  example a timeout) keeps it;
 - `tree_inventory` (schema 53): the survey of the gateway's tree (see
   [iCom local access](icom-local-access.md#what-it-reads)): `running`,
   `running_paths_read`, `next_in_seconds`, `period_hours`, `max_paths`;
