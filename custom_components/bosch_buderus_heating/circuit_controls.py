@@ -2,8 +2,8 @@
 
 - Summer/winter switching of one heating circuit (``suWiSwitchMode``) and
   its heating limit (``suWiThreshold``), for gateways without a room
-  controller contract (iCom/KM200). The central season switching of a K40
-  (``/system/seasonOptimizer/mode``) stays as it is.
+  controller contract (iCom/KM200, some K30/K40). The central season
+  switching of a K40 (``/system/seasonOptimizer/mode``) stays as it is.
 - The cooling setpoint (``cooling/roomTempSetpoint``) and the cooling
   threshold (``cooling/outdoorThreshold``) of heat pumps with cooling.
 - The temperature levels of a heating circuit: the heating and setback

@@ -53,6 +53,7 @@ from homeassistant.helpers.restore_state import (
 )
 from homeassistant.helpers.temperature import display_temp
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import (
     TemperatureConverter,
     TemperatureDeltaConverter,
@@ -340,8 +341,13 @@ class HeatingCircuitClimate(
         self.extra_resource_paths = (
             *circuit_input_paths(coordinator, root),
             root + "/" + _BOOST,
-            # P91: the switching that may switch the circuit off.
-            root + "/" + circuit_switch_off.SWITCH_LEAF,
+            # P91: the switching that may switch the circuit off (never on
+            # an iCom gateway).
+            *(
+                ()
+                if context_of(coordinator).icom
+                else (root + "/" + circuit_switch_off.SWITCH_LEAF,)
+            ),
         )
 
     def _resource(self, suffix: str, *, strict: bool = False) -> Resource | None:
@@ -1118,13 +1124,15 @@ class HeatingCircuitClimate(
         return not (
             self._icom
             or circuit_switch_off.CENTRAL_SEASON_PATH in (self.coordinator.data or {})
+            or circuit_switch_off.CENTRAL_SEASON_PATH in self.coordinator.resources
             or self._read_only_control(strict=strict, types=_NO_TEMPORARY_CONTROL_TYPES)
         )
 
     def _switch_qualifies(self, resource: Resource | None) -> bool:
         """P91: a reading of the switching that the switching select can
         write, with "off" and a value that switches on again advertised and
-        a current value among the advertised known ones."""
+        a current value among the advertised known ones: "off" or one that
+        switches on again (``switches``), never cooling only."""
         if resource is None or not isinstance(resource.value, str):
             return False
         assessment = assess_control(resource, context_of(self.coordinator))
@@ -1133,23 +1141,40 @@ class HeatingCircuitClimate(
             and assessment.policy is SUMMER_WINTER_MODE_POLICY
             and assessment.current_value_issue is None
             and resource.value in assessment.options
+            # Not from cooling only: on again would change the season choice.
+            and circuit_switch_off.switches(resource.value)
             and circuit_switch_off.offered(assessment.options)
         )
 
     def _switch_unsettled(self, mode: Resource) -> bool:
         """P91: the switching decides whether this circuit is off, but has no
-        valid reading now (a write that was not confirmed, a reading past
-        its validity): its last reading qualifies, the current one is
-        missing. The climate then shows no mode and changes nothing."""
-        if not setpoint_off.mode_without_off(mode) or not self._switch_allowed(
-            strict=False
-        ):
+        valid reading now (a write that was not confirmed, a failed reading):
+        its last reading qualifies with valid flags and is still within its
+        validity limit. The climate then shows no mode and changes nothing.
+        A switching reported as not used, or one whose last good reading is
+        past its validity limit, decides nothing: the mode is shown again."""
+        if not setpoint_off.mode_without_off(mode):
             return False
         path = f"{self.root}/{circuit_switch_off.SWITCH_LEAF}"
         snapshot = (self.coordinator.data or {}).get(path)
-        if snapshot is None or self._switch(strict=False) is not None:
+        if snapshot is None:
             return False
-        return self._switch_qualifies(snapshot.resource)
+        resource = snapshot.resource
+        metadata = resource.metadata
+        if (
+            resource.path != path
+            or not resource.has_value
+            or resource.has_values
+            or not metadata.availability_flags_valid
+            or metadata.available is False
+            or metadata.used is False
+            or not self._switch_allowed(strict=False)
+            or not self._switch_qualifies(resource)
+            or self._switch(strict=False) is not None
+        ):
+            return False
+        limit = self.coordinator.validity_limit(snapshot)
+        return limit is not None and dt_util.utcnow() - snapshot.last_success <= limit
 
     def _switch_offered(self, mode: Resource, *, strict: bool) -> Resource | None:
         """P91: the switching that switches this circuit off, while its mode
@@ -1281,15 +1306,21 @@ class HeatingCircuitClimate(
             and "off" not in assess_control(mode, context_of(self.coordinator)).options
         ):
             if (switch := self._switch_offered(mode, strict=True)) is not None:
-                await self._async_switch_circuit_off(switch, expected)
+                if switch.value != circuit_switch_off.SWITCH_OFF:
+                    await self._async_switch_circuit_off(switch, expected)
+                # Off already: nothing to send.
                 return
             await self._async_switch_off(mode, expected)
             return
         if (switch := self._switch_off_now(mode, strict=True)) is not None:
             await self._async_switch_circuit_on(switch, mode, hvac_mode, expected)
             return
-        if self._switch_unsettled(mode):
-            # P91: not known whether the circuit is off; nothing is sent.
+        if (
+            self._switch_unsettled(mode)
+            or self._switch_off_now(mode, strict=False) is not None
+        ):
+            # P91: not known whether the circuit is off, or shown as off
+            # without a current reading of the switching: nothing is sent.
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="write_validation_failed"
             )
@@ -1454,6 +1485,10 @@ class HeatingCircuitClimate(
                 or guard is None
                 or self._lock_reason(view) is not None
             ):
+                # The new mode is confirmed, the circuit stays off; a cloud
+                # that cannot be used now is named first.
+                if (down := cloud_down_error(self.coordinator)) is not None:
+                    raise down
                 raise _invalid()
             switch, expected = switch_now, (current, *view.guards, *guard)
         await async_set_control(
