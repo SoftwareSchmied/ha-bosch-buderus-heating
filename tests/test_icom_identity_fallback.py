@@ -51,7 +51,10 @@ from tests.test_icom_source import source, state, until
 from tests.test_local_flow import supported as supported
 from tests.test_local_setup import registered, starting
 
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+# P82: no second between two requests to the simulated gateway.
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "socket_enabled", "icom_requests_without_gap"
+)
 CONTRADICTION = {**CLOUD, FIRMWARE: CloudReading("09.09.09", 30.0)}
 STATIC_ONLY = {FIRMWARE: CloudReading("01.02.03", 30.0)}
 

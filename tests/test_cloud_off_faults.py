@@ -41,7 +41,10 @@ from tests.test_local_plant_mode import entity_state, readings, retained
 from tests.test_managed_local_plant import fault_view
 from tests.test_managed_pointt import eventually, running, source_for
 
-pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 # The account's second gateway; it has no local access.
 OTHER = "gateway-b"
 FAULTS = f"{GATEWAY}:active_faults"
