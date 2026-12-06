@@ -18,6 +18,7 @@ attached to its view as in Home Assistant. Simulated data only.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -39,6 +40,7 @@ from custom_components.bosch_buderus_heating.performance_sensors import (
 )
 from custom_components.bosch_buderus_heating.plant_detection import PlantResult
 from custom_components.bosch_buderus_heating.recordings import RecordingsView
+from custom_components.bosch_buderus_heating.recordings.ledger import DailyValue
 from custom_components.bosch_buderus_heating.recordings.manager import _MANAGERS
 from tests.test_derived_values import air
 from tests.test_hybrid_factors_from_recordings import PLANT as PLANT_KIND
@@ -171,6 +173,76 @@ async def test_a_month_from_the_counters_keeps_their_days(
         30.0,
     )
     assert previous.defrost_not_netted_days == 0
+
+
+async def test_heat_from_the_counters_with_recorded_electricity_keeps_the_days(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only the heat leaves a defrost out: a day with the counters' heat and
+    the recorded electricity (neither source has both) is netted."""
+    view = _november(monkeypatch)
+    del view.days["dhw_heat"]
+    _, engine = await _history(hass, freezer)
+    engine._counted[("dhw", HEAT)] = _span(NOVEMBER, LAST, 3.5)
+    engine._counted_span.clear()
+    engine._first.clear()
+    previous = engine.value(Period.PREVIOUS_MONTH, "dhw")
+    assert previous is not None
+    assert previous.heat == pytest.approx(30 * 3.5)
+    assert previous.electricity == pytest.approx(30.0)
+    assert previous.heat_sources == {COUNTERS}
+    assert previous.defrost_not_netted_days == 0
+
+
+async def test_a_missing_day_without_a_month_value_is_missing_and_named(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    view = _november(monkeypatch, month=False)
+    del view.days["dhw_heat"][date(2026, 11, 10)]
+    _, engine = await _history(hass, freezer)
+    previous = engine.value(Period.PREVIOUS_MONTH, "dhw")
+    assert previous is not None and previous.heat == 29 * 4.0
+    assert (previous.days, previous.missing_days) == (29, 1)
+    assert previous.defrost_not_netted_days == 29
+
+
+async def test_a_month_with_a_partly_recorded_day_keeps_the_counters_day(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The plant was not reachable for some hours of 20 November: its month
+    value lacks them; the counters have that day, so the days count (the
+    others from the recordings, named)."""
+    view = _november(monkeypatch)
+    partly = date(2026, 11, 20)
+    daily = view.daily
+
+    def with_partly_day(key: str, start: date, end: date) -> tuple[DailyValue, ...]:
+        return tuple(
+            replace(item, complete=False) if item.day == partly else item
+            for item in daily(key, start, end)
+        )
+
+    monkeypatch.setattr(view, "daily", with_partly_day)
+    _, engine = await _history(hass, freezer)
+    engine._counted[("dhw", HEAT)] = {partly: 3.0}
+    engine._counted[("dhw", ELECTRICITY)] = {partly: 0.8}
+    engine._counted_span.clear()
+    engine._first.clear()
+    previous = engine.value(Period.PREVIOUS_MONTH, "dhw")
+    assert previous is not None
+    assert previous.heat == pytest.approx(29 * 4.0 + 3.0)
+    assert previous.electricity == pytest.approx(29 * 1.0 + 0.8)
+    assert (previous.days, previous.missing_days) == (30, 0)
+    assert previous.defrost_not_netted_days == 29
+    # Without the counters of that day it is missing: the month value.
+    engine._counted.clear()
+    engine._counted_span.clear()
+    engine._first.clear()
+    previous = engine.value(Period.PREVIOUS_MONTH, "dhw")
+    assert previous is not None and (previous.heat, previous.electricity) == (
+        110.0,
+        30.0,
+    )
 
 
 async def test_a_hybrid_heat_pumps_finished_month_takes_its_month_value(

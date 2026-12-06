@@ -30,7 +30,8 @@ Where the values come from:
   the counters (P87), as the plant nets the defrost in its month value
   only. Until that value is confirmed (the first days of the next month)
   or without one, such a month sums its days and names them
-  (``defrost_not_netted_days``).
+  (``defrost_not_netted_days``); so does a month with a day the plant
+  recorded only partly that the counters have.
 * A hybrid system's heat pump (modes ``hp:*``): its own recordings under its
   heat source (heat and compressor, all modes) first, its counters'
   statistics only where those are missing; also in pairs.
@@ -311,6 +312,8 @@ class PerformanceHistory:
         self._recorded_today: dict[tuple[str, str], Amount] = {}
         # P77: confirmed recorded days left out as recorded only partly.
         self._incomplete: dict[tuple[str, str], int] = {}
+        # P87: those days themselves.
+        self._incomplete_days: dict[tuple[str, str], set[date]] = {}
         self._counted: dict[tuple[str, str], dict[date, float]] = {}
         # First and last counted day per counter (``_counted_amount``).
         self._counted_span: dict[tuple[str, str], tuple[date, date]] = {}
@@ -955,6 +958,7 @@ class PerformanceHistory:
         months: dict[tuple[str, str], dict[date, Amount]] = {}
         current: dict[tuple[str, str], Amount] = {}
         incomplete: dict[tuple[str, str], int] = {}
+        incomplete_days: dict[tuple[str, str], set[date]] = {}
         pump = self._heat_pump_recording_keys()
         wanted = {
             **RECORDING_KEYS,
@@ -981,6 +985,7 @@ class PerformanceHistory:
                 if amount is not None and amount >= 0 and value.final:
                     if not value.complete:
                         incomplete[item] = incomplete.get(item, 0) + 1
+                        incomplete_days.setdefault(item, set()).add(value.day)
                         continue
                     days[value.day] = Amount(amount, _recording_source(value.source))
             recorded[item] = days
@@ -1004,6 +1009,7 @@ class PerformanceHistory:
         self._recorded, self._recorded_months = recorded, months
         self._recorded_today = current
         self._incomplete = incomplete
+        self._incomplete_days = incomplete_days
         self._first.clear()
 
     async def async_refresh(self, *, full: bool = False) -> None:
@@ -1140,6 +1146,16 @@ class PerformanceHistory:
         power = counted[1] or recorded[1]
         return (heat, power) if heat is not None and power is not None else None
 
+    def _partly_recorded(self, mode: str, first: date, after: date) -> bool:
+        """P87: the plant recorded a day of the month only partly (off or
+        not reachable for some hours); its month value then lacks those
+        hours, which the counters of that day have."""
+        return any(
+            first <= day < after
+            for quantity in QUANTITIES
+            for day in self._incomplete_days.get((mode, quantity), ())
+        )
+
     def _month_pair(self, mode: str, first: date) -> tuple[Amount, Amount] | None:
         heat = self._recorded_months.get((mode, HEAT), {}).get(first)
         power = self._recorded_months.get((mode, ELECTRICITY), {}).get(first)
@@ -1208,11 +1224,20 @@ class PerformanceHistory:
                 # P87: the plant's days leave a defrost out (its hot water is
                 # too high), its month value nets it: a finished month with a
                 # day whose heat is not from the counters takes the month
-                # value once it is confirmed, like the recordings' periods.
+                # value once it is confirmed, like the recordings' periods;
+                # not where the plant recorded a day only partly and the
+                # counters have it (the month value lacks those hours).
                 from_recordings = sum(1 for pair in pairs if pair[0].source != COUNTERS)
                 monthly = (
                     self._month_pair(mode, month)
-                    if finished and (len(pairs) < len(span) or from_recordings)
+                    if finished
+                    and (
+                        len(pairs) < len(span)
+                        or (
+                            from_recordings
+                            and not self._partly_recorded(mode, month, after)
+                        )
+                    )
                     else None
                 )
                 if monthly is not None:
