@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Setpoint level off"
       },
-      "name_part_level_hand_wash": {
-        "name": "Hand wash"
-      },
-      "name_part_level_shower": {
-        "name": "Shower"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Dish wash"
-      },
       "name_part_schedule_name": {
         "name": "Schedule {suffix} name"
       },

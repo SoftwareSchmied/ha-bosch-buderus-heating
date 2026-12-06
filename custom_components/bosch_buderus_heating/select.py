@@ -411,12 +411,19 @@ class BoschBuderusSelect(
         if policy is WDDW2_OPERATION_MODE_POLICY and raw == MANUAL:
             # P92: "manual" of a WDDW2 with uses goes as its manual
             # temperature.
+            # The reading shown when it is not current (a held blip): the
+            # change refuses it there, and never sends a "manual" the device
+            # would ignore.
             mode = fresh_resource(
                 self.coordinator, self.entity_description.resource_path
-            )
-            if mode is not None and not mode.references:
-                await async_set_mode(self.coordinator, mode, raw, policy)
-                return
+            ) or (self._snapshot.resource if self._snapshot is not None else None)
+            if mode is None or mode.references:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="write_validation_failed",
+                )
+            await async_set_mode(self.coordinator, mode, raw, policy)
+            return
         # The settings of a heating circuit read their guards again.
         await async_set_guarded(
             self.coordinator,

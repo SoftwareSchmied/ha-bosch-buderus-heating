@@ -324,15 +324,21 @@ async def test_a_use_read_back_otherwise_is_not_confirmed(hass):
 
 
 async def test_nothing_is_sent_while_the_cloud_is_held(hass):
-    coordinator, gateway = setup(hass)
+    coordinator, gateway = in_manual(hass)
     coordinator.cloud_holding = lambda: True
+    coordinator.last_update_success = False
+    keys = []
     for change in (
         heater(hass, coordinator).async_set_operation_mode("wddw2_shower"),
         heater(hass, coordinator).async_set_operation_mode("wddw2_manual"),
         select(hass, coordinator).async_select_option("manual"),
     ):
-        with pytest.raises(HomeAssistantError):
+        with pytest.raises(HomeAssistantError) as raised:
             await change
+        keys.append(raised.value.translation_key)
+    # "manual" says what every other change says: the cloud is not there.
+    assert keys[1:] == [keys[0], keys[0]]
+    assert MANUAL_UNKNOWN not in keys
     assert gateway.write_count() == 0
 
 
@@ -426,11 +432,38 @@ async def test_manual_while_manual_sends_nothing(hass):
     assert gateway.write_count() == 0
 
 
-async def test_manual_without_uses_is_written_as_a_mode(hass):
-    plain = mode("eco", ("eco", "manual", "smart", "scheduling"))
-    coordinator, gateway = setup(hass, **{MODE: plain})
+@pytest.mark.parametrize(
+    "listed",
+    [("eco", "manual", "smart", "scheduling"), ("eco", "manual", "bath")],
+    ids=["no_uses", "bath_alone"],
+)
+async def test_manual_without_uses_is_written_as_a_mode(hass, listed):
+    # Bath alone is no Tronic panel: "manual" stays a mode there.
+    coordinator, gateway = setup(
+        hass, **{MODE: mode("manual"), SETPOINT: number(SETPOINT, 40.0)}
+    )
+    remember(coordinator)
+    show(coordinator, gateway, mode(listed[-1], listed))
     await heater(hass, coordinator).async_set_operation_mode("wddw2_manual")
     assert sent(gateway) == [(MODE, "manual")]
+
+
+async def test_manual_without_a_current_setpoint_sends_nothing(hass):
+    coordinator, gateway = in_manual(hass)
+    del coordinator.data[SETPOINT]
+    with pytest.raises(ServiceValidationError) as raised:
+        await heater(hass, coordinator).async_set_operation_mode("wddw2_manual")
+    assert raised.value.translation_key == "write_validation_failed"
+    assert gateway.write_count() == 0
+
+
+async def test_manual_from_a_mode_not_current_never_sends_manual(hass):
+    coordinator, gateway = in_manual(hass)
+    entity = select(hass, coordinator)
+    coordinator.last_update_success = False
+    with pytest.raises(HomeAssistantError):
+        await entity.async_select_option("manual")
+    assert gateway.write_count() == 0
 
 
 async def test_another_gateway_keeps_no_manual_temperature(hass):
@@ -466,10 +499,11 @@ async def test_the_manual_temperature_is_kept_over_a_restart(hass):
 @pytest.mark.parametrize(
     ("use", "english", "german"),
     [
-        ("handWash", "Hand wash", "Händewaschen"),
-        ("shower", "Shower", "Duschen"),
-        ("dishWash", "Dish wash", "Geschirrspülen"),
-        # Named as before, so its entity ID stays.
+        # Named as before, so their entity IDs stay (also while the entity ID
+        # round of 0.9.3 runs).
+        ("handWash", "Hand Wash", "Hand Wash"),
+        ("shower", "Shower", "Shower"),
+        ("dishWash", "Dish Wash", "Dish Wash"),
         ("bath", "Bath", "Bath"),
     ],
 )
@@ -668,6 +702,13 @@ async def test_the_dialog_names_the_uses_and_sets_manual(hass: HomeAssistant):
         )
         assert not saved["errors"]
         assert cloud.written("PUT")[2:] == [("PUT", SETPOINT, 45)]
+        # The manual temperature unchanged in the draft: manual as before.
+        flow = await _dialog(hass, entry)
+        saved = await flow.async_step_operate(
+            {"controls": {"changes": {MODE: "manual", SETPOINT: 45}}}
+        )
+        assert not saved["errors"]
+        assert cloud.written("PUT")[3:] == [("PUT", SETPOINT, 41)]
     finally:
         await _teardown(hass, entry, stack)
 

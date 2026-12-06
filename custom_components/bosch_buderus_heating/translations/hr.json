@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Zadana vrijednost razine Isključeno"
       },
-      "name_part_level_hand_wash": {
-        "name": "Pranje ruku"
-      },
-      "name_part_level_shower": {
-        "name": "Tuširanje"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Pranje posuđa"
-      },
       "name_part_schedule_name": {
         "name": "Naziv vremenskog programa {suffix}"
       },

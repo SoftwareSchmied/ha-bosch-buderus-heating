@@ -28,10 +28,10 @@ from weakref import WeakKeyDictionary
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import DOMAIN
-from .control import async_set_control
+from .control import async_set_control, cloud_down_error, refuse_in_hold
 from .device_family import FAMILY_WDDW2
 from .entity_resources import fresh_resource
-from .pointt import Resource
+from .pointt import Resource, WriteValidationError
 from .wddw2_controls import (
     WDDW2_MANUAL_SETPOINT_POLICY,
     WDDW2_OPERATION_MODE_POLICY,
@@ -58,12 +58,17 @@ class ManualWrite:
     mode: Resource
 
 
+# The uses that only a Tronic control panel lists; "bath" alone is no proof
+# (a device may list it next to its eco, smart or scheduling modes).
+_TRONIC_ONLY: Final = frozenset(WDDW2_PRESET_MODES) - {"bath"}
+
+
 def offers_uses(mode: Resource | None) -> bool:
-    """Whether a mode reading lists at least one use of a Tronic panel."""
+    """Whether a mode reading lists a use only a Tronic panel has."""
     if mode is None:
         return False
     listed = mode.metadata.allowed_values or ()
-    return any(value in WDDW2_PRESET_MODES for value in listed)
+    return any(value in _TRONIC_ONLY for value in listed)
 
 
 def _wddw2(coordinator: object) -> bool:
@@ -157,20 +162,23 @@ def manual_write(coordinator: Any, mode: Resource, raw: object) -> ManualWrite |
     the mode is written as usual.
 
     Raises ``ContractRejected(MANUAL_UNKNOWN)`` without a known manual
-    temperature, and a plain ``WriteValidationError`` (from the write)
-    when the manual setpoint is not writable now; nothing is sent then."""
+    temperature, and a plain ``WriteValidationError`` when the manual
+    setpoint has no current reading or is not writable now; nothing is sent
+    then."""
     if not _wddw2(coordinator) or not manual_by_setpoint(mode, raw):
         return None
     remember(coordinator)
     root = _root(mode.path)
     value = last_manual(coordinator, root)
+    if value is None:
+        raise ContractRejected(MANUAL_UNKNOWN)
     setpoint = _setpoint(coordinator, root)
-    if value is None or setpoint is None:
-        raise ContractRejected(MANUAL_UNKNOWN)
-    if assess_control(setpoint, context_of(coordinator)).policy is not (
-        WDDW2_MANUAL_SETPOINT_POLICY
+    if (
+        setpoint is None
+        or assess_control(setpoint, context_of(coordinator)).policy
+        is not WDDW2_MANUAL_SETPOINT_POLICY
     ):
-        raise ContractRejected(MANUAL_UNKNOWN)
+        raise WriteValidationError("The manual setpoint cannot be written now")
     return ManualWrite(setpoint, value, mode)
 
 
@@ -186,11 +194,19 @@ async def async_set_mode(
     uses as its manual temperature (``manual_write``)."""
     plan = None
     if policy is WDDW2_OPERATION_MODE_POLICY:
+        # A change during a held cloud blip is refused as usual, first.
+        refuse_in_hold(coordinator)
         try:
             plan = manual_write(coordinator, mode, raw)
         except ContractRejected as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
+            ) from err
+        except WriteValidationError as err:
+            if (down := cloud_down_error(coordinator)) is not None:
+                raise down from err
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_validation_failed"
             ) from err
     if plan is None:
         await async_set_control(coordinator, mode.path, raw, policy, expected=expected)

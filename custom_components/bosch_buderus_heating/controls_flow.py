@@ -572,6 +572,12 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     shown_before = self._control_displayed
                     # P09.3: the paths of the draft as entered.
                     entered = frozenset(draft)
+                    # P92: the paths whose value the draft changes.
+                    changed = frozenset(
+                        item
+                        for item in draft
+                        if draft[item] != shown_before[item].value
+                    )
                     for path in sorted(
                         draft,
                         key=lambda item: _write_order(
@@ -612,7 +618,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                             if (
                                 policy is WDDW2_OPERATION_MODE_POLICY
                                 and manual_by_setpoint(before, value)
-                                and entered.intersection(setpoint_paths(path))
+                                and changed.intersection(setpoint_paths(path))
                             ):
                                 draft.pop(path)
                                 continue

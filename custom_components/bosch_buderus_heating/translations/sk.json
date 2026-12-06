@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Požadovaná hodnota úrovne Vypnuté"
       },
-      "name_part_level_hand_wash": {
-        "name": "Umývanie rúk"
-      },
-      "name_part_level_shower": {
-        "name": "Sprcha"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Umývanie riadu"
-      },
       "name_part_schedule_name": {
         "name": "Názov časového programu {suffix}"
       },

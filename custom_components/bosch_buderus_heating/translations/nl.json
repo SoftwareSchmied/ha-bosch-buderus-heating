@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Instelwaarde niveau Uit"
       },
-      "name_part_level_hand_wash": {
-        "name": "Handen wassen"
-      },
-      "name_part_level_shower": {
-        "name": "Douchen"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Afwassen"
-      },
       "name_part_schedule_name": {
         "name": "Naam tijdprogramma {suffix}"
       },

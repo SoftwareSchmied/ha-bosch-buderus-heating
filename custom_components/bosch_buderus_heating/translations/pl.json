@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Wartość zadana poziomu Wyłączony"
       },
-      "name_part_level_hand_wash": {
-        "name": "Mycie rąk"
-      },
-      "name_part_level_shower": {
-        "name": "Prysznic"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Zmywanie"
-      },
       "name_part_schedule_name": {
         "name": "Nazwa programu czasowego {suffix}"
       },
