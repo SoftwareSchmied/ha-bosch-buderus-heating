@@ -632,6 +632,9 @@ class LocalReadClient:
             attempt.after_server_error = (
                 self._server_error_last and request.target != self._paused_by
             )
+            if request.target == self._paused_by:
+                # Only its next answer after the pause.
+                self._paused_by = None
             if not (
                 response.status >= 500
                 and attempt.unconfirmed
