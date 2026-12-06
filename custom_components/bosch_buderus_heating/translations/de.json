@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Sollwert Stufe Aus"
       },
-      "name_part_level_hand_wash": {
-        "name": "Händewaschen"
-      },
-      "name_part_level_shower": {
-        "name": "Duschen"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Geschirrspülen"
-      },
       "name_part_schedule_name": {
         "name": "Name des Zeitprogramms {suffix}"
       },

@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Consigna del nivel Apagado"
       },
-      "name_part_level_hand_wash": {
-        "name": "Lavado de manos"
-      },
-      "name_part_level_shower": {
-        "name": "Ducha"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Fregado"
-      },
       "name_part_schedule_name": {
         "name": "Nombre del programa horario {suffix}"
       },

@@ -125,16 +125,20 @@ Betriebsart einmal die zuletzt gesehene manuelle Temperatur an den
 Hand-Sollwert und lese sie zurück (auch im Steuerungsdialog; steht dort
 zugleich eine neue manuelle Temperatur, geht nur diese hinaus). Die
 Temperatur merkt sich der Warmwasserbereiter auch über einen Neustart. Ist
-noch keine bekannt oder liegt sie außerhalb der aktuellen Grenzen, wird
-nichts gesendet; die Meldung verweist auf die manuelle Temperatur, deren
-Einstellung das Gerät ebenfalls in den manuellen Modus bringt. Geräte ohne
-Nutzungen schreiben `manual` wie bisher.
+noch keine bekannt, wird nichts gesendet, und die Meldung verweist auf die
+manuelle Temperatur, deren Einstellung das Gerät ebenfalls in den manuellen
+Modus bringt; liegt sie außerhalb der aktuellen Grenzen (etwa nach dem
+Einschalten der Sicherheitstemperatur), wird ebenfalls nichts gesendet und
+die übliche Meldung „nicht zulässig“ erscheint. Als Gerät mit Nutzungen gilt
+eines, das `handWash`, `shower` oder `dishWash` auflistet; Geräte ohne
+diese Nutzungen schreiben `manual` wie bisher.
 
 Die festen Temperaturen der Stufen (`temperatureLevels/manual`, `bath` und
-seit 0.9.4-beta.5 `handWash`, `shower` und `dishWash`) sind deaktivierte,
-rein lesende Sensoren („Händewaschen“, „Duschen“, „Geschirrspülen“; „Bath“
-behält seinen bisherigen Namen und damit seine Entitäts-ID). Erwartet, an
-keinem echten Gerät getestet.
+`handWash`, `shower` und `dishWash`) sind deaktivierte, rein lesende Sensoren
+mit ihren bisherigen Namen („Hand Wash“, „Shower“, „Bath“, „Dish Wash“), damit
+ihre Entitäts-IDs bleiben; seit 0.9.4-beta.5 liest die Integration sie auch
+bei einem abgelehnten Verzeichnis einzeln. Erwartet, an keinem echten Gerät
+getestet.
 
 Die eigenen Sollwerte je Nutzung (`operationSetpoints`) biete ich noch nicht
 an, weil ihre Form nicht bekannt ist. Programm und Urlaub bleiben wie bisher.
@@ -243,15 +247,19 @@ whenever the setpoint matches no use; it ignores a written `manual`. So when
 manual temperature seen to its manual setpoint once instead of the mode and
 read it back (also in the controls dialog; with a new manual temperature in
 the same change, only that one is sent). The water heater keeps that
-temperature over a restart. Without a known one, or with one outside the
-current limits, nothing is sent; the message points to the manual
-temperature, whose change also puts the device into its manual mode.
-Devices without uses write `manual` as before.
+temperature over a restart. Without a known one nothing is sent, and the
+message points to the manual temperature, whose change also puts the device
+into its manual mode; with one outside the current limits (for example after
+the safety temperature was switched on) nothing is sent either and the usual
+"not allowed" message appears. A device with uses is one that lists
+`handWash`, `shower` or `dishWash`; devices without these write `manual` as
+before.
 
-The fixed temperatures of the levels (`temperatureLevels/manual`, `bath` and,
-since 0.9.4-beta.5, `handWash`, `shower` and `dishWash`) are disabled
-read-only sensors ("Hand wash", "Shower", "Dish wash"; "Bath" keeps its name
-and so its entity ID). Expected, untested on a real device.
+The fixed temperatures of the levels (`temperatureLevels/manual`, `bath`,
+`handWash`, `shower` and `dishWash`) are disabled read-only sensors with
+their names of before ("Hand Wash", "Shower", "Bath", "Dish Wash"), so their
+entity IDs stay; since 0.9.4-beta.5 the integration also reads them one by
+one when the directory is refused. Expected, untested on a real device.
 
 The custom setpoints per use (`operationSetpoints`) are not offered yet,
 because their form is not known. Program and holiday stay as they were.

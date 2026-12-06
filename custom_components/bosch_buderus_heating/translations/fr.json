@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Consigne du niveau Arrêt"
       },
-      "name_part_level_hand_wash": {
-        "name": "Lavage des mains"
-      },
-      "name_part_level_shower": {
-        "name": "Douche"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Vaisselle"
-      },
       "name_part_schedule_name": {
         "name": "Nom du programme {suffix}"
       },

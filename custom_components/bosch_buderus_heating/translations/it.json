@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Setpoint del livello Spento"
       },
-      "name_part_level_hand_wash": {
-        "name": "Lavaggio mani"
-      },
-      "name_part_level_shower": {
-        "name": "Doccia"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Lavaggio stoviglie"
-      },
       "name_part_schedule_name": {
         "name": "Nome programma orario {suffix}"
       },

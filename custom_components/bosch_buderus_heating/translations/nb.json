@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Settpunkt for nivå Av"
       },
-      "name_part_level_hand_wash": {
-        "name": "Håndvask"
-      },
-      "name_part_level_shower": {
-        "name": "Dusj"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Oppvask"
-      },
       "name_part_schedule_name": {
         "name": "Navn på tidsprogram {suffix}"
       },

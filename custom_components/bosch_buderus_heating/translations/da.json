@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Sætpunkt for niveau Fra"
       },
-      "name_part_level_hand_wash": {
-        "name": "Håndvask"
-      },
-      "name_part_level_shower": {
-        "name": "Brusebad"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Opvask"
-      },
       "name_part_schedule_name": {
         "name": "Navn på program {suffix}"
       },

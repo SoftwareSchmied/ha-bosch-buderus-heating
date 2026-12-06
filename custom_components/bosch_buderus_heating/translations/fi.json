@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Pois-tason asetusarvo"
       },
-      "name_part_level_hand_wash": {
-        "name": "Käsienpesu"
-      },
-      "name_part_level_shower": {
-        "name": "Suihku"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Astianpesu"
-      },
       "name_part_schedule_name": {
         "name": "Aikaohjelman {suffix} nimi"
       },

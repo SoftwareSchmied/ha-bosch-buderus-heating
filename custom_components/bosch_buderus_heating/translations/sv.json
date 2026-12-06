@@ -4529,15 +4529,6 @@
       "name_part_setpoint_level_off": {
         "name": "Börvärde nivå Av"
       },
-      "name_part_level_hand_wash": {
-        "name": "Handtvätt"
-      },
-      "name_part_level_shower": {
-        "name": "Dusch"
-      },
-      "name_part_level_dish_wash": {
-        "name": "Disk"
-      },
       "name_part_schedule_name": {
         "name": "Namn på tidsprogram {suffix}"
       },
