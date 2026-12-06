@@ -103,9 +103,7 @@ class _Checks:
     # P81: per address, when it was checked and the certificate it presented
     # (None without a handshake). P85: the fingerprint, not whether a saved
     # access knew it then, so an access removed or added since counts.
-    known: dict[LocalEndpoint, tuple[float, bytes | None]] = field(
-        default_factory=dict
-    )
+    known: dict[LocalEndpoint, tuple[float, bytes | None]] = field(default_factory=dict)
 
     def recent(self, endpoint: LocalEndpoint) -> tuple[float, str | None] | None:
         result = self.results.get(endpoint)
@@ -128,9 +126,7 @@ class _Checks:
             del self.results[next(iter(self.results))]
         self.results[endpoint] = (monotonic(), issue_id)
 
-    def recent_certificate(
-        self, endpoint: LocalEndpoint
-    ) -> tuple[bytes | None] | None:
+    def recent_certificate(self, endpoint: LocalEndpoint) -> tuple[bytes | None] | None:
         """The certificate the address presented within ``CHECK_INTERVAL``
         (None inside: no handshake), or None when it was not checked."""
         result = self.known.get(endpoint)
@@ -420,10 +416,11 @@ async def async_dismiss_known_discoveries(hass: HomeAssistant) -> None:
     dismiss_configured_discoveries(hass)
     manager = hass.config_entries.flow
     for flow_id, endpoints in untouched_discoveries(hass):
-        if await announced_gateway_known(hass, endpoints):
-            # The notice may have been closed or advanced meanwhile.
-            if any(flow_id == item for item, _ in untouched_discoveries(hass)):
-                manager.async_abort(flow_id)
+        # The notice may have been closed or advanced during the check.
+        if await announced_gateway_known(hass, endpoints) and any(
+            flow_id == item for item, _ in untouched_discoveries(hass)
+        ):
+            manager.async_abort(flow_id)
 
 
 async def apply_address(hass: HomeAssistant, issue_id: str) -> str:

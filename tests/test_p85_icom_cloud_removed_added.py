@@ -59,7 +59,15 @@ def _add_again(hass, p, record):
         "icom_profile_revision": 1,
     }
     _merge_targets(
-        hass, p.entry.entry_id, data, options, "cloud-again", {GATEWAY_ID}, set(), "", None
+        hass,
+        p.entry.entry_id,
+        data,
+        options,
+        "cloud-again",
+        {GATEWAY_ID},
+        set(),
+        "",
+        None,
     )
     data["revision"] += 1
     hass.config_entries.async_update_entry(p.entry, data=data, options=options)
