@@ -42,7 +42,7 @@ def loaded_integration(hass):
 
 
 @bounded
-async def test_a_cloud_failing_at_switch_on_keeps_the_local_view(hass, gateway):
+async def test_a_cloud_failing_at_switch_on_keeps_the_local_view(hass, gateway, caplog):
     backend = TreeBackend(gateway)
     async with plant(hass, backend, gateway, cloud_on=True) as p:
         await eventually(lambda: cloud_publishes(p))
@@ -58,8 +58,10 @@ async def test_a_cloud_failing_at_switch_on_keeps_the_local_view(hass, gateway):
         # source starts from its stored inventory, without any value.
         backend.status["gateways"] = 503
         calls = len(backend.calls)
+        caplog.clear()
         switch(p, True)
         await eventually(lambda: ("gateways",) in backend.calls[calls:])
+        await eventually(lambda: "starting with the inventory" in caplog.text)
         await settle_more(hass)
         # Until the cloud delivers, the same local view reads the system.
         assert runtime(p).tree_handover(p.target) is current
