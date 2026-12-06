@@ -729,6 +729,11 @@ def test_the_vendor_example_number_compares_alike_on_both_sides():
         # One beyond the exact whole numbers of a double.
         (2**53 + 1, str(2**53 + 1)),
         (str(2**53 + 2), float(2**53 + 2)),
+        # RV5: 2^53 itself is no exact number: 2^53 + 1 as a double is
+        # rounded to it, so it is no proof of another serial number either.
+        (str(2**53 + 1), float(2**53 + 1)),
+        (2**53, str(2**53)),
+        (str(2**53), float(2**53)),
         # A fraction, infinity and "not a number" are no serial numbers.
         ("4711", 4711.5),
         ("4711", float("inf")),
@@ -752,9 +757,9 @@ def test_a_number_that_may_be_rounded_is_left_out_on_both_sides(local, cloud):
     [
         ("4711", 4711.0),
         (4711, 4711.0),
-        (2**53, str(2**53)),
-        (str(2**53), float(2**53)),
-        ("0009007199254740992", 2**53),
+        (2**53 - 1, str(2**53 - 1)),
+        (str(2**53 - 1), float(2**53 - 1)),
+        ("0009007199254740991", 2**53 - 1),
     ],
 )
 def test_a_whole_number_a_double_holds_exactly_counts_as_its_digits(local, cloud):
