@@ -64,6 +64,8 @@ markers = [
 
 [tool.coverage.run]
 source = ["custom_components/bosch_buderus_heating"]
+# tests/test_deprecation_guard.py runs code under this name, which has no file.
+omit = ["*/custom_components/bosch_buderus_heating/deprecated_call.py"]
 
 [tool.coverage.report]
 # Applies to every pytest run with coverage and to the combined coverage of
