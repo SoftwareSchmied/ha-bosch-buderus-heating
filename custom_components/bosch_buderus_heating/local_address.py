@@ -38,7 +38,11 @@ from .local_credentials import (
     StoredLocalAccess,
     load_local_access,
 )
-from .local_discovery import MAX_HINTS, dismiss_configured_discoveries
+from .local_discovery import (
+    MAX_HINTS,
+    dismiss_configured_discoveries,
+    untouched_discoveries,
+)
 from .local_probe import (
     LocalEndpoint,
     ProbeContext,
@@ -400,6 +404,26 @@ async def announced_gateway_known(
             if digest is not None and _matching(hass, digest):
                 return True
     return False
+
+
+async def async_dismiss_known_discoveries(hass: HomeAssistant) -> None:
+    """P85 (P84 #4): after a local access was saved, close the untouched
+    discovery notices of its gateway.
+
+    A notice whose address a saved access uses closes as before; one whose
+    address presents a certificate a saved access confirmed closes too (the
+    access saved with a host name or another address). That is the check of
+    ``announced_gateway_known``: the certificate kept from the announcement,
+    or one handshake within the shared budget. A notice the user advanced, or
+    one whose address is not proven, stays.
+    """
+    dismiss_configured_discoveries(hass)
+    manager = hass.config_entries.flow
+    for flow_id, endpoints in untouched_discoveries(hass):
+        if await announced_gateway_known(hass, endpoints):
+            # The notice may have been closed or advanced meanwhile.
+            if any(flow_id == item for item, _ in untouched_discoveries(hass)):
+                manager.async_abort(flow_id)
 
 
 async def apply_address(hass: HomeAssistant, issue_id: str) -> str:
