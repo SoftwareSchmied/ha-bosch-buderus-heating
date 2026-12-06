@@ -23,7 +23,13 @@ from custom_components.bosch_buderus_heating.local_auth import AuthState
 from custom_components.bosch_buderus_heating.local_completion import (
     ScopedIdentityContract,
 )
+from custom_components.bosch_buderus_heating.local_identity import ComparisonRefused
 from custom_components.bosch_buderus_heating.local_probe import SERVICE_TYPE, ProbePath
+from custom_components.bosch_buderus_heating.local_setup_history import (
+    IDENTITY_CONFLICTS,
+    IDENTITY_REASONS,
+    local_setup_history,
+)
 from custom_components.bosch_buderus_heating.local_support import (
     SUPPORT_KEY,
     LocalSetupSupport,
@@ -543,6 +549,33 @@ async def test_missing_identity_contract_is_explained_without_override(
     assert result["errors"]["base"] == "local_identity_unverified"
     assert management.current().minor_version == 1
     assert (await journal.records())[0].completion is None
+
+
+@pytest.mark.parametrize("reason", sorted(IDENTITY_REASONS))
+async def test_a_refused_comparison_shows_its_kind_and_keeps_its_reason(
+    hass, supported, journal, reason
+):
+    """P81 (#169): a plant of the cloud gets its local access. A contradiction
+    keeps its message, data that could not be compared has its own; the
+    diagnostics keep the fixed reason, never a value."""
+    entry, management, _, target = registered(hass)
+
+    async def refuse(snapshot, target_id, proof):
+        raise ComparisonRefused(reason)
+
+    hass.data[SUPPORT_KEY] = LocalSetupSupport(lambda: True, lambda *_: None, refuse)
+    result = await imported(hass, entry, target)
+    result = await submit(hass, hass.config_entries.options, result, {"confirm": True})
+    expected = (
+        "local_identity_conflict"
+        if reason in IDENTITY_CONFLICTS
+        else "local_identity_incomparable"
+    )
+    assert result.get("step_id") == "local_pending", result
+    assert result["errors"]["base"] == expected
+    assert management.current().minor_version == 1
+    attempt = (await local_setup_history(hass, entry.entry_id).async_attempts())[-1]
+    assert (attempt["error"], attempt.get("detail")) == (expected, reason)
 
 
 async def test_resource_pause_survives_closed_flow_and_blocks_retry(

@@ -34,7 +34,11 @@ from .configuration import LOCAL_KIND, ConfigurationError
 from .configuration_management import ConfigurationManagement
 from .const import DOMAIN
 from .ha_schema import validation as vol
-from .local_address import follow_address, saved_local_accesses
+from .local_address import (
+    announced_gateway_known,
+    follow_address,
+    saved_local_accesses,
+)
 from .local_auth import (
     AuthProblem,
     AuthState,
@@ -58,6 +62,7 @@ from .local_discovery import (
 )
 from .local_enrollment import PendingEnrollment, enrollment_journal
 from .local_handover import complete_local_setup
+from .local_identity import ComparisonRefused
 from .local_probe import LocalEndpoint, LocalProbeError, ProbeContext
 from .local_setup import (
     LocalSetupEdit,
@@ -168,6 +173,9 @@ def local_error(error: object) -> str:
         "invalid_response": "local_invalid_response",
         "invalid_json": "local_invalid_response",
         "identity_contract_required": "local_identity_unverified",
+        # P81 (#169): the cloud and the gateway could not be compared (not a
+        # contradiction); a later attempt may succeed.
+        "identity_incomparable": "local_identity_incomparable",
         "local_cloud_auth_required": "local_cloud_auth_required",
         "local_cloud_rate_limited": "local_cloud_rate_limited",
         "local_cloud_unavailable": "local_cloud_unavailable",
@@ -412,6 +420,11 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
         # offered as a repair note, never as another gateway.
         if owners and await follow_address(self.hass, self._local_choices):
             return self.async_abort(reason="local_address_moved")
+        # P81 (#169): a configured gateway announced at an address its access
+        # does not use (saved as a host name, or a second address), proven by
+        # the certificate confirmed at setup: no notice of a new gateway.
+        if owners and await announced_gateway_known(self.hass, self._local_choices):
+            return self.async_abort(reason="already_configured")
         # Lets the notice be ignored; an ignored announcement stays ignored.
         if await cast(ConfigFlow, self).async_set_unique_id(
             discovery_unique_id(discovery_info)
@@ -806,6 +819,9 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
                 raise
             except Exception as error:
                 self._local_error = self._local_reported(error)
+                if isinstance(error, ComparisonRefused):
+                    # P81 (#169): which part of the comparison refused.
+                    self._local_detail = error.reason
                 self._local_phase = "local_retry"
                 self._local_attempt(origin, self._local_error)
                 self._local_noted = self._local_error

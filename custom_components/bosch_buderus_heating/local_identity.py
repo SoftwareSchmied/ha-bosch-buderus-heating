@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Callable, Collection, Mapping
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from homeassistant.core import HomeAssistant
 
 from .configuration import LOCAL_KIND, ConfigurationError, ConfigurationSnapshot
 from .gateway_identity import (
+    POINTT_ID_FIELDS,
     GatewayNamespace,
     IdentityError,
+    IdentityProblem,
     parse_pointt_gateway_identity,
 )
 from .local_api.models import SystemInfo
 from .local_completion import ScopedIdentityContract
 from .local_setup import VerifiedLocalSetup
+from .local_setup_history import IDENTITY_CONFLICTS, IDENTITY_REASONS
 from .local_state import LocalCondition
 from .local_support import SUPPORT_KEY, LocalSetupSupport
 from .pointt import AuthenticationError, PointTError, RateLimited
@@ -25,6 +30,62 @@ if TYPE_CHECKING:
     from .cloud_configuration import LocalFirstProof
 
 CONTRACT = "pointt-local-system-v1"
+
+
+class ComparisonRefused(ConfigurationError):
+    """P81 (#169): a comparison of the cloud's and the local system
+    information that does not join them, with its fixed reason.
+
+    ``reason`` is one of ``IDENTITY_REASONS`` and never carries a value.
+    ``conflict`` tells a contradiction (the two sides describe different
+    systems) from data that only could not be compared: missing, incomplete
+    or inconsistent on one side. Both refuse; only the message differs. The
+    code (the text of the error) is ``local_identity_conflict`` or
+    ``identity_incomparable`` for the local setup, and the cloud dialog's
+    own one after ``for_local_first``.
+    """
+
+    def __init__(self, reason: str, code: str | None = None) -> None:
+        if reason not in IDENTITY_REASONS:
+            raise ValueError("unknown comparison reason")
+        self.reason = reason
+        self.conflict = reason in IDENTITY_CONFLICTS
+        super().__init__(
+            code
+            or ("local_identity_conflict" if self.conflict else "identity_incomparable")
+        )
+
+    def for_local_first(self) -> ComparisonRefused:
+        """The same refusal with the code of the cloud dialog (8A-a)."""
+        return ComparisonRefused(
+            self.reason,
+            "cloud_local_first_conflict"
+            if self.conflict
+            else "cloud_local_first_incomparable",
+        )
+
+
+def gateway_refusal(
+    error: IdentityError, metadata: object, gateway: str
+) -> ComparisonRefused:
+    """Why the cloud's gateway object could not be read as one gateway ID.
+
+    Aliases that disagree among themselves contradict the local gateway only
+    when none of them is its ID; otherwise the cloud's data is inconsistent
+    and proves nothing either way.
+    """
+    if error.problem is IdentityProblem.CONFLICTING_ALIASES:
+        aliases = (
+            [metadata.get(key) for key in POINTT_ID_FIELDS if key in metadata]
+            if isinstance(metadata, Mapping)
+            else []
+        )
+        return ComparisonRefused(
+            "cloud_gateway_ids_inconsistent"
+            if gateway in aliases
+            else "gateway_id_differs"
+        )
+    return ComparisonRefused("cloud_gateway_incomplete")
 
 
 # The module places of the gateway itself: a contradiction there is
@@ -67,15 +128,47 @@ _SERIAL_PLACEHOLDERS = frozenset(
 )
 
 
+# P81 (#169): the largest whole number every JSON parser and writer keeps
+# exactly (the whole numbers of a double). The vendor's own example of a
+# CS6800iAW reports a module serial number as 5.703731019068751e+21: a double
+# that kept 16 of the serial number's digits. Such a number cannot prove that
+# two serial numbers are the same (serial numbers of one batch differ in the
+# digits it dropped) nor that they differ (the other side may report all
+# digits as text). A larger whole number is treated alike: a writer may print
+# a rounded double without an exponent, with zeros in place of the dropped
+# digits. So a number counts as its digits only up to this limit, on both
+# sides alike, whatever the parser made of it (int, float or Decimal).
+_EXACT_NUMBER_LIMIT = 2**53
+
+
+def _exact_number(value: int | float | Decimal) -> int | None:
+    """A whole number a JSON number holds exactly, else None."""
+    if isinstance(value, Decimal):
+        if not value.is_finite() or value != value.to_integral_value():
+            return None
+        value = int(value)
+    elif isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            return None
+        value = int(value)
+    return value if abs(value) <= _EXACT_NUMBER_LIMIT else None
+
+
 def _module_serial(value: object) -> str | None:
     """A serial number as its digits or text, or None when it identifies
-    nothing: a number with a fraction, a negative number or a text with a
-    leading minus, fewer than four letters or digits besides leading zeros
-    (an empty text, "N/A", "-"), one character repeated and a known
-    placeholder word. Digits are compared without leading zeros, which a
-    number cannot carry."""
-    if isinstance(value, bool) or not isinstance(value, str | int):
+    nothing: a number with a fraction, a number beyond the exact whole
+    numbers of a double (it may be a rounded one), a negative number or a
+    text with a leading minus, fewer than four letters or digits besides
+    leading zeros (an empty text, "N/A", "-"), one character repeated and a
+    known placeholder word. Digits are compared without leading zeros, which
+    a number cannot carry; a text is compared as it is."""
+    if isinstance(value, bool) or not isinstance(value, str | int | float | Decimal):
         return None
+    if not isinstance(value, str):
+        number = _exact_number(value)
+        if number is None:
+            return None
+        value = number
     text = str(value).strip()
     if len(text) > 1024 or text.startswith("-"):
         return None
@@ -111,32 +204,36 @@ def compare_systems(local: SystemInfo, cloud: object, gateway: str) -> None:
     place and type (Tok, Id); a row without them, a key that occurs more
     than once and a row without serial number or hardware name on either
     side are left out. A serial number counts as its digits, whether it is
-    reported as text or as a whole number; a number with a fraction and a
-    placeholder (negative, too short, one repeated character, a word such as
-    "unknown") never establish identity. One matching module is enough. Another serial
+    reported as text or as a whole number; a number with a fraction, a
+    number beyond the exact whole numbers of a double and a placeholder
+    (negative, too short, one repeated character, a word such as "unknown")
+    never establish identity. One matching module is enough. Another serial
     number or hardware name at the gateway's own place, or only
     contradicting modules without any match, reject the relationship.
     Firmware versions and measured values are not IDs.
+
+    Every refusal is a ``ComparisonRefused`` with its reason (P81): a
+    contradiction, or data that could not be compared.
     """
-    status = cloud.get("status") if isinstance(cloud, Mapping) else None
     if (
         not isinstance(cloud, Mapping)
         or cloud.get("id") != "/system/info"
         or cloud.get("type") != "systeminfo"
-        or not isinstance(status, str)
-        or status.strip().lower() != "completed"
-        or cloud.get("gatewayId") != gateway
-        or local.gateway_id != gateway
-        or local.status != "completed"
+        or not isinstance(cloud.get("gatewayId"), str)
     ):
-        raise ConfigurationError("local_identity_conflict")
+        raise ComparisonRefused("cloud_info_invalid")
+    if cloud.get("gatewayId") != gateway or local.gateway_id != gateway:
+        raise ComparisonRefused("gateway_id_differs")
+    status = cloud.get("status")
+    if not isinstance(status, str) or status.strip().lower() != "completed":
+        raise ComparisonRefused("cloud_info_incomplete")
+    if local.status != "completed":
+        raise ComparisonRefused("local_info_incomplete")
     rows = cloud.get("values")
-    if (
-        not isinstance(rows, list)
-        or not 0 < len(rows) <= 512
-        or not 0 < len(local.modules) <= 512
-    ):
-        raise ConfigurationError("identity_contract_required")
+    if not isinstance(rows, list) or not 0 < len(rows) <= 512:
+        raise ComparisonRefused("cloud_modules_missing")
+    if not 0 < len(local.modules) <= 512:
+        raise ComparisonRefused("local_modules_missing")
     cloud_rows = []
     for row in rows:
         if not isinstance(row, Mapping):
@@ -165,21 +262,31 @@ def compare_systems(local: SystemInfo, cloud: object, gateway: str) -> None:
             )
         )
     cloud_modules, local_modules = _unique(cloud_rows), _unique(local_rows)
-    matched = contradicted = 0
+    matched = 0
+    contradicted: set[str] = set()
     for key, (serial, hardware) in local_modules.items():
         other = cloud_modules.get(key)
         if other is None or None in (serial, hardware, *other):
             continue
         if (serial, hardware) == other:
             matched += 1
-        elif key[0] in _GATEWAY_PLACES:
-            raise ConfigurationError("local_identity_conflict")
-        else:
-            contradicted += 1
-    if not matched:
-        raise ConfigurationError(
-            "local_identity_conflict" if contradicted else "identity_contract_required"
+            continue
+        serial_differs = serial != other[0]
+        if key[0] in _GATEWAY_PLACES:
+            raise ComparisonRefused(
+                "gateway_serial_differs"
+                if serial_differs
+                else "gateway_hardware_differs"
+            )
+        contradicted.add(
+            "module_serials_differ" if serial_differs else "module_hardware_differs"
         )
+    if not matched:
+        if "module_serials_differ" in contradicted:
+            raise ComparisonRefused("module_serials_differ")
+        if contradicted:
+            raise ComparisonRefused("module_hardware_differs")
+        raise ComparisonRefused("no_comparable_module")
 
 
 def retained_contract(
@@ -271,10 +378,10 @@ class LocalIdentityPolicy:
                     context.generation.connection_generation,
                 ),
             )
-        except IdentityError:
-            raise ConfigurationError("local_identity_conflict") from None
+        except IdentityError as error:
+            raise gateway_refusal(error, metadata, gateway) from None
         if parsed.value != gateway:
-            raise ConfigurationError("local_identity_conflict")
+            raise ComparisonRefused("gateway_id_differs")
         compare_systems(proof.system, system, gateway)
         return contract
 
@@ -478,6 +585,8 @@ async def verify_local_first_merges(
             or cast(Any, owner).connections.source_driver(binding_id) is not source
         ):
             raise ConfigurationError("configuration_changed")
+        # P81 (#169): a contradiction and data that could not be compared
+        # have their own message; the reason is noted in the diagnostics.
         try:
             parsed = parse_pointt_gateway_identity(
                 metadata,
@@ -485,11 +594,14 @@ async def verify_local_first_merges(
                     GatewayNamespace.POINTT, snapshot.owner_id, connection_id, 0
                 ),
             )
+        except IdentityError as error:
+            raise gateway_refusal(error, metadata, gateway).for_local_first() from None
+        try:
             if parsed.value != gateway:
-                raise ConfigurationError("local_identity_conflict")
+                raise ComparisonRefused("gateway_id_differs")
             compare_systems(local, system, gateway)
-        except IdentityError, ConfigurationError:
-            raise ConfigurationError("cloud_local_first_conflict") from None
+        except ComparisonRefused as error:
+            raise error.for_local_first() from None
         proofs[gateway] = LocalFirstProof(
             snapshot.owner_id, target_id, gateway, binding_id, fingerprint
         )
