@@ -366,7 +366,13 @@ async def test_unconfirmed_or_non_manual_modes_do_not_start(
         freshness=Freshness.FRESH if fresh else Freshness.STALE,
     )
     coordinator._queue_manual_setpoint_recovery(MODE, coordinator.data)
-    assert not coordinator._manual_setpoint_tasks
+    # P93: auto looks for the temporary setpoint instead (its own tests).
+    assert TARGET not in coordinator._manual_setpoint_tasks
+    if value != "auto":
+        assert not coordinator._manual_setpoint_tasks
+    tasks = list(coordinator._manual_setpoint_tasks.values())
+    coordinator.cancel_manual_setpoint_recovery()
+    await asyncio.gather(*tasks, return_exceptions=True)
     client.get_resources_bulk.assert_not_awaited()
 
 
