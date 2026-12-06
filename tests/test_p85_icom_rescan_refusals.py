@@ -87,9 +87,7 @@ async def test_searching_again_asks_every_refused_reading_at_once(
             ),
             seconds=5,
         )
-        shown = {
-            item["path"]: item for item in src.diagnostics()["local_supplements"]
-        }
+        shown = {item["path"]: item for item in src.diagnostics()["local_supplements"]}
         assert shown[PUMP]["transient_not_found"] is None
         assert gateway.max_concurrent == 1
     finally:

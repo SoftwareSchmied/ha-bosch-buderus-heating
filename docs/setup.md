@@ -420,7 +420,9 @@ shows the certificate confirmed during setup. The certificate seen is kept for
 five minutes and compared with the saved accesses each time, so a removed
 access no longer hides its gateway. After a local access is saved, an open
 notice of its gateway closes the same way, also when the access uses a host
-name or another address; a notice you have already continued stays.
+name or another address; a notice you have already continued stays. If the
+check cannot run then (its limit of handshakes is reached or the gateway does
+not answer), the notice stays open and you can dismiss it yourself.
 
 <a id="everyday-operation-in-the-development-version"></a>
 

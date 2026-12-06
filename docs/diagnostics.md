@@ -2118,7 +2118,8 @@ schema unchanged. Counts, ages and fixed codes only:
   does not offer it); since 0.9.4 (still schema 53) also `transient_not_found`:
   for a path that gave a value and now answers 404 or 403 (missing only for
   now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
-  `null`;
+  `null`; an unusable answer of the path ends it, a failed request (for
+  example a timeout) keeps it;
 - `tree_inventory` (schema 53): the survey of the gateway's tree (see
   [iCom local access](icom-local-access.md#what-it-reads)): `running`,
   `running_paths_read`, `next_in_seconds`, `period_hours`, `max_paths`;

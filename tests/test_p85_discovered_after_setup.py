@@ -45,7 +45,9 @@ def pinned_setup(monkeypatch, certificates, certificate=0):
 
 
 def pending(hass):
-    return {r["flow_id"] for r in hass.config_entries.flow.async_progress_by_handler(DOMAIN)}
+    return {
+        r["flow_id"] for r in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    }
 
 
 @pytest.mark.parametrize("advanced", [False, True])
@@ -69,7 +71,8 @@ async def test_the_notice_of_the_set_up_gateway_closes(
     await finish_options(hass, entry, target)
     # Saved under its host name, not the announced address.
     local = next(
-        key for key, item in management.current().connections.items()
+        key
+        for key, item in management.current().connections.items()
         if item.kind == "k40_local"
     )
     assert access(management, local).endpoint.host == "gateway.example.invalid"

@@ -130,6 +130,7 @@ async def test_resuming_an_already_saved_setup_dismisses_remaining_notice(
     entry, _, _, target = registered(hass)
     await discover(hass)
     with monkeypatch.context() as patch:
+
         async def kept(hass):
             return None
 
