@@ -222,7 +222,7 @@ async def test_a_cancelled_check_releases_the_budget_lock(
         await task
     monkeypatch.setattr(address, "_handshake", original)
     assert not address._checks(hass).lock.locked()
-    assert address._checks(hass).recently_known(address.LocalEndpoint(MOVED)) is None
+    assert address._checks(hass).recent_certificate(address.LocalEndpoint(MOVED)) is None
     result = await announce(hass, announcement(MOVED))
     assert result["reason"] == "already_configured"
     await settled()

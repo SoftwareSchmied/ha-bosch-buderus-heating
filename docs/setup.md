@@ -413,6 +413,12 @@ Without any entry of this integration yet, the notice sets the gateway up with
 **Local access only**: continuing creates an entry without a cloud and opens
 its local setup, with the found address offered. With an entry, the notice asks
 which existing setup the gateway belongs to.
+A gateway that a saved local access already reaches (for example saved with a
+host name while it announces an IP address) shows no notice: one TLS
+handshake per announced home-network address, without a request or token,
+shows the certificate confirmed during setup. The certificate seen is kept for
+five minutes and compared with the saved accesses each time, so a removed
+access no longer hides its gateway.
 
 <a id="everyday-operation-in-the-development-version"></a>
 

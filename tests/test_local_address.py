@@ -534,12 +534,12 @@ def test_known_results_are_bounded_and_expire(monkeypatch):
     monkeypatch.setattr(address, "monotonic", lambda: now[0])
     checks = address._Checks()
     for n in range(address.MAX_HINTS + 5):
-        checks.note_known(LocalEndpoint(f"192.168.3.{n}"), True)
+        checks.note_certificate(LocalEndpoint(f"192.168.3.{n}"), b"\x01" * 32)
     assert len(checks.known) == address.MAX_HINTS
     last = LocalEndpoint(f"192.168.3.{address.MAX_HINTS + 4}")
-    assert checks.recently_known(last) is True
+    assert checks.recent_certificate(last) == (b"\x01" * 32,)
     now[0] += address.CHECK_INTERVAL
-    assert checks.recently_known(last) is None
+    assert checks.recent_certificate(last) is None
     assert last not in checks.known
 
 
