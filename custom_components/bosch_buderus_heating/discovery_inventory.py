@@ -878,6 +878,13 @@ class DiscoveryRecovery:
         parts known before are then searched every hour instead.
         """
         self.postponed += 1
+        if self.state == "hourly":
+            # P84: the hourly search starts no new series of short retries;
+            # without an answer the next one follows an hour later. After a
+            # rate limit it runs once the pause is over, as before.
+            if now is not None:
+                self._next_due = now + HOURLY_RECOVERY_SECONDS
+            return
         if self.postponed >= MAX_RECOVERY_POSTPONEMENTS and self._known_missing():
             base = now if now is not None else self._next_due or self._started
             self._search_hourly(base)
