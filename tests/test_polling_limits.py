@@ -427,7 +427,7 @@ async def test_a_firmware_change_while_stopped_is_noticed(
     service, clock, client, _ = setup
     request = request_for_path("/gateway/versionFirmware")
 
-    async def read(req):
+    async def read(req, **_options):
         client.calls.append(req)
         return success(
             req,

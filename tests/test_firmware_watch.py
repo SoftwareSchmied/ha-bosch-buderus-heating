@@ -374,7 +374,7 @@ async def test_local_firmware_change_below_the_minimum_pauses_access(
             document=MappingProxyType({"id": FIRMWARE, "value": value}),
         )
 
-    client.read = lambda req: _respond(client, read(req))
+    client.read = lambda req, **_options: _respond(client, read(req))
     store = LocalScheduleStore(hass, "synthetic-scope")
     store._path = tmp_path / "schedule.json"
     service = LocalPollingService(

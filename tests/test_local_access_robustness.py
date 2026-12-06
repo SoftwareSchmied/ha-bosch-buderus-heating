@@ -228,7 +228,7 @@ class Gateway:
         self.hold: asyncio.Event | None = None
         self.answer = None
 
-    async def read(self, request):
+    async def read(self, request, **_options):
         self.calls.append(request)
         if self.hold is not None:
             await self.hold.wait()

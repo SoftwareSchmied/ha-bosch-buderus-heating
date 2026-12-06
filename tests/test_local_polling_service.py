@@ -51,7 +51,7 @@ class Client:
         self.result = None
         self.hold = None
 
-    async def read(self, request):
+    async def read(self, request, **_options):
         self.calls.append(request)
         if self.hold is not None:
             await self.hold.wait()
@@ -195,7 +195,7 @@ async def test_a_409_is_unavailable_not_an_error_and_does_not_stop_the_cycle(set
     service.planner.hints((other,), clock())
     original = client.read
 
-    async def read(request):
+    async def read(request, **_options):
         if request == REQUEST:
             client.calls.append(request)
             return ReadResult(
@@ -500,7 +500,7 @@ def failing_once(client, error):
     """The next read raises ``error``; later reads answer normally."""
     original, pending = client.read, [error]
 
-    async def read(request):
+    async def read(request, **_options):
         if pending:
             client.calls.append(request)
             raise pending.pop()
