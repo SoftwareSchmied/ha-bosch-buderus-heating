@@ -302,7 +302,8 @@ postponed, at most 24 times. Since 0.9.4 a part that an earlier start read
 (from the stored inventory) is then not given up: after the last search of
 the schedule, and after 24 searches without an answer, it is searched every
 hour, as long as the inventory still expects it (read within the last 30
-days). From the first hour on it is also searched every hour between the
+days); such an hourly search without an answer waits for the next hour, not
+five minutes. From the first hour on it is also searched every hour between the
 six-hour steps of the first day; those searches look only for such parts.
 All missing parts go into one search, normally one bulk request; a rate
 limit postpones it like every search. For one missing part this is 26

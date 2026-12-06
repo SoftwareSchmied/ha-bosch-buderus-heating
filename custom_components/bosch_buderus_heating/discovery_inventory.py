@@ -878,6 +878,13 @@ class DiscoveryRecovery:
         parts known before are then searched every hour instead.
         """
         self.postponed += 1
+        if self.state == "hourly":
+            # P84: the hourly search starts no new series of short retries;
+            # without an answer the next one follows an hour later. After a
+            # rate limit it runs once the pause is over, as before.
+            if now is not None:
+                self._next_due = now + HOURLY_RECOVERY_SECONDS
+            return
         if self.postponed >= MAX_RECOVERY_POSTPONEMENTS and self._known_missing():
             base = now if now is not None else self._next_due or self._started
             self._search_hourly(base)
@@ -895,14 +902,7 @@ class DiscoveryRecovery:
             )
             return
         if now is not None and self._next_due is not None:
-            # P83: in the hourly search the next hour (a part that hangs the
-            # gateway is never asked every five minutes).
-            gap = (
-                HOURLY_RECOVERY_SECONDS
-                if self.state == "hourly"
-                else MIN_RECOVERY_GAP_SECONDS
-            )
-            self._next_due = max(self._next_due, now + gap)
+            self._next_due = max(self._next_due, now + MIN_RECOVERY_GAP_SECONDS)
 
     def finish(self, found: Iterable[str], now: float, *, result: str) -> None:
         """Record one attempt and plan the next one, or give up.
