@@ -1600,7 +1600,10 @@ def _integer(value: JsonValue | None) -> int | None:
     if isinstance(value, float) and value.is_integer():
         return int(value)
     if isinstance(value, str) and value.isdecimal():
-        return int(value)
+        try:
+            return int(value)
+        except ValueError:  # P84: more digits than int() reads
+            return None
     return None
 
 

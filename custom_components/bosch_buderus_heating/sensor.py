@@ -2272,6 +2272,10 @@ class BoschBuderusSensor(
                 # P06.8: decoded as the coding the gateway reports.
                 return coded_display_name(resource)
             return configured_device_name(scalar)
+        if isinstance(scalar, (int, float)) and self.options is not None:
+            # P84: a number where the reading is one of its texts; Home
+            # Assistant refuses a state outside the options with an error.
+            return self._validated_enum_state(str(scalar))
         if isinstance(scalar, (int, float)):
             unit, device_class, _, scale = _measurement_attributes(
                 resource, description.value_key, icom=self._icom
