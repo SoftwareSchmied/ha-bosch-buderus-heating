@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Development
+
+- **CI on work branches:** a push now compares with the last commit of its branch whose CI run passed instead of the push before, so a push of documentation alone after a cancelled or failed run no longer skips the tests of the code before it. Without such a commit, or when GitHub cannot be asked, everything runs; only the change check may read the runs of CI. I tested the change check in a local git repository with simulated GitHub answers only.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]
