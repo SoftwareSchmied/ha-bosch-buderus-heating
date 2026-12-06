@@ -21,10 +21,16 @@ concurrency:
 # checks the parts, and counts as passed when the change does not need them.
 jobs:
   changes:
-    # code: false when only documentation or GitHub forms changed
-    # (scripts/ci_changes.py). full: false for a push to a work branch.
+    # code: false when only documentation or GitHub forms changed since the
+    # target of a pull request or, on a work branch, since the last commit
+    # whose run passed (scripts/ci_changes.py). full: false for a push to a
+    # work branch.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # A push to a work branch compares with the last passed run of CI.
+      actions: read
     outputs:
       code: ${{ steps.scope.outputs.code }}
       full: ${{ steps.scope.outputs.full }}
@@ -40,7 +46,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${EVENT}" = push ] && [ "${REF}" != refs/heads/main ]; then
             echo "full=false" >> "${GITHUB_OUTPUT}"
@@ -53,13 +61,29 @@ jobs:
             echo "code=true" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
+          base=""
           if [ "${EVENT}" = pull_request ]; then
             # The checkout is the merge commit; its first parent is the target.
             base="HEAD^1"
-          elif [ "${EVENT}" = push ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            base="${BEFORE}"
-          else
-            # A new branch, a manual run or an unknown base: everything runs.
+          elif [ "${EVENT}" = push ]; then
+            # A newer push cancels the run of the one before, and a run can
+            # fail: compare with the last commit of this branch whose run of
+            # CI passed, not with the push before.
+            passed="$(gh api --method GET \
+              "repos/${REPOSITORY}/actions/workflows/ci.yml/runs" \
+              -f "branch=${BRANCH}" -f event=push -f status=success -f per_page=1 \
+              --jq '.workflow_runs[0].head_sha')" || passed=""
+            # The token is needed only for this request.
+            unset GH_TOKEN
+            echo "Last passed run of this branch: ${passed:-none}"
+            if [[ "${passed}" =~ ^[0-9a-f]{40}$ ]] \
+              && git merge-base --is-ancestor "${passed}" HEAD 2>/dev/null; then
+              base="${passed}"
+            fi
+          fi
+          if [ -z "${base}" ]; then
+            # A new branch, a manual run, no passed run or one this branch
+            # does not contain: everything runs.
             echo "code=true" >> "${GITHUB_OUTPUT}"
             exit 0
           fi

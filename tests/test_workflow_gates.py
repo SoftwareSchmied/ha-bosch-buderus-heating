@@ -268,6 +268,21 @@ def test_documentation_changes_skip_only_through_job_conditions() -> None:
     assert any("--docs-tests" in step.get("run", "") for step in docs["steps"])
 
 
+def test_only_the_change_check_may_read_the_runs_of_ci() -> None:
+    """P97: the change check asks GitHub for the last passed run of this
+    branch; it alone may read the runs, and it may not write."""
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    assert workflow["permissions"] == {"contents": "read"}
+    jobs = workflow["jobs"]
+    assert jobs["changes"]["permissions"] == {"contents": "read", "actions": "read"}
+    assert [name for name, job in jobs.items() if "permissions" in job] == ["changes"]
+    step = next(step for step in jobs["changes"]["steps"] if step.get("id") == "scope")
+    assert step["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "github.event.before" not in (WORKFLOWS / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+
+
 def test_python_jobs_cache_pip_downloads() -> None:
     for name in ("ci.yml", "release.yml"):
         for job_name, job in _jobs(name).items():
@@ -282,6 +297,7 @@ class _Repository:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self.requests = path.parent / "gh-requests"
         (path / "scripts").mkdir(parents=True)
         shutil.copy(ROOT / "scripts" / "ci_changes.py", path / "scripts")
         self.git("init", "-q", "-b", "main")
@@ -319,7 +335,9 @@ class _Repository:
         self.git("commit", "-q", "-m", "move")
         return self.git("rev-parse", "HEAD")
 
-    def scope(self, event: str, ref: str, before: str) -> dict[str, str]:
+    def scope(self, event: str, ref: str, passed: str | None = None) -> dict[str, str]:
+        """Run the step; GitHub names ``passed`` as the commit of the last
+        passed run of this branch, and None stands for a failed request."""
         step = next(
             step
             for step in _jobs("ci.yml")["changes"]["steps"]
@@ -327,11 +345,25 @@ class _Repository:
         )
         output = self.path.parent / "github-output"
         output.write_text("", encoding="utf-8")
+        # gh, the GitHub CLI of the runners, answers as GitHub would.
+        tools = self.path.parent / "bin"
+        tools.mkdir(exist_ok=True)
+        self.requests.write_text("", encoding="utf-8")
+        answer = "exit 1" if passed is None else f"printf '%s\\n' '{passed}'"
+        gh = tools / "gh"
+        gh.write_text(
+            f'#!/bin/bash\nprintf \'%s\\n\' "$*" >> "{self.requests}"\n{answer}\n',
+            encoding="utf-8",
+        )
+        gh.chmod(0o755)
         environment = {
             **os.environ,
+            "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
             "EVENT": event,
             "REF": ref,
-            "BEFORE": before,
+            "BRANCH": ref.removeprefix("refs/heads/"),
+            "REPOSITORY": "owner/repository",
+            "GH_TOKEN": "token",
             "GITHUB_OUTPUT": str(output),
         }
         # The shell of a run step on GitHub's Linux runners.
@@ -356,13 +388,13 @@ def repository(tmp_path: Path) -> _Repository:
 def test_the_change_check_skips_the_suites_for_documentation_alone(
     repository: _Repository,
 ) -> None:
-    before = repository.git("rev-parse", "HEAD")
+    passed = repository.git("rev-parse", "HEAD")
     repository.commit({"docs/setup.md": "text\n"})
-    work = repository.scope("push", "refs/heads/work/docs", before)
+    work = repository.scope("push", "refs/heads/work/docs", passed)
     assert work == {"full": "false", "code": "false"}
-    before = repository.git("rev-parse", "HEAD")
+    passed = repository.git("rev-parse", "HEAD")
     repository.commit({"custom_components/x/helper.py": "VALUE = 2\n"})
-    assert repository.scope("push", "refs/heads/work/code", before)["code"] == "true"
+    assert repository.scope("push", "refs/heads/work/code", passed)["code"] == "true"
 
 
 def test_a_file_moved_into_the_documentation_runs_the_suites(
@@ -370,17 +402,108 @@ def test_a_file_moved_into_the_documentation_runs_the_suites(
 ) -> None:
     """RV5: git diff shows a moved file only with its new path; a module or
     a test fixture moved below docs/ is still a change of the code."""
-    before = repository.git("rev-parse", "HEAD")
+    passed = repository.git("rev-parse", "HEAD")
     repository.move("custom_components/x/helper.py", "docs/helper.py")
-    assert repository.scope("push", "refs/heads/work/move", before)["code"] == "true"
+    assert repository.scope("push", "refs/heads/work/move", passed)["code"] == "true"
 
 
 def test_a_push_to_main_always_runs_the_suites(repository: _Repository) -> None:
     """RV5: a newer push cancels the run of the one before; on main a push
     of documentation alone must not leave the code of that one untested."""
-    before = repository.git("rev-parse", "HEAD")
+    passed = repository.git("rev-parse", "HEAD")
     repository.commit({"README.md": "text\n"})
-    assert repository.scope("push", "refs/heads/main", before) == {
+    assert repository.scope("push", "refs/heads/main", passed) == {
         "full": "true",
         "code": "true",
     }
+
+
+def test_a_work_branch_compares_with_its_last_passed_run(
+    repository: _Repository,
+) -> None:
+    """P97: a newer push cancels the run of the one before, and a run can
+    fail. A push of documentation alone after such a run compares with the
+    last commit whose run passed, so the code of the run before is tested."""
+    passed = repository.git("rev-parse", "HEAD")
+    cancelled = repository.commit({"custom_components/x/helper.py": "VALUE = 2\n"})
+    repository.commit({"CHANGELOG.md": "text\n"})
+    assert repository.scope("push", "refs/heads/work/beta", passed) == {
+        "full": "false",
+        "code": "true",
+    }
+    # GitHub is asked for the last passed push run of CI on this branch.
+    assert repository.requests.read_text(encoding="utf-8").split() == [
+        "api",
+        "--method",
+        "GET",
+        "repos/owner/repository/actions/workflows/ci.yml/runs",
+        "-f",
+        "branch=work/beta",
+        "-f",
+        "event=push",
+        "-f",
+        "status=success",
+        "-f",
+        "per_page=1",
+        "--jq",
+        ".workflow_runs[0].head_sha",
+    ]
+    # Once the run of that code has passed, documentation alone skips again.
+    assert repository.scope("push", "refs/heads/work/beta", cancelled) == {
+        "full": "false",
+        "code": "false",
+    }
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        None,  # the request failed
+        "",  # no run of this branch has passed
+        "null",
+        "not a commit",
+        "0" * 40,  # a commit this checkout does not have
+        "side",  # a commit that is not part of this branch
+        "HEAD^1",
+    ],
+)
+def test_a_work_branch_without_a_known_passed_run_runs_the_suites(
+    repository: _Repository, answer: str | None
+) -> None:
+    """P97: when GitHub names no passed run, or a commit this branch does
+    not contain, everything runs."""
+    repository.git("checkout", "-q", "-b", "side")
+    side = repository.commit({"docs/side.md": "text\n"})
+    repository.git("checkout", "-q", "main")
+    repository.commit({"docs/main.md": "text\n"})
+    passed = side if answer == "side" else answer
+    assert repository.scope("push", "refs/heads/work/beta", passed) == {
+        "full": "false",
+        "code": "true",
+    }
+
+
+def test_a_manual_run_on_a_work_branch_runs_everything(
+    repository: _Repository,
+) -> None:
+    passed = repository.git("rev-parse", "HEAD")
+    repository.commit({"docs/setup.md": "text\n"})
+    assert repository.scope("workflow_dispatch", "refs/heads/work/beta", passed) == {
+        "full": "true",
+        "code": "true",
+    }
+    assert repository.requests.read_text(encoding="utf-8") == ""
+
+
+def test_a_pull_request_compares_with_its_target(repository: _Repository) -> None:
+    """The checkout of a pull request is the merge commit; its first parent
+    is the target branch, so the request needs no run of GitHub."""
+    repository.git("checkout", "-q", "-b", "work/docs")
+    repository.commit({"docs/setup.md": "text\n"})
+    repository.git("checkout", "-q", "main")
+    repository.git("merge", "-q", "--no-ff", "-m", "merge", "work/docs")
+    assert repository.scope("pull_request", "refs/pull/1/merge") == {
+        "full": "true",
+        "code": "false",
+    }
+    assert repository.requests.read_text(encoding="utf-8") == ""
