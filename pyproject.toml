@@ -27,7 +27,7 @@ test = [
   # Pinned: CI combines the coverage of the parallel test jobs with it.
   "coverage==7.18.0",
   "homeassistant==2026.12.0",
-  "hypothesis==6.170.17",
+  "hypothesis==6.170.27",
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
