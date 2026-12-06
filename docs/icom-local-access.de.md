@@ -323,7 +323,13 @@ Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt oder ausgeschaltet
 denselben Entitäten weiter. Ausgeschaltet bleibt die Anmeldung gespeichert:
 Wird die Cloud-Verbindung wieder eingeschaltet, liest der lokale Zugang die
 Anlage weiter, bis die Cloud ihre ersten Werte geliefert hat; dann übernimmt
-die Cloud dieselben Entitäten.
+die Cloud dieselben Entitäten. Ist die Cloud in diesem Moment gestört oder
+nur langsam, dauert das so lange wie nötig: Der Zugang zeigt *nicht
+erreichbar*, solange die Cloud gestört ist, die Entitäten behalten ihre
+lokalen Werte, und die Störungsanzeige bleibt so, wie sie beim Einschalten
+war. Eine Störung, die in der Zwischenzeit auftritt, meldet die Cloud, wenn
+sie übernimmt, und nicht zusätzlich die lokale Ansicht; eine, die während der
+Störung auftritt und wieder endet, wird nicht gemeldet.
 
 **Lokale Bedienung.** Die Anlage bekommt die Bedienelemente einer
 Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede

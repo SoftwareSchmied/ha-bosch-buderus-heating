@@ -312,7 +312,13 @@ removed or switched off (switched off: 0.9.4, #166), the system continues in
 the same way, under the same entities. Switched off, the sign-in stays saved:
 switching the cloud connection on again keeps the system read through the
 local access until the cloud has delivered its first values, then the cloud
-takes over the same entities.
+takes over the same entities. If the cloud fails or answers only slowly at
+that moment, this lasts as long as needed: the access shows *not reachable*
+while the cloud fails, the entities keep their local values, and the fault
+display stays as it was when the cloud was switched on. A fault that appears
+meanwhile is announced by the cloud when it takes over, not a second time by
+the local view; one that appears and ends again within the failure is not
+announced.
 
 **Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every
