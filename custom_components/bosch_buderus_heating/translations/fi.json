@@ -1336,6 +1336,7 @@
       "controls_locked": "Laite lukitsee tämän asetuksen tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä myöhemmin uudelleen.",
       "controls_unused": "Laite ei käytä tätä asetusta tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_curve_order": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_heat_curve_order": "Lämmityskäyrän alkupiste ei saa olla loppupistettä korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_weather_control_off": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_extra_dhw_duration_zero": "Lisälämmin käyttövesi tarvitsee yli 0 minuutin keston. Aseta ensin kesto. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "extra_hot_water_full_hours": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",

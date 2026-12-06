@@ -1336,6 +1336,7 @@
       "controls_locked": "Apparatet låser i øjeblikket denne indstilling. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen senere.",
       "controls_unused": "Apparatet bruger ikke denne indstilling i øjeblikket. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_curve_order": "Varmekurven og fremløbsgrænserne skal forblive i rigtig rækkefølge: startpunktet og den minimale fremløbstemperatur ikke over slutpunktet og den maksimale fremløbstemperatur. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_heat_curve_order": "Varmekurvens startpunkt skal ligge på eller under dens slutpunkt. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_weather_control_off": "Denne indstilling for varmekredsen virker kun med vejrkompenseret regulering, og kredsen bruger i øjeblikket en anden regulering. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_extra_dhw_duration_zero": "Ekstra varmt vand kræver en varighed på mere end 0 minutter. Indstil først varigheden. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "extra_hot_water_full_hours": "Dette anlæg indstiller varigheden af ekstra varmt vand i hele timer. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",

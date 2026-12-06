@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
+from time import monotonic
 from typing import Any
 
 import pytest
@@ -43,6 +44,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
     WriteValidationError,
 )
+from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.select import build_select_descriptions
 from custom_components.bosch_buderus_heating.writes import (
@@ -206,8 +208,9 @@ def test_room_influence_takes_the_units_the_app_shows(unit):
     resources = _plant({**INFLUENCE_ITEM, "unitOfMeasure": unit})
     description = _numbers(resources)[INFLUENCE]
     assert description.device_class is None
+    # A temperature difference: K also for a Celsius spelling.
     assert description.native_unit_of_measurement == (
-        None if unit in ("", "other") else "°C"
+        None if unit in ("", "other") else "K"
     )
 
 
@@ -312,8 +315,32 @@ async def test_the_other_point_is_compared_as_read_now(hass):
 async def test_another_point_without_a_number_refuses(hass):
     coordinator, cloud = _setup(hass)
     cloud.change(CURVE_MAX, value=None, has_value=False)
-    with pytest.raises((ServiceValidationError, HomeAssistantError)):
+    with pytest.raises(ServiceValidationError) as error:
         await number_entity(hass, coordinator, CURVE_MIN).async_set_native_value(20)
+    assert error.value.translation_key == "heat_curve_order"
+    assert cloud.puts == []
+
+
+async def test_another_point_without_a_current_reading_sends_nothing(hass):
+    """The end point is known but its reading is not current, and the gateway
+    does not answer it with the write either: the order cannot be checked."""
+    coordinator, cloud = _setup(hass)
+    snapshot = coordinator.data[CURVE_MAX]
+    coordinator.data[CURVE_MAX] = replace(
+        snapshot, available=False, freshness=Freshness.STALE
+    )
+    answer = cloud.bulk
+
+    async def without_end_point(gateway, paths, **kwargs):
+        return tuple(
+            item if item.path != CURVE_MAX else BatchItemResult(gateway, CURVE_MAX, 403)
+            for item in await answer(gateway, paths, **kwargs)
+        )
+
+    coordinator.client.get_resources_bulk.side_effect = without_end_point
+    with pytest.raises(ServiceValidationError) as error:
+        await number_entity(hass, coordinator, CURVE_MIN).async_set_native_value(39)
+    assert error.value.translation_key == "write_validation_failed"
     assert cloud.puts == []
 
 
@@ -352,8 +379,9 @@ async def test_a_room_controller_circuit_refuses_the_curve(hass):
 async def test_a_control_type_changed_since_shown_sends_nothing(hass):
     coordinator, cloud = _setup(hass)
     cloud.change(CONTROL_TYPE, value="constants")
-    with pytest.raises((ServiceValidationError, HomeAssistantError)):
+    with pytest.raises(ServiceValidationError) as error:
         await number_entity(hass, coordinator, CURVE_MAX).async_set_native_value(55)
+    assert error.value.translation_key == "write_validation_failed"
     assert cloud.puts == []
 
 
@@ -397,20 +425,20 @@ async def test_a_read_back_timeout_is_not_confirmed(hass):
 
 
 async def test_a_cloud_pause_sends_nothing(hass):
+    """The gateway's protection pause (its circuit breaker is open): each
+    change names the pause and sends nothing, not even its read."""
     coordinator, cloud = _setup(hass)
-    coordinator.control_status = lambda: ("protection_pause", None)
-    snapshot = coordinator.data[CONTROL_TYPE]
-    coordinator.data[CONTROL_TYPE] = replace(
-        snapshot, available=False, freshness=Freshness.STALE
-    )
+    coordinator._circuit_open_until = monotonic() + 600
     with pytest.raises(HomeAssistantError) as error:
         await number_entity(hass, coordinator, CURVE_MIN).async_set_native_value(20)
     assert error.value.translation_key == "command_cloud_protection_pause"
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as error:
         await select_entity(hass, coordinator, CONTROL_TYPE).async_select_option(
             "roomTemperature"
         )
+    assert error.value.translation_key == "command_cloud_protection_pause"
     assert cloud.puts == []
+    assert cloud.bulk_calls == []
 
 
 def test_the_curve_points_are_rows_of_the_dialog_and_the_control_type_is_not(hass):
@@ -538,9 +566,11 @@ async def test_a_switch_on_the_gateway_locks_the_climate_unsent(hass):
     coordinator, cloud = _setup(hass, device_type="K40")
     climate = _climate(hass, coordinator)
     cloud.change(CONTROL_TYPE, value="constants")
-    with pytest.raises((ServiceValidationError, HomeAssistantError)):
+    with pytest.raises(HomeAssistantError):
         await climate.async_set_temperature(temperature=22)
     assert cloud.puts == []
+    # The new control type was read with the refused write and is shown.
+    assert coordinator.data[CONTROL_TYPE].resource.value == "constants"
     assert climate.hvac_modes == [HVACMode.HEAT]
 
 
@@ -609,3 +639,67 @@ def test_names_states_errors_and_icons_in_every_language():
     ):
         assert icons["entity"]["number"][key]["default"].startswith("mdi:")
     assert icons["entity"]["select"]["heating_circuit_control_type"]["default"]
+
+
+# Controls dialog ---------------------------------------------------------------
+
+
+async def _dialog(hass, coordinator):
+    from custom_components.bosch_buderus_heating.config_flow import (
+        BoschBuderusOptionsFlow,
+    )
+
+    options = BoschBuderusOptionsFlow(coordinator.config_entry)
+    options.hass = hass
+    result = await options.async_step_controls()
+    if result.get("step_id") != "operate":
+        result = await options.async_step_operate()
+    return options, result
+
+
+async def test_a_dialog_draft_that_crosses_the_points_sends_nothing(
+    hass, enable_custom_integrations
+):
+    """Base point 25 to 70 with the end point 60 to 65: the draft as a whole
+    breaks the order, so nothing is written."""
+    coordinator, cloud = _setup(hass)
+    options, _ = await _dialog(hass, coordinator)
+    result = await options.async_step_operate(
+        {"controls": {"changes": {CURVE_MIN: 40, CURVE_MAX: 30}}}
+    )
+    assert result["errors"] == {"base": "controls_heat_curve_order"}
+    assert cloud.puts == []
+
+
+async def test_a_dialog_draft_moves_both_points_in_order(
+    hass, enable_custom_integrations
+):
+    """Both points move up past the old end point: the end point goes first,
+    so each write keeps the order; both are confirmed."""
+    resources = _plant(_float(CURVE_MIN, 25, 10, 90), _float(CURVE_MAX, 30, 10, 90))
+    coordinator, cloud = _setup(hass, resources)
+    options, _ = await _dialog(hass, coordinator)
+    result = await options.async_step_operate(
+        {"controls": {"changes": {CURVE_MIN: 40, CURVE_MAX: 50}}}
+    )
+    assert not result["errors"]
+    assert cloud.puts == [(CURVE_MAX, 50.0), (CURVE_MIN, 40.0)]
+    # And down again: the base point goes first.
+    options, _ = await _dialog(hass, coordinator)
+    result = await options.async_step_operate(
+        {"controls": {"changes": {CURVE_MIN: 20, CURVE_MAX: 30}}}
+    )
+    assert not result["errors"]
+    assert cloud.puts[2:] == [(CURVE_MIN, 20.0), (CURVE_MAX, 30.0)]
+
+
+def test_the_write_order_also_for_other_circuit_names():
+    from custom_components.bosch_buderus_heating.controls_flow import _write_order
+
+    low = parse_resource(_float("/heatingCircuits/hcA/heatCurveMin", 25, 10, 90))
+    high = parse_resource(_float("/heatingCircuits/hcA/heatCurveMax", 30, 10, 90))
+    up = sorted(
+        [(low.path, 40, low), (high.path, 50, high)],
+        key=lambda item: _write_order(*item),
+    )
+    assert [path for path, _, _ in up] == [high.path, low.path]

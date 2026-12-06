@@ -45,6 +45,7 @@ from typing import Final
 from . import setting_tables
 from .pointt import Resource
 from .pointt.models import JsonScalar
+from .unit_contracts import TEMPERATURE_UNITS
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 _STRING: Final = frozenset({"stringValue"})
@@ -144,6 +145,23 @@ def curve_counterpart(path: str) -> str | None:
     if match is None:
         return None
     return f"{match[1]}/{_CURVE_POINTS[match[2]]}"
+
+
+def curve_role(path: str) -> str | None:
+    """``"lower"`` for the base point and ``"upper"`` for the end point of a
+    circuit's heating curve, else None (the write order of the dialog)."""
+    match = _CURVE_LEAF.fullmatch(path)
+    if match is None:
+        return None
+    return "lower" if match[2] == "heatCurveMin" else "upper"
+
+
+def room_influence_unit(unit: str | None) -> str | None:
+    """The unit the room influence shows: a temperature difference, so K
+    also for a Celsius spelling; none without a unit or with "other"."""
+    if unit == "K" or TEMPERATURE_UNITS.get(unit or "") == "°C":
+        return "K"
+    return None
 
 
 def _number(resource: Resource) -> float | None:

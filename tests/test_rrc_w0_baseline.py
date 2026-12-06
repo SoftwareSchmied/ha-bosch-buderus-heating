@@ -102,6 +102,11 @@ list (the auxiliary heater power and the fallback operation of a hybrid) once
 at setup on purpose, after every other path: the CT200 tree and the K40 heat
 pump read both once more at setup (the K40 heat pump in one bulk request
 more); neither tree answers them, so entities and the cycle stay the same.
+P90 (0.9.4-beta.5) offers the control type of the K40 heat pump's heating
+circuit as a selection of its advertised values on purpose, disabled by
+default and in the configuration category; its reading is named as its
+state ("Heating circuit 1 - Control type (state)", same unique ID). Only
+these two entries changed in the file; requests stay the same.
 """
 
 from __future__ import annotations

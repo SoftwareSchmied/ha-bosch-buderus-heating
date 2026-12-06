@@ -1336,6 +1336,7 @@
       "controls_locked": "Apparatet låser for øyeblikket denne innstillingen. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt. Prøv igjen senere.",
       "controls_unused": "Apparatet bruker ikke denne innstillingen for øyeblikket. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_curve_order": "Varmekurven og turgrensene må forbli i riktig rekkefølge: startpunktet og minimal turtemperatur ikke over sluttpunktet og maksimal turtemperatur. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
+      "controls_heat_curve_order": "Varmekurvens startpunkt må ligge på eller under sluttpunktet. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_weather_control_off": "Denne innstillingen for varmekretsen virker bare med utetemperaturstyrt regulering, og kretsen bruker for øyeblikket en annen regulering. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_extra_dhw_duration_zero": "Ekstra varmtvann trenger en varighet på mer enn 0 minutter. Still inn varigheten først. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "extra_hot_water_full_hours": "Dette anlegget stiller inn varigheten for ekstra varmtvann i hele timer. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",

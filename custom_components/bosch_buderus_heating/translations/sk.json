@@ -1336,6 +1336,7 @@
       "controls_locked": "Zariadenie momentálne zamyká toto nastavenie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to neskôr.",
       "controls_unused": "Zariadenie toto nastavenie momentálne nepoužíva. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_curve_order": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_heat_curve_order": "Počiatočný bod vykurovacej krivky nesmie byť nad jej koncovým bodom. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_weather_control_off": "Toto nastavenie vykurovacieho okruhu funguje len pri ekvitermickej regulácii a okruh momentálne používa iný spôsob regulácie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_extra_dhw_duration_zero": "Extra ohrev potrebuje trvanie dlhšie ako 0 minút. Najprv nastavte trvanie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "extra_hot_water_full_hours": "Tento systém nastavuje trvanie extra ohrevu v celých hodinách. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú v platnosti.",

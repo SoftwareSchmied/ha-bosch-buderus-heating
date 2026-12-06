@@ -1336,6 +1336,7 @@
       "controls_locked": "Cuireann an trealamh glas faoi láthair ar an socrú seo. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís níos déanaí.",
       "controls_unused": "Ní úsáideann an trealamh an socrú seo faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_curve_order": "Ní mór don chuar téimh agus do theorainneacha an tsreafa fanacht in ord: an bunphointe agus an íosteocht sreafa nach mó ná an críochphointe ná an uasteocht sreafa. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_heat_curve_order": "Ní mór do bhunphointe an chuair téimh fanacht ag a chríochphointe nó faoina bhun. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_weather_control_off": "Ní oibríonn an socrú seo den chiorcad téimh ach le rialú de réir teochta lasmuigh, agus tá rialú eile in úsáid ag an gciorcad faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_extra_dhw_duration_zero": "Teastaíonn fad níos mó ná 0 nóiméad ón uisce te breise. Socraigh an fad ar dtús. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "extra_hot_water_full_hours": "Socraíonn an córas seo fad an uisce te bhreise in uaireanta iomlána. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",

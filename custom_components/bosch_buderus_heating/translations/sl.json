@@ -1336,6 +1336,7 @@
       "controls_locked": "Naprava trenutno zaklepa to nastavitev. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova pozneje.",
       "controls_unused": "Naprava te nastavitve trenutno ne uporablja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_curve_order": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_heat_curve_order": "Začetna točka ogrevalne krivulje ne sme biti nad njeno končno točko. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_weather_control_off": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda potrebuje trajanje, daljše od 0 minut. Najprej nastavite trajanje. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "extra_hot_water_full_hours": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",

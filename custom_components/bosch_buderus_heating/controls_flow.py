@@ -29,7 +29,12 @@ from .entity_resources import fresh_resource
 from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
-from .hc_controls_extra import CONTROL_TYPE_POLICY, CURVE_ORDER_REFUSAL
+from .hc_controls_extra import (
+    CONTROL_TYPE_POLICY,
+    CURVE_ORDER_REFUSAL,
+    curve_counterpart,
+    curve_role,
+)
 from .i18n import LANGUAGES, dialog_config
 from .icom_write import LocalWriteUnavailable
 from .notifications import gateway_notification_key, installation_name
@@ -225,7 +230,8 @@ _LIMIT_PHASES = {
 
 def _write_order(path: str, value: object, before: Resource) -> tuple[bool, int, str]:
     """The position of a draft entry among the writes."""
-    role = limit_role(path)
+    # P90: the heating curve of a circuit without a room controller too.
+    role = limit_role(path) or curve_role(path)
     phase = 0
     if (
         role is not None
@@ -242,7 +248,7 @@ _DRAFT_CHECKED = frozenset({"circuit", "dhw"})
 _REJECTED_ERRORS = {
     "rrc_curve_order": "controls_curve_order",
     # P90: the heating curve of a circuit without a room controller.
-    CURVE_ORDER_REFUSAL: "controls_curve_order",
+    CURVE_ORDER_REFUSAL: "controls_heat_curve_order",
     "rrc_weather_control_off": "controls_weather_control_off",
     "rrc_extra_dhw_duration_zero": "controls_extra_dhw_duration_zero",
     "extra_hot_water_full_hours": "extra_hot_water_full_hours",
@@ -553,7 +559,11 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                         coordinator, self._control_displayed, draft
                     )
                     for path, value in draft.items():
-                        if rrc_contracts.contract_for(path) not in _DRAFT_CHECKED:
+                        if (
+                            rrc_contracts.contract_for(path) not in _DRAFT_CHECKED
+                            # P90: the heating curve of any circuit.
+                            and curve_counterpart(path) is None
+                        ):
                             continue
                         before = self._control_displayed[path]
                         policy = assess_control(before, context_of(coordinator)).policy
