@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Nič ni bilo poslano; najprej spremenite drugo mejo."
     },
+    "heat_curve_order": {
+      "message": "Začetna točka ogrevalne krivulje ne sme biti nad njeno končno točko. Nič ni bilo poslano; najprej spremenite drugo točko."
+    },
     "rrc_weather_control_off": {
       "message": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Nič ni bilo poslano."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Začetna točka ogrevalne krivulje"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Končna točka ogrevalne krivulje"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vpliv prostora"
+      },
       "season_cooling_threshold": {
         "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Samo ogrevanje",
           "cooling": "Samo hlajenje",
           "off": "Izklopljeno"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Vrsta regulacije",
+        "state": {
+          "room": "Regulacija po sobni temperaturi",
+          "outdoor": "Regulacija po zunanji temperaturi",
+          "wdc": "Vremensko vodeno",
+          "wdcoptimized": "Optimizirano vremensko vodeno",
+          "wdcsimplified": "Poenostavljeno vremensko vodeno",
+          "mpc": "Modelno prediktivna regulacija",
+          "room_flow_temperature": "Temperatura dvižnega voda, vodena po sobi",
+          "room_power": "Moč, vodena po sobi",
+          "constant": "Konstantna regulacija",
+          "valve_feedback_control": "Regulacija s povratno informacijo ventila",
+          "isrc": "Regulacija posameznih prostorov (iSRC)",
+          "vbh": "VBH",
+          "external": "Zunanja regulacija"
         }
       },
       "cooling_operation_mode": {

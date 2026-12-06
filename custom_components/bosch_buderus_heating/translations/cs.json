@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Nic nebylo odesláno; nejprve změňte druhou mez."
     },
+    "heat_curve_order": {
+      "message": "Počáteční bod topné křivky nesmí být nad jejím koncovým bodem. Nic nebylo odesláno; nejprve změňte druhý bod."
+    },
     "rrc_weather_control_off": {
       "message": "Toto nastavení topného okruhu funguje jen při ekvitermní regulaci a okruh momentálně používá jiný způsob regulace. Nic nebylo odesláno."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Začátek chlazení podle venkovní teploty"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Počáteční bod topné křivky"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Koncový bod topné křivky"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vliv místnosti"
+      },
       "season_cooling_threshold": {
         "name": "Začátek chlazení podle venkovní teploty"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Pouze topení",
           "cooling": "Pouze chlazení",
           "off": "Vypnuto"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Typ regulace",
+        "state": {
+          "room": "Řízeno pokojovou teplotou",
+          "outdoor": "Řízeno venkovní teplotou",
+          "wdc": "Ekvitermní",
+          "wdcoptimized": "Optimalizovaná ekvitermní",
+          "wdcsimplified": "Zjednodušená ekvitermní",
+          "mpc": "Prediktivní regulace s modelem",
+          "room_flow_temperature": "Výstupní teplota řízená podle místnosti",
+          "room_power": "Výkon řízený podle místnosti",
+          "constant": "Konstantní regulace",
+          "valve_feedback_control": "Regulace se zpětnou vazbou ventilů",
+          "isrc": "Individuální regulace místností (iSRC)",
+          "vbh": "VBH",
+          "external": "Externí regulace"
         }
       },
       "cooling_operation_mode": {

@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Inget skickades; ändra först den andra gränsen."
     },
+    "heat_curve_order": {
+      "message": "Värmekurvans startpunkt måste ligga på eller under slutpunkten. Inget skickades; ändra först den andra punkten."
+    },
     "rrc_weather_control_off": {
       "message": "Den här inställningen för värmekretsen fungerar bara med utetemperaturstyrd reglering, och kretsen använder just nu en annan reglering. Inget skickades."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Kylstart efter utomhustemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Värmekurvans startpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Värmekurvans slutpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Rumspåverkan"
+      },
       "season_cooling_threshold": {
         "name": "Kylstart efter utomhustemperatur"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Endast värme",
           "cooling": "Endast kyla",
           "off": "Av"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Regleringstyp",
+        "state": {
+          "room": "Rumstemperaturstyrd",
+          "outdoor": "Utomhustemperaturstyrd",
+          "wdc": "Väderstyrd",
+          "wdcoptimized": "Optimerad väderstyrd",
+          "wdcsimplified": "Förenklad väderstyrd",
+          "mpc": "Modellbaserad prediktiv reglering",
+          "room_flow_temperature": "Rumsstyrd framledningstemperatur",
+          "room_power": "Rumsstyrd effekt",
+          "constant": "Konstant reglering",
+          "valve_feedback_control": "Ventilåterkopplad reglering",
+          "isrc": "Individuell rumsreglering (iSRC)",
+          "vbh": "VBH",
+          "external": "Extern reglering"
         }
       },
       "cooling_operation_mode": {

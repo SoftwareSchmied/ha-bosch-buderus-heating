@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "La courbe de chauffe et les limites de départ doivent rester dans l'ordre : le point de base et la température de départ minimale pas au-dessus du point final ni de la température de départ maximale. Rien n'a été envoyé ; modifiez d'abord l'autre limite."
     },
+    "heat_curve_order": {
+      "message": "Le point de base de la courbe de chauffe doit rester inférieur ou égal à son point final. Rien n'a été envoyé ; modifiez d'abord l'autre point."
+    },
     "rrc_weather_control_off": {
       "message": "Ce réglage du circuit de chauffage n'agit qu'en régulation en fonction de la température extérieure, et le circuit utilise actuellement une autre régulation. Rien n'a été envoyé."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Début du rafraîchissement selon la température extérieure"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Point de base de la courbe de chauffe"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Point final de la courbe de chauffe"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influence de la pièce"
+      },
       "season_cooling_threshold": {
         "name": "Début du rafraîchissement selon la température extérieure"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Chauffage uniquement",
           "cooling": "Rafraîchissement uniquement",
           "off": "Arrêt"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Type de régulation",
+        "state": {
+          "room": "Régulé selon la température ambiante",
+          "outdoor": "Régulé selon la température extérieure",
+          "wdc": "Régulation selon la température extérieure",
+          "wdcoptimized": "Régulation optimisée selon la température extérieure",
+          "wdcsimplified": "Régulation simplifiée selon la température extérieure",
+          "mpc": "Régulation prédictive à modèle",
+          "room_flow_temperature": "Température de départ régulée par la pièce",
+          "room_power": "Puissance régulée par la pièce",
+          "constant": "Régulation constante",
+          "valve_feedback_control": "Régulation par retour de vanne",
+          "isrc": "Régulation individuelle par pièce (iSRC)",
+          "vbh": "VBH",
+          "external": "Régulation externe"
         }
       },
       "cooling_operation_mode": {

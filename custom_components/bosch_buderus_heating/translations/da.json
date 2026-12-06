@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "Varmekurven og fremløbsgrænserne skal forblive i rigtig rækkefølge: startpunktet og den minimale fremløbstemperatur ikke over slutpunktet og den maksimale fremløbstemperatur. Der blev ikke sendt noget; ændr først den anden grænse."
     },
+    "heat_curve_order": {
+      "message": "Varmekurvens startpunkt skal ligge på eller under dens slutpunkt. Der blev ikke sendt noget; ændr først det andet punkt."
+    },
     "rrc_weather_control_off": {
       "message": "Denne indstilling for varmekredsen virker kun med vejrkompenseret regulering, og kredsen bruger i øjeblikket en anden regulering. Der blev ikke sendt noget."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Kølestart efter udetemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Varmekurvens startpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Varmekurvens slutpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Rumpåvirkning"
+      },
       "season_cooling_threshold": {
         "name": "Kølestart efter udetemperatur"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Kun opvarmning",
           "cooling": "Kun køling",
           "off": "Fra"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Reguleringstype",
+        "state": {
+          "room": "Rumtemperaturstyret",
+          "outdoor": "Udetemperaturstyret",
+          "wdc": "Vejrkompenseret",
+          "wdcoptimized": "Optimeret vejrkompenseret",
+          "wdcsimplified": "Forenklet vejrkompenseret",
+          "mpc": "Modelprædiktiv regulering",
+          "room_flow_temperature": "Rumstyret fremløbstemperatur",
+          "room_power": "Rumstyret effekt",
+          "constant": "Konstant regulering",
+          "valve_feedback_control": "Ventilfeedbackregulering",
+          "isrc": "Individuel rumregulering (iSRC)",
+          "vbh": "VBH",
+          "external": "Ekstern regulering"
         }
       },
       "cooling_operation_mode": {

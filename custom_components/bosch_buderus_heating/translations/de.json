@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Es wurde nichts gesendet; ändere zuerst die andere Grenze."
     },
+    "heat_curve_order": {
+      "message": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Es wurde nichts gesendet; ändere zuerst den anderen Punkt."
+    },
     "rrc_weather_control_off": {
       "message": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Es wurde nichts gesendet."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heizkurve Fußpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heizkurve Endpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Raumeinfluss"
+      },
       "season_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Nur Heizbetrieb",
           "cooling": "Nur Kühlbetrieb",
           "off": "Aus"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Regelungsart",
+        "state": {
+          "room": "Raumtemperaturgeführt",
+          "outdoor": "Außentemperaturgeführt",
+          "wdc": "Witterungsgeführt",
+          "wdcoptimized": "Witterungsgeführt optimiert",
+          "wdcsimplified": "Witterungsgeführt vereinfacht",
+          "mpc": "Modellprädiktive Regelung",
+          "room_flow_temperature": "Raumgeführte Vorlauftemperatur",
+          "room_power": "Raumgeführte Leistung",
+          "constant": "Konstantregelung",
+          "valve_feedback_control": "Ventilrückführungsregelung",
+          "isrc": "Einzelraumregelung (iSRC)",
+          "vbh": "VBH",
+          "external": "Externe Regelung"
         }
       },
       "cooling_operation_mode": {
