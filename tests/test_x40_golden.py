@@ -840,6 +840,62 @@ def _x67_enabled(pattern: str, *, cycle: int = 1) -> tuple[Allow, ...]:
 
 
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
+    # P89: the primary circuit spread takes the condenser outlet TC3, over
+    # which the heat pump controls its spread, where the local access reads
+    # it (the local view of the K40: 24.5 °C against TC1 24.7 °C); otherwise
+    # TC1 as before (the cloud-and-local K40, whose TC3 comes from the cloud
+    # every 15 minutes). The attribute supply_source names the supply.
+    GoldenException(
+        "P89",
+        frozenset({"k40_local_view"}),
+        (
+            Allow(
+                "changed_state",
+                r"000123:heatSources:calculated_primary_spread",
+                before="2.7",
+                after="2.5",
+            ),
+            Allow(
+                "changed_attribute",
+                r"000123:heatSources:calculated_primary_spread",
+                name="supply_temperature",
+                before=24.7,
+                after=24.5,
+            ),
+            Allow(
+                "changed_attribute",
+                r"000123:heatSources:calculated_primary_spread",
+                name="derived_from",
+                before=lambda value: (
+                    value.get("/heatSources/additionalHeater/flowTemp") == "local"
+                ),
+                after=lambda value: (
+                    value.get("/heatSources/hs1/supplyFlowCondenserTemp") == "local"
+                    and "/heatSources/additionalHeater/flowTemp" not in value
+                ),
+            ),
+            Allow(
+                "new_attribute",
+                r"000123:heatSources:calculated_primary_spread",
+                name="supply_source",
+                after="tc3",
+            ),
+        ),
+        "The primary spread takes TC3 like the heat pump's own spread control.",
+    ),
+    GoldenException(
+        "P89",
+        frozenset({"k40_cloud_local"}),
+        (
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                name="supply_source",
+                after="tc1",
+            ),
+        ),
+        "Without a local TC3 the primary spread keeps TC1 and names it.",
+    ),
     # X143: a gateway of the K30/K40 family is asked once after the start (and
     # then daily) for the controller signals it lists below /signals, in a
     # bulk request of its own; the fixtures answer it with 404, so nothing

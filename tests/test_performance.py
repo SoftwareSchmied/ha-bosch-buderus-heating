@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncGenerator, Callable, Iterable
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -24,7 +26,9 @@ from homeassistant.core import HomeAssistant
 from custom_components.bosch_buderus_heating import (
     derived_store as derived_store_module,
 )
+from custom_components.bosch_buderus_heating import performance as performance_module
 from custom_components.bosch_buderus_heating import performance_history
+from custom_components.bosch_buderus_heating.coordinator import SnapshotSource
 from custom_components.bosch_buderus_heating.derived_store import derived_store
 from custom_components.bosch_buderus_heating.performance import (
     HEAT_OUTPUT,
@@ -255,6 +259,162 @@ def test_primary_spread_is_unknown_while_the_pump_stands(
     plant.forget(PC1_FLOW)
     result = primary_spread(plant.coordinator)
     assert result.value is None and result.attributes["reason"] == "inputs_missing"
+
+
+# P89: the heat pump controls its spread over the condenser outlet TC3 against
+# the return TC0; TC1 lies behind the auxiliary heater and carries its heat.
+TC3 = "/heatSources/hs1/supplyFlowCondenserTemp"
+TC3_HS2 = "/heatSources/hs2/supplyFlowCondenserTemp"
+
+
+def condenser(plant: Plant, path: str, value: float, *, local: bool = True) -> Plant:
+    """TC3 as a K40 gives it: a cloud resource, read now by the local access."""
+    plant.cloud(path, value, unit="°C")
+    plant.selection.paired.pop(path, None)
+    if local:
+        plant.selection.paired[path] = replace(
+            plant.coordinator.data[path], source=SnapshotSource.LOCAL
+        )
+    return plant
+
+
+def drop(plant: Plant, path: str) -> Plant:
+    """The plant offers no such reading at all."""
+    plant.selection.paired.pop(path, None)
+    plant.coordinator.data.pop(path, None)
+    plant.coordinator.resources.pop(path, None)
+    return plant
+
+
+def test_primary_spread_takes_the_condenser_outlet_tc3(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    plant = condenser(spreading(air(hass, freezer)), TC3, 24.4)
+    result = primary_spread(plant.coordinator)
+    assert result.value == pytest.approx(1.7)  # 24.4 - 22.7, not 25.9 - 22.7
+    attributes = result.attributes
+    assert attributes["supply_temperature"] == pytest.approx(24.4)
+    assert attributes["supply_source"] == "tc3"
+    assert attributes["return_temperature"] == pytest.approx(22.7)
+    assert attributes["return_is_circuit_return"] is True
+    derived = attributes["derived_from"]
+    assert isinstance(derived, dict)
+    assert derived[TC3] == "local" and derived[TC0] == "cloud"
+    assert TC1 not in derived
+    # The auxiliary heater heats TC1 only: the spread stays the heat pump's.
+    plant.local(TC1, 31.0, unitOfMeasure="C")
+    assert primary_spread(plant.coordinator).value == pytest.approx(1.7)
+    # Without TC3 the spread keeps TC1, as before.
+    drop(plant, TC3)
+    result = primary_spread(plant.coordinator)
+    assert result.value == pytest.approx(8.3)  # 31.0 - 22.7
+    assert result.attributes["supply_source"] == "tc1"
+    assert result.attributes["supply_temperature"] == pytest.approx(31.0)
+    derived = result.attributes["derived_from"]
+    assert isinstance(derived, dict)
+    assert TC3 not in derived and derived[TC1] == "local"
+
+
+def test_primary_spread_with_tc3_is_unknown_while_the_pump_stands(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    plant = condenser(spreading(air(hass, freezer)), TC3, 24.4)
+    plant.flag(PC0_RELAY, False)
+    result = primary_spread(plant.coordinator)
+    assert result.value is None and result.attributes["reason"] == "pump_off"
+    assert result.attributes["supply_source"] == "tc3"
+    # Without the return there is no spread from TC3 either.
+    plant.flag(PC0_RELAY, True)
+    drop(plant, TC0)
+    result = primary_spread(plant.coordinator)
+    assert result.value is None and result.attributes["reason"] == "inputs_missing"
+    assert result.attributes["supply_source"] == "tc3"
+    # Without any supply reading the source is unknown as well.
+    drop(plant, TC3).forget(TC1)
+    assert primary_spread(plant.coordinator).attributes["supply_source"] is None
+
+
+def test_primary_spread_keeps_tc1_without_a_current_local_tc3(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The cloud reads TC3 every 15 minutes, TC1 and TC0 every minute: a TC3
+    from the cloud alone is not combined with a current return."""
+    plant = condenser(spreading(air(hass, freezer)), TC3, 24.4, local=False)
+    result = primary_spread(plant.coordinator)
+    assert result.value == pytest.approx(3.2)
+    assert result.attributes["supply_source"] == "tc1"
+    derived = result.attributes["derived_from"]
+    assert isinstance(derived, dict)
+    assert TC3 not in derived
+    # A marker is no TC3 either.
+    condenser(plant, TC3, -3276.8)
+    assert primary_spread(plant.coordinator).attributes["supply_source"] == "tc1"
+    condenser(plant, TC3, 24.4)
+    assert primary_spread(plant.coordinator).attributes["supply_source"] == "tc3"
+
+
+def test_primary_spread_with_several_condenser_outlets_keeps_tc1(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Two heat pumps (a cascade): which TC3 goes with the common supply and
+    return is unknown, so the spread keeps TC1."""
+    plant = condenser(spreading(air(hass, freezer)), TC3, 24.4)
+    condenser(plant, TC3_HS2, 24.0)
+    result = primary_spread(plant.coordinator)
+    assert result.value == pytest.approx(3.2)
+    assert result.attributes["supply_source"] == "tc1"
+    # A hybrid: only the heat pump (here the second heat source) has a TC3.
+    drop(plant, TC3)
+    result = primary_spread(plant.coordinator)
+    assert result.value == pytest.approx(1.3)  # 24.0 - 22.7
+    assert result.attributes["supply_source"] == "tc3"
+    derived = result.attributes["derived_from"]
+    assert isinstance(derived, dict)
+    assert derived[TC3_HS2] == "local"
+
+
+def test_primary_spread_sensor_follows_tc3(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    plant = condenser(spreading(air(hass, freezer)), TC3, 24.4)
+    sensor = PrimarySpreadSensor(plant.coordinator)
+    assert sensor.unique_id == "gateway-one:heatSources:calculated_primary_spread"
+    assert TC3 in sensor.extra_resource_paths
+    assert TC1 in sensor.extra_resource_paths
+    sensor._result = sensor._derive()
+    assert sensor.native_value == pytest.approx(1.7)
+    assert "supply_source" not in sensor._unrecorded_attributes
+    # Over a cloud outage the inputs count as the value counts them: a current
+    # local TC3 is a supply, a TC3 from the cloud alone is none.
+    plant.forget(TC1)
+    assert sensor._inputs_current() is True
+    condenser(plant, TC3, 24.4, local=False)
+    assert sensor._inputs_current() is False
+    plant.local(TC1, 25.9, unitOfMeasure="C")
+    assert sensor._inputs_current() is True
+    drop(plant, TC0)
+    assert sensor._inputs_current() is False
+
+
+def test_primary_spread_in_a_heat_pump_cascade_keeps_tc1(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cascade whose other heat pumps report no TC3 (yet): the plant model's
+    cascade decides, not the number of TC3 readings."""
+    plant = condenser(spreading(air(hass, freezer)), TC3, 24.4)
+    assert primary_spread(plant.coordinator).attributes["supply_source"] == "tc3"
+    monkeypatch.setattr(
+        performance_module, "current_plant", lambda _c: SimpleNamespace(cascade=True)
+    )
+    result = primary_spread(plant.coordinator)
+    assert result.value == pytest.approx(3.2)
+    assert result.attributes["supply_source"] == "tc1"
+    monkeypatch.setattr(
+        performance_module, "current_plant", lambda _c: SimpleNamespace(cascade=None)
+    )
+    assert primary_spread(plant.coordinator).attributes["supply_source"] == "tc3"
 
 
 def test_brine_spread_inlet_minus_outlet(
