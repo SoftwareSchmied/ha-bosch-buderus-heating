@@ -703,3 +703,36 @@ def test_the_write_order_also_for_other_circuit_names():
         key=lambda item: _write_order(*item),
     )
     assert [path for path, _, _ in up] == [high.path, low.path]
+    down = sorted(
+        [(low.path, 15, low), (high.path, 20, high)],
+        key=lambda item: _write_order(*item),
+    )
+    assert [path for path, _, _ in down] == [low.path, high.path]
+
+
+async def test_a_crossing_draft_of_another_circuit_name_sends_nothing(
+    hass, enable_custom_integrations
+):
+    """The whole draft is checked also for a circuit outside the numbering
+    of the room controllers (here ``hc0``)."""
+    other = "/heatingCircuits/hc0"
+    resources = {
+        path.replace(ROOT, other): replace(
+            resource, path=resource.path.replace(ROOT, other)
+        )
+        for path, resource in _curve_plant().items()
+    }
+    coordinator, cloud = _setup(hass, resources)
+    options, _ = await _dialog(hass, coordinator)
+    result = await options.async_step_operate(
+        {
+            "controls": {
+                "changes": {
+                    other + "/heatCurveMin": 40,
+                    other + "/heatCurveMax": 30,
+                }
+            }
+        }
+    )
+    assert result["errors"] == {"base": "controls_heat_curve_order"}
+    assert cloud.puts == []
