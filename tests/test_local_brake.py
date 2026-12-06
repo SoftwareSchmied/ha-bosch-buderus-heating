@@ -328,7 +328,7 @@ async def test_service_stops_quietly_when_the_budget_closed(service, caplog):
     class Closed:
         calls = 0
 
-        async def read(self, request):
+        async def read(self, request, **_options):
             Closed.calls += 1
             return ReadResult(request, ReadState.ACCESS_ERROR, problem=BUDGET_CLOSED)
 
@@ -354,7 +354,7 @@ async def test_service_stops_quietly_when_the_budget_raises_closed(service, capl
     polling, _ = service(clock)
 
     class Raising:
-        async def read(self, request):
+        async def read(self, request, **_options):
             raise LocalBudgetError(BUDGET_CLOSED)
 
         async def close(self):
