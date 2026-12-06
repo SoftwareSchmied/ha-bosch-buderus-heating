@@ -141,8 +141,11 @@ async def test_generic_controls_follow_once_the_check_is_complete(hass):
     assert _generic(added) == GENERIC_PATHS | {
         "/heatingCircuits/hc1/cooling/outdoorThreshold",
         "/heatingCircuits/hc1/cooling/operationMode",
+        # P90.5: the control type, a disabled selection (not in the dialog).
+        "/heatingCircuits/hc1/controlType",
     }
     assert set(controls(coordinator)) >= GENERIC_PATHS
+    assert "/heatingCircuits/hc1/controlType" not in controls(coordinator)
     await select_entity(hass, coordinator, SWITCH_MODE).async_select_option("forced")
     assert cloud.puts == [(SWITCH_MODE, "forced")]
     lifecycle.unload()

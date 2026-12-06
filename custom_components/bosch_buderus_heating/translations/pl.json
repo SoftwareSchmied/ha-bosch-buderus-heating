@@ -212,6 +212,7 @@
       "local_incomplete_system": "Bramka wciąż zbiera informacje o instalacji. Może to potrwać kilka minut. Poczekaj kilka minut, a następnie ponów sprawdzenie odczytu.",
       "local_invalid_response": "Nie udało się zweryfikować wymaganej odpowiedzi bramki.",
       "local_identity_unverified": "Ta instalacja nie została jeszcze jednoznacznie dopasowana. Pierwsza konfiguracja wymaga dostępnego dostępu przez chmurę oraz zgodnych identyfikatorów bramki i modułu z obu interfejsów. Zweryfikowanych powiązań można następnie używać bez chmury.",
+      "local_identity_incomparable": "Nie udało się porównać chmury i dostępu lokalnego, na przykład dlatego, że jedno z nich nie przekazuje jeszcze w pełni danych instalacji albo żaden moduł nie ma numeru seryjnego po obu stronach. Nie jest to sprzeczność. Nic nie zapisano. Spróbuj ponownie później; jeśli komunikat nie zniknie, dołącz diagnostykę wpisu do zgłoszenia (issue) na GitHubie.",
       "local_identity_conflict": "Tożsamość bramki jest sprzeczna z wybraną instalacją lub inną konfiguracją.",
       "local_configuration_changed": "Wybrane połączenie lub instalacja uległy zmianie. Zamknij to okno i przejrzyj bieżącą konfigurację przed kontynuowaniem.",
       "local_pending_exists": "Dla tej instalacji lub adresu bramki istnieje już inna oczekująca próba. Najpierw wznów ją albo celowo odrzuć.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "Urządzenie obecnie blokuje to ustawienie. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie później.",
       "controls_unused": "Urządzenie w tej chwili nie korzysta z tego ustawienia. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_curve_order": "Krzywa grzewcza i limity zasilania muszą zachować właściwą kolejność: punkt początkowy i minimalna temperatura zasilania nie wyżej niż punkt końcowy i maksymalna temperatura zasilania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_heat_curve_order": "Punkt początkowy krzywej grzewczej nie może być wyżej niż jej punkt końcowy. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_weather_control_off": "To ustawienie obiegu grzewczego działa tylko przy regulacji pogodowej, a obieg używa obecnie innego sposobu regulacji. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_extra_dhw_duration_zero": "Dodatkowa ciepła woda wymaga czasu trwania dłuższego niż 0 minut. Najpierw ustaw czas trwania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "extra_hot_water_full_hours": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_wddw2_manual_unknown": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_rejected": "Urządzenie w tej chwili nie przyjmuje tej wartości. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Sprawdź wartość lub wczytaj wartości ponownie.",
       "cloud_already_connected": "Połączenie z chmurą jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie równoległe logowanie do chmury nie jest jeszcze obsługiwane.",
       "cloud_setup_in_progress": "Otwarta jest już inna konfiguracja chmury. Najpierw zakończ lub zamknij to okno.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Bramka wciąż zbiera informacje o instalacji. Może to potrwać kilka minut. Poczekaj kilka minut, a następnie ponów sprawdzenie odczytu.",
       "local_invalid_response": "Nie udało się zweryfikować wymaganej odpowiedzi bramki.",
       "local_identity_unverified": "Ta instalacja nie została jeszcze jednoznacznie dopasowana. Pierwsza konfiguracja wymaga dostępnego dostępu przez chmurę oraz zgodnych identyfikatorów bramki i modułu z obu interfejsów. Zweryfikowanych powiązań można następnie używać bez chmury.",
+      "local_identity_incomparable": "Nie udało się porównać chmury i dostępu lokalnego, na przykład dlatego, że jedno z nich nie przekazuje jeszcze w pełni danych instalacji albo żaden moduł nie ma numeru seryjnego po obu stronach. Nie jest to sprzeczność. Nic nie zapisano. Spróbuj ponownie później; jeśli komunikat nie zniknie, dołącz diagnostykę wpisu do zgłoszenia (issue) na GitHubie.",
       "local_identity_conflict": "Tożsamość bramki jest sprzeczna z wybraną instalacją lub inną konfiguracją.",
       "local_configuration_changed": "Wybrane połączenie lub instalacja uległy zmianie. Zamknij to okno i przejrzyj bieżącą konfigurację przed kontynuowaniem.",
       "local_pending_exists": "Dla tej instalacji lub adresu bramki istnieje już inna oczekująca próba. Najpierw wznów ją albo celowo odrzuć.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "Dostęp lokalny tej instalacji jest zajęty regularnymi odczytami. Nic nie zapisano. Zaczekaj chwilę i spróbuj ponownie.",
       "cloud_rate_limited_until": "Chmura zażądała przerwy do {until}. Nic nie zapisano. Spróbuj ponownie po tym czasie.",
       "cloud_local_first_conflict": "Chmura i dostęp lokalny nie opisują tej samej instalacji. Nic nie zapisano. Odznacz tę instalację, aby nadal używać jej tylko przez dostęp lokalny.",
+      "cloud_local_first_incomparable": "Nie udało się porównać chmury i dostępu lokalnego, na przykład dlatego, że jedno z nich nie przekazuje jeszcze w pełni danych instalacji albo żaden moduł nie ma numeru seryjnego po obu stronach. Nie jest to sprzeczność. Nic nie zapisano. Spróbuj ponownie później; do tego czasu odznacz tę instalację, aby nadal używać jej przez dostęp lokalny. Jeśli komunikat nie zniknie, dołącz diagnostykę wpisu do zgłoszenia (issue) na GitHubie.",
       "local_plant_known": "Ta bramka należy już do skonfigurowanej instalacji. Wybierz tę instalację zamiast nowej.",
       "auth_expired": "Ta próba logowania wygasła. Otwórz nowy link SingleKey ID wyświetlony powyżej i zaloguj się ponownie.",
       "auth_restart": "Tej próby logowania nie można już użyć. Otwórz nowy link SingleKey ID wyświetlony powyżej i zaloguj się ponownie.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "Krzywa grzewcza i limity zasilania muszą zachować właściwą kolejność: punkt początkowy i minimalna temperatura zasilania nie wyżej niż punkt końcowy i maksymalna temperatura zasilania. Nic nie wysłano; najpierw zmień drugi limit."
     },
+    "heat_curve_order": {
+      "message": "Punkt początkowy krzywej grzewczej nie może być wyżej niż jej punkt końcowy. Nic nie wysłano; najpierw zmień drugi punkt."
+    },
     "rrc_weather_control_off": {
       "message": "To ustawienie obiegu grzewczego działa tylko przy regulacji pogodowej, a obieg używa obecnie innego sposobu regulacji. Nic nie wysłano."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Nic nie wysłano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Nic nie wysłano."
     },
     "rrc_event_invalid_name": {
       "message": "Wpisz nazwę o długości od 1 do 32 bajtów drukowalnego tekstu (mniej znaków przy polskich znakach diakrytycznych lub emoji)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punkt początkowy krzywej grzewczej"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punkt końcowy krzywej grzewczej"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Wpływ pomieszczenia"
+      },
       "season_cooling_threshold": {
         "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
@@ -2965,6 +2985,24 @@
           "off": "Wyłączony"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Typ regulacji",
+        "state": {
+          "room": "Regulacja według temperatury pomieszczenia",
+          "outdoor": "Regulacja według temperatury zewnętrznej",
+          "wdc": "Pogodowa",
+          "wdcoptimized": "Zoptymalizowana pogodowa",
+          "wdcsimplified": "Uproszczona pogodowa",
+          "mpc": "Regulacja predykcyjna z modelem",
+          "room_flow_temperature": "Temperatura zasilania regulowana według pomieszczenia",
+          "room_power": "Moc regulowana według pomieszczenia",
+          "constant": "Regulacja stała",
+          "valve_feedback_control": "Regulacja ze sprzężeniem zwrotnym zaworu",
+          "isrc": "Regulacja poszczególnych pomieszczeń (iSRC)",
+          "vbh": "VBH",
+          "external": "Regulacja zewnętrzna"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Chłodzenie: tryb pracy",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Ręczny",
           "smart": "Smart",
-          "scheduling": "Program czasowy"
+          "scheduling": "Program czasowy",
+          "hand_wash": "Mycie rąk",
+          "shower": "Prysznic",
+          "bath": "Kąpiel",
+          "dish_wash": "Zmywanie"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Program czasowy",
           "legacy_bus_on": "Włączony",
           "legacy_bus_auto": "Automatyczny",
-          "wddw2_bath": "Kąpiel"
+          "wddw2_bath": "Kąpiel",
+          "wddw2_hand_wash": "Mycie rąk",
+          "wddw2_shower": "Prysznic",
+          "wddw2_dish_wash": "Zmywanie"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Program czasowy",
               "legacy_bus_on": "Włączony",
               "legacy_bus_auto": "Automatyczny",
-              "wddw2_bath": "Kąpiel"
+              "wddw2_bath": "Kąpiel",
+              "wddw2_hand_wash": "Mycie rąk",
+              "wddw2_shower": "Prysznic",
+              "wddw2_dish_wash": "Zmywanie"
             }
           }
         }

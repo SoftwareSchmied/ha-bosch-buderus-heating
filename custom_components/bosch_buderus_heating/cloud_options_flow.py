@@ -37,7 +37,8 @@ from .configuration_access import EntryConfiguration
 from .configuration_management import ConnectionEdit, not_found_bindings
 from .connection_flow import ConnectionOptionsFlow
 from .const import CONF_BRAND, DOMAIN
-from .local_identity import verify_local_first_merges
+from .local_identity import ComparisonRefused, verify_local_first_merges
+from .local_setup_history import cloud_sign_in_history
 from .pointt import (
     AuthenticationError,
     AuthTokens,
@@ -60,6 +61,8 @@ LOCAL_FIRST_ERRORS = frozenset(
         "cloud_local_first_local_unavailable",
         "cloud_local_first_local_busy",
         "cloud_local_first_conflict",
+        # P81 (#169): the two systems could not be compared (no contradiction).
+        "cloud_local_first_incomparable",
     }
 )
 
@@ -106,6 +109,27 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._cloud_brand = Brand(user_input["brand"])
         self._cloud_backoff = RateLimitBackoff()
         return self._start_authorization()
+
+    def _note_comparison(self, step: str, error: ConfigurationError) -> None:
+        """P81 (#169): keep why a comparison of the cloud's and the local
+        system refused to join them, as a fixed reason without any value.
+
+        In the sign-in dialog it is the detail of the attempt the dialog
+        notes anyway (``access_checked``); otherwise (a selection on an
+        existing cloud access, which notes no sign-in) an attempt of its own
+        with the dialog step.
+        """
+        if not isinstance(error, ComparisonRefused):
+            return
+        if self._auth_checking:
+            self._auth_detail = error.reason
+            return
+        try:
+            cloud_sign_in_history(self.hass, self._entry.entry_id).add(
+                step, str(error), detail=error.reason
+            )
+        except Exception:  # the history only explains; it never stops a dialog
+            _LOGGER.debug("Cloud comparison attempt not noted")
 
     def _claim_abort(self, error: ConfigurationError) -> ConfigFlowResult:
         return self.async_abort(
@@ -426,6 +450,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                     *LOCAL_FIRST_ERRORS,
                 }:
                     return self._claim_abort(error)
+                self._note_comparison("cloud_select", error)
                 errors = {"base": str(error)}
             except BaconError:
                 errors = {"base": "invalid_auth"}
@@ -528,6 +553,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 except ConfigurationError as error:
                     if str(error) not in LOCAL_FIRST_ERRORS:
                         raise
+                    self._note_comparison("connection_discover", error)
                     errors = {"base": str(error)}
                 else:
                     # The selection is saved; back to the connection's menu.

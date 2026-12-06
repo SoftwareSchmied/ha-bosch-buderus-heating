@@ -5,12 +5,14 @@ and its own name. Two entities of one device with the same full name cannot
 be told apart in a dashboard, a list or a voice assistant. Every plant of
 the golden master is set up as a new installation in each of the 19
 languages and as the update of the installation of 0.9.3-beta.6 in each
-language, through the same setups as ``tests/test_numbered_entity_ids.py``
-(``numbered_entity_ids``, ``updated_entity_ids``), and the full names are
-compared between the
-active entities of each device, across platforms: those not disabled by the
-integration. The full name is made like Home Assistant makes it, from the
-registry: the name of the device and the entity's own name. The states are
+language, and the full names are compared between the active entities of
+each device, across platforms: those not disabled by the integration. P82:
+the check (``same_name_problems``) runs in the setups of
+``test_no_entity_gets_a_numbered_entity_id`` in
+``tests/test_numbered_entity_ids.py``, so each plant is set up once per
+language and not a second time for this check alone. The full name is made
+like Home Assistant makes it, from the registry: the name of the device and
+the entity's own name. The states are
 read after the setup has ended; older Home Assistant versions such as
 2026.5 write the state an unloaded entity leaves behind (unavailable,
 restored) with the entity's own name only, without the device name. Letter
@@ -31,13 +33,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.name_translations import LANGUAGES
 from tests import test_x40_golden as golden
-from tests.test_numbered_entity_ids import (
-    _beta6,
-    numbered_entity_ids,
-    updated_entity_ids,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,45 +106,28 @@ def same_names(hass: HomeAssistant) -> list[list[tuple[str, str, str]]]:
     return [sorted(group) for group in groups.values() if len(group) > 1]
 
 
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.parametrize("name", sorted(golden.PLANTS))
-async def test_no_device_has_two_active_entities_with_one_name(
-    hass: HomeAssistant, freezer: Any, name: str
-) -> None:
-    """A new installation in every language, and the update of the
-    installation of 0.9.3-beta.6 in every language (X63): on each device
-    every active entity has a name of its own, but the named cases. After the
-    update only the entities a new installation has count; an entity of
-    0.9.3-beta.6 the integration no longer makes keeps its old name."""
-    freezer.move_to(golden.FROZEN)
-    plant = golden.PLANTS[name]
-    before = _beta6(name)
-    problems: list[str] = []
-
-    def check(language: str, kind: str, shown: set[str] | None = None) -> None:
-        for group in same_names(hass):
-            others = [
-                entity_id
-                for entity_id, unique_id, _name in group
-                if not allowed(name, language, unique_id)
-                and (shown is None or entity_id in shown)
-            ]
-            # One entity keeps the name; each other one needs its case.
-            if len(others) > 1:
-                problems.append(f"{language} {kind}: {group[0][2]!r} {others}")
-
-    for language in LANGUAGES:
-        fresh, _found = await numbered_entity_ids(hass, plant, language)
-        check(language, "new")
-        if before is None:
-            continue
-        updated, _found = await updated_entity_ids(hass, plant, language, before)
-        check(
-            language,
-            "update",
-            {entity_id for key, entity_id in updated.items() if key in fresh},
-        )
-    assert problems == []
+def same_name_problems(
+    hass: HomeAssistant,
+    plant: str,
+    language: str,
+    kind: str,
+    shown: set[str] | None = None,
+) -> list[str]:
+    """Each name that more than one active entity of a device has, but the
+    named cases (one entity keeps the name; each other one needs its case).
+    ``shown``: only these entity IDs count (after an update, the entities a
+    new installation has)."""
+    problems = []
+    for group in same_names(hass):
+        others = [
+            entity_id
+            for entity_id, unique_id, _name in group
+            if not allowed(plant, language, unique_id)
+            and (shown is None or entity_id in shown)
+        ]
+        if len(others) > 1:
+            problems.append(f"{language} {kind}: {group[0][2]!r} {others}")
+    return problems
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")

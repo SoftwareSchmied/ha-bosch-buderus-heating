@@ -212,6 +212,7 @@
       "local_incomplete_system": "La pasarela todavía está recopilando la información de su instalación. Puede tardar unos minutos. Espera unos minutos y vuelve a probar la comprobación de lectura.",
       "local_invalid_response": "No se pudo verificar una respuesta necesaria de la pasarela.",
       "local_identity_unverified": "Esta instalación aún no se ha emparejado de forma inequívoca. La primera configuración requiere un acceso a la nube disponible e identificadores de pasarela y de módulo coincidentes de ambas interfaces. Los vínculos verificados se pueden usar después sin la nube.",
+      "local_identity_incomparable": "No se pudieron comparar la nube y el acceso local, por ejemplo porque uno de los dos aún no informa de forma completa los datos de la instalación o porque ningún módulo tiene número de serie en ambos lados. No se trata de una contradicción. No se guardó nada. Inténtalo de nuevo más tarde; si el mensaje persiste, adjunta el diagnóstico de la entrada a un issue en GitHub.",
       "local_identity_conflict": "La identidad de la pasarela entra en conflicto con la instalación seleccionada o con otra configuración.",
       "local_configuration_changed": "La conexión o la instalación seleccionada ha cambiado. Cierra este cuadro de diálogo y revisa la configuración actual antes de continuar.",
       "local_pending_exists": "Existe otro intento pendiente para esta instalación o dirección de pasarela. Reanúdalo o descártalo de forma deliberada primero.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "El equipo bloquea actualmente este ajuste. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo más tarde.",
       "controls_unused": "El equipo no utiliza este ajuste en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_curve_order": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_heat_curve_order": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_weather_control_off": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_extra_dhw_duration_zero": "El agua caliente extra necesita una duración de más de 0 minutos. Ajusta primero la duración. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "extra_hot_water_full_hours": "Esta instalación define la duración del agua caliente extra en horas completas. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_wddw2_manual_unknown": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_rejected": "El equipo no acepta este valor en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Comprueba el valor o vuelve a cargar los valores.",
       "cloud_already_connected": "Ya hay una conexión a la nube configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite un segundo inicio de sesión paralelo en la nube.",
       "cloud_setup_in_progress": "Ya hay otra configuración de la nube abierta. Termina o cierra primero ese cuadro de diálogo.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "La pasarela todavía está recopilando la información de su instalación. Puede tardar unos minutos. Espera unos minutos y vuelve a probar la comprobación de lectura.",
       "local_invalid_response": "No se pudo verificar una respuesta necesaria de la pasarela.",
       "local_identity_unverified": "Esta instalación aún no se ha emparejado de forma inequívoca. La primera configuración requiere un acceso a la nube disponible e identificadores de pasarela y de módulo coincidentes de ambas interfaces. Los vínculos verificados se pueden usar después sin la nube.",
+      "local_identity_incomparable": "No se pudieron comparar la nube y el acceso local, por ejemplo porque uno de los dos aún no informa de forma completa los datos de la instalación o porque ningún módulo tiene número de serie en ambos lados. No se trata de una contradicción. No se guardó nada. Inténtalo de nuevo más tarde; si el mensaje persiste, adjunta el diagnóstico de la entrada a un issue en GitHub.",
       "local_identity_conflict": "La identidad de la pasarela entra en conflicto con la instalación seleccionada o con otra configuración.",
       "local_configuration_changed": "La conexión o la instalación seleccionada ha cambiado. Cierra este cuadro de diálogo y revisa la configuración actual antes de continuar.",
       "local_pending_exists": "Existe otro intento pendiente para esta instalación o dirección de pasarela. Reanúdalo o descártalo de forma deliberada primero.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "El acceso local de esta instalación está ocupado con sus consultas periódicas. No se guardó nada. Espera un momento e inténtalo de nuevo.",
       "cloud_rate_limited_until": "La nube ha solicitado una pausa hasta {until}. No se guardó nada. Inténtalo de nuevo después.",
       "cloud_local_first_conflict": "La nube y el acceso local no describen la misma instalación. No se guardó nada. Desmarca esta instalación para seguir usándola solo a través de su acceso local.",
+      "cloud_local_first_incomparable": "No se pudieron comparar la nube y el acceso local, por ejemplo porque uno de los dos aún no informa de forma completa los datos de la instalación o porque ningún módulo tiene número de serie en ambos lados. No se trata de una contradicción. No se guardó nada. Inténtalo de nuevo más tarde; mientras tanto, desmarca esta instalación para seguir usándola a través de su acceso local. Si el mensaje persiste, adjunta el diagnóstico de la entrada a un issue en GitHub.",
       "local_plant_known": "Esta pasarela ya pertenece a una instalación configurada. Elige esa instalación en lugar de una nueva.",
       "auth_expired": "Este intento de inicio de sesión ha caducado. Abre el nuevo enlace de SingleKey ID que aparece arriba e inicia sesión de nuevo.",
       "auth_restart": "Este intento de inicio de sesión ya no se puede usar. Abre el nuevo enlace de SingleKey ID que aparece arriba e inicia sesión de nuevo.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. No se envió nada; cambia primero el otro límite."
     },
+    "heat_curve_order": {
+      "message": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. No se envió nada; cambia primero el otro punto."
+    },
     "rrc_weather_control_off": {
       "message": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. No se envió nada."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Esta instalación define la duración del agua caliente extra en horas completas. No se envió nada."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. No se envió nada."
     },
     "rrc_event_invalid_name": {
       "message": "Introduce un nombre de 1 a 32 bytes de texto imprimible (menos caracteres si hay tildes o emojis)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punto base de la curva de calefacción"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punto final de la curva de calefacción"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influencia de la habitación"
+      },
       "season_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"
       },
@@ -2965,6 +2985,24 @@
           "off": "Apagada"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Tipo de regulación",
+        "state": {
+          "room": "Regulación por temperatura ambiente",
+          "outdoor": "Regulación por temperatura exterior",
+          "wdc": "Compensada por temperatura exterior",
+          "wdcoptimized": "Compensada por temperatura exterior optimizada",
+          "wdcsimplified": "Compensada por temperatura exterior simplificada",
+          "mpc": "Regulación predictiva basada en modelo",
+          "room_flow_temperature": "Temperatura de impulsión regulada por ambiente",
+          "room_power": "Potencia regulada por ambiente",
+          "constant": "Regulación constante",
+          "valve_feedback_control": "Regulación con realimentación de válvula",
+          "isrc": "Regulación individual por habitación (iSRC)",
+          "vbh": "VBH",
+          "external": "Regulación externa"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Refrigeración: modo de funcionamiento",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Inteligente",
-          "scheduling": "Programa horario"
+          "scheduling": "Programa horario",
+          "hand_wash": "Lavado de manos",
+          "shower": "Ducha",
+          "bath": "Baño",
+          "dish_wash": "Fregado"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Programa horario",
           "legacy_bus_on": "Encendido",
           "legacy_bus_auto": "Automático",
-          "wddw2_bath": "Baño"
+          "wddw2_bath": "Baño",
+          "wddw2_hand_wash": "Lavado de manos",
+          "wddw2_shower": "Ducha",
+          "wddw2_dish_wash": "Fregado"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Programa horario",
               "legacy_bus_on": "Encendido",
               "legacy_bus_auto": "Automático",
-              "wddw2_bath": "Baño"
+              "wddw2_bath": "Baño",
+              "wddw2_hand_wash": "Lavado de manos",
+              "wddw2_shower": "Ducha",
+              "wddw2_dish_wash": "Fregado"
             }
           }
         }

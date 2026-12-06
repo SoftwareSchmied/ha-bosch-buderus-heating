@@ -37,7 +37,10 @@ from tests.test_connection_runtime import settle
 from tests.test_local_faults import ITEM, Steps
 from tests.test_managed_local_plant import fault_view
 
-pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 SENSOR = "defectiveTempSensor"
 VALVE = "eTRVValveStatus"
 _READS = itertools.count(5000.0)

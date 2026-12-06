@@ -425,17 +425,122 @@ async def test_two_gateways_only_the_own_certificate_is_offered(
     )
 
 
-async def test_announcement_during_operation_sends_nothing(
+async def test_announcement_during_operation_is_known_by_its_certificate(
     hass, supported, journal, lan, down, monkeypatch, certificates
 ):
+    # P81 (#169): the access is saved with a host name and works; the gateway
+    # announces an IP address. One handshake shows the confirmed certificate:
+    # no notice of a new gateway, no note, nothing sent, nothing changed.
     _, management, _ = await configured(hass, monkeypatch, certificates)
     before = management.current()
     down["down"] = False
     await lan.start(MOVED, 0)
-    result = await discover(hass, host=MOVED, hostname="renamed.example.invalid.")
-    assert result["type"] == FlowResultType.FORM  # unchanged behaviour
-    assert not lan.handshakes and not issues(hass)
+    for _ in range(2):
+        result = await discover(hass, host=MOVED, hostname="renamed.example.invalid.")
+        assert result["type"] == FlowResultType.ABORT
+        assert result["reason"] == "already_configured"
+    assert lan.handshakes == [MOVED] and not lan.requests  # checked once
+    assert not issues(hass)
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert management.current() == before
+
+
+async def test_another_gateway_during_operation_is_still_announced(
+    hass, supported, journal, lan, down, monkeypatch, certificates
+):
+    # P81: an unknown gateway (another certificate) stays a notice.
+    _, management, _ = await configured(hass, monkeypatch, certificates)
+    before = management.current()
+    down["down"] = False
+    await lan.start(OTHER, 1)
+    result = await discover(
+        hass, name="another", host=OTHER, hostname="other.example.invalid."
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert lan.handshakes == [OTHER] and not lan.requests
+    assert not issues(hass) and management.current() == before
+
+
+async def test_without_a_saved_access_nothing_is_checked(hass, monkeypatch):
+    # Without a saved local access there is nothing to compare with.
+    calls = []
+
+    async def handshake(endpoint):
+        calls.append(endpoint)
+        return b"\x01" * 32
+
+    monkeypatch.setattr(address, "_handshake", handshake)
+    monkeypatch.setattr(address, "_accesses", lambda hass: iter(()))
+    assert not await address.announced_gateway_known(hass, (LocalEndpoint(MOVED),))
+    assert not calls
+
+
+@pytest.mark.parametrize(
+    ("answer", "known"),
+    [
+        (b"\x01" * 32, True),
+        (b"\x02" * 32, False),
+        (None, False),
+        (RuntimeError("socket guard"), False),
+    ],
+)
+async def test_a_known_gateway_needs_the_confirmed_certificate(
+    hass, monkeypatch, answer, known
+):
+    # A working access saved with a host name; the access state is not asked.
+    match = fake_access("c", "01" * 32, host="gateway.example.invalid")
+    monkeypatch.setattr(address, "_accesses", lambda hass: iter([match]))
+    calls = []
+
+    async def handshake(endpoint):
+        calls.append(endpoint)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(address, "_handshake", handshake)
+    for _ in range(2):
+        assert (
+            await address.announced_gateway_known(
+                hass, (LocalEndpoint("gateway.example.invalid"), LocalEndpoint(MOVED))
+            )
+            is known
+        )
+    # Only the literal address, once; names are never resolved for it.
+    assert calls == [LocalEndpoint(MOVED)]
+    assert not address._candidates(hass)
+
+
+async def test_a_known_gateway_check_respects_the_budget(hass, monkeypatch):
+    monkeypatch.setattr(
+        address, "_accesses", lambda hass: iter([fake_access("c", "01" * 32)])
+    )
+    calls = []
+
+    async def handshake(endpoint):
+        calls.append(endpoint)
+        return b"\x01" * 32
+
+    monkeypatch.setattr(address, "_handshake", handshake)
+    checks = address._checks(hass)
+    while checks.admit():
+        pass
+    assert not await address.announced_gateway_known(hass, (LocalEndpoint(MOVED),))
+    assert not calls
+
+
+def test_known_results_are_bounded_and_expire(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(address, "monotonic", lambda: now[0])
+    checks = address._Checks()
+    for n in range(address.MAX_HINTS + 5):
+        checks.note_certificate(LocalEndpoint(f"192.168.3.{n}"), b"\x01" * 32)
+    assert len(checks.known) == address.MAX_HINTS
+    last = LocalEndpoint(f"192.168.3.{address.MAX_HINTS + 4}")
+    assert checks.recent_certificate(last) == (b"\x01" * 32,)
+    now[0] += address.CHECK_INTERVAL
+    assert checks.recent_certificate(last) is None
+    assert last not in checks.known
 
 
 async def test_repeated_announcements_are_checked_once(

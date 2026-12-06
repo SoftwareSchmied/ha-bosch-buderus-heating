@@ -129,7 +129,8 @@ calls are rejected before any write; select the mode separately first. Since
 cards, scripts and bridges do) is accepted; only a different mode is
 rejected. Also since 0.9.3-beta.8 a thermostat that can be switched off can
 be switched on again (`climate.turn_on`, for example by a voice assistant):
-an iCom circuit switched off with 0 in its current mode, otherwise in the
+an iCom circuit switched off with 0, or since 0.9.4-beta.5 a circuit
+switched off with its summer/winter switching, in its current mode, otherwise in the
 mode the circuit had before the off (kept over a restart of Home Assistant),
 otherwise in auto, heat or cool, whichever is offered first. A circuit that
 is not off stays as it is.
@@ -218,6 +219,26 @@ circuit climate.
 - **No entity of its own.** The temporary setpoint gets no number entity and
   no row in the controls dialog. The existing sensor of the temporary
   setpoint stays as it was.
+- **Looked up after a change to automatic mode.** Some controllers offer
+  `temporaryRoomSetpoint` only in automatic mode; a K40 answered "not found"
+  (404) for it in manual mode. Up to 0.9.4-beta.4 a start in manual mode
+  therefore did not find it, and the climate offered no target in automatic
+  mode until the next start. Since 0.9.4-beta.5, when a circuit's mode
+  becomes automatic (changed here, in the app or on the controller) and its
+  temporary setpoint is unknown or was answered "not found", I read it once,
+  about ten seconds later (a read only, nothing is written). Found, it is
+  read with its group from then on, the climate takes a target in automatic
+  mode and the clear button follows, without a restart. It is read once per
+  change, not again while the mode stays automatic, at most four times per
+  circuit and twelve times in all per hour and at least a minute apart; a
+  cloud pause or rate limit moves the read to a later poll, and a read
+  without an answer is repeated once. Until now a temporary setpoint not
+  found at the start was read again only after the next start or a new
+  search of the system. Circuits of a room controller are left out.
+  Without a temporary setpoint the climate offers no target in automatic
+  mode, and Home Assistant itself refuses a target there; select Heat to
+  set one. The diagnostics count these reads under
+  `circuit_temporary_lookup`. Expected, untested on a real device.
 
 When a temporary setpoint ends by itself (for example at the next switch
 point of the program), the climate shows it until the next regular reading
@@ -320,6 +341,51 @@ setpoint sensors show unknown with `reported_state: off`.
 
 This is expected, untested on a real system; reports are welcome.
 
+### Switching a circuit off with its summer/winter switching
+
+Since 0.9.4-beta.5 a heating circuit whose operating mode offers no "off"
+(only `auto` and `manual`), but whose summer/winter switching
+(`suWiSwitchMode`) is writable and offers `off`, can be switched off from
+the thermostat. Some K30 and K40 gateways report such circuits. The
+thermostat writes `suWiSwitchMode` = `off` and confirms it by reading it
+back; the operating mode stays as it is. The thermostat shows off while this
+setting reads `off`, whatever the circuit's status (`currentSuWiMode`)
+says, also when it was set in the select **Summer/winter switching** or in
+the app. I expect this to switch the whole circuit off, its cooling as
+well.
+
+- Switching on: heat or auto writes the value the switching had before the
+  off (`automatic` or `forced`). The thermostat keeps it over a restart of
+  Home Assistant and also takes a value set in the select or the app.
+  Without a known value it writes `automatic` (the heating limit decides as
+  usual), or `forced` when the circuit does not offer `automatic`. A mode
+  other than the current one is written first, then the switching; if the
+  mode is refused, nothing else is sent and the circuit stays off; if the
+  switching is refused after it, the circuit stays off in the new mode.
+  `climate.turn_on` switches on in the current mode.
+- A target temperature while the circuit is off changes only the setpoint;
+  the circuit stays off.
+- Only where the switching offers `off` together with `automatic` or
+  `forced` and reads one of these values; not while it reads `cooling`
+  (Cooling only), as switching on would change that choice. Not on iCom gateways (they keep the off
+  with the setpoint 0 above), not on room controllers, not with the control
+  type `ISRC` or `constants`, and not on a plant that reports the central
+  season switching (`/system/seasonOptimizer/mode`): which of the two
+  settings applies there is not known, so the central select stays the way
+  to switch the season.
+- Each change reads the mode, the season, the control type and the
+  switching again first; if anything changed, nothing is sent. Without a
+  current reading of the switching nothing is sent either. After a change
+  that was not confirmed, the thermostat shows no mode until the switching
+  is read again, at most for the validity limit of its last reading; a
+  switching reported as not used, or one without a valid reading after that
+  limit, decides nothing and the mode is shown as before.
+- After a confirmed change of the switching (also in the select), the
+  circuit's status is read again about five seconds later.
+
+I tested this with simulated answers only; it is expected, untested on a
+real system. Reports are welcome.
+
 ### Heating and cooling season
 
 Since 0.9.3-beta.7 the thermostat follows the circuit's season. It comes from
@@ -341,9 +407,11 @@ a circuit; a reading of it that is not valid or not known still makes the
 season unclear, and it is read again before every change. While the season
 is unclear, the thermostat stays shown with its mode, target and room
 temperature, but offers no change (`write_lock` `season`); a change is
-refused with a message naming the season. The thermostat never writes a
-season (`suWiSwitchMode`, `seasonOptimizer/mode`); these stay with their
-own entities.
+refused with a message naming the season. The thermostat never writes the
+central season switching (`seasonOptimizer/mode`); it writes a circuit's
+summer/winter switching (`suWiSwitchMode`) only to switch a circuit off
+whose mode offers no "off", and on again (see
+[above](#switching-a-circuit-off-with-its-summerwinter-switching)).
 
 - **K30/K40 gateways, cooling.** On K30/K40 gateways the heating circuit
   thermostat now follows the circuit's season like the HomeCom Easy app:
@@ -447,8 +515,8 @@ Reports are welcome.
 | Cooling temperature | `cooling/temperatureLevels/on` | number | no |
 | Heating temperature, setback temperature | `temperatureLevels/comfort2`, `eco` | number | yes (since 0.9.0) |
 
-- **Summer/winter switching** of one circuit (iCom/KM200 gateways): the
-  options are the codes the circuit offers among `automatic`
+- **Summer/winter switching** of one circuit (iCom/KM200 gateways, some
+  K30/K40 gateways): the options are the codes the circuit offers among `automatic`
   (Automatic), `forced` (Heating only), `cooling` (Cooling only) and `off`
   (Off); another code is left out. The central season
   switching of a K40 stays as it is (see [season switching](season-switching.md)).
@@ -568,6 +636,62 @@ and is confirmed by reading it back; nothing is sent again.
   check described above.
 - The diagnostics count, per function, the paths found, the writable ones and
   those with a list or limits (see [diagnostics](diagnostics.md)).
+
+### Heating curve, room influence and control type of a circuit
+
+Since 0.9.4-beta.5 a heating circuit without a room controller gets these
+settings where the gateway reports them as writable. An iCom gateway reports
+the heating curve and the room influence of a circuit with limits; on a
+weather-compensated circuit without a room sensor the heating curve is often
+the only setting that changes the heat. They are **expected, untested on a
+real installation**; only simulated data in automated tests. Reports are
+welcome.
+
+| Setting | Path | Entity | Default | Condition |
+| --- | --- | --- | --- | --- |
+| Heating curve base point | `heatCurveMin` | number | enabled | writable, minimum and maximum, a temperature unit |
+| Heating curve end point | `heatCurveMax` | number | enabled | writable, minimum and maximum, a temperature unit |
+| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C |
+| Control type | `controlType` | select | **disabled** | writable, at least two advertised values besides `ISRC` |
+
+- **Limits and steps:** the limits and the step come from the gateway;
+  without a step whole degrees, counted from the minimum. A value off the
+  grid or outside the limits is refused, not rounded.
+- **Order of the heating curve:** the base point never goes above the end
+  point (equal is allowed). Each change reads the other point again in the
+  same request; a value that would cross it is refused with a message and
+  nothing is sent. Without a current reading of the other point nothing is
+  sent either. To move both points past each other, change first the one
+  that keeps the order; the controls dialog checks the whole draft and
+  writes both points in that order itself.
+- **Room influence:** how strongly the room temperature corrects the supply
+  temperature, as a temperature difference (shown in K, also where the
+  gateway reports °C, without a temperature device class). It only acts
+  where the controller measures the room.
+- **Control type:** disabled by default, because it changes how the
+  controller runs the circuit (for example weather-compensated or room
+  temperature controlled). The selection offers the values the gateway
+  advertises; the known ones are translated like the reading, others are
+  shown as reported. Single room control (`ISRC`) is never offered or
+  written: it needs a room controller with its zones and would lock every
+  circuit setting here. A circuit that runs on `ISRC` keeps it. After a
+  confirmed change the climate entity and the circuit settings follow the
+  new control type at once: `constants` makes the climate read-only,
+  another type makes it controllable again. The control type is not a row
+  of the controls dialog.
+- **Write rules:** as for the other circuit settings, each change reads the
+  setting, the control type and, for a heating curve point, the other point
+  again in one request right before its one write, and is confirmed by
+  reading it back. A refused write, a timeout or a read-back without the new
+  value gives an error message, and nothing is sent again; during a cloud
+  pause nothing is sent. A circuit run by a room controller (`ISRC`) refuses
+  these changes.
+- **Readings:** the existing sensors of these paths stay with their entity
+  IDs; next to the new control their name says "(state)".
+- **Room controllers:** the circuits of a TC100.2 or CT200 keep their own
+  heating curve settings (see [room controllers](room-controllers.md)); none
+  of these entities is created for them. Like the other generic circuit
+  settings they wait for the room controller check described above.
 
 ### Silent mode, low-noise operation and pool
 
@@ -1325,7 +1449,9 @@ can neither show nor change them:
   overshoot) and its minimum compressor speed.
 
 Room controllers of the RRC 2.0 platform report their heating curve and
-both supply limits themselves (see [room controllers](room-controllers.md));
+both supply limits themselves (see [room controllers](room-controllers.md)),
+and iCom gateways report the heating curve of a circuit (see
+[above](#heating-curve-room-influence-and-control-type-of-a-circuit));
 hybrid systems with a hybrid manager report their bivalence point.
 
 ## Deutsch
@@ -1457,7 +1583,8 @@ Ziel mitschickt (manche Karten, Skripte und Brücken tun das); nur eine andere
 Betriebsart wird abgewiesen. Ebenfalls seit 0.9.3-beta.8 lässt sich ein
 Thermostat, das sich ausschalten lässt, auch wieder einschalten
 (`climate.turn_on`, etwa per Sprachassistent): ein mit 0 ausgeschalteter
-iCom-Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
+iCom-Kreis oder seit 0.9.4-beta.5 ein mit seiner Sommer-/Winterumschaltung
+ausgeschalteter Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
 Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
 automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
 Kreis, der nicht aus ist, bleibt, wie er ist.
@@ -1521,6 +1648,28 @@ Grenzen den Wert -1 aus (zum Beispiel 5 bis 30), lege ich die Aufheben-Taste
 trotzdem an, weil -1 den vorübergehenden Sollwert auch dort beendet; diese Taste
 ist standardmäßig deaktiviert, und jeder negative Wert beim Rücklesen
 bestätigt das Aufheben. Erwartet, aber an einem echten Gerät ungetestet.
+
+Manche Regler bieten `temporaryRoomSetpoint` nur im Automatikbetrieb an; ein
+K40 antwortete im manuellen Betrieb mit „nicht gefunden“ (404). Bis
+0.9.4-beta.4 fand ein Start im manuellen Betrieb ihn deshalb nicht, und die
+Klimaentität bot im Automatikbetrieb bis zum nächsten Start keinen Sollwert
+an. Seit 0.9.4-beta.5 lese ich ihn einmal, etwa zehn Sekunden nachdem die
+Betriebsart eines Kreises auf automatisch wechselt (hier, in der App oder am
+Regler), wenn er unbekannt ist oder mit „nicht gefunden“ antwortete (nur
+lesen, nichts wird geschrieben). Wird er gefunden, wird er ab dann mit seiner
+Gruppe gelesen, die Klimaentität nimmt im Automatikbetrieb einen Sollwert an
+und die Aufheben-Taste folgt, ohne Neustart. Gelesen wird einmal je Wechsel,
+nicht erneut, solange die Betriebsart automatisch bleibt, höchstens viermal je
+Kreis und zwölfmal insgesamt pro Stunde und mindestens eine Minute
+auseinander; eine Cloud-Pause oder ein Ratenlimit verschiebt das Lesen auf
+eine spätere Abfrage, und ein Lesen ohne Antwort wird einmal wiederholt.
+Bisher wurde ein beim Start nicht gefundener vorübergehender Sollwert erst
+nach dem nächsten Start oder einer neuen Suche der Anlage wieder gelesen.
+Kreise eines Raumreglers bleiben außen vor. Ohne vorübergehenden Sollwert
+bietet die Klimaentität im Automatikbetrieb keinen Sollwert an, und Home
+Assistant selbst lehnt dort einen Sollwert ab; zum Einstellen „Heizen“
+wählen. Die Diagnose zählt diese Lesungen unter `circuit_temporary_lookup`.
+Erwartet, aber an einem echten Gerät ungetestet.
 
 Seit 0.9.3-beta.7 werden zwei weitere Arten von Kreisen nur angezeigt, weil
 sie anderswo geregelt werden:
@@ -1606,6 +1755,54 @@ unbekannt mit `reported_state: off`.
 
 Erwartet, an keiner echten Anlage getestet; Rückmeldungen sind willkommen.
 
+### Einen Kreis mit seiner Sommer-/Winterumschaltung ausschalten
+
+Seit 0.9.4-beta.5 lässt sich ein Heizkreis, dessen Betriebsart kein „Aus“
+anbietet (nur `auto` und `manual`), dessen Sommer-/Winterumschaltung
+(`suWiSwitchMode`) aber schreibbar ist und `off` anbietet, am Thermostat
+ausschalten. Manche K30- und K40-Gateways melden solche Kreise. Das
+Thermostat schreibt `suWiSwitchMode` = `off` und bestätigt es durch
+Rücklesen; die Betriebsart bleibt, wie sie ist. Das Thermostat zeigt Aus,
+solange diese Einstellung `off` lautet, unabhängig vom Status des Kreises
+(`currentSuWiMode`), auch wenn sie in der Auswahl
+**Sommer-/Winterumschaltung** oder in der App gesetzt wurde. Ich erwarte,
+dass damit der ganze Kreis aus ist, auch sein Kühlen.
+
+- Einschalten: Heizen oder Automatisch schreibt den Wert, den die
+  Umschaltung vor dem Ausschalten hatte (`automatic` oder `forced`). Das
+  Thermostat behält ihn über einen Neustart von Home Assistant und übernimmt
+  auch einen Wert, der in der Auswahl oder der App gesetzt wurde. Ohne
+  bekannten Wert schreibt es `automatic` (die Heizgrenze entscheidet wie
+  gewohnt), oder `forced`, wenn der Kreis `automatic` nicht anbietet. Eine
+  andere als die aktuelle Betriebsart wird zuerst geschrieben, dann die
+  Umschaltung; wird die Betriebsart abgelehnt, wird nichts weiter gesendet
+  und der Kreis bleibt aus; wird danach die Umschaltung abgelehnt, bleibt
+  der Kreis in der neuen Betriebsart aus. `climate.turn_on` schaltet in der
+  aktuellen Betriebsart ein.
+- Eine Zieltemperatur bei ausgeschaltetem Kreis ändert nur den Sollwert; der
+  Kreis bleibt aus.
+- Nur, wenn die Umschaltung `off` zusammen mit `automatic` oder `forced`
+  anbietet und einen dieser Werte liest; nicht, solange sie `cooling` (Nur
+  Kühlbetrieb) liest, weil das Einschalten diese Wahl ändern würde. Nicht an iCom-Gateways (dort
+  bleibt das Ausschalten mit dem Sollwert 0 oben), nicht an Raumreglern,
+  nicht mit der Regelungsart `ISRC` oder `constants` und nicht an einer
+  Anlage, die die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`)
+  meldet: Welche der beiden Einstellungen dort gilt, ist nicht bekannt,
+  deshalb bleibt dort die zentrale Auswahl der Weg, die Saison zu wechseln.
+- Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
+  Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Ohne
+  aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Nach einer
+  nicht bestätigten Änderung zeigt das Thermostat keine Betriebsart, bis die
+  Umschaltung wieder gelesen ist, höchstens für die Gültigkeitsdauer ihrer
+  letzten Lesung; eine als nicht verwendet gemeldete Umschaltung, oder eine
+  ohne gültige Lesung nach dieser Dauer, entscheidet nichts, und die
+  Betriebsart wird wie bisher gezeigt.
+- Nach einer bestätigten Änderung der Umschaltung (auch in der Auswahl) wird
+  der Status des Kreises etwa fünf Sekunden später neu gelesen.
+
+Ich habe das nur mit simulierten Antworten getestet; erwartet, an keiner
+echten Anlage getestet. Rückmeldungen sind willkommen.
+
 ### Heiz- und Kühlsaison
 
 Seit 0.9.3-beta.7 folgt das Thermostat der Saison des Kreises. Sie kommt aus
@@ -1628,8 +1825,11 @@ Saison aber weiter unklar, und sie wird vor jeder Änderung neu gelesen.
 Solange die Saison unklar ist, bleibt das Thermostat mit Betriebsart, Ziel und
 Raumtemperatur sichtbar, bietet aber keine Änderung an (`write_lock`
 `season`); eine Änderung wird mit einer Meldung abgelehnt, die die Saison
-nennt. Das Thermostat schreibt nie eine Saison (`suWiSwitchMode`,
-`seasonOptimizer/mode`); die bleiben bei ihren eigenen Entitäten.
+nennt. Das Thermostat schreibt nie die zentrale Saisonumschaltung
+(`seasonOptimizer/mode`); die Sommer-/Winterumschaltung eines Kreises
+(`suWiSwitchMode`) schreibt es nur, um einen Kreis ohne „Aus“ in der
+Betriebsart aus- und wieder einzuschalten (siehe
+[oben](#einen-kreis-mit-seiner-sommer-winterumschaltung-ausschalten)).
 
 - **K30/K40-Gateways, Kühlen.** An K30/K40-Gateways folgt das
   Heizkreis-Thermostat jetzt der Saison des Kreises wie die App HomeCom Easy:
@@ -1738,7 +1938,8 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 | Kühltemperatur | `cooling/temperatureLevels/on` | Zahl | nein |
 | Heiztemperatur, Absenktemperatur | `temperatureLevels/comfort2`, `eco` | Zahl | ja (seit 0.9.0) |
 
-- **Sommer-/Winterumschaltung** eines Kreises (iCom/KM200-Gateways): Die
+- **Sommer-/Winterumschaltung** eines Kreises (iCom/KM200-Gateways, manche
+  K30/K40-Gateways): Die
   Optionen sind die vom Kreis angebotenen Codes aus `automatic`
   (Automatisch), `forced` (Nur Heizbetrieb), `cooling` (Nur Kühlbetrieb)
   und `off` (Aus); andere Codes werden ausgelassen. Die
@@ -1860,6 +2061,65 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
   Raumregler-Prüfung.
 - Die Diagnose zählt je Funktion die gefundenen Pfade, die schreibbaren und
   die mit Liste oder Grenzen (siehe [Diagnose](diagnostics.md)).
+
+### Heizkurve, Raumeinfluss und Regelungsart eines Kreises
+
+Seit 0.9.4-beta.5 erhält ein Heizkreis ohne Raumregler diese Einstellungen,
+wo das Gateway sie als schreibbar meldet. Ein iCom-Gateway meldet die
+Heizkurve und den Raumeinfluss eines Kreises mit Grenzen; bei einem
+witterungsgeführten Kreis ohne Raumfühler ist die Heizkurve oft die einzige
+Einstellung, die die Wärme verändert. Sie sind **erwartet, aber an einer
+echten Anlage ungetestet**; geprüft nur mit simulierten Daten in
+automatisierten Tests. Rückmeldungen sind willkommen.
+
+| Einstellung | Pfad | Entität | Standard | Bedingung |
+| --- | --- | --- | --- | --- |
+| Heizkurve Fußpunkt | `heatCurveMin` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
+| Heizkurve Endpunkt | `heatCurveMax` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
+| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C |
+| Regelungsart | `controlType` | Auswahl | **deaktiviert** | schreibbar, mindestens zwei gemeldete Werte außer `ISRC` |
+
+- **Grenzen und Schritte:** Grenzen und Schrittweite kommen vom Gateway;
+  ohne Schrittweite ganze Grad, gezählt ab dem Minimum. Ein Wert neben dem
+  Raster oder außerhalb der Grenzen wird abgelehnt, nicht gerundet.
+- **Reihenfolge der Heizkurve:** Der Fußpunkt liegt nie über dem Endpunkt
+  (gleich ist erlaubt). Jede Änderung liest den anderen Punkt in derselben
+  Anfrage neu; ein Wert, der ihn überschreiten würde, wird mit einer Meldung
+  abgelehnt, und nichts wird gesendet. Ohne aktuellen Wert des anderen
+  Punkts wird ebenfalls nichts gesendet. Sollen beide Punkte aneinander
+  vorbei, ändere zuerst den, der die Reihenfolge wahrt; der
+  Bedienungsdialog prüft den ganzen Entwurf und schreibt beide Punkte
+  selbst in dieser Reihenfolge.
+- **Raumeinfluss:** wie stark die Raumtemperatur die Vorlauftemperatur
+  korrigiert, als Temperaturdifferenz (in K angezeigt, auch wo das Gateway
+  °C meldet, ohne Temperatur-Geräteklasse). Er wirkt nur, wo der Regler den
+  Raum misst.
+- **Regelungsart:** standardmäßig deaktiviert, weil sie ändert, wie der
+  Regler den Kreis führt (zum Beispiel witterungsgeführt oder
+  raumtemperaturgeführt). Die Auswahl bietet die Werte an, die das Gateway
+  meldet; bekannte sind wie beim Messwert übersetzt, andere erscheinen wie
+  gemeldet. Die Einzelraumregelung (`ISRC`) wird nie angeboten oder
+  geschrieben: Sie braucht einen Raumregler mit seinen Zonen und würde hier
+  jede Kreis-Einstellung sperren. Ein Kreis, der mit `ISRC` läuft, behält
+  sie. Nach einer bestätigten Änderung folgen die Klimaentität und die
+  Kreis-Einstellungen sofort der neuen Regelungsart: `constants` macht die
+  Klimaentität schreibgeschützt, eine andere Regelungsart macht sie wieder
+  bedienbar. Im Bedienungsdialog steht die Regelungsart nicht.
+- **Schreibregeln:** Wie bei den anderen Kreis-Einstellungen liest jede
+  Änderung die Einstellung, die Regelungsart und bei einem Punkt der
+  Heizkurve den anderen Punkt direkt vor ihrem einen Schreibvorgang in einer
+  Anfrage neu und wird durch Zurücklesen bestätigt. Ein abgelehnter
+  Schreibvorgang, eine Zeitüberschreitung oder ein Zurücklesen ohne den
+  neuen Wert ergibt eine Fehlermeldung, und nichts wird erneut gesendet;
+  während einer Cloud-Pause wird nichts gesendet. Ein Kreis, den ein
+  Raumregler führt (`ISRC`), lehnt diese Änderungen ab.
+- **Messwerte:** Die bisherigen Sensoren dieser Pfade bleiben mit ihren
+  Entitäts-IDs; neben der neuen Steuerung trägt ihr Name „(Status)“.
+- **Raumregler:** Die Kreise eines TC100.2 oder CT200 behalten ihre eigenen
+  Heizkurven-Einstellungen (siehe [Raumregler](room-controllers.md)); keine
+  dieser Entitäten entsteht für sie. Wie die anderen allgemeinen
+  Kreis-Einstellungen warten sie auf die oben beschriebene
+  Raumregler-Prüfung.
 
 ### Flüstermodus, Leiser Betrieb und Pool
 
@@ -2617,5 +2877,7 @@ Integration kann sie daher weder anzeigen noch ändern:
   Überhöhung) und ihre Mindestdrehzahl.
 
 Raumregler der RRC-2.0-Plattform melden ihre Heizkurve und beide
-Vorlaufgrenzen selbst (siehe [Raumregler](room-controllers.md));
+Vorlaufgrenzen selbst (siehe [Raumregler](room-controllers.md)), und
+iCom-Gateways melden die Heizkurve eines Kreises (siehe
+[oben](#heizkurve-raumeinfluss-und-regelungsart-eines-kreises));
 Hybridanlagen mit Hybridmanager melden ihren Bivalenzpunkt.

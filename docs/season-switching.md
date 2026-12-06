@@ -55,14 +55,19 @@ settings or unknown option text.
 ## Per heating circuit
 
 Since 0.9.2 a heating circuit that reports its own summer/winter switching
-(`suWiSwitchMode`, iCom/KM200 gateways) gets the select **Summer/winter
-switching** with the codes it offers among `automatic` (Automatic),
-`forced` (Heating only), `cooling` (Cooling only) and `off` (Off), and the
-number **Heating limit outdoor temperature** (`suWiThreshold`). A K40
-reports no such paths and keeps the central select above; the circuits of
-a room controller keep their own settings. Write rules, the cooling
-threshold and the locks are described in
+(`suWiSwitchMode`) gets the select **Summer/winter switching** with the
+codes it offers among `automatic` (Automatic), `forced` (Heating only),
+`cooling` (Cooling only) and `off` (Off), and the number **Heating limit
+outdoor temperature** (`suWiThreshold`). iCom and KM200 gateways report
+these paths, and so do some K30 and K40 gateways, sometimes for one
+heating circuit only. Other K40 gateways, such as mine, report only the
+central select above. The circuits of a room controller keep their own
+settings. Write rules, the cooling threshold and the locks are described in
 [heating controls](heating-controls.md#heating-circuit-settings-summerwinter-cooling-and-temperature-levels).
+Since 0.9.4-beta.5 the thermostat of a circuit whose operating mode offers
+no "off" can be switched off with this switching, but only on a plant
+without the central select; see
+[heating controls](heating-controls.md#switching-a-circuit-off-with-its-summerwinter-switching).
 Expected, untested on a real installation.
 
 ## Evidence and limits

@@ -2066,6 +2066,10 @@ class BoschBuderusSensor(
     @property
     def native_value(self) -> str | int | float | None:
         value = self._native_reading()
+        if isinstance(value, str) and len(value) > _MAX_SENSOR_STATE_LENGTH:
+            # P85 (P84 #7): Home Assistant shows a longer state as unknown
+            # and logs an error each time; unknown at once, without one.
+            return None
         if isinstance(value, bool) or not isinstance(value, int | float):
             return value
         if (guard := self._exchange_guard) is not None:
@@ -2272,6 +2276,10 @@ class BoschBuderusSensor(
                 # P06.8: decoded as the coding the gateway reports.
                 return coded_display_name(resource)
             return configured_device_name(scalar)
+        if isinstance(scalar, (int, float)) and self.options is not None:
+            # P84: a number where the reading is one of its texts; Home
+            # Assistant refuses a state outside the options with an error.
+            return self._validated_enum_state(str(scalar))
         if isinstance(scalar, (int, float)):
             unit, device_class, _, scale = _measurement_attributes(
                 resource, description.value_key, icom=self._icom

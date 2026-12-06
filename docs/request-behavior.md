@@ -298,11 +298,14 @@ until one day has passed. A search waits for a working cycle, a rate limit
 postpones it, and it is charged to the same path limit. A missing path that
 answers HTTP 5xx during the search uses up that search. Only a search without
 any answer, or one that the cloud ends with three 5xx answers in a row, is
-postponed, at most 24 times. Since 0.9.4 a part that an earlier start read
+postponed, at most 24 times in a row (an answered search starts the count
+anew). Since 0.9.4 a part that an earlier start read
 (from the stored inventory) is then not given up: after the last search of
-the schedule, and after 24 searches without an answer, it is searched every
+the schedule, and after 24 searches in a row without an answer, it is searched every
 hour, as long as the inventory still expects it (read within the last 30
-days). From the first hour on it is also searched every hour between the
+days); such an hourly search without an answer waits for the next hour, not
+five minutes, and after 24 rate limits in a row it waits an hour after the
+last one. From the first hour on it is also searched every hour between the
 six-hour steps of the first day; those searches look only for such parts.
 All missing parts go into one search, normally one bulk request; a rate
 limit postpones it like every search. For one missing part this is 26
@@ -358,7 +361,7 @@ moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
 
-The coordinator still wakes every minute. Since the version after 0.9.3, a
+The coordinator still wakes every minute. Since 0.9.4-beta.1, a
 wake-up in which nothing is due, nothing is requested (also not by another
 system of the same account), the cloud is usable and every reading stays the
 same no longer recalculates every entity. Only the entities whose state
@@ -417,6 +420,21 @@ ventilation zone (`sensors/supplyTemp`, `exhaustTemp`, `extractTemp`,
 gateway a temperature reported without a unit is grouped like the same
 temperature in °C, so its room and supply temperatures keep the minute
 group instead of the hourly one.
+
+Since 0.9.4-beta.5 the condenser outlet temperature of a heat pump
+(`/heatSources/{hs}/supplyFlowCondenserTemp`, TC3) is read every minute as
+well (every two minutes in the cloud-friendly profile) instead of every 15
+minutes: it is the supply of the calculated primary circuit spread and is
+read with the return (and TC1 where the cloud offers it). This holds for the
+TC3 of every heat source, also in a cascade. It joins the minute batch that
+is sent anyway; on my K40 (the reference plant of the polling tests) the
+number of bulk requests stays the same, one a minute, and the batch carries
+56 more path reads an hour (60 instead of 4). A minute batch that is already
+full (30 paths) can need one more request a minute. Like every minute value,
+the condenser outlet sensor now shows unavailable after about three minutes
+of a cloud outage instead of about 45. With the local access next to the cloud,
+TC3 shown from the local access keeps the slower cloud rate of such readings
+(every 15 minutes).
 
 The firmware update list of a cloud gateway is one extra request about ten
 minutes after the start and then every six hours, at most four a day per
@@ -969,7 +987,7 @@ bestätigtem Handbetrieb weitergeprüft. Eine erfolgreiche Antwort kann das
 Bedienelement ohne Neustart ergänzen. Vorhandene 403-Pausen und Cloud-Sperrzeiten
 bleiben erhalten.
 
-Seit der Version nach 0.9.3 berechnet ein minütliches Aufwachen, bei dem
+Seit 0.9.4-beta.1 berechnet ein minütliches Aufwachen, bei dem
 nichts fällig ist, nichts angefragt wird (auch nicht von einer anderen Anlage
 desselben Kontos), die Cloud nutzbar ist und alle Werte gleich bleiben, nicht
 mehr alle Entitäten neu. In dieser Minute schauen nur die Entitäten erneut,

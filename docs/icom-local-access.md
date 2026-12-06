@@ -199,7 +199,8 @@ therefore:
   periods), then the entity is unavailable; once the gateway answers again,
   the value is back at once. A circuit directory that listed circuits and
   answers 404 or 403 keeps its circuits the same way. Diagnostics:
-  `transient_not_found` per path;
+  `transient_not_found` per path; an unusable answer of the path ends it,
+  a failed request (for example a timeout) keeps it;
 - treats a path the gateway answers unusably (a server error, an empty
   answer, a text that is no JSON object such as null, a number, a list or a
   cut-off text, or one nested more than 64 levels deep) as a
@@ -237,7 +238,8 @@ therefore:
   pauses as if the gateway did not answer, which also starts the search for it
   (see [Finding the gateway](#finding-the-gateway)). What that device refused
   does not count for the gateway: once the gateway answers at its address
-  again, its paths and circuits are read at once. If a path answers with a
+  again, its paths and circuits are read at once, and so are the readings it
+  reads for the cloud (0.9.4-beta.5, not only after the next survey). If a path answers with a
   server error or an empty answer instead, the gateway may only be busy: the
   access pauses with the reason `identity_unavailable`, keeps its values
   through a first pause and looks for no other address. The diagnostics note
@@ -310,7 +312,13 @@ removed or switched off (switched off: 0.9.4, #166), the system continues in
 the same way, under the same entities. Switched off, the sign-in stays saved:
 switching the cloud connection on again keeps the system read through the
 local access until the cloud has delivered its first values, then the cloud
-takes over the same entities.
+takes over the same entities. If the cloud fails or answers only slowly at
+that moment, this lasts as long as needed: the access shows *not reachable*
+while the cloud fails, the entities keep their local values, and the fault
+display stays as it was when the cloud was switched on. A fault that appears
+meanwhile is announced by the cloud when it takes over, not a second time by
+the local view; one that appears and ends again within the failure is not
+announced.
 
 **Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every

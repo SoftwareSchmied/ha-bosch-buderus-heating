@@ -411,7 +411,10 @@ def hourly_page(payload: JsonValue) -> tuple[list[object], int | None]:
     values = raw_values if isinstance(raw_values, list) else []
     following = payload.get("next")
     if isinstance(following, str) and following.strip().isdigit():
-        following = int(following.strip())
+        try:
+            following = int(following.strip())
+        except ValueError:  # P84: a superscript digit, more digits than int() reads
+            following = None
     if (
         isinstance(following, bool)
         or not isinstance(following, int)
@@ -1821,7 +1824,10 @@ def _hour(value: object) -> int | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, str) and value.strip().isdigit():
-        value = int(value.strip())
+        try:
+            value = int(value.strip())
+        except ValueError:  # P84: a superscript digit, more digits than int() reads
+            return None
     if isinstance(value, int) and 0 <= value <= 23:
         return value
     return None

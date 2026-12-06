@@ -1000,7 +1000,7 @@ no entity; a configured name is added dynamically.
 | Entity | HA type | PointT resource | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
 | Active schedule | Sensor; select only with two readable programs (since 0.9.0-alpha.6) | `/heatingCircuits/{hc}/activeSwitchProgram` | Yes | Yes, A/B and since 0.9.3-beta.7 every further value the gateway lists, such as `hp_optimized` ("No time program", expected, untested) | 5 min; read back after change |
-| Control type | Sensor | `/heatingCircuits/{hc}/controlType` | Yes | No | 5 min |
+| Control type (select since 0.9.4-beta.5) | Sensor and select (disabled), not on room controllers | `/heatingCircuits/{hc}/controlType` | Yes | Yes, the advertised values except `ISRC` (expected, untested); see [heating controls](heating-controls.md#heating-curve-room-influence-and-control-type-of-a-circuit) | 5 min; read back after change |
 | Desired temperature | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | No | No | 60 s |
 | Current heating/cooling status | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |
 | Heating/cooling switching | Sensor | `/heatingCircuits/{hc}/suWiSwitchMode` | No | No | 60 s |
@@ -1036,6 +1036,9 @@ no entity; a configured name is added dynamically.
 | Setpoint optimization (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (enabled by default since 0.9.3-beta.8), not on room controllers | `/heatingCircuits/{hc}/setpointOptimization` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Open window detection (switch since 0.9.2-beta.3) | Switch (disabled), only when the path is found, not on room controllers | `/heatingCircuits/{hc}/openWindowDetection/enabled` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Cooling start outdoor temperature (circuit, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Number control (disabled), only when the path is found | `/heatingCircuits/{hc}/suWiCoolingThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Heating curve base point (number since 0.9.4-beta.5) | Sensor (disabled) and number control, only when writable with limits, not on room controllers | `/heatingCircuits/{hc}/heatCurveMin` | Yes (iCom) | Yes, never above the end point (expected, untested) | 5 min; read back after change |
+| Heating curve end point (number since 0.9.4-beta.5) | Sensor (disabled) and number control, only when writable with limits, not on room controllers | `/heatingCircuits/{hc}/heatCurveMax` | Yes (iCom) | Yes, never below the base point (expected, untested) | 5 min; read back after change |
+| Room influence (number since 0.9.4-beta.5) | Sensor (disabled) and number control (K), only when writable with limits, not on room controllers | `/heatingCircuits/{hc}/roomInfluence` | Yes (iCom) | Yes (expected, untested) | 5 min; read back after change |
 
 The select is created only when the heating circuit currently reports the
 `stringValue` type, writeability, and all three allowed raw values `off`,
@@ -1240,7 +1243,7 @@ or its live schema does not match the documented type and unit.
 | Cooling starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `cooling` | No | No | 15 min |
 | Hot-water starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `dhw` | No | No | 15 min |
 | Pool-heating starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `pool` | No | No | 15 min |
-| Condenser outlet temperature (TC3) | Diagnostic sensor | `/heatSources/{hs}/supplyFlowCondenserTemp` | No | No | 15 min |
+| Condenser outlet temperature (TC3) | Diagnostic sensor | `/heatSources/{hs}/supplyFlowCondenserTemp` | No | No | 60 s |
 | Heat source type (before 0.9.1 *System type*) | Diagnostic sensor; also `/heatSources/type` of a room controller, whose `Hybrid_Gas`, `Hybrid_Oil` and `No_Applicance` show as `hybrid_gas`, `hybrid_oil` and `no_appliance` since 0.9.3-beta.8 (before as reported) | `/heatSources/{hs}/type` | No | No | startup only |
 | Total operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `total` | No | No | 15 min |
 | Heating operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `ch` | No | No | 15 min |

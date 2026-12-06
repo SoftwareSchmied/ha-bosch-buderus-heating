@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 from scripts.build_release import (
     ARCHIVE_NAME,
@@ -22,7 +23,7 @@ from scripts.build_release import (
 from scripts.release_notes import CHANGELOG, STAR_LINE, extract_release_notes
 from scripts.release_tag import ReleaseTag, check_release_tag
 
-RELEASE_VERSION = "0.9.4-beta.4"
+RELEASE_VERSION = "0.9.4-beta.5"
 # The last section written before release notes had to stand on their own.
 LAST_SECTION_WITH_CROSS_REFERENCES = "0.9.0-alpha.6"
 
@@ -105,6 +106,31 @@ def test_release_archive_is_reproducible_and_component_rooted(tmp_path: Path) ->
         assert "bacon/access.py" in names
         assert not any(name.startswith("custom_components/") for name in names)
         assert not any("__pycache__" in name or name.endswith(".pyc") for name in names)
+
+
+def test_the_forms_suggest_the_released_version() -> None:
+    """RV5: the version field of every issue and discussion form shows the
+    current release as its example."""
+    root = Path(__file__).parents[1] / ".github"
+    forms = sorted(
+        [
+            *(root / "ISSUE_TEMPLATE").glob("*.yml"),
+            *(root / "DISCUSSION_TEMPLATE").glob("*.yml"),
+        ]
+    )
+    checked = []
+    for form in forms:
+        body = yaml.safe_load(form.read_text(encoding="utf-8")).get("body", [])
+        for field in body:
+            if field.get("id") == "version":
+                assert field["attributes"]["placeholder"] == RELEASE_VERSION, form.name
+                checked.append(form.name)
+    assert {
+        "bug.yml",
+        "questions-and-help.yml",
+        "installations-and-examples.yml",
+        "dashboards-and-cards.yml",
+    } <= set(checked)
 
 
 def test_release_rejects_a_version_mismatch(tmp_path: Path) -> None:

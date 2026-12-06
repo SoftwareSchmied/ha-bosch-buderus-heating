@@ -56,8 +56,9 @@ RECOVERY_SCHEDULE = (300, 900, 3600, 21600, 43200, 64800, 86400)
 HOURLY_RECOVERY_SECONDS = 3600
 MIN_RECOVERY_GAP_SECONDS = 300
 # START-2: a search without an answer moves without using an attempt. After
-# this many such postponements (two hours at the minimum gap) the series ends
-# until the next start, which still expects the parts.
+# this many such postponements in a row (two hours at the minimum gap; an
+# answered search starts the count anew) the series ends until the next start,
+# which still expects the parts.
 MAX_RECOVERY_POSTPONEMENTS = 24
 _TEMPLATE_LIMIT = 20
 
@@ -868,16 +869,43 @@ class DiscoveryRecovery:
             ", ".join(self.templates()),
         )
 
-    def postpone(self, now: float | None = None) -> None:
+    def postpone(
+        self, now: float | None = None, *, limited_at: float | None = None
+    ) -> None:
         """A rate limit or no answer moves the search; no attempt is used.
 
         Without an own pause (rate limit: the coordinator's brake applies), the
         search is due again at once; after no answer it waits the minimum gap.
-        After MAX_RECOVERY_POSTPONEMENTS the series ends (START-2): the parts
+        After MAX_RECOVERY_POSTPONEMENTS in a row (P85: an answered search
+        starts the count anew) the series ends (START-2): the parts
         stay expected, so the next start searches for them again. X148/P79:
         parts known before are then searched every hour instead.
+        limited_at: the time of a rate limit, for which now stays None.
         """
         self.postponed += 1
+        if self.state == "hourly":
+            # P84: the hourly search starts no new series of short retries;
+            # without an answer the next one follows an hour later. After a
+            # rate limit it runs once the pause is over, as before; RV5: after
+            # MAX_RECOVERY_POSTPONEMENTS rate limits in a row an hour after the
+            # last one. Here the count holds only rate limits in a row: no
+            # answer and an answered search end it.
+            limit = self.postponed >= MAX_RECOVERY_POSTPONEMENTS
+            if limit or now is not None:
+                self.postponed = 0
+            if now is not None:
+                self._next_due = now + HOURLY_RECOVERY_SECONDS
+            elif limit:
+                base = limited_at if limited_at is not None else self._next_due
+                self._next_due = (base or self._started) + HOURLY_RECOVERY_SECONDS
+                _LOGGER.debug(
+                    "The hourly search for %d missing PointT resources met %d "
+                    "rate limits in a row; searching again in one hour (%s)",
+                    len(self.missing),
+                    MAX_RECOVERY_POSTPONEMENTS,
+                    ", ".join(self.templates()),
+                )
+            return
         if self.postponed >= MAX_RECOVERY_POSTPONEMENTS and self._known_missing():
             base = now if now is not None else self._next_due or self._started
             self._search_hourly(base)
@@ -911,6 +939,9 @@ class DiscoveryRecovery:
             self.since.pop(path, None)
         self.recovered += len(recovered)
         self.attempts += 1
+        # P85 (P83 B8): an answered search ends a series of searches without
+        # an answer; only those in a row end the schedule (START-2).
+        self.postponed = 0
         self.last_result = result
         if not self.missing:
             self.state = "recovered"
@@ -918,6 +949,8 @@ class DiscoveryRecovery:
             self._log_end()
             return
         if self.state == "hourly":
+            # RV5: an answered search ends a series of rate limits.
+            self.postponed = 0
             self._next_due = now + HOURLY_RECOVERY_SECONDS
             _LOGGER.debug(
                 "%d previously known PointT resources are still missing; "

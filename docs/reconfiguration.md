@@ -65,7 +65,9 @@ search slots. An iCom system read in full through its local access (without
 a cloud account, or with its cloud access removed or switched off) searches
 through that access: the same discovery as through the cloud, read from the
 gateway. An iCom access beside a running cloud searches its circuits again
-and asks the readings it did not offer before once more. The search keeps to
+and asks the readings it did not offer before once more, at once: also the
+readings missing only for now and the readings it reads for the cloud that
+it refused. The search keeps to
 the usual limits for requests. It never
 removes an entity: a reading it does not find again stays and keeps being
 read until its own answer says it is gone. While requests are paused (for

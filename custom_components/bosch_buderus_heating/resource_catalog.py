@@ -2148,8 +2148,10 @@ _SLOW_SETTLED_PATHS = frozenset(
 # program names, so a name changed in the app shows and a change made here
 # compares with the current one.
 _WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
+# P89: the condenser outlet TC3 is the supply of the primary circuit spread
+# and is read with its return and TC1, every minute.
 _FAST_HEAT_SOURCE_PATTERN = re.compile(
-    r"/heatSources/(?:passiveCooling/inflowTemp|hs[^/]+/(?:actualPower|defrostActive|powerPercentage|brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)))"
+    r"/heatSources/(?:passiveCooling/inflowTemp|hs[^/]+/(?:actualPower|defrostActive|powerPercentage|supplyFlowCondenserTemp|brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)))"
 )
 # P03.5 (F-06): live values read every minute, also when reported writable:
 # the active heat source of a hybrid system, the fan level, air quality and

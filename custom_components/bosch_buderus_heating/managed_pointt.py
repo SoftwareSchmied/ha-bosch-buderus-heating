@@ -110,6 +110,16 @@ class PointTSource:
         if not self.current():
             raise SourceStopped()
 
+    @property
+    def owns_baseline(self) -> bool:
+        """P86: this attempt took over a fault baseline handed to it (it
+        published) or may still do so (it has not ended). The view that
+        handed it over keeps its fault display unchanged meanwhile, however
+        long the cloud fails or answers slowly, also while that view is
+        still being released after the publication; an attempt that ended
+        without publishing gives the baseline back."""
+        return self._published or not self._closed
+
     def publish_partial(self, coordinator: ManagedPointTCoordinator) -> None:
         """A first discovery shows what it found so far: its entities appear
         now, the rest follows through the coordinator's listeners."""

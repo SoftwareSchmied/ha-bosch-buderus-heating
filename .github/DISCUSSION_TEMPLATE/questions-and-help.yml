@@ -1,0 +1,46 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about installation, setup or everyday use. English is preferred, German is fine too.
+        Please do not paste tokens, serial numbers, gateway IDs, IP addresses or raw cloud responses.
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      placeholder: "0.9.4-beta.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: brand
+    attributes:
+      label: Brand
+      options: [Bosch, Buderus, Junkers, IVT, Other]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: Heat pump or boiler, controller and gateway with firmware, as far as you know them.
+      placeholder: "WLW176i-12 · HMI800 · MX400 firmware 15.00.01"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Cloud only
+        - Cloud and local access
+        - Local access only
+        - Cloud access switched off, local access on
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What do you want to achieve, and what did you try?
+    validations:
+      required: true

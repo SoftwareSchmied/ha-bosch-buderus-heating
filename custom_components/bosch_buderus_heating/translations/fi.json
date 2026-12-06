@@ -212,6 +212,7 @@
       "local_incomplete_system": "Yhdyskäytävä kerää vielä järjestelmätietojaan. Siihen voi mennä muutama minuutti. Odota muutama minuutti ja yritä sitten lukutarkistusta uudelleen.",
       "local_invalid_response": "Tarvittavaa yhdyskäytävän vastausta ei voitu varmistaa.",
       "local_identity_unverified": "Tätä järjestelmää ei ole vielä yhdistetty yksiselitteisesti. Ensimmäinen asennus vaatii käytettävissä olevan pilviyhteyden sekä yhteensopivat yhdyskäytävän ja moduulin tunnukset molemmista rajapinnoista. Varmennettuja linkkejä voi sen jälkeen käyttää ilman pilveä.",
+      "local_identity_incomparable": "Pilveä ja paikallista yhteyttä ei voitu verrata, esimerkiksi koska toinen niistä ei vielä ilmoita järjestelmän tietoja kokonaan tai koska millään moduulilla ei ole sarjanumeroa molemmilla puolilla. Kyse ei ole ristiriidasta. Mitään ei tallennettu. Yritä myöhemmin uudelleen; jos viesti ei poistu, liitä merkinnän diagnostiikka GitHubin issueen.",
       "local_identity_conflict": "Yhdyskäytävän tunnus on ristiriidassa valitun asennuksen tai toisen määrityksen kanssa.",
       "local_configuration_changed": "Valittu yhteys tai asennus muuttui. Sulje tämä ikkuna ja tarkista nykyinen määritys ennen jatkamista.",
       "local_pending_exists": "Tälle asennukselle tai yhdyskäytävän osoitteelle on toinen keskeneräinen yritys. Jatka sitä tai hylkää se ensin tarkoituksella.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "Laite lukitsee tämän asetuksen tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä myöhemmin uudelleen.",
       "controls_unused": "Laite ei käytä tätä asetusta tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_curve_order": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_heat_curve_order": "Lämmityskäyrän alkupiste ei saa olla loppupistettä korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_weather_control_off": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_extra_dhw_duration_zero": "Lisälämmin käyttövesi tarvitsee yli 0 minuutin keston. Aseta ensin kesto. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "extra_hot_water_full_hours": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_wddw2_manual_unknown": "Tämän vedenlämmittimen manuaalista lämpötilaa ei vielä tunneta. Aseta sen sijaan manuaalinen lämpötila; vedenlämmitin siirtyy silloin manuaaliseen tilaan. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_rejected": "Laite ei hyväksy tätä arvoa tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Tarkista arvo tai lataa arvot uudelleen.",
       "cloud_already_connected": "Pilviyhteys on jo määritetty. Käytä sen yhteysasetuksia valitaksesi lisää laitteita tai kirjautuaksesi uudelleen. Toista rinnakkaista pilvikirjautumista ei vielä tueta.",
       "cloud_setup_in_progress": "Toinen pilviasennus on jo auki. Viimeistele tai sulje se ikkuna ensin.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Yhdyskäytävä kerää vielä järjestelmätietojaan. Siihen voi mennä muutama minuutti. Odota muutama minuutti ja yritä sitten lukutarkistusta uudelleen.",
       "local_invalid_response": "Tarvittavaa yhdyskäytävän vastausta ei voitu varmistaa.",
       "local_identity_unverified": "Tätä järjestelmää ei ole vielä yhdistetty yksiselitteisesti. Ensimmäinen asennus vaatii käytettävissä olevan pilviyhteyden sekä yhteensopivat yhdyskäytävän ja moduulin tunnukset molemmista rajapinnoista. Varmennettuja linkkejä voi sen jälkeen käyttää ilman pilveä.",
+      "local_identity_incomparable": "Pilveä ja paikallista yhteyttä ei voitu verrata, esimerkiksi koska toinen niistä ei vielä ilmoita järjestelmän tietoja kokonaan tai koska millään moduulilla ei ole sarjanumeroa molemmilla puolilla. Kyse ei ole ristiriidasta. Mitään ei tallennettu. Yritä myöhemmin uudelleen; jos viesti ei poistu, liitä merkinnän diagnostiikka GitHubin issueen.",
       "local_identity_conflict": "Yhdyskäytävän tunnus on ristiriidassa valitun asennuksen tai toisen määrityksen kanssa.",
       "local_configuration_changed": "Valittu yhteys tai asennus muuttui. Sulje tämä ikkuna ja tarkista nykyinen määritys ennen jatkamista.",
       "local_pending_exists": "Tälle asennukselle tai yhdyskäytävän osoitteelle on toinen keskeneräinen yritys. Jatka sitä tai hylkää se ensin tarkoituksella.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "Tämän järjestelmän paikallinen yhteys on varattu säännöllisiin lukuihinsa. Mitään ei tallennettu. Odota hetki ja yritä uudelleen.",
       "cloud_rate_limited_until": "Pilvi on pyytänyt taukoa ajankohtaan {until} asti. Mitään ei tallennettu. Yritä uudelleen sen jälkeen.",
       "cloud_local_first_conflict": "Pilvi ja paikallinen yhteys eivät kuvaa samaa järjestelmää. Mitään ei tallennettu. Poista tämän järjestelmän valinta, jos haluat jatkaa sen käyttöä vain paikallisen yhteyden kautta.",
+      "cloud_local_first_incomparable": "Pilveä ja paikallista yhteyttä ei voitu verrata, esimerkiksi koska toinen niistä ei vielä ilmoita järjestelmän tietoja kokonaan tai koska millään moduulilla ei ole sarjanumeroa molemmilla puolilla. Kyse ei ole ristiriidasta. Mitään ei tallennettu. Yritä myöhemmin uudelleen; poista siihen asti tämän järjestelmän valinta, jos haluat jatkaa sen käyttöä paikallisen yhteyden kautta. Jos viesti ei poistu, liitä merkinnän diagnostiikka GitHubin issueen.",
       "local_plant_known": "Tämä yhdyskäytävä kuuluu jo määritettyyn järjestelmään. Valitse kyseinen järjestelmä uuden sijaan.",
       "auth_expired": "Tämä kirjautumisyritys on vanhentunut. Avaa yllä näkyvä uusi SingleKey ID -linkki ja kirjaudu uudelleen.",
       "auth_restart": "Tätä kirjautumisyritystä ei voi enää käyttää. Avaa yllä näkyvä uusi SingleKey ID -linkki ja kirjaudu uudelleen.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Mitään ei lähetetty; muuta ensin toista rajaa."
     },
+    "heat_curve_order": {
+      "message": "Lämmityskäyrän alkupiste ei saa olla loppupistettä korkeammalla. Mitään ei lähetetty; muuta ensin toista pistettä."
+    },
     "rrc_weather_control_off": {
       "message": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Mitään ei lähetetty."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Mitään ei lähetetty."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Tämän vedenlämmittimen manuaalista lämpötilaa ei vielä tunneta. Aseta sen sijaan manuaalinen lämpötila; vedenlämmitin siirtyy silloin manuaaliseen tilaan. Mitään ei lähetetty."
     },
     "rrc_event_invalid_name": {
       "message": "Anna nimi, jossa on 1–32 tavua tulostettavaa tekstiä (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Lämmityskäyrän alkupiste"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Lämmityskäyrän loppupiste"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Huoneen vaikutus"
+      },
       "season_cooling_threshold": {
         "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
@@ -2965,6 +2985,24 @@
           "off": "Pois"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Säätötapa",
+        "state": {
+          "room": "Huonelämpötilaohjattu",
+          "outdoor": "Ulkolämpötilaohjattu",
+          "wdc": "Säätökäyräohjattu",
+          "wdcoptimized": "Optimoitu säätökäyräohjaus",
+          "wdcsimplified": "Yksinkertaistettu säätökäyräohjaus",
+          "mpc": "Mallipohjainen ennakoiva säätö",
+          "room_flow_temperature": "Huoneohjattu menolämpötila",
+          "room_power": "Huoneohjattu teho",
+          "constant": "Vakiosäätö",
+          "valve_feedback_control": "Venttiilipalautteen säätö",
+          "isrc": "Huonekohtainen säätö (iSRC)",
+          "vbh": "VBH",
+          "external": "Ulkoinen ohjaus"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Jäähdytys: käyttötila",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuaalinen",
           "smart": "Älykäs",
-          "scheduling": "Aikaohjelma"
+          "scheduling": "Aikaohjelma",
+          "hand_wash": "Käsienpesu",
+          "shower": "Suihku",
+          "bath": "Kylpy",
+          "dish_wash": "Astianpesu"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Aikaohjelma",
           "legacy_bus_on": "Päällä",
           "legacy_bus_auto": "Automaattinen",
-          "wddw2_bath": "Kylpy"
+          "wddw2_bath": "Kylpy",
+          "wddw2_hand_wash": "Käsienpesu",
+          "wddw2_shower": "Suihku",
+          "wddw2_dish_wash": "Astianpesu"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Aikaohjelma",
               "legacy_bus_on": "Päällä",
               "legacy_bus_auto": "Automaattinen",
-              "wddw2_bath": "Kylpy"
+              "wddw2_bath": "Kylpy",
+              "wddw2_hand_wash": "Käsienpesu",
+              "wddw2_shower": "Suihku",
+              "wddw2_dish_wash": "Astianpesu"
             }
           }
         }

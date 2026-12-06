@@ -113,6 +113,8 @@ _KNOWN_CHILDREN: dict[str, tuple[str, ...]] = {
         "/supplyTemperatureSetpoint",
         "/heatCurve",
         "/heatCurveMax",
+        # P90: the base point of the heating curve, next to its end point.
+        "/heatCurveMin",
         "/roomInfluence",
         "/roomTempOffset",
         "/pumpPressureSetpoint",
@@ -153,6 +155,10 @@ _KNOWN_CHILDREN: dict[str, tuple[str, ...]] = {
         # P17.3: the fixed level temperatures of a WDDW2 (shown only).
         "/temperatureLevels/manual",
         "/temperatureLevels/bath",
+        # P92: the uses of a Tronic control panel (shown only).
+        "/temperatureLevels/handWash",
+        "/temperatureLevels/shower",
+        "/temperatureLevels/dishWash",
         "/ecoChargingDelta",
         "/ecoStop",
         "/highChargingDelta",

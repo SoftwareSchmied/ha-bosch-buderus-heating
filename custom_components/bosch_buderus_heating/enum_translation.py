@@ -41,6 +41,9 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "Automatic": "automatic",
     },
     "hybrid_control_strategy": dict(hybrid_controls.STRATEGY_KEYS),
+    # P92: the uses of a WDDW2 with a Tronic control panel (state keys are
+    # lower case).
+    "wddw2_operation_mode": {"handWash": "hand_wash", "dishWash": "dish_wash"},
     "data_processing_status": {
         "IN_PROGRESS": "in_progress",
         "inProgress": "in_progress",
