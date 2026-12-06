@@ -25,6 +25,7 @@ from custom_components.bosch_buderus_heating.local_polling.inventory import (
 )
 from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from custom_components.bosch_buderus_heating.local_read import (
+    DECODE_FAILED,
     ReadProblem,
     ReadResult,
     ReadState,
@@ -75,12 +76,15 @@ class MixedGateway(Gateway):
     def __init__(self, clock):
         super().__init__(clock)
         self.missing: set[str] = set()
+        self.broken: set[str] = set()  # paths that answer 200 without JSON
 
     async def __call__(self, raw, writer, number):
         path = raw.split(b" ", 2)[1].decode()
         if path == RARE.path and path not in self.failing and not self.down:
             self.reads[path].append(self.clock())
-            if path in self.missing:
+            if path in self.broken:
+                writer.write(wire_reply(b"no json", headers=dict(KEEP)))
+            elif path in self.missing:
                 writer.write(wire_reply(b"{}", status=404, headers=dict(KEEP)))
             else:
                 body = json.dumps(example(path)).encode()
@@ -158,3 +162,108 @@ def test_other_failures_keep_a_path_missing_for_now_withdrawn_and_hourly(between
         now = record.due
     inventory.accept(success(RARE, now), now)
     assert inventory.view(record, now, source_ready=True).available
+
+
+def _withdrawn_rare():
+    """A rarely read path that gave a value and is missing for now."""
+    inventory = ResourceInventory(CONTEXT.identity)
+    record = inventory.add(RARE, 0)
+    inventory.accept(success(RARE, 0), 0)
+    now = 10.0
+    for _ in range(len(inventory_module.QUICK_RETRY) + 1):
+        inventory.accept(missing(RARE), now)
+        now = record.due
+    return inventory, record, now
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        ReadResult(RARE, ReadState.PATH_ERROR, 200, DECODE_FAILED),
+        ReadResult(RARE, ReadState.PATH_ERROR, 409, ReadProblem.CONFLICT),
+        ReadResult(RARE, ReadState.PATH_ERROR, 400, ReadProblem.HTTP_ERROR),
+    ],
+    ids=["unreadable", "conflict", "other_status"],
+)
+def test_another_path_error_keeps_a_path_missing_for_now_hourly(other):
+    """RV5 (P83 B2): while the value is withdrawn only a 403, 404 or 406
+    replaces the stored reason. An unreadable answer or a conflict in
+    between no longer ends "missing for now", so a server error that pauses
+    the access afterwards still asks the path again within the hour, not
+    after its own period (a day)."""
+    inventory, record, now = _withdrawn_rare()
+    assert inventory.period(RARE) > 4 * HOUR
+    inventory.accept(other, now, started=now)
+    assert record.problem == ReadProblem.NOT_FOUND
+    assert record.due - now <= SEEN_NOT_FOUND_RETRY[-1]
+    now = record.due
+    inventory.accept(
+        ReadResult(RARE, ReadState.ACCESS_ERROR, 503, ReadProblem.SERVICE_UNAVAILABLE),
+        now,
+        started=now,
+    )
+    assert record.due - now <= SEEN_NOT_FOUND_RETRY[-1], record
+    assert not inventory.view(record, now, source_ready=True).available
+    # Another missing answer keeps its reason; a value ends it.
+    now = record.due
+    inventory.accept(
+        ReadResult(RARE, ReadState.PATH_ERROR, 403, ReadProblem.FORBIDDEN), now
+    )
+    assert record.problem == ReadProblem.FORBIDDEN
+    now = record.due
+    inventory.accept(success(RARE, now), now)
+    assert record.problem is None
+    assert inventory.view(record, now, source_ready=True).available
+
+
+def test_a_path_without_a_value_keeps_the_reason_of_its_last_failure():
+    """Only a withdrawn value keeps its reason: a path that never gave one
+    shows the reason of its last answer, as before."""
+    inventory = ResourceInventory(CONTEXT.identity)
+    record = inventory.add(RARE, 0)
+    inventory.accept(missing(RARE), 10)
+    assert record.problem == ReadProblem.NOT_FOUND
+    inventory.accept(
+        ReadResult(RARE, ReadState.PATH_ERROR, 200, DECODE_FAILED), record.due
+    )
+    assert record.problem == DECODE_FAILED
+
+
+async def test_an_unreadable_answer_then_a_pause_keeps_the_hourly_question(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch
+) -> None:
+    """RV5 (P83 B2) in real cycles: the rare path is missing for now, then
+    answers once without JSON, then once with a server error that pauses
+    the access: it is still asked again within the hour."""
+    gateway = MixedGateway(clock)
+    service, _ = await _service(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, gateway
+    )
+    run = Run(service, clock, gateway)
+    try:
+        service.planner.hints((*LIVE, NOTIFICATIONS, RARE), clock())
+        await service.start()
+        service.confirm_identity(CONTEXT.identity)
+        await run.run(30)
+        record = service.inventory.records[RARE.target]
+        assert record.confirmed
+        gateway.missing.add(RARE.path)
+        record.due = clock()
+        await run.run(2 * HOUR)
+        assert record.problem == ReadProblem.NOT_FOUND
+        for failure in (gateway.broken, gateway.failing):
+            failure.add(RARE.path)
+            before = len(gateway.reads[RARE.path])
+            while len(gateway.reads[RARE.path]) == before:
+                await run.run(60)
+            failure.clear()
+        failed_at = gateway.reads[RARE.path][-1]
+        assert run.pauses >= 1
+        await run.run(2 * HOUR)
+        later = [t for t in gateway.reads[RARE.path] if t > failed_at]
+        assert later, (record.due - clock(), record.problem)
+        assert later[0] - failed_at <= HOUR + 60, later
+        assert record.problem == ReadProblem.NOT_FOUND
+        assert not service.inventory.view(record, clock(), source_ready=True).available
+    finally:
+        await service.close()
