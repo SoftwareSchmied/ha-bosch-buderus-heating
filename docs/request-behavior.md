@@ -298,9 +298,10 @@ until one day has passed. A search waits for a working cycle, a rate limit
 postpones it, and it is charged to the same path limit. A missing path that
 answers HTTP 5xx during the search uses up that search. Only a search without
 any answer, or one that the cloud ends with three 5xx answers in a row, is
-postponed, at most 24 times. Since 0.9.4 a part that an earlier start read
+postponed, at most 24 times in a row (an answered search starts the count
+anew). Since 0.9.4 a part that an earlier start read
 (from the stored inventory) is then not given up: after the last search of
-the schedule, and after 24 searches without an answer, it is searched every
+the schedule, and after 24 searches in a row without an answer, it is searched every
 hour, as long as the inventory still expects it (read within the last 30
 days); such an hourly search without an answer waits for the next hour, not
 five minutes. From the first hour on it is also searched every hour between the
