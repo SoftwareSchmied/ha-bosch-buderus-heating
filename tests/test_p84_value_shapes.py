@@ -26,7 +26,13 @@ from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import Clock, cloud_patches
 from tests.test_chaos_coordinator_answers import FuzzCloud
 from tests.test_p84_digit_texts import LONG_DIGITS
-from tests.test_x40_golden import PLANTS, managed_entry, source_of
+from tests.test_x40_golden import (
+    PLANTS,
+    close_local_view,
+    managed_entry,
+    open_local_view,
+    source_of,
+)
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
@@ -219,3 +225,52 @@ async def test_a_status_no_int_reads_fails_only_its_reading(hass) -> None:
         e for e, s in before.items() if s == "unavailable"
     }
     assert len(unavailable) <= 3, sorted(unavailable)
+
+
+def _local_readings(value: Any) -> tuple[Any, ...]:
+    """The local capture with every value replaced; an answer the decoder
+    refuses is left out, as a failed read is."""
+    from custom_components.bosch_buderus_heating.local_api.errors import (
+        LocalResourceError,
+    )
+    from tests.test_local_capture import _decode, capture
+
+    readings = []
+    for index, (path, body) in enumerate(capture()):
+        changed = {**body, "value": value} if "value" in body else body
+        try:
+            readings.append(_decode(index, path, changed))
+        except LocalResourceError:
+            continue
+    return tuple(readings)
+
+
+async def test_odd_values_in_every_local_reading_leave_the_states(hass) -> None:
+    from tests.test_local_capture import observations
+
+    found: dict[str, list[str]] = {}
+    with _all_logs() as records:
+        coordinator, runtime, platforms = await open_local_view(hass, observations())
+        own = {state.entity_id for state in hass.states.async_all()}
+        before = {k: v.state for k, v in _states(hass, own).items() if v}
+        records.clear()
+        for value in VALUES:
+            runtime.publish(_local_readings(value))
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+            odd = _odd_states(_states(hass, own)) + _problems(records)
+            if odd:
+                found[repr(value)[:40]] = odd[:8]
+            records.clear()
+        for _ in range(2):
+            runtime.publish(observations())
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+        after = {k: v.state for k, v in _states(hass, own).items() if v}
+        recovered = coordinator.last_update_success
+        await close_local_view(hass, coordinator, platforms)
+    assert not found, "\n".join(f"{k}: {v}" for k, v in found.items())
+    assert recovered
+    assert {e for e, s in after.items() if s == "unavailable"} <= {
+        e for e, s in before.items() if s == "unavailable"
+    }
