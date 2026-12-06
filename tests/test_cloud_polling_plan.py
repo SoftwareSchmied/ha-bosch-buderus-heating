@@ -827,7 +827,10 @@ async def test_a_new_discovery_starts_new_periods(hass) -> None:
 # ------------------------------------------- with the managed sources
 
 
-@pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+@pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 async def test_managed_switch_reads_the_cloud_value_at_once(hass) -> None:
     from tests.test_local_backed import (
         CURRENT,

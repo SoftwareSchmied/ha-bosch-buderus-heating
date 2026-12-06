@@ -43,8 +43,9 @@ from tests.test_icom_source import (
 from tests.test_managed_pointt import Backend, eventually, running, source_for
 
 __all__ = ("fast", "gateway")
+# P82: passes of local readings at once; the pacing has tests of its own.
 pytestmark = pytest.mark.usefixtures(
-    "enable_custom_integrations", "socket_enabled", "fast"
+    "enable_custom_integrations", "socket_enabled", "fast", "local_passes_at_once"
 )
 GATEWAY_ID = "000123"
 
