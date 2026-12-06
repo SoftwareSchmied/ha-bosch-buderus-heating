@@ -48,6 +48,9 @@ from custom_components.bosch_buderus_heating.local_identity import (
 from custom_components.bosch_buderus_heating.local_only_sensor import (
     local_only_unique_id,
 )
+from custom_components.bosch_buderus_heating.local_setup_history import (
+    cloud_sign_in_history,
+)
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from tests.ha_test_helpers import MockConfigEntry
@@ -320,23 +323,60 @@ async def test_selecting_the_plant_on_an_existing_cloud_merges_it(
 def mutated(kind):
     cloud, metadata = cloud_system(), None
     if kind == "serial":
-        cloud["values"][0]["ModuleSerialNumber"] = "00099999999999999999999999"
+        cloud["values"][0]["ModuleSerialNumber"] = "00098765432109876543210987"
+    elif kind == "hardware":
+        cloud["values"][0]["ModuleHwIdentStr"] = "other hardware"
     elif kind == "no_module":
         cloud["values"][0]["Tok"] = "other"
     elif kind == "gateway":
         cloud["gatewayId"] = "other-gateway"
     elif kind == "alias":
         metadata = {"id": GATEWAY, "deviceId": "other-gateway"}
+    elif kind == "aliases":
+        metadata = {"id": "other-gateway", "deviceId": "another-gateway"}
+    elif kind == "no_alias":
+        metadata = {"name": "no identifier"}
     elif kind == "metadata":
         metadata = {"id": "other-gateway"}
+    elif kind == "status":
+        cloud["status"] = "in_progress"
+    elif kind == "invalid":
+        cloud["type"] = "other"
+    elif kind == "empty":
+        cloud["values"] = []
+    elif kind == "rounded":
+        # P81 (#169): the serial number as a rounded number on one side.
+        cloud["values"][0]["ModuleSerialNumber"] = 5.703731019068751e21
     return cloud, metadata
 
 
+# Each refusal with its message and the reason kept in the diagnostics
+# (P81, #169): a contradiction, or data that could not be compared.
+REFUSALS = {
+    "serial": ("cloud_local_first_conflict", "module_serials_differ"),
+    "hardware": ("cloud_local_first_conflict", "module_hardware_differs"),
+    "gateway": ("cloud_local_first_conflict", "gateway_id_differs"),
+    "metadata": ("cloud_local_first_conflict", "gateway_id_differs"),
+    "aliases": ("cloud_local_first_conflict", "gateway_id_differs"),
+    "alias": ("cloud_local_first_incomparable", "cloud_gateway_ids_inconsistent"),
+    "no_alias": ("cloud_local_first_incomparable", "cloud_gateway_incomplete"),
+    "no_module": ("cloud_local_first_incomparable", "no_comparable_module"),
+    "rounded": ("cloud_local_first_incomparable", "no_comparable_module"),
+    "status": ("cloud_local_first_incomparable", "cloud_info_incomplete"),
+    "invalid": ("cloud_local_first_incomparable", "cloud_info_invalid"),
+    "empty": ("cloud_local_first_incomparable", "cloud_modules_missing"),
+}
+
+
+async def last_attempt(hass, entry):
+    attempts = await cloud_sign_in_history(hass, entry.entry_id).async_attempts()
+    return attempts[-1]
+
+
 @bounded
-@pytest.mark.parametrize(
-    "kind", ["serial", "no_module", "gateway", "alias", "metadata"]
-)
+@pytest.mark.parametrize("kind", sorted(REFUSALS))
 async def test_a_failed_comparison_saves_nothing(hass, backend, kind) -> None:
+    code, reason = REFUSALS[kind]
     async with running(hass, OfferingBackend(), configure=local_first) as (
         entry,
         _,
@@ -350,7 +390,24 @@ async def test_a_failed_comparison_saves_nothing(hass, backend, kind) -> None:
             result = await add_cloud(hass, entry, [GATEWAY])
             assert result["type"] is FlowResultType.FORM
             assert result["step_id"] == "cloud_select"
-            assert result["errors"] == {"base": "cloud_local_first_conflict"}
+            assert result["errors"] == {"base": code}
+            assert (dict(entry.data), dict(entry.options)) == before
+            # The diagnostics keep the reason with the end of the sign-in.
+            attempt = await last_attempt(hass, entry)
+            assert attempt["step"] == "access_checked", attempt
+            assert (attempt["error"], attempt.get("detail")) == (code, reason)
+            # Another try in the same dialog keeps its reason too.
+            result = await hass.config_entries.options.async_configure(
+                result["flow_id"], {"gateway_ids": [GATEWAY], "bacon_device_ids": []}
+            )
+            assert result["errors"] == {"base": code}
+            attempts = await cloud_sign_in_history(
+                hass, entry.entry_id
+            ).async_attempts()
+            assert [(a["error"], a.get("detail")) for a in attempts[-2:]] == [
+                (code, reason),
+                (code, reason),
+            ]
             assert (dict(entry.data), dict(entry.options)) == before
             # Deselected, the plant stays local; the other system is added.
             result = await hass.config_entries.options.async_configure(
@@ -381,6 +438,22 @@ async def test_a_failed_comparison_on_an_existing_cloud_keeps_the_selection(
             result = await rediscover(hass, entry, cloud, [GATEWAY, "gateway-b"])
         assert result["step_id"] == "connection_discover"
         assert result["errors"] == {"base": "cloud_local_first_conflict"}
+        assert dict(entry.data) == before
+        # P81: the reason is kept here too, with the dialog step.
+        attempt = await last_attempt(hass, entry)
+        assert attempt["step"] == "connection_discover"
+        assert attempt["error"] == "cloud_local_first_conflict"
+        assert attempt["detail"] == "module_serials_differ"
+        # Data that only could not be compared has its own message.
+        bad, _ = mutated("status")
+        with evidence(cloud=bad):
+            result = await hass.config_entries.options.async_configure(
+                result["flow_id"],
+                {"gateway_ids": [GATEWAY, "gateway-b"], "bacon_device_ids": []},
+            )
+        assert result["errors"] == {"base": "cloud_local_first_incomparable"}
+        attempt = await last_attempt(hass, entry)
+        assert attempt["detail"] == "cloud_info_incomplete"
         assert dict(entry.data) == before
 
 
