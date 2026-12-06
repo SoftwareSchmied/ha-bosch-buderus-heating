@@ -340,6 +340,14 @@ async def test_nothing_is_sent_while_the_cloud_is_held(hass):
     assert keys[1:] == [keys[0], keys[0]]
     assert MANUAL_UNKNOWN not in keys
     assert gateway.write_count() == 0
+    # Also without a known manual temperature: the hold is named first.
+    coordinator, gateway = setup(hass)
+    coordinator.cloud_holding = lambda: True
+    coordinator.last_update_success = False
+    with pytest.raises(HomeAssistantError) as raised:
+        await heater(hass, coordinator).async_set_operation_mode("wddw2_manual")
+    assert raised.value.translation_key == keys[0]
+    assert gateway.write_count() == 0
 
 
 # --- "manual" goes as the last manual temperature ---------------------------------
