@@ -885,9 +885,11 @@ class DiscoveryRecovery:
             # P84: the hourly search starts no new series of short retries;
             # without an answer the next one follows an hour later. After a
             # rate limit it runs once the pause is over, as before; RV5: after
-            # MAX_RECOVERY_POSTPONEMENTS in a row an hour after the last one.
+            # MAX_RECOVERY_POSTPONEMENTS rate limits in a row an hour after the
+            # last one. Here the count holds only rate limits in a row: no
+            # answer and an answered search end it.
             limit = self.postponed >= MAX_RECOVERY_POSTPONEMENTS
-            if limit:
+            if limit or now is not None:
                 self.postponed = 0
             if now is not None:
                 self._next_due = now + HOURLY_RECOVERY_SECONDS
@@ -942,6 +944,8 @@ class DiscoveryRecovery:
             self._log_end()
             return
         if self.state == "hourly":
+            # RV5: an answered search ends a series of rate limits.
+            self.postponed = 0
             self._next_due = now + HOURLY_RECOVERY_SECONDS
             _LOGGER.debug(
                 "%d previously known PointT resources are still missing; "
