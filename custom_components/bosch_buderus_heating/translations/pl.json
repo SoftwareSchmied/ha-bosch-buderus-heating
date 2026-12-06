@@ -1340,6 +1340,7 @@
       "controls_weather_control_off": "To ustawienie obiegu grzewczego działa tylko przy regulacji pogodowej, a obieg używa obecnie innego sposobu regulacji. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_extra_dhw_duration_zero": "Dodatkowa ciepła woda wymaga czasu trwania dłuższego niż 0 minut. Najpierw ustaw czas trwania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "extra_hot_water_full_hours": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_wddw2_manual_unknown": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_rejected": "Urządzenie w tej chwili nie przyjmuje tej wartości. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Sprawdź wartość lub wczytaj wartości ponownie.",
       "cloud_already_connected": "Połączenie z chmurą jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie równoległe logowanie do chmury nie jest jeszcze obsługiwane.",
       "cloud_setup_in_progress": "Otwarta jest już inna konfiguracja chmury. Najpierw zakończ lub zamknij to okno.",
@@ -2119,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Nic nie wysłano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Nic nie wysłano."
     },
     "rrc_event_invalid_name": {
       "message": "Wpisz nazwę o długości od 1 do 32 bajtów drukowalnego tekstu (mniej znaków przy polskich znakach diakrytycznych lub emoji)."
@@ -3175,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Ręczny",
           "smart": "Smart",
-          "scheduling": "Program czasowy"
+          "scheduling": "Program czasowy",
+          "hand_wash": "Mycie rąk",
+          "shower": "Prysznic",
+          "bath": "Kąpiel",
+          "dish_wash": "Zmywanie"
         }
       },
       "wddw2_boost": {
@@ -5136,7 +5144,10 @@
           "wddw2_scheduling": "Program czasowy",
           "legacy_bus_on": "Włączony",
           "legacy_bus_auto": "Automatyczny",
-          "wddw2_bath": "Kąpiel"
+          "wddw2_bath": "Kąpiel",
+          "wddw2_hand_wash": "Mycie rąk",
+          "wddw2_shower": "Prysznic",
+          "wddw2_dish_wash": "Zmywanie"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5153,7 +5164,10 @@
               "wddw2_scheduling": "Program czasowy",
               "legacy_bus_on": "Włączony",
               "legacy_bus_auto": "Automatyczny",
-              "wddw2_bath": "Kąpiel"
+              "wddw2_bath": "Kąpiel",
+              "wddw2_hand_wash": "Mycie rąk",
+              "wddw2_shower": "Prysznic",
+              "wddw2_dish_wash": "Zmywanie"
             }
           }
         }

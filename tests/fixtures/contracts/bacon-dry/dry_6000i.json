@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "family": "bacon_dry_6000i",
+  "provenance": {
+    "kind": "synthetic",
+    "basis": "compatibility_mapping",
+    "firmware": null,
+    "capture_date": null,
+    "created": "2026-12-06",
+    "redaction": "Constructed capability profile, not an observation of a retail device: the fields are those the dehumidifier contract reads; the limits (40-70 % in steps of 5) and every value are constructed and not confirmed by a device.",
+    "physical_device_verified": false
+  },
+  "info": {
+    "timestamp": 2,
+    "online": true,
+    "error": null,
+    "appliance": {
+      "type": "Dry 6000i synthetic profile"
+    }
+  },
+  "metadata": {
+    "shadows": {
+      "state": {
+        "powerEnabled": {
+          "ro": false
+        },
+        "opMode": {
+          "ro": false,
+          "enum": [
+            "auto",
+            "night",
+            "laundry"
+          ]
+        },
+        "humiditySetpoint": {
+          "ro": false,
+          "unit": "%",
+          "min": 40,
+          "max": 70,
+          "step": 5
+        },
+        "childLockEnabled": {
+          "ro": false
+        },
+        "displayEnabled": {
+          "ro": false
+        },
+        "laundryModeTimestamp": {
+          "ro": false
+        }
+      }
+    },
+    "topics": {
+      "sensor": {
+        "relHumidity": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "roomTemperature": {
+          "unit": "degC"
+        },
+        "waterTankFull": {},
+        "defrostingActive": {},
+        "idleState": {},
+        "condensatePumpRunning": {}
+      }
+    }
+  },
+  "sensor": {
+    "items": [
+      {
+        "timestamp": 2,
+        "relHumidity": 60,
+        "roomTemperature": 22.5,
+        "waterTankFull": false,
+        "defrostingActive": false,
+        "idleState": false,
+        "condensatePumpRunning": false
+      }
+    ]
+  },
+  "shadow": {
+    "version": 1,
+    "timestamp": 2,
+    "state": {
+      "reported": {
+        "powerEnabled": true,
+        "opMode": "auto",
+        "humiditySetpoint": 45,
+        "childLockEnabled": false,
+        "displayEnabled": true,
+        "laundryModeTimestamp": 0,
+        "onTimestamp": 1234,
+        "offTimestamp": 5678,
+        "customTitle": "private synthetic title"
+      },
+      "desired": {}
+    }
+  }
+}

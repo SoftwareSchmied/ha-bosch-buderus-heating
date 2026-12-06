@@ -1340,6 +1340,7 @@
       "controls_weather_control_off": "Ní oibríonn an socrú seo den chiorcad téimh ach le rialú de réir teochta lasmuigh, agus tá rialú eile in úsáid ag an gciorcad faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_extra_dhw_duration_zero": "Teastaíonn fad níos mó ná 0 nóiméad ón uisce te breise. Socraigh an fad ar dtús. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "extra_hot_water_full_hours": "Socraíonn an córas seo fad an uisce te bhreise in uaireanta iomlána. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_wddw2_manual_unknown": "Níl aon teocht láimhe ar eolas don téitheoir uisce seo fós. Socraigh an teocht láimhe ina ionad sin; ansin athraíonn an téitheoir uisce go dtí an mód láimhe. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_rejected": "Ní ghlacann an trealamh leis an luach seo faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Seiceáil an luach nó athlódáil na luachanna.",
       "cloud_already_connected": "Tá nasc néil cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara síniú isteach néil comhthreomhar.",
       "cloud_setup_in_progress": "Tá socrú néil eile oscailte cheana. Críochnaigh nó dún an dialóg sin ar dtús.",
@@ -2119,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Socraíonn an córas seo fad an uisce te bhreise in uaireanta iomlána. Níor seoladh aon rud."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Níl aon teocht láimhe ar eolas don téitheoir uisce seo fós. Socraigh an teocht láimhe ina ionad sin; ansin athraíonn an téitheoir uisce go dtí an mód láimhe. Níor seoladh aon rud."
     },
     "rrc_event_invalid_name": {
       "message": "Cuir isteach ainm 1 go 32 beart de théacs infhoilsithe (níos lú carachtar le séimhiú, sínte fada nó emoji)."
@@ -3175,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Láimhe",
           "smart": "Cliste",
-          "scheduling": "Sceideal"
+          "scheduling": "Sceideal",
+          "hand_wash": "Níochán lámh",
+          "shower": "Cith",
+          "bath": "Folcadh",
+          "dish_wash": "Níochán gréithe"
         }
       },
       "wddw2_boost": {
@@ -5136,7 +5144,10 @@
           "wddw2_scheduling": "Sceideal",
           "legacy_bus_on": "Ar siúl",
           "legacy_bus_auto": "Uathoibríoch",
-          "wddw2_bath": "Folcadh"
+          "wddw2_bath": "Folcadh",
+          "wddw2_hand_wash": "Níochán lámh",
+          "wddw2_shower": "Cith",
+          "wddw2_dish_wash": "Níochán gréithe"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5153,7 +5164,10 @@
               "wddw2_scheduling": "Sceideal",
               "legacy_bus_on": "Ar siúl",
               "legacy_bus_auto": "Uathoibríoch",
-              "wddw2_bath": "Folcadh"
+              "wddw2_bath": "Folcadh",
+              "wddw2_hand_wash": "Níochán lámh",
+              "wddw2_shower": "Cith",
+              "wddw2_dish_wash": "Níochán gréithe"
             }
           }
         }
