@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_extra_dhw_duration_zero": "Extra hot water needs a duration of more than 0 minutes. Set the duration first. This change was not sent. Previously confirmed changes remain applied.",
       "extra_hot_water_full_hours": "This system sets the extra hot water duration in full hours. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_wddw2_manual_unknown": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. This change was not sent. Previously confirmed changes remain applied.",
       "controls_rejected": "The appliance does not accept this value at the moment. This change was not sent. Previously confirmed changes remain applied. Check the value or reload the values.",
       "cloud_already_connected": "A cloud connection is already configured. Use its connection settings to select more devices or sign in again. A second parallel cloud sign-in is not supported yet.",
       "cloud_setup_in_progress": "Another cloud setup is already open. Finish or close that dialog first.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "This system sets the extra hot water duration in full hours. Nothing was sent."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. Nothing was sent."
     },
     "rrc_event_invalid_name": {
       "message": "Enter a name with 1 to 32 bytes of printable text (fewer characters with umlauts or emoji)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Smart",
-          "scheduling": "Schedule"
+          "scheduling": "Schedule",
+          "hand_wash": "Hand wash",
+          "shower": "Shower",
+          "bath": "Bath",
+          "dish_wash": "Dish wash"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Setpoint level off"
       },
+      "name_part_level_hand_wash": {
+        "name": "Hand wash"
+      },
+      "name_part_level_shower": {
+        "name": "Shower"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Dish wash"
+      },
       "name_part_schedule_name": {
         "name": "Schedule {suffix} name"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Schedule",
           "legacy_bus_on": "On",
           "legacy_bus_auto": "Automatic",
-          "wddw2_bath": "Bath"
+          "wddw2_bath": "Bath",
+          "wddw2_hand_wash": "Hand wash",
+          "wddw2_shower": "Shower",
+          "wddw2_dish_wash": "Dish wash"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Schedule",
               "legacy_bus_on": "On",
               "legacy_bus_auto": "Automatic",
-              "wddw2_bath": "Bath"
+              "wddw2_bath": "Bath",
+              "wddw2_hand_wash": "Hand wash",
+              "wddw2_shower": "Shower",
+              "wddw2_dish_wash": "Dish wash"
             }
           }
         }

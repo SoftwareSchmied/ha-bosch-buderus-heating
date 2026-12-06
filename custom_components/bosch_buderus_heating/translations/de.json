@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_extra_dhw_duration_zero": "Extra-Warmwasser braucht eine Dauer von mehr als 0 Minuten. Stelle zuerst die Dauer ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "extra_hot_water_full_hours": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_wddw2_manual_unknown": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_rejected": "Die Anlage nimmt diesen Wert gerade nicht an. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Prüfe den Wert oder lade die Werte neu.",
       "cloud_already_connected": "Es ist bereits ein Cloud-Zugang eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt.",
       "cloud_setup_in_progress": "Eine andere Cloud-Einrichtung ist bereits geöffnet. Bitte beende oder schließe zuerst diesen Dialog.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Es wurde nichts gesendet."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Es wurde nichts gesendet."
     },
     "rrc_event_invalid_name": {
       "message": "Gib einen Namen mit 1 bis 32 Byte druckbarem Text ein (mit Umlauten oder Emojis entsprechend weniger Zeichen)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Manuell",
           "smart": "Smart",
-          "scheduling": "Zeitprogramm"
+          "scheduling": "Zeitprogramm",
+          "hand_wash": "Händewaschen",
+          "shower": "Duschen",
+          "bath": "Bad",
+          "dish_wash": "Geschirrspülen"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Sollwert Stufe Aus"
       },
+      "name_part_level_hand_wash": {
+        "name": "Händewaschen"
+      },
+      "name_part_level_shower": {
+        "name": "Duschen"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Geschirrspülen"
+      },
       "name_part_schedule_name": {
         "name": "Name des Zeitprogramms {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Zeitprogramm",
           "legacy_bus_on": "Ein",
           "legacy_bus_auto": "Automatik",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Händewaschen",
+          "wddw2_shower": "Duschen",
+          "wddw2_dish_wash": "Geschirrspülen"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Zeitprogramm",
               "legacy_bus_on": "Ein",
               "legacy_bus_auto": "Automatik",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Händewaschen",
+              "wddw2_shower": "Duschen",
+              "wddw2_dish_wash": "Geschirrspülen"
             }
           }
         }

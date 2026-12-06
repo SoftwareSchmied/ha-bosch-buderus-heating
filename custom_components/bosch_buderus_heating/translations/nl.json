@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Deze instelling van het verwarmingscircuit werkt alleen bij weersafhankelijke regeling, en het circuit gebruikt op dit moment een andere regeling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_extra_dhw_duration_zero": "Extra warm water heeft een duur van meer dan 0 minuten nodig. Stel eerst de duur in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "extra_hot_water_full_hours": "Deze installatie stelt de duur van extra warm water in hele uren in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_wddw2_manual_unknown": "Er is nog geen handmatige temperatuur van deze warmwaterbereider bekend. Stel in plaats daarvan de handmatige temperatuur in; de warmwaterbereider schakelt dan naar de handmatige modus. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_rejected": "Het apparaat accepteert deze waarde op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Controleer de waarde of laad de waarden opnieuw.",
       "cloud_already_connected": "Er is al een cloudverbinding geconfigureerd. Gebruik de verbindingsinstellingen daarvan om meer apparaten te selecteren of je opnieuw aan te melden. Een tweede parallelle cloudaanmelding wordt nog niet ondersteund.",
       "cloud_setup_in_progress": "Er is al een andere cloudconfiguratie geopend. Voltooi of sluit dat dialoogvenster eerst.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Deze installatie stelt de duur van extra warm water in hele uren in. Er is niets verzonden."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Er is nog geen handmatige temperatuur van deze warmwaterbereider bekend. Stel in plaats daarvan de handmatige temperatuur in; de warmwaterbereider schakelt dan naar de handmatige modus. Er is niets verzonden."
     },
     "rrc_event_invalid_name": {
       "message": "Voer een naam in van 1 tot 32 bytes afdrukbare tekst (minder tekens bij letters met accenten of emoji)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Handmatig",
           "smart": "Smart",
-          "scheduling": "Tijdprogramma"
+          "scheduling": "Tijdprogramma",
+          "hand_wash": "Handen wassen",
+          "shower": "Douchen",
+          "bath": "Bad",
+          "dish_wash": "Afwassen"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Instelwaarde niveau Uit"
       },
+      "name_part_level_hand_wash": {
+        "name": "Handen wassen"
+      },
+      "name_part_level_shower": {
+        "name": "Douchen"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Afwassen"
+      },
       "name_part_schedule_name": {
         "name": "Naam tijdprogramma {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Tijdprogramma",
           "legacy_bus_on": "Aan",
           "legacy_bus_auto": "Automatisch",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Handen wassen",
+          "wddw2_shower": "Douchen",
+          "wddw2_dish_wash": "Afwassen"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Tijdprogramma",
               "legacy_bus_on": "Aan",
               "legacy_bus_auto": "Automatisch",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Handen wassen",
+              "wddw2_shower": "Douchen",
+              "wddw2_dish_wash": "Afwassen"
             }
           }
         }

@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_extra_dhw_duration_zero": "Lisälämmin käyttövesi tarvitsee yli 0 minuutin keston. Aseta ensin kesto. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "extra_hot_water_full_hours": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_wddw2_manual_unknown": "Tämän vedenlämmittimen manuaalista lämpötilaa ei vielä tunneta. Aseta sen sijaan manuaalinen lämpötila; vedenlämmitin siirtyy silloin manuaaliseen tilaan. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_rejected": "Laite ei hyväksy tätä arvoa tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Tarkista arvo tai lataa arvot uudelleen.",
       "cloud_already_connected": "Pilviyhteys on jo määritetty. Käytä sen yhteysasetuksia valitaksesi lisää laitteita tai kirjautuaksesi uudelleen. Toista rinnakkaista pilvikirjautumista ei vielä tueta.",
       "cloud_setup_in_progress": "Toinen pilviasennus on jo auki. Viimeistele tai sulje se ikkuna ensin.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Mitään ei lähetetty."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Tämän vedenlämmittimen manuaalista lämpötilaa ei vielä tunneta. Aseta sen sijaan manuaalinen lämpötila; vedenlämmitin siirtyy silloin manuaaliseen tilaan. Mitään ei lähetetty."
     },
     "rrc_event_invalid_name": {
       "message": "Anna nimi, jossa on 1–32 tavua tulostettavaa tekstiä (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Manuaalinen",
           "smart": "Älykäs",
-          "scheduling": "Aikaohjelma"
+          "scheduling": "Aikaohjelma",
+          "hand_wash": "Käsienpesu",
+          "shower": "Suihku",
+          "bath": "Kylpy",
+          "dish_wash": "Astianpesu"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Pois-tason asetusarvo"
       },
+      "name_part_level_hand_wash": {
+        "name": "Käsienpesu"
+      },
+      "name_part_level_shower": {
+        "name": "Suihku"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Astianpesu"
+      },
       "name_part_schedule_name": {
         "name": "Aikaohjelman {suffix} nimi"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Aikaohjelma",
           "legacy_bus_on": "Päällä",
           "legacy_bus_auto": "Automaattinen",
-          "wddw2_bath": "Kylpy"
+          "wddw2_bath": "Kylpy",
+          "wddw2_hand_wash": "Käsienpesu",
+          "wddw2_shower": "Suihku",
+          "wddw2_dish_wash": "Astianpesu"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Aikaohjelma",
               "legacy_bus_on": "Päällä",
               "legacy_bus_auto": "Automaattinen",
-              "wddw2_bath": "Kylpy"
+              "wddw2_bath": "Kylpy",
+              "wddw2_hand_wash": "Käsienpesu",
+              "wddw2_shower": "Suihku",
+              "wddw2_dish_wash": "Astianpesu"
             }
           }
         }

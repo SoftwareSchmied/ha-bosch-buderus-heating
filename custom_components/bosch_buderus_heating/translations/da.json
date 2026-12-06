@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Denne indstilling for varmekredsen virker kun med vejrkompenseret regulering, og kredsen bruger i øjeblikket en anden regulering. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_extra_dhw_duration_zero": "Ekstra varmt vand kræver en varighed på mere end 0 minutter. Indstil først varigheden. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "extra_hot_water_full_hours": "Dette anlæg indstiller varigheden af ekstra varmt vand i hele timer. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_wddw2_manual_unknown": "Der kendes endnu ingen manuel temperatur for denne vandvarmer. Indstil i stedet den manuelle temperatur; vandvarmeren skifter så til manuel drift. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_rejected": "Apparatet accepterer ikke denne værdi i øjeblikket. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Kontrollér værdien, eller indlæs værdierne igen.",
       "cloud_already_connected": "Der er allerede konfigureret en cloudforbindelse. Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. Et andet parallelt cloudlogin understøttes endnu ikke.",
       "cloud_setup_in_progress": "En anden cloudopsætning er allerede åben. Afslut eller luk først den dialog.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Dette anlæg indstiller varigheden af ekstra varmt vand i hele timer. Der blev ikke sendt noget."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Der kendes endnu ingen manuel temperatur for denne vandvarmer. Indstil i stedet den manuelle temperatur; vandvarmeren skifter så til manuel drift. Der blev ikke sendt noget."
     },
     "rrc_event_invalid_name": {
       "message": "Indtast et navn på 1 til 32 byte udskrivbar tekst (færre tegn med æ, ø, å eller emoji)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Manuel",
           "smart": "Smart",
-          "scheduling": "Tidsprogram"
+          "scheduling": "Tidsprogram",
+          "hand_wash": "Håndvask",
+          "shower": "Brusebad",
+          "bath": "Bad",
+          "dish_wash": "Opvask"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Sætpunkt for niveau Fra"
       },
+      "name_part_level_hand_wash": {
+        "name": "Håndvask"
+      },
+      "name_part_level_shower": {
+        "name": "Brusebad"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Opvask"
+      },
       "name_part_schedule_name": {
         "name": "Navn på program {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Tidsprogram",
           "legacy_bus_on": "Til",
           "legacy_bus_auto": "Automatisk",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Håndvask",
+          "wddw2_shower": "Brusebad",
+          "wddw2_dish_wash": "Opvask"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Tidsprogram",
               "legacy_bus_on": "Til",
               "legacy_bus_auto": "Automatisk",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Håndvask",
+              "wddw2_shower": "Brusebad",
+              "wddw2_dish_wash": "Opvask"
             }
           }
         }

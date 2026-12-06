@@ -2484,6 +2484,11 @@ def resource_name(
             "high": name_part(language, "name_part_start_threshold_comfort"),
             "low": name_part(language, "name_part_start_threshold_eco"),
             "off": name_part(language, "name_part_setpoint_level_off"),
+            # P92: the uses of a WDDW2 with a Tronic control panel. "bath"
+            # keeps its name of before ("Bath"), and so its entity ID.
+            "handWash": name_part(language, "name_part_level_hand_wash"),
+            "shower": name_part(language, "name_part_level_shower"),
+            "dishWash": name_part(language, "name_part_level_dish_wash"),
         }
         base = temperature_names.get(tail, _humanize(tail))
     elif _PROGRAM_NAME.fullmatch(tail):
