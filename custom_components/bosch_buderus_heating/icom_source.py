@@ -424,16 +424,16 @@ class IcomSource:
         """X154: search the circuits of the gateway again with the next turn
         of the access, and ask the readings it did not offer again then (not
         only after a week). Like the regular search, it removes nothing the
-        gateway did not answer for; within the access's gap and pauses."""
+        gateway did not answer for; within the access's gap and pauses.
+
+        P85: like ``_forget_refusals``, also the readings missing only for
+        now (X153, not only after up to an hour) and the readings of the list
+        the gateway refused (P69, not only after the next survey)."""
         state = self.rescan_state()
         if state != "ready":
             return state
-        now = monotonic()
-        for record in self._records.values():
-            if record.absent:
-                record.absent = False
-                record.due = now
-        self._discovery_due = now
+        self._forget_refusals()
+        self.supplements.forget_refusals(monotonic())
         self._wake.set()
         return "planned"
 
