@@ -9,10 +9,14 @@
   zero), while the heat pump cools, below ``MIN_POWER_KW``, above
   ``MAX_COP`` and when it stays below 1 for ten minutes (``cop_plausibility``).
   The period ratios keep ``MAX_RATIO``.
-* Primary circuit spread: supply (TC1) minus return (TC0) of the heat pump,
-  only while the primary pump runs. TC0 is the return of the heating
-  circuit only while the circuit pump moves at least as much water as the
-  primary pump; the attribute ``return_is_circuit_return`` says so.
+* Primary circuit spread: supply minus return (TC0) of the heat pump, only
+  while the primary pump runs. The supply is the condenser outlet TC3, over
+  which the heat pump controls its own spread, where the local access reads
+  it for the plant's one heat pump; otherwise TC1 (behind the auxiliary
+  heater, so it carries the heater's heat). The attribute ``supply_source``
+  says which (``tc3``/``tc1``). TC0 is the return of the heating circuit
+  only while the circuit pump moves at least as much water as the primary
+  pump; the attribute ``return_is_circuit_return`` says so.
 * Brine spread: brine inlet minus brine outlet, while the brine pump runs.
 * The counters since commissioning, per mode.
 
@@ -47,6 +51,7 @@ from .derived_activity import (
     heat_source_running,
 )
 from .derived_inputs import (
+    LOCAL,
     Input,
     Trace,
     energy_part,
@@ -59,6 +64,7 @@ from .derived_inputs import (
 )
 from .energy_contracts import compressor_is_electricity
 from .heat_source_kind import BRINE, classify
+from .plant_inputs import current_plant
 
 if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -104,6 +110,11 @@ MAX_RATIO: Final = 15.0
 MIN_ELECTRICITY_KWH: Final = 0.1
 
 SUPPLY: Final = ("/heatSources/additionalHeater/flowTemp", "/signals/SRC.IntFlowTemp")
+# P89: the condenser outlet TC3 of a heat pump, before the auxiliary heater.
+# The heat pump controls its spread (PC0) over TC3 - TC0.
+CONDENSER_OUTLET: Final = re.compile(r"/heatSources/hs\d+/supplyFlowCondenserTemp")
+SUPPLY_TC3: Final = "tc3"
+SUPPLY_TC1: Final = "tc1"
 RETURN: Final = ("/heatSources/returnTemperature", "/signals/SRC.CUHP.HP1.ReturnTemp")
 PRIMARY_PUMP: Final = (
     "/signals/SRC.CUHP.HP1.CHPumpRelay",
@@ -273,8 +284,39 @@ def _running(reading: Input | None) -> bool | None:
     return None if value is None or value < 0 else value > 0
 
 
-def spread_input_paths() -> tuple[str, ...]:
-    return tuple(dict.fromkeys((*SUPPLY, *RETURN, *PRIMARY_PUMP, *CIRCUIT_FLOW)))
+def condenser_outlet_paths(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[str, ...]:
+    """TC3 of the plant's one heat pump; none with several TC3 readings or in
+    a heat pump cascade (which TC3 goes with the common supply and return is
+    unknown)."""
+    paths = known_paths(coordinator, CONDENSER_OUTLET)
+    if len(paths) != 1:
+        return ()
+    plant = current_plant(coordinator)
+    return () if plant is not None and plant.cascade is True else paths
+
+
+def spread_supply_paths(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[str, ...]:
+    """The supply readings of the primary spread in their order: TC3, TC1."""
+    return (*condenser_outlet_paths(coordinator), *SUPPLY)
+
+
+def spread_input_paths(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[str, ...]:
+    return tuple(
+        dict.fromkeys(
+            (
+                *spread_supply_paths(coordinator),
+                *RETURN,
+                *PRIMARY_PUMP,
+                *CIRCUIT_FLOW,
+            )
+        )
+    )
 
 
 def spread_possible(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
@@ -285,14 +327,35 @@ def spread_possible(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     )
 
 
+def _local_number(reading: Input | None) -> float | None:
+    """A number the local access read now. The cloud reads TC3 every 15
+    minutes, the return every minute: the two are not combined."""
+    return number(reading) if reading is not None and reading.origin == LOCAL else None
+
+
+def spread_supply(
+    coordinator: BoschBuderusDataUpdateCoordinator, trace: Trace | None = None
+) -> tuple[float, str] | None:
+    """The supply of the primary spread and its source (``tc3``/``tc1``):
+    a current local TC3 first, else TC1."""
+    found = first(
+        coordinator, condenser_outlet_paths(coordinator), _local_number, trace
+    )
+    if found is not None:
+        return found[1], SUPPLY_TC3
+    found = first(coordinator, SUPPLY, number, trace)
+    return (found[1], SUPPLY_TC1) if found is not None else None
+
+
 def primary_spread(coordinator: BoschBuderusDataUpdateCoordinator) -> LiveResult:
-    """TC1 - TC0 while the primary pump runs."""
+    """TC3 - TC0 (else TC1 - TC0) while the primary pump runs."""
     trace = Trace()
-    supply = first(coordinator, SUPPLY, number, trace)
+    supply = spread_supply(coordinator, trace)
     back = first(coordinator, RETURN, number, trace)
     pump = first(coordinator, PRIMARY_PUMP, _running, trace)
     attributes: dict[str, object] = {
-        "supply_temperature": supply[1] if supply else None,
+        "supply_temperature": supply[0] if supply else None,
+        "supply_source": supply[1] if supply else None,
         "return_temperature": back[1] if back else None,
     }
     primary = first(coordinator, PRIMARY_FLOW, number, trace)
@@ -315,7 +378,7 @@ def primary_spread(coordinator: BoschBuderusDataUpdateCoordinator) -> LiveResult
     if supply is None or back is None or pump is None:
         attributes["reason"] = INPUTS_MISSING
         return LiveResult(None, attributes)
-    return LiveResult(round(supply[1] - back[1], 1), attributes)
+    return LiveResult(round(supply[0] - back[1], 1), attributes)
 
 
 def brine_roots(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:

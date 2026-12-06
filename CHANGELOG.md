@@ -16,6 +16,10 @@ Versioning after its first tagged preview.
 - **A reading with fixed texts answered with a number no longer logs an error in every update:** Home Assistant refused such a state outside the sensor's options, the entity kept its old state and the log showed a traceback in every cycle. The number now counts like any other text the sensor does not know, and the state is unknown. Found with simulated answers.
 - **An odd number text in one answer no longer fails the whole update:** a status, hour or count written with a superscript digit or with more than 4300 digits raised an error, so one bad item of a bulk answer made all entities of the entry unavailable, and the energy import, the fault list, the holiday read or the module checks failed the same way. Such a fault code is now kept without its single-room text. Such a text now counts as no value and the rest of the answer stays. Found with simulated answers.
 
+### Changed
+
+- **Primary circuit spread from the condenser outlet (TC3):** the calculated primary circuit spread now uses the condenser outlet TC3 like the heat pump's own spread control, instead of TC1 behind the auxiliary heater, which also carries the heater's heat and reads differently around hot water charges and defrosts. TC3 counts when the local access reads it and the plant is no heat pump cascade; otherwise, for example with the cloud alone (which reads TC3 only every 15 minutes) or without TC3, the spread keeps TC1. The new attribute `supply_source` (`tc3` or `tc1`) shows which one is used; the entity and its ID stay the same. Over 24 hours on my heat pump the two differ by 0.1 K in the median, by about 1.4 K during hot water and by more than 1 K around defrosts. I tested the change with simulated readings only.
+
 ### Documentation
 
 - **Sign-in through the Network tab:** the setup guide now also describes copying the app address from the `location` header of the `callback` request (status 302) in the Network tab of Firefox or Chrome, also when Chrome signs in with a saved passkey and shows only a blocked form submission without a code. The guide no longer sends Firefox users to Chrome.

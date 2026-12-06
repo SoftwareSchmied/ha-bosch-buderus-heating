@@ -280,7 +280,7 @@ without a product name counted by hardware type, never with serial numbers.
 | Total – Performance factor since commissioning (calculated) | The device's counters as they are | enabled |
 | Total – Performance factor yesterday / this month / previous month / previous year (calculated) | As above for that period | enabled on a new installation; an existing entity keeps its state |
 | Heating – … and Hot water – … (calculated) | Every period per mode | disabled |
-| Primary circuit spread (calculated) | Supply TC1 minus return TC0 of the heat pump, in kelvin | enabled |
+| Primary circuit spread (calculated) | Condenser outlet TC3 read by the local access (else supply TC1) minus return TC0 of the heat pump, in kelvin | enabled |
 | Brine spread (calculated) | Brine inlet minus brine outlet, in kelvin; only on heat pumps with both brine temperatures | disabled |
 
 The ratios have no unit and the state class `measurement`. A disabled
@@ -535,11 +535,24 @@ untested on a real installation.
 
 ### Spreads
 
-- **Primary circuit spread:** supply TC1 (`additionalHeater/flowTemp`, else
-  the signal `SRC.IntFlowTemp`) minus return TC0 (`returnTemperature`, else
-  the signal `SRC.CUHP.HP1.ReturnTemp`), only while the primary pump runs
-  (its relay, else its speed or flow above zero; otherwise `reason:
-  pump_off`). During a defrost the spread is negative: heat flows back into
+- **Primary circuit spread:** supply minus return TC0 (`returnTemperature`,
+  else the signal `SRC.CUHP.HP1.ReturnTemp`), only while the primary pump
+  runs (its relay, else its speed or flow above zero; otherwise `reason:
+  pump_off`). Since 0.9.4-beta.5 the supply is the condenser outlet TC3
+  (`/heatSources/{hs}/supplyFlowCondenserTemp`), over which the heat pump
+  controls its own spread: TC1 lies behind the auxiliary heater, so it
+  carries the heater's heat, and it reads differently from TC3 around hot
+  water charges and defrosts. TC3 counts only as a current reading of the
+  local access and only with one TC3 reading outside a heat pump cascade:
+  the cloud reads TC3 every 15 minutes but the return every minute, and
+  with several heat pumps it is unknown which TC3 goes with the common
+  supply and return. Otherwise the supply stays TC1
+  (`additionalHeater/flowTemp`, else the signal `SRC.IntFlowTemp`), as
+  before; heat pumps without TC3 are not affected. While the local access
+  pauses, the spread uses TC1 for that time. The attribute `supply_source`
+  says which supply is used (`tc3` or `tc1`, `null` without one),
+  `supply_temperature` shows its value, and `derived_from` lists the
+  reading used. During a defrost the spread is negative: heat flows back into
   the heat pump. TC0 is the return of the heating circuit only while the
   circuit pump PC1 moves at least as much water as the primary pump PC0;
   with more flow in PC0 the supply mixes into the return through the buffer.
