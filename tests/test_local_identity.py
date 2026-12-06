@@ -777,6 +777,37 @@ def test_an_exact_number_still_contradicts_another_serial_number():
     assert refused.value.conflict
 
 
+def test_the_message_for_sides_not_compared_names_no_passing_cause_alone():
+    """RV5: a lasting reason gives this message too (no module with a serial
+    number on both sides, #169), so it does not name a restart as the cause
+    and says what to do when it stays, in every language."""
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
+    files = [root / "strings.json", *sorted((root / "translations").glob("*.json"))]
+    assert len(files) == 20
+    for path in files:
+        strings = json.loads(path.read_text(encoding="utf-8"))
+        texts = (
+            strings["config"]["error"]["local_identity_incomparable"],
+            strings["options"]["error"]["local_identity_incomparable"],
+            strings["options"]["error"]["cloud_local_first_incomparable"],
+        )
+        assert texts[0] == texts[1], path.name
+        for text in texts:
+            assert "GitHub" in text, path.name
+        if path.name in {"strings.json", "en.json"}:
+            for text in texts:
+                assert "restart" not in text
+                assert "no module has a serial number on both sides" in text
+                assert "diagnostics of the entry to an issue" in text
+        if path.name == "de.json":
+            for text in texts:
+                assert "Neustart" not in text
+                assert "Diagnose des Eintrags an ein Issue" in text
+
+
 def test_a_decimal_serial_number_is_read_like_a_number():
     from decimal import Decimal
 
