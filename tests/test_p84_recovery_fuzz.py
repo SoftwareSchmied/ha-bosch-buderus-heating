@@ -4,9 +4,10 @@ The schedule of DiscoveryRecovery is driven minute by minute for three days
 the way the coordinator drives it, with random answers: found, nothing,
 refused, no answer, rate limit, outages of the gateway and parts that age out
 of the inventory. Invariants: a missing part known before waits at most an
-hour (an hourly search without an answer the whole hour), the diagnostics never show a negative or (with such a part) a longer
-wait, a part known before never ends unless found or aged out, and parts
-never read keep to the seven steps per series. Every value is synthetic.
+hour (an hourly search without an answer the whole hour), the diagnostics
+never show a negative or (with such a part) a longer wait, a part known
+before never ends unless found or aged out, and parts never read keep to the
+seven steps per series. Every value is synthetic.
 """
 
 from __future__ import annotations
