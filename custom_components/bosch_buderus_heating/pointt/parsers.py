@@ -74,7 +74,10 @@ def _status(value: object) -> int | None:
     if isinstance(value, int):
         return value
     if isinstance(value, str) and value.isdecimal():
-        return int(value)
+        try:
+            return int(value)
+        except ValueError:  # P84: more digits than int() reads
+            return None
     return None
 
 
