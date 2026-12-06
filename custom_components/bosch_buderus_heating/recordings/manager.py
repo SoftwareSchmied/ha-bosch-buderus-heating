@@ -1087,8 +1087,9 @@ class RecordingsManager:
         if today >= first + timedelta(days=MONTH_CONFIRM_DAYS):
             return False
         ledger = self.ledgers.get(series.key)
-        cell = ledger.month(add_months(first, -1)) if ledger is not None else None
-        return cell is not None and float(cell[1]) > 0 and not cell[4]
+        # P88: also a month the plant has not reported yet (its value of the
+        # month before is confirmed), see ``Ledger.month_awaited``.
+        return ledger is not None and ledger.month_awaited(add_months(first, -1))
 
     def _local_series(self) -> tuple[Series, ...]:
         """The local paths of a run: the catalogue's, the circuits' shown by
