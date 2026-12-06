@@ -256,7 +256,8 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   of heating circuit temperature levels with a name that is not operated
   (no names), `extra_settings`, per function (boost mode, duration and
   temperature, cooling operation mode, heating and cooling thresholds,
-  setpoint optimization, open window detection) four counts: `present`,
+  setpoint optimization, open window detection, and since 0.9.4-beta.5 the
+  heating curve points, the room influence and the control type) four counts: `present`,
   `writable`, `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#boost-cooling-mode-and-further-circuit-settings)),
   `variable_tariff`, for the two tariff paths of an iCom
