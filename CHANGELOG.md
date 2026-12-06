@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Documentation
+
+- **Imported statistics of a month with a discarded hour:** the recordings page said that an hour discarded as implausible counts as a gap. That holds for the hour itself; where the plant's own day and month values still hold it, the entities show these values, and the month's correction row brings that energy back in the month's last hour, once, so the month in the statistics still matches the recording entity. I checked this with simulated answers only.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]
