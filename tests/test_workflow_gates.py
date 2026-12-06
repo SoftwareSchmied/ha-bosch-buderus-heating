@@ -374,3 +374,13 @@ def test_a_file_moved_into_the_documentation_runs_the_suites(
     repository.move("custom_components/x/helper.py", "docs/helper.py")
     assert repository.scope("push", "refs/heads/work/move", before)["code"] == "true"
 
+
+def test_a_push_to_main_always_runs_the_suites(repository: _Repository) -> None:
+    """RV5: a newer push cancels the run of the one before; on main a push
+    of documentation alone must not leave the code of that one untested."""
+    before = repository.git("rev-parse", "HEAD")
+    repository.commit({"README.md": "text\n"})
+    assert repository.scope("push", "refs/heads/main", before) == {
+        "full": "true",
+        "code": "true",
+    }
