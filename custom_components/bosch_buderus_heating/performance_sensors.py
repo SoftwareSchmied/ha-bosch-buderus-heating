@@ -395,6 +395,7 @@ class PerformanceFactorSensor(
             "electricity_source",
             "days",
             "missing_days",
+            "defrost_not_netted_days",
             "first_day",
             "derived_from",
             "reason",
@@ -546,6 +547,10 @@ class PerformanceFactorSensor(
         if result.start is not None:
             attributes["days"] = result.days
             attributes["missing_days"] = result.missing_days
+        if result.defrost_not_netted_days:
+            # P87: a finished month summed from the plant's days, its month
+            # value (which nets the defrost) not confirmed (yet).
+            attributes["defrost_not_netted_days"] = result.defrost_not_netted_days
         if result.first_day is not None:
             attributes["first_day"] = result.first_day.isoformat()
         attributes["derived_from"] = self._derived_from(result)
