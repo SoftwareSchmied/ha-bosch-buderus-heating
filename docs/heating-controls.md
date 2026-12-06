@@ -331,7 +331,8 @@ thermostat writes `suWiSwitchMode` = `off` and confirms it by reading it
 back; the operating mode stays as it is. The thermostat shows off while this
 setting reads `off`, whatever the circuit's status (`currentSuWiMode`)
 says, also when it was set in the select **Summer/winter switching** or in
-the app. This switches the whole circuit off, its cooling as well.
+the app. I expect this to switch the whole circuit off, its cooling as
+well.
 
 - Switching on: heat or auto writes the value the switching had before the
   off (`automatic` or `forced`). The thermostat keeps it over a restart of
@@ -339,21 +340,26 @@ the app. This switches the whole circuit off, its cooling as well.
   Without a known value it writes `automatic` (the heating limit decides as
   usual), or `forced` when the circuit does not offer `automatic`. A mode
   other than the current one is written first, then the switching; if the
-  mode is refused, nothing else is sent and the circuit stays off.
+  mode is refused, nothing else is sent and the circuit stays off; if the
+  switching is refused after it, the circuit stays off in the new mode.
   `climate.turn_on` switches on in the current mode.
 - A target temperature while the circuit is off changes only the setpoint;
   the circuit stays off.
 - Only where the switching offers `off` together with `automatic` or
-  `forced` and reads a known value. Not on iCom gateways (they keep the off
+  `forced` and reads one of these values; not while it reads `cooling`
+  (Cooling only), as switching on would change that choice. Not on iCom gateways (they keep the off
   with the setpoint 0 above), not on room controllers, not with the control
   type `ISRC` or `constants`, and not on a plant that reports the central
   season switching (`/system/seasonOptimizer/mode`): which of the two
   settings applies there is not known, so the central select stays the way
   to switch the season.
 - Each change reads the mode, the season, the control type and the
-  switching again first; if anything changed, nothing is sent. After a
-  change that was not confirmed, the thermostat shows no mode and sends
-  nothing until the switching is read again.
+  switching again first; if anything changed, nothing is sent. Without a
+  current reading of the switching nothing is sent either. After a change
+  that was not confirmed, the thermostat shows no mode until the switching
+  is read again, at most for the validity limit of its last reading; a
+  switching reported as not used, or one without a valid reading after that
+  limit, decides nothing and the mode is shown as before.
 - After a confirmed change of the switching (also in the select), the
   circuit's status is read again about five seconds later.
 
@@ -1659,8 +1665,8 @@ Thermostat schreibt `suWiSwitchMode` = `off` und bestätigt es durch
 Rücklesen; die Betriebsart bleibt, wie sie ist. Das Thermostat zeigt Aus,
 solange diese Einstellung `off` lautet, unabhängig vom Status des Kreises
 (`currentSuWiMode`), auch wenn sie in der Auswahl
-**Sommer-/Winterumschaltung** oder in der App gesetzt wurde. Damit ist der
-ganze Kreis aus, auch sein Kühlen.
+**Sommer-/Winterumschaltung** oder in der App gesetzt wurde. Ich erwarte,
+dass damit der ganze Kreis aus ist, auch sein Kühlen.
 
 - Einschalten: Heizen oder Automatisch schreibt den Wert, den die
   Umschaltung vor dem Ausschalten hatte (`automatic` oder `forced`). Das
@@ -1670,21 +1676,27 @@ ganze Kreis aus, auch sein Kühlen.
   gewohnt), oder `forced`, wenn der Kreis `automatic` nicht anbietet. Eine
   andere als die aktuelle Betriebsart wird zuerst geschrieben, dann die
   Umschaltung; wird die Betriebsart abgelehnt, wird nichts weiter gesendet
-  und der Kreis bleibt aus. `climate.turn_on` schaltet in der aktuellen
-  Betriebsart ein.
+  und der Kreis bleibt aus; wird danach die Umschaltung abgelehnt, bleibt
+  der Kreis in der neuen Betriebsart aus. `climate.turn_on` schaltet in der
+  aktuellen Betriebsart ein.
 - Eine Zieltemperatur bei ausgeschaltetem Kreis ändert nur den Sollwert; der
   Kreis bleibt aus.
 - Nur, wenn die Umschaltung `off` zusammen mit `automatic` oder `forced`
-  anbietet und einen bekannten Wert liest. Nicht an iCom-Gateways (dort
+  anbietet und einen dieser Werte liest; nicht, solange sie `cooling` (Nur
+  Kühlbetrieb) liest, weil das Einschalten diese Wahl ändern würde. Nicht an iCom-Gateways (dort
   bleibt das Ausschalten mit dem Sollwert 0 oben), nicht an Raumreglern,
   nicht mit der Regelungsart `ISRC` oder `constants` und nicht an einer
   Anlage, die die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`)
   meldet: Welche der beiden Einstellungen dort gilt, ist nicht bekannt,
   deshalb bleibt dort die zentrale Auswahl der Weg, die Saison zu wechseln.
 - Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
-  Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Nach einer
-  nicht bestätigten Änderung zeigt das Thermostat keine Betriebsart und
-  sendet nichts, bis die Umschaltung wieder gelesen ist.
+  Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Ohne
+  aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Nach einer
+  nicht bestätigten Änderung zeigt das Thermostat keine Betriebsart, bis die
+  Umschaltung wieder gelesen ist, höchstens für die Gültigkeitsdauer ihrer
+  letzten Lesung; eine als nicht verwendet gemeldete Umschaltung, oder eine
+  ohne gültige Lesung nach dieser Dauer, entscheidet nichts, und die
+  Betriebsart wird wie bisher gezeigt.
 - Nach einer bestätigten Änderung der Umschaltung (auch in der Auswahl) wird
   der Status des Kreises etwa fünf Sekunden später neu gelesen.
 
