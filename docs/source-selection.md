@@ -283,7 +283,10 @@ list through the local access, nothing requested from the cloud, and
 and when the cloud access is switched off while Home Assistant runs. When the
 cloud access is switched on again, the system keeps being read through the
 local access until the cloud has delivered its first values; the cloud then
-takes over the same entities. With the local access off, the rules above
+takes over the same entities. While the cloud fails meanwhile, the access
+shows *not reachable* and the entities keep their local values; the fault
+display stays as it was handed over until the cloud takes over, so a fault
+that appears meanwhile is not announced twice. With the local access off, the rules above
 apply; with the local access paused or unreachable, the system waits for it.
 
 To stop the cloud for a while or for good, switch the cloud access off rather
