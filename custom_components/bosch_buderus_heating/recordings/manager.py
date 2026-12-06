@@ -1087,8 +1087,9 @@ class RecordingsManager:
         if today >= first + timedelta(days=MONTH_CONFIRM_DAYS):
             return False
         ledger = self.ledgers.get(series.key)
-        cell = ledger.month(add_months(first, -1)) if ledger is not None else None
-        return cell is not None and float(cell[1]) > 0 and not cell[4]
+        # P88: also a month the plant has not reported yet (its value of the
+        # month before is confirmed), see ``Ledger.month_awaited``.
+        return ledger is not None and ledger.month_awaited(add_months(first, -1))
 
     def _local_series(self) -> tuple[Series, ...]:
         """The local paths of a run: the catalogue's, the circuits' shown by
@@ -1613,6 +1614,10 @@ class RecordingsManager:
             return
         instance = get_instance(self.hass)
         can_clear = clears_ranges(instance)
+        coordinator = self.coordinator()
+        # P88: months are corrected only for a plant known not to be behind
+        # an iCom gateway.
+        month_fix = coordinator is not None and not icom_gateway(coordinator)
         language = self.hass.config.language
         written = 0
         failed = 0
@@ -1644,7 +1649,15 @@ class RecordingsManager:
                     self._begin_import(ledger, wanted, earlier, zone, can_clear)
                 if later is not None:
                     self._unknown_rows(ledger, wanted, later, can_clear)
-                plan = ledger.plan(now, zone, can_clear=can_clear, commit=False)
+                plan = ledger.plan(
+                    now,
+                    zone,
+                    can_clear=can_clear,
+                    commit=False,
+                    # P88: behind an iCom gateway an energy month is worked
+                    # out from samples of the mean, no value of the plant.
+                    month_fix=month_fix,
+                )
                 if any(row[0] % HOUR for row in plan.rows):
                     # A plant clock off the full hour: nothing is written.
                     report["import_rows_not_on_the_hour"] = (
