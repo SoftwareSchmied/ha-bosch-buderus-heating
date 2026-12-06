@@ -45,6 +45,13 @@ def offered(options: Iterable[str]) -> bool:
     return SWITCH_OFF in values and any(value in values for value in RESTORE_VALUES)
 
 
+def switches(value: object) -> bool:
+    """Whether a current value of the switching is one the climate's off
+    and on handle: "off" or a value that switches on again (not cooling
+    only)."""
+    return value == SWITCH_OFF or value in RESTORE_VALUES
+
+
 def remembered(value: object) -> str | None:
     """A value of the switching worth keeping to switch on again, else None."""
     return value if isinstance(value, str) and value in RESTORE_VALUES else None

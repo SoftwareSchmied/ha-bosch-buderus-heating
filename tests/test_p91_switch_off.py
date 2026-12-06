@@ -11,23 +11,30 @@ real coordinator and write service on a fake gateway
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import timedelta
+
 import pytest
 from homeassistant.components.climate.const import ClimateEntityFeature, HVACMode
 from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating import circuit_switch_off
+from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.heating_climate import (
     HeatingCircuitClimate,
 )
+from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.write_follow_up import after_write_paths
 from tests.ha_test_helpers import mock_restore_cache_with_extra_data
 from tests.helpers.write_contract import (
     DEVIATING,
     MISSING,
+    SHOWN,
     TIMEOUT,
     ContractGateway,
     contract_coordinator,
+    write_error,
 )
 from tests.test_heating_controls import scalar
 from tests.test_x60_value_shapes import add_climate
@@ -71,9 +78,14 @@ def circuit(
     return items
 
 
-def climate(hass, *items, device_type: str | None = None):
+def central(value: str = "forcedHeat"):
+    """The central season switching as a K40 reports it."""
+    return scalar(CENTRAL, value, options=("off", "automatic", "forcedHeat"))
+
+
+def climate(hass, *items, device_type: str | None = None, **kwargs):
     gateway = ContractGateway(*items)
-    coordinator = contract_coordinator(hass, gateway, device_type=device_type)
+    coordinator = contract_coordinator(hass, gateway, device_type=device_type, **kwargs)
     entity = HeatingCircuitClimate(coordinator, ROOT)
     entity.hass = hass
     return gateway, coordinator, entity
@@ -173,10 +185,18 @@ async def test_off_shows_no_target(hass):
         (circuit(switch_options=("automatic", "forced")), None),
         (circuit(switch_options=("cooling", "off")), None),
         (circuit(switch="summer", switch_options=("automatic", "off", "summer")), None),
-        (circuit(extra=(scalar(CENTRAL, "automatic", options=("off", "on")),)), None),
+        (circuit(extra=(central(),)), None),
         (circuit(extra=(scalar(CONTROL, "ISRC", writable=False),)), None),
         (circuit(extra=(scalar(CONTROL, "constants", writable=False),)), None),
         (circuit(), "icom"),
+        (
+            circuit(
+                switch="cooling",
+                status="cooling",
+                switch_options=("automatic", "forced", "cooling", "off"),
+            ),
+            None,
+        ),
     ],
     ids=[
         "no_switching",
@@ -188,6 +208,7 @@ async def test_off_shows_no_target(hass):
         "room_controller",
         "constant_values",
         "icom_gateway",
+        "cooling_only",
     ],
 )
 async def test_no_off_by_the_switching(hass, items, device_type):
@@ -393,8 +414,14 @@ async def test_a_deviating_read_back_is_no_off(hass):
         await entity.async_set_hvac_mode(HVACMode.OFF)
     assert gateway.write_count() == 1
     assert entity.hvac_mode is None
-    # The next reading of the switching settles it again.
-    poll(coordinator, scalar(SWITCH, "automatic", options=SWITCH_OPTIONS))
+    # The next regular reading of the switching settles it again.
+    gateway.read_back(SHOWN)
+    gateway.state[SWITCH] = scalar(SWITCH, "automatic", options=SWITCH_OPTIONS)
+    coordinator._paths_by_group = {PollGroup.CONTROL: (SWITCH,)}
+    reads = gateway.reads.count(SWITCH)
+    await coordinator.async_refresh()
+    assert gateway.reads.count(SWITCH) > reads
+    assert coordinator.last_update_success
     assert entity.hvac_mode == HVACMode.AUTO
 
 
@@ -493,3 +520,136 @@ async def test_an_unconfirmed_on_is_not_sent_again(hass):
             await entity.async_set_hvac_mode(command)
     await entity.async_turn_on()
     assert gateway.write_count() == 1
+
+
+# --- review follow-ups -----------------------------------------------------------
+
+
+async def test_a_central_season_switching_keeps_the_mode_shown(hass):
+    gateway, _, entity = climate(hass, *circuit(switch="off", extra=(central(),)))
+    assert entity.hvac_mode == HVACMode.AUTO
+    assert HVACMode.OFF not in entity.hvac_modes
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert sent(gateway) == [(MODE, "manual")]
+
+
+async def test_a_central_season_switching_known_only_from_the_inventory(hass):
+    _, coordinator, entity = climate(hass, *circuit())
+    coordinator.resources[CENTRAL] = central()
+    assert HVACMode.OFF not in entity.hvac_modes
+
+
+async def test_a_switching_reported_as_not_used_decides_nothing(hass):
+    items = circuit(switch="off")
+    items[-1] = replace(items[-1], metadata=replace(items[-1].metadata, used=False))
+    gateway, _, entity = climate(hass, *items)
+    # As before: the mode is shown and can be changed.
+    assert entity.hvac_mode == HVACMode.AUTO
+    assert HVACMode.OFF not in entity.hvac_modes
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert sent(gateway) == [(MODE, "manual")]
+
+
+async def test_a_failing_reading_holds_the_off_only_within_its_validity(hass):
+    gateway, coordinator, entity = climate(hass, *circuit(switch="off"))
+    assert entity.hvac_mode == HVACMode.OFF
+    # A regular cycle in which the gateway answers the switching with 500.
+    del gateway.state[SWITCH]
+    original = gateway._shown
+
+    def shown(path):
+        if path == SWITCH:
+            raise write_error(500, path)
+        return original(path)
+
+    gateway._shown = shown
+    coordinator._paths_by_group = {PollGroup.CONTROL: (SWITCH,)}
+    await coordinator.async_refresh()
+    assert SWITCH in gateway.reads
+    snapshot = coordinator.data[SWITCH]
+    assert snapshot.freshness is Freshness.STALE
+    # Within the validity limit the last good reading is shown (as the
+    # sensors do), but without a current one nothing is sent.
+    assert entity.hvac_mode == HVACMode.OFF
+    for command in (HVACMode.HEAT, HVACMode.AUTO, HVACMode.OFF):
+        with pytest.raises(HomeAssistantError):
+            await entity.async_set_hvac_mode(command)
+    # Past it: the switching decides nothing, the mode is shown again.
+    limit = coordinator.validity_limit(snapshot)
+    assert limit is not None
+    coordinator.data[SWITCH] = replace(
+        snapshot, last_success=snapshot.last_success - limit - timedelta(minutes=1)
+    )
+    assert entity.hvac_mode == HVACMode.AUTO
+    assert gateway.sent == []
+
+
+async def test_an_unconfirmed_mode_sends_no_switching(hass):
+    gateway, coordinator, entity = climate(hass, *circuit("auto", switch="off"))
+    gateway.fail_next_write(TIMEOUT, path=MODE)
+    gateway.read_back(DEVIATING)
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert sent(gateway) == [(MODE, "manual")]
+    assert coordinator.data[SWITCH].resource.value == "off"
+
+
+async def test_a_cycle_failing_between_mode_and_switching_sends_no_switching(hass):
+    gateway, coordinator, entity = climate(hass, *circuit("auto", switch="off"))
+    apply = gateway.apply
+
+    def apply_then_fail(method, path, value):
+        apply(method, path, value)
+        if path == MODE:
+            # A regular reading of the switching failed in the meantime.
+            shown = coordinator.data[SWITCH]
+            coordinator.data[SWITCH] = replace(shown, freshness=Freshness.STALE)
+
+    gateway.apply = apply_then_fail
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert sent(gateway) == [(MODE, "manual")]
+    # The new mode is confirmed; the circuit is not claimed on.
+    assert coordinator.data[MODE].resource.value == "manual"
+    assert entity.hvac_mode != HVACMode.HEAT
+
+
+async def test_turn_off_while_off_sends_nothing(hass):
+    gateway, _, entity = climate(hass, *circuit(switch="off"))
+    await entity.async_turn_off()
+    assert gateway.sent == []
+    assert entity.hvac_mode == HVACMode.OFF
+
+
+async def test_before_the_room_controller_check_the_mode_is_shown(hass):
+    # Known limit: the switching is no control before that check finished.
+    _, _, entity = climate(hass, *circuit(switch="off"), room_controller_checked=False)
+    assert entity.hvac_mode == HVACMode.AUTO
+    assert HVACMode.OFF not in entity.hvac_modes
+
+
+async def test_no_switching_path_is_read_for_an_icom_climate(hass):
+    _, _, entity = climate(hass, *circuit(), device_type="icom")
+    assert SWITCH not in entity.extra_resource_paths
+
+
+async def test_a_switching_shown_off_without_a_current_reading_sends_nothing(hass):
+    gateway, coordinator, entity = climate(hass, *circuit(switch="off"))
+    shown = coordinator.data[SWITCH]
+    # Its own reading failed in the last cycle; the cycle itself succeeded.
+    coordinator.data[SWITCH] = replace(shown, freshness=Freshness.STALE)
+    assert entity.hvac_mode is None
+    for command in (HVACMode.HEAT, HVACMode.AUTO):
+        with pytest.raises(ServiceValidationError):
+            await entity.async_set_hvac_mode(command)
+    # Shown from another current reading (such as a local one): off, but a
+    # change needs the cloud's current reading, so nothing is sent either.
+    display = coordinator.display_snapshot
+    coordinator.display_snapshot = lambda path: (
+        shown if path == SWITCH else display(path)
+    )
+    assert entity.hvac_mode == HVACMode.OFF
+    for command in (HVACMode.HEAT, HVACMode.AUTO):
+        with pytest.raises(ServiceValidationError):
+            await entity.async_set_hvac_mode(command)
+    assert gateway.sent == []
