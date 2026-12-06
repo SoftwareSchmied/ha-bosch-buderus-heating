@@ -14,6 +14,7 @@ from hypothesis.database import DirectoryBasedExampleDatabase
 from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
+from tests.helpers import ci_selection
 from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
 from tests.helpers.open_patches import close_open_stacks
 
@@ -36,6 +37,16 @@ hypothesis_settings.register_profile(
     ),
 )
 hypothesis_settings.load_profile(os.environ.get("BBH_HYPOTHESIS_PROFILE", "ci"))
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """P82: --shard and --docs-tests for CI (tests/helpers/ci_selection.py)."""
+    ci_selection.addoption(parser)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    ci_selection.configure(config)
+
 
 _MISSING = object()
 _CLIENT = dict(vars(PointTClient))
