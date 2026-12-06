@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).parents[1]
@@ -271,4 +275,102 @@ def test_python_jobs_cache_pip_downloads() -> None:
                 with_ = step.get("with", {})
                 if with_.get("cache") == "pip":
                     assert "pyproject.toml" in with_["cache-dependency-path"], job_name
+
+
+class _Repository:
+    """A git repository on which the change check of CI runs as on GitHub."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        (path / "scripts").mkdir(parents=True)
+        shutil.copy(ROOT / "scripts" / "ci_changes.py", path / "scripts")
+        self.git("init", "-q", "-b", "main")
+        self.commit({"custom_components/x/helper.py": "VALUE = 1\n"})
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(
+            [
+                "git",
+                "-c",
+                "user.name=ci",
+                "-c",
+                "user.email=ci@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                *args,
+            ],
+            cwd=self.path,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    def commit(self, files: dict[str, str]) -> str:
+        for name, content in files.items():
+            (self.path / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.path / name).write_text(content, encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "change")
+        return self.git("rev-parse", "HEAD")
+
+    def move(self, old: str, new: str) -> str:
+        (self.path / new).parent.mkdir(parents=True, exist_ok=True)
+        self.git("mv", old, new)
+        self.git("commit", "-q", "-m", "move")
+        return self.git("rev-parse", "HEAD")
+
+    def scope(self, event: str, ref: str, before: str) -> dict[str, str]:
+        step = next(
+            step
+            for step in _jobs("ci.yml")["changes"]["steps"]
+            if step.get("id") == "scope"
+        )
+        output = self.path.parent / "github-output"
+        output.write_text("", encoding="utf-8")
+        environment = {
+            **os.environ,
+            "EVENT": event,
+            "REF": ref,
+            "BEFORE": before,
+            "GITHUB_OUTPUT": str(output),
+        }
+        # The shell of a run step on GitHub's Linux runners.
+        subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step["run"]],
+            cwd=self.path,
+            env=environment,
+            check=True,
+            capture_output=True,
+        )
+        lines = output.read_text(encoding="utf-8").splitlines()
+        return dict(line.split("=", 1) for line in lines)
+
+
+@pytest.fixture
+def repository(tmp_path: Path) -> _Repository:
+    if shutil.which("bash") is None or shutil.which("git") is None:
+        pytest.skip("needs bash and git")
+    return _Repository(tmp_path / "repository")
+
+
+def test_the_change_check_skips_the_suites_for_documentation_alone(
+    repository: _Repository,
+) -> None:
+    before = repository.git("rev-parse", "HEAD")
+    repository.commit({"docs/setup.md": "text\n"})
+    work = repository.scope("push", "refs/heads/work/docs", before)
+    assert work == {"full": "false", "code": "false"}
+    before = repository.git("rev-parse", "HEAD")
+    repository.commit({"custom_components/x/helper.py": "VALUE = 2\n"})
+    assert repository.scope("push", "refs/heads/work/code", before)["code"] == "true"
+
+
+def test_a_file_moved_into_the_documentation_runs_the_suites(
+    repository: _Repository,
+) -> None:
+    """RV5: git diff shows a moved file only with its new path; a module or
+    a test fixture moved below docs/ is still a change of the code."""
+    before = repository.git("rev-parse", "HEAD")
+    repository.move("custom_components/x/helper.py", "docs/helper.py")
+    assert repository.scope("push", "refs/heads/work/move", before)["code"] == "true"
 

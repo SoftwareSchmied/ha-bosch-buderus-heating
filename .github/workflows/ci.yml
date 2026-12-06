@@ -57,7 +57,8 @@ jobs:
             echo "code=true" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
-          git diff --name-only "${base}" HEAD > changed-files.txt
+          # Without renames: a moved file counts with its old and its new path.
+          git diff --no-renames --name-only "${base}" HEAD > changed-files.txt
           cat changed-files.txt
           python3 scripts/ci_changes.py < changed-files.txt >> "${GITHUB_OUTPUT}"
 
