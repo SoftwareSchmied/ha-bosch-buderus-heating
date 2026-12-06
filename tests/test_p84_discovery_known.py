@@ -14,13 +14,16 @@ import ipaddress
 from contextlib import suppress
 
 import pytest
+from homeassistant.config_entries import SOURCE_IGNORE
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from custom_components.bosch_buderus_heating import local_address as address
 from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.local_flow import discovery_unique_id
 from custom_components.bosch_buderus_heating.local_probe import SERVICE_TYPE
+from tests.ha_test_helpers import MockConfigEntry
 from tests.test_local_address import MOVED, configured, issues
 from tests.test_local_address import down as down
 from tests.test_local_address import lan as lan
@@ -225,5 +228,31 @@ async def test_a_cancelled_check_releases_the_budget_lock(
     assert address._checks(hass).recently_known(address.LocalEndpoint(MOVED)) is None
     result = await announce(hass, announcement(MOVED))
     assert result["reason"] == "already_configured"
+    await settled()
+    assert lan.handshakes == [MOVED]
+
+
+async def test_an_ignored_announcement_ends_before_any_handshake(
+    hass, supported, journal, lan, down, monkeypatch, certificates, clock
+):
+    """RV5: a second gateway whose notice was ignored announces itself
+    again: the flow ends at once, without a TLS handshake that would also
+    use the shared budget of the address checks."""
+    await configured(hass, monkeypatch, certificates)
+    down["down"] = False
+    await lan.start(MOVED, 1)  # another gateway, not set up
+    ignored = announcement(MOVED, name="ignored")
+    MockConfigEntry(
+        domain=DOMAIN, source=SOURCE_IGNORE, unique_id=discovery_unique_id(ignored)
+    ).add_to_hass(hass)
+    result = await announce(hass, ignored)
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    await settled()
+    assert lan.handshakes == [] and not lan.requests
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    # A notice that was not ignored is still checked and shown.
+    result = await announce(hass, announcement(MOVED, name="shown"))
+    assert result["type"] == FlowResultType.FORM
     await settled()
     assert lan.handshakes == [MOVED]
