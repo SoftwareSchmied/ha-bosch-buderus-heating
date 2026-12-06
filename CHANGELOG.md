@@ -5,6 +5,15 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cloud for a K30/K40 set up locally: "not the same system" only for a real contradiction (#169):** the check that compares the cloud's system information with the one read through the local access showed every refusal as "The cloud and the local access do not describe the same system", also when the two sides could only not be compared (for example a system list the cloud had not completed yet, or no module with a serial number on both sides). Such a case now has its own message that asks to try again later; a real contradiction keeps the previous message, and as before nothing is joined without a matching module. A module serial number reported as a rounded number (for example `5.703731019068751e+21`) is now left out on both sides instead of counting as another serial number. The diagnostics keep which part of the comparison refused as a fixed code in `detail` of `cloud_sign_in_attempts` and `local_setup_attempts`, never a value (schema stays 53). The same holds when a plant of the cloud gets its local access. Thank you, T4s-H4g, for the detailed report, the diagnostics and the tip with the Network tab in #169.
+- **A K30/K40 with a local access no longer shows up as discovered (#169):** with the local access saved under a host name or another address, the gateway's announcement appeared under *Discovered* although the access worked. One TLS handshake (no request, no token) now checks whether the announced address presents the certificate confirmed at setup; then no notice is shown. An unknown gateway is still announced.
+
+### Documentation
+
+- **Sign-in through the Network tab:** the setup guide now also describes copying the app address from the `location` header of the `callback` request (status 302) in the Network tab of Firefox or Chrome, also when Chrome signs in with a saved passkey and shows only a blocked form submission without a code. The guide no longer sends Firefox users to Chrome.
+
 ## [0.9.4-beta.4] - 2026-12-05
 
 > [!IMPORTANT]

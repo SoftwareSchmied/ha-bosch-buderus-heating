@@ -366,9 +366,12 @@ password stored, and
 `unexpected:<type>` with only the type of an unexpected error; `null` on
 success). A failed attempt can also have `detail`: `http_<status>` when the
 gateway answered with an error status, or `not_sent` when the input check
-stopped it before any request. Login, password, token, address, certificate
-data and gateway identifiers are never part of it. Each failed attempt is also
-logged once at the info level with only its step, its code and this detail.
+stopped it before any request. When the comparison of the cloud's and the
+local system information refused (`local_identity_conflict` or
+`local_identity_incomparable`), `detail` names which part refused, as a fixed code (see the comparison reasons below). Login, password,
+token, address, certificate data, serial numbers and gateway identifiers are
+never part of it. Each failed attempt is also logged once at the info level
+with only its step, its code and this detail.
 
 `cloud_sign_in_attempts` is a separate list in the same form for the cloud
 sign-ins of this entry: a new cloud access in the setup, adding one under
@@ -386,6 +389,30 @@ page shows an error, can only appear as `abandoned_after_link`. The
 attempts of a first setup are kept only when that setup creates its entry.
 The link, its state and code verifier, the authorization code, tokens,
 e-mail addresses and account or gateway identifiers are never part of it.
+
+A refused
+comparison of a plant set up locally with the cloud it joins
+(`cloud_local_first_conflict`, or `cloud_local_first_incomparable` when the
+two sides could not be compared) has its reason in `detail` (#169; the
+schema number stays the same): in the dialog that adds the cloud access on
+each `access_checked` it leads to, and when the plant is selected on an
+existing cloud access as an attempt of its own with the step
+`connection_discover`.
+The comparison reasons, in both lists:
+
+- contradictions (the message says that the two sides do not describe the
+  same system): `gateway_id_differs`, `gateway_serial_differs` and
+  `gateway_hardware_differs` (the gateway's own module row),
+  `module_serials_differ` and `module_hardware_differs` (only contradicting
+  module rows, none matching);
+- not comparable (the message asks to try again later):
+  `cloud_gateway_incomplete` and `cloud_gateway_ids_inconsistent` (the
+  cloud's gateway object), `cloud_info_invalid`, `cloud_info_incomplete`
+  (the cloud's `/system/info` not completed yet), `local_info_incomplete`,
+  `cloud_modules_missing`, `local_modules_missing` and
+  `no_comparable_module` (no module with a serial number and hardware type
+  on both sides; a serial number given as a number beyond 2^53 or with a
+  fraction is left out on both sides, because it may be a rounded double).
 
 Schema 46 (0.9.0) adds fields, again without values, names or identifiers:
 
