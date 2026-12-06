@@ -238,7 +238,8 @@ therefore:
   pauses as if the gateway did not answer, which also starts the search for it
   (see [Finding the gateway](#finding-the-gateway)). What that device refused
   does not count for the gateway: once the gateway answers at its address
-  again, its paths and circuits are read at once. If a path answers with a
+  again, its paths and circuits are read at once, and so are the readings it
+  reads for the cloud (0.9.4, not only after the next survey). If a path answers with a
   server error or an empty answer instead, the gateway may only be busy: the
   access pauses with the reason `identity_unavailable`, keeps its values
   through a first pause and looks for no other address. The diagnostics note

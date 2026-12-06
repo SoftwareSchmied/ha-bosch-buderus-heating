@@ -433,7 +433,6 @@ class IcomSource:
         if state != "ready":
             return state
         self._forget_refusals()
-        self.supplements.forget_refusals(monotonic())
         self._wake.set()
         return "planned"
 
@@ -1228,12 +1227,14 @@ class IcomSource:
         """Another device answers at the address: the paths and circuit
         directories it refused say nothing about the gateway. They are read
         again as soon as the gateway is recognised again, not only after a
-        week (paths) or a day (directories)."""
+        week (paths) or a day (directories); P85: so are the refused readings
+        of the list (P69), not only after the next survey."""
         now = monotonic()
         for record in self._records.values():
             if record.absent or record.transient:
                 record.absent, record.transient = False, 0
                 record.due = now
+        self.supplements.forget_refusals(now)
         self._discovery_due = now
 
     def _renew_fingerprint(self, local: Mapping[str, object]) -> None:
