@@ -25,6 +25,7 @@ from tests.helpers.chaos_external import to_wire
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import Clock, cloud_patches
 from tests.test_chaos_coordinator_answers import FuzzCloud
+from tests.test_p84_digit_texts import LONG_DIGITS
 from tests.test_x40_golden import PLANTS, managed_entry, source_of
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -177,3 +178,44 @@ async def test_odd_values_in_every_reading_leave_the_states(hass, plant: str) ->
     assert {e for e, s in after.items() if s == "unavailable"} <= {
         e for e, s in before.items() if s == "unavailable"
     }
+
+
+class _StatusCloud(FuzzCloud):
+    """The bulk answer with one item's status as a text of 5000 digits."""
+
+    async def _decoded(self, body: bytes) -> Any:
+        payload = await super()._decoded(body)
+        if isinstance(payload, list) and payload and "resourcePaths" in payload[0]:
+            payload[0]["resourcePaths"][0]["serverStatus"] = LONG_DIGITS
+        return payload
+
+
+async def test_a_status_no_int_reads_fails_only_its_reading(hass) -> None:
+    built = PLANTS["k40_cloud"].build()
+    cloud = _StatusCloud(
+        dict(built.tree), forbidden=built.forbidden, missing_as_500=built.missing_as_500
+    )
+    clock = Clock()
+    gateway = PLANTS["k40_cloud"].gateway
+    entry = managed_entry(hass, gateway)
+    with _all_logs() as records, ExitStack() as stack:
+        stack.enter_context(cloud_patches(cloud, clock, gateway))
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for_sources(hass, entry, 1)
+        source = source_of(entry)
+        own = {state.entity_id for state in hass.states.async_all()}
+        before = {k: v.state for k, v in _states(hass, own).items() if v}
+        for _ in range(2):
+            clock.now += 3600
+            await source.async_refresh()
+            await hass.async_block_till_done()
+        after = {k: v.state for k, v in _states(hass, own).items() if v}
+        recovered = source.last_update_success
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert _problems(records) == []
+    assert recovered
+    unavailable = {e for e, s in after.items() if s == "unavailable"} - {
+        e for e, s in before.items() if s == "unavailable"
+    }
+    assert len(unavailable) <= 3, sorted(unavailable)
