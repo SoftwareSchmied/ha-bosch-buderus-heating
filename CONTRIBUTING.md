@@ -17,6 +17,11 @@ mypy
 pytest
 ```
 
+CI runs each full suite in four parts side by side: `pytest --shard 2/4` runs
+the second part. The parts are balanced by the run times in
+`tests/shard_durations.json`; after larger changes to the tests,
+`pytest --shard-store-durations` writes them again from a full run.
+
 For the appliance dialog's browser tests:
 
 ```bash

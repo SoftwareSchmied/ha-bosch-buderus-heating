@@ -12,6 +12,24 @@ import yaml
 ROOT = Path(__file__).parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 FRONTEND = ROOT / "tests" / "frontend"
+SHARDS = [1, 2, 3, 4]
+# P82: the parts of each required check in CI.
+PARTS = {
+    "quality-static": "quality",
+    "quality-tests": "quality",
+    "quality-coverage": "quality",
+    "quality-docs": "quality",
+    "compatibility-tests": "compatibility",
+    "minimum-version-tests": "minimum-version",
+}
+# Release jobs with exactly the steps of a CI job.
+RELEASE_JOBS_FROM_CI = {
+    "frontend": "frontend",
+    "minimum-version": "minimum-version-tests",
+    "compatibility": "compatibility-tests",
+    "verify-tests": "quality-tests",
+    "coverage": "quality-coverage",
+}
 
 
 def _jobs(name: str) -> dict:
@@ -66,16 +84,19 @@ def test_release_publishes_only_after_the_ci_checks() -> None:
         "tag",
         "frontend",
         "minimum-version",
+        "compatibility",
         "verify",
+        "verify-tests",
+        "coverage",
     }
-    # The compatibility suite (Home Assistant 2026.9.2) runs only in CI.
-    assert "compatibility" not in release
-    for name in ("frontend", "minimum-version"):
-        # The same steps as in CI, so a tag alone cannot skip a CI check.
-        assert release[name]["steps"] == ci[name]["steps"], name
+    # The same steps as in CI, so a tag alone cannot skip a CI check. P82:
+    # both older Home Assistant versions, as docs/repository-settings.md says.
+    for name, ci_name in RELEASE_JOBS_FROM_CI.items():
+        assert release[name]["steps"] == ci[ci_name]["steps"], name
+        assert release[name].get("strategy") == ci[ci_name].get("strategy"), name
         assert release[name]["permissions"] == {"contents": "read"}
     verify = "\n".join(step.get("run", "") for step in release["verify"]["steps"])
-    for command in ci["quality"]["steps"][3:]:
+    for command in ci["quality-static"]["steps"][3:]:
         assert command["run"] in verify
     assert any(
         step["run"] == "npm test"
@@ -85,12 +106,19 @@ def test_release_publishes_only_after_the_ci_checks() -> None:
 
 
 def test_documented_required_checks_cover_every_ci_job() -> None:
+    """The documented checks are the CI jobs of these names; every other CI
+    job is the change check or a part (named after its check) that the job
+    of the check waits for."""
     text = (ROOT / "docs" / "repository-settings.md").read_text(encoding="utf-8")
     line = re.search(r"- Required checks: (.*?)\.\s", text, re.DOTALL)
     assert line is not None
     documented = set(re.findall(r"`([\w-]+)`", line.group(1)))
-    assert documented == set(_jobs("ci.yml")) | {"analyze"}
+    ci = _jobs("ci.yml")
+    assert documented == set(ci) - set(PARTS) - {"changes"} | {"analyze"}
     assert "analyze" in _jobs("codeql.yml")
+    for part, check in PARTS.items():
+        assert part.startswith(f"{check}-"), part
+        assert part in ci[check]["needs"], part
 
 
 def test_release_checks_the_tag_before_any_other_job() -> None:
@@ -103,8 +131,9 @@ def test_release_checks_the_tag_before_any_other_job() -> None:
     }
     assert "needs" not in release["tag"]
     assert release["tag"]["permissions"] == {"contents": "read"}
-    for name in ("frontend", "minimum-version"):
+    for name in ("frontend", "minimum-version", "compatibility", "verify-tests"):
         assert release[name]["needs"] == ["tag"], name
+    assert release["coverage"]["needs"] == ["verify-tests"]
     check = "\n".join(step.get("run", "") for step in release["tag"]["steps"])
     assert "git/ref/tags/${RELEASE_TAG}" in check
     assert "compare/main...${GITHUB_SHA}" in check
@@ -130,21 +159,91 @@ def test_release_sets_draft_and_pre_release_explicitly() -> None:
 
 
 def test_full_suites_run_in_parallel_with_every_gate_kept() -> None:
+    """P82: every full suite runs in four parts side by side, each part with
+    pytest-xdist, and together they cover every test file once
+    (tests/test_ci_selection.py)."""
     ci = _jobs("ci.yml")
     release = _jobs("release.yml")
     suites = [
-        (ci["quality"], "pytest -n auto"),
-        (ci["compatibility"], "pytest -n auto"),
-        (ci["minimum-version"], "pytest -n auto"),
-        (release["verify"], "pytest -n auto"),
+        ci["quality-tests"],
+        ci["compatibility-tests"],
+        ci["minimum-version-tests"],
+        release["verify-tests"],
+        release["compatibility"],
+        release["minimum-version"],
     ]
-    for job, command in suites:
-        runs = "\n".join(step.get("run", "") for step in job["steps"])
-        assert command in runs.splitlines()
-    # Coverage stays a gate: pytest-xdist merges the worker results.
+    for job in suites:
+        assert job["strategy"] == {"fail-fast": False, "matrix": {"shard": SHARDS}}
+        step = next(
+            step for step in job["steps"] if step.get("run", "").startswith("pytest ")
+        )
+        assert step["env"] == {"SHARD": "${{ matrix.shard }}"}
+        assert re.search(
+            rf'^pytest -n auto (--no-cov )?--shard "\$\{{SHARD\}}/{len(SHARDS)}"',
+            step["run"],
+            re.MULTILINE,
+        ), step["run"]
+    # Coverage stays a gate: each part keeps its data, one job combines them
+    # and applies the threshold of pyproject.toml to the whole.
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert "--cov-fail-under=95" in config["tool"]["pytest"]["ini_options"]["addopts"]
-    assert "pytest-xdist==3.8.0" in config["project"]["optional-dependencies"]["test"]
+    assert config["tool"]["coverage"]["report"]["fail_under"] == 95
+    addopts = config["tool"]["pytest"]["ini_options"]["addopts"]
+    assert "--cov=custom_components/bosch_buderus_heating" in addopts
+    assert "--cov-fail-under" not in addopts
+    test = config["project"]["optional-dependencies"]["test"]
+    assert "pytest-xdist==3.8.0" in test
+    assert any(name.startswith("coverage==") for name in test)
+    parts = "\n".join(step.get("run", "") for step in ci["quality-tests"]["steps"])
+    assert "--cov-fail-under=0" in parts
+    combine = "\n".join(step.get("run", "") for step in ci["quality-coverage"]["steps"])
+    assert f"-eq {len(SHARDS)}" in combine
+    assert "python -m coverage combine" in combine
+    assert "python -m coverage report" in combine
+    assert "--fail-under" not in combine
+
+
+def test_each_required_check_judges_its_parts() -> None:
+    """P82: the job of a required check runs always and fails unless the
+    change check passed and every part it needs passed, or the change does
+    not need them. A push to a work branch gives the checks it leaves to the
+    pull request another name, so no skip stands in for a required check."""
+    ci = _jobs("ci.yml")
+    for check in sorted(set(PARTS.values())):
+        job = ci[check]
+        assert job["if"] == "always()", check
+        assert job["needs"][0] == "changes", check
+        step = job["steps"][0]
+        assert step["env"]["CHANGES"] == "${{ needs.changes.result }}"
+        results = {
+            value.removeprefix("${{ needs.").removesuffix(".result }}")
+            for value in step["env"].values()
+            if value.endswith(".result }}")
+        }
+        assert results == set(job["needs"]), check
+        assert "exit 1" in step["run"]
+    for check in ("frontend", "compatibility", "minimum-version"):
+        assert ci[check]["name"] == (
+            "${{ (github.event_name == 'push' && github.ref != 'refs/heads/main')"
+            f" && '{check} (pull requests only)' || '{check}' }}}}"
+        )
+    assert "name" not in ci["quality"]
+    for check in ("dependency-audit", "hassfest", "hacs"):
+        assert "needs" not in ci[check] and "if" not in ci[check], check
+
+
+def test_documentation_changes_skip_only_through_job_conditions() -> None:
+    """P82: no path filter on the workflow itself, which would leave the
+    required checks waiting; the change check decides per job."""
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    for trigger in workflow[True].values():
+        assert not {"paths", "paths-ignore"} & set(trigger or {})
+    run = "\n".join(
+        step.get("run", "") for step in workflow["jobs"]["changes"]["steps"]
+    )
+    assert "python3 scripts/ci_changes.py" in run
+    docs = workflow["jobs"]["quality-docs"]
+    assert docs["if"] == "needs.changes.outputs.code == 'false'"
+    assert any("--docs-tests" in step.get("run", "") for step in docs["steps"])
 
 
 def test_python_jobs_cache_pip_downloads() -> None:
