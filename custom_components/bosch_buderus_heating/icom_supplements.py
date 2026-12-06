@@ -390,6 +390,9 @@ class SupplementReadings:
             return
         item.resource = item.observed_at = item.observed = None
         item.problem = "local_decode_failed"
+        # P85: the gateway answered the path, so it is no longer missing
+        # (X153); a later refusal starts the retries anew.
+        item.transient = 0
         item.reads += 1
         item.due = now + item.period
 

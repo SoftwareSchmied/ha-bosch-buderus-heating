@@ -199,7 +199,8 @@ therefore:
   periods), then the entity is unavailable; once the gateway answers again,
   the value is back at once. A circuit directory that listed circuits and
   answers 404 or 403 keeps its circuits the same way. Diagnostics:
-  `transient_not_found` per path;
+  `transient_not_found` per path; an unusable answer of the path ends it,
+  a failed request (for example a timeout) keeps it;
 - treats a path the gateway answers unusably (a server error, an empty
   answer, a text that is no JSON object such as null, a number, a list or a
   cut-off text, or one nested more than 64 levels deep) as a
