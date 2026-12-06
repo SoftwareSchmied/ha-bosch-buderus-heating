@@ -513,10 +513,53 @@ of the month.
 - Hours without data (`c = 0`, for example while the plant was off) stay
   gaps, never zeros. Nothing is interpolated. This includes the hours the
   plant leaves out for their negative energy (a defrost, see
-  [period entities](#period-entities)): the imported hot water (and heating
-  plus hot water against the total) is higher than the counters by that
-  energy, as in the plant's days. Use the counter entities in the energy
-  dashboard where that matters.
+  [period entities](#period-entities)): the imported hours of hot water (and
+  heating plus hot water against the total) are higher than the counters by
+  that energy, as in the plant's days.
+- **Month correction.** Once the plant has confirmed the value of a finished
+  month of energy (two equal reads after the month, as for the
+  [period entities](#period-entities)), the difference between that value
+  and the rows imported for the month is written as **one row in the last
+  hour of the month** (with that hour's own energy where it has some). Hot
+  water then has, for example, 119 kWh in November instead of 128.72, and
+  heating plus hot water is the total for the month. A negative correction
+  shows as a negative hour on the last evening of the month. Rows already
+  imported are never changed for it. Details:
+  - The last hour of the month (and what follows) waits for the month value,
+    at most 3 days after the month. With the local access it is usually
+    confirmed within about two hours; read from the cloud it can take a day
+    or two, and the new month's rows come only then. It also waits when the
+    plant has not reported the month yet but has a confirmed value for the
+    month before. Without a confirmed value the import goes on without
+    correction (`import_month_fix_unconfirmed`, or
+    `import_month_fix_no_value` without any month value).
+  - Only energy recordings kept as the plant's sums, for every heat source
+    including the heat pump of a hybrid system, local and cloud alike; not
+    behind an iCom gateway (its months are worked out from samples of the
+    mean), not starts, working time or temperatures.
+  - Only a month the import has from its first day on. An import begins at
+    the plant's first recorded month and fills that month up to its month
+    value anyway (see above); `import_month_fix_partial` only guards an
+    import that began within a month.
+  - Differences below 1 kWh are left (the plant rounds its month values,
+    `import_month_fix_not_needed`), and so are a negative difference of more
+    than half the imported month and a month with a value discarded as
+    implausible, which the plant's month value still holds
+    (`import_month_fix_implausible`).
+  - The correction is written once: after a restart, a lost save or a new
+    import it is written again in the same hour, replacing the earlier row,
+    never on top of it. Should an hour of the month change later (within
+    the 8 days of rows the import keeps), the month is imported again from
+    there with a new correction; so is a correction already written whose
+    month value changed.
+  - The diagnostics count the corrections written per recording
+    (`import_month_corrections`, again after such a change), without
+    values.
+  A running import does not correct months that ended before the update to
+  this version; a new import (a new entry, or the import switched on for
+  the first time or after deleting the statistics) corrects every month of
+  the history. Where the exact hours matter, use the counter entities in
+  the energy dashboard.
 - Values with a start more than an hour ahead, before the first recorded
   day, below zero or above the plausibility bound (90 kWh per hour for a
   heat pump, 500 for a boiler, days and months scaled, see
@@ -631,7 +674,9 @@ that unit, and once when an earlier version kept no unit for it;
 WDDW2 whose kind of unit changed, `local_invalid_share` (above 0.5) while the
 last local answer taken held more than half invalid slots, and the event
 `answer_gap_with_value` (see
-[counts that do not fit](#counts-that-do-not-fit));
+[counts that do not fit](#counts-that-do-not-fit)), and the events of the
+month correction (`import_month_corrections` and `import_month_fix_…`, see
+[import](#import-into-the-statistics));
 a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and
 `import_rows_not_on_the_hour` where they apply.
