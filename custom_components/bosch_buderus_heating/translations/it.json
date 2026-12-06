@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Questa impostazione del circuito di riscaldamento funziona solo con la regolazione in base alla temperatura esterna, e al momento il circuito usa un'altra regolazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_extra_dhw_duration_zero": "L'acqua calda extra richiede una durata superiore a 0 minuti. Imposta prima la durata. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "extra_hot_water_full_hours": "Questo impianto imposta la durata dell'acqua calda extra in ore intere. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_wddw2_manual_unknown": "Non è ancora nota alcuna temperatura manuale di questo scaldacqua. Imposta invece la temperatura manuale; lo scaldacqua passa allora alla modalità manuale. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_rejected": "L'apparecchio al momento non accetta questo valore. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Controlla il valore o ricarica i valori.",
       "cloud_already_connected": "Una connessione cloud è già configurata. Usa le sue impostazioni di connessione per selezionare altri dispositivi o accedere di nuovo. Un secondo login cloud in parallelo non è ancora supportato.",
       "cloud_setup_in_progress": "È già aperta un'altra configurazione cloud. Concludi o chiudi prima quella finestra.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Questo impianto imposta la durata dell'acqua calda extra in ore intere. Non è stato inviato nulla."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Non è ancora nota alcuna temperatura manuale di questo scaldacqua. Imposta invece la temperatura manuale; lo scaldacqua passa allora alla modalità manuale. Non è stato inviato nulla."
     },
     "rrc_event_invalid_name": {
       "message": "Inserisci un nome da 1 a 32 byte di testo stampabile (meno caratteri con lettere accentate o emoji)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Manuale",
           "smart": "Smart",
-          "scheduling": "Programma orario"
+          "scheduling": "Programma orario",
+          "hand_wash": "Lavaggio mani",
+          "shower": "Doccia",
+          "bath": "Bagno",
+          "dish_wash": "Lavaggio stoviglie"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Setpoint del livello Spento"
       },
+      "name_part_level_hand_wash": {
+        "name": "Lavaggio mani"
+      },
+      "name_part_level_shower": {
+        "name": "Doccia"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Lavaggio stoviglie"
+      },
       "name_part_schedule_name": {
         "name": "Nome programma orario {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Programma orario",
           "legacy_bus_on": "Acceso",
           "legacy_bus_auto": "Automatico",
-          "wddw2_bath": "Bagno"
+          "wddw2_bath": "Bagno",
+          "wddw2_hand_wash": "Lavaggio mani",
+          "wddw2_shower": "Doccia",
+          "wddw2_dish_wash": "Lavaggio stoviglie"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Programma orario",
               "legacy_bus_on": "Acceso",
               "legacy_bus_auto": "Automatico",
-              "wddw2_bath": "Bagno"
+              "wddw2_bath": "Bagno",
+              "wddw2_hand_wash": "Lavaggio mani",
+              "wddw2_shower": "Doccia",
+              "wddw2_dish_wash": "Lavaggio stoviglie"
             }
           }
         }

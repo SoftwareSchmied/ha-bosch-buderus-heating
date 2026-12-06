@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda potrebuje trajanje, daljše od 0 minut. Najprej nastavite trajanje. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "extra_hot_water_full_hours": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_wddw2_manual_unknown": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_rejected": "Naprava te vrednosti trenutno ne sprejme. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Preverite vrednost ali znova naložite vrednosti.",
       "cloud_already_connected": "Povezava z oblakom je že nastavljena. V njenih nastavitvah povezave izberite več naprav ali se znova prijavite. Druga vzporedna prijava v oblak še ni podprta.",
       "cloud_setup_in_progress": "Druga nastavitev oblaka je že odprta. Najprej dokončajte ali zaprite tisti pogovorni okvir.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Nič ni bilo poslano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Nič ni bilo poslano."
     },
     "rrc_event_invalid_name": {
       "message": "Vnesite ime dolžine od 1 do 32 bajtov tiskljivega besedila (manj znakov z diakritičnimi znaki ali emojiji)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Ročno",
           "smart": "Pametno",
-          "scheduling": "Časovni program"
+          "scheduling": "Časovni program",
+          "hand_wash": "Umivanje rok",
+          "shower": "Prhanje",
+          "bath": "Kopel",
+          "dish_wash": "Pomivanje posode"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Nastavljena vrednost stopnje Izklopljeno"
       },
+      "name_part_level_hand_wash": {
+        "name": "Umivanje rok"
+      },
+      "name_part_level_shower": {
+        "name": "Prhanje"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Pomivanje posode"
+      },
       "name_part_schedule_name": {
         "name": "Ime časovnega programa {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Časovni program",
           "legacy_bus_on": "Vklopljeno",
           "legacy_bus_auto": "Samodejno",
-          "wddw2_bath": "Kopel"
+          "wddw2_bath": "Kopel",
+          "wddw2_hand_wash": "Umivanje rok",
+          "wddw2_shower": "Prhanje",
+          "wddw2_dish_wash": "Pomivanje posode"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Časovni program",
               "legacy_bus_on": "Vklopljeno",
               "legacy_bus_auto": "Samodejno",
-              "wddw2_bath": "Kopel"
+              "wddw2_bath": "Kopel",
+              "wddw2_hand_wash": "Umivanje rok",
+              "wddw2_shower": "Prhanje",
+              "wddw2_dish_wash": "Pomivanje posode"
             }
           }
         }

@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Toto nastavení topného okruhu funguje jen při ekvitermní regulaci a okruh momentálně používá jiný způsob regulace. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_extra_dhw_duration_zero": "Extra ohřev potřebuje dobu trvání delší než 0 minut. Nejprve nastavte trvání. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "extra_hot_water_full_hours": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_wddw2_manual_unknown": "U tohoto ohřívače vody zatím není známa žádná ruční teplota. Nastavte místo toho ruční teplotu; ohřívač vody pak přejde do ručního režimu. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_rejected": "Spotřebič tuto hodnotu momentálně nepřijímá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkontrolujte hodnotu nebo hodnoty znovu načtěte.",
       "cloud_already_connected": "Cloudové připojení je již nakonfigurováno. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhé souběžné cloudové přihlášení zatím není podporováno.",
       "cloud_setup_in_progress": "Jiné nastavení cloudu je již otevřeno. Nejprve dokončete nebo zavřete toto okno.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Nic nebylo odesláno."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "U tohoto ohřívače vody zatím není známa žádná ruční teplota. Nastavte místo toho ruční teplotu; ohřívač vody pak přejde do ručního režimu. Nic nebylo odesláno."
     },
     "rrc_event_invalid_name": {
       "message": "Zadejte název dlouhý 1 až 32 bajtů tisknutelného textu (méně znaků v případě znaků s diakritikou nebo emoji)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Ruční",
           "smart": "Smart",
-          "scheduling": "Časový program"
+          "scheduling": "Časový program",
+          "hand_wash": "Mytí rukou",
+          "shower": "Sprcha",
+          "bath": "Koupel",
+          "dish_wash": "Mytí nádobí"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Požadovaná hodnota úrovně Vypnuto"
       },
+      "name_part_level_hand_wash": {
+        "name": "Mytí rukou"
+      },
+      "name_part_level_shower": {
+        "name": "Sprcha"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Mytí nádobí"
+      },
       "name_part_schedule_name": {
         "name": "Název časového programu {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Časový program",
           "legacy_bus_on": "Zapnuto",
           "legacy_bus_auto": "Automatický",
-          "wddw2_bath": "Koupel"
+          "wddw2_bath": "Koupel",
+          "wddw2_hand_wash": "Mytí rukou",
+          "wddw2_shower": "Sprcha",
+          "wddw2_dish_wash": "Mytí nádobí"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Časový program",
               "legacy_bus_on": "Zapnuto",
               "legacy_bus_auto": "Automatický",
-              "wddw2_bath": "Koupel"
+              "wddw2_bath": "Koupel",
+              "wddw2_hand_wash": "Mytí rukou",
+              "wddw2_shower": "Sprcha",
+              "wddw2_dish_wash": "Mytí nádobí"
             }
           }
         }

@@ -1339,6 +1339,7 @@
       "controls_weather_control_off": "Esta definição do circuito de aquecimento só funciona com a regulação em função da temperatura exterior, e o circuito usa atualmente outra regulação. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_extra_dhw_duration_zero": "A água quente extra precisa de uma duração superior a 0 minutos. Defina primeiro a duração. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "extra_hot_water_full_hours": "Esta instalação define a duração da água quente extra em horas completas. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_wddw2_manual_unknown": "Ainda não é conhecida nenhuma temperatura manual deste esquentador. Em vez disso, defina a temperatura manual; o esquentador passa então para o modo manual. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_rejected": "O equipamento não aceita este valor de momento. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Verifique o valor ou recarregue os valores.",
       "cloud_already_connected": "Já existe uma ligação à cloud configurada. Utilize as respetivas definições de ligação para selecionar mais dispositivos ou iniciar sessão novamente. Ainda não é possível um segundo início de sessão paralelo na cloud.",
       "cloud_setup_in_progress": "Já está aberta outra configuração da cloud. Conclua ou feche primeiro essa caixa de diálogo.",
@@ -2115,6 +2116,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Esta instalação define a duração da água quente extra em horas completas. Nada foi enviado."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Ainda não é conhecida nenhuma temperatura manual deste esquentador. Em vez disso, defina a temperatura manual; o esquentador passa então para o modo manual. Nada foi enviado."
     },
     "rrc_event_invalid_name": {
       "message": "Introduza um nome com 1 a 32 bytes de texto imprimível (menos carateres com acentos ou emojis)."
@@ -3144,7 +3148,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Inteligente",
-          "scheduling": "Programa horário"
+          "scheduling": "Programa horário",
+          "hand_wash": "Lavagem das mãos",
+          "shower": "Duche",
+          "bath": "Banho",
+          "dish_wash": "Lavagem da loiça"
         }
       },
       "wddw2_boost": {
@@ -4521,6 +4529,15 @@
       "name_part_setpoint_level_off": {
         "name": "Valor de referência do nível Desligado"
       },
+      "name_part_level_hand_wash": {
+        "name": "Lavagem das mãos"
+      },
+      "name_part_level_shower": {
+        "name": "Duche"
+      },
+      "name_part_level_dish_wash": {
+        "name": "Lavagem da loiça"
+      },
       "name_part_schedule_name": {
         "name": "Nome do programa horário {suffix}"
       },
@@ -5105,7 +5122,10 @@
           "wddw2_scheduling": "Programa horário",
           "legacy_bus_on": "Ligado",
           "legacy_bus_auto": "Automático",
-          "wddw2_bath": "Banho"
+          "wddw2_bath": "Banho",
+          "wddw2_hand_wash": "Lavagem das mãos",
+          "wddw2_shower": "Duche",
+          "wddw2_dish_wash": "Lavagem da loiça"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5122,7 +5142,10 @@
               "wddw2_scheduling": "Programa horário",
               "legacy_bus_on": "Ligado",
               "legacy_bus_auto": "Automático",
-              "wddw2_bath": "Banho"
+              "wddw2_bath": "Banho",
+              "wddw2_hand_wash": "Lavagem das mãos",
+              "wddw2_shower": "Duche",
+              "wddw2_dish_wash": "Lavagem da loiça"
             }
           }
         }
