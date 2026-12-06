@@ -1340,6 +1340,7 @@
       "controls_weather_control_off": "Den här inställningen för värmekretsen fungerar bara med utetemperaturstyrd reglering, och kretsen använder just nu en annan reglering. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_extra_dhw_duration_zero": "Extra varmvatten behöver en varaktighet på mer än 0 minuter. Ställ först in varaktigheten. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "extra_hot_water_full_hours": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
+      "controls_wddw2_manual_unknown": "Ingen manuell temperatur för den här varmvattenberedaren är känd ännu. Ställ in den manuella temperaturen i stället; varmvattenberedaren går då över till manuellt läge. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
       "controls_rejected": "Apparaten godtar inte det här värdet just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Kontrollera värdet eller läs in värdena igen.",
       "cloud_already_connected": "En molnanslutning är redan konfigurerad. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. En andra parallell molninloggning stöds inte ännu.",
       "cloud_setup_in_progress": "En annan molnkonfiguration är redan öppen. Slutför eller stäng den dialogrutan först.",
@@ -2119,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Inget skickades."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Ingen manuell temperatur för den här varmvattenberedaren är känd ännu. Ställ in den manuella temperaturen i stället; varmvattenberedaren går då över till manuellt läge. Inget skickades."
     },
     "rrc_event_invalid_name": {
       "message": "Ange ett namn med 1 till 32 byte utskrivbar text (färre tecken med å, ä, ö eller emoji)."
@@ -3175,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuell",
           "smart": "Smart",
-          "scheduling": "Tidsprogram"
+          "scheduling": "Tidsprogram",
+          "hand_wash": "Handtvätt",
+          "shower": "Dusch",
+          "bath": "Bad",
+          "dish_wash": "Disk"
         }
       },
       "wddw2_boost": {
@@ -5136,7 +5144,10 @@
           "wddw2_scheduling": "Tidsprogram",
           "legacy_bus_on": "På",
           "legacy_bus_auto": "Automatisk",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Handtvätt",
+          "wddw2_shower": "Dusch",
+          "wddw2_dish_wash": "Disk"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5153,7 +5164,10 @@
               "wddw2_scheduling": "Tidsprogram",
               "legacy_bus_on": "På",
               "legacy_bus_auto": "Automatisk",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Handtvätt",
+              "wddw2_shower": "Dusch",
+              "wddw2_dish_wash": "Disk"
             }
           }
         }

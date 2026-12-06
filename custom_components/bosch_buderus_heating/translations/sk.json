@@ -1340,6 +1340,7 @@
       "controls_weather_control_off": "Toto nastavenie vykurovacieho okruhu funguje len pri ekvitermickej regulácii a okruh momentálne používa iný spôsob regulácie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_extra_dhw_duration_zero": "Extra ohrev potrebuje trvanie dlhšie ako 0 minút. Najprv nastavte trvanie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "extra_hot_water_full_hours": "Tento systém nastavuje trvanie extra ohrevu v celých hodinách. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú v platnosti.",
+      "controls_wddw2_manual_unknown": "Pre tento ohrievač vody zatiaľ nie je známa žiadna manuálna teplota. Namiesto toho nastavte manuálnu teplotu; ohrievač vody potom prejde do manuálneho režimu. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú v platnosti.",
       "controls_rejected": "Zariadenie túto hodnotu momentálne neprijíma. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skontrolujte hodnotu alebo hodnoty znova načítajte.",
       "cloud_already_connected": "Cloudové pripojenie je už nakonfigurované. Na výber ďalších zariadení alebo na opätovné prihlásenie použite jeho nastavenia pripojenia. Druhé paralelné cloudové prihlásenie zatiaľ nie je podporované.",
       "cloud_setup_in_progress": "Iné nastavenie cloudu je už otvorené. Najprv dokončite alebo zatvorte toto okno.",
@@ -2119,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Tento systém nastavuje trvanie extra ohrevu v celých hodinách. Nič sa neodoslalo."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Pre tento ohrievač vody zatiaľ nie je známa žiadna manuálna teplota. Namiesto toho nastavte manuálnu teplotu; ohrievač vody potom prejde do manuálneho režimu. Nič sa neodoslalo."
     },
     "rrc_event_invalid_name": {
       "message": "Zadajte názov s dĺžkou 1 až 32 bajtov tlačiteľného textu (menej znakov pri znakoch s diakritikou alebo emoji)."
@@ -3175,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuálne",
           "smart": "Inteligentný",
-          "scheduling": "Časový program"
+          "scheduling": "Časový program",
+          "hand_wash": "Umývanie rúk",
+          "shower": "Sprcha",
+          "bath": "Kúpeľ",
+          "dish_wash": "Umývanie riadu"
         }
       },
       "wddw2_boost": {
@@ -5136,7 +5144,10 @@
           "wddw2_scheduling": "Časový program",
           "legacy_bus_on": "Zapnuté",
           "legacy_bus_auto": "Automaticky",
-          "wddw2_bath": "Kúpeľ"
+          "wddw2_bath": "Kúpeľ",
+          "wddw2_hand_wash": "Umývanie rúk",
+          "wddw2_shower": "Sprcha",
+          "wddw2_dish_wash": "Umývanie riadu"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5153,7 +5164,10 @@
               "wddw2_scheduling": "Časový program",
               "legacy_bus_on": "Zapnuté",
               "legacy_bus_auto": "Automaticky",
-              "wddw2_bath": "Kúpeľ"
+              "wddw2_bath": "Kúpeľ",
+              "wddw2_hand_wash": "Umývanie rúk",
+              "wddw2_shower": "Sprcha",
+              "wddw2_dish_wash": "Umývanie riadu"
             }
           }
         }

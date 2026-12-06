@@ -62,6 +62,13 @@ from .rrc_contract_circuit import (
 from .switch_program_selection import is_active_program_path
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .variable_tariff import TariffOptimisationActive
+from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
+from .wddw2_presets import (
+    MANUAL_UNKNOWN,
+    manual_by_setpoint,
+    manual_write,
+    setpoint_paths,
+)
 from .writes import (
     CHARGE_DURATION_POLICY,
     ContractRejected,
@@ -252,6 +259,7 @@ _REJECTED_ERRORS = {
     "rrc_weather_control_off": "controls_weather_control_off",
     "rrc_extra_dhw_duration_zero": "controls_extra_dhw_duration_zero",
     "extra_hot_water_full_hours": "extra_hot_water_full_hours",
+    MANUAL_UNKNOWN: "controls_wddw2_manual_unknown",
 }
 
 
@@ -581,6 +589,12 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     shown_before = self._control_displayed
                     # P09.3: the paths of the draft as entered.
                     entered = frozenset(draft)
+                    # P92: the paths whose value the draft changes.
+                    changed = frozenset(
+                        item
+                        for item in draft
+                        if draft[item] != shown_before[item].value
+                    )
                     for path in sorted(
                         draft,
                         key=lambda item: _write_order(
@@ -615,6 +629,35 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                             stopped = path
                             break
                         try:
+                            # P92: "manual" of a WDDW2 with uses goes as its
+                            # manual temperature; with that temperature in
+                            # the same change, its write alone sets it.
+                            if (
+                                policy is WDDW2_OPERATION_MODE_POLICY
+                                and manual_by_setpoint(before, value)
+                                and changed.intersection(setpoint_paths(path))
+                            ):
+                                draft.pop(path)
+                                continue
+                            manual = (
+                                manual_write(coordinator, before, value)
+                                if policy is WDDW2_OPERATION_MODE_POLICY
+                                else None
+                            )
+                            if manual is not None:
+                                reading = await coordinator.async_write_control(
+                                    manual.setpoint.path,
+                                    manual.value,
+                                    WDDW2_MANUAL_SETPOINT_POLICY,
+                                    expected=(before, *guards),
+                                )
+                                if manual.setpoint.path in self._control_displayed:
+                                    self._control_displayed[manual.setpoint.path] = (
+                                        reading
+                                    )
+                                draft.pop(path)
+                                written = path
+                                continue
                             lead = combi_duration(coordinator, path, value)
                             if lead is not None and lead.path not in entered:
                                 # P09.3: a combination boiler starts extra hot
@@ -731,6 +774,9 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
             key = (
                 rrc_contracts.entity_key(path, "select") or ""
                 if contract
+                # P92: a WDDW2 names its modes itself ("eco" is no Eco+).
+                else "wddw2_operation_mode"
+                if assessment.policy is WDDW2_OPERATION_MODE_POLICY
                 else _translation_key(path)
             )
             labels = {

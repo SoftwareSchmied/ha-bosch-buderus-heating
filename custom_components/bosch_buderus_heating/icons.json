@@ -639,7 +639,11 @@
         "default": "mdi:water-boiler",
         "state": {
           "eco": "mdi:leaf",
-          "off": "mdi:water-boiler-off"
+          "off": "mdi:water-boiler-off",
+          "wddw2_hand_wash": "mdi:hand-wash",
+          "wddw2_shower": "mdi:shower-head",
+          "wddw2_bath": "mdi:bathtub",
+          "wddw2_dish_wash": "mdi:dishwasher"
         }
       }
     }

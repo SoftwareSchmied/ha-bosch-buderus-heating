@@ -1340,6 +1340,7 @@
       "controls_weather_control_off": "Ce réglage du circuit de chauffage n'agit qu'en régulation en fonction de la température extérieure, et le circuit utilise actuellement une autre régulation. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_extra_dhw_duration_zero": "L'eau chaude supplémentaire nécessite une durée de plus de 0 minute. Réglez d'abord la durée. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "extra_hot_water_full_hours": "Cette installation règle la durée de l'eau chaude supplémentaire en heures entières. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_wddw2_manual_unknown": "Aucune température manuelle de ce chauffe-eau n'est encore connue. Réglez plutôt la température manuelle ; le chauffe-eau passe alors en mode manuel. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_rejected": "L'appareil n'accepte pas cette valeur pour le moment. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Vérifiez la valeur ou rechargez les valeurs.",
       "cloud_already_connected": "Une connexion cloud est déjà configurée. Utilisez ses paramètres de connexion pour sélectionner d'autres appareils ou vous reconnecter. Une seconde connexion cloud en parallèle n'est pas encore prise en charge.",
       "cloud_setup_in_progress": "Une autre configuration cloud est déjà ouverte. Terminez ou fermez d'abord cette boîte de dialogue.",
@@ -2119,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Cette installation règle la durée de l'eau chaude supplémentaire en heures entières. Rien n'a été envoyé."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Aucune température manuelle de ce chauffe-eau n'est encore connue. Réglez plutôt la température manuelle ; le chauffe-eau passe alors en mode manuel. Rien n'a été envoyé."
     },
     "rrc_event_invalid_name": {
       "message": "Saisissez un nom de 1 à 32 octets de texte imprimable (moins de caractères avec des caractères accentués ou des emojis)."
@@ -3175,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuel",
           "smart": "Smart",
-          "scheduling": "Programme horaire"
+          "scheduling": "Programme horaire",
+          "hand_wash": "Lavage des mains",
+          "shower": "Douche",
+          "bath": "Bain",
+          "dish_wash": "Vaisselle"
         }
       },
       "wddw2_boost": {
@@ -5136,7 +5144,10 @@
           "wddw2_scheduling": "Programme horaire",
           "legacy_bus_on": "Marche",
           "legacy_bus_auto": "Automatique",
-          "wddw2_bath": "Bain"
+          "wddw2_bath": "Bain",
+          "wddw2_hand_wash": "Lavage des mains",
+          "wddw2_shower": "Douche",
+          "wddw2_dish_wash": "Vaisselle"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5153,7 +5164,10 @@
               "wddw2_scheduling": "Programme horaire",
               "legacy_bus_on": "Marche",
               "legacy_bus_auto": "Automatique",
-              "wddw2_bath": "Bain"
+              "wddw2_bath": "Bain",
+              "wddw2_hand_wash": "Lavage des mains",
+              "wddw2_shower": "Douche",
+              "wddw2_dish_wash": "Vaisselle"
             }
           }
         }

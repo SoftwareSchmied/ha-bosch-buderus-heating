@@ -1340,6 +1340,7 @@
       "controls_weather_control_off": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_extra_dhw_duration_zero": "El agua caliente extra necesita una duración de más de 0 minutos. Ajusta primero la duración. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "extra_hot_water_full_hours": "Esta instalación define la duración del agua caliente extra en horas completas. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_wddw2_manual_unknown": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_rejected": "El equipo no acepta este valor en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Comprueba el valor o vuelve a cargar los valores.",
       "cloud_already_connected": "Ya hay una conexión a la nube configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite un segundo inicio de sesión paralelo en la nube.",
       "cloud_setup_in_progress": "Ya hay otra configuración de la nube abierta. Termina o cierra primero ese cuadro de diálogo.",
@@ -2119,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Esta instalación define la duración del agua caliente extra en horas completas. No se envió nada."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. No se envió nada."
     },
     "rrc_event_invalid_name": {
       "message": "Introduce un nombre de 1 a 32 bytes de texto imprimible (menos caracteres si hay tildes o emojis)."
@@ -3175,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Inteligente",
-          "scheduling": "Programa horario"
+          "scheduling": "Programa horario",
+          "hand_wash": "Lavado de manos",
+          "shower": "Ducha",
+          "bath": "Baño",
+          "dish_wash": "Fregado"
         }
       },
       "wddw2_boost": {
@@ -5136,7 +5144,10 @@
           "wddw2_scheduling": "Programa horario",
           "legacy_bus_on": "Encendido",
           "legacy_bus_auto": "Automático",
-          "wddw2_bath": "Baño"
+          "wddw2_bath": "Baño",
+          "wddw2_hand_wash": "Lavado de manos",
+          "wddw2_shower": "Ducha",
+          "wddw2_dish_wash": "Fregado"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5153,7 +5164,10 @@
               "wddw2_scheduling": "Programa horario",
               "legacy_bus_on": "Encendido",
               "legacy_bus_auto": "Automático",
-              "wddw2_bath": "Baño"
+              "wddw2_bath": "Baño",
+              "wddw2_hand_wash": "Lavado de manos",
+              "wddw2_shower": "Ducha",
+              "wddw2_dish_wash": "Fregado"
             }
           }
         }
