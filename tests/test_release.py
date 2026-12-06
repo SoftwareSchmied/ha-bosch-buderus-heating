@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 from scripts.build_release import (
     ARCHIVE_NAME,
@@ -105,6 +106,21 @@ def test_release_archive_is_reproducible_and_component_rooted(tmp_path: Path) ->
         assert "bacon/access.py" in names
         assert not any(name.startswith("custom_components/") for name in names)
         assert not any("__pycache__" in name or name.endswith(".pyc") for name in names)
+
+
+def test_the_forms_suggest_the_released_version() -> None:
+    """RV5: the version field of the issue and discussion forms shows the
+    current release as its example."""
+    root = Path(__file__).parents[1] / ".github"
+    forms = [
+        root / "ISSUE_TEMPLATE" / "bug.yml",
+        root / "DISCUSSION_TEMPLATE" / "questions-and-help.yml",
+        root / "DISCUSSION_TEMPLATE" / "installations-and-examples.yml",
+    ]
+    for form in forms:
+        body = yaml.safe_load(form.read_text(encoding="utf-8"))["body"]
+        field = next(item for item in body if item.get("id") == "version")
+        assert field["attributes"]["placeholder"] == RELEASE_VERSION, form.name
 
 
 def test_release_rejects_a_version_mismatch(tmp_path: Path) -> None:
