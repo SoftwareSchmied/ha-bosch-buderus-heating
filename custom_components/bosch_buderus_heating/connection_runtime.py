@@ -731,6 +731,14 @@ class ConnectionRuntime:
         eligible = self.target_view_gateways()
         self._settle_tree_handovers(eligible)
         for target_id, view in tuple(self._target_views.items()):
+            if (
+                getattr(view, "for_switched_off_cloud", False) is True
+                and self.cloud_state(target_id) is None
+            ):
+                # P85 (P74 4A): the switched-off cloud access was removed; one
+                # added again later starts anew, like after any removal (X152:
+                # only a cloud access switched on again takes the view over).
+                view.for_switched_off_cloud = False
             outdated = getattr(view, "outdated", None)
             if target_id not in eligible:
                 self._end_target_view(target_id)
