@@ -109,18 +109,28 @@ def test_release_archive_is_reproducible_and_component_rooted(tmp_path: Path) ->
 
 
 def test_the_forms_suggest_the_released_version() -> None:
-    """RV5: the version field of the issue and discussion forms shows the
+    """RV5: the version field of every issue and discussion form shows the
     current release as its example."""
     root = Path(__file__).parents[1] / ".github"
-    forms = [
-        root / "ISSUE_TEMPLATE" / "bug.yml",
-        root / "DISCUSSION_TEMPLATE" / "questions-and-help.yml",
-        root / "DISCUSSION_TEMPLATE" / "installations-and-examples.yml",
-    ]
+    forms = sorted(
+        [
+            *(root / "ISSUE_TEMPLATE").glob("*.yml"),
+            *(root / "DISCUSSION_TEMPLATE").glob("*.yml"),
+        ]
+    )
+    checked = []
     for form in forms:
-        body = yaml.safe_load(form.read_text(encoding="utf-8"))["body"]
-        field = next(item for item in body if item.get("id") == "version")
-        assert field["attributes"]["placeholder"] == RELEASE_VERSION, form.name
+        body = yaml.safe_load(form.read_text(encoding="utf-8")).get("body", [])
+        for field in body:
+            if field.get("id") == "version":
+                assert field["attributes"]["placeholder"] == RELEASE_VERSION, form.name
+                checked.append(form.name)
+    assert {
+        "bug.yml",
+        "questions-and-help.yml",
+        "installations-and-examples.yml",
+        "dashboards-and-cards.yml",
+    } <= set(checked)
 
 
 def test_release_rejects_a_version_mismatch(tmp_path: Path) -> None:
