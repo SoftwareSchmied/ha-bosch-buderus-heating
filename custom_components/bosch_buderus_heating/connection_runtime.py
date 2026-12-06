@@ -1367,7 +1367,14 @@ class ConnectionRuntime:
                 # X152 (P83): the view of an iCom system kept for its cloud
                 # switched on again reads on until the cloud delivers values;
                 # a start from the stored inventory (the cloud fails for now)
-                # delivers none.
+                # delivers none. P86: the running attempt says that the cloud
+                # does not answer, so the access shows "not reachable", not
+                # "starting"; the view keeps the entities' local values.
+                if self._source_phases.get(binding_id) is not (
+                    ConnectionPhase.UNAVAILABLE
+                ):
+                    self._source_phases[binding_id] = ConnectionPhase.UNAVAILABLE
+                    self._notify()
                 return False
             self._release(binding_id)
         self._data[binding_id] = data
