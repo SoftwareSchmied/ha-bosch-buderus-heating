@@ -895,7 +895,14 @@ class DiscoveryRecovery:
             )
             return
         if now is not None and self._next_due is not None:
-            self._next_due = max(self._next_due, now + MIN_RECOVERY_GAP_SECONDS)
+            # P83: in the hourly search the next hour (a part that hangs the
+            # gateway is never asked every five minutes).
+            gap = (
+                HOURLY_RECOVERY_SECONDS
+                if self.state == "hourly"
+                else MIN_RECOVERY_GAP_SECONDS
+            )
+            self._next_due = max(self._next_due, now + gap)
 
     def finish(self, found: Iterable[str], now: float, *, result: str) -> None:
         """Record one attempt and plan the next one, or give up.
