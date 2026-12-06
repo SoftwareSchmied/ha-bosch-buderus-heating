@@ -218,6 +218,26 @@ circuit climate.
 - **No entity of its own.** The temporary setpoint gets no number entity and
   no row in the controls dialog. The existing sensor of the temporary
   setpoint stays as it was.
+- **Looked up after a change to automatic mode.** Some controllers offer
+  `temporaryRoomSetpoint` only in automatic mode; a K40 answered "not found"
+  (404) for it in manual mode. Up to 0.9.4-beta.4 a start in manual mode
+  therefore did not find it, and the climate offered no target in automatic
+  mode until the next start. Since 0.9.4-beta.5, when a circuit's mode
+  becomes automatic (changed here, in the app or on the controller) and its
+  temporary setpoint is unknown or was answered "not found", I read it once,
+  about ten seconds later (a read only, nothing is written). Found, it is
+  read with its group from then on, the climate takes a target in automatic
+  mode and the clear button follows, without a restart. It is read once per
+  change, not again while the mode stays automatic, at most four times per
+  circuit and twelve times in all per hour and at least a minute apart; a
+  cloud pause or rate limit moves the read to a later poll, and a read
+  without an answer is repeated once. Until now a temporary setpoint not
+  found at the start was read again only after the next start or a new
+  search of the system. Circuits of a room controller are left out.
+  Without a temporary setpoint the climate offers no target in automatic
+  mode, and Home Assistant itself refuses a target there; select Heat to
+  set one. The diagnostics count these reads under
+  `circuit_temporary_lookup`. Expected, untested on a real device.
 
 When a temporary setpoint ends by itself (for example at the next switch
 point of the program), the climate shows it until the next regular reading
@@ -1521,6 +1541,28 @@ Grenzen den Wert -1 aus (zum Beispiel 5 bis 30), lege ich die Aufheben-Taste
 trotzdem an, weil -1 den vorübergehenden Sollwert auch dort beendet; diese Taste
 ist standardmäßig deaktiviert, und jeder negative Wert beim Rücklesen
 bestätigt das Aufheben. Erwartet, aber an einem echten Gerät ungetestet.
+
+Manche Regler bieten `temporaryRoomSetpoint` nur im Automatikbetrieb an; ein
+K40 antwortete im manuellen Betrieb mit „nicht gefunden“ (404). Bis
+0.9.4-beta.4 fand ein Start im manuellen Betrieb ihn deshalb nicht, und die
+Klimaentität bot im Automatikbetrieb bis zum nächsten Start keinen Sollwert
+an. Seit 0.9.4-beta.5 lese ich ihn einmal, etwa zehn Sekunden nachdem die
+Betriebsart eines Kreises auf automatisch wechselt (hier, in der App oder am
+Regler), wenn er unbekannt ist oder mit „nicht gefunden“ antwortete (nur
+lesen, nichts wird geschrieben). Wird er gefunden, wird er ab dann mit seiner
+Gruppe gelesen, die Klimaentität nimmt im Automatikbetrieb einen Sollwert an
+und die Aufheben-Taste folgt, ohne Neustart. Gelesen wird einmal je Wechsel,
+nicht erneut, solange die Betriebsart automatisch bleibt, höchstens viermal je
+Kreis und zwölfmal insgesamt pro Stunde und mindestens eine Minute
+auseinander; eine Cloud-Pause oder ein Ratenlimit verschiebt das Lesen auf
+eine spätere Abfrage, und ein Lesen ohne Antwort wird einmal wiederholt.
+Bisher wurde ein beim Start nicht gefundener vorübergehender Sollwert erst
+nach dem nächsten Start oder einer neuen Suche der Anlage wieder gelesen.
+Kreise eines Raumreglers bleiben außen vor. Ohne vorübergehenden Sollwert
+bietet die Klimaentität im Automatikbetrieb keinen Sollwert an, und Home
+Assistant selbst lehnt dort einen Sollwert ab; zum Einstellen „Heizen“
+wählen. Die Diagnose zählt diese Lesungen unter `circuit_temporary_lookup`.
+Erwartet, aber an einem echten Gerät ungetestet.
 
 Seit 0.9.3-beta.7 werden zwei weitere Arten von Kreisen nur angezeigt, weil
 sie anderswo geregelt werden:

@@ -16,6 +16,11 @@ up by a later version, see
 such as `later_access`, never a value of it. Its `phase` is `unsupported`
 while it is switched on and serves a system; switched off it is
 `disabled`, without a system `idle`, as for any access.
+Since 0.9.4-beta.5 each gateway except a room controller adds
+`circuit_temporary_lookup` (schema stays 53): the lookups of a heating
+circuit's temporary setpoint after a change to automatic mode, one read each
+(`series_started`, `setpoints_found`, `series_refused_by_budget`); see
+[heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
 A plant recording read locally adds `local_invalid_share` when more than half
 of the values of its last answer were invalid (see
 [plant recordings](recordings.md)).
