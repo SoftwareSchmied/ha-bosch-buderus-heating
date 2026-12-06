@@ -405,7 +405,8 @@ The comparison reasons, in both lists:
   `gateway_hardware_differs` (the gateway's own module row),
   `module_serials_differ` and `module_hardware_differs` (only contradicting
   module rows, none matching);
-- not comparable (the message asks to try again later):
+- not comparable (the message asks to try again later and, if it stays, to
+  attach the diagnostics of the entry to an issue):
   `cloud_gateway_incomplete` and `cloud_gateway_ids_inconsistent` (the
   cloud's gateway object), `cloud_info_invalid`, `cloud_info_incomplete`
   (the cloud's `/system/info` not completed yet), `local_info_incomplete`,
