@@ -390,8 +390,23 @@ class SupplementReadings:
             return
         item.resource = item.observed_at = item.observed = None
         item.problem = "local_decode_failed"
+        # P85: the gateway answered the path, so it is no longer missing
+        # (X153); a later refusal starts the retries anew.
+        item.transient = 0
         item.reads += 1
         item.due = now + item.period
+
+    def forget_refusals(self, now: float) -> None:
+        """P85: a search on request (X154): the paths the gateway refused and
+        those missing only for now (X153) are read again at once, not only
+        after the next survey or an hour."""
+        for item in self._items.values():
+            if item.absent is not None:
+                item.absent = item.problem = None
+                item.due = now
+            if item.transient:
+                item.transient = 0
+                item.due = now
 
     def survey(self, results: Mapping[str, str], now: float) -> None:
         """A survey of the tree ended: a path it answered is read again, one

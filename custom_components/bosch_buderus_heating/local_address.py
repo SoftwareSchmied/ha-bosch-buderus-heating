@@ -38,7 +38,11 @@ from .local_credentials import (
     StoredLocalAccess,
     load_local_access,
 )
-from .local_discovery import MAX_HINTS, dismiss_configured_discoveries
+from .local_discovery import (
+    MAX_HINTS,
+    dismiss_configured_discoveries,
+    untouched_discoveries,
+)
 from .local_probe import (
     LocalEndpoint,
     ProbeContext,
@@ -96,9 +100,10 @@ class _Checks:
     # Per address: when it was checked and the note it led to, if any.
     results: dict[LocalEndpoint, tuple[float, str | None]] = field(default_factory=dict)
     times: deque[float] = field(default_factory=deque)
-    # P81: per address, when it was checked and whether a saved access knows
-    # the certificate it presented.
-    known: dict[LocalEndpoint, tuple[float, bool]] = field(default_factory=dict)
+    # P81: per address, when it was checked and the certificate it presented
+    # (None without a handshake). P85: the fingerprint, not whether a saved
+    # access knew it then, so an access removed or added since counts.
+    known: dict[LocalEndpoint, tuple[float, bytes | None]] = field(default_factory=dict)
 
     def recent(self, endpoint: LocalEndpoint) -> tuple[float, str | None] | None:
         result = self.results.get(endpoint)
@@ -121,17 +126,19 @@ class _Checks:
             del self.results[next(iter(self.results))]
         self.results[endpoint] = (monotonic(), issue_id)
 
-    def recently_known(self, endpoint: LocalEndpoint) -> bool | None:
+    def recent_certificate(self, endpoint: LocalEndpoint) -> tuple[bytes | None] | None:
+        """The certificate the address presented within ``CHECK_INTERVAL``
+        (None inside: no handshake), or None when it was not checked."""
         result = self.known.get(endpoint)
         if result is None or monotonic() - result[0] >= CHECK_INTERVAL:
             self.known.pop(endpoint, None)
             return None
-        return result[1]
+        return (result[1],)
 
-    def note_known(self, endpoint: LocalEndpoint, known: bool) -> None:
+    def note_certificate(self, endpoint: LocalEndpoint, digest: bytes | None) -> None:
         if endpoint not in self.known and len(self.known) >= MAX_HINTS:
             del self.known[next(iter(self.known))]
-        self.known[endpoint] = (monotonic(), known)
+        self.known[endpoint] = (monotonic(), digest)
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,14 +334,13 @@ async def follow_address(
             if not checks.admit():
                 return False
             digest = await _handshake(endpoint)
+            # P81: the same handshake tells announced_gateway_known.
+            checks.note_certificate(endpoint, digest)
             if digest is None:
                 checks.note(endpoint, None)
-                checks.note_known(endpoint, False)
                 continue
             # Read again after the handshake: the setup may have changed.
             found = _matching(hass, digest)
-            # P81: the same handshake tells announced_gateway_known.
-            checks.note_known(endpoint, bool(found))
             if not found:
                 checks.note(endpoint, None)
                 continue  # another device; the next address may be the gateway
@@ -367,7 +373,9 @@ async def announced_gateway_known(
     address (no HTTP, no token) must present it; the device completing the
     handshake also holds its key. The result is kept for ``CHECK_INTERVAL``
     and the handshakes share the budget of ``follow_address``. A failed or
-    refused check leaves the notice as it is: it only hides a hint.
+    refused check leaves the notice as it is: it only hides a hint. P85: the
+    certificate is kept, not the verdict, so whether a saved access knows it
+    is decided anew each time.
     """
     accesses = list(_accesses(hass))
     if not accesses:
@@ -376,20 +384,43 @@ async def announced_gateway_known(
     configured = {a.access.endpoint for a in accesses}
     async with checks.lock:
         for endpoint in address_candidates(endpoints, configured=configured):
-            known = checks.recently_known(endpoint)
-            if known is None:
+            recent = checks.recent_certificate(endpoint)
+            if recent is not None:
+                (digest,) = recent
+            else:
                 if not checks.admit():
                     return False
                 try:
                     digest = await _handshake(endpoint)
                 except Exception:  # the hint stays; the dialog does not fail
                     digest = None
-                # Read again after the handshake: the setup may have changed.
-                known = digest is not None and bool(_matching(hass, digest))
-                checks.note_known(endpoint, known)
-            if known:
+                checks.note_certificate(endpoint, digest)
+            # Read now, also for a kept certificate: an access removed or
+            # added since counts (P85).
+            if digest is not None and _matching(hass, digest):
                 return True
     return False
+
+
+async def async_dismiss_known_discoveries(hass: HomeAssistant) -> None:
+    """P85 (P84 #4): after a local access was saved, close the untouched
+    discovery notices of its gateway.
+
+    A notice whose address a saved access uses closes as before; one whose
+    address presents a certificate a saved access confirmed closes too (the
+    access saved with a host name or another address). That is the check of
+    ``announced_gateway_known``: the certificate kept from the announcement,
+    or one handshake within the shared budget. A notice the user advanced, or
+    one whose address is not proven, stays.
+    """
+    dismiss_configured_discoveries(hass)
+    manager = hass.config_entries.flow
+    for flow_id, endpoints in untouched_discoveries(hass):
+        # The notice may have been closed or advanced during the check.
+        if await announced_gateway_known(hass, endpoints) and any(
+            flow_id == item for item, _ in untouched_discoveries(hass)
+        ):
+            manager.async_abort(flow_id)
 
 
 async def apply_address(hass: HomeAssistant, issue_id: str) -> str:

@@ -56,8 +56,9 @@ RECOVERY_SCHEDULE = (300, 900, 3600, 21600, 43200, 64800, 86400)
 HOURLY_RECOVERY_SECONDS = 3600
 MIN_RECOVERY_GAP_SECONDS = 300
 # START-2: a search without an answer moves without using an attempt. After
-# this many such postponements (two hours at the minimum gap) the series ends
-# until the next start, which still expects the parts.
+# this many such postponements in a row (two hours at the minimum gap; an
+# answered search starts the count anew) the series ends until the next start,
+# which still expects the parts.
 MAX_RECOVERY_POSTPONEMENTS = 24
 _TEMPLATE_LIMIT = 20
 
@@ -875,7 +876,8 @@ class DiscoveryRecovery:
 
         Without an own pause (rate limit: the coordinator's brake applies), the
         search is due again at once; after no answer it waits the minimum gap.
-        After MAX_RECOVERY_POSTPONEMENTS the series ends (START-2): the parts
+        After MAX_RECOVERY_POSTPONEMENTS in a row (P85: an answered search
+        starts the count anew) the series ends (START-2): the parts
         stay expected, so the next start searches for them again. X148/P79:
         parts known before are then searched every hour instead.
         limited_at: the time of a rate limit, for which now stays None.
@@ -937,6 +939,9 @@ class DiscoveryRecovery:
             self.since.pop(path, None)
         self.recovered += len(recovered)
         self.attempts += 1
+        # P85 (P83 B8): an answered search ends a series of searches without
+        # an answer; only those in a row end the schedule (START-2).
+        self.postponed = 0
         self.last_result = result
         if not self.missing:
             self.state = "recovered"
