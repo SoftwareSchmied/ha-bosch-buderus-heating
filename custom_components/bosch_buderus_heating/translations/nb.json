@@ -1336,6 +1336,7 @@
       "controls_locked": "Apparatet låser for øyeblikket denne innstillingen. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt. Prøv igjen senere.",
       "controls_unused": "Apparatet bruker ikke denne innstillingen for øyeblikket. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_curve_order": "Varmekurven og turgrensene må forbli i riktig rekkefølge: startpunktet og minimal turtemperatur ikke over sluttpunktet og maksimal turtemperatur. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
+      "controls_heat_curve_order": "Varmekurvens startpunkt må ligge på eller under sluttpunktet. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_weather_control_off": "Denne innstillingen for varmekretsen virker bare med utetemperaturstyrt regulering, og kretsen bruker for øyeblikket en annen regulering. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_extra_dhw_duration_zero": "Ekstra varmtvann trenger en varighet på mer enn 0 minutter. Still inn varigheten først. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "extra_hot_water_full_hours": "Dette anlegget stiller inn varigheten for ekstra varmtvann i hele timer. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "Varmekurven og turgrensene må forbli i riktig rekkefølge: startpunktet og minimal turtemperatur ikke over sluttpunktet og maksimal turtemperatur. Ingenting ble sendt; endre den andre grensen først."
     },
+    "heat_curve_order": {
+      "message": "Varmekurvens startpunkt må ligge på eller under sluttpunktet. Ingenting ble sendt; endre det andre punktet først."
+    },
     "rrc_weather_control_off": {
       "message": "Denne innstillingen for varmekretsen virker bare med utetemperaturstyrt regulering, og kretsen bruker for øyeblikket en annen regulering. Ingenting ble sendt."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Kjølestart etter utetemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Varmekurvens startpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Varmekurvens sluttpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Rompåvirkning"
+      },
       "season_cooling_threshold": {
         "name": "Kjølestart etter utetemperatur"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Bare oppvarming",
           "cooling": "Bare kjøling",
           "off": "Av"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Reguleringstype",
+        "state": {
+          "room": "Romtemperaturstyrt",
+          "outdoor": "Utetemperaturstyrt",
+          "wdc": "Værkompensert",
+          "wdcoptimized": "Optimalisert værkompensert",
+          "wdcsimplified": "Forenklet værkompensert",
+          "mpc": "Modellprediktiv regulering",
+          "room_flow_temperature": "Romstyrt turtemperatur",
+          "room_power": "Romstyrt effekt",
+          "constant": "Konstant regulering",
+          "valve_feedback_control": "Regulering med ventiltilbakemelding",
+          "isrc": "Individuell romregulering (iSRC)",
+          "vbh": "VBH",
+          "external": "Ekstern regulering"
         }
       },
       "cooling_operation_mode": {

@@ -1336,6 +1336,7 @@
       "controls_locked": "Zariadenie momentálne zamyká toto nastavenie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to neskôr.",
       "controls_unused": "Zariadenie toto nastavenie momentálne nepoužíva. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_curve_order": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_heat_curve_order": "Počiatočný bod vykurovacej krivky nesmie byť nad jej koncovým bodom. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_weather_control_off": "Toto nastavenie vykurovacieho okruhu funguje len pri ekvitermickej regulácii a okruh momentálne používa iný spôsob regulácie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_extra_dhw_duration_zero": "Extra ohrev potrebuje trvanie dlhšie ako 0 minút. Najprv nastavte trvanie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "extra_hot_water_full_hours": "Tento systém nastavuje trvanie extra ohrevu v celých hodinách. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú v platnosti.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Nič nebolo odoslané; najprv zmeňte druhý limit."
     },
+    "heat_curve_order": {
+      "message": "Počiatočný bod vykurovacej krivky nesmie byť nad jej koncovým bodom. Nič nebolo odoslané; najprv zmeňte druhý bod."
+    },
     "rrc_weather_control_off": {
       "message": "Toto nastavenie vykurovacieho okruhu funguje len pri ekvitermickej regulácii a okruh momentálne používa iný spôsob regulácie. Nič nebolo odoslané."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Počiatočný bod vykurovacej krivky"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Koncový bod vykurovacej krivky"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vplyv miestnosti"
+      },
       "season_cooling_threshold": {
         "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Iba vykurovanie",
           "cooling": "Iba chladenie",
           "off": "Vypnuté"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Typ regulácie",
+        "state": {
+          "room": "Regulácia podľa izbovej teploty",
+          "outdoor": "Regulácia podľa vonkajšej teploty",
+          "wdc": "Ekvitermická regulácia",
+          "wdcoptimized": "Optimalizovaná ekvitermická regulácia",
+          "wdcsimplified": "Zjednodušená ekvitermická regulácia",
+          "mpc": "Prediktívna regulácia podľa modelu",
+          "room_flow_temperature": "Výstupná teplota regulovaná podľa miestnosti",
+          "room_power": "Výkon regulovaný podľa miestnosti",
+          "constant": "Konštantná regulácia",
+          "valve_feedback_control": "Regulácia so spätnou väzbou ventilov",
+          "isrc": "Individuálna regulácia miestností (iSRC)",
+          "vbh": "VBH",
+          "external": "Externá regulácia"
         }
       },
       "cooling_operation_mode": {

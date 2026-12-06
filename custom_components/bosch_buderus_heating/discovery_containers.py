@@ -113,6 +113,8 @@ _KNOWN_CHILDREN: dict[str, tuple[str, ...]] = {
         "/supplyTemperatureSetpoint",
         "/heatCurve",
         "/heatCurveMax",
+        # P90: the base point of the heating curve, next to its end point.
+        "/heatCurveMin",
         "/roomInfluence",
         "/roomTempOffset",
         "/pumpPressureSetpoint",

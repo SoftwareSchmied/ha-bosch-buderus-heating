@@ -569,6 +569,62 @@ and is confirmed by reading it back; nothing is sent again.
 - The diagnostics count, per function, the paths found, the writable ones and
   those with a list or limits (see [diagnostics](diagnostics.md)).
 
+### Heating curve, room influence and control type of a circuit
+
+Since 0.9.4-beta.5 a heating circuit without a room controller gets these
+settings where the gateway reports them as writable. An iCom gateway reports
+the heating curve and the room influence of a circuit with limits; on a
+weather-compensated circuit without a room sensor the heating curve is often
+the only setting that changes the heat. They are **expected, untested on a
+real installation**; only simulated data in automated tests. Reports are
+welcome.
+
+| Setting | Path | Entity | Default | Condition |
+| --- | --- | --- | --- | --- |
+| Heating curve base point | `heatCurveMin` | number | enabled | writable, minimum and maximum, a temperature unit |
+| Heating curve end point | `heatCurveMax` | number | enabled | writable, minimum and maximum, a temperature unit |
+| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C |
+| Control type | `controlType` | select | **disabled** | writable, at least two advertised values besides `ISRC` |
+
+- **Limits and steps:** the limits and the step come from the gateway;
+  without a step whole degrees, counted from the minimum. A value off the
+  grid or outside the limits is refused, not rounded.
+- **Order of the heating curve:** the base point never goes above the end
+  point (equal is allowed). Each change reads the other point again in the
+  same request; a value that would cross it is refused with a message and
+  nothing is sent. Without a current reading of the other point nothing is
+  sent either. To move both points past each other, change first the one
+  that keeps the order; the controls dialog checks the whole draft and
+  writes both points in that order itself.
+- **Room influence:** how strongly the room temperature corrects the supply
+  temperature, as a temperature difference (shown in K, also where the
+  gateway reports °C, without a temperature device class). It only acts
+  where the controller measures the room.
+- **Control type:** disabled by default, because it changes how the
+  controller runs the circuit (for example weather-compensated or room
+  temperature controlled). The selection offers the values the gateway
+  advertises; the known ones are translated like the reading, others are
+  shown as reported. Single room control (`ISRC`) is never offered or
+  written: it needs a room controller with its zones and would lock every
+  circuit setting here. A circuit that runs on `ISRC` keeps it. After a
+  confirmed change the climate entity and the circuit settings follow the
+  new control type at once: `constants` makes the climate read-only,
+  another type makes it controllable again. The control type is not a row
+  of the controls dialog.
+- **Write rules:** as for the other circuit settings, each change reads the
+  setting, the control type and, for a heating curve point, the other point
+  again in one request right before its one write, and is confirmed by
+  reading it back. A refused write, a timeout or a read-back without the new
+  value gives an error message, and nothing is sent again; during a cloud
+  pause nothing is sent. A circuit run by a room controller (`ISRC`) refuses
+  these changes.
+- **Readings:** the existing sensors of these paths stay with their entity
+  IDs; next to the new control their name says "(state)".
+- **Room controllers:** the circuits of a TC100.2 or CT200 keep their own
+  heating curve settings (see [room controllers](room-controllers.md)); none
+  of these entities is created for them. Like the other generic circuit
+  settings they wait for the room controller check described above.
+
 ### Silent mode, low-noise operation and pool
 
 Where the gateway reports the paths below, as writable and with the data
@@ -1325,7 +1381,9 @@ can neither show nor change them:
   overshoot) and its minimum compressor speed.
 
 Room controllers of the RRC 2.0 platform report their heating curve and
-both supply limits themselves (see [room controllers](room-controllers.md));
+both supply limits themselves (see [room controllers](room-controllers.md)),
+and iCom gateways report the heating curve of a circuit (see
+[above](#heating-curve-room-influence-and-control-type-of-a-circuit));
 hybrid systems with a hybrid manager report their bivalence point.
 
 ## Deutsch
@@ -1860,6 +1918,65 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
   Raumregler-Prüfung.
 - Die Diagnose zählt je Funktion die gefundenen Pfade, die schreibbaren und
   die mit Liste oder Grenzen (siehe [Diagnose](diagnostics.md)).
+
+### Heizkurve, Raumeinfluss und Regelungsart eines Kreises
+
+Seit 0.9.4-beta.5 erhält ein Heizkreis ohne Raumregler diese Einstellungen,
+wo das Gateway sie als schreibbar meldet. Ein iCom-Gateway meldet die
+Heizkurve und den Raumeinfluss eines Kreises mit Grenzen; bei einem
+witterungsgeführten Kreis ohne Raumfühler ist die Heizkurve oft die einzige
+Einstellung, die die Wärme verändert. Sie sind **erwartet, aber an einer
+echten Anlage ungetestet**; geprüft nur mit simulierten Daten in
+automatisierten Tests. Rückmeldungen sind willkommen.
+
+| Einstellung | Pfad | Entität | Standard | Bedingung |
+| --- | --- | --- | --- | --- |
+| Heizkurve Fußpunkt | `heatCurveMin` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
+| Heizkurve Endpunkt | `heatCurveMax` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
+| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C |
+| Regelungsart | `controlType` | Auswahl | **deaktiviert** | schreibbar, mindestens zwei gemeldete Werte außer `ISRC` |
+
+- **Grenzen und Schritte:** Grenzen und Schrittweite kommen vom Gateway;
+  ohne Schrittweite ganze Grad, gezählt ab dem Minimum. Ein Wert neben dem
+  Raster oder außerhalb der Grenzen wird abgelehnt, nicht gerundet.
+- **Reihenfolge der Heizkurve:** Der Fußpunkt liegt nie über dem Endpunkt
+  (gleich ist erlaubt). Jede Änderung liest den anderen Punkt in derselben
+  Anfrage neu; ein Wert, der ihn überschreiten würde, wird mit einer Meldung
+  abgelehnt, und nichts wird gesendet. Ohne aktuellen Wert des anderen
+  Punkts wird ebenfalls nichts gesendet. Sollen beide Punkte aneinander
+  vorbei, ändere zuerst den, der die Reihenfolge wahrt; der
+  Bedienungsdialog prüft den ganzen Entwurf und schreibt beide Punkte
+  selbst in dieser Reihenfolge.
+- **Raumeinfluss:** wie stark die Raumtemperatur die Vorlauftemperatur
+  korrigiert, als Temperaturdifferenz (in K angezeigt, auch wo das Gateway
+  °C meldet, ohne Temperatur-Geräteklasse). Er wirkt nur, wo der Regler den
+  Raum misst.
+- **Regelungsart:** standardmäßig deaktiviert, weil sie ändert, wie der
+  Regler den Kreis führt (zum Beispiel witterungsgeführt oder
+  raumtemperaturgeführt). Die Auswahl bietet die Werte an, die das Gateway
+  meldet; bekannte sind wie beim Messwert übersetzt, andere erscheinen wie
+  gemeldet. Die Einzelraumregelung (`ISRC`) wird nie angeboten oder
+  geschrieben: Sie braucht einen Raumregler mit seinen Zonen und würde hier
+  jede Kreis-Einstellung sperren. Ein Kreis, der mit `ISRC` läuft, behält
+  sie. Nach einer bestätigten Änderung folgen die Klimaentität und die
+  Kreis-Einstellungen sofort der neuen Regelungsart: `constants` macht die
+  Klimaentität schreibgeschützt, eine andere Regelungsart macht sie wieder
+  bedienbar. Im Bedienungsdialog steht die Regelungsart nicht.
+- **Schreibregeln:** Wie bei den anderen Kreis-Einstellungen liest jede
+  Änderung die Einstellung, die Regelungsart und bei einem Punkt der
+  Heizkurve den anderen Punkt direkt vor ihrem einen Schreibvorgang in einer
+  Anfrage neu und wird durch Zurücklesen bestätigt. Ein abgelehnter
+  Schreibvorgang, eine Zeitüberschreitung oder ein Zurücklesen ohne den
+  neuen Wert ergibt eine Fehlermeldung, und nichts wird erneut gesendet;
+  während einer Cloud-Pause wird nichts gesendet. Ein Kreis, den ein
+  Raumregler führt (`ISRC`), lehnt diese Änderungen ab.
+- **Messwerte:** Die bisherigen Sensoren dieser Pfade bleiben mit ihren
+  Entitäts-IDs; neben der neuen Steuerung trägt ihr Name „(Status)“.
+- **Raumregler:** Die Kreise eines TC100.2 oder CT200 behalten ihre eigenen
+  Heizkurven-Einstellungen (siehe [Raumregler](room-controllers.md)); keine
+  dieser Entitäten entsteht für sie. Wie die anderen allgemeinen
+  Kreis-Einstellungen warten sie auf die oben beschriebene
+  Raumregler-Prüfung.
 
 ### Flüstermodus, Leiser Betrieb und Pool
 
@@ -2617,5 +2734,7 @@ Integration kann sie daher weder anzeigen noch ändern:
   Überhöhung) und ihre Mindestdrehzahl.
 
 Raumregler der RRC-2.0-Plattform melden ihre Heizkurve und beide
-Vorlaufgrenzen selbst (siehe [Raumregler](room-controllers.md));
+Vorlaufgrenzen selbst (siehe [Raumregler](room-controllers.md)), und
+iCom-Gateways melden die Heizkurve eines Kreises (siehe
+[oben](#heizkurve-raumeinfluss-und-regelungsart-eines-kreises));
 Hybridanlagen mit Hybridmanager melden ihren Bivalenzpunkt.

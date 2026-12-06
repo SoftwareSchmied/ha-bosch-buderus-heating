@@ -1336,6 +1336,7 @@
       "controls_locked": "Uređaj trenutno zaključava ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno kasnije.",
       "controls_unused": "Uređaj trenutačno ne koristi ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_curve_order": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_heat_curve_order": "Početna točka krivulje grijanja ne smije biti iznad njezine krajnje točke. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_weather_control_off": "Ova postavka kruga grijanja djeluje samo uz regulaciju prema vanjskoj temperaturi, a krug trenutno koristi drugi način regulacije. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda treba trajanje dulje od 0 minuta. Najprije postavite trajanje. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "extra_hot_water_full_hours": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ništa nije poslano; najprije promijenite drugu granicu."
     },
+    "heat_curve_order": {
+      "message": "Početna točka krivulje grijanja ne smije biti iznad njezine krajnje točke. Ništa nije poslano; najprije promijenite drugu točku."
+    },
     "rrc_weather_control_off": {
       "message": "Ova postavka kruga grijanja djeluje samo uz regulaciju prema vanjskoj temperaturi, a krug trenutno koristi drugi način regulacije. Ništa nije poslano."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Početna točka krivulje grijanja"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Krajnja točka krivulje grijanja"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Utjecaj prostorije"
+      },
       "season_cooling_threshold": {
         "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Samo grijanje",
           "cooling": "Samo hlađenje",
           "off": "Isključeno"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Vrsta regulacije",
+        "state": {
+          "room": "Regulacija prema sobnoj temperaturi",
+          "outdoor": "Regulacija prema vanjskoj temperaturi",
+          "wdc": "Ekvitermna regulacija",
+          "wdcoptimized": "Optimizirana ekvitermna regulacija",
+          "wdcsimplified": "Pojednostavljena ekvitermna regulacija",
+          "mpc": "Prediktivna regulacija prema modelu",
+          "room_flow_temperature": "Polazna temperatura vođena sobnom temperaturom",
+          "room_power": "Snaga vođena sobnom temperaturom",
+          "constant": "Konstantna regulacija",
+          "valve_feedback_control": "Regulacija povratnom vezom ventila",
+          "isrc": "Pojedinačna regulacija prostorija (iSRC)",
+          "vbh": "VBH",
+          "external": "Vanjska regulacija"
         }
       },
       "cooling_operation_mode": {

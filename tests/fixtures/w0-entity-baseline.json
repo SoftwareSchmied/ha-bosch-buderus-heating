@@ -6199,6 +6199,24 @@
     {
      "capabilities": {
       "options": [
+       "wdcoptimized",
+       "wdcsimplified",
+       "vbh"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "select",
+     "entity_category": "config",
+     "original_icon": null,
+     "original_name": "Heating circuit 1 \u2013 Control type",
+     "translation_key": "heating_circuit_control_type",
+     "unique_id": "gateway-one:heatingCircuits:hc1:controlType:control",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
        "off",
        "manual",
        "auto"
@@ -8030,7 +8048,7 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Control type",
+     "original_name": "Heating circuit 1 \u2013 Control type (state)",
      "translation_key": "heating_circuit_control_type",
      "unique_id": "gateway-one:heatingCircuits:hc1:controlType",
      "unit": null

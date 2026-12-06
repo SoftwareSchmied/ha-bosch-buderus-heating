@@ -1336,6 +1336,7 @@
       "controls_locked": "Laite lukitsee tämän asetuksen tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä myöhemmin uudelleen.",
       "controls_unused": "Laite ei käytä tätä asetusta tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_curve_order": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_heat_curve_order": "Lämmityskäyrän alkupiste ei saa olla loppupistettä korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_weather_control_off": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_extra_dhw_duration_zero": "Lisälämmin käyttövesi tarvitsee yli 0 minuutin keston. Aseta ensin kesto. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "extra_hot_water_full_hours": "Tämä järjestelmä asettaa lisälämpimän käyttöveden keston täysinä tunteina. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Mitään ei lähetetty; muuta ensin toista rajaa."
     },
+    "heat_curve_order": {
+      "message": "Lämmityskäyrän alkupiste ei saa olla loppupistettä korkeammalla. Mitään ei lähetetty; muuta ensin toista pistettä."
+    },
     "rrc_weather_control_off": {
       "message": "Tämä lämmityspiirin asetus toimii vain ulkolämpötilan mukaisessa säädössä, ja piiri käyttää tällä hetkellä toista säätötapaa. Mitään ei lähetetty."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Lämmityskäyrän alkupiste"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Lämmityskäyrän loppupiste"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Huoneen vaikutus"
+      },
       "season_cooling_threshold": {
         "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Vain lämmitys",
           "cooling": "Vain jäähdytys",
           "off": "Pois"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Säätötapa",
+        "state": {
+          "room": "Huonelämpötilaohjattu",
+          "outdoor": "Ulkolämpötilaohjattu",
+          "wdc": "Säätökäyräohjattu",
+          "wdcoptimized": "Optimoitu säätökäyräohjaus",
+          "wdcsimplified": "Yksinkertaistettu säätökäyräohjaus",
+          "mpc": "Mallipohjainen ennakoiva säätö",
+          "room_flow_temperature": "Huoneohjattu menolämpötila",
+          "room_power": "Huoneohjattu teho",
+          "constant": "Vakiosäätö",
+          "valve_feedback_control": "Venttiilipalautteen säätö",
+          "isrc": "Huonekohtainen säätö (iSRC)",
+          "vbh": "VBH",
+          "external": "Ulkoinen ohjaus"
         }
       },
       "cooling_operation_mode": {

@@ -1336,6 +1336,7 @@
       "controls_locked": "El equipo bloquea actualmente este ajuste. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo más tarde.",
       "controls_unused": "El equipo no utiliza este ajuste en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_curve_order": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_heat_curve_order": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_weather_control_off": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_extra_dhw_duration_zero": "El agua caliente extra necesita una duración de más de 0 minutos. Ajusta primero la duración. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "extra_hot_water_full_hours": "Esta instalación define la duración del agua caliente extra en horas completas. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
@@ -2107,6 +2108,9 @@
     "rrc_curve_order": {
       "message": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. No se envió nada; cambia primero el otro límite."
     },
+    "heat_curve_order": {
+      "message": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. No se envió nada; cambia primero el otro punto."
+    },
     "rrc_weather_control_off": {
       "message": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. No se envió nada."
     },
@@ -2680,6 +2684,15 @@
       "circuit_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punto base de la curva de calefacción"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punto final de la curva de calefacción"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influencia de la habitación"
+      },
       "season_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"
       },
@@ -2966,6 +2979,24 @@
           "forced": "Solo calefacción",
           "cooling": "Solo refrigeración",
           "off": "Apagada"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Tipo de regulación",
+        "state": {
+          "room": "Regulación por temperatura ambiente",
+          "outdoor": "Regulación por temperatura exterior",
+          "wdc": "Compensada por temperatura exterior",
+          "wdcoptimized": "Compensada por temperatura exterior optimizada",
+          "wdcsimplified": "Compensada por temperatura exterior simplificada",
+          "mpc": "Regulación predictiva basada en modelo",
+          "room_flow_temperature": "Temperatura de impulsión regulada por ambiente",
+          "room_power": "Potencia regulada por ambiente",
+          "constant": "Regulación constante",
+          "valve_feedback_control": "Regulación con realimentación de válvula",
+          "isrc": "Regulación individual por habitación (iSRC)",
+          "vbh": "VBH",
+          "external": "Regulación externa"
         }
       },
       "cooling_operation_mode": {
