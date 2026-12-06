@@ -639,6 +639,7 @@
     "Utility power block": "Sähköyhtiön estoaika",
     "Utility power block active (display)": "Sähköyhtiön esto päällä (näyttö)",
     "Values available locally: {available} of {known}.": "Paikallisesti saatavilla olevat arvot: {available} / {known}.",
+    "This access reads the whole system at fixed intervals.": "Tämä yhteys lukee koko järjestelmän kiinteillä väleillä.",
     "Valve adaptation of a radiator thermostat pending": "Patteritermostaatin venttiilin sovitus odottaa",
     "Valve of a radiator thermostat in a wrong position": "Patteritermostaatin venttiili on väärässä asennossa",
     "Valve of a radiator thermostat moves too stiffly": "Patteritermostaatin venttiili liikkuu liian jäykästi",

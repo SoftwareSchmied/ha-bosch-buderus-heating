@@ -639,6 +639,7 @@
     "Utility power block": "Blokovanie dodávateľom elektriny",
     "Utility power block active (display)": "Blokovanie dodávateľom elektriny aktívne (zobrazenie)",
     "Values available locally: {available} of {known}.": "Lokálne dostupné hodnoty: {available} z {known}.",
+    "This access reads the whole system at fixed intervals.": "Tento prístup číta celý systém v pevných intervaloch.",
     "Valve adaptation of a radiator thermostat pending": "Čaká sa na adaptáciu ventilu termostatickej hlavice",
     "Valve of a radiator thermostat in a wrong position": "Ventil termostatickej hlavice je v nesprávnej polohe",
     "Valve of a radiator thermostat moves too stiffly": "Ventil termostatickej hlavice sa pohybuje príliš ťažko",

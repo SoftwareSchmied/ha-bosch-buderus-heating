@@ -855,6 +855,10 @@
           "interval": "Reaaliaikaisten arvojen tavoiteväli"
         }
       },
+      "local_polling_tree": {
+        "title": "Paikallinen kysely",
+        "description": "Tämä yhteys lukee koko järjestelmän. Vahvistetut resurssit: {known}, nyt saatavilla: {available}. Välit ovat tässä kiinteät: reaaliaikaiset arvot kahden minuutin välein, hitaammat arvot harvemmin; tarkat välit kuvataan dokumentaatiossa. Tämän yhteyden välillä ei siksi ole vaikutusta, eikä sitä näytetä; se pysyy tallennettuna ja on voimassa heti, kun pilviyhteys lukee järjestelmää."
+      },
       "local_values": {
         "title": "Paikalliset arvot olemassa oleville entiteeteille",
         "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja. Asetukset ja ohjaus kulkevat edelleen pilven kautta, paitsi iCom-yhdyskäytävällä: tällä valinnalla muutos kulkee ensin paikallisen yhteyden kautta, muuten ensin pilven kautta, ja toinen reitti ottaa sen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",

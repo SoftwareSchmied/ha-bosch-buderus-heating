@@ -639,6 +639,7 @@
     "Utility power block": "Bloc ó sholáthraí na cumhachta",
     "Utility power block active (display)": "Bloc ó sholáthraí na cumhachta gníomhach (taispeáint)",
     "Values available locally: {available} of {known}.": "Luachanna ar fáil go háitiúil: {available} as {known}.",
+    "This access reads the whole system at fixed intervals.": "Léann an rochtain seo an córas ar fad ag eatraimh sheasta.",
     "Valve adaptation of a radiator thermostat pending": "Oiriúnú comhla teirmeastait radaitheora ar feitheamh",
     "Valve of a radiator thermostat in a wrong position": "Tá comhla teirmeastait radaitheora in áit mhícheart",
     "Valve of a radiator thermostat moves too stiffly": "Bogann comhla teirmeastait radaitheora ró-righin",

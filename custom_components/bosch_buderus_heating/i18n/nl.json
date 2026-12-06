@@ -639,6 +639,7 @@
     "Utility power block": "Blokkade door energiebedrijf",
     "Utility power block active (display)": "Blokkade door energiebedrijf actief (weergave)",
     "Values available locally: {available} of {known}.": "Lokaal beschikbare waarden: {available} van {known}.",
+    "This access reads the whole system at fixed intervals.": "Deze toegang leest de hele installatie met vaste intervallen.",
     "Valve adaptation of a radiator thermostat pending": "Klepaanpassing van een radiatorthermostaat in afwachting",
     "Valve of a radiator thermostat in a wrong position": "Klep van een radiatorthermostaat staat in een verkeerde stand",
     "Valve of a radiator thermostat moves too stiffly": "Klep van een radiatorthermostaat beweegt te stroef",

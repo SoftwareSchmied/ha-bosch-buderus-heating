@@ -855,6 +855,10 @@
           "interval": "Intervallo desiderato per i valori in tempo reale"
         }
       },
+      "local_polling_tree": {
+        "title": "Interrogazione locale",
+        "description": "Questo accesso legge l'intero impianto. Risorse confermate: {known}, disponibili ora: {available}. Qui gli intervalli sono fissi: i valori in tempo reale ogni due minuti, i valori più lenti meno spesso; la documentazione descrive gli intervalli esatti. L'intervallo di questo accesso quindi non ha effetto e non viene mostrato; resta salvato e si applica non appena un accesso cloud legge l'impianto."
+      },
       "local_values": {
         "title": "Valori locali per le entità esistenti",
         "description": "Finché il cloud è attivo, questa opzione stabilisce se i sensori esistenti usano il valore locale di una grandezza fornita da entrambi gli accessi. Senza cloud vengono sempre usati i valori locali. Impostazioni e comandi passano ancora dal cloud, tranne che per un gateway iCom: con questa opzione una modifica passa prima dall'accesso locale, altrimenti prima dal cloud, e l'altra via subentra quando la prima non può accettarla. ID delle entità, nomi e cronologia restano invariati.",

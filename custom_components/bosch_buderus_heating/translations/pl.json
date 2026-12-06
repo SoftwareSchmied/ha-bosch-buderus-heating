@@ -855,6 +855,10 @@
           "interval": "Docelowy odstęp dla wartości bieżących"
         }
       },
+      "local_polling_tree": {
+        "title": "Odpytywanie lokalne",
+        "description": "Ten dostęp odczytuje całą instalację. Potwierdzone zasoby: {known}, obecnie dostępne: {available}. Odstępy są tu stałe: wartości bieżące co dwie minuty, wolniejsze wartości rzadziej; dokładne odstępy opisuje dokumentacja. Interwał tego dostępu nie ma więc wpływu i nie jest pokazywany; pozostaje zapisany i obowiązuje, gdy tylko dostęp przez chmurę odczytuje instalację."
+      },
       "local_values": {
         "title": "Wartości lokalne dla istniejących encji",
         "description": "Dopóki chmura działa, ta opcja decyduje, czy istniejące czujniki używają lokalnej wartości wielkości dostarczanej przez oba dostępy. Bez chmury zawsze używane są wartości lokalne. Ustawienia i sterowanie nadal przechodzą przez chmurę, z wyjątkiem bramy iCom: przy tej opcji zmiana idzie najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę, a druga droga przejmuje ją, gdy pierwsza nie może jej przyjąć. Identyfikatory encji, nazwy i historia pozostają bez zmian.",

@@ -855,6 +855,10 @@
           "interval": "Intervalle cible des valeurs en direct"
         }
       },
+      "local_polling_tree": {
+        "title": "Interrogation locale",
+        "description": "Cet accès lit toute l'installation. Ressources confirmées : {known}, disponibles actuellement : {available}. Ici, les intervalles sont fixes : les valeurs en direct toutes les deux minutes, les valeurs plus lentes moins souvent ; la documentation décrit les intervalles exacts. L'intervalle de cet accès n'a donc aucun effet et n'est pas affiché ; il reste enregistré et s'applique dès qu'un accès cloud lit l'installation."
+      },
       "local_values": {
         "title": "Valeurs locales pour les entités existantes",
         "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées. Les réglages et les commandes passent toujours par le cloud, sauf pour une passerelle iCom : avec cette option, une modification passe d'abord par l'accès local, sinon d'abord par le cloud, et l'autre voie prend le relais lorsque la première ne peut pas l'accepter. Les identifiants d'entité, les noms et l'historique restent inchangés.",

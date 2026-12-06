@@ -639,6 +639,7 @@
     "Utility power block": "Coupure par le fournisseur d'énergie",
     "Utility power block active (display)": "Coupure par le fournisseur d'énergie active (affichage)",
     "Values available locally: {available} of {known}.": "Valeurs disponibles en local : {available} sur {known}.",
+    "This access reads the whole system at fixed intervals.": "Cet accès lit toute l'installation à intervalles fixes.",
     "Valve adaptation of a radiator thermostat pending": "Adaptation de la vanne d'une tête thermostatique en attente",
     "Valve of a radiator thermostat in a wrong position": "Vanne d'une tête thermostatique en mauvaise position",
     "Valve of a radiator thermostat moves too stiffly": "Vanne d'une tête thermostatique trop dure à manœuvrer",

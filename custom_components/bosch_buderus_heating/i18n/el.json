@@ -639,6 +639,7 @@
     "Utility power block": "Αποκλεισμός από τον πάροχο ρεύματος",
     "Utility power block active (display)": "Αποκλεισμός από τον πάροχο ρεύματος ενεργός (ένδειξη)",
     "Values available locally: {available} of {known}.": "Τιμές διαθέσιμες τοπικά: {available} από {known}.",
+    "This access reads the whole system at fixed intervals.": "Αυτή η πρόσβαση διαβάζει ολόκληρο το σύστημα σε σταθερά διαστήματα.",
     "Valve adaptation of a radiator thermostat pending": "Εκκρεμεί η προσαρμογή της βαλβίδας θερμοστατικής κεφαλής",
     "Valve of a radiator thermostat in a wrong position": "Η βαλβίδα θερμοστατικής κεφαλής βρίσκεται σε λάθος θέση",
     "Valve of a radiator thermostat moves too stiffly": "Η βαλβίδα θερμοστατικής κεφαλής κινείται υπερβολικά σφιχτά",

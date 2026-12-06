@@ -434,6 +434,18 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                     return await self._connection_saved()
         except ConfigurationError:
             return self.async_abort(reason="configuration_changed")
+        from .connection_status import entry_tree_readings
+
+        tree = entry_tree_readings(self._entry, edit.connection_id)
+        if tree is not None:
+            # #166: the access reads the whole system for its view, at the
+            # view's intervals: the view's counts, and no interval to set (it
+            # stays saved for a cloud reading the system again).
+            return self.show_page(
+                "local_polling_tree",
+                "connection",
+                {"known": str(tree.known), "available": str(tree.available)},
+            )
         from .managed_entry import ManagedEntry
 
         owner = getattr(self._entry, "runtime_data", None)
