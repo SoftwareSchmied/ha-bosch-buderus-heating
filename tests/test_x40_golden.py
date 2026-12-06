@@ -841,12 +841,12 @@ def _x67_enabled(pattern: str, *, cycle: int = 1) -> tuple[Allow, ...]:
 
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P89: the primary circuit spread takes the condenser outlet TC3, over
-    # which the heat pump controls its spread, where the local access reads
-    # it (the local view of the K40: 24.5 °C against TC1 24.7 °C); otherwise
-    # TC1 as before (the cloud-and-local K40, whose TC3 comes from the cloud
-    # every 15 minutes). The attribute supply_source names the supply.
+    # which the heat pump controls its spread, wherever the plant has it
+    # (the local view of the K40: 24.5 °C against TC1 24.7 °C; the
+    # cloud-and-local K40, whose capture has no local TC3: the cloud's
+    # 25.3 °C). The attribute supply_source names the supply.
     GoldenException(
-        "P89",
+        "P89.1",
         frozenset({"k40_local_view"}),
         (
             Allow(
@@ -884,17 +884,55 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         "The primary spread takes TC3 like the heat pump's own spread control.",
     ),
     GoldenException(
-        "P89",
+        "P89.2",
         frozenset({"k40_cloud_local"}),
         (
+            Allow(
+                "changed_state",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                before="1.8",
+                after="2.4",
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                name="supply_temperature",
+                before=24.7,
+                after=25.3,
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                name="derived_from",
+                before=lambda value: (
+                    value.get("/heatSources/additionalHeater/flowTemp") == "local"
+                ),
+                after=lambda value: (
+                    value.get("/heatSources/hs1/supplyFlowCondenserTemp") == "cloud"
+                    and "/heatSources/additionalHeater/flowTemp" not in value
+                ),
+            ),
             Allow(
                 "new_attribute",
                 r"gateway-one:heatSources:calculated_primary_spread",
                 name="supply_source",
-                after="tc1",
+                after="tc3",
             ),
         ),
-        "Without a local TC3 the primary spread keeps TC1 and names it.",
+        "The primary spread takes TC3 from the cloud as well (user decision).",
+    ),
+    # P89: the cloud reads TC3 every minute, in the minute batch of TC1 and
+    # TC0 (the X79 row frees TC3 itself). No batch more; the start counter of
+    # the heat source and the control type of the circuit change places
+    # between two batches of the cycle.
+    GoldenException(
+        "P89.3",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (
+            Allow("requests", r"/heatSources/hs1/numberOfStarts"),
+            Allow("requests", r"/heatingCircuits/hc1/controlType"),
+        ),
+        "TC3 is read every minute in the existing batch.",
     ),
     # X143: a gateway of the K30/K40 family is asked once after the start (and
     # then daily) for the controller signals it lists below /signals, in a
@@ -931,7 +969,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # minutes like the program names (before: at startup only), so the two
     # names of the K40 join the control reads of the cycle. They fill the
     # first batch, so the condenser temperature and the working time of the
-    # heat source move to the next batch of the same cycle.
+    # heat source move to the next batch of the same cycle. Since P89 this
+    # row also covers the condenser temperature in the minute batch.
     GoldenException(
         "X79",
         frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
