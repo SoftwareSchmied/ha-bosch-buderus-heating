@@ -313,3 +313,42 @@ async def test_an_hourly_part_ageing_out_is_no_longer_searched(
     assert asked == []
     assert recovery.state == "given_up" and recovery.last_result == "expired"
     assert OUTDOOR not in inventory.seen(GATEWAY)
+
+
+async def test_rate_limits_in_a_row_hold_the_hourly_search_for_an_hour(
+    hass: HomeAssistant, clock: Clock
+) -> None:
+    """RV5: the hourly search meets a rate limit every time while the poll
+    works. It runs again after each pause; after 24 rate limits in a row it
+    waits an hour from the last one, as before 0.9.4-beta.5, instead of
+    pausing the polling every few minutes without end."""
+    _, cloud, coordinator = await _start_without(hass, OUTDOOR)
+    recovery = coordinator.discovery_recovery
+    start = clock.now
+    await _minutes(coordinator, cloud, clock, OUTDOOR, start, 25 * 60 - 1)
+    assert recovery.state == "hourly"
+
+    cloud.down[OUTDOOR] = 429
+    begin = start + 25 * 3600
+    asked = []
+    for minute in range(6 * 60):
+        clock.now = begin + minute * MINUTE
+        before = cloud.requested(OUTDOOR)
+        await coordinator.async_refresh()
+        if cloud.requested(OUTDOOR) > before:
+            asked.append(minute)
+    gaps = [later - earlier for earlier, later in pairwise(asked)]
+    assert len(asked) > 24, asked
+    # After each pause at once, 24 times in a row, then an hour later.
+    assert max(gaps[:23]) <= 10, asked
+    assert gaps[23] >= HOUR_MINUTES, asked
+    assert recovery.state == "hourly"
+    assert recovery.postponed < 24
+    # Once the cloud answers again, the part comes back with the next search.
+    del cloud.down[OUTDOOR]
+    minute = 6 * 60
+    while recovery.state != "recovered" and minute < 9 * 60:
+        clock.now = begin + minute * MINUTE
+        await coordinator.async_refresh()
+        minute += 1
+    assert recovery.state == "recovered"

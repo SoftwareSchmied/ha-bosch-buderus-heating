@@ -868,7 +868,9 @@ class DiscoveryRecovery:
             ", ".join(self.templates()),
         )
 
-    def postpone(self, now: float | None = None) -> None:
+    def postpone(
+        self, now: float | None = None, *, limited_at: float | None = None
+    ) -> None:
         """A rate limit or no answer moves the search; no attempt is used.
 
         Without an own pause (rate limit: the coordinator's brake applies), the
@@ -876,14 +878,29 @@ class DiscoveryRecovery:
         After MAX_RECOVERY_POSTPONEMENTS the series ends (START-2): the parts
         stay expected, so the next start searches for them again. X148/P79:
         parts known before are then searched every hour instead.
+        limited_at: the time of a rate limit, for which now stays None.
         """
         self.postponed += 1
         if self.state == "hourly":
             # P84: the hourly search starts no new series of short retries;
             # without an answer the next one follows an hour later. After a
-            # rate limit it runs once the pause is over, as before.
+            # rate limit it runs once the pause is over, as before; RV5: after
+            # MAX_RECOVERY_POSTPONEMENTS in a row an hour after the last one.
+            limit = self.postponed >= MAX_RECOVERY_POSTPONEMENTS
+            if limit:
+                self.postponed = 0
             if now is not None:
                 self._next_due = now + HOURLY_RECOVERY_SECONDS
+            elif limit:
+                base = limited_at if limited_at is not None else self._next_due
+                self._next_due = (base or self._started) + HOURLY_RECOVERY_SECONDS
+                _LOGGER.debug(
+                    "The hourly search for %d missing PointT resources met %d "
+                    "rate limits in a row; searching again in one hour (%s)",
+                    len(self.missing),
+                    MAX_RECOVERY_POSTPONEMENTS,
+                    ", ".join(self.templates()),
+                )
             return
         if self.postponed >= MAX_RECOVERY_POSTPONEMENTS and self._known_missing():
             base = now if now is not None else self._next_due or self._started
