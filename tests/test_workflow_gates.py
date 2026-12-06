@@ -348,8 +348,8 @@ class _Repository:
 
 @pytest.fixture
 def repository(tmp_path: Path) -> _Repository:
-    if shutil.which("bash") is None or shutil.which("git") is None:
-        pytest.skip("needs bash and git")
+    if os.name == "nt" or not all(map(shutil.which, ("bash", "git", "python3"))):
+        pytest.skip("runs the step as on GitHub's Linux runners")
     return _Repository(tmp_path / "repository")
 
 
