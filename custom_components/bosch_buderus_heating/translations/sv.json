@@ -855,6 +855,10 @@
           "interval": "Målintervall för livevärden"
         }
       },
+      "local_polling_tree": {
+        "title": "Lokala förfrågningar",
+        "description": "Den här åtkomsten läser hela anläggningen. Bekräftade resurser: {known}, tillgängliga nu: {available}. Här är intervallen fasta: livevärden varannan minut, långsammare värden mer sällan; dokumentationen beskriver de exakta intervallen. Intervallet för den här åtkomsten har därför ingen effekt och visas inte; det förblir sparat och gäller så snart en molnåtkomst läser anläggningen."
+      },
       "local_values": {
         "title": "Lokala värden för befintliga entiteter",
         "description": "Så länge molnet körs avgör det här valet om befintliga sensorer använder det lokala värdet för en mätning som båda åtkomsterna levererar. Utan molnet används alltid de lokala värdena. Inställningar och styrning går fortfarande via molnet, utom för en iCom-gateway: med det här valet går en ändring först via den lokala åtkomsten, annars först via molnet, och den andra vägen tar över när den första inte kan ta emot den. Entitets-ID:n, namn och historik förblir oförändrade.",

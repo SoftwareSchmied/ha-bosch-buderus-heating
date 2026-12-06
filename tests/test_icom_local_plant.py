@@ -194,6 +194,56 @@ async def cycle(hass, view):
     await hass.async_block_till_done()
 
 
+async def open_local_polling(hass, entry, connection):
+    """The options dialog at the local polling of one access."""
+    from tests.helpers.options_menu import connection_choice
+
+    manager = hass.config_entries.options
+    result = await manager.async_init(entry.entry_id)
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "connections"}
+    )
+    result = await manager.async_configure(
+        result["flow_id"], connection_choice(hass, result, connection)
+    )
+    assert result["step_id"] == "connection"
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "local_polling"}
+    )
+    return manager, result
+
+
+async def tree_dialogs(hass, entry, connection, view) -> None:
+    """#166: the access reads the whole system for its view. Its menu and its
+    polling dialog count the view's readings (not 0 of 0) and say that the
+    intervals are fixed; the dialog offers no interval and changes nothing."""
+    from custom_components.bosch_buderus_heating.connection_status import (
+        access_status,
+        connection_description,
+    )
+
+    snapshots = tuple(view.data.values())
+    status = access_status(entry, connection)
+    assert status.known == len(snapshots) > 0
+    assert status.available == sum(item.available for item in snapshots) > 0
+    assert status.last_success is not None
+    assert status.last_success >= max(item.last_success for item in snapshots)
+    text = connection_description(hass, entry, connection)
+    assert f"Values available locally: {status.available} of {status.known}." in text
+    assert "none yet" not in text and "Target interval" not in text
+    assert "This access reads the whole system at fixed intervals." in text
+    before = dict(entry.options["connections"].get(connection, {}))
+    manager, result = await open_local_polling(hass, entry, connection)
+    assert result["step_id"] == "local_polling_tree"
+    assert result["data_schema"]({}) == {}
+    placeholders = result["description_placeholders"]
+    assert 0 < int(placeholders["available"]) <= int(placeholders["known"])
+    result = await manager.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "connection"
+    assert dict(entry.options["connections"].get(connection, {})) == before
+    manager.async_abort(result["flow_id"])
+
+
 async def cycles_until(hass, view, predicate, *, limit=4):
     """Regular cycles until the access reacted; the cloud's own breaker
     (an iCom gateway pauses after a failed cycle) is not under test here."""
@@ -310,6 +360,14 @@ async def test_the_access_itself_reads_only_the_gateway_id(hass, gateway):
     )
     assert state.condition is LocalCondition.READY
     assert state.current_observations == ()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_access_counts_the_readings_of_the_system(hass, gateway):
+    entry, view = await started(hass, gateway)
+    (connection,) = entry.runtime_data.connections.snapshot.connections
+    assert source_of(entry).tree_mode()
+    await tree_dialogs(hass, entry, connection, view)
     await hass.config_entries.async_unload(entry.entry_id)
 
 

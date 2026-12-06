@@ -490,6 +490,7 @@ still reads that list every six hours, and once it answers, it counts again.
 | iCom gateway does not answer as expected at its address (repair note) | A running access was refused at its address in three checks in a row (for example HTTP 400 or 410). Check the address or the passwords via **Change iCom access data**; the note disappears once the gateway is recognised again. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
+| This access reads the whole system at fixed intervals | Access menu of a system read in full through the local access (without a cloud account, or with the cloud access switched off). The counts there and on the page **Local polling frequency and status** are those of the system; its fixed intervals apply, and the page offers no interval (0.9.4, #166). |
 
 ## Going back to 0.9.2
 

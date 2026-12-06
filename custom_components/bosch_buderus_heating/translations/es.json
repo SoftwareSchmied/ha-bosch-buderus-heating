@@ -855,6 +855,10 @@
           "interval": "Intervalo objetivo para los valores en tiempo real"
         }
       },
+      "local_polling_tree": {
+        "title": "Consulta local",
+        "description": "Este acceso lee toda la instalación. Recursos confirmados: {known}, disponibles ahora: {available}. Aquí los intervalos son fijos: los valores en vivo cada dos minutos, los valores más lentos con menos frecuencia; la documentación describe los intervalos exactos. Por eso el intervalo de este acceso no tiene efecto y no se muestra; se mantiene guardado y se aplica en cuanto un acceso a la nube lee la instalación."
+      },
       "local_values": {
         "title": "Valores locales para las entidades existentes",
         "description": "Mientras la nube funciona, esta opción decide si los sensores existentes usan el valor local de una magnitud que ofrecen ambos accesos. Sin la nube se usan siempre los valores locales. Los ajustes y el manejo siguen pasando por la nube, salvo en una pasarela iCom: con esta opción, un cambio pasa primero por el acceso local y, si no, primero por la nube, y la otra vía lo asume cuando la primera no puede aceptarlo. Los ID de entidad, los nombres y el historial no cambian.",

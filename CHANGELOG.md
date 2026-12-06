@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local polling of an iCom access that reads the whole system:** with the cloud access switched off, or without a cloud account, the access menu and the page *Local polling frequency and status* showed 0 confirmed and 0 available values and "none yet" as the last local answer, although every value of the system was current (#166). They now count the readings of the system, and the access menu shows the time of its last reading. The page no longer offers the interval, which has no effect while the system is read at its fixed intervals, and says so; the saved interval stays for a cloud access. I tested this with simulated answers only.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]

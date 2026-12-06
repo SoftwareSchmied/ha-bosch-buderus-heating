@@ -639,6 +639,7 @@
     "Utility power block": "Blokada od elektrodistribucije",
     "Utility power block active (display)": "Blokada od elektrodistribucije aktivna (prikaz)",
     "Values available locally: {available} of {known}.": "Lokalno dostupne vrijednosti: {available} od {known}.",
+    "This access reads the whole system at fixed intervals.": "Ovaj pristup čita cijeli sustav u fiksnim razmacima.",
     "Valve adaptation of a radiator thermostat pending": "Adaptacija ventila termostatske glave je na čekanju",
     "Valve of a radiator thermostat in a wrong position": "Ventil termostatske glave je u pogrešnom položaju",
     "Valve of a radiator thermostat moves too stiffly": "Ventil termostatske glave se pomiče pretežko",

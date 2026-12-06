@@ -855,6 +855,10 @@
           "interval": "Eatramh sprice do luachanna beo"
         }
       },
+      "local_polling_tree": {
+        "title": "Fiosrú áitiúil",
+        "description": "Léann an rochtain seo an córas ar fad. Acmhainní deimhnithe: {known}, ar fáil anois: {available}. Tá na heatraimh seasta anseo: luachanna beo gach dhá nóiméad, luachanna níos moille níos annaimhe; déanann an doiciméadú cur síos ar na heatraimh bheachta. Mar sin níl aon éifeacht ag eatramh na rochtana seo agus ní thaispeántar é; fanann sé sábháilte agus beidh feidhm leis a luaithe a léann rochtain néil an córas."
+      },
       "local_values": {
         "title": "Luachanna áitiúla d'aonáin atá ann cheana",
         "description": "Fad a bhíonn an néal ag rith, socraíonn an rogha seo an úsáideann braiteoirí atá ann cheana luach áitiúil tomhais a sholáthraíonn an dá rochtain. Gan an néal, úsáidtear na luachanna áitiúla i gcónaí. Téann socruithe agus rialú fós tríd an néal, ach amháin ar gheata iCom: leis an rogha seo téann athrú tríd an rochtain áitiúil ar dtús, nó tríd an néal ar dtús murab amhlaidh, agus glacann an bealach eile leis nuair nach féidir leis an gcéad cheann glacadh leis. Ní athraíonn aitheantais aonán, ainmneacha ná stair.",

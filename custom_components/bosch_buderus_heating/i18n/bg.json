@@ -639,6 +639,7 @@
     "Utility power block": "Блокировка от електроснабдителното дружество",
     "Utility power block active (display)": "Блокировка от електроснабдителното дружество активна (индикация)",
     "Values available locally: {available} of {known}.": "Налични локално стойности: {available} от {known}.",
+    "This access reads the whole system at fixed intervals.": "Този достъп чете цялата система на фиксирани интервали.",
     "Valve adaptation of a radiator thermostat pending": "Предстои адаптиране на вентила на радиаторен термостат",
     "Valve of a radiator thermostat in a wrong position": "Вентилът на радиаторен термостат е в грешно положение",
     "Valve of a radiator thermostat moves too stiffly": "Вентилът на радиаторен термостат се движи твърде трудно",

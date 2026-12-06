@@ -855,6 +855,10 @@
           "interval": "Intervalo pretendido para valores em tempo real"
         }
       },
+      "local_polling_tree": {
+        "title": "Consulta local",
+        "description": "Este acesso lê toda a instalação. Recursos confirmados: {known}, disponíveis agora: {available}. Aqui os intervalos são fixos: os valores em direto a cada dois minutos, os valores mais lentos com menos frequência; a documentação descreve os intervalos exatos. Por isso, o intervalo deste acesso não tem efeito e não é mostrado; mantém-se guardado e aplica-se assim que um acesso à cloud lê a instalação."
+      },
       "local_values": {
         "title": "Valores locais para entidades existentes",
         "description": "Enquanto a nuvem funciona, esta opção decide se os sensores existentes usam o valor local de uma grandeza fornecida pelos dois acessos. Sem a nuvem, são sempre usados os valores locais. As definições e o comando continuam a passar pela nuvem, exceto num gateway iCom: com esta opção, uma alteração passa primeiro pelo acesso local, caso contrário primeiro pela nuvem, e a outra via assume-a quando a primeira não a pode aceitar. Os IDs de entidade, os nomes e o histórico permanecem inalterados.",
