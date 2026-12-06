@@ -910,6 +910,14 @@ def _gateway_diagnostics(
             # X149: the controls the repair notice names (a count only).
             "controls_in_notice": getattr(coordinator, "missing_controls_named", 0),
         },
+        # P93: the reads of a heating circuit's temporary setpoint after a
+        # change to auto (counts only); not for a room controller.
+        **(
+            {"circuit_temporary_lookup": lookups.diagnostics()}
+            if not context.rrc_plant
+            and (lookups := coordinator.circuit_temporary_lookup) is not None
+            else {}
+        ),
         # Only for a zone controller; other gateways keep their report.
         **(
             {
