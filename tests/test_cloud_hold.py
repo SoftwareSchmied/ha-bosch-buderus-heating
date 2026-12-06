@@ -30,6 +30,7 @@ from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
+    SnapshotSource,
 )
 from custom_components.bosch_buderus_heating.held_readings import (
     cloud_usable,
@@ -76,6 +77,7 @@ ROOT = "/dhwCircuits/dhw1"
 NUMBER = ROOT + "/temperatureLevels/high"
 SELECT = "/heatingCircuits/hc1/operationMode"
 SWITCH = "/system/awayMode/enabled"
+TC3 = "/heatSources/hs1/supplyFlowCondenserTemp"
 
 
 class Entities:
@@ -227,6 +229,15 @@ async def test_calculated_values_follow_their_local_inputs_after_the_hold(
             local(COMPRESSOR_POWER[0], 634.0, "W")
             local(SUPPLY[1], 35.0, "C")
             local(RETURN[1], 30.0, "C")
+            # P89: the spread's supply is TC3, which the local access reads
+            # beside the cloud.
+            selection.paired[TC3] = replace(
+                coordinator.data[TC3],
+                available=True,
+                last_success=clock.utc(),
+                source=SnapshotSource.LOCAL,
+                freshness=Freshness.FRESH,
+            )
 
         await _cycle(coordinator, clock)
         inputs()
@@ -240,6 +251,11 @@ async def test_calculated_values_follow_their_local_inputs_after_the_hold(
         assert not entities.number.available  # a cloud control: unavailable
         assert read(coordinator, COMPRESSOR_POWER[0]) is not None
         assert entities.cop.available
+        assert entities.spread.available
+        # P89: without a current TC3 the local TC1 is no stand-in.
+        local_tc3 = selection.paired.pop(TC3)
+        assert not entities.spread.available
+        selection.paired[TC3] = local_tc3
         assert entities.spread.available
         # The cloud's counter reading is still within its validity limit:
         # the factor follows it.
