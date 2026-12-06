@@ -1360,6 +1360,15 @@ class ConnectionRuntime:
             return False
         retained = self._retained.get(binding_id)
         if retained is not None and retained[0] is not data:
+            if (
+                getattr(retained[0], "reads_gateway_tree", False) is True
+                and getattr(data, "last_update_success", True) is not True
+            ):
+                # X152 (P83): the view of an iCom system kept for its cloud
+                # switched on again reads on until the cloud delivers values;
+                # a start from the stored inventory (the cloud fails for now)
+                # delivers none.
+                return False
             self._release(binding_id)
         self._data[binding_id] = data
         self._source_phases[binding_id] = ConnectionPhase.READY
