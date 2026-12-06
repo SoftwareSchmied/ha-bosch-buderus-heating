@@ -2107,6 +2107,9 @@
     "rrc_curve_order": {
       "message": "Ní mór don chuar téimh agus do theorainneacha an tsreafa fanacht in ord: an bunphointe agus an íosteocht sreafa nach mó ná an críochphointe ná an uasteocht sreafa. Níor seoladh aon rud; athraigh an teorainn eile ar dtús."
     },
+    "heat_curve_order": {
+      "message": "Ní mór do bhunphointe an chuair téimh fanacht ag a chríochphointe nó faoina bhun. Níor seoladh aon rud; athraigh an pointe eile ar dtús."
+    },
     "rrc_weather_control_off": {
       "message": "Ní oibríonn an socrú seo den chiorcad téimh ach le rialú de réir teochta lasmuigh, agus tá rialú eile in úsáid ag an gciorcad faoi láthair. Níor seoladh aon rud."
     },
@@ -2680,6 +2683,15 @@
       "circuit_cooling_threshold": {
         "name": "Tús an fhuaraithe de réir teochta lasmuigh"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Bunphointe an chuair téimh"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Críochphointe an chuair téimh"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Tionchar an tseomra"
+      },
       "season_cooling_threshold": {
         "name": "Tús an fhuaraithe de réir teochta lasmuigh"
       },
@@ -2966,6 +2978,24 @@
           "forced": "Téamh amháin",
           "cooling": "Fuarú amháin",
           "off": "As"
+        }
+      },
+      "heating_circuit_control_type": {
+        "name": "Cineál rialaithe",
+        "state": {
+          "room": "Rialaithe ag teocht an tseomra",
+          "outdoor": "Rialaithe ag teocht lasmuigh",
+          "wdc": "Cúitithe ag aimsir",
+          "wdcoptimized": "Cúitithe ag aimsir (barrfheabhsaithe)",
+          "wdcsimplified": "Cúitithe ag aimsir (simplithe)",
+          "mpc": "Rialú tuartha samhla",
+          "room_flow_temperature": "Teocht sreafa rialaithe ag an seomra",
+          "room_power": "Cumhacht rialaithe ag an seomra",
+          "constant": "Rialú seasmhach",
+          "valve_feedback_control": "Rialú le haiseolas comhla",
+          "isrc": "Rialú seomra aonair (iSRC)",
+          "vbh": "VBH",
+          "external": "Rialú seachtrach"
         }
       },
       "cooling_operation_mode": {

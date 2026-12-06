@@ -389,15 +389,23 @@ def guard_paths(path: str, policy: object) -> tuple[str, ...]:
     if policy in (SUMMER_WINTER_THRESHOLD_POLICY, COOLING_THRESHOLD_POLICY):
         paths.append(f"{root}/{SUMMER_WINTER_MODE}")
     paths.extend(coupled_paths(path, policy))
-    return tuple(paths)
+    # P90: the control type itself is its own guard only once.
+    return tuple(dict.fromkeys(paths))
 
 
 def coupled_paths(path: str, policy: object) -> tuple[str, ...]:
     """The other one of the heating and setback levels, which bound each
     other: a guard of a level write compared by its value only (its limits
-    follow the written level). The away temperature bounds neither."""
+    follow the written level). The away temperature bounds neither. P90: the
+    other point of the heating curve, which the written point may not cross,
+    the same way."""
     root = circuit_root(path)
-    if root is None or policy is not HEATING_LEVEL_POLICY:
+    if root is None:
+        return ()
+    if policy in hc_controls_extra.CURVE_POLICIES:
+        other = hc_controls_extra.curve_counterpart(path)
+        return (other,) if other is not None else ()
+    if policy is not HEATING_LEVEL_POLICY:
         return ()
     return tuple(
         item

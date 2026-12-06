@@ -45,7 +45,11 @@ from .coordinator import (
 from .device import device_info_for_resource
 from .entity_keys import semantic_key as _semantic_key
 from .enum_translation import writable_enum_options
-from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
+from .hc_controls_extra import (
+    CONTROL_TYPE_POLICY,
+    COOLING_MODE_POLICY,
+    COOLING_MODES,
+)
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
@@ -206,6 +210,9 @@ def build_select_descriptions(
             translation_key = "summer_winter_switching"
         elif policy is COOLING_MODE_POLICY:
             translation_key = "cooling_operation_mode"
+        elif policy is CONTROL_TYPE_POLICY:
+            # P90: the states of the control type sensor.
+            translation_key = "heating_circuit_control_type"
         elif policy is hybrid_controls.STRATEGY_POLICY:
             translation_key = hybrid_controls.TRANSLATION_KEY
         elif (family := family_controls.select_spec(policy)) is not None:

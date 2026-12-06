@@ -29,6 +29,7 @@ from .entity_resources import fresh_resource
 from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
+from .hc_controls_extra import CONTROL_TYPE_POLICY, CURVE_ORDER_REFUSAL
 from .i18n import LANGUAGES, dialog_config
 from .icom_write import LocalWriteUnavailable
 from .notifications import gateway_notification_key, installation_name
@@ -188,6 +189,10 @@ def _dialog_policy(policy: EnumWritePolicy | NumberWritePolicy | None) -> bool:
     such as a heating circuit's temporary setpoint, belongs to the entity
     that writes it, not to the dialog. A contract's settings keep their own
     rule (``rrc_contracts.in_dialog``)."""
+    if policy is CONTROL_TYPE_POLICY:
+        # P90: the control type is changed only through its selection, which
+        # is disabled by default; the dialog leaves it out.
+        return False
     return (
         not isinstance(policy, NumberWritePolicy)
         or policy.create_entity
@@ -236,6 +241,8 @@ _DRAFT_CHECKED = frozenset({"circuit", "dhw"})
 # A contract refusal -> the message of the dialog; others get a general one.
 _REJECTED_ERRORS = {
     "rrc_curve_order": "controls_curve_order",
+    # P90: the heating curve of a circuit without a room controller.
+    CURVE_ORDER_REFUSAL: "controls_curve_order",
     "rrc_weather_control_off": "controls_weather_control_off",
     "rrc_extra_dhw_duration_zero": "controls_extra_dhw_duration_zero",
     "extra_hot_water_full_hours": "extra_hot_water_full_hours",

@@ -389,7 +389,11 @@ def test_room_controller_plant_keeps_its_contract():
 
 def test_k40_shape_has_no_circuit_switching():
     resources = variant(FIXTURE, "V9")
-    assert select_paths(resources) == {"/system/seasonOptimizer/mode"}
+    # P90.5: its writable control type is a selection of its own.
+    assert select_paths(resources) == {
+        "/system/seasonOptimizer/mode",
+        "/heatingCircuits/hc1/controlType",
+    }
     assert number_paths(resources) == set()
 
 
