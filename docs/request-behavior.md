@@ -359,7 +359,7 @@ moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
 
-The coordinator still wakes every minute. Since the version after 0.9.3, a
+The coordinator still wakes every minute. Since 0.9.4-beta.1, a
 wake-up in which nothing is due, nothing is requested (also not by another
 system of the same account), the cloud is usable and every reading stays the
 same no longer recalculates every entity. Only the entities whose state
