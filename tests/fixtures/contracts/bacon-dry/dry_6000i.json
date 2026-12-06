@@ -7,7 +7,7 @@
     "firmware": null,
     "capture_date": null,
     "created": "2026-12-06",
-    "redaction": "Constructed capability profile, not an observation of a retail device: the field set and limits follow the publicly described form of this family; every value is our own.",
+    "redaction": "Constructed capability profile, not an observation of a retail device: the fields are those the dehumidifier contract reads; the limits (40-70 % in steps of 5) and every value are constructed and not confirmed by a device.",
     "physical_device_verified": false
   },
   "info": {
