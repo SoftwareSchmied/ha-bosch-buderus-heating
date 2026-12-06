@@ -26,7 +26,11 @@ Where the values come from:
   and a day the plant recorded only partly (off or not reachable) is no
   day of the recordings at all. Only where neither has both, each comes
   from where it is. Months without all of their days take the plant's
-  month value.
+  month value; so does a finished month with a day whose heat is not from
+  the counters (P87), as the plant nets the defrost in its month value
+  only. Until that value is confirmed (the first days of the next month)
+  or without one, such a month sums its days and names them
+  (``defrost_not_netted_days``).
 * A hybrid system's heat pump (modes ``hp:*``): its own recordings under its
   heat source (heat and compressor, all modes) first, its counters'
   statistics only where those are missing; also in pairs.
@@ -202,6 +206,10 @@ class PeriodResult:
     days: int
     missing_days: int
     first_day: date | None = None
+    # P87: days of finished months whose heat came from the plant's daily
+    # recordings, which leave a defrost out, because the plant's month value
+    # (which nets it) was not confirmed (yet).
+    defrost_not_netted_days: int = 0
 
     @property
     def ratio(self) -> float | None:
@@ -1182,7 +1190,7 @@ class PerformanceHistory:
         heat = power = 0.0
         heat_sources: set[str] = set()
         power_sources: set[str] = set()
-        days = missing = 0
+        days = missing = unnetted = 0
         first = self.first_day(mode)
         last = min(end, today) - timedelta(days=1)
         if first is not None:
@@ -1196,9 +1204,15 @@ class PerformanceHistory:
                     for offset in range((finish - begin).days + 1)
                 ]
                 pairs = [pair for day in span if (pair := self._pair(mode, day))]
+                finished = after <= today and month >= start
+                # P87: the plant's days leave a defrost out (its hot water is
+                # too high), its month value nets it: a finished month with a
+                # day whose heat is not from the counters takes the month
+                # value once it is confirmed, like the recordings' periods.
+                from_recordings = sum(1 for pair in pairs if pair[0].source != COUNTERS)
                 monthly = (
                     self._month_pair(mode, month)
-                    if len(pairs) < len(span) and after <= today and month >= start
+                    if finished and (len(pairs) < len(span) or from_recordings)
                     else None
                 )
                 if monthly is not None:
@@ -1207,6 +1221,8 @@ class PerformanceHistory:
                 else:
                     days += len(pairs)
                     missing += len(span) - len(pairs)
+                    if finished:
+                        unnetted += from_recordings
                 for heat_amount, power_amount in pairs:
                     heat += heat_amount.kwh
                     power += power_amount.kwh
@@ -1244,6 +1260,7 @@ class PerformanceHistory:
             days,
             missing,
             first if first is not None and first > start else None,
+            unnetted,
         )
 
     # ------------------------------------------------------ boiler (P14.4)

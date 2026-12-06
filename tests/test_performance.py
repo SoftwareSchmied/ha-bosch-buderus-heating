@@ -594,9 +594,24 @@ async def test_a_month_value_only_for_an_incomplete_past_month(
     await engine.async_refresh(full=True)
     october = engine.value(Period.PREVIOUS_MONTH, "total", local(2026, 11, 2, 9))
     assert october is not None
-    # Every day is known: the days count, not the month value.
+    # P87: every day known from the plant's recordings, which leave a
+    # defrost out of its days: the plant's month value, which nets it.
+    assert october.heat == pytest.approx(5000.0)
+    assert october.defrost_not_netted_days == 0
+    # Every day known from the counters: the days count, not the month value.
+    for quantity, value in (("heat", 40.0), ("electricity", 10.0)):
+        engine._counted[("total", quantity)] = _span(
+            date(2026, 10, 1), date(2026, 10, 31), value
+        )
+    engine._counted_span.clear()
+    engine._first.clear()
+    october = engine.value(Period.PREVIOUS_MONTH, "total", local(2026, 11, 2, 9))
+    assert october is not None
     assert october.heat == pytest.approx(31 * 40.0)
     assert october.ratio == 4.0
+    assert october.heat_sources == {"counters"}
+    engine._counted.clear()
+    engine._counted_span.clear()
     # Yesterday on the first of a month: a missing last day stays missing,
     # never the whole month value.
     del full["total_heat"][date(2026, 10, 31)]
