@@ -1336,6 +1336,7 @@
       "controls_locked": "Spotřebič momentálně zamyká toto nastavení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to později znovu.",
       "controls_unused": "Spotřebič toto nastavení momentálně nepoužívá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_curve_order": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_heat_curve_order": "Počáteční bod topné křivky nesmí být nad jejím koncovým bodem. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_weather_control_off": "Toto nastavení topného okruhu funguje jen při ekvitermní regulaci a okruh momentálně používá jiný způsob regulace. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_extra_dhw_duration_zero": "Extra ohřev potřebuje dobu trvání delší než 0 minut. Nejprve nastavte trvání. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "extra_hot_water_full_hours": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",

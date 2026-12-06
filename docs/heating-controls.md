@@ -592,11 +592,14 @@ welcome.
 - **Order of the heating curve:** the base point never goes above the end
   point (equal is allowed). Each change reads the other point again in the
   same request; a value that would cross it is refused with a message and
-  nothing is sent. To move both points past each other, change first the
-  one that keeps the order.
+  nothing is sent. Without a current reading of the other point nothing is
+  sent either. To move both points past each other, change first the one
+  that keeps the order; the controls dialog checks the whole draft and
+  writes both points in that order itself.
 - **Room influence:** how strongly the room temperature corrects the supply
-  temperature, as a temperature difference (K, shown without a temperature
-  device class). It only acts where the controller measures the room.
+  temperature, as a temperature difference (shown in K, also where the
+  gateway reports °C, without a temperature device class). It only acts
+  where the controller measures the room.
 - **Control type:** disabled by default, because it changes how the
   controller runs the circuit (for example weather-compensated or room
   temperature controlled). The selection offers the values the gateway
@@ -1939,11 +1942,15 @@ automatisierten Tests. Rückmeldungen sind willkommen.
 - **Reihenfolge der Heizkurve:** Der Fußpunkt liegt nie über dem Endpunkt
   (gleich ist erlaubt). Jede Änderung liest den anderen Punkt in derselben
   Anfrage neu; ein Wert, der ihn überschreiten würde, wird mit einer Meldung
-  abgelehnt, und nichts wird gesendet. Sollen beide Punkte aneinander
-  vorbei, ändere zuerst den, der die Reihenfolge wahrt.
+  abgelehnt, und nichts wird gesendet. Ohne aktuellen Wert des anderen
+  Punkts wird ebenfalls nichts gesendet. Sollen beide Punkte aneinander
+  vorbei, ändere zuerst den, der die Reihenfolge wahrt; der
+  Bedienungsdialog prüft den ganzen Entwurf und schreibt beide Punkte
+  selbst in dieser Reihenfolge.
 - **Raumeinfluss:** wie stark die Raumtemperatur die Vorlauftemperatur
-  korrigiert, als Temperaturdifferenz (K, ohne Temperatur-Geräteklasse
-  angezeigt). Er wirkt nur, wo der Regler den Raum misst.
+  korrigiert, als Temperaturdifferenz (in K angezeigt, auch wo das Gateway
+  °C meldet, ohne Temperatur-Geräteklasse). Er wirkt nur, wo der Regler den
+  Raum misst.
 - **Regelungsart:** standardmäßig deaktiviert, weil sie ändert, wie der
   Regler den Kreis führt (zum Beispiel witterungsgeführt oder
   raumtemperaturgeführt). Die Auswahl bietet die Werte an, die das Gateway

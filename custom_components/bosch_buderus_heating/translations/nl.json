@@ -1336,6 +1336,7 @@
       "controls_locked": "Het apparaat vergrendelt momenteel deze instelling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het later opnieuw.",
       "controls_unused": "Het apparaat gebruikt deze instelling op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_curve_order": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_heat_curve_order": "Het voetpunt van de stooklijn moet gelijk aan of lager dan het eindpunt blijven. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_weather_control_off": "Deze instelling van het verwarmingscircuit werkt alleen bij weersafhankelijke regeling, en het circuit gebruikt op dit moment een andere regeling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_extra_dhw_duration_zero": "Extra warm water heeft een duur van meer dan 0 minuten nodig. Stel eerst de duur in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "extra_hot_water_full_hours": "Deze installatie stelt de duur van extra warm water in hele uren in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",

@@ -52,7 +52,12 @@ from .coordinator import (
 )
 from .device import device_info_for_resource
 from .entity_keys import semantic_key as _semantic_key
-from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
+from .hc_controls_extra import (
+    BOOST_DURATION_POLICY,
+    ROOM_INFLUENCE_POLICY,
+    number_identity,
+    room_influence_unit,
+)
 from .hc_controls_extra import icon as extra_icon
 from .held_readings import controls_usable, held_snapshot
 from .icom_profile import is_icom_gateway
@@ -239,6 +244,9 @@ def _policy_unit(policy: NumberWritePolicy, unit: str | None) -> str | None:
     resource's."""
     if policy.ui_unit_override is not None:
         return policy.ui_unit_override or None
+    if policy is ROOM_INFLUENCE_POLICY:
+        # P90: a temperature difference, K also for a Celsius spelling.
+        return room_influence_unit(unit)
     if policy.free_unit:
         # A price: the unit the plant reports, none when it reports none.
         return hybrid_controls.display_unit(unit)

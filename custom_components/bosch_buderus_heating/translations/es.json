@@ -1336,6 +1336,7 @@
       "controls_locked": "El equipo bloquea actualmente este ajuste. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo más tarde.",
       "controls_unused": "El equipo no utiliza este ajuste en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_curve_order": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_heat_curve_order": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_weather_control_off": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_extra_dhw_duration_zero": "El agua caliente extra necesita una duración de más de 0 minutos. Ajusta primero la duración. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "extra_hot_water_full_hours": "Esta instalación define la duración del agua caliente extra en horas completas. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
