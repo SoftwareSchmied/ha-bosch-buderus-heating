@@ -340,7 +340,10 @@ class ResourceInventory:
             record.problem, record.retries = None, 0
             return True
         timed_out = result.problem == TransportFailure.TIMEOUT
-        if not (timed_out and missing_for_now):
+        # RV5: while the value is withdrawn, only another 403, 404 or 406
+        # replaces its reason; any other failure (a timeout, an unreadable
+        # answer, a conflict) says nothing new, so it stays missing for now.
+        if result.status in NOT_FOUND_STATUSES or not missing_for_now:
             record.problem = result.problem
         if record.confirmed:
             # A timeout never shows a withdrawn value again (P83).
