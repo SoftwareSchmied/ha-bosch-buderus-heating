@@ -1749,6 +1749,9 @@ class IcomSource:
         except LocalResourceError, ValueError, KeyError, TypeError:
             # An answer the decoder cannot use is a problem of this path only.
             record.observation, record.problem = None, "local_decode_failed"
+            # P85 (P83 B10): the gateway answered the path, so it is no longer
+            # missing (X153); a later 404 starts the retries anew.
+            record.transient = 0
             record.due = started + interval
             return _OK
         if record.previous_success is not None:
@@ -1784,6 +1787,9 @@ class IcomSource:
             record.problem = error.problem.value
             record.due = started + NOT_FOUND_RETRY
             return _OK
+        # A failed request says nothing about the path: one missing only for
+        # now (X153) keeps its retry stage, asked again within RETRY_SECONDS
+        # (P85, as a timeout of a K30/K40 path, P83).
         record.failures += 1
         record.last_failure = error.problem.value
         record.due = started + min(RETRY_SECONDS, float(self.period(record.request)))
