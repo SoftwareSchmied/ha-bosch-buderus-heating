@@ -17,6 +17,7 @@ from custom_components.bosch_buderus_heating.local_api.models import (
 )
 from custom_components.bosch_buderus_heating.local_identity import (
     CONTRACT,
+    ComparisonRefused,
     LocalIdentityPolicy,
     compare_systems,
     retained_contract,
@@ -136,8 +137,9 @@ def test_a_system_with_only_unreported_modules_proves_no_identity():
     cloud["values"] = [
         {"Tok": "8", "Id": "65519", "ModuleHwIdentStr": "Burner module 239"}
     ]
-    with pytest.raises(ConfigurationError, match="identity_contract_required"):
+    with pytest.raises(ComparisonRefused, match="identity_incomparable") as refused:
         compare_systems(replace(SYSTEM, modules=(UNREPORTED,)), cloud, "000123")
+    assert refused.value.reason == "no_comparable_module"
 
 
 GATEWAY_ROW = SystemModule("72", "17", "15.00.01", "4711", "K40RF", None, None)
@@ -184,17 +186,26 @@ def test_a_serial_number_is_compared_by_its_digits():
     cloud = cloud_system()
     cloud["values"][0]["ModuleSerialNumber"] = " " + MODULE.serial_number + " "
     compare_systems(SYSTEM, cloud, "000123")
-    number = replace(MODULE, serial_number=int(MODULE.serial_number))
-    compare_systems(replace(SYSTEM, modules=(number,)), cloud_system(), "000123")
+    # A whole number a double holds exactly (P81: a larger one may be a
+    # rounded double and is left out, see below).
+    number = replace(MODULE, serial_number=123456789012345)
+    cloud["values"][0]["ModuleSerialNumber"] = "000123456789012345"
+    compare_systems(replace(SYSTEM, modules=(number,)), cloud, "000123")
 
 
 @pytest.mark.parametrize(
-    "gateway_row",
-    [{"ModuleSerialNumber": 4712}, {"ModuleHwIdentStr": "MX300"}],
+    ("gateway_row", "reason"),
+    [
+        ({"ModuleSerialNumber": 4712}, "gateway_serial_differs"),
+        ({"ModuleHwIdentStr": "MX300"}, "gateway_hardware_differs"),
+    ],
 )
-def test_another_gateway_row_is_another_gateway_whatever_else_matches(gateway_row):
-    with pytest.raises(ConfigurationError, match="local_identity_conflict"):
+def test_another_gateway_row_is_another_gateway_whatever_else_matches(
+    gateway_row, reason
+):
+    with pytest.raises(ComparisonRefused, match="local_identity_conflict") as refused:
         compare_systems(TOLERANT_LOCAL, tolerant_cloud(**gateway_row), "000123")
+    assert refused.value.reason == reason and refused.value.conflict
 
 
 def test_a_place_and_type_reported_twice_compare_nothing():
@@ -253,7 +264,7 @@ def test_a_placeholder_serial_number_identifies_no_module(local, cloud):
     module = replace(MODULE, serial_number=local)
     system = cloud_system()
     system["values"][0]["ModuleSerialNumber"] = cloud
-    with pytest.raises(ConfigurationError, match="identity_contract_required"):
+    with pytest.raises(ComparisonRefused, match="identity_incomparable"):
         compare_systems(replace(SYSTEM, modules=(module,)), system, "000123")
 
 
@@ -273,23 +284,39 @@ def test_a_placeholder_at_the_gateway_place_neither_proves_nor_contradicts(
     cloud = tolerant_cloud(ModuleSerialNumber=placeholder)
     compare_systems(TOLERANT_LOCAL, cloud, "000123")
     only_gateway = replace(SYSTEM, modules=(GATEWAY_ROW,))
-    with pytest.raises(ConfigurationError, match="identity_contract_required"):
+    with pytest.raises(ComparisonRefused, match="identity_incomparable"):
         compare_systems(only_gateway, cloud, "000123")
 
 
-def test_only_contradicting_modules_are_another_system():
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("ModuleSerialNumber", "00098765432109876543210987", "module_serials_differ"),
+        ("ModuleHwIdentStr", "hardware-b", "module_hardware_differs"),
+    ],
+)
+def test_only_contradicting_modules_are_another_system(field, value, reason):
     cloud = cloud_system()
-    cloud["values"][0]["ModuleSerialNumber"] = "00098765432109876543210987"
-    with pytest.raises(ConfigurationError, match="local_identity_conflict"):
+    cloud["values"][0][field] = value
+    with pytest.raises(ComparisonRefused, match="local_identity_conflict") as refused:
         compare_systems(SYSTEM, cloud, "000123")
+    assert refused.value.reason == reason
 
 
 @pytest.mark.parametrize(
-    "change", [{"gatewayId": "000124"}, {"status": "in_progress"}, {"id": "/x"}]
+    ("change", "code", "reason"),
+    [
+        ({"gatewayId": "000124"}, "local_identity_conflict", "gateway_id_differs"),
+        # P81 (#169): an unfinished or unknown list is no contradiction, but
+        # it still proves nothing.
+        ({"status": "in_progress"}, "identity_incomparable", "cloud_info_incomplete"),
+        ({"id": "/x"}, "identity_incomparable", "cloud_info_invalid"),
+    ],
 )
-def test_the_gateway_id_and_the_list_itself_stay_strict(change):
-    with pytest.raises(ConfigurationError, match="local_identity_conflict"):
+def test_the_gateway_id_and_the_list_itself_stay_strict(change, code, reason):
+    with pytest.raises(ComparisonRefused, match=code) as refused:
         compare_systems(TOLERANT_LOCAL, tolerant_cloud() | change, "000123")
+    assert refused.value.reason == reason
 
 
 def test_a_completed_status_in_another_case_is_completed():
@@ -445,12 +472,15 @@ async def test_the_cloud_list_in_other_forms_proves_the_same_gateway(
 async def test_conflicting_gateway_alias_is_rejected_before_acceptance(
     hass, monkeypatch
 ):
+    # P81: aliases that disagree among themselves, one of them the gateway's
+    # ID, make the cloud's data inconsistent: refused, but no contradiction.
     backend = IdentityBackend()
     backend.alias = "different"
     async with running(hass, backend, configure=matching_local) as (_, _, owner, _):
         snapshot, target, proof = await local_proof(owner, monkeypatch)
-        with pytest.raises(ValueError, match="local_identity_conflict"):
+        with pytest.raises(ComparisonRefused, match="identity_incomparable") as error:
             await LocalIdentityPolicy(hass).verify(snapshot, target, proof)
+        assert error.value.reason == "cloud_gateway_ids_inconsistent"
         assert owner.connections.management.current() == snapshot
 
 
@@ -503,3 +533,258 @@ async def test_contract_name_on_an_unverified_identity_is_insufficient(
         local["comparison_contract"] = CONTRACT
         altered = load_configuration(snapshot.owner_id, data, snapshot.to_options())
         assert retained_contract(altered, target, "000123") is None
+
+
+# ------------------------------------------------- P81 (#169): reasons
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ("not_a_mapping", "cloud_info_invalid"),
+        ("path", "cloud_info_invalid"),
+        ("type", "cloud_info_invalid"),
+        ("no_gateway", "cloud_info_invalid"),
+        ("gateway", "gateway_id_differs"),
+        ("local_gateway", "gateway_id_differs"),
+        ("status", "cloud_info_incomplete"),
+        ("no_status", "cloud_info_incomplete"),
+        ("local_status", "local_info_incomplete"),
+        ("empty", "cloud_modules_missing"),
+        ("too_many", "cloud_modules_missing"),
+        ("no_list", "cloud_modules_missing"),
+        ("local_empty", "local_modules_missing"),
+        ("local_too_many", "local_modules_missing"),
+        ("no_match", "no_comparable_module"),
+        ("bad_row", "no_comparable_module"),
+        ("rounded", "no_comparable_module"),
+        ("serial", "module_serials_differ"),
+        ("hardware", "module_hardware_differs"),
+    ],
+)
+def test_each_refusal_names_its_reason(change, reason):
+    """The reason is a fixed code; only contradictions are conflicts."""
+    cloud: object = cloud_system()
+    local = SYSTEM
+    match change:
+        case "not_a_mapping":
+            cloud = ["not", "a", "mapping"]
+        case "path":
+            cloud["id"] = "/system/other"
+        case "type":
+            cloud["type"] = "other"
+        case "no_gateway":
+            del cloud["gatewayId"]
+        case "gateway":
+            cloud["gatewayId"] = "000124"
+        case "local_gateway":
+            local = replace(SYSTEM, gateway_id="000124")
+        case "status":
+            cloud["status"] = "in_progress"
+        case "no_status":
+            del cloud["status"]
+        case "local_status":
+            local = replace(SYSTEM, status="in_progress")
+        case "empty":
+            cloud["values"] = []
+        case "too_many":
+            cloud["values"] *= 513
+        case "no_list":
+            cloud["values"] = {"not": "a list"}
+        case "local_empty":
+            local = replace(SYSTEM, modules=())
+        case "local_too_many":
+            local = replace(SYSTEM, modules=(MODULE,) * 513)
+        case "no_match":
+            cloud["values"][0]["Id"] = "02"
+        case "bad_row":
+            cloud["values"] = ["not a module"]
+        case "rounded":
+            cloud["values"][0]["ModuleSerialNumber"] = 1.2345678901234568e25
+        case "serial":
+            cloud["values"][0]["ModuleSerialNumber"] = "00098765432109876543210987"
+        case "hardware":
+            cloud["values"][0]["ModuleHwIdentStr"] = "hardware-b"
+    with pytest.raises(ComparisonRefused) as refused:
+        compare_systems(local, cloud, "000123")
+    error = refused.value
+    assert error.reason == reason
+    conflict = reason in {
+        "gateway_id_differs",
+        "module_serials_differ",
+        "module_hardware_differs",
+    }
+    assert error.conflict is conflict
+    assert str(error) == (
+        "local_identity_conflict" if conflict else "identity_incomparable"
+    )
+    assert str(error.for_local_first()) == (
+        "cloud_local_first_conflict" if conflict else "cloud_local_first_incomparable"
+    )
+    assert error.for_local_first().reason == reason
+    # A refusal never carries a compared value.
+    assert "000123" not in repr(error.args) and MODULE.serial_number not in str(error)
+
+
+def test_an_unknown_reason_is_no_refusal():
+    with pytest.raises(ValueError, match="unknown comparison reason"):
+        ComparisonRefused("5703731019068751")
+
+
+@pytest.mark.parametrize(
+    ("metadata", "reason"),
+    [
+        ({"deviceId": "000123", "id": "other"}, "cloud_gateway_ids_inconsistent"),
+        ({"deviceId": "other", "id": "another"}, "gateway_id_differs"),
+        ({"name": "no identifier"}, "cloud_gateway_incomplete"),
+        ("not an object", "cloud_gateway_incomplete"),
+    ],
+)
+def test_the_cloud_gateway_object_names_its_reason(metadata, reason):
+    from custom_components.bosch_buderus_heating.gateway_identity import (
+        GatewayNamespace,
+        IdentityContext,
+        IdentityError,
+        parse_pointt_gateway_identity,
+    )
+    from custom_components.bosch_buderus_heating.local_identity import (
+        gateway_refusal,
+    )
+
+    context = IdentityContext(GatewayNamespace.POINTT, "owner", "cloud", 0)
+    with pytest.raises(IdentityError) as error:
+        parse_pointt_gateway_identity(metadata, context=context)
+    assert gateway_refusal(error.value, metadata, "000123").reason == reason
+
+
+# ----------------------------- P81 (#169): serial numbers given as numbers
+
+
+# The vendor's own example of a CS6800iAW: the indoor unit's module serial
+# number as a JSON number that kept 16 digits (a double).
+VENDOR_ROUNDED = 5.703731019068751e21
+
+
+def test_the_vendor_example_number_compares_alike_on_both_sides():
+    """Local (Decimal, then a whole number) and cloud (float) both leave it
+    out: a rounded number neither proves nor contradicts."""
+    from decimal import Decimal
+
+    from tests.test_local_api import example, read
+
+    local = read(example("/system/basicInfo")).data
+    assert isinstance(local, SystemInfo)
+    indoor = next(m for m in local.modules if (m.token, m.id) == ("8", "8"))
+    assert indoor.serial_number == int(Decimal("5.703731019068751e+21"))
+    gateway_row = next(m for m in local.modules if m.token == "72")
+    cloud = {
+        "id": "/system/info",
+        "type": "systeminfo",
+        "status": "completed",
+        "gatewayId": local.gateway_id,
+        "values": [
+            # All digits as text on the cloud side: no contradiction with
+            # the rounded number of the local side.
+            {
+                "Tok": "8",
+                "Id": "8",
+                "ModuleSerialNumber": "5703731019068751234567",
+                "ModuleHwIdentStr": "XCU_THH",
+            },
+            {
+                "Tok": "8",
+                "Id": "65281",
+                "ModuleSerialNumber": 5.703731009168751e21,
+                "ModuleHwIdentStr": "XCU_SRH",
+            },
+        ],
+    }
+    # Without the gateway's own row nothing is comparable (until 0.9.4-beta.4
+    # this was "another system").
+    with pytest.raises(ComparisonRefused) as refused:
+        compare_systems(local, cloud, local.gateway_id)
+    assert refused.value.reason == "no_comparable_module"
+    assert not refused.value.conflict
+    # With it, the gateway proves the system.
+    cloud["values"].append(
+        {
+            "Tok": "72",
+            "Id": gateway_row.id,
+            "ModuleSerialNumber": gateway_row.serial_number,
+            "ModuleHwIdentStr": gateway_row.hardware,
+        }
+    )
+    compare_systems(local, cloud, local.gateway_id)
+
+
+@pytest.mark.parametrize(
+    ("local", "cloud"),
+    [
+        # A rounded number on one side, all digits as text on the other.
+        (int(VENDOR_ROUNDED), "5703731019068751234567"),
+        ("5703731019068751234567", VENDOR_ROUNDED),
+        # The same rounded number on both sides proves nothing either.
+        (int(VENDOR_ROUNDED), VENDOR_ROUNDED),
+        (int(VENDOR_ROUNDED), int(VENDOR_ROUNDED)),
+        # One beyond the exact whole numbers of a double.
+        (2**53 + 1, str(2**53 + 1)),
+        (str(2**53 + 2), float(2**53 + 2)),
+        # A fraction, infinity and "not a number" are no serial numbers.
+        ("4711", 4711.5),
+        ("4711", float("inf")),
+        ("4711", float("nan")),
+    ],
+)
+def test_a_number_that_may_be_rounded_is_left_out_on_both_sides(local, cloud):
+    system = cloud_system()
+    system["values"][0]["ModuleSerialNumber"] = cloud
+    with pytest.raises(ComparisonRefused) as refused:
+        compare_systems(
+            replace(SYSTEM, modules=(replace(MODULE, serial_number=local),)),
+            system,
+            "000123",
+        )
+    assert refused.value.reason == "no_comparable_module"
+
+
+@pytest.mark.parametrize(
+    ("local", "cloud"),
+    [
+        ("4711", 4711.0),
+        (4711, 4711.0),
+        (2**53, str(2**53)),
+        (str(2**53), float(2**53)),
+        ("0009007199254740992", 2**53),
+    ],
+)
+def test_a_whole_number_a_double_holds_exactly_counts_as_its_digits(local, cloud):
+    system = cloud_system()
+    system["values"][0]["ModuleSerialNumber"] = cloud
+    compare_systems(
+        replace(SYSTEM, modules=(replace(MODULE, serial_number=local),)),
+        system,
+        "000123",
+    )
+
+
+def test_an_exact_number_still_contradicts_another_serial_number():
+    system = cloud_system()
+    system["values"][0]["ModuleSerialNumber"] = 4712.0
+    module = replace(MODULE, serial_number="4711")
+    with pytest.raises(ComparisonRefused) as refused:
+        compare_systems(replace(SYSTEM, modules=(module,)), system, "000123")
+    assert refused.value.reason == "module_serials_differ"
+    assert refused.value.conflict
+
+
+def test_a_decimal_serial_number_is_read_like_a_number():
+    from decimal import Decimal
+
+    from custom_components.bosch_buderus_heating.local_identity import _module_serial
+
+    assert _module_serial(Decimal("4711")) == "4711"
+    assert _module_serial(Decimal("4711.00")) == "4711"
+    assert _module_serial(Decimal("4711.5")) is None
+    assert _module_serial(Decimal("5.703731019068751e+21")) is None
+    assert _module_serial(Decimal("NaN")) is None
+    assert _module_serial(Decimal("Infinity")) is None

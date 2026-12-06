@@ -96,6 +96,9 @@ class _Checks:
     # Per address: when it was checked and the note it led to, if any.
     results: dict[LocalEndpoint, tuple[float, str | None]] = field(default_factory=dict)
     times: deque[float] = field(default_factory=deque)
+    # P81: per address, when it was checked and whether a saved access knows
+    # the certificate it presented.
+    known: dict[LocalEndpoint, tuple[float, bool]] = field(default_factory=dict)
 
     def recent(self, endpoint: LocalEndpoint) -> tuple[float, str | None] | None:
         result = self.results.get(endpoint)
@@ -117,6 +120,18 @@ class _Checks:
         if endpoint not in self.results and len(self.results) >= MAX_HINTS:
             del self.results[next(iter(self.results))]
         self.results[endpoint] = (monotonic(), issue_id)
+
+    def recently_known(self, endpoint: LocalEndpoint) -> bool | None:
+        result = self.known.get(endpoint)
+        if result is None or monotonic() - result[0] >= CHECK_INTERVAL:
+            self.known.pop(endpoint, None)
+            return None
+        return result[1]
+
+    def note_known(self, endpoint: LocalEndpoint, known: bool) -> None:
+        if endpoint not in self.known and len(self.known) >= MAX_HINTS:
+            del self.known[next(iter(self.known))]
+        self.known[endpoint] = (monotonic(), known)
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,9 +329,12 @@ async def follow_address(
             digest = await _handshake(endpoint)
             if digest is None:
                 checks.note(endpoint, None)
+                checks.note_known(endpoint, False)
                 continue
             # Read again after the handshake: the setup may have changed.
             found = _matching(hass, digest)
+            # P81: the same handshake tells announced_gateway_known.
+            checks.note_known(endpoint, bool(found))
             if not found:
                 checks.note(endpoint, None)
                 continue  # another device; the next address may be the gateway
@@ -333,6 +351,44 @@ async def follow_address(
                 return False  # the gateway works at its saved address
             checks.note(endpoint, _offer(hass, match, endpoint))
             return True
+    return False
+
+
+async def announced_gateway_known(
+    hass: HomeAssistant, endpoints: tuple[LocalEndpoint, ...]
+) -> bool:
+    """P81 (#169): the announcement comes from a gateway a saved local access
+    already reaches, at an address that access does not use.
+
+    An access saved with a host name, or with another address of the same
+    gateway, works while the gateway announces an address no access knows.
+    Names, TXT fields and addresses are never identity; the certificate
+    confirmed at setup is. One TLS handshake on the data port per announced
+    address (no HTTP, no token) must present it; the device completing the
+    handshake also holds its key. The result is kept for ``CHECK_INTERVAL``
+    and the handshakes share the budget of ``follow_address``. A failed or
+    refused check leaves the notice as it is: it only hides a hint.
+    """
+    accesses = list(_accesses(hass))
+    if not accesses:
+        return False
+    checks = _checks(hass)
+    configured = {a.access.endpoint for a in accesses}
+    async with checks.lock:
+        for endpoint in address_candidates(endpoints, configured=configured):
+            known = checks.recently_known(endpoint)
+            if known is None:
+                if not checks.admit():
+                    return False
+                try:
+                    digest = await _handshake(endpoint)
+                except Exception:  # the hint stays; the dialog does not fail
+                    digest = None
+                # Read again after the handshake: the setup may have changed.
+                known = digest is not None and bool(_matching(hass, digest))
+                checks.note_known(endpoint, known)
+            if known:
+                return True
     return False
 
 

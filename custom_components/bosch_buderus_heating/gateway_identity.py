@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 # A defensive input limit, not a vendor-defined identifier length.
 MAX_IDENTIFIER_LENGTH = 1024
-_POINTT_ID_FIELDS = ("deviceId", "id", "gatewayId", "gateway_id")
+POINTT_ID_FIELDS = ("deviceId", "id", "gatewayId", "gateway_id")
 
 
 class GatewayNamespace(StrEnum):
@@ -108,7 +108,7 @@ def parse_pointt_gateway_identity(
     Unknown fields, including model names and product serials, are not retained.
     """
     data = _payload(payload, context, GatewayNamespace.POINTT)
-    identifiers = {_identifier(data[key]) for key in _POINTT_ID_FIELDS if key in data}
+    identifiers = {_identifier(data[key]) for key in POINTT_ID_FIELDS if key in data}
     if not identifiers:
         raise IdentityError(IdentityProblem.MISSING_IDENTITY)
     if len(identifiers) != 1:
