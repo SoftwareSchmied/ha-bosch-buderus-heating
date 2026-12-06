@@ -19,12 +19,13 @@ PARTS = {
     "quality-tests": "quality",
     "quality-coverage": "quality",
     "quality-docs": "quality",
+    "frontend-tests": "frontend",
     "compatibility-tests": "compatibility",
     "minimum-version-tests": "minimum-version",
 }
 # Release jobs with exactly the steps of a CI job.
 RELEASE_JOBS_FROM_CI = {
-    "frontend": "frontend",
+    "frontend": "frontend-tests",
     "minimum-version": "minimum-version-tests",
     "compatibility": "compatibility-tests",
     "verify-tests": "quality-tests",
@@ -59,7 +60,7 @@ def test_ci_runs_every_home_assistant_browser_test() -> None:
         "tests/frontend/ha_local_first.py",
         "tests/frontend/ha_rescan.py",
     }
-    assert _browser_pytest(_jobs("ci.yml")["frontend"]) == files
+    assert _browser_pytest(_jobs("ci.yml")["frontend-tests"]) == files
 
 
 def test_every_browser_script_has_a_runner() -> None:
@@ -109,16 +110,33 @@ def test_documented_required_checks_cover_every_ci_job() -> None:
     """The documented checks are the CI jobs of these names; every other CI
     job is the change check or a part (named after its check) that the job
     of the check waits for."""
-    text = (ROOT / "docs" / "repository-settings.md").read_text(encoding="utf-8")
-    line = re.search(r"- Required checks: (.*?)\.\s", text, re.DOTALL)
-    assert line is not None
-    documented = set(re.findall(r"`([\w-]+)`", line.group(1)))
+    documented = _required_checks()
     ci = _jobs("ci.yml")
     assert documented == set(ci) - set(PARTS) - {"changes"} | {"analyze"}
     assert "analyze" in _jobs("codeql.yml")
     for part, check in PARTS.items():
         assert part.startswith(f"{check}-"), part
         assert part in ci[check]["needs"], part
+
+
+def _required_checks() -> set[str]:
+    text = (ROOT / "docs" / "repository-settings.md").read_text(encoding="utf-8")
+    line = re.search(r"- Required checks: (.*?)\.\s", text, re.DOTALL)
+    assert line is not None
+    return set(re.findall(r"`([\w-]+)`", line.group(1)))
+
+
+def test_no_required_check_is_skipped_by_a_job_condition() -> None:
+    """RV5: GitHub does not evaluate the name of a skipped job, so a required
+    check whose job a condition skips never reports and the pull request
+    waits for it (a pull request of documentation alone, for example). The
+    job of every required check runs always: without a condition, or with
+    always() and a step that judges the parts."""
+    jobs = {**_jobs("ci.yml"), **_jobs("codeql.yml")}
+    checks = _required_checks()
+    assert {"frontend", "quality", "compatibility", "analyze"} <= checks
+    for check in checks:
+        assert jobs[check].get("if", "always()") == "always()", check
 
 
 def test_release_checks_the_tag_before_any_other_job() -> None:
@@ -253,3 +271,4 @@ def test_python_jobs_cache_pip_downloads() -> None:
                 with_ = step.get("with", {})
                 if with_.get("cache") == "pip":
                     assert "pyproject.toml" in with_["cache-dependency-path"], job_name
+
