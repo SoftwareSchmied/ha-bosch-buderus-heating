@@ -408,7 +408,16 @@ defrosts, so the heat taken back from the water is netted.
   never counts the compressor alone. Neither does a day's value change when
   the recording of yesterday is confirmed after midnight. A month whose days
   are not all known takes the plant's month value (whole kWh on some
-  plants). Without
+  plants). Since 0.9.4-beta.6 so does a finished month with a day from the
+  recordings (no counters' statistics for that day, for example on a new
+  installation or for the heat pump of a hybrid system without counters):
+  the plant leaves a defrost out of its days, so their hot water is too
+  high, while its month value nets it. Until the plant has confirmed that
+  value (normally within the first hours of the next month, at most three
+  days) or without one, the month sums its days, and the attribute
+  `defrost_not_netted_days` names how many of them came from the
+  recordings. A month whose days all come from the counters keeps their
+  sum. Without
   recordings the counters' long-term statistics are used where Home
   Assistant has them.
 - Below 0.1 kWh electricity or above 15 a factor is unknown.
@@ -510,7 +519,9 @@ Attributes: `period_start`, `period_end` (the last day), `heat_kwh`,
 `local_recording`, `cloud_recording`, `local_and_cloud_recording`, joined by
 `+` when the days came from several), `days` (days with a value),
 `missing_days` (days of the period without a value, today included while
-its start is unknown), `first_day` (the first day of the history when it
+its start is unknown), `defrost_not_netted_days` (only when above 0: days
+of finished months summed from the plant's recordings because its month
+value is not confirmed yet, see above), `first_day` (the first day of the history when it
 lies within the period) and `derived_from` (the counter collection with
 `local` or `cloud`, the recorded paths with `recording`). For the heat pump
 of a hybrid system also `basis`, `coverage_percent` and
@@ -620,6 +631,14 @@ zu hoch, und Heizung plus Warmwasser liegt über Gesamt. Ein Tag, den die Anlage
 nur teilweise aufgezeichnet hat (eine Zeit lang aus oder nicht erreichbar), zählt
 aus den Aufzeichnungen nicht (`days_recorded_incomplete` in der Diagnose). Die
 Attribute `heat_source` und `electricity_source` nennen die Quelle.
+Seit 0.9.4-beta.6 nimmt ein abgeschlossener Monat mit einem Tag aus den
+Aufzeichnungen (ohne Zählerstatistik an diesem Tag, etwa bei einer neuen
+Installation oder für die Wärmepumpe einer Hybridanlage ohne eigene Zähler)
+den Monatswert der Anlage, denn er verrechnet das Abtauen. Bis die Anlage ihn
+bestätigt hat (normalerweise in den ersten Stunden des Folgemonats, höchstens
+drei Tage) oder ohne Monatswert zählen die Tage, und das Attribut
+`defrost_not_netted_days` nennt, wie viele davon aus den Aufzeichnungen kommen.
+Ein Monat, dessen Tage alle aus den Zählern kommen, behält deren Summe.
 
 Die Leistung und der Verbrauch des elektrischen Zuheizers, die in Leistungszahl
 und Arbeitszahlen eingehen, berechnet die Regelung aus Stufe und Nennleistung
