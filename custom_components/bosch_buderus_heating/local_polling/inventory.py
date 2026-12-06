@@ -37,6 +37,10 @@ SEEN_NOT_FOUND_RETRY = (300.0, 900.0, 3600.0)
 # again sooner than a path the gateway does not have.
 UNAVAILABLE_STATUSES = frozenset({409})
 UNAVAILABLE_RETRY = (900, 3600, 21600)
+# The reasons of a 403, 404 or 406 (NOT_FOUND_STATUSES) of a path.
+NOT_FOUND_PROBLEMS = frozenset(
+    {ReadProblem.FORBIDDEN, ReadProblem.NOT_FOUND, ReadProblem.NOT_ACCEPTABLE}
+)
 # An invalid answer or a server error (5xx) of a path that never gave a value
 # (P80, #168: a gateway answering a path it does not support with 5xx) is
 # asked again after 15 minutes, an hour and then daily: unlike 404 a server
@@ -251,6 +255,12 @@ class ResourceInventory:
         assert interval is not None
         if result.state is ReadState.DEFERRED:
             return False
+        # P83: a path that gave a value and is missing for now (X153): other
+        # failures in between (a server error, a timeout) say nothing new
+        # about it; it stays withdrawn and is asked again within the hour.
+        missing_for_now = (
+            record.confirmed and record.invalid and record.problem in NOT_FOUND_PROBLEMS
+        )
         began = now if started is None else min(started, now)
         record.last_attempt = began
         record.due = max(now, began + interval)
@@ -282,6 +292,8 @@ class ResourceInventory:
                 self._unconfirmed_failed(record, now, result)
                 return False
             self._retry_soon(record, now, interval)
+            if missing_for_now:
+                record.due = min(record.due, now + SEEN_NOT_FOUND_RETRY[-1])
             return False
         if result.state is ReadState.SUCCESS:
             observation = result.observation
@@ -327,12 +339,14 @@ class ResourceInventory:
             record.confirmed, record.invalid, record.failures = True, False, 0
             record.problem, record.retries = None, 0
             return True
-        record.problem = result.problem
         timed_out = result.problem == TransportFailure.TIMEOUT
+        if not (timed_out and missing_for_now):
+            record.problem = result.problem
         if record.confirmed:
-            record.invalid = not timed_out
+            # A timeout never shows a withdrawn value again (P83).
+            record.invalid = record.invalid or not timed_out
             self._retry_soon(record, now, interval)
-            if result.status in NOT_FOUND_STATUSES:
+            if result.status in NOT_FOUND_STATUSES or missing_for_now:
                 # X153: a path that gave a value is missing only for now: never
                 # longer than an hour without a new question, also when its
                 # period is longer (for example daily values).
