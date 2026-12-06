@@ -212,6 +212,7 @@
       "local_incomplete_system": "Das Gateway sammelt noch seine Systeminformationen. Das kann einige Minuten dauern. Warte einige Minuten und wiederhole dann den Lesetest.",
       "local_invalid_response": "Eine benötigte Gateway-Antwort konnte nicht geprüft werden.",
       "local_identity_unverified": "Für diese Anlage fehlt noch ein eindeutiger Abgleich. Die erste Einrichtung benötigt einen verfügbaren Cloud-Zugang sowie passende Gateway- und Modulkennungen aus beiden Schnittstellen. Bereits bestätigte Zuordnungen funktionieren danach auch ohne Cloud.",
+      "local_identity_incomparable": "Die Cloud und der lokale Zugang ließen sich nicht abgleichen, etwa weil einer von beiden die Daten der Anlage noch nicht vollständig meldet oder kein Modul auf beiden Seiten eine Seriennummer hat. Das ist kein Widerspruch. Es wurde nichts gespeichert. Versuche es später erneut; bleibt die Meldung, hänge bitte die Diagnose des Eintrags an ein Issue auf GitHub.",
       "local_identity_conflict": "Die Gateway-Kennung widerspricht der ausgewählten Anlage oder einer anderen Einrichtung.",
       "local_configuration_changed": "Der ausgewählte Zugang oder die Anlage wurde geändert. Schließe den Dialog und prüfe die aktuelle Einrichtung, bevor du fortfährst.",
       "local_pending_exists": "Für diese Anlage oder Gateway-Adresse gibt es bereits einen offenen Versuch. Setze ihn fort oder verwirf ihn zunächst bewusst.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "Die Anlage sperrt diese Einstellung gerade. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es später erneut.",
       "controls_unused": "Die Anlage nutzt diese Einstellung gerade nicht. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_curve_order": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_heat_curve_order": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_weather_control_off": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_extra_dhw_duration_zero": "Extra-Warmwasser braucht eine Dauer von mehr als 0 Minuten. Stelle zuerst die Dauer ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "extra_hot_water_full_hours": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_wddw2_manual_unknown": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_rejected": "Die Anlage nimmt diesen Wert gerade nicht an. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Prüfe den Wert oder lade die Werte neu.",
       "cloud_already_connected": "Es ist bereits ein Cloud-Zugang eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt.",
       "cloud_setup_in_progress": "Eine andere Cloud-Einrichtung ist bereits geöffnet. Bitte beende oder schließe zuerst diesen Dialog.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Das Gateway sammelt noch seine Systeminformationen. Das kann einige Minuten dauern. Warte einige Minuten und wiederhole dann den Lesetest.",
       "local_invalid_response": "Eine benötigte Gateway-Antwort konnte nicht geprüft werden.",
       "local_identity_unverified": "Für diese Anlage fehlt noch ein eindeutiger Abgleich. Die erste Einrichtung benötigt einen verfügbaren Cloud-Zugang sowie passende Gateway- und Modulkennungen aus beiden Schnittstellen. Bereits bestätigte Zuordnungen funktionieren danach auch ohne Cloud.",
+      "local_identity_incomparable": "Die Cloud und der lokale Zugang ließen sich nicht abgleichen, etwa weil einer von beiden die Daten der Anlage noch nicht vollständig meldet oder kein Modul auf beiden Seiten eine Seriennummer hat. Das ist kein Widerspruch. Es wurde nichts gespeichert. Versuche es später erneut; bleibt die Meldung, hänge bitte die Diagnose des Eintrags an ein Issue auf GitHub.",
       "local_identity_conflict": "Die Gateway-Kennung widerspricht der ausgewählten Anlage oder einer anderen Einrichtung.",
       "local_configuration_changed": "Der ausgewählte Zugang oder die Anlage wurde geändert. Schließe den Dialog und prüfe die aktuelle Einrichtung, bevor du fortfährst.",
       "local_pending_exists": "Für diese Anlage oder Gateway-Adresse gibt es bereits einen offenen Versuch. Setze ihn fort oder verwirf ihn zunächst bewusst.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "Der lokale Zugang dieser Anlage ist gerade mit seinen regelmäßigen Abfragen beschäftigt. Es wurde nichts gespeichert. Warte einen Moment und versuche es erneut.",
       "cloud_rate_limited_until": "Die Cloud verlangt eine Abfragepause bis {until}. Es wurde nichts gespeichert. Bitte versuche es danach erneut.",
       "cloud_local_first_conflict": "Die Cloud und der lokale Zugang beschreiben nicht dieselbe Anlage. Es wurde nichts gespeichert. Wähle diese Anlage ab, um sie weiter nur über ihren lokalen Zugang zu nutzen.",
+      "cloud_local_first_incomparable": "Die Cloud und der lokale Zugang ließen sich nicht abgleichen, etwa weil einer von beiden die Daten der Anlage noch nicht vollständig meldet oder kein Modul auf beiden Seiten eine Seriennummer hat. Das ist kein Widerspruch. Es wurde nichts gespeichert. Versuche es später erneut; wähle die Anlage bis dahin ab, um sie weiter über ihren lokalen Zugang zu nutzen. Bleibt die Meldung, hänge bitte die Diagnose des Eintrags an ein Issue auf GitHub.",
       "local_plant_known": "Dieses Gateway gehört bereits zu einer eingerichteten Anlage. Wähle diese Anlage statt einer neuen.",
       "auth_expired": "Dieser Anmeldeversuch ist abgelaufen. Öffne den oben neu angezeigten SingleKey-ID-Link und melde dich erneut an.",
       "auth_restart": "Dieser Anmeldeversuch kann nicht mehr verwendet werden. Öffne den oben neu angezeigten SingleKey-ID-Link und melde dich erneut an.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Es wurde nichts gesendet; ändere zuerst die andere Grenze."
     },
+    "heat_curve_order": {
+      "message": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Es wurde nichts gesendet; ändere zuerst den anderen Punkt."
+    },
     "rrc_weather_control_off": {
       "message": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Es wurde nichts gesendet."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Es wurde nichts gesendet."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Es wurde nichts gesendet."
     },
     "rrc_event_invalid_name": {
       "message": "Gib einen Namen mit 1 bis 32 Byte druckbarem Text ein (mit Umlauten oder Emojis entsprechend weniger Zeichen)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heizkurve Fußpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heizkurve Endpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Raumeinfluss"
+      },
       "season_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
@@ -2965,6 +2985,24 @@
           "off": "Aus"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Regelungsart",
+        "state": {
+          "room": "Raumtemperaturgeführt",
+          "outdoor": "Außentemperaturgeführt",
+          "wdc": "Witterungsgeführt",
+          "wdcoptimized": "Witterungsgeführt optimiert",
+          "wdcsimplified": "Witterungsgeführt vereinfacht",
+          "mpc": "Modellprädiktive Regelung",
+          "room_flow_temperature": "Raumgeführte Vorlauftemperatur",
+          "room_power": "Raumgeführte Leistung",
+          "constant": "Konstantregelung",
+          "valve_feedback_control": "Ventilrückführungsregelung",
+          "isrc": "Einzelraumregelung (iSRC)",
+          "vbh": "VBH",
+          "external": "Externe Regelung"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Kühlen: Betriebsart",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuell",
           "smart": "Smart",
-          "scheduling": "Zeitprogramm"
+          "scheduling": "Zeitprogramm",
+          "hand_wash": "Händewaschen",
+          "shower": "Duschen",
+          "bath": "Bad",
+          "dish_wash": "Geschirrspülen"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Zeitprogramm",
           "legacy_bus_on": "Ein",
           "legacy_bus_auto": "Automatik",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Händewaschen",
+          "wddw2_shower": "Duschen",
+          "wddw2_dish_wash": "Geschirrspülen"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Zeitprogramm",
               "legacy_bus_on": "Ein",
               "legacy_bus_auto": "Automatik",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Händewaschen",
+              "wddw2_shower": "Duschen",
+              "wddw2_dish_wash": "Geschirrspülen"
             }
           }
         }

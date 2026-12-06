@@ -113,7 +113,10 @@ async def test_an_options_change_is_seen_at_once(hass, monkeypatch):
         await runtime.close()
 
 
-@pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+@pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 @bounded
 async def test_a_paired_local_reading_notifies_once(hass) -> None:
     hass.config.components.add(DOMAIN)
@@ -193,7 +196,10 @@ async def test_ending_a_view_cancels_its_fault_baseline_load() -> None:
     await ManagedPointTCoordinator.async_release_retention(plain)
 
 
-@pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+@pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 @bounded
 async def test_the_same_local_answer_read_again_updates_no_entity(hass) -> None:
     """G1: a new read with an unchanged answer starts no full update pass."""

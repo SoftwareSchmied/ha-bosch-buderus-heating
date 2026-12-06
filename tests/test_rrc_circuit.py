@@ -180,6 +180,12 @@ def test_settings_become_controls_only_on_an_rrc_plant(
         # setpoint optimization switch (``hc_controls_extra``).
         assert generic.policy is hc_controls_extra.SETPOINT_OPTIMIZATION_POLICY
         assert not rrc_contracts.owns(generic.policy)
+    elif path in (CURVE_MIN, CURVE_MAX, INFLUENCE):
+        # P90 (0.9.4-beta.5): the heating curve and room influence of a
+        # circuit without a room controller are generic numbers
+        # (test_p90_circuit_curve_control_type.py), never the contract's.
+        assert generic.policy in circuit_controls.GENERIC_ONLY_POLICIES
+        assert not rrc_contracts.owns(generic.policy)
     else:
         assert generic.policy is None
         assert generic.rejection_reason == "no_scalar_control_policy"
@@ -1472,6 +1478,22 @@ async def test_other_gateways_get_nothing_of_the_contract(hass: HomeAssistant) -
             if path == "suWiThreshold":
                 # Since 0.9.2 a generic control of a circuit without a room
                 # controller (test_summer_winter_circuit.py).
+                continue
+            if path in ("heatCurveMin", "heatCurveMax", "roomInfluence"):
+                # P90 (0.9.4-beta.5): generic numbers of a circuit without a
+                # room controller (test_p90_circuit_curve_control_type.py),
+                # enabled by default; never a select or switch.
+                entity_id = registry.async_get_entity_id(
+                    "number", DOMAIN, uid(f"{HC1}/{path}")
+                )
+                assert registry.async_get(entity_id).disabled_by is None, path
+                for domain in ("select", "switch"):
+                    assert (
+                        registry.async_get_entity_id(
+                            domain, DOMAIN, uid(f"{HC1}/{path}")
+                        )
+                        is None
+                    ), path
                 continue
             for domain in ("number", "select", "switch"):
                 if domain == "switch" and path == "setpointOptimization":

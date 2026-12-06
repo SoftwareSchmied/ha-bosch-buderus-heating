@@ -212,6 +212,7 @@
       "local_incomplete_system": "Gatewayen samlar fortfarande in sin anläggningsinformation. Det kan ta några minuter. Vänta några minuter och försök sedan läskontrollen igen.",
       "local_invalid_response": "Ett nödvändigt svar från gatewayen kunde inte verifieras.",
       "local_identity_unverified": "Den här anläggningen har ännu inte matchats entydigt. Den första konfigurationen kräver en tillgänglig molnåtkomst samt matchande gateway- och modulidentiteter från båda gränssnitten. Verifierade kopplingar kan därefter användas utan molnet.",
+      "local_identity_incomparable": "Molnet och den lokala åtkomsten kunde inte jämföras, till exempel eftersom en av dem ännu inte rapporterar anläggningens data fullständigt eller eftersom ingen modul har ett serienummer på båda sidor. Det är ingen motsägelse. Inget sparades. Försök igen senare; om meddelandet finns kvar, bifoga diagnostiken för posten till ett issue på GitHub.",
       "local_identity_conflict": "Gatewayens identitet står i konflikt med den valda installationen eller en annan konfiguration.",
       "local_configuration_changed": "Den valda anslutningen eller installationen har ändrats. Stäng dialogrutan och granska den aktuella konfigurationen innan du fortsätter.",
       "local_pending_exists": "Det finns redan ett väntande försök för den här installationen eller gatewayadressen. Återuppta det eller förkasta det medvetet först.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "Apparaten låser just nu den här inställningen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen senare.",
       "controls_unused": "Apparaten använder inte den här inställningen just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_curve_order": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_heat_curve_order": "Värmekurvans startpunkt måste ligga på eller under slutpunkten. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_weather_control_off": "Den här inställningen för värmekretsen fungerar bara med utetemperaturstyrd reglering, och kretsen använder just nu en annan reglering. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_extra_dhw_duration_zero": "Extra varmvatten behöver en varaktighet på mer än 0 minuter. Ställ först in varaktigheten. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "extra_hot_water_full_hours": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
+      "controls_wddw2_manual_unknown": "Ingen manuell temperatur för den här varmvattenberedaren är känd ännu. Ställ in den manuella temperaturen i stället; varmvattenberedaren går då över till manuellt läge. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
       "controls_rejected": "Apparaten godtar inte det här värdet just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Kontrollera värdet eller läs in värdena igen.",
       "cloud_already_connected": "En molnanslutning är redan konfigurerad. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. En andra parallell molninloggning stöds inte ännu.",
       "cloud_setup_in_progress": "En annan molnkonfiguration är redan öppen. Slutför eller stäng den dialogrutan först.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Gatewayen samlar fortfarande in sin anläggningsinformation. Det kan ta några minuter. Vänta några minuter och försök sedan läskontrollen igen.",
       "local_invalid_response": "Ett nödvändigt svar från gatewayen kunde inte verifieras.",
       "local_identity_unverified": "Den här anläggningen har ännu inte matchats entydigt. Den första konfigurationen kräver en tillgänglig molnåtkomst samt matchande gateway- och modulidentiteter från båda gränssnitten. Verifierade kopplingar kan därefter användas utan molnet.",
+      "local_identity_incomparable": "Molnet och den lokala åtkomsten kunde inte jämföras, till exempel eftersom en av dem ännu inte rapporterar anläggningens data fullständigt eller eftersom ingen modul har ett serienummer på båda sidor. Det är ingen motsägelse. Inget sparades. Försök igen senare; om meddelandet finns kvar, bifoga diagnostiken för posten till ett issue på GitHub.",
       "local_identity_conflict": "Gatewayens identitet står i konflikt med den valda installationen eller en annan konfiguration.",
       "local_configuration_changed": "Den valda anslutningen eller installationen har ändrats. Stäng dialogrutan och granska den aktuella konfigurationen innan du fortsätter.",
       "local_pending_exists": "Det finns redan ett väntande försök för den här installationen eller gatewayadressen. Återuppta det eller förkasta det medvetet först.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "Den lokala åtkomsten för den här anläggningen är upptagen med sina regelbundna avläsningar. Inget sparades. Vänta en stund och försök igen.",
       "cloud_rate_limited_until": "Molnet har begärt en paus till {until}. Inget sparades. Försök igen efter det.",
       "cloud_local_first_conflict": "Molnet och den lokala åtkomsten beskriver inte samma anläggning. Inget sparades. Avmarkera den här anläggningen för att fortsätta använda den bara via dess lokala åtkomst.",
+      "cloud_local_first_incomparable": "Molnet och den lokala åtkomsten kunde inte jämföras, till exempel eftersom en av dem ännu inte rapporterar anläggningens data fullständigt eller eftersom ingen modul har ett serienummer på båda sidor. Det är ingen motsägelse. Inget sparades. Försök igen senare; avmarkera till dess den här anläggningen för att fortsätta använda den via dess lokala åtkomst. Om meddelandet finns kvar, bifoga diagnostiken för posten till ett issue på GitHub.",
       "local_plant_known": "Den här gatewayen tillhör redan en konfigurerad anläggning. Välj den anläggningen i stället för en ny.",
       "auth_expired": "Det här inloggningsförsöket har gått ut. Öppna den nya SingleKey ID-länken som visas ovan och logga in igen.",
       "auth_restart": "Det här inloggningsförsöket kan inte längre användas. Öppna den nya SingleKey ID-länken som visas ovan och logga in igen.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Inget skickades; ändra först den andra gränsen."
     },
+    "heat_curve_order": {
+      "message": "Värmekurvans startpunkt måste ligga på eller under slutpunkten. Inget skickades; ändra först den andra punkten."
+    },
     "rrc_weather_control_off": {
       "message": "Den här inställningen för värmekretsen fungerar bara med utetemperaturstyrd reglering, och kretsen använder just nu en annan reglering. Inget skickades."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Inget skickades."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Ingen manuell temperatur för den här varmvattenberedaren är känd ännu. Ställ in den manuella temperaturen i stället; varmvattenberedaren går då över till manuellt läge. Inget skickades."
     },
     "rrc_event_invalid_name": {
       "message": "Ange ett namn med 1 till 32 byte utskrivbar text (färre tecken med å, ä, ö eller emoji)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Kylstart efter utomhustemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Värmekurvans startpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Värmekurvans slutpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Rumspåverkan"
+      },
       "season_cooling_threshold": {
         "name": "Kylstart efter utomhustemperatur"
       },
@@ -2965,6 +2985,24 @@
           "off": "Av"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Regleringstyp",
+        "state": {
+          "room": "Rumstemperaturstyrd",
+          "outdoor": "Utomhustemperaturstyrd",
+          "wdc": "Väderstyrd",
+          "wdcoptimized": "Optimerad väderstyrd",
+          "wdcsimplified": "Förenklad väderstyrd",
+          "mpc": "Modellbaserad prediktiv reglering",
+          "room_flow_temperature": "Rumsstyrd framledningstemperatur",
+          "room_power": "Rumsstyrd effekt",
+          "constant": "Konstant reglering",
+          "valve_feedback_control": "Ventilåterkopplad reglering",
+          "isrc": "Individuell rumsreglering (iSRC)",
+          "vbh": "VBH",
+          "external": "Extern reglering"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Kyla: driftläge",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuell",
           "smart": "Smart",
-          "scheduling": "Tidsprogram"
+          "scheduling": "Tidsprogram",
+          "hand_wash": "Handtvätt",
+          "shower": "Dusch",
+          "bath": "Bad",
+          "dish_wash": "Disk"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Tidsprogram",
           "legacy_bus_on": "På",
           "legacy_bus_auto": "Automatisk",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Handtvätt",
+          "wddw2_shower": "Dusch",
+          "wddw2_dish_wash": "Disk"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Tidsprogram",
               "legacy_bus_on": "På",
               "legacy_bus_auto": "Automatisk",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Handtvätt",
+              "wddw2_shower": "Dusch",
+              "wddw2_dish_wash": "Disk"
             }
           }
         }

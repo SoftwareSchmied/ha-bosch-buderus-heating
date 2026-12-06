@@ -280,7 +280,7 @@ without a product name counted by hardware type, never with serial numbers.
 | Total – Performance factor since commissioning (calculated) | The device's counters as they are | enabled |
 | Total – Performance factor yesterday / this month / previous month / previous year (calculated) | As above for that period | enabled on a new installation; an existing entity keeps its state |
 | Heating – … and Hot water – … (calculated) | Every period per mode | disabled |
-| Primary circuit spread (calculated) | Supply TC1 minus return TC0 of the heat pump, in kelvin | enabled |
+| Primary circuit spread (calculated) | Condenser outlet TC3 (TC1 on a plant without TC3) minus return TC0 of the heat pump, in kelvin | enabled |
 | Brine spread (calculated) | Brine inlet minus brine outlet, in kelvin; only on heat pumps with both brine temperatures | disabled |
 
 The ratios have no unit and the state class `measurement`. A disabled
@@ -408,7 +408,17 @@ defrosts, so the heat taken back from the water is netted.
   never counts the compressor alone. Neither does a day's value change when
   the recording of yesterday is confirmed after midnight. A month whose days
   are not all known takes the plant's month value (whole kWh on some
-  plants). Without
+  plants). Since 0.9.4-beta.5 so does a finished month with a day whose heat
+  comes from the recordings (no counters' statistics for that day, for
+  example on a new installation, and the heat pump of a hybrid system, whose
+  own recordings come first): the plant leaves a defrost out of its days, so
+  their hot water is too high, while its month value nets it. Until the
+  plant has confirmed that value (locally usually within the first hours of
+  the next month, from the cloud a day or two) or without one, the month sums its days,
+  and the attribute `defrost_not_netted_days` names how many of them came
+  from the recordings. A month whose days all come from the counters keeps
+  their sum, and so does a month with a day the plant recorded only partly
+  that the counters have (its month value lacks those hours). Without
   recordings the counters' long-term statistics are used where Home
   Assistant has them.
 - Below 0.1 kWh electricity or above 15 a factor is unknown.
@@ -510,7 +520,10 @@ Attributes: `period_start`, `period_end` (the last day), `heat_kwh`,
 `local_recording`, `cloud_recording`, `local_and_cloud_recording`, joined by
 `+` when the days came from several), `days` (days with a value),
 `missing_days` (days of the period without a value, today included while
-its start is unknown), `first_day` (the first day of the history when it
+its start is unknown), `defrost_not_netted_days` (only when above 0: days
+of finished months summed from the plant's recordings because its month
+value is not confirmed yet, missing or not used for a day the plant recorded
+only partly, see above), `first_day` (the first day of the history when it
 lies within the period) and `derived_from` (the counter collection with
 `local` or `cloud`, the recorded paths with `recording`). For the heat pump
 of a hybrid system also `basis`, `coverage_percent` and
@@ -535,11 +548,28 @@ untested on a real installation.
 
 ### Spreads
 
-- **Primary circuit spread:** supply TC1 (`additionalHeater/flowTemp`, else
-  the signal `SRC.IntFlowTemp`) minus return TC0 (`returnTemperature`, else
-  the signal `SRC.CUHP.HP1.ReturnTemp`), only while the primary pump runs
-  (its relay, else its speed or flow above zero; otherwise `reason:
-  pump_off`). During a defrost the spread is negative: heat flows back into
+- **Primary circuit spread:** supply minus return TC0 (`returnTemperature`,
+  else the signal `SRC.CUHP.HP1.ReturnTemp`), only while the primary pump
+  runs (its relay, else its speed or flow above zero; otherwise `reason:
+  pump_off`). Since 0.9.4-beta.5 the supply is the condenser outlet TC3
+  (`/heatSources/{hs}/supplyFlowCondenserTemp`), over which the heat pump
+  controls its own spread: TC1 lies behind the auxiliary heater, so it
+  carries the heater's heat, and it reads differently from TC3 around hot
+  water charges and defrosts. TC3 is read like every input, the local
+  reading first, else the cloud's; the cloud reads TC3 every minute together
+  with TC1 and the return (see [request behavior](request-behavior.md)). A
+  plant that offers TC3 always uses it: without a current TC3 reading the
+  spread is unknown (`reason: inputs_missing`), never TC1 in its place.
+  Only a plant without TC3, with several TC3 readings or a heat pump
+  cascade (where it is unknown which TC3 goes with the common supply and
+  return) keeps TC1 (`additionalHeater/flowTemp`, else the signal
+  `SRC.IntFlowTemp`), as before. The attribute `supply_source` says which
+  supply the plant uses (`tc3` or `tc1`), `supply_temperature` shows its
+  value, and `derived_from` lists the reading used. When the local access
+  stops reading TC3 while it still reads the return, the cloud's copy of TC3
+  (read every 15 minutes while the local value is shown) counts until the
+  cloud has read it again, about one cycle. The spread exists on the same
+  plants as before (it needs TC1 to be offered): TC3 alone creates none. During a defrost the spread is negative: heat flows back into
   the heat pump. TC0 is the return of the heating circuit only while the
   circuit pump PC1 moves at least as much water as the primary pump PC0;
   with more flow in PC0 the supply mixes into the return through the buffer.
@@ -620,6 +650,17 @@ zu hoch, und Heizung plus Warmwasser liegt über Gesamt. Ein Tag, den die Anlage
 nur teilweise aufgezeichnet hat (eine Zeit lang aus oder nicht erreichbar), zählt
 aus den Aufzeichnungen nicht (`days_recorded_incomplete` in der Diagnose). Die
 Attribute `heat_source` und `electricity_source` nennen die Quelle.
+Seit 0.9.4-beta.5 nimmt ein abgeschlossener Monat mit einem Tag, dessen Wärme
+aus den Aufzeichnungen kommt (ohne Zählerstatistik an diesem Tag, etwa bei
+einer neuen Installation, und bei der Wärmepumpe einer Hybridanlage, deren
+eigene Aufzeichnungen zuerst zählen), den Monatswert der Anlage, denn er
+verrechnet das Abtauen. Bis die Anlage ihn bestätigt hat (lokal meist in den ersten
+Stunden des Folgemonats, aus der Cloud nach ein bis zwei Tagen) oder ohne Monatswert
+zählen die Tage, und das Attribut `defrost_not_netted_days` nennt, wie viele
+davon aus den Aufzeichnungen kommen. Ein Monat, dessen Tage alle aus den
+Zählern kommen, behält deren Summe, ebenso ein Monat mit einem nur teilweise
+aufgezeichneten Tag, den die Zähler haben (dem Monatswert fehlen diese
+Stunden).
 
 Die Leistung und der Verbrauch des elektrischen Zuheizers, die in Leistungszahl
 und Arbeitszahlen eingehen, berechnet die Regelung aus Stufe und Nennleistung

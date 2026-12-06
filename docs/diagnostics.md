@@ -16,6 +16,11 @@ up by a later version, see
 such as `later_access`, never a value of it. Its `phase` is `unsupported`
 while it is switched on and serves a system; switched off it is
 `disabled`, without a system `idle`, as for any access.
+Since 0.9.4-beta.5 each gateway except a room controller adds
+`circuit_temporary_lookup` (schema stays 53): the lookups of a heating
+circuit's temporary setpoint after a change to automatic mode, one read each
+(`series_started`, `setpoints_found`, `series_refused_by_budget`); see
+[heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
 A plant recording read locally adds `local_invalid_share` when more than half
 of the values of its last answer were invalid (see
 [plant recordings](recordings.md)).
@@ -256,7 +261,8 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   of heating circuit temperature levels with a name that is not operated
   (no names), `extra_settings`, per function (boost mode, duration and
   temperature, cooling operation mode, heating and cooling thresholds,
-  setpoint optimization, open window detection) four counts: `present`,
+  setpoint optimization, open window detection, and since 0.9.4-beta.5 the
+  heating curve points, the room influence and the control type) four counts: `present`,
   `writable`, `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#boost-cooling-mode-and-further-circuit-settings)),
   `variable_tariff`, for the two tariff paths of an iCom
@@ -366,9 +372,12 @@ password stored, and
 `unexpected:<type>` with only the type of an unexpected error; `null` on
 success). A failed attempt can also have `detail`: `http_<status>` when the
 gateway answered with an error status, or `not_sent` when the input check
-stopped it before any request. Login, password, token, address, certificate
-data and gateway identifiers are never part of it. Each failed attempt is also
-logged once at the info level with only its step, its code and this detail.
+stopped it before any request. When the comparison of the cloud's and the
+local system information refused (`local_identity_conflict` or
+`local_identity_incomparable`), `detail` names which part refused, as a fixed code (see the comparison reasons below). Login, password,
+token, address, certificate data, serial numbers and gateway identifiers are
+never part of it. Each failed attempt is also logged once at the info level
+with only its step, its code and this detail.
 
 `cloud_sign_in_attempts` is a separate list in the same form for the cloud
 sign-ins of this entry: a new cloud access in the setup, adding one under
@@ -386,6 +395,31 @@ page shows an error, can only appear as `abandoned_after_link`. The
 attempts of a first setup are kept only when that setup creates its entry.
 The link, its state and code verifier, the authorization code, tokens,
 e-mail addresses and account or gateway identifiers are never part of it.
+
+A refused
+comparison of a plant set up locally with the cloud it joins
+(`cloud_local_first_conflict`, or `cloud_local_first_incomparable` when the
+two sides could not be compared) has its reason in `detail` (#169; the
+schema number stays the same): in the dialog that adds the cloud access on
+each `access_checked` it leads to, and when the plant is selected on an
+existing cloud access as an attempt of its own with the step
+`connection_discover`.
+The comparison reasons, in both lists:
+
+- contradictions (the message says that the two sides do not describe the
+  same system): `gateway_id_differs`, `gateway_serial_differs` and
+  `gateway_hardware_differs` (the gateway's own module row),
+  `module_serials_differ` and `module_hardware_differs` (only contradicting
+  module rows, none matching);
+- not comparable (the message asks to try again later and, if it stays, to
+  attach the diagnostics of the entry to an issue):
+  `cloud_gateway_incomplete` and `cloud_gateway_ids_inconsistent` (the
+  cloud's gateway object), `cloud_info_invalid`, `cloud_info_incomplete`
+  (the cloud's `/system/info` not completed yet), `local_info_incomplete`,
+  `cloud_modules_missing`, `local_modules_missing` and
+  `no_comparable_module` (no module with a serial number and hardware type
+  on both sides; a serial number given as a number beyond 2^53 or with a
+  fraction is left out on both sides, because it may be a rounded double).
 
 Schema 46 (0.9.0) adds fields, again without values, names or identifiers:
 
@@ -588,7 +622,14 @@ identifiers:
   and `deferred_reasons` (reads not sent, by reason, for example `busy` or
   `paused`). `undeclared_values` appears once a readable resource answered
   with a value its pinned schema does not list yet; it counts such readings,
-  never the values. A path that was read once but has no expiry of its own, such as
+  never the values. `server_errors_by_template` (0.9.4, #168) appears once the
+  gateway answered a server error (HTTP 5xx): the number per path template
+  (for example `/devices/{deviceId}/rfErrorCause`), never an ID or a value,
+  for at most 32 templates (the rest as `other`). A path that never gave a
+  value and answers a server error shows the problem `service_unavailable`
+  under `resources`; it pauses only itself, not the access, unless it is the
+  second server error in a row (see
+  [local polling](local-polling.md#errors-storage-and-limits)). A path that was read once but has no expiry of its own, such as
   the signal list, shows the freshness `read`;
 - `observation_pairs` adds the result `changed_between_reads`: a counter
   whose later reading is higher in at least one part and lower in none, read
@@ -680,8 +721,11 @@ the search for them went:
 - `attempts`, `attempts_planned`, `postponed` (rate limits, and searches that
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
-  HTTP 5xx got an answer and uses an attempt. After 24 postponements the
-  series ends with `state` `given_up` and `last_result` `unanswered`; unlike
+  HTTP 5xx got an answer and uses an attempt. `postponed` counts the
+  postponements in a row; an answered search sets it back to 0 (0.9.4-beta.5).
+  In the state `hourly` it counts only rate limits in a row, so a search
+  without an answer sets it back to 0 as well. After 24 postponements in a row
+  the series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next
   start. Since 0.9.4 parts known before go on with `hourly` instead, in both
   cases. While parts known before are missing, `next_attempt_in_seconds` is
@@ -2082,7 +2126,8 @@ schema unchanged. Counts, ages and fixed codes only:
   does not offer it); since 0.9.4 (still schema 53) also `transient_not_found`:
   for a path that gave a value and now answers 404 or 403 (missing only for
   now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
-  `null`;
+  `null`; an unusable answer of the path ends it, a failed request (for
+  example a timeout) keeps it;
 - `tree_inventory` (schema 53): the survey of the gateway's tree (see
   [iCom local access](icom-local-access.md#what-it-reads)): `running`,
   `running_paths_read`, `next_in_seconds`, `period_hours`, `max_paths`;

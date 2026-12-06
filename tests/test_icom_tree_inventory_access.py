@@ -28,7 +28,10 @@ from tests.test_icom_source import (  # noqa: F401 - fixtures
     until,
 )
 
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "socket_enabled", "local_passes_at_once"
+)
 
 
 @pytest.fixture

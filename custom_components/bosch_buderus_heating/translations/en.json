@@ -212,6 +212,7 @@
       "local_incomplete_system": "The gateway is still collecting its system information. This can take a few minutes. Wait several minutes, then try the read check again.",
       "local_invalid_response": "A required gateway response could not be verified.",
       "local_identity_unverified": "This system has not yet been matched unambiguously. The first setup requires an available cloud access and matching gateway and module identifiers from both interfaces. Verified links can subsequently be used without the cloud.",
+      "local_identity_incomparable": "The cloud and the local access could not be compared, for example because one of them does not report the system's data completely yet or no module has a serial number on both sides. This is not a contradiction. Nothing was saved. Please try again later; if this message stays, attach the diagnostics of the entry to an issue on GitHub.",
       "local_identity_conflict": "The gateway identity conflicts with the selected installation or another setup.",
       "local_configuration_changed": "The selected connection or installation changed. Close this dialog and review the current setup before continuing.",
       "local_pending_exists": "Another pending attempt exists for this installation or gateway address. Resume or deliberately discard it first.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "The appliance currently locks this setting. This change was not sent. Previously confirmed changes remain applied. Try again later.",
       "controls_unused": "The appliance does not use this setting at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_curve_order": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_heat_curve_order": "The base point of the heating curve must stay at or below its end point. This change was not sent. Previously confirmed changes remain applied.",
       "controls_weather_control_off": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_extra_dhw_duration_zero": "Extra hot water needs a duration of more than 0 minutes. Set the duration first. This change was not sent. Previously confirmed changes remain applied.",
       "extra_hot_water_full_hours": "This system sets the extra hot water duration in full hours. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_wddw2_manual_unknown": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. This change was not sent. Previously confirmed changes remain applied.",
       "controls_rejected": "The appliance does not accept this value at the moment. This change was not sent. Previously confirmed changes remain applied. Check the value or reload the values.",
       "cloud_already_connected": "A cloud connection is already configured. Use its connection settings to select more devices or sign in again. A second parallel cloud sign-in is not supported yet.",
       "cloud_setup_in_progress": "Another cloud setup is already open. Finish or close that dialog first.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "The gateway is still collecting its system information. This can take a few minutes. Wait several minutes, then try the read check again.",
       "local_invalid_response": "A required gateway response could not be verified.",
       "local_identity_unverified": "This system has not yet been matched unambiguously. The first setup requires an available cloud access and matching gateway and module identifiers from both interfaces. Verified links can subsequently be used without the cloud.",
+      "local_identity_incomparable": "The cloud and the local access could not be compared, for example because one of them does not report the system's data completely yet or no module has a serial number on both sides. This is not a contradiction. Nothing was saved. Please try again later; if this message stays, attach the diagnostics of the entry to an issue on GitHub.",
       "local_identity_conflict": "The gateway identity conflicts with the selected installation or another setup.",
       "local_configuration_changed": "The selected connection or installation changed. Close this dialog and review the current setup before continuing.",
       "local_pending_exists": "Another pending attempt exists for this installation or gateway address. Resume or deliberately discard it first.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "The local access of this system is busy with its regular readings. Nothing was saved. Wait a moment and try again.",
       "cloud_rate_limited_until": "The cloud has requested a pause until {until}. Nothing was saved. Please try again after that.",
       "cloud_local_first_conflict": "The cloud and the local access do not describe the same system. Nothing was saved. Deselect this system to keep using it through its local access only.",
+      "cloud_local_first_incomparable": "The cloud and the local access could not be compared, for example because one of them does not report the system's data completely yet or no module has a serial number on both sides. This is not a contradiction. Nothing was saved. Please try again later; until then, deselect this system to keep using it through its local access. If this message stays, attach the diagnostics of the entry to an issue on GitHub.",
       "local_plant_known": "This gateway already belongs to a configured system. Choose that system instead of a new one.",
       "auth_expired": "This sign-in attempt has expired. Open the new SingleKey ID link shown above and sign in again.",
       "auth_restart": "This sign-in attempt can no longer be used. Open the new SingleKey ID link shown above and sign in again.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. Nothing was sent; change the other limit first."
     },
+    "heat_curve_order": {
+      "message": "The base point of the heating curve must stay at or below its end point. Nothing was sent; change the other point first."
+    },
     "rrc_weather_control_off": {
       "message": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. Nothing was sent."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "This system sets the extra hot water duration in full hours. Nothing was sent."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. Nothing was sent."
     },
     "rrc_event_invalid_name": {
       "message": "Enter a name with 1 to 32 bytes of printable text (fewer characters with umlauts or emoji)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Cooling start outdoor temperature"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heating curve base point"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heating curve end point"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Room influence"
+      },
       "season_cooling_threshold": {
         "name": "Cooling start outdoor temperature"
       },
@@ -2965,6 +2985,24 @@
           "off": "Off"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Control type",
+        "state": {
+          "room": "Room temperature controlled",
+          "outdoor": "Outdoor temperature controlled",
+          "wdc": "Weather-compensated",
+          "wdcoptimized": "Optimized weather-compensated",
+          "wdcsimplified": "Simplified weather-compensated",
+          "mpc": "Model predictive control",
+          "room_flow_temperature": "Room-controlled flow temperature",
+          "room_power": "Room-controlled power",
+          "constant": "Constant control",
+          "valve_feedback_control": "Valve feedback control",
+          "isrc": "Individual room control (iSRC)",
+          "vbh": "VBH",
+          "external": "External control"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Cooling: operation mode",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Smart",
-          "scheduling": "Schedule"
+          "scheduling": "Schedule",
+          "hand_wash": "Hand wash",
+          "shower": "Shower",
+          "bath": "Bath",
+          "dish_wash": "Dish wash"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Schedule",
           "legacy_bus_on": "On",
           "legacy_bus_auto": "Automatic",
-          "wddw2_bath": "Bath"
+          "wddw2_bath": "Bath",
+          "wddw2_hand_wash": "Hand wash",
+          "wddw2_shower": "Shower",
+          "wddw2_dish_wash": "Dish wash"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Schedule",
               "legacy_bus_on": "On",
               "legacy_bus_auto": "Automatic",
-              "wddw2_bath": "Bath"
+              "wddw2_bath": "Bath",
+              "wddw2_hand_wash": "Hand wash",
+              "wddw2_shower": "Shower",
+              "wddw2_dish_wash": "Dish wash"
             }
           }
         }

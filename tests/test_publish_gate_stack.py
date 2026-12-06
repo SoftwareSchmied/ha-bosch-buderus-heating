@@ -25,7 +25,10 @@ from tests.test_local_selection import local
 from tests.test_managed_platforms import native
 from tests.test_managed_pointt import eventually, running, source_for
 
-pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 
 # A cloud reading without a local counterpart.
 LIMIT = "/heatingCircuits/hc2/maxFlowTemp"

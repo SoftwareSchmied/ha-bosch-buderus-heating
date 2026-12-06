@@ -54,14 +54,14 @@ body:
     id: home_assistant
     attributes:
       label: Home Assistant version
-      placeholder: "2026.11.3"
+      placeholder: "2026.12.0"
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Integration version
-      placeholder: "0.9.4"
+      placeholder: "0.9.4-beta.5"
     validations:
       required: true
   - type: dropdown
@@ -71,15 +71,15 @@ body:
       multiple: true
       options:
         - Standard Home Assistant cards only
-        - HACS cards (names below)
+        - Marketplace/HACS cards (names below)
         - Own code (included below)
     validations:
       required: true
   - type: input
     id: hacs_cards
     attributes:
-      label: HACS cards used
-      description: Names of the HACS cards, if any.
+      label: Marketplace/HACS cards used
+      description: Names of the Marketplace/HACS cards, if any.
       placeholder: "apexcharts-card, mushroom"
   - type: textarea
     id: screenshot

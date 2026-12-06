@@ -212,6 +212,7 @@
       "local_incomplete_system": "Brána stále shromažďuje informace o soustavě. Může to trvat několik minut. Počkejte několik minut a pak kontrolu čtení zopakujte.",
       "local_invalid_response": "Požadovanou odpověď brány se nepodařilo ověřit.",
       "local_identity_unverified": "Tato soustava zatím nebyla jednoznačně přiřazena. První nastavení vyžaduje dostupný cloudový přístup a shodné identifikátory brány a modulu z obou rozhraní. Ověřená propojení lze následně používat bez cloudu.",
+      "local_identity_incomparable": "Cloud a místní přístup se nepodařilo porovnat, například proto, že jeden z nich zatím nehlásí údaje soustavy úplně, nebo žádný modul nemá sériové číslo na obou stranách. Nejde o rozpor. Nic nebylo uloženo. Zkuste to později znovu; pokud hlášení přetrvá, připojte diagnostiku položky k issue na GitHubu.",
       "local_identity_conflict": "Identita brány je v rozporu s vybranou instalací nebo jinou konfigurací.",
       "local_configuration_changed": "Vybrané připojení nebo instalace se změnily. Zavřete toto okno a před pokračováním zkontrolujte aktuální nastavení.",
       "local_pending_exists": "Pro tuto instalaci nebo adresu brány existuje jiný čekající pokus. Nejprve jej obnovte nebo záměrně zahoďte.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "Spotřebič momentálně zamyká toto nastavení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to později znovu.",
       "controls_unused": "Spotřebič toto nastavení momentálně nepoužívá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_curve_order": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_heat_curve_order": "Počáteční bod topné křivky nesmí být nad jejím koncovým bodem. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_weather_control_off": "Toto nastavení topného okruhu funguje jen při ekvitermní regulaci a okruh momentálně používá jiný způsob regulace. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_extra_dhw_duration_zero": "Extra ohřev potřebuje dobu trvání delší než 0 minut. Nejprve nastavte trvání. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "extra_hot_water_full_hours": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_wddw2_manual_unknown": "U tohoto ohřívače vody zatím není známa žádná ruční teplota. Nastavte místo toho ruční teplotu; ohřívač vody pak přejde do ručního režimu. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_rejected": "Spotřebič tuto hodnotu momentálně nepřijímá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkontrolujte hodnotu nebo hodnoty znovu načtěte.",
       "cloud_already_connected": "Cloudové připojení je již nakonfigurováno. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhé souběžné cloudové přihlášení zatím není podporováno.",
       "cloud_setup_in_progress": "Jiné nastavení cloudu je již otevřeno. Nejprve dokončete nebo zavřete toto okno.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Brána stále shromažďuje informace o soustavě. Může to trvat několik minut. Počkejte několik minut a pak kontrolu čtení zopakujte.",
       "local_invalid_response": "Požadovanou odpověď brány se nepodařilo ověřit.",
       "local_identity_unverified": "Tato soustava zatím nebyla jednoznačně přiřazena. První nastavení vyžaduje dostupný cloudový přístup a shodné identifikátory brány a modulu z obou rozhraní. Ověřená propojení lze následně používat bez cloudu.",
+      "local_identity_incomparable": "Cloud a místní přístup se nepodařilo porovnat, například proto, že jeden z nich zatím nehlásí údaje soustavy úplně, nebo žádný modul nemá sériové číslo na obou stranách. Nejde o rozpor. Nic nebylo uloženo. Zkuste to později znovu; pokud hlášení přetrvá, připojte diagnostiku položky k issue na GitHubu.",
       "local_identity_conflict": "Identita brány je v rozporu s vybranou instalací nebo jinou konfigurací.",
       "local_configuration_changed": "Vybrané připojení nebo instalace se změnily. Zavřete toto okno a před pokračováním zkontrolujte aktuální nastavení.",
       "local_pending_exists": "Pro tuto instalaci nebo adresu brány existuje jiný čekající pokus. Nejprve jej obnovte nebo záměrně zahoďte.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "Místní přístup této soustavy je zaneprázdněn pravidelným čtením. Nic nebylo uloženo. Chvíli počkejte a zkuste to znovu.",
       "cloud_rate_limited_until": "Cloud požádal o pauzu do {until}. Nic nebylo uloženo. Zkuste to znovu až poté.",
       "cloud_local_first_conflict": "Cloud a místní přístup nepopisují stejnou soustavu. Nic nebylo uloženo. Zrušte výběr této soustavy, chcete-li ji nadále používat pouze přes místní přístup.",
+      "cloud_local_first_incomparable": "Cloud a místní přístup se nepodařilo porovnat, například proto, že jeden z nich zatím nehlásí údaje soustavy úplně, nebo žádný modul nemá sériové číslo na obou stranách. Nejde o rozpor. Nic nebylo uloženo. Zkuste to později znovu; do té doby zrušte výběr této soustavy, chcete-li ji nadále používat přes místní přístup. Pokud hlášení přetrvá, připojte diagnostiku položky k issue na GitHubu.",
       "local_plant_known": "Tato brána již patří ke konfigurované soustavě. Zvolte tuto soustavu místo nové.",
       "auth_expired": "Platnost tohoto pokusu o přihlášení vypršela. Otevřete nový odkaz SingleKey ID zobrazený výše a přihlaste se znovu.",
       "auth_restart": "Tento pokus o přihlášení již nelze použít. Otevřete nový odkaz SingleKey ID zobrazený výše a přihlaste se znovu.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Nic nebylo odesláno; nejprve změňte druhou mez."
     },
+    "heat_curve_order": {
+      "message": "Počáteční bod topné křivky nesmí být nad jejím koncovým bodem. Nic nebylo odesláno; nejprve změňte druhý bod."
+    },
     "rrc_weather_control_off": {
       "message": "Toto nastavení topného okruhu funguje jen při ekvitermní regulaci a okruh momentálně používá jiný způsob regulace. Nic nebylo odesláno."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Nic nebylo odesláno."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "U tohoto ohřívače vody zatím není známa žádná ruční teplota. Nastavte místo toho ruční teplotu; ohřívač vody pak přejde do ručního režimu. Nic nebylo odesláno."
     },
     "rrc_event_invalid_name": {
       "message": "Zadejte název dlouhý 1 až 32 bajtů tisknutelného textu (méně znaků v případě znaků s diakritikou nebo emoji)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Začátek chlazení podle venkovní teploty"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Počáteční bod topné křivky"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Koncový bod topné křivky"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vliv místnosti"
+      },
       "season_cooling_threshold": {
         "name": "Začátek chlazení podle venkovní teploty"
       },
@@ -2965,6 +2985,24 @@
           "off": "Vypnuto"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Typ regulace",
+        "state": {
+          "room": "Řízeno pokojovou teplotou",
+          "outdoor": "Řízeno venkovní teplotou",
+          "wdc": "Ekvitermní",
+          "wdcoptimized": "Optimalizovaná ekvitermní",
+          "wdcsimplified": "Zjednodušená ekvitermní",
+          "mpc": "Prediktivní regulace s modelem",
+          "room_flow_temperature": "Výstupní teplota řízená podle místnosti",
+          "room_power": "Výkon řízený podle místnosti",
+          "constant": "Konstantní regulace",
+          "valve_feedback_control": "Regulace se zpětnou vazbou ventilů",
+          "isrc": "Individuální regulace místností (iSRC)",
+          "vbh": "VBH",
+          "external": "Externí regulace"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Chlazení: provozní režim",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Ruční",
           "smart": "Smart",
-          "scheduling": "Časový program"
+          "scheduling": "Časový program",
+          "hand_wash": "Mytí rukou",
+          "shower": "Sprcha",
+          "bath": "Koupel",
+          "dish_wash": "Mytí nádobí"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Časový program",
           "legacy_bus_on": "Zapnuto",
           "legacy_bus_auto": "Automatický",
-          "wddw2_bath": "Koupel"
+          "wddw2_bath": "Koupel",
+          "wddw2_hand_wash": "Mytí rukou",
+          "wddw2_shower": "Sprcha",
+          "wddw2_dish_wash": "Mytí nádobí"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Časový program",
               "legacy_bus_on": "Zapnuto",
               "legacy_bus_auto": "Automatický",
-              "wddw2_bath": "Koupel"
+              "wddw2_bath": "Koupel",
+              "wddw2_hand_wash": "Mytí rukou",
+              "wddw2_shower": "Sprcha",
+              "wddw2_dish_wash": "Mytí nádobí"
             }
           }
         }

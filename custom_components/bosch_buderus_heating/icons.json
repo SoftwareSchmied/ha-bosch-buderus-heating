@@ -177,6 +177,15 @@
       "circuit_cooling_threshold": {
         "default": "mdi:snowflake-thermometer"
       },
+      "heating_circuit_heat_curve_min": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
+      "heating_circuit_heat_curve_max": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
+      "heating_circuit_room_influence": {
+        "default": "mdi:home-thermometer-outline"
+      },
       "hybrid_electricity_price": {
         "default": "mdi:flash"
       },
@@ -254,6 +263,9 @@
           "cooling": "mdi:snowflake",
           "off": "mdi:power"
         }
+      },
+      "heating_circuit_control_type": {
+        "default": "mdi:tune-variant"
       },
       "ventilation_operation_mode": {
         "default": "mdi:fan",
@@ -627,7 +639,11 @@
         "default": "mdi:water-boiler",
         "state": {
           "eco": "mdi:leaf",
-          "off": "mdi:water-boiler-off"
+          "off": "mdi:water-boiler-off",
+          "wddw2_hand_wash": "mdi:hand-wash",
+          "wddw2_shower": "mdi:shower-head",
+          "wddw2_bath": "mdi:bathtub",
+          "wddw2_dish_wash": "mdi:dishwasher"
         }
       }
     }

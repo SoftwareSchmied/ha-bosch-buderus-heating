@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Questions and help
     url: https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/categories/questions-and-help
-    about: Ask about installation, configuration and everyday use in English.
+    about: Ask about installation, configuration and everyday use. English is preferred, German is fine too.
   - name: Ideas and feature requests
     url: https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/categories/ideas-and-requests
     about: Discuss a feature idea and explain how it would help with your system.

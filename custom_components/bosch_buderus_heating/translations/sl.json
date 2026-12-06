@@ -212,6 +212,7 @@
       "local_incomplete_system": "Prehod še zbira podatke o sistemu. To lahko traja nekaj minut. Počakajte nekaj minut in nato znova poskusite preizkus branja.",
       "local_invalid_response": "Zahtevanega odgovora prehoda ni bilo mogoče preveriti.",
       "local_identity_unverified": "Ta sistem še ni bil nedvoumno povezan. Prva nastavitev zahteva razpoložljiv dostop prek oblaka ter ujemajoče se identifikatorje prehoda in modula iz obeh vmesnikov. Preverjene povezave je mogoče pozneje uporabljati tudi brez oblaka.",
+      "local_identity_incomparable": "Oblaka in lokalnega dostopa ni bilo mogoče primerjati, na primer ker eden od njiju še ne sporoča podatkov sistema v celoti ali ker noben modul nima serijske številke na obeh straneh. To ni protislovje. Nič ni bilo shranjeno. Poskusite znova pozneje; če sporočilo ostane, priložite diagnostiko vnosa k issue na GitHubu.",
       "local_identity_conflict": "Identiteta prehoda je v nasprotju z izbrano napeljavo ali drugo nastavitvijo.",
       "local_configuration_changed": "Izbrana povezava ali napeljava se je spremenila. Zaprite ta pogovorni okvir in pred nadaljevanjem preglejte trenutno nastavitev.",
       "local_pending_exists": "Za to napeljavo ali naslov prehoda obstaja še en čakajoči poskus. Najprej ga nadaljujte ali namenoma zavrzite.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "Naprava trenutno zaklepa to nastavitev. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova pozneje.",
       "controls_unused": "Naprava te nastavitve trenutno ne uporablja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_curve_order": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_heat_curve_order": "Začetna točka ogrevalne krivulje ne sme biti nad njeno končno točko. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_weather_control_off": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda potrebuje trajanje, daljše od 0 minut. Najprej nastavite trajanje. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "extra_hot_water_full_hours": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_wddw2_manual_unknown": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_rejected": "Naprava te vrednosti trenutno ne sprejme. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Preverite vrednost ali znova naložite vrednosti.",
       "cloud_already_connected": "Povezava z oblakom je že nastavljena. V njenih nastavitvah povezave izberite več naprav ali se znova prijavite. Druga vzporedna prijava v oblak še ni podprta.",
       "cloud_setup_in_progress": "Druga nastavitev oblaka je že odprta. Najprej dokončajte ali zaprite tisti pogovorni okvir.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Prehod še zbira podatke o sistemu. To lahko traja nekaj minut. Počakajte nekaj minut in nato znova poskusite preizkus branja.",
       "local_invalid_response": "Zahtevanega odgovora prehoda ni bilo mogoče preveriti.",
       "local_identity_unverified": "Ta sistem še ni bil nedvoumno povezan. Prva nastavitev zahteva razpoložljiv dostop prek oblaka ter ujemajoče se identifikatorje prehoda in modula iz obeh vmesnikov. Preverjene povezave je mogoče pozneje uporabljati tudi brez oblaka.",
+      "local_identity_incomparable": "Oblaka in lokalnega dostopa ni bilo mogoče primerjati, na primer ker eden od njiju še ne sporoča podatkov sistema v celoti ali ker noben modul nima serijske številke na obeh straneh. To ni protislovje. Nič ni bilo shranjeno. Poskusite znova pozneje; če sporočilo ostane, priložite diagnostiko vnosa k issue na GitHubu.",
       "local_identity_conflict": "Identiteta prehoda je v nasprotju z izbrano napeljavo ali drugo nastavitvijo.",
       "local_configuration_changed": "Izbrana povezava ali napeljava se je spremenila. Zaprite ta pogovorni okvir in pred nadaljevanjem preglejte trenutno nastavitev.",
       "local_pending_exists": "Za to napeljavo ali naslov prehoda obstaja še en čakajoči poskus. Najprej ga nadaljujte ali namenoma zavrzite.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "Lokalni dostop tega sistema je zaseden z rednimi branji. Nič ni bilo shranjeno. Malo počakajte in poskusite znova.",
       "cloud_rate_limited_until": "Oblak je zahteval premor do {until}. Nič ni bilo shranjeno. Poskusite znova po tem.",
       "cloud_local_first_conflict": "Oblak in lokalni dostop ne opisujeta istega sistema. Nič ni bilo shranjeno. Prekličite izbiro tega sistema, da ga še naprej uporabljate samo prek lokalnega dostopa.",
+      "cloud_local_first_incomparable": "Oblaka in lokalnega dostopa ni bilo mogoče primerjati, na primer ker eden od njiju še ne sporoča podatkov sistema v celoti ali ker noben modul nima serijske številke na obeh straneh. To ni protislovje. Nič ni bilo shranjeno. Poskusite znova pozneje; do takrat prekličite izbiro tega sistema, da ga še naprej uporabljate prek lokalnega dostopa. Če sporočilo ostane, priložite diagnostiko vnosa k issue na GitHubu.",
       "local_plant_known": "Ta prehod že pripada nastavljenemu sistemu. Izberite ta sistem namesto novega.",
       "auth_expired": "Ta poskus prijave je potekel. Odprite novo povezavo SingleKey ID, prikazano zgoraj, in se znova prijavite.",
       "auth_restart": "Tega poskusa prijave ni več mogoče uporabiti. Odprite novo povezavo SingleKey ID, prikazano zgoraj, in se znova prijavite.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Nič ni bilo poslano; najprej spremenite drugo mejo."
     },
+    "heat_curve_order": {
+      "message": "Začetna točka ogrevalne krivulje ne sme biti nad njeno končno točko. Nič ni bilo poslano; najprej spremenite drugo točko."
+    },
     "rrc_weather_control_off": {
       "message": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Nič ni bilo poslano."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Nič ni bilo poslano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Nič ni bilo poslano."
     },
     "rrc_event_invalid_name": {
       "message": "Vnesite ime dolžine od 1 do 32 bajtov tiskljivega besedila (manj znakov z diakritičnimi znaki ali emojiji)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Začetna točka ogrevalne krivulje"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Končna točka ogrevalne krivulje"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vpliv prostora"
+      },
       "season_cooling_threshold": {
         "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
@@ -2965,6 +2985,24 @@
           "off": "Izklopljeno"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Vrsta regulacije",
+        "state": {
+          "room": "Regulacija po sobni temperaturi",
+          "outdoor": "Regulacija po zunanji temperaturi",
+          "wdc": "Vremensko vodeno",
+          "wdcoptimized": "Optimizirano vremensko vodeno",
+          "wdcsimplified": "Poenostavljeno vremensko vodeno",
+          "mpc": "Modelno prediktivna regulacija",
+          "room_flow_temperature": "Temperatura dvižnega voda, vodena po sobi",
+          "room_power": "Moč, vodena po sobi",
+          "constant": "Konstantna regulacija",
+          "valve_feedback_control": "Regulacija s povratno informacijo ventila",
+          "isrc": "Regulacija posameznih prostorov (iSRC)",
+          "vbh": "VBH",
+          "external": "Zunanja regulacija"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Hlajenje: način delovanja",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Ročno",
           "smart": "Pametno",
-          "scheduling": "Časovni program"
+          "scheduling": "Časovni program",
+          "hand_wash": "Umivanje rok",
+          "shower": "Prhanje",
+          "bath": "Kopel",
+          "dish_wash": "Pomivanje posode"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Časovni program",
           "legacy_bus_on": "Vklopljeno",
           "legacy_bus_auto": "Samodejno",
-          "wddw2_bath": "Kopel"
+          "wddw2_bath": "Kopel",
+          "wddw2_hand_wash": "Umivanje rok",
+          "wddw2_shower": "Prhanje",
+          "wddw2_dish_wash": "Pomivanje posode"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Časovni program",
               "legacy_bus_on": "Vklopljeno",
               "legacy_bus_auto": "Samodejno",
-              "wddw2_bath": "Kopel"
+              "wddw2_bath": "Kopel",
+              "wddw2_hand_wash": "Umivanje rok",
+              "wddw2_shower": "Prhanje",
+              "wddw2_dish_wash": "Pomivanje posode"
             }
           }
         }

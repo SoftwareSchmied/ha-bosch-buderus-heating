@@ -212,6 +212,7 @@
       "local_incomplete_system": "La passerelle collecte encore ses informations système. Cela peut prendre quelques minutes. Attendez quelques minutes, puis relancez la vérification de lecture.",
       "local_invalid_response": "Une réponse nécessaire de la passerelle n'a pas pu être vérifiée.",
       "local_identity_unverified": "Cette installation n'a pas encore été associée de manière univoque. La première configuration nécessite un accès cloud disponible et des identifiants de passerelle et de module concordants issus des deux interfaces. Les liens vérifiés peuvent ensuite être utilisés sans le cloud.",
+      "local_identity_incomparable": "Le cloud et l'accès local n'ont pas pu être comparés, par exemple parce que l'un des deux ne transmet pas encore entièrement les données de l'installation ou qu'aucun module n'a de numéro de série des deux côtés. Il ne s'agit pas d'une contradiction. Rien n'a été enregistré. Veuillez réessayer plus tard ; si le message persiste, joignez les diagnostics de l'entrée à une issue sur GitHub.",
       "local_identity_conflict": "L'identité de la passerelle est en conflit avec l'installation sélectionnée ou une autre configuration.",
       "local_configuration_changed": "La connexion ou l'installation sélectionnée a changé. Fermez cette boîte de dialogue et vérifiez la configuration actuelle avant de continuer.",
       "local_pending_exists": "Une autre tentative en attente existe pour cette installation ou cette adresse de passerelle. Reprenez-la ou abandonnez-la d'abord volontairement.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "L'appareil verrouille actuellement ce réglage. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Réessayez plus tard.",
       "controls_unused": "L'appareil n'utilise actuellement pas ce réglage. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_curve_order": "La courbe de chauffe et les limites de départ doivent rester dans l'ordre : le point de base et la température de départ minimale pas au-dessus du point final ni de la température de départ maximale. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_heat_curve_order": "Le point de base de la courbe de chauffe doit rester inférieur ou égal à son point final. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_weather_control_off": "Ce réglage du circuit de chauffage n'agit qu'en régulation en fonction de la température extérieure, et le circuit utilise actuellement une autre régulation. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_extra_dhw_duration_zero": "L'eau chaude supplémentaire nécessite une durée de plus de 0 minute. Réglez d'abord la durée. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "extra_hot_water_full_hours": "Cette installation règle la durée de l'eau chaude supplémentaire en heures entières. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_wddw2_manual_unknown": "Aucune température manuelle de ce chauffe-eau n'est encore connue. Réglez plutôt la température manuelle ; le chauffe-eau passe alors en mode manuel. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_rejected": "L'appareil n'accepte pas cette valeur pour le moment. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Vérifiez la valeur ou rechargez les valeurs.",
       "cloud_already_connected": "Une connexion cloud est déjà configurée. Utilisez ses paramètres de connexion pour sélectionner d'autres appareils ou vous reconnecter. Une seconde connexion cloud en parallèle n'est pas encore prise en charge.",
       "cloud_setup_in_progress": "Une autre configuration cloud est déjà ouverte. Terminez ou fermez d'abord cette boîte de dialogue.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "La passerelle collecte encore ses informations système. Cela peut prendre quelques minutes. Attendez quelques minutes, puis relancez la vérification de lecture.",
       "local_invalid_response": "Une réponse nécessaire de la passerelle n'a pas pu être vérifiée.",
       "local_identity_unverified": "Cette installation n'a pas encore été associée de manière univoque. La première configuration nécessite un accès cloud disponible et des identifiants de passerelle et de module concordants issus des deux interfaces. Les liens vérifiés peuvent ensuite être utilisés sans le cloud.",
+      "local_identity_incomparable": "Le cloud et l'accès local n'ont pas pu être comparés, par exemple parce que l'un des deux ne transmet pas encore entièrement les données de l'installation ou qu'aucun module n'a de numéro de série des deux côtés. Il ne s'agit pas d'une contradiction. Rien n'a été enregistré. Veuillez réessayer plus tard ; si le message persiste, joignez les diagnostics de l'entrée à une issue sur GitHub.",
       "local_identity_conflict": "L'identité de la passerelle est en conflit avec l'installation sélectionnée ou une autre configuration.",
       "local_configuration_changed": "La connexion ou l'installation sélectionnée a changé. Fermez cette boîte de dialogue et vérifiez la configuration actuelle avant de continuer.",
       "local_pending_exists": "Une autre tentative en attente existe pour cette installation ou cette adresse de passerelle. Reprenez-la ou abandonnez-la d'abord volontairement.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "L'accès local de cette installation est occupé par ses lectures régulières. Rien n'a été enregistré. Patientez un instant et réessayez.",
       "cloud_rate_limited_until": "Le cloud a demandé une pause jusqu'à {until}. Rien n'a été enregistré. Veuillez réessayer après.",
       "cloud_local_first_conflict": "Le cloud et l'accès local ne décrivent pas la même installation. Rien n'a été enregistré. Désélectionnez cette installation pour continuer à l'utiliser uniquement via son accès local.",
+      "cloud_local_first_incomparable": "Le cloud et l'accès local n'ont pas pu être comparés, par exemple parce que l'un des deux ne transmet pas encore entièrement les données de l'installation ou qu'aucun module n'a de numéro de série des deux côtés. Il ne s'agit pas d'une contradiction. Rien n'a été enregistré. Veuillez réessayer plus tard ; d'ici là, désélectionnez cette installation pour continuer à l'utiliser via son accès local. Si le message persiste, joignez les diagnostics de l'entrée à une issue sur GitHub.",
       "local_plant_known": "Cette passerelle appartient déjà à une installation configurée. Choisissez cette installation plutôt qu'une nouvelle.",
       "auth_expired": "Cette tentative de connexion a expiré. Ouvrez le nouveau lien SingleKey ID affiché ci-dessus et reconnectez-vous.",
       "auth_restart": "Cette tentative de connexion ne peut plus être utilisée. Ouvrez le nouveau lien SingleKey ID affiché ci-dessus et reconnectez-vous.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "La courbe de chauffe et les limites de départ doivent rester dans l'ordre : le point de base et la température de départ minimale pas au-dessus du point final ni de la température de départ maximale. Rien n'a été envoyé ; modifiez d'abord l'autre limite."
     },
+    "heat_curve_order": {
+      "message": "Le point de base de la courbe de chauffe doit rester inférieur ou égal à son point final. Rien n'a été envoyé ; modifiez d'abord l'autre point."
+    },
     "rrc_weather_control_off": {
       "message": "Ce réglage du circuit de chauffage n'agit qu'en régulation en fonction de la température extérieure, et le circuit utilise actuellement une autre régulation. Rien n'a été envoyé."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Cette installation règle la durée de l'eau chaude supplémentaire en heures entières. Rien n'a été envoyé."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Aucune température manuelle de ce chauffe-eau n'est encore connue. Réglez plutôt la température manuelle ; le chauffe-eau passe alors en mode manuel. Rien n'a été envoyé."
     },
     "rrc_event_invalid_name": {
       "message": "Saisissez un nom de 1 à 32 octets de texte imprimable (moins de caractères avec des caractères accentués ou des emojis)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Début du rafraîchissement selon la température extérieure"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Point de base de la courbe de chauffe"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Point final de la courbe de chauffe"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influence de la pièce"
+      },
       "season_cooling_threshold": {
         "name": "Début du rafraîchissement selon la température extérieure"
       },
@@ -2965,6 +2985,24 @@
           "off": "Arrêt"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Type de régulation",
+        "state": {
+          "room": "Régulé selon la température ambiante",
+          "outdoor": "Régulé selon la température extérieure",
+          "wdc": "Régulation selon la température extérieure",
+          "wdcoptimized": "Régulation optimisée selon la température extérieure",
+          "wdcsimplified": "Régulation simplifiée selon la température extérieure",
+          "mpc": "Régulation prédictive à modèle",
+          "room_flow_temperature": "Température de départ régulée par la pièce",
+          "room_power": "Puissance régulée par la pièce",
+          "constant": "Régulation constante",
+          "valve_feedback_control": "Régulation par retour de vanne",
+          "isrc": "Régulation individuelle par pièce (iSRC)",
+          "vbh": "VBH",
+          "external": "Régulation externe"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Rafraîchissement : mode de fonctionnement",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuel",
           "smart": "Smart",
-          "scheduling": "Programme horaire"
+          "scheduling": "Programme horaire",
+          "hand_wash": "Lavage des mains",
+          "shower": "Douche",
+          "bath": "Bain",
+          "dish_wash": "Vaisselle"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Programme horaire",
           "legacy_bus_on": "Marche",
           "legacy_bus_auto": "Automatique",
-          "wddw2_bath": "Bain"
+          "wddw2_bath": "Bain",
+          "wddw2_hand_wash": "Lavage des mains",
+          "wddw2_shower": "Douche",
+          "wddw2_dish_wash": "Vaisselle"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Programme horaire",
               "legacy_bus_on": "Marche",
               "legacy_bus_auto": "Automatique",
-              "wddw2_bath": "Bain"
+              "wddw2_bath": "Bain",
+              "wddw2_hand_wash": "Lavage des mains",
+              "wddw2_shower": "Douche",
+              "wddw2_dish_wash": "Vaisselle"
             }
           }
         }

@@ -168,6 +168,9 @@ def _plant_month(
         or ledger.series.quantity is not Quantity.ENERGY
         or cell is None
         or float(cell[1]) <= 0
+        # P88: the month value holds a value discarded as implausible: the
+        # days count, here and in the imported statistics.
+        or _holds_discarded(ledger, cell, add_months(end, -1), end)
     ):
         return None
     if cell[4]:
@@ -175,6 +178,24 @@ def _plant_month(
     if today < end + timedelta(days=MONTH_CONFIRM_DAYS):
         return "open"
     return None
+
+
+def _holds_discarded(ledger: Ledger, cell: Cell, first: date, end: date) -> bool:
+    """P88: the plant's month value holds a value of the month discarded as
+    implausible: it exceeds the sum of the month's days by at least half the
+    largest one. Without every day the plant's value stays (as before)."""
+    largest = ledger.doubtful.get(first.isoformat()[:7])
+    if largest is None:
+        return False
+    total = 0.0
+    day = first
+    while day < end:
+        value = _day(ledger, day)
+        if value is None or value.gap:
+            return False
+        total += value.y
+        day += timedelta(days=1)
+    return float(cell[0]) - total >= largest / 2
 
 
 def month_value(

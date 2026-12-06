@@ -38,8 +38,9 @@ FAULT_BACKOFF = (60.0, 120.0, 240.0, 480.0, 900.0)
 # The same problem is reported as a warning at most this often; repeated
 # pauses in between are logged at debug level.
 FAULT_WARNING_GAP = 3600.0
-# A failed access (connection, timeout before an answer, 5xx, 429) pauses all
-# reads of the gateway for these times, growing with every failure in a row.
+# A failed access (connection, timeout before an answer, 429, a 5xx of a path
+# that gave a value or a second 5xx in a row, P80) pauses all reads of the
+# gateway for these times, growing with every failure in a row.
 # A longer Retry-After of the gateway is kept; a shorter one never ends the
 # growth.
 ACCESS_BACKOFF = (60.0, 120.0, 300.0, 600.0)
@@ -80,7 +81,9 @@ def _below_minimum_firmware(observation: object) -> bool:
 
 
 class ReadClient(Protocol):
-    async def read(self, request: ReadRequest) -> ReadResult: ...
+    async def read(
+        self, request: ReadRequest, *, unconfirmed: bool = False
+    ) -> ReadResult: ...
     async def close(self) -> None: ...
 
 
@@ -630,7 +633,12 @@ class LocalPollingService:
 
     async def _read(self, work: Work) -> None:
         try:
-            result = await self.client.read(work.request)
+            # P80: a server error of a path that never gave a value pauses
+            # only this path (see local_read), unless two come in a row.
+            record = self.inventory.records.get(work.request.target)
+            result = await self.client.read(
+                work.request, unconfirmed=record is not None and not record.confirmed
+            )
             if self._closed or not self._current() or self._blocked or self._fault:
                 return
             if result.state is ReadState.ACCESS_ERROR:

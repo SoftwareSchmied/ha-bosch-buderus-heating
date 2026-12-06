@@ -731,6 +731,14 @@ class ConnectionRuntime:
         eligible = self.target_view_gateways()
         self._settle_tree_handovers(eligible)
         for target_id, view in tuple(self._target_views.items()):
+            if (
+                getattr(view, "for_switched_off_cloud", False) is True
+                and self.cloud_state(target_id) is None
+            ):
+                # P85 (P74 4A): the switched-off cloud access was removed; one
+                # added again later starts anew, like after any removal (X152:
+                # only a cloud access switched on again takes the view over).
+                view.for_switched_off_cloud = False
             outdated = getattr(view, "outdated", None)
             if target_id not in eligible:
                 self._end_target_view(target_id)
@@ -1360,6 +1368,22 @@ class ConnectionRuntime:
             return False
         retained = self._retained.get(binding_id)
         if retained is not None and retained[0] is not data:
+            if (
+                getattr(retained[0], "reads_gateway_tree", False) is True
+                and getattr(data, "last_update_success", True) is not True
+            ):
+                # X152 (P83): the view of an iCom system kept for its cloud
+                # switched on again reads on until the cloud delivers values;
+                # a start from the stored inventory (the cloud fails for now)
+                # delivers none. P86: the running attempt says that the cloud
+                # does not answer, so the access shows "not reachable", not
+                # "starting"; the view keeps the entities' local values.
+                if self._source_phases.get(binding_id) is not (
+                    ConnectionPhase.UNAVAILABLE
+                ):
+                    self._source_phases[binding_id] = ConnectionPhase.UNAVAILABLE
+                    self._notify()
+                return False
             self._release(binding_id)
         self._data[binding_id] = data
         self._source_phases[binding_id] = ConnectionPhase.READY

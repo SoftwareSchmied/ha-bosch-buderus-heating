@@ -466,17 +466,18 @@ async def test_a_read_only_mode_is_shown_without_a_change(hass, code, operation)
     )
 
 
-async def test_bath_is_never_offered(hass):
+async def test_bath_is_offered_where_the_device_lists_it(hass):
+    # P92: bath is a use of a Tronic control panel (test_wddw2_presets).
     listed = mode("manual", ("manual", "bath", "eco"))
     entity, _ = heater(hass, **{MODE: listed})
-    assert "wddw2_bath" not in entity.operation_list
+    assert "wddw2_bath" in entity.operation_list
     (select,) = [
         item
         for item in build_select_descriptions({MODE: listed}, WDDW2)
         if item.resource_path == MODE
     ]
-    assert select.options == ["eco", "manual"]
-    assert not assess_control(mode("bath", ("bath",)), WDDW2).eligible
+    assert select.options == ["eco", "manual", "bath"]
+    assert assess_control(mode("bath", ("bath",)), WDDW2).eligible
 
 
 @pytest.mark.parametrize("name", ["manual", "bath"])

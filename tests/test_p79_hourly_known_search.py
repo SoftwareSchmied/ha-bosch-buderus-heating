@@ -313,3 +313,84 @@ async def test_an_hourly_part_ageing_out_is_no_longer_searched(
     assert asked == []
     assert recovery.state == "given_up" and recovery.last_result == "expired"
     assert OUTDOOR not in inventory.seen(GATEWAY)
+
+
+async def test_rate_limits_in_a_row_hold_the_hourly_search_for_an_hour(
+    hass: HomeAssistant, clock: Clock
+) -> None:
+    """RV5: the hourly search meets a rate limit every time while the poll
+    works. It runs again after each pause; after 24 rate limits in a row it
+    waits an hour from the last one, as before 0.9.4-beta.5, instead of
+    pausing the polling every few minutes without end."""
+    _, cloud, coordinator = await _start_without(hass, OUTDOOR)
+    recovery = coordinator.discovery_recovery
+    start = clock.now
+    await _minutes(coordinator, cloud, clock, OUTDOOR, start, 25 * 60 - 1)
+    assert recovery.state == "hourly"
+
+    cloud.down[OUTDOOR] = 429
+    begin = start + 25 * 3600
+    asked = []
+    for minute in range(6 * 60):
+        clock.now = begin + minute * MINUTE
+        before = cloud.requested(OUTDOOR)
+        await coordinator.async_refresh()
+        if cloud.requested(OUTDOOR) > before:
+            asked.append(minute)
+    gaps = [later - earlier for earlier, later in pairwise(asked)]
+    assert len(asked) > 24, asked
+    # After each pause at once, 24 times in a row, then an hour later.
+    assert max(gaps[:23]) <= 10, asked
+    assert gaps[23] >= HOUR_MINUTES, asked
+    assert recovery.state == "hourly"
+    assert recovery.postponed < 24
+    # Once the cloud answers again, the part comes back with the next search.
+    del cloud.down[OUTDOOR]
+    minute = 6 * 60
+    while recovery.state != "recovered" and minute < 9 * 60:
+        clock.now = begin + minute * MINUTE
+        await coordinator.async_refresh()
+        minute += 1
+    assert recovery.state == "recovered"
+
+
+def test_only_rate_limits_in_a_row_hold_the_hourly_search() -> None:
+    """RV5: an answered search or one without an answer ends a series of
+    rate limits; a single rate limit after it is followed by the search as
+    soon as the pause is over, also after many earlier postponements."""
+    recovery = DiscoveryRecovery()
+    recovery.plan({OUTDOOR: "http_404"}, 2, 0.0, known=(OUTDOOR,))
+    now = 0.0
+    while recovery.state != "hourly":
+        now += MINUTE
+        if recovery.due(now):
+            recovery.roots(now)
+            recovery.finish((), now, result="nothing_found")
+
+    def next_search(at: float) -> float:
+        while not recovery.due(at):
+            at += MINUTE
+        return at
+
+    for ending in ("answered", "unanswered"):
+        now = next_search(now)
+        for _ in range(23 - recovery.postponed):
+            recovery.postpone(limited_at=now)
+            assert recovery.due(now)
+        assert recovery.postponed == 23
+        if ending == "answered":
+            recovery.finish((), now, result="nothing_found")
+        else:
+            recovery.postpone(now)
+        assert recovery.postponed == 0
+        now = next_search(now)
+        recovery.postpone(limited_at=now)
+        assert recovery.due(now), ending
+    # 24 in a row: an hour after the last one.
+    assert recovery.postponed == 1
+    for _ in range(23):
+        recovery.postpone(limited_at=now)
+    assert not recovery.due(now)
+    assert recovery.due(now + HOURLY_RECOVERY_SECONDS)
+    assert not recovery.due(now + HOURLY_RECOVERY_SECONDS - 1)
+    assert recovery.state == "hourly"

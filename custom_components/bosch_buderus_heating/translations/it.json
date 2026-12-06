@@ -212,6 +212,7 @@
       "local_incomplete_system": "Il gateway sta ancora raccogliendo le informazioni di sistema. Può richiedere alcuni minuti. Attendi alcuni minuti, poi ripeti la verifica di lettura.",
       "local_invalid_response": "Non è stato possibile verificare una risposta necessaria del gateway.",
       "local_identity_unverified": "Questo impianto non è ancora stato associato in modo univoco. La prima configurazione richiede un accesso cloud disponibile e identificatori di gateway e modulo corrispondenti in entrambe le interfacce. I collegamenti verificati possono poi essere usati senza il cloud.",
+      "local_identity_incomparable": "Non è stato possibile confrontare il cloud e l'accesso locale, ad esempio perché uno dei due non riporta ancora in modo completo i dati dell'impianto o perché nessun modulo ha un numero di serie su entrambi i lati. Non si tratta di una contraddizione. Non è stato salvato nulla. Riprova più tardi; se il messaggio persiste, allega la diagnostica della voce a una issue su GitHub.",
       "local_identity_conflict": "L'identità del gateway è in conflitto con l'installazione selezionata o con un'altra configurazione.",
       "local_configuration_changed": "La connessione o l'installazione selezionata è cambiata. Chiudi questa finestra e controlla la configurazione attuale prima di continuare.",
       "local_pending_exists": "Esiste un altro tentativo in sospeso per questa installazione o questo indirizzo di gateway. Riprendilo o scartalo deliberatamente prima.",
@@ -1335,9 +1336,11 @@
       "controls_locked": "L'apparecchio al momento blocca questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova più tardi.",
       "controls_unused": "L'apparecchio al momento non utilizza questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_curve_order": "La curva di riscaldamento e i limiti di mandata devono restare in ordine: il punto base e la temperatura di mandata minima non sopra il punto finale né sopra la temperatura di mandata massima. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_heat_curve_order": "Il punto base della curva di riscaldamento deve restare pari o inferiore al punto finale. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_weather_control_off": "Questa impostazione del circuito di riscaldamento funziona solo con la regolazione in base alla temperatura esterna, e al momento il circuito usa un'altra regolazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_extra_dhw_duration_zero": "L'acqua calda extra richiede una durata superiore a 0 minuti. Imposta prima la durata. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "extra_hot_water_full_hours": "Questo impianto imposta la durata dell'acqua calda extra in ore intere. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_wddw2_manual_unknown": "Non è ancora nota alcuna temperatura manuale di questo scaldacqua. Imposta invece la temperatura manuale; lo scaldacqua passa allora alla modalità manuale. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_rejected": "L'apparecchio al momento non accetta questo valore. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Controlla il valore o ricarica i valori.",
       "cloud_already_connected": "Una connessione cloud è già configurata. Usa le sue impostazioni di connessione per selezionare altri dispositivi o accedere di nuovo. Un secondo login cloud in parallelo non è ancora supportato.",
       "cloud_setup_in_progress": "È già aperta un'altra configurazione cloud. Concludi o chiudi prima quella finestra.",
@@ -1379,6 +1382,7 @@
       "local_incomplete_system": "Il gateway sta ancora raccogliendo le informazioni di sistema. Può richiedere alcuni minuti. Attendi alcuni minuti, poi ripeti la verifica di lettura.",
       "local_invalid_response": "Non è stato possibile verificare una risposta necessaria del gateway.",
       "local_identity_unverified": "Questo impianto non è ancora stato associato in modo univoco. La prima configurazione richiede un accesso cloud disponibile e identificatori di gateway e modulo corrispondenti in entrambe le interfacce. I collegamenti verificati possono poi essere usati senza il cloud.",
+      "local_identity_incomparable": "Non è stato possibile confrontare il cloud e l'accesso locale, ad esempio perché uno dei due non riporta ancora in modo completo i dati dell'impianto o perché nessun modulo ha un numero di serie su entrambi i lati. Non si tratta di una contraddizione. Non è stato salvato nulla. Riprova più tardi; se il messaggio persiste, allega la diagnostica della voce a una issue su GitHub.",
       "local_identity_conflict": "L'identità del gateway è in conflitto con l'installazione selezionata o con un'altra configurazione.",
       "local_configuration_changed": "La connessione o l'installazione selezionata è cambiata. Chiudi questa finestra e controlla la configurazione attuale prima di continuare.",
       "local_pending_exists": "Esiste un altro tentativo in sospeso per questa installazione o questo indirizzo di gateway. Riprendilo o scartalo deliberatamente prima.",
@@ -1399,6 +1403,7 @@
       "cloud_local_first_local_busy": "L'accesso locale di questo impianto è occupato con le sue letture regolari. Non è stato salvato nulla. Attendi un momento e riprova.",
       "cloud_rate_limited_until": "Il cloud ha richiesto una pausa fino a {until}. Non è stato salvato nulla. Riprova dopo questo orario.",
       "cloud_local_first_conflict": "Il cloud e l'accesso locale non descrivono lo stesso impianto. Non è stato salvato nulla. Deseleziona questo impianto per continuare a usarlo solo tramite il suo accesso locale.",
+      "cloud_local_first_incomparable": "Non è stato possibile confrontare il cloud e l'accesso locale, ad esempio perché uno dei due non riporta ancora in modo completo i dati dell'impianto o perché nessun modulo ha un numero di serie su entrambi i lati. Non si tratta di una contraddizione. Non è stato salvato nulla. Riprova più tardi; nel frattempo deseleziona questo impianto per continuare a usarlo tramite il suo accesso locale. Se il messaggio persiste, allega la diagnostica della voce a una issue su GitHub.",
       "local_plant_known": "Questo gateway appartiene già a un impianto configurato. Scegli quell'impianto invece di uno nuovo.",
       "auth_expired": "Questo tentativo di login è scaduto. Apri il nuovo link SingleKey ID mostrato sopra ed effettua di nuovo il login.",
       "auth_restart": "Questo tentativo di login non può più essere usato. Apri il nuovo link SingleKey ID mostrato sopra ed effettua di nuovo il login.",
@@ -2104,6 +2109,9 @@
     "rrc_curve_order": {
       "message": "La curva di riscaldamento e i limiti di mandata devono restare in ordine: il punto base e la temperatura di mandata minima non sopra il punto finale né sopra la temperatura di mandata massima. Non è stato inviato nulla; modifica prima l'altro limite."
     },
+    "heat_curve_order": {
+      "message": "Il punto base della curva di riscaldamento deve restare pari o inferiore al punto finale. Non è stato inviato nulla; modifica prima l'altro punto."
+    },
     "rrc_weather_control_off": {
       "message": "Questa impostazione del circuito di riscaldamento funziona solo con la regolazione in base alla temperatura esterna, e al momento il circuito usa un'altra regolazione. Non è stato inviato nulla."
     },
@@ -2112,6 +2120,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Questo impianto imposta la durata dell'acqua calda extra in ore intere. Non è stato inviato nulla."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Non è ancora nota alcuna temperatura manuale di questo scaldacqua. Imposta invece la temperatura manuale; lo scaldacqua passa allora alla modalità manuale. Non è stato inviato nulla."
     },
     "rrc_event_invalid_name": {
       "message": "Inserisci un nome da 1 a 32 byte di testo stampabile (meno caratteri con lettere accentate o emoji)."
@@ -2677,6 +2688,15 @@
       "circuit_cooling_threshold": {
         "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punto base della curva di riscaldamento"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punto finale della curva di riscaldamento"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influenza dell'ambiente"
+      },
       "season_cooling_threshold": {
         "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
@@ -2965,6 +2985,24 @@
           "off": "Spenta"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Tipo di regolazione",
+        "state": {
+          "room": "Regolazione sulla temperatura ambiente",
+          "outdoor": "Regolazione sulla temperatura esterna",
+          "wdc": "Climatica",
+          "wdcoptimized": "Climatica ottimizzata",
+          "wdcsimplified": "Climatica semplificata",
+          "mpc": "Regolazione predittiva (MPC)",
+          "room_flow_temperature": "Temperatura di mandata regolata sull'ambiente",
+          "room_power": "Potenza regolata sull'ambiente",
+          "constant": "Regolazione costante",
+          "valve_feedback_control": "Regolazione con retroazione della valvola",
+          "isrc": "Regolazione dei singoli ambienti (iSRC)",
+          "vbh": "VBH",
+          "external": "Regolazione esterna"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Raffrescamento: modalità di funzionamento",
         "state": {
@@ -3141,7 +3179,11 @@
           "eco": "Eco",
           "manual": "Manuale",
           "smart": "Smart",
-          "scheduling": "Programma orario"
+          "scheduling": "Programma orario",
+          "hand_wash": "Lavaggio mani",
+          "shower": "Doccia",
+          "bath": "Bagno",
+          "dish_wash": "Lavaggio stoviglie"
         }
       },
       "wddw2_boost": {
@@ -5102,7 +5144,10 @@
           "wddw2_scheduling": "Programma orario",
           "legacy_bus_on": "Acceso",
           "legacy_bus_auto": "Automatico",
-          "wddw2_bath": "Bagno"
+          "wddw2_bath": "Bagno",
+          "wddw2_hand_wash": "Lavaggio mani",
+          "wddw2_shower": "Doccia",
+          "wddw2_dish_wash": "Lavaggio stoviglie"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5119,7 +5164,10 @@
               "wddw2_scheduling": "Programma orario",
               "legacy_bus_on": "Acceso",
               "legacy_bus_auto": "Automatico",
-              "wddw2_bath": "Bagno"
+              "wddw2_bath": "Bagno",
+              "wddw2_hand_wash": "Lavaggio mani",
+              "wddw2_shower": "Doccia",
+              "wddw2_dish_wash": "Lavaggio stoviglie"
             }
           }
         }
