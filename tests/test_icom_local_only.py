@@ -43,7 +43,10 @@ from tests.test_icom_source import (
 )
 
 __all__ = ("fast", "gateway")
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+# P82: no second between two requests to the simulated gateway.
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "socket_enabled", "icom_requests_without_gap"
+)
 SETUP = "custom_components.bosch_buderus_heating.async_setup_entry"
 STRINGS = (
     Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/strings.json"
