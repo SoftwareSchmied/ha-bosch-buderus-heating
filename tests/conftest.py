@@ -16,6 +16,7 @@ from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConf
 from custom_components.bosch_buderus_heating.pointt import PointTClient
 from tests.helpers import ci_selection
 from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
+from tests.helpers.local_passes import every_pass_at_once
 from tests.helpers.open_patches import close_open_stacks
 
 # Hypothesis profiles: "ci" (the default) runs few examples in a fixed order,
@@ -104,6 +105,23 @@ def bacon_fields_left_open() -> Iterator[None]:
     bacon_session._LEFT_OPEN.clear()
     yield
     bacon_session._LEFT_OPEN.clear()
+
+
+@pytest.fixture
+def local_passes_at_once() -> Iterator[None]:
+    """P82: passes of local readings at once (tests/helpers/local_passes.py)."""
+    with every_pass_at_once():
+        yield
+
+
+@pytest.fixture
+def icom_requests_without_gap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """P82: no second of real time between two requests to the simulated iCom
+    gateway. The gap protects a real gateway; tests/test_icom_client.py checks
+    that it is kept."""
+    from custom_components.bosch_buderus_heating import icom_client
+
+    monkeypatch.setattr(icom_client, "REQUEST_GAP", 0.0)
 
 
 @pytest.fixture

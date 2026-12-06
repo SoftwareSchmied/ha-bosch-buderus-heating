@@ -55,7 +55,10 @@ from tests.test_managed_pointt import binding_for, eventually, running, source_f
 INVENTORY = importlib.import_module(
     "custom_components.bosch_buderus_heating.discovery_inventory"
 )
-pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 SETPOINT = "/heatSources/currentSupplySetpoint"
 
 
