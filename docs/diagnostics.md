@@ -588,7 +588,14 @@ identifiers:
   and `deferred_reasons` (reads not sent, by reason, for example `busy` or
   `paused`). `undeclared_values` appears once a readable resource answered
   with a value its pinned schema does not list yet; it counts such readings,
-  never the values. A path that was read once but has no expiry of its own, such as
+  never the values. `server_errors_by_template` (0.9.4, #168) appears once the
+  gateway answered a server error (HTTP 5xx): the number per path template
+  (for example `/devices/{deviceId}/rfErrorCause`), never an ID or a value,
+  for at most 32 templates (the rest as `other`). A path that never gave a
+  value and answers a server error shows the problem `service_unavailable`
+  under `resources`; it pauses only itself, not the access, unless it is the
+  second server error in a row (see
+  [local polling](local-polling.md#errors-storage-and-limits)). A path that was read once but has no expiry of its own, such as
   the signal list, shows the freshness `read`;
 - `observation_pairs` adds the result `changed_between_reads`: a counter
   whose later reading is higher in at least one part and lower in none, read

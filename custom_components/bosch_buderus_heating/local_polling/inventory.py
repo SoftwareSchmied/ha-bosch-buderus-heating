@@ -13,7 +13,7 @@ from ..gateway_identity import IdentityContext
 from ..local_api.catalog import ReadRequest, make_request, response_schema
 from ..local_api.models import JsonValue, LocalObservation, ReferenceList
 from ..local_probe import TransportFailure
-from ..local_read import ReadResult, ReadState
+from ..local_read import ReadProblem, ReadResult, ReadState
 from .policy import (
     MAX_RECORDS,
     MAX_RETAINED_BYTES,
@@ -37,6 +37,12 @@ SEEN_NOT_FOUND_RETRY = (300.0, 900.0, 3600.0)
 # again sooner than a path the gateway does not have.
 UNAVAILABLE_STATUSES = frozenset({409})
 UNAVAILABLE_RETRY = (900, 3600, 21600)
+# An invalid answer or a server error (5xx) of a path that never gave a value
+# (P80, #168: a gateway answering a path it does not support with 5xx) is
+# asked again after 15 minutes, an hour and then daily: unlike 404 a server
+# error says nothing certain about the path, and one request a day costs
+# nothing. A firmware or access change asks again at once.
+SERVER_ERROR_RETRY = (900, 3600, 86400)
 # O13: a view is worked out again this long before its freshness changes.
 RENEW_MARGIN = 0.001
 # A reading becomes late only this long after its interval: at least 10 s,
@@ -261,6 +267,20 @@ class ResourceInventory:
             record.timeouts = 0
         if result.state is ReadState.ACCESS_ERROR:
             # Source health and the shared pause have their own owner.
+            if (
+                not record.confirmed
+                and result.status is not None
+                and result.status >= 500
+                and record.problem == ReadProblem.SERVICE_UNAVAILABLE
+            ):
+                # P80: a path that never gave a value and answered a server
+                # error before (for example before a restart) paused the
+                # access this time (the second in a row): it keeps waiting
+                # longer and longer. A path without such a history keeps its
+                # usual interval: during a real outage of a new gateway its
+                # first pause must not hold it back for 15 minutes.
+                self._unconfirmed_failed(record, now, result)
+                return False
             self._retry_soon(record, now, interval)
             return False
         if result.state is ReadState.SUCCESS:
@@ -318,22 +338,30 @@ class ResourceInventory:
                 # period is longer (for example daily values).
                 record.due = min(record.due, now + SEEN_NOT_FOUND_RETRY[-1])
         else:
-            schedule = (
-                (300, 900, 3600, 86400)
-                if timed_out
-                # O42: after the third "not found/denied" only weekly; a
-                # firmware or access change and a new search ask at once.
-                else (
-                    (3600, 21600, NOT_FOUND_RETRY)
-                    if result.status in NOT_FOUND_STATUSES
-                    else UNAVAILABLE_RETRY
-                    if result.status in UNAVAILABLE_STATUSES
-                    else (900, 3600, 86400)
-                )
-            )
-            record.due = now + schedule[min(record.failures, len(schedule) - 1)]
-            record.failures = min(record.failures + 1, 4)
+            self._unconfirmed_failed(record, now, result)
         return False
+
+    @staticmethod
+    def _unconfirmed_failed(
+        record: ResourceRecord, now: float, result: ReadResult
+    ) -> None:
+        """The growing wait of a path that never gave a value."""
+        schedule = (
+            (300, 900, 3600, 86400)
+            if result.problem == TransportFailure.TIMEOUT
+            # O42: after the third "not found/denied" only weekly; a
+            # firmware or access change and a new search ask at once.
+            else (
+                (3600, 21600, NOT_FOUND_RETRY)
+                if result.status in NOT_FOUND_STATUSES
+                else UNAVAILABLE_RETRY
+                if result.status in UNAVAILABLE_STATUSES
+                # Invalid answers and server errors (P80, #168).
+                else SERVER_ERROR_RETRY
+            )
+        )
+        record.due = now + schedule[min(record.failures, len(schedule) - 1)]
+        record.failures = min(record.failures + 1, 4)
 
     @staticmethod
     def _retry_soon(record: ResourceRecord, now: float, interval: int) -> None:

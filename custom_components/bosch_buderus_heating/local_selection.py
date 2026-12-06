@@ -323,15 +323,16 @@ class LocalSelection:
 
         Only a fresh reading counts; a late one (for example after a timeout)
         is no new evidence. Independent of the ``local_values`` option.
+        A merely paused access with a confirmed identity counts as ready (P80,
+        #168): a pause only slows the requests, so the list read before stays
+        valid within its own maximum age, like the values.
         """
-        from .local_state import LocalCondition
-
         ready = False
         for binding_id in self._local_bindings():
             state = self._runtime.local_state(binding_id)
             if state is None:
                 continue
-            ready = ready or getattr(state, "condition", None) is LocalCondition.READY
+            ready = ready or _supplying(state)
             for view in _fault_views(state):
                 if (
                     view.request.path == "/notifications"
@@ -346,15 +347,14 @@ class LocalSelection:
     def device_error_lists(self) -> tuple[LocalObservation, ...]:
         """B3: the current local device error lists (``/devices/…/errors``).
 
-        Only readings that are still current (fresh or late, from a ready
-        access); extra information next to the faults, never evidence.
+        Only readings that are still current (fresh or late, from a ready or
+        merely paused access, P80); extra information next to the faults,
+        never evidence.
         """
-        from .local_state import LocalCondition
-
         found: dict[str, LocalObservation] = {}
         for binding_id in self._local_bindings():
             state = self._runtime.local_state(binding_id)
-            if getattr(state, "condition", None) is not LocalCondition.READY:
+            if not _supplying(state):
                 continue
             for view in _fault_views(state):
                 path = view.request.path
@@ -874,6 +874,18 @@ def _carry(
     if earlier is not None and earlier[1] is observation and earlier[0] == binding_id:
         return earlier
     return (binding_id, observation)
+
+
+def _supplying(state: object) -> bool:
+    """A ready access, or one that merely pauses with a confirmed identity
+    (P80): its fault lists read before stay valid within their own age."""
+    from .local_state import LocalCondition
+
+    condition = getattr(state, "condition", None)
+    return condition is LocalCondition.READY or (
+        condition is LocalCondition.PAUSED
+        and getattr(state, "identity_confirmed", False) is True
+    )
 
 
 def _fault_views(state: object) -> Iterable[Any]:

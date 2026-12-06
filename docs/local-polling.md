@@ -53,8 +53,10 @@ read on time never shows as late. Actual request intervals and age are
 separately available. An overloaded queue never extends validity. A missing
 identity, a refused token, a changed certificate or an unavailable access make
 a value unavailable earlier. A pause of the access does not: it only slows the
-requests, and values read before stay available until they expire. Freshness
-continues to advance independently.
+requests, and values read before stay available until they expire; so does
+the fault list read before, within its own maximum age (0.9.4, #168; see
+[faults](faults.md#local-error-list)). Freshness continues to advance
+independently.
 
 One persistent scheduling wheel assigns four regular slots, one discovery slot,
 four regular slots and one explicit slot. With all lanes continuously eligible,
@@ -157,7 +159,16 @@ function is switched off, for example the tariff function in the app) is no
 error: it counts as unavailable and is asked again after 15 minutes, one hour
 and then every six hours. An answer that is no valid JSON (for example raw
 bytes inside a text) affects only that path. Invalid
-responses use 15 minutes, one hour and 24 hours. Timeouts use five, 15, 60 minutes
+responses use 15 minutes, one hour and 24 hours. A server error (HTTP 5xx) of a
+path that never gave a value uses the same delays and pauses only that path,
+not the access (0.9.4, #168): some gateways answer a path they do not support
+with a server error instead of 404, for example an MX400 for the radio
+readings `rfErrorCause` and `rfPairedStatus` of a paired RC120 RF. A second
+server error in a row, whatever the paths, still pauses the access, and so
+does every server error of a path that gave a value; a path that already
+answered such a path error in this run never pauses the access again and does
+not count towards two in a row, so two such paths that are due together pause
+it at most once. Timeouts use five, 15, 60 minutes
 and then a day. These retries still need a discovery slot. Access failures use
 60, 120, 300 and then 600 seconds through the shared persistent budget, also
 after a 429. A longer Retry-After is kept up to 24 hours (see

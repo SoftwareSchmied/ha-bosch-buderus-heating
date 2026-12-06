@@ -319,7 +319,7 @@ async def test_local_source_maps_read_results(problem, expected) -> None:
     assert await source.test_connection() == ("not_running", 0)
     source.context = SimpleNamespace(configuration_current=True)
 
-    async def read(request):
+    async def read(request, **_options):
         state = ReadState.SUCCESS if problem is None else ReadState.ACCESS_ERROR
         return ReadResult(request, state, problem=problem)
 
@@ -488,7 +488,7 @@ async def test_local_test_survives_a_closed_source() -> None:
     source = LocalSource(SimpleNamespace(closed=False), "b", binding)
     source.context = SimpleNamespace(configuration_current=True)
 
-    async def read(request):
+    async def read(request, **_options):
         raise asyncio.CancelledError
 
     source.client = SimpleNamespace(read=read)

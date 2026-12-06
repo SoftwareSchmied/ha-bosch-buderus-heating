@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local access of a K30/K40: a server error of a path without a value no longer pauses all local reads (#168):** some gateways answer a path they do not support with a server error (HTTP 5xx) instead of 404, for example an MX400 for the radio readings `rfErrorCause` and `rfPairedStatus` of a paired RC120 RF. Every such answer paused all local reads for a minute, and as the search asked these paths again and again, this happened several times an hour; without a cloud the fault entities were unavailable for over a minute each time. Such a server error now pauses only that path, which is asked again after 15 minutes, an hour and then daily. A server error of a path that gave a value, and a second server error in a row, still pause the local reads as before, so an overloaded gateway keeps its protection. A short pause of the local access also no longer makes the fault entities unavailable: the fault list read before stays valid within its usual maximum age of 15 minutes, like the values. The diagnostics count server errors per path template (`server_errors_by_template`, schema stays 53), so the path behind them can be seen. I tested this with simulated answers only: an automated test with a simulated gateway that answers the two radio paths with 503 runs two hours of polling on a simulated clock; it is not yet confirmed on an affected gateway. Thank you, lalavtata-rgb, for the timestamps and the diagnostics in #168.
+
 ## [0.9.4-beta.4] - 2026-12-05
 
 > [!IMPORTANT]
