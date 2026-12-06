@@ -421,6 +421,21 @@ gateway a temperature reported without a unit is grouped like the same
 temperature in °C, so its room and supply temperatures keep the minute
 group instead of the hourly one.
 
+Since 0.9.4-beta.5 the condenser outlet temperature of a heat pump
+(`/heatSources/{hs}/supplyFlowCondenserTemp`, TC3) is read every minute as
+well (every two minutes in the cloud-friendly profile) instead of every 15
+minutes: it is the supply of the calculated primary circuit spread and is
+read with the return (and TC1 where the cloud offers it). This holds for the
+TC3 of every heat source, also in a cascade. It joins the minute batch that
+is sent anyway; on my K40 (the reference plant of the polling tests) the
+number of bulk requests stays the same, one a minute, and the batch carries
+56 more path reads an hour (60 instead of 4). A minute batch that is already
+full (30 paths) can need one more request a minute. Like every minute value,
+the condenser outlet sensor now shows unavailable after about three minutes
+of a cloud outage instead of about 45. With the local access next to the cloud,
+TC3 shown from the local access keeps the slower cloud rate of such readings
+(every 15 minutes).
+
 The firmware update list of a cloud gateway is one extra request about ten
 minutes after the start and then every six hours, at most four a day per
 gateway; a gateway the list refuses or does not name is read once a day. It is

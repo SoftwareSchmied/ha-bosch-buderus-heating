@@ -49,7 +49,6 @@ from .performance import (
     MODES,
     OUTLET,
     RETURN,
-    SUPPLY,
     LiveResult,
     brine_input_paths,
     brine_roots,
@@ -64,6 +63,7 @@ from .performance import (
     primary_spread,
     spread_input_paths,
     spread_possible,
+    spread_supply,
     unknown_reason,
 )
 from .performance_history import (
@@ -253,7 +253,7 @@ class CurrentCopSensor(_LiveSensor):
 
 
 class PrimarySpreadSensor(_LiveSensor):
-    """Supply (TC1) minus return (TC0) of the heat pump."""
+    """Supply (TC3, else TC1) minus return (TC0) of the heat pump."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE_DELTA
     _attr_native_unit_of_measurement = UnitOfTemperature.KELVIN
@@ -278,11 +278,17 @@ class PrimarySpreadSensor(_LiveSensor):
                 "Spreizung Primärkreis (berechnet)",
                 "Primary circuit spread (calculated)",
             ),
-            spread_input_paths(),
+            spread_input_paths(coordinator),
         )
 
     def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
-        return (SUPPLY, RETURN)
+        return (RETURN,)
+
+    def _inputs_current(self) -> bool:
+        # The supply counts as the value counts it (TC3 where the plant has it).
+        return (
+            super()._inputs_current() and spread_supply(self.coordinator)[0] is not None
+        )
 
     def _derive(self) -> LiveResult:
         return primary_spread(self.coordinator)
