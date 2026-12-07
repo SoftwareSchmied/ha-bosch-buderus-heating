@@ -507,6 +507,10 @@ def test_a_cloud_view_keeps_its_capabilities_without_a_code() -> None:
         ("poll_deferred", "stale"),
         ("local_not_current", "stale"),
         ("source_stopped", "stale"),
+        # A write the next read did not confirm.
+        ("holiday_write_unconfirmed", "stale"),
+        ("write_not_confirmed", "stale"),
+        ("rrc_write_unconfirmed", "stale"),
         # A failed request stays a failure.
         ("http_429", "failed"),
         ("precondition_required", "failed"),
@@ -557,3 +561,29 @@ def test_a_damaged_name_of_an_error_entry_is_an_invalid_row(name) -> None:
     data["metadata"]["error_state_names"] = [[OPEN, name]]
     with pytest.raises(ValueError):
         resource_from_data(data)
+
+
+def test_a_reading_past_its_validity_limit_is_called_expired() -> None:
+    """The entity shows the displayed copy: a stored reading that is still
+    fresh, shown as expired, is listed as expired, not as not shown."""
+    data = {CHIMNEY: _snapshot(_sensor(CHIMNEY, 95.5))}
+    view = _view(data)
+    view.displayed_cloud_snapshot = lambda path: _snapshot(
+        data[path].resource, available=False, fresh=False, category="expired"
+    )
+    report = entity_gaps.entities_without_value(
+        view,
+        [_entry("system:sensors:temperatures:chimney")],
+        lambda _entity_id: SimpleNamespace(state="unavailable"),
+        icom=True,
+    )
+    assert report["entries"][0]["reason"] == "expired"
+    # A displayed copy with the value keeps the rules' own code.
+    view.displayed_cloud_snapshot = lambda path: data[path]
+    report = entity_gaps.entities_without_value(
+        view,
+        [_entry("system:sensors:temperatures:chimney")],
+        lambda _entity_id: SimpleNamespace(state="unknown"),
+        icom=True,
+    )
+    assert report["entries"][0]["reason"] == "not_shown"
