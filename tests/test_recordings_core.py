@@ -678,16 +678,19 @@ def test_periods_follow_the_plant_days_and_months() -> None:
     yesterday = period_value(ledger, Period.YESTERDAY, today)
     assert yesterday is not None and yesterday.final
     assert (yesterday.start, yesterday.end) == (date(2026, 11, 13), today)
-    # July only from its month value (days from the 27th); August from days.
+    # July only from its month value (days from the 27th). P77: a finished
+    # month of energy is the plant's confirmed month value, also where all
+    # its days are known (the plant nets the defrost in its months only).
     july = period_value(ledger, Period.PREVIOUS_MONTH, date(2026, 8, 3))
     assert july is not None and july.resolution == "monthly" and july.y == 31.0
     october = period_value(ledger, Period.PREVIOUS_MONTH, today)
-    assert october is not None and october.resolution == "daily"
-    assert october.y == 31.0 and october.final
+    assert october is not None and october.resolution == "monthly"
+    assert october.y == 700.0 and october.final
     current = period_value(ledger, Period.CURRENT_MONTH, today)
     assert current is not None and not current.final and current.y == 14.0
+    assert current.resolution == "daily"  # the month still runs: its days
     year = period_value(ledger, Period.CURRENT_YEAR, today)
-    assert year is not None and year.y == pytest.approx(31 + 31 + 30 + 31 + 14)
+    assert year is not None and year.y == pytest.approx(31 + 100 + 90 + 700 + 14)
     assert year.resolution == "monthly" and not year.final
     assert period_value(ledger, Period.PREVIOUS_YEAR, today) is None
 

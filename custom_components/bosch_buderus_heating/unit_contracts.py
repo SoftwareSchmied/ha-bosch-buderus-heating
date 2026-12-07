@@ -91,9 +91,13 @@ POWER_UNITS: Mapping[str, str] = _FoldedSpellings(
         "kW": "kW",
     }
 )
-# X91: the pressure units, in any letter case ("Bar", "MBAR", "kpa").
+# X91: the pressure units, in any letter case ("Bar", "MBAR", "kpa"); P98:
+# also pascal written out ("Pascal", as an iCom gateway reports it).
 PRESSURE_UNITS: Mapping[str, str] = _FoldedSpellings(
-    {unit: unit for unit in ("bar", "mbar", "hPa", "kPa", "Pa")}
+    {
+        **{unit: unit for unit in ("bar", "mbar", "hPa", "kPa", "Pa")},
+        "Pascal": "Pa",
+    }
 )
 DURATION_UNITS = {
     **dict.fromkeys(("s", "sec", "secs", "seconds"), "s"),
@@ -168,6 +172,14 @@ ICOM_TEMPERATURE_PATHS = re.compile(
     r"|/dhwCircuits/dhw[0-9]+/(?:actualTemp|currentSetpoint)"
     r"|/heatSources/(?:actualSupplyTemperature|returnTemperature"
     r"|additionalHeater/flowTemp|hs[0-9]+/supplyFlowCondenserTemp)"
+    # P69 (#157): the measured temperatures an iCom gateway answers locally.
+    r"|/heatSources/(?:applianceSupplyTemperature|supplyTemperatureSetpoint)"
+    r"|/system/sensors/temperatures/switch"
+    r"|/system/appliance/actualSupplyTemperature"
+    # P98 (#166): the supply setpoint of a circuit and two boiler temperatures.
+    r"|/heatingCircuits/hc[0-9]+/supplyTemperatureSetpoint"
+    r"|/heatSources/chimneyTemperature"
+    r"|/system/sensors/temperatures/hotWater_t2"
 )
 
 

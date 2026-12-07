@@ -78,6 +78,10 @@ from custom_components.bosch_buderus_heating.wallbox_leaves import (
     firmware_version,
     parse_leaf,
 )
+from custom_components.bosch_buderus_heating.wallbox_options import (
+    OPTION_WALLBOXES,
+    wallbox_key,
+)
 from custom_components.bosch_buderus_heating.writes import WriteBusy
 from tests.ha_test_helpers import MockConfigEntry
 
@@ -174,11 +178,15 @@ def settle(fake):
 
 
 def config(hass, **options):
+    # P48B: the wallbox settings live in the block of their wallbox.
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=3,
         data={"brand": "buderus", "gateway_ids": [GW]},
-        options={"polling_profile": "standard", **options},
+        options={
+            "polling_profile": "standard",
+            **({OPTION_WALLBOXES: {wallbox_key(GW): options}} if options else {}),
+        },
     )
     entry.add_to_hass(hass)
     return entry

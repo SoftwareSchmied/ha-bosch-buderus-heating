@@ -22,10 +22,14 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
   gateway (for example MyDevice). If you never set one, or it was reset, the
   local access cannot be set up; the dialog then says that the gateway has no
   private password stored. There are two ways to set it:
-  1. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
+  1. Preferably in the old device app that connects only locally (for example
+     MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi
+     as the gateway.
+  2. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
      and it has no private password stored, the app asks for a new one.
-  2. Alternatively in the old device app (MyDevice, EasyRemote, IVT Anywhere),
-     with the phone in the same Wi-Fi as the gateway.
+     Pairing in the cloud app does not always set the password on the
+     gateway, though; if the dialog still says that none is stored, set it in
+     the old device app.
 
   Then enter the same one here. The integration never sets this password
   itself. The most common cause of "could not be decrypted" is a private
@@ -115,15 +119,79 @@ cloud offers for outdoor temperature, circuit and hot water status, setpoints,
 modulation, flame, pressure, supply and return temperature, energy and operating
 counters. The circuits (heating circuits, hot water circuits, heat sources) come
 from the directories of the gateway. A path the gateway does not offer is
-asked again after a week. The local access creates no entity of its own, and
-it reads no schedules, holiday settings or recordings in this version. It also
+asked again after a week; one that gave a value before is missing only for
+now and is asked again much sooner (see [Gentle access](#gentle-access)). The local access creates no entity of its own, and
+it reads no schedules, holiday settings or recordings in this version (apart
+from the survey below, which notes only how the gateway answers). It also
 reads the gateway's fault list (see [Faults](#faults)).
 
 A value read locally replaces the cloud value only when its type and unit
 agree with the cloud's, and only for readings the pair catalog lists.
 
+**Readings the cloud refuses (0.9.4, #157):** some iCom gateways answer
+readings locally that the cloud refuses (403) or never reaches, because they
+lie below a directory the cloud refuses. For a fixed list of reviewed
+readings (pump modulation of a heating circuit, the heat source's supply
+temperature and setpoint, the low loss header temperature, circuit status,
+operating times, water flow and some disabled technical values, see
+[entities](entities.md)) the local access reads them itself, but only while
+the cloud's last discovery refused them (403, 404) or never reached them;
+operating times and the consumption recording are asked of the cloud first.
+The value feeds the entity the cloud's reading would have (same unique ID,
+name and rules): if the cloud answers the reading later, it continues that
+entity and the local access stops reading it. This is the only case in which
+an iCom access adds entities. The reads go in the access's own turns:
+measured values every minute, texts and operating times every five minutes,
+readings disabled by default every 15 minutes. A reading the gateway refuses
+as well is not asked again until the next survey of the tree answers it; one
+it answered before is asked again after 5 and 15 minutes and then hourly
+(0.9.4, #166).
+Diagnostics: `local_supplements` (path, period, state, code, age and
+`display`: why the entity shows no value, such as `negative`,
+`null` or `off_marker`, with `device_code`, the name of the
+error entry such as `open`; never a value). Expected, untested with values on a real installation.
+
+**Readings named in 0.9.4 (#166):** readings without a name before, now
+with names, units and the rules above (placeholders, plausible range, state
+list); their entities keep their unique IDs and entity IDs. Enabled: the
+supply temperature setpoint of a heating circuit
+(`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), the second hot water
+temperature, the current power of the heat source (total, heating, hot
+water) and its flue gas temperature. Disabled, with an unclear meaning and
+named after the path: the burner power setpoint, the gas air pressure (Pa)
+and the energy monitoring settings (tank levels, correction factor, start
+time). The setpoint's states `off_heat` and `off_cool` (the circuit is
+switched off) show unknown with `reported_state: off`. They belong to the
+same list: where the cloud offers them, the cloud's reading is the entity;
+where it refuses them, the local access reads them as above. See
+[entities](entities.md).
+
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
+
+**Survey of the tree for the diagnostics (0.9.4):** with and without a cloud
+account, the local access surveys the gateway's tree about ten minutes after
+the gateway was first recognised and then every 24 hours. It reads the
+directories below `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
+`/solarCircuits`, `/system` and `/gateway` and, since 0.9.4, `/application`,
+`/gservice-tariff`, `/devices` and `/systemStates` (roots that public
+KM200/iCom tree lists name; a 404 is an answer too), every path they name, a
+few paths that some heat pumps answer without listing them (such as
+`/heatSources/sensors/compressorTemp`, `/heatSources/systemPressure` or, per
+heating circuit, `pumpModulation`), the readings the access reads for the
+cloud (above) and the paths the cloud refused with 403; of `/recordings`
+only the names of its first level. A path read before the directory that
+names it counts as `listed` too (0.9.4). It notes per path only the result (`ok`,
+`http_403`, `http_404` or another code), the type, the unit and whether it is
+writable, never a value. The survey creates no entity, changes no value and
+shows no repair note; it is only shown in the diagnostics of the entry
+(`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It
+uses the same client, gap and turns as the other reads and reads only while
+none of the access's own reads is due and, without a cloud account, while the
+system's view has not read for ten seconds. It reads at most 400 paths and six
+path levels deep and ends early at the first failed connection, after three
+unusable answers in a row or with any pause of the access (an overload answer
+pauses the access as usual); the next survey follows at its next date.
 
 ## Gentle access
 
@@ -138,7 +206,17 @@ therefore:
   values every five, counters and the firmware every 15, descriptive values
   hourly and identifiers daily (the access's **local polling frequency** can only
   make this slower; values below two minutes count as two minutes);
-- stops asking a path that answered 404 or 403 for a week;
+- stops asking a path that answered 404 or 403 for a week, but only when it
+  never gave a value. A path that gave a value since the start (or that the
+  survey of the tree answered) and then answers 404 or 403 is missing only for
+  now (0.9.4, #166; such gateways can answer 404 for a path they have when
+  they are busy or starting): it is asked again after 5 and 15 minutes and
+  then hourly until it answers. Its last value stays until it expires (three
+  periods), then the entity is unavailable; once the gateway answers again,
+  the value is back at once. A circuit directory that listed circuits and
+  answers 404 or 403 keeps its circuits the same way. Diagnostics:
+  `transient_not_found` per path; an unusable answer of the path ends it,
+  a failed request (for example a timeout) keeps it;
 - treats a path the gateway answers unusably (a server error, an empty
   answer, a text that is no JSON object such as null, a number, a list or a
   cut-off text, or one nested more than 64 levels deep) as a
@@ -176,7 +254,8 @@ therefore:
   pauses as if the gateway did not answer, which also starts the search for it
   (see [Finding the gateway](#finding-the-gateway)). What that device refused
   does not count for the gateway: once the gateway answers at its address
-  again, its paths and circuits are read at once. If a path answers with a
+  again, its paths and circuits are read at once, and so are the readings it
+  reads for the cloud (0.9.4, not only after the next survey). If a path answers with a
   server error or an empty answer instead, the gateway may only be busy: the
   access pauses with the reason `identity_unavailable`, keeps its values
   through a first pause and looks for no other address. The diagnostics note
@@ -245,7 +324,27 @@ and the readings come back once the gateway answers normally again. What only
 the cloud offers is missing: recordings (energy history), the
 firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
-removed, the system continues in the same way.
+removed or switched off (switched off: 0.9.4, #166), the system continues in
+the same way, under the same entities. Switched off, the sign-in stays saved:
+switching the cloud connection on again keeps the system read through the
+local access until the cloud has delivered its first values, then the cloud
+takes over the same entities. If the cloud fails or answers only slowly at
+that moment, this lasts as long as needed: the access shows *not reachable*
+while the cloud fails, the entities keep their local values, and the fault
+display stays as it was when the cloud was switched on. A fault that appears
+meanwhile is announced by the cloud when it takes over, not a second time by
+the local view; one that appears and ends again within the failure is not
+announced.
+
+**Why an entity shows no value (0.9.4):** the diagnostics of the entry list
+each entity of such a system that is unavailable or unknown under
+`views_without_cloud` (`entities_without_value`): the masked path of its
+reading and a fixed reason, such as `forbidden` or `not_found` when the
+gateway refuses the reading (403, 404), `timeout`, or the code of the
+entity's rules for the last answer, for example `error_marker` with
+`device_code` `open` for a sensor that is not connected. Each reading of the
+gateway has the same `display` and `device_code` in its capability. Never a
+value. Tested with simulated answers only.
 
 **Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every
@@ -328,7 +427,8 @@ periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
 cloud does not answer (they are then refused); without a cloud access they are
 not written, and the two actions for the gateway clock and the CAN holiday
-say that they need a cloud account. The gateway's own settings (passwords,
+say that they need a cloud account (with the cloud access switched off: that
+it must be switched on). The gateway's own settings (passwords,
 firmware, network, clock) are never written through the local access. The diagnostics count the local
 writes (sent, confirmed, not confirmed, refused), the first way of each change
 and why it was chosen, each change the other way took over (by direction and
@@ -406,7 +506,7 @@ still reads that list every six hours, and once it answers, it counts again.
 | Text | Meaning |
 |---|---|
 | The gateway did not answer | No connection within the time limit, or the device at the address refused the check otherwise (for example HTTP 400 or 410, perhaps another device); check the address and port 80. |
-| The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
+| The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it, or set it again as described in [What it needs](#what-it-needs), preferably in the old device app (pairing in the current app does not always set it on the gateway). |
 | No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
 | The gateway is busy | It answered with an overload message, its own ID path answered with a server error, a request timeout (HTTP 408) or an empty answer, or every path of the check failed with a server error, a request timeout or an empty answer (one such path outweighs a refusal of the others); try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
@@ -416,6 +516,7 @@ still reads that list every six hours, and once it answers, it counts again.
 | iCom gateway does not answer as expected at its address (repair note) | A running access was refused at its address in three checks in a row (for example HTTP 400 or 410). Check the address or the passwords via **Change iCom access data**; the note disappears once the gateway is recognised again. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
+| This access reads the whole system at fixed intervals | Access menu of a system read in full through the local access (without a cloud account, or with the cloud access switched off). The counts there and on the page **Local polling frequency and status** are those of the system; its fixed intervals apply, and the page offers no interval (0.9.4, #166). |
 
 ## Going back to 0.9.2
 
@@ -432,7 +533,10 @@ The protocol is implemented from public descriptions. If something does not
 work as described, please tell me in an
 [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81)
-what happened, with the diagnostics of the integration attached. Helpful in
+what happened, with the diagnostics of the entry attached (**⋮** next to the
+entry under "Hubs" → **Download diagnostics**; the file name starts with
+`config_entry-`; the diagnostics of a single device do not contain the paths
+and the local access). Helpful in
 such a report: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
 long the gateway runs without a hang; whether a change takes the expected way
@@ -447,8 +551,9 @@ and the firmware update list without the cloud, the gateway's cloud (XMPP)
 connection and gateways without a local interface.
 
 **Setting or changing the gateway's private password.** Set it in the app as
-described in [What it needs](#what-it-needs): the current app asks for it
-while you pair the gateway, or use the old device app (for example MyDevice or
-EasyRemote) with the phone in the same Wi-Fi as the gateway. The password is
+described in [What it needs](#what-it-needs): preferably in the old device app
+(for example MyDevice, EasyRemote or IVT Anywhere) with the phone in the same
+Wi-Fi as the gateway, or while you pair the gateway in the current app, which
+does not always set it on the gateway. The password is
 also used by the gateway's cloud connection and by other apps, so a failed
 change could cut that connection.

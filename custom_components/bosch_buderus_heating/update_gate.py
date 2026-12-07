@@ -6,6 +6,25 @@ from collections.abc import Callable, Hashable, Iterable
 from typing import Any, cast
 
 
+def follow_clock(coordinator: Any, update: Callable[[], None]) -> Callable[[], None]:
+    """X120: ``update`` also after a cloud cycle without news.
+
+    Such a cycle notifies only these listeners: entities and monitors whose
+    state changes with the clock alone (a holiday that starts, a tariff hour,
+    a time window). Returns the function that ends it; a coordinator without
+    such cycles gives one that does nothing.
+    """
+    add = getattr(coordinator, "async_add_clock_listener", None)
+    if not callable(add):
+        return _nothing
+    remove: Callable[[], None] = add(update)
+    return remove
+
+
+def _nothing() -> None:
+    """Nothing to end."""
+
+
 def untouched(coordinator: Any, paths: Iterable[str]) -> bool:
     """Whether an update pass of local readings changed none of ``paths``.
 
@@ -21,7 +40,9 @@ class PassMemo:
     """X105: answers that stay the same during one synchronous update pass.
 
     The coordinator holds one while it notifies its listeners; it belongs to
-    the snapshots of that pass, so a pass that replaces them asks again."""
+    the snapshots of that pass, so a pass that replaces them asks again. A
+    pass started during another one has its own memo and gives the outer
+    pass its memo back when it ends (P76)."""
 
     __slots__ = ("answers", "data")
 

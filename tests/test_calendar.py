@@ -43,7 +43,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceMetadata,
     WriteNotConfirmed,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 CALENDAR_MODULE = "custom_components.bosch_buderus_heating.calendar"
 
@@ -105,7 +105,7 @@ async def test_calendar_exposes_multiple_overlapping_periods(
     assert entity.available
     assert entity.supported_features == 0
     assert entity.unique_id == "gateway-one:holiday_periods"
-    assert entity.device_info["model"] == "Heating system"
+    assert device_info_dict(entity.device_info)["model"] == "Heating system"
     assert [event.summary for event in events] == ["First trip", "Holiday period"]
     assert len({event.uid for event in events}) == 2
     assert entity.event is not None

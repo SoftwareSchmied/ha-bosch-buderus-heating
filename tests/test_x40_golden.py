@@ -175,6 +175,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from enum import Enum
 from itertools import groupby
 from pathlib import Path
@@ -189,17 +190,23 @@ from homeassistant.core import HomeAssistant, StateMachine
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.data import tokens_to_data
+from custom_components.bosch_buderus_heating.local_pacing import LOCAL_PASS_SPACING
 from custom_components.bosch_buderus_heating.pointt import (
     AuthTokens,
     Gateway,
     Resource,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import (
+    TEMPERATURE_UNIT_CAPABILITY,
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from tests.helpers.heat_generator_contract import check_contract
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import (
@@ -750,6 +757,25 @@ def _z3_f2_reading(before: Any, after: Any) -> bool:
     return after in (renamed, renamed + K_E3_SUFFIX)
 
 
+# P90: the heating curve, the room influence and the control type of a
+# circuit; their readings get the state suffix of K-E3 next to the control.
+P90_CURVE = r"gateway-one:heatingCircuits:hc[12]:(?:heatCurveM(?:in|ax)|roomInfluence)"
+P90_CONTROL_TYPE = r"gateway-one:heatingCircuits:hc1:controlType"
+
+
+def _p90_before(name: Any) -> bool:
+    return isinstance(name, str) and not name.endswith(K_E3_SUFFIX)
+
+
+def _p90_after(name: Any) -> bool:
+    return isinstance(name, str) and name.endswith(K_E3_SUFFIX)
+
+
+def _p90_state_twin(before: Any, after: Any) -> bool:
+    """Only the state suffix is added; the name stays."""
+    return isinstance(before, str) and after == before + K_E3_SUFFIX
+
+
 K_E3_PLANTS = frozenset(
     {
         "connectkey_cooling_programs",
@@ -833,6 +859,117 @@ def _x67_enabled(pattern: str, *, cycle: int = 1) -> tuple[Allow, ...]:
 
 
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
+    # P89: the primary circuit spread takes the condenser outlet TC3, over
+    # which the heat pump controls its spread, wherever the plant has it
+    # (the local view of the K40: 24.5 °C against TC1 24.7 °C; the
+    # cloud-and-local K40, whose capture has no local TC3: the cloud's
+    # 25.3 °C). The attribute supply_source names the supply.
+    GoldenException(
+        "P89.1",
+        frozenset({"k40_local_view"}),
+        (
+            Allow(
+                "changed_state",
+                r"000123:heatSources:calculated_primary_spread",
+                before="2.7",
+                after="2.5",
+            ),
+            Allow(
+                "changed_attribute",
+                r"000123:heatSources:calculated_primary_spread",
+                name="supply_temperature",
+                before=24.7,
+                after=24.5,
+            ),
+            Allow(
+                "changed_attribute",
+                r"000123:heatSources:calculated_primary_spread",
+                name="derived_from",
+                before=lambda value: (
+                    value.get("/heatSources/additionalHeater/flowTemp") == "local"
+                ),
+                after=lambda value: (
+                    value.get("/heatSources/hs1/supplyFlowCondenserTemp") == "local"
+                    and "/heatSources/additionalHeater/flowTemp" not in value
+                ),
+            ),
+            Allow(
+                "new_attribute",
+                r"000123:heatSources:calculated_primary_spread",
+                name="supply_source",
+                after="tc3",
+            ),
+        ),
+        "The primary spread takes TC3 like the heat pump's own spread control.",
+    ),
+    GoldenException(
+        "P89.2",
+        frozenset({"k40_cloud_local"}),
+        (
+            Allow(
+                "changed_state",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                before="1.8",
+                after="2.4",
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                name="supply_temperature",
+                before=24.7,
+                after=25.3,
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                name="derived_from",
+                before=lambda value: (
+                    value.get("/heatSources/additionalHeater/flowTemp") == "local"
+                ),
+                after=lambda value: (
+                    value.get("/heatSources/hs1/supplyFlowCondenserTemp") == "cloud"
+                    and "/heatSources/additionalHeater/flowTemp" not in value
+                ),
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatSources:calculated_primary_spread",
+                name="supply_source",
+                after="tc3",
+            ),
+        ),
+        "The primary spread takes TC3 from the cloud as well (user decision).",
+    ),
+    # P89: the cloud reads TC3 every minute, in the minute batch of TC1 and
+    # TC0 (the X79 row frees TC3 itself). No batch more; the start counter of
+    # the heat source and the control type of the circuit change places
+    # between two batches of the cycle.
+    GoldenException(
+        "P89.3",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (
+            Allow("requests", r"/heatSources/hs1/numberOfStarts"),
+            Allow("requests", r"/heatingCircuits/hc1/controlType"),
+        ),
+        "TC3 is read every minute in the existing batch.",
+    ),
+    # X143: a gateway of the K30/K40 family is asked once after the start (and
+    # then daily) for the controller signals it lists below /signals, in a
+    # bulk request of its own; the fixtures answer it with 404, so nothing
+    # else follows. Diagnostics only, no entity.
+    GoldenException(
+        "X143",
+        frozenset(
+            {
+                "k40_own_cloud",
+                "k40_cloud",
+                "k40_cloud_local",
+                "connectkey_variable_tariff",
+            }
+        ),
+        (Allow("requests", r"/signals"),),
+        "The controller signals are read for the diagnostics.",
+    ),
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
     # batch moves the manual room setpoint into the next one, and the spreading
@@ -851,7 +988,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # minutes like the program names (before: at startup only), so the two
     # names of the K40 join the control reads of the cycle. They fill the
     # first batch, so the condenser temperature and the working time of the
-    # heat source move to the next batch of the same cycle.
+    # heat source move to the next batch of the same cycle. Since P89 this
+    # row also covers the condenser temperature in the minute batch.
     GoldenException(
         "X79",
         frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
@@ -1456,6 +1594,27 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset({"icom_tbso"}),
         (Allow("requests", r"/application/tbso/(?:enable|electricity/tariffID)"),),
         "The variable tariff of an iCom gateway is read every hour.",
+    ),
+    # P69.1 (#157): below a refused ``/heatSources/workingTime`` the cloud is
+    # asked for the operating times of heating and auxiliary heater first
+    # (the fixtures have none: 403 or 404, no entity).
+    GoldenException(
+        "P69.1",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "requests",
+                r"/heatSources/workingTime/(?:centralHeating|secondBurner)",
+            ),
+        ),
+        "The cloud is asked first for the operating times an iCom gateway "
+        "may answer only locally.",
     ),
     # P11.6: the settings of the variable tariff of a K30/K40 that the fixture
     # reports as writable become controls, all created disabled: the three
@@ -2261,6 +2420,65 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/heatingCircuits/hc1/cooling/humiditySync"),),
         "The humidity sync below a refused cooling directory is read directly.",
     ),
+    # P90.1: the heating curve points and the room influence of a circuit
+    # that the gateway reports writable with limits are numbers; their
+    # readings stay and say "(state)", the entity IDs stay. The RRC circuit
+    # fixture is not recognised as a room controller in this harness, so its
+    # circuits get the generic numbers too.
+    GoldenException(
+        "P90.1",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_circuit",
+            }
+        ),
+        (
+            Allow("new_entity", P90_CURVE + ":control", platform="number"),
+            Allow(
+                "changed_entity",
+                P90_CURVE,
+                "original_name",
+                _p90_before,
+                _p90_after,
+                platform="sensor",
+                pair=_p90_state_twin,
+            ),
+        ),
+        "The heating curve and the room influence of a circuit are settings.",
+    ),
+    # P90.5: the control type of a circuit the gateway reports writable with
+    # a list is a selection, disabled by default; its reading says "(state)".
+    GoldenException(
+        "P90.5",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_season_circuit",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+            }
+        ),
+        (
+            Allow("new_entity", P90_CONTROL_TYPE + ":control", platform="select"),
+            Allow(
+                "changed_entity",
+                P90_CONTROL_TYPE,
+                "original_name",
+                _p90_before,
+                _p90_after,
+                platform="sensor",
+                pair=_p90_state_twin,
+            ),
+        ),
+        "The control type of a circuit is a disabled selection.",
+    ),
 )
 
 # X114: since 0.9.3-beta.8 each entity ID is the one of the current name of
@@ -2320,6 +2538,35 @@ NAMED_EXCEPTIONS += tuple(
     for plant, rows in sorted(X114_ENTITY_IDS.items())
 )
 
+# P98 (#166): the supply temperature setpoint of an iCom heating circuit, an
+# unnamed, disabled reading before, has its name and is enabled by default.
+P98_SETPOINT = r"gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint"
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "P98",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_circuit",
+            }
+        ),
+        (
+            Allow(
+                "changed_entity",
+                P98_SETPOINT,
+                "original_name",
+                f"Heating circuit 1{_DASH}Supply Temperature Setpoint",
+                f"Heating circuit 1{_DASH}Supply temperature setpoint",
+                platform="sensor",
+            ),
+            *_x67_enabled(P98_SETPOINT),
+        ),
+        "The supply temperature setpoint of a circuit is named and enabled.",
+    ),
+)
+
 # ------------------------------------------------- Home Assistant versions
 # The golden files are recorded on Home Assistant 2026.11. Older versions down
 # to the minimum version (2026.5) differ in two things Home Assistant does
@@ -2327,7 +2574,9 @@ NAMED_EXCEPTIONS += tuple(
 # - the state attribute ``temperature_unit`` of climate and water heater
 #   entities (newer versions list TEMPERATURE_UNIT in ClimateEntityStateAttribute
 #   and WaterHeaterStateAttribute and show the unit; older ones do not, also
-#   2026.9, which has both enums already but without this member);
+#   2026.9, which has both enums already but without this member; from 2026.12
+#   it is a capability attribute, still shown in the state, and the state
+#   member is deprecated);
 # - the area of an entity's device in front of a generated entity ID (newer
 #   versions have EntityNamePart; older ones build the entity ID from the
 #   device and entity name only).
@@ -2336,10 +2585,12 @@ NAMED_EXCEPTIONS += tuple(
 # state before comparing (``for_this_home_assistant``); with the feature
 # nothing is taken out, so the comparison on 2026.11 stays complete.
 HA_TEMPERATURE_UNIT: dict[str, bool] = {
-    "climate": hasattr(
+    "climate": TEMPERATURE_UNIT_CAPABILITY["climate"]
+    or hasattr(
         getattr(climate_const, "ClimateEntityStateAttribute", None), "TEMPERATURE_UNIT"
     ),
-    "water_heater": hasattr(
+    "water_heater": TEMPERATURE_UNIT_CAPABILITY["water_heater"]
+    or hasattr(
         getattr(water_heater_const, "WaterHeaterStateAttribute", None),
         "TEMPERATURE_UNIT",
     ),
@@ -2909,6 +3160,13 @@ async def _run_pointt(
         clock.now += 3600
         await source_of(entry).async_refresh()
         await hass.async_block_till_done()
+        if plant.options.get("local"):
+            # P71: the combined pass of local readings (at most 5 s later)
+            # belongs to the cycle.
+            async_fire_time_changed(
+                hass, dt_util.utcnow() + timedelta(seconds=LOCAL_PASS_SPACING + 1)
+            )
+            await hass.async_block_till_done()
         cycle = _cloud_requests(cloud)
         writes.phase(None)
         snapshot = _snapshot(hass, entry, writes)

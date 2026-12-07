@@ -328,22 +328,24 @@ async def test_permanently_missing_part_gives_up_after_the_schedule(
         assert coordinator.last_update_success  # the normal poll goes on
     assert attempts == [1] * len(RECOVERY_SCHEDULE)
     report = coordinator.discovery_recovery.diagnostics(clock.now)
-    assert report["state"] == "given_up"
+    # X148/P79: a part known before is searched every hour after the schedule.
+    assert report["state"] == "hourly"
     assert report["attempts"] == len(RECOVERY_SCHEDULE)
     assert report["missing_reasons"] == {"http_404": 1}
     assert "still missing after 7 searches" in caplog.text
-    # No further requests for it, and the next start no longer expects it.
-    clock.now += 3 * 86400
+    assert "searching once an hour" in caplog.text
+    # No further request within the hour, and the next start still expects it.
+    clock.now += 3600 - 60
     before = cloud.requested(OUTDOOR)
     await coordinator.async_refresh()
     assert cloud.requested(OUTDOOR) == before
-    assert OUTDOOR not in inventory.resources(GATEWAY)
+    assert OUTDOOR in inventory.resources(GATEWAY)
     assert MODULATION in inventory.resources(GATEWAY)
     caplog.clear()
     restarted = _coordinator(hass, cloud, inventory)
     await restarted.async_refresh()
-    assert restarted.discovery_recovery.state == "complete"
-    assert "missing" not in caplog.text
+    assert restarted.discovery_recovery.state == "pending"
+    assert "1 previously known PointT resources are missing" in caplog.text
 
 
 async def test_rate_limit_postpones_the_search_without_using_an_attempt(
@@ -452,9 +454,11 @@ async def test_search_meeting_a_path_5xx_uses_its_attempts(
         assert coordinator.last_update_success
         searches.append(cloud.requested(OUTDOOR) - before)
 
-    assert searches == [1] * len(RECOVERY_SCHEDULE) + [0]
-    assert recovery.state == "given_up"
-    assert recovery.attempts == len(RECOVERY_SCHEDULE)
+    # P79: the last delay is one hour after the schedule: the hourly search.
+    assert searches == [1] * len(RECOVERY_SCHEDULE) + [1]
+    # X148/P79: known before, so it is searched every hour from now on.
+    assert recovery.state == "hourly"
+    assert recovery.attempts == len(RECOVERY_SCHEDULE) + 1
     assert recovery.postponed == 0
     assert "still missing after 7 searches" in caplog.text
 
@@ -485,11 +489,14 @@ async def test_a_search_that_never_gets_an_answer_ends_after_its_limit(
         searches += cloud.requested(OUTDOOR) > before
         clock.now += MIN_RECOVERY_GAP_SECONDS
     assert searches == MAX_RECOVERY_POSTPONEMENTS
-    assert recovery.state == "given_up" and recovery.last_result == "unanswered"
+    # X148/P79: a part known before is then searched every hour.
+    assert recovery.state == "hourly"
     assert recovery.attempts == 0
-    assert recovery.postponed == MAX_RECOVERY_POSTPONEMENTS
-    assert recovery.diagnostics(clock.now)["next_attempt_in_seconds"] is None
-    assert "searches got no answer" in caplog.text
+    assert recovery.postponed == 0
+    next_attempt = recovery.diagnostics(clock.now)["next_attempt_in_seconds"]
+    # An hour after the last postponement; the loop went on for five cycles.
+    assert next_attempt is not None and 3600 - 6 * 300 <= next_attempt <= 3600
+    assert "searching once an hour" in caplog.text
     # No answer is no evidence that the part is gone: the next start still
     # expects it and searches again.
     assert OUTDOOR in inventory.resources(GATEWAY)
@@ -703,28 +710,32 @@ async def test_unusable_answer_during_the_search_uses_an_attempt(
         assert recovery.last_result == "nothing_found"
         if attempt < len(RECOVERY_SCHEDULE):
             assert recovery.state == "pending"
+            # P79: known before, so never more than an hour in between.
             assert recovery.diagnostics(clock.now)["next_attempt_in_seconds"] == (
-                RECOVERY_SCHEDULE[attempt] - delay
+                min(RECOVERY_SCHEDULE[attempt] - delay, 3600)
             )
     if individual_reads:
         assert {call.args[1] for call in reads.await_args_list} == {"/system"}
         assert {call.kwargs["fallback_reason"] for call in reads.await_args_list} == {
             "malformed"
         }
-    assert recovery.state == "given_up"
+    # X148/P79: known before, so searched every hour; the registry keeps it.
+    assert recovery.state == "hourly"
     assert f"still missing after {len(RECOVERY_SCHEDULE)} searches" in caplog.text
-    # No longer expected at the next start, but the registry keeps it.
-    assert OUTDOOR not in inventory.resources(GATEWAY)
+    assert OUTDOOR in inventory.resources(GATEWAY)
     assert MODULATION in inventory.resources(GATEWAY)
     assert {
         item.unique_id
         for item in er.async_entries_for_config_entry(registry, entry.entry_id)
     } == registered
-    # And the series sends nothing more.
+    # Nothing more within the hour, then one search.
     sent = cloud.requested("/system")
-    clock.now += 2 * 86400
+    clock.now += 3600 - 60
     await coordinator.async_refresh()
     assert cloud.requested("/system") == sent
+    clock.now += 60
+    await coordinator.async_refresh()
+    assert cloud.requested("/system") == sent + 1
 
 
 async def test_unreadable_search_envelope_is_read_individually_once(
@@ -1128,6 +1139,8 @@ async def test_diagnostics_show_the_search_without_identifiers(
         "missing_templates",
         "missing_reasons",
         "recovered",
+        "known_missing",
+        "restarts",
         "attempts",
         "attempts_planned",
         "postponed",
@@ -1321,3 +1334,32 @@ def test_many_missing_templates_are_shortened() -> None:
     assert len(templates) == 21 and templates[-1] == "…"
     recovery.plan({}, 0, 0.0)
     assert recovery.state == "none"
+
+
+def test_the_warning_names_late_reads_apart(caplog: pytest.LogCaptureFixture) -> None:
+    """P61 K6: the late reads a failed request left unread (X128) were never
+    found before; the start warning does not count them as previously
+    known, but names them apart."""
+    late = {"/heatSources/eHeater/powerElecActual", "/heatSources/x/status"}
+    missing = dict.fromkeys(["/system/sensors/x", *late], "timeout")
+    recovery = DiscoveryRecovery()
+    with caplog.at_level(logging.WARNING):
+        recovery.plan(missing, 10, 0.0, late=late)
+    assert (
+        "1 previously known PointT resources are missing after discovery and 2 "
+        "more could not be read during discovery" in caplog.text
+    )
+    caplog.clear()
+    # Only late reads: none of them was known before.
+    with caplog.at_level(logging.WARNING):
+        recovery.plan(dict.fromkeys(late, "timeout"), 10, 0.0, late=late)
+    assert "previously known" not in caplog.text
+    assert "2 PointT resources could not be read during discovery" in caplog.text
+    caplog.clear()
+    # Without late reads the warning stays as it was.
+    with caplog.at_level(logging.WARNING):
+        recovery.plan({"/system/sensors/x": "timeout"}, 10, 0.0)
+    assert (
+        "1 previously known PointT resources are missing after discovery ("
+        in caplog.text
+    )

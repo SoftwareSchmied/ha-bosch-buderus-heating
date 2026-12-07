@@ -131,6 +131,16 @@ class RefusalWave(ServiceUnavailable):
         super().__init__(406)
 
 
+class NotFoundWave(RefusalWave):
+    """X150: HTTP 404 for several readings that still show a good value, in a
+    request without any data: the gateway had no data for a moment (seen
+    after a power cut). No answer for a single reading, like ``RefusalWave``.
+    """
+
+    def __init__(self) -> None:
+        ServiceUnavailable.__init__(self, 404)
+
+
 class SignInUnavailable(ServiceUnavailable):
     """The sign-in service could not renew the access token for now.
 

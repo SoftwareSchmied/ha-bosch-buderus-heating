@@ -57,7 +57,7 @@ from custom_components.bosch_buderus_heating.water_softener import (
     softener_value,
 )
 from custom_components.bosch_buderus_heating.writes import assess_control
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 
 def reading(suffix, value=None, unit=None, circuit="sw1"):
@@ -311,7 +311,7 @@ def test_all_current_capabilities_have_unique_entities_and_correct_units(hass):
     assert len(binaries) == 3
     assert len({x.unique_id for x in [*sensors, *binaries]}) == 12
     assert all(
-        x.device_info["identifiers"] == {(DOMAIN, "softener")}
+        device_info_dict(x.device_info)["identifiers"] == {(DOMAIN, "softener")}
         for x in [*sensors, *binaries]
     )
     volume = next(

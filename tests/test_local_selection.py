@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.local_selection import (
     local_snapshot,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from tests.helpers.local_passes import immediate_local_passes
 from tests.helpers.options_menu import connection_choice
 from tests.test_local_api import read, scalar
 from tests.test_local_setup import registered
@@ -600,6 +601,7 @@ def test_new_local_readings_refresh_entities_once_and_only_for_current_sources()
         _local_pass_context=None,
         local_changed_paths=None,
     )
+    immediate_local_passes(fake)
     refresh = ManagedPointTCoordinator._local_updated
     refresh(fake)
     refresh(fake)

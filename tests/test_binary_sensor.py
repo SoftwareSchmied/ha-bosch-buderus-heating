@@ -33,7 +33,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 
 def _binary_sensor(
@@ -79,7 +79,7 @@ def test_boolean_resource_is_binary_sensor_not_regular_sensor(
     assert sensor.is_on is False
     assert not sensor.entity_description.entity_registry_enabled_default
     assert sensor.unique_id == "gateway-one:system:awayMode:enabled"
-    assert sensor.device_info["model"] == "MX300"
+    assert device_info_dict(sensor.device_info)["model"] == "MX300"
 
 
 def test_optional_defrost_state_is_enabled_for_reported_heat_source(
@@ -117,7 +117,9 @@ def test_nested_booleans_are_split_and_follow_logical_device(
     sensor = _binary_sensor(hass, resource, value_key="details.blocked")
     assert sensor.is_on is False
     assert sensor.entity_description.entity_registry_enabled_default
-    assert sensor.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
+    assert device_info_dict(sensor.device_info)["identifiers"] == {
+        (DOMAIN, "gateway-one")
+    }
     assert (
         sensor.name == "Heat generator \N{EN DASH} Current heat demand Details blocked"
     )
@@ -211,7 +213,7 @@ def test_system_fault_binary_sensor_uses_fault_tracker(
     assert sensor.is_on
     assert sensor.extra_state_attributes["codes"] == ["6249"]
     assert sensor.extra_state_attributes["active_fault_count"] == 1
-    assert sensor.device_info["model"] == "Heating system"
+    assert device_info_dict(sensor.device_info)["model"] == "Heating system"
 
 
 async def test_platform_adds_read_only_holiday_status(hass: HomeAssistant) -> None:

@@ -76,8 +76,9 @@ Verbrühschutz und Einheitensystem bleiben standardmäßig deaktiviert. Jede
 zurück; nichts wird wiederholt.
 
 - **Betriebsart Warmwasserbereiter** (`operationMode`): nur `eco`, `manual`,
-  `smart` und `scheduling`, soweit das Gerät sie auflistet. Der
-  Warmwasserbereiter zeigt diese vier Betriebsarten mit eigenen Namen; `eco`
+  `smart` und `scheduling` sowie seit 0.9.4 die Nutzungen eines
+  Tronic-Bedienteils (siehe unten), soweit das Gerät sie auflistet. Der
+  Warmwasserbereiter zeigt diese Betriebsarten mit eigenen Namen; `eco`
   ist hier nicht das „Eco+“ der übrigen Gateways.
 - **Manuelle Temperatur** (`manualsetpoint`, auch `manualSetpoint`) mit den
   Grenzen und dem Schritt des Geräts (ohne Schritt ganze Grad). Im manuellen
@@ -103,11 +104,41 @@ zurück; nichts wird wiederholt.
   löscht Home Assistant die Verläufe dabei nicht.
 
 Ein Gerät, das seine Betriebsart nur meldet (nicht beschreibbar, zum Beispiel
-`manual` oder `bath`), zeigt sie im Warmwasserbereiter an, bietet aber keine
-Änderung; `bath` erscheint als eigener Zustand „Bad“ und wird nie angeboten.
-Die festen Temperaturen dieser Stufen (`temperatureLevels/manual` und
-`temperatureLevels/bath`) sind deaktivierte, rein lesende Sensoren. Erwartet,
-an keinem echten Gerät getestet.
+`manual` oder `bath` bei einem Tronic-Bedienteil TR4001), zeigt sie im
+Warmwasserbereiter an, bietet aber keine Änderung. Eine Betriebsart, die ich
+nicht kenne, bleibt sichtbar (der Warmwasserbereiter bleibt verfügbar), wird
+aber nie angeboten.
+
+**Nutzungen eines Tronic-Bedienteils (seit 0.9.4, erwartet, an keinem
+echten Gerät getestet):** Ein WDDW2 mit Tronic-Bedienteil (Modellcode
+`ewi-dna-mpp`) listet in seiner Betriebsart neben `manual` die Nutzungen
+`handWash` (Händewaschen), `shower` (Duschen), `bath` (Bad) und `dishWash`
+(Geschirrspülen, nur bei ausgeschalteter Sicherheitstemperatur). Jede
+Nutzung, die das Gerät beschreibbar auflistet, ist im Warmwasserbereiter und
+in der Auswahl „Betriebsart Warmwasserbereiter“ wählbar und wird wie jede
+Änderung einmal gesendet und zurückgelesen. Das Gerät hat nur einen
+Sollwert: Eine Nutzung stellt ihn auf ihre feste Temperatur, und das Gerät
+meldet `manual`, sobald der Sollwert zu keiner Nutzung passt; ein
+geschriebenes `manual` ignoriert es. Wird bei einem solchen Gerät „Manuell“
+gewählt, während es eine Nutzung meldet, sende ich deshalb statt der
+Betriebsart einmal die zuletzt gesehene manuelle Temperatur an den
+Hand-Sollwert und lese sie zurück (auch im Steuerungsdialog; steht dort
+zugleich eine neue manuelle Temperatur, geht nur diese hinaus). Die
+Temperatur merkt sich der Warmwasserbereiter auch über einen Neustart. Ist
+noch keine bekannt, wird nichts gesendet, und die Meldung verweist auf die
+manuelle Temperatur, deren Einstellung das Gerät ebenfalls in den manuellen
+Modus bringt; liegt sie außerhalb der aktuellen Grenzen (etwa nach dem
+Einschalten der Sicherheitstemperatur), wird ebenfalls nichts gesendet und
+die übliche Meldung „nicht zulässig“ erscheint. Als Gerät mit Nutzungen gilt
+eines, das `handWash`, `shower` oder `dishWash` auflistet; Geräte ohne
+diese Nutzungen schreiben `manual` wie bisher.
+
+Die festen Temperaturen der Stufen (`temperatureLevels/manual`, `bath` und
+`handWash`, `shower` und `dishWash`) sind deaktivierte, rein lesende Sensoren
+mit ihren bisherigen Namen („Hand Wash“, „Shower“, „Bath“, „Dish Wash“), damit
+ihre Entitäts-IDs bleiben; seit 0.9.4 liest die Integration sie auch
+bei einem abgelehnten Verzeichnis einzeln. Erwartet, an keinem echten Gerät
+getestet.
 
 Die eigenen Sollwerte je Nutzung (`operationSetpoints`) biete ich noch nicht
 an, weil ihre Form nicht bekannt ist. Programm und Urlaub bleiben wie bisher.
@@ -172,8 +203,9 @@ the system of units stay disabled by default. Every change reads the setting fre
 one request and reads it back; nothing is sent again.
 
 - **Water heater mode** (`operationMode`): only `eco`, `manual`, `smart` and
-  `scheduling`, as far as the device lists them. The water heater shows these
-  four modes with their own names; `eco` there is not the "Eco+" of the other
+  `scheduling`, and since 0.9.4 the uses of a Tronic control panel
+  (see below), as far as the device lists them. The water heater shows these
+  modes with their own names; `eco` there is not the "Eco+" of the other
   gateways.
 - **Manual temperature** (`manualsetpoint`, also `manualSetpoint`) with the
   device's limits and step (whole degrees without a step). In the manual mode
@@ -198,10 +230,36 @@ one request and reads it back; nothing is sent again.
   new series starts. Unlike the app, Home Assistant keeps the history.
 
 A device that only reports its mode (not writable, for example `manual` or
-`bath`) shows it at the water heater without offering a change; `bath` is a
-state of its own ("Bath") and is never offered. The fixed temperatures of
-these levels (`temperatureLevels/manual` and `temperatureLevels/bath`) are
-disabled read-only sensors. Expected, untested on a real device.
+`bath` with a Tronic TR4001 control panel) shows it at the water heater
+without offering a change. A mode I do not know stays visible (the water
+heater stays available) but is never offered.
+
+**Uses of a Tronic control panel (since 0.9.4, expected, untested on a
+real device):** a WDDW2 with a Tronic control panel (model code
+`ewi-dna-mpp`) lists the uses `handWash` (hand wash), `shower`, `bath` and
+`dishWash` (dish wash, only with the safety temperature switched off) next to
+`manual` in its mode. Every use the device lists as writable can be chosen
+at the water heater and in the selection "Water heater mode", and is sent
+once and read back like every change. The device has a single setpoint: a
+use sets it to its fixed temperature, and the device reports `manual`
+whenever the setpoint matches no use; it ignores a written `manual`. So when
+"Manual" is chosen on such a device while it reports a use, I send the last
+manual temperature seen to its manual setpoint once instead of the mode and
+read it back (also in the controls dialog; with a new manual temperature in
+the same change, only that one is sent). The water heater keeps that
+temperature over a restart. Without a known one nothing is sent, and the
+message points to the manual temperature, whose change also puts the device
+into its manual mode; with one outside the current limits (for example after
+the safety temperature was switched on) nothing is sent either and the usual
+"not allowed" message appears. A device with uses is one that lists
+`handWash`, `shower` or `dishWash`; devices without these write `manual` as
+before.
+
+The fixed temperatures of the levels (`temperatureLevels/manual`, `bath`,
+`handWash`, `shower` and `dishWash`) are disabled read-only sensors with
+their names of before ("Hand Wash", "Shower", "Bath", "Dish Wash"), so their
+entity IDs stay; since 0.9.4 the integration also reads them one by
+one when the directory is refused. Expected, untested on a real device.
 
 The custom setpoints per use (`operationSetpoints`) are not offered yet,
 because their form is not known. Program and holiday stay as they were.

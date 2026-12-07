@@ -469,7 +469,10 @@ def single_room(code: str | None) -> Texts | None:
     """The single-room control group of a cause code, if it is in one."""
     if code is None or not code.isdecimal():
         return None
-    number = int(code)
+    try:
+        number = int(code)
+    except ValueError:  # P84: more digits than int() reads
+        return None
     return next(
         (texts for low, high, texts in SINGLE_ROOM if low <= number <= high), None
     )

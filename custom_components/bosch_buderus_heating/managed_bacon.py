@@ -206,6 +206,22 @@ class ManagedBaconAccount(BaconAccount):
             if operation is not None:
                 source.ensure_current()
 
+    async def _send_withdrawal(self, serial: str, fields: dict[str, Any]) -> None:
+        """X134b: a withdrawal outside a command (before an unload or a stop)
+        is sent for the device's current source and fails, instead of being
+        dropped quietly, once that source has stopped."""
+        if _operation.get() is not None:
+            await super()._send_withdrawal(serial, fields)
+            return
+        source = self.pool.sources.get(serial)
+        if source is None:
+            raise BaconError("source_stopped")
+        token = _operation.set(source)
+        try:
+            await super()._send_withdrawal(serial, fields)
+        finally:
+            _operation.reset(token)
+
     async def _selection_update(self, mqtt: Any, subject: str) -> None:
         retry = self._selection_retry_at
         if not self.selection_changed.is_set() and (

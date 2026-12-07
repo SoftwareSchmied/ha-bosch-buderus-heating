@@ -84,7 +84,7 @@ async def running_local_owner(
             self.context, self.calls, self.closed = context, [], False
             clients.append(self)
 
-        async def read(self, request):
+        async def read(self, request, **_options):
             from time import monotonic
 
             self.calls.append(request)

@@ -183,6 +183,8 @@ def test_collections_are_timed_per_generation_and_inside_passes(
         "update_pass_maximum_ms": 500,
         "update_passes_over_400_ms": 1,
         "update_pass_maximum_entities": 7,
+        "local_updates_combined": 0,
+        "local_combined_passes": 0,
     }
     # Only counts and whole milliseconds.
     values = [*report.values(), *report["garbage_collections"].values()]

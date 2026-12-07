@@ -125,6 +125,9 @@ class LocalSelection:
         self._registered_local_only: frozenset[str] = frozenset()
         # Last answer of the cloud check, only for the diagnostics summary.
         self._without_cloud = False
+        # P69: the answers of the readings the cloud refuses at the last
+        # ``changed()`` (path -> resource), to tell new answers apart.
+        self._last_supplements: dict[str, Resource] = {}
 
     def serve_registered_local_only(self, paths: frozenset[str]) -> None:
         """Also supply these registered local-only paths (never new ones)."""
@@ -320,15 +323,16 @@ class LocalSelection:
 
         Only a fresh reading counts; a late one (for example after a timeout)
         is no new evidence. Independent of the ``local_values`` option.
+        A merely paused access with a confirmed identity counts as ready (P80,
+        #168): a pause only slows the requests, so the list read before stays
+        valid within its own maximum age, like the values.
         """
-        from .local_state import LocalCondition
-
         ready = False
         for binding_id in self._local_bindings():
             state = self._runtime.local_state(binding_id)
             if state is None:
                 continue
-            ready = ready or getattr(state, "condition", None) is LocalCondition.READY
+            ready = ready or _supplying(state)
             for view in _fault_views(state):
                 if (
                     view.request.path == "/notifications"
@@ -343,15 +347,14 @@ class LocalSelection:
     def device_error_lists(self) -> tuple[LocalObservation, ...]:
         """B3: the current local device error lists (``/devices/…/errors``).
 
-        Only readings that are still current (fresh or late, from a ready
-        access); extra information next to the faults, never evidence.
+        Only readings that are still current (fresh or late, from a ready or
+        merely paused access, P80); extra information next to the faults,
+        never evidence.
         """
-        from .local_state import LocalCondition
-
         found: dict[str, LocalObservation] = {}
         for binding_id in self._local_bindings():
             state = self._runtime.local_state(binding_id)
-            if getattr(state, "condition", None) is not LocalCondition.READY:
+            if not _supplying(state):
                 continue
             for view in _fault_views(state):
                 path = view.request.path
@@ -421,6 +424,10 @@ class LocalSelection:
             # A switched-off access stops its requests: no local access then.
             if isinstance(settings, Mapping) and settings.get("enabled") is False:
                 continue
+            # X119: neither has a local access of a later version, kept unused.
+            stored = getattr(snapshot, "connections", {}).get(connection_id)
+            if getattr(stored, "unknown_access", None) is not None:
+                continue
             result.append(binding_id)
         return tuple(result)
 
@@ -438,6 +445,38 @@ class LocalSelection:
             if callable(refresh):
                 sent += int(refresh(paths))
         return sent
+
+    def supplement_snapshots(self) -> Mapping[str, ResourceSnapshot]:
+        """P69: the current local answers of the readings the cloud refuses
+        (an iCom access, ``icom_supplements``), as the snapshots of their
+        cloud entities; independent of the ``local_values`` option, since
+        the cloud has no value of them. Within an update pass: read once."""
+        return self._cached("supplements", self._compute_supplements)
+
+    def _compute_supplements(self) -> dict[str, ResourceSnapshot]:
+        from .coordinator import Freshness, ResourceSnapshot, SnapshotSource
+
+        found: dict[str, ResourceSnapshot] = {}
+        source_driver = getattr(self._runtime, "source_driver", None)
+        if not callable(source_driver):
+            return found
+        for binding_id in self._local_bindings():
+            driver = source_driver(binding_id)
+            readings = getattr(driver, "supplement_readings", None)
+            if not callable(readings):
+                continue
+            for path, reading in readings().items():
+                if path in found:
+                    continue
+                found[path] = ResourceSnapshot(
+                    reading.resource,
+                    True,
+                    reading.observed_at,
+                    reading.observed_at,
+                    source=SnapshotSource.LOCAL,
+                    freshness=Freshness.FRESH,
+                )
+        return found
 
     def running_sources(self) -> tuple[object, ...]:
         """The running local source drivers of this target, enabled first.
@@ -675,6 +714,21 @@ class LocalSelection:
                         )
         writes = self._write_marker(readings)
         access = self.has_local_access
+        # P69: a new answer of a reading the cloud refuses (or one that came
+        # or went) changes its entity alone.
+        supplements = {
+            path: snapshot.resource
+            for path, snapshot in self._compute_supplements().items()
+        }
+        earlier_supplements, self._last_supplements = (
+            self._last_supplements,
+            supplements,
+        )
+        supplement_changes = frozenset(
+            path
+            for path in supplements.keys() | earlier_supplements.keys()
+            if supplements.get(path) != earlier_supplements.get(path)
+        )
         self._last_marker = (enabled, readings, local_only, writes, access)
         self.changed_paths = (
             None
@@ -690,8 +744,9 @@ class LocalSelection:
                     )
                 )
             )
+            | supplement_changes
         )
-        return not (
+        return bool(supplement_changes) or not (
             previous is not None
             and previous[0] == enabled
             and previous[3] == writes
@@ -819,6 +874,18 @@ def _carry(
     if earlier is not None and earlier[1] is observation and earlier[0] == binding_id:
         return earlier
     return (binding_id, observation)
+
+
+def _supplying(state: object) -> bool:
+    """A ready access, or one that merely pauses with a confirmed identity
+    (P80): its fault lists read before stay valid within their own age."""
+    from .local_state import LocalCondition
+
+    condition = getattr(state, "condition", None)
+    return condition is LocalCondition.READY or (
+        condition is LocalCondition.PAUSED
+        and getattr(state, "identity_confirmed", False) is True
+    )
 
 
 def _fault_views(state: object) -> Iterable[Any]:

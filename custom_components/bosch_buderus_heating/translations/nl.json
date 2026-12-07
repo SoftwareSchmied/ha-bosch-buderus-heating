@@ -212,6 +212,7 @@
       "local_incomplete_system": "De gateway verzamelt nog de installatie-informatie. Dat kan enkele minuten duren. Wacht enkele minuten en probeer de leescontrole daarna opnieuw.",
       "local_invalid_response": "Een vereist antwoord van de gateway kon niet worden geverifieerd.",
       "local_identity_unverified": "Deze installatie is nog niet ondubbelzinnig gekoppeld. Voor de eerste configuratie is een beschikbare cloudtoegang nodig, met overeenkomende identificaties van gateway en module uit beide interfaces. Geverifieerde koppelingen kunnen daarna zonder de cloud worden gebruikt.",
+      "local_identity_incomparable": "De cloud en de lokale toegang konden niet worden vergeleken, bijvoorbeeld omdat een van beide de gegevens van de installatie nog niet volledig meldt of omdat geen enkele module aan beide kanten een serienummer heeft. Dit is geen tegenstrijdigheid. Er is niets opgeslagen. Probeer het later opnieuw; blijft de melding staan, voeg dan de diagnostiek van de vermelding toe aan een issue op GitHub.",
       "local_identity_conflict": "De identiteit van de gateway botst met de geselecteerde installatie of met een andere configuratie.",
       "local_configuration_changed": "De geselecteerde verbinding of installatie is gewijzigd. Sluit dit dialoogvenster en controleer de huidige configuratie voordat je verdergaat.",
       "local_pending_exists": "Voor deze installatie of dit gatewayadres bestaat al een andere lopende poging. Hervat of verwerp die eerst bewust.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Deze gateway hoort al bij een geconfigureerde installatie. Kies die installatie in plaats van een nieuwe.",
       "p16_icom_cannot_connect": "De gateway heeft niet geantwoord. Controleer het adres en of de gateway bereikbaar is op poort 80.",
       "p16_icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Het privéwachtwoord is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld in de huidige app bij het koppelen van de gateway of in de oude apparaat-app.",
-      "p16_icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in: de huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
+      "p16_icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt er ook om, maar stelt het niet altijd in op de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
       "p16_icom_busy": "De gateway is bezet. Probeer het over een paar minuten opnieuw.",
       "p16_icom_invalid_host": "Voer een IP-adres of hostnaam uit je thuisnetwerk in.",
       "p16_icom_invalid_gateway_password": "Voer het gatewaywachtwoord van het etiket op het apparaat in.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Verbindingstest",
-        "description": "Aanmelden mislukt: de wachtwoorden passen niet bij de gateway. Controleer ze via “iCom-toegangsgegevens wijzigen”. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in. De huidige app (HomeCom Easy, MyBuderus) vraagt bij het koppelen van de gateway om een nieuw wachtwoord als er geen is opgeslagen. Je kunt het ook instellen in de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord."
+        "description": "Aanmelden mislukt: de wachtwoorden passen niet bij de gateway. Controleer ze via “iCom-toegangsgegevens wijzigen”. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt om een nieuw wachtwoord als er geen is opgeslagen, maar stelt het niet altijd in op de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord."
       },
       "connection_test_auth_icom_reset": {
         "title": "Verbindingstest",
-        "description": "Aanmelden mislukt: op de gateway is geen privéwachtwoord meer opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in. De huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hetzelfde in via “iCom-toegangsgegevens wijzigen”."
+        "description": "Aanmelden mislukt: op de gateway is geen privéwachtwoord meer opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt er ook om, maar stelt het niet altijd in op de gateway. Voer daarna hetzelfde in via “iCom-toegangsgegevens wijzigen”."
       },
       "connection_test_certificate_changed": {
         "title": "Verbindingstest",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Toegang in- of uitschakelen",
-        "description": "Uitschakelen heeft alleen invloed op deze toegang. Andere verbindingen blijven actief. Installaties en entiteiten blijven behouden.",
+        "description": "Uitschakelen heeft alleen invloed op deze toegang. Andere verbindingen blijven actief. Installaties en entiteiten blijven behouden. Met de cloudtoegang uitgeschakeld wordt een iCom-installatie met een ingeschakelde lokale toegang volledig via die toegang uitgelezen en bediend.",
         "data": {
           "enabled": "Toegang ingeschakeld"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloudtoegang verwijderen",
-        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (tellers gaan verder vanaf de laatst getoonde waarde); een iCom-installatie behoudt daarbij haar bediening via de lokale toegang, elke andere installatie is alleen-lezen. Installaties zonder zo'n toegang behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een tijdelijke pauze liever uit.",
+        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (tellers gaan verder vanaf de laatst getoonde waarde); een iCom-installatie behoudt daarbij haar bediening via de lokale toegang, elke andere installatie is alleen-lezen. Installaties zonder zo'n toegang behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een pauze liever uit: de aanmelding blijft bewaard. Een iCom-installatie met een ingeschakelde lokale toegang werkt dan ook volledig via die toegang, ook blijvend.",
         "data": {
           "confirm": "Deze toegang verwijderen"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Streefinterval voor livewaarden"
         }
+      },
+      "local_polling_tree": {
+        "title": "Lokale opvraging",
+        "description": "Deze toegang leest de hele installatie. Bevestigde resources: {known}, nu beschikbaar: {available}. De intervallen liggen hier vast: livewaarden elke twee minuten, tragere waarden minder vaak; de documentatie beschrijft de exacte intervallen. Het interval van deze toegang heeft daarom geen effect en wordt niet getoond; het blijft opgeslagen en geldt zodra een cloudtoegang de installatie leest."
       },
       "local_values": {
         "title": "Lokale waarden voor bestaande entiteiten",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen."
         }
       },
+      "wallbox_choice": {
+        "title": "Laadpaal selecteren",
+        "description": "Elke laadpaal heeft eigen instellingen.",
+        "data": {
+          "wallbox": "Laadpaal"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultaat",
         "description": "De instellingen van de laadpaal zijn opgeslagen."
@@ -1328,9 +1340,11 @@
       "controls_locked": "Het apparaat vergrendelt momenteel deze instelling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het later opnieuw.",
       "controls_unused": "Het apparaat gebruikt deze instelling op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_curve_order": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_heat_curve_order": "Het voetpunt van de stooklijn moet gelijk aan of lager dan het eindpunt blijven. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_weather_control_off": "Deze instelling van het verwarmingscircuit werkt alleen bij weersafhankelijke regeling, en het circuit gebruikt op dit moment een andere regeling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_extra_dhw_duration_zero": "Extra warm water heeft een duur van meer dan 0 minuten nodig. Stel eerst de duur in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "extra_hot_water_full_hours": "Deze installatie stelt de duur van extra warm water in hele uren in. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_wddw2_manual_unknown": "Er is nog geen handmatige temperatuur van deze warmwaterbereider bekend. Stel in plaats daarvan de handmatige temperatuur in; de warmwaterbereider schakelt dan naar de handmatige modus. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_rejected": "Het apparaat accepteert deze waarde op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Controleer de waarde of laad de waarden opnieuw.",
       "cloud_already_connected": "Er is al een cloudverbinding geconfigureerd. Gebruik de verbindingsinstellingen daarvan om meer apparaten te selecteren of je opnieuw aan te melden. Een tweede parallelle cloudaanmelding wordt nog niet ondersteund.",
       "cloud_setup_in_progress": "Er is al een andere cloudconfiguratie geopend. Voltooi of sluit dat dialoogvenster eerst.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "De gateway verzamelt nog de installatie-informatie. Dat kan enkele minuten duren. Wacht enkele minuten en probeer de leescontrole daarna opnieuw.",
       "local_invalid_response": "Een vereist antwoord van de gateway kon niet worden geverifieerd.",
       "local_identity_unverified": "Deze installatie is nog niet ondubbelzinnig gekoppeld. Voor de eerste configuratie is een beschikbare cloudtoegang nodig, met overeenkomende identificaties van gateway en module uit beide interfaces. Geverifieerde koppelingen kunnen daarna zonder de cloud worden gebruikt.",
+      "local_identity_incomparable": "De cloud en de lokale toegang konden niet worden vergeleken, bijvoorbeeld omdat een van beide de gegevens van de installatie nog niet volledig meldt of omdat geen enkele module aan beide kanten een serienummer heeft. Dit is geen tegenstrijdigheid. Er is niets opgeslagen. Probeer het later opnieuw; blijft de melding staan, voeg dan de diagnostiek van de vermelding toe aan een issue op GitHub.",
       "local_identity_conflict": "De identiteit van de gateway botst met de geselecteerde installatie of met een andere configuratie.",
       "local_configuration_changed": "De geselecteerde verbinding of installatie is gewijzigd. Sluit dit dialoogvenster en controleer de huidige configuratie voordat je verdergaat.",
       "local_pending_exists": "Voor deze installatie of dit gatewayadres bestaat al een andere lopende poging. Hervat of verwerp die eerst bewust.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "De lokale toegang van deze installatie is bezig met zijn reguliere uitlezingen. Er is niets opgeslagen. Wacht even en probeer het opnieuw.",
       "cloud_rate_limited_until": "De cloud heeft om een pauze tot {until} gevraagd. Er is niets opgeslagen. Probeer het daarna opnieuw.",
       "cloud_local_first_conflict": "De cloud en de lokale toegang beschrijven niet dezelfde installatie. Er is niets opgeslagen. Deselecteer deze installatie om haar alleen via haar lokale toegang te blijven gebruiken.",
+      "cloud_local_first_incomparable": "De cloud en de lokale toegang konden niet worden vergeleken, bijvoorbeeld omdat een van beide de gegevens van de installatie nog niet volledig meldt of omdat geen enkele module aan beide kanten een serienummer heeft. Dit is geen tegenstrijdigheid. Er is niets opgeslagen. Probeer het later opnieuw; deselecteer deze installatie tot dan om haar via haar lokale toegang te blijven gebruiken. Blijft de melding staan, voeg dan de diagnostiek van de vermelding toe aan een issue op GitHub.",
       "local_plant_known": "Deze gateway hoort al bij een geconfigureerde installatie. Kies die installatie in plaats van een nieuwe.",
       "auth_expired": "Deze aanmeldpoging is verlopen. Open de nieuwe SingleKey ID-link die hierboven wordt getoond en meld je opnieuw aan.",
       "auth_restart": "Deze aanmeldpoging kan niet meer worden gebruikt. Open de nieuwe SingleKey ID-link die hierboven wordt getoond en meld je opnieuw aan.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "De naam mag maximaal 64 afdrukbare tekens bevatten.",
       "switch_program_aircon_setting": "Kies een modus die de airconditioner biedt en daarvoor een temperatuur binnen het bereik en de stappen ervan en een van de ventilatorsnelheden.",
       "icom_cannot_connect": "De gateway antwoordde niet. Controleer het adres en of de gateway bereikbaar is op poort 80.",
-      "icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in. De huidige app (HomeCom Easy, MyBuderus) vraagt bij het koppelen van de gateway om een nieuw wachtwoord als er geen is opgeslagen. Je kunt het ook instellen in de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord.",
-      "icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in. De huidige app (HomeCom Easy, MyBuderus) vraagt erom wanneer je de gateway koppelt; je kunt ook de oude apparaat-app (MyDevice, EasyRemote, IVT Anywhere) gebruiken, met de telefoon op hetzelfde wifi-netwerk als de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
+      "icom_invalid_auth": "Het antwoord van de gateway kon niet worden ontsleuteld. Controleer beide wachtwoorden; hoofdletters en kleine letters tellen. Meest voorkomende oorzaak: het privéwachtwoord wijkt af van dat van de gateway. Het is het persoonlijke wachtwoord van de gateway (4 tot 16 tekens), ingesteld bij het koppelen van de gateway in de app of in de oude apparaat-app. Weet je niet zeker welk het is, of is het gereset, stel het dan opnieuw in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt om een nieuw wachtwoord als er geen is opgeslagen, maar stelt het niet altijd in op de gateway. Voer daarna hier hetzelfde in. Een wachtwoord op het display van het verwarmingstoestel is niet dit wachtwoord.",
+      "icom_no_private_password": "Op de gateway is geen privéwachtwoord opgeslagen, bijvoorbeeld na een reset. Stel een nieuw wachtwoord in, bij voorkeur in de oude apparaat-app die alleen lokaal verbindt (bijvoorbeeld MyDevice, EasyRemote of IVT Anywhere), met de telefoon op hetzelfde wifi-netwerk als de gateway. Het koppelen in de huidige app (HomeCom Easy, MyBuderus) vraagt er ook om, maar stelt het niet altijd in op de gateway. Probeer het daarna hier opnieuw met hetzelfde wachtwoord.",
       "icom_busy": "De gateway is bezet. Probeer het over enkele minuten opnieuw.",
       "p16_icom_not_found": "Geen enkele gateway in het thuisnetwerk heeft met deze wachtwoorden geantwoord. Controleer beide wachtwoorden of voer het adres van de gateway in.",
       "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt.",
@@ -1787,6 +1803,10 @@
       "title": "Configuratie niet voltooid",
       "description": "De invoer \"{title}\" heeft nog geen toegang. Kies **Configureren** bij deze invoer en daarna \"Lokale toegang instellen\" (of verbind een cloudtoegang)."
     },
+    "unknown_local_access": {
+      "title": "Lokale toegang van een nieuwere versie",
+      "description": "De invoer \"{title}\" heeft een lokale toegang die een nieuwere versie van deze integratie heeft ingesteld. Deze versie kent dit soort toegang niet: hij blijft opgeslagen, maar wordt niet gebruikt, en de andere toegangen blijven werken. Werk de integratie bij om hem weer te gebruiken, of verwijder de toegang onder **Configureren → Verbindingen**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteiten lezen nu via de lokale toegang",
       "description": "{count} gebruikte entiteiten tonen hun waarde nu via de lokale toegang, met de cloudwaarde als tweede bron: {entities}. Hun entiteits-ID's, instellingen en geschiedenis blijven behouden, dus automatiseringen, scripts en dashboards blijven werken. Hun namen, categorieën en toestanden volgen nu de lokale waarde. Je kunt deze melding negeren; ze verdwijnt na de volgende herstart."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is",
-      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit. Je kunt deze melding negeren."
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft of het nieuwe entiteits-ID al een eigen geschiedenis heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's, geschiedenis en statistieken en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit; Home Assistant voegt twee geschiedenissen niet samen en bewaart de eerdere onder het oude entiteits-ID. Je kunt deze melding negeren."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entiteits-ID's aangepast aan de huidige namen ({page}/{pages})",
+      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is ({page}/{pages})",
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft of het nieuwe entiteits-ID al een eigen geschiedenis heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's, geschiedenis en statistieken en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit; Home Assistant voegt twee geschiedenissen niet samen en bewaart de eerdere onder het oude entiteits-ID. Je kunt deze melding negeren."
+    },
+    "missing_controls": {
+      "title": "Bediening ontbreekt",
+      "description": "{count} bedieningselementen ontbreken al meer dan een uur, omdat de gateway hun instellingen niet meer meldt (naam (entiteits-ID): ontbreekt sinds): {entities}. Zolang zijn ze niet beschikbaar. De integratie blijft ernaar zoeken, eenmaal per uur en opnieuw wanneer de gateway na een storing weer antwoordt, en voegt ze zelf weer toe zonder herladen; deze melding verdwijnt dan. Dit kan gebeuren na een stroomstoring van de verwarmingsinstallatie. Komt een bedieningselement niet terug, controleer dan de instelling op de regelaar of in de app."
+    },
+    "missing_controls_pages": {
+      "title": "Bediening ontbreekt ({page}/{pages})",
+      "description": "{count} bedieningselementen ontbreken al meer dan een uur, omdat de gateway hun instellingen niet meer meldt (naam (entiteits-ID): ontbreekt sinds): {entities}. Zolang zijn ze niet beschikbaar. De integratie blijft ernaar zoeken, eenmaal per uur en opnieuw wanneer de gateway na een storing weer antwoordt, en voegt ze zelf weer toe zonder herladen; deze melding verdwijnt dan. Dit kan gebeuren na een stroomstoring van de verwarmingsinstallatie. Komt een bedieningselement niet terug, controleer dan de instelling op de regelaar of in de app."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Alleen mogelijk via de cloudtoegang: dit systeem is ingesteld zonder cloudaccount. Er is niets verzonden."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Alleen mogelijk via de cloudtoegang: de cloudtoegang van deze installatie is uitgeschakeld. Schakel deze in om dit te gebruiken. Er is niets verzonden."
+    },
     "holiday_end_not_after_start": {
       "message": "Het einde moet na het begin liggen. Kies een later einde."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Er is niets verzonden; wijzig eerst de andere grens."
     },
+    "heat_curve_order": {
+      "message": "Het voetpunt van de stooklijn moet gelijk aan of lager dan het eindpunt blijven. Er is niets verzonden; wijzig eerst het andere punt."
+    },
     "rrc_weather_control_off": {
       "message": "Deze instelling van het verwarmingscircuit werkt alleen bij weersafhankelijke regeling, en het circuit gebruikt op dit moment een andere regeling. Er is niets verzonden."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Deze installatie stelt de duur van extra warm water in hele uren in. Er is niets verzonden."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Er is nog geen handmatige temperatuur van deze warmwaterbereider bekend. Stel in plaats daarvan de handmatige temperatuur in; de warmwaterbereider schakelt dan naar de handmatige modus. Er is niets verzonden."
     },
     "rrc_event_invalid_name": {
       "message": "Voer een naam in van 1 tot 32 bytes afdrukbare tekst (minder tekens bij letters met accenten of emoji)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Koelstart op basis van buitentemperatuur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Voetpunt stooklijn"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Eindpunt stooklijn"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Kamerinvloed"
+      },
       "season_cooling_threshold": {
         "name": "Koelstart op basis van buitentemperatuur"
       },
@@ -2935,6 +2989,24 @@
           "off": "Uit"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Regeltype",
+        "state": {
+          "room": "Op kamertemperatuur geregeld",
+          "outdoor": "Op buitentemperatuur geregeld",
+          "wdc": "Weersafhankelijk",
+          "wdcoptimized": "Geoptimaliseerd weersafhankelijk",
+          "wdcsimplified": "Vereenvoudigd weersafhankelijk",
+          "mpc": "Modelgebaseerde voorspellende regeling",
+          "room_flow_temperature": "Kamergeregelde aanvoertemperatuur",
+          "room_power": "Kamergeregeld vermogen",
+          "constant": "Constante regeling",
+          "valve_feedback_control": "Regeling met klepterugkoppeling",
+          "isrc": "Individuele kamerregeling (iSRC)",
+          "vbh": "VBH",
+          "external": "Externe regeling"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Koelen: bedrijfsmodus",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Handmatig",
           "smart": "Smart",
-          "scheduling": "Tijdprogramma"
+          "scheduling": "Tijdprogramma",
+          "hand_wash": "Handen wassen",
+          "shower": "Douchen",
+          "bath": "Bad",
+          "dish_wash": "Afwassen"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Tijdprogramma",
           "legacy_bus_on": "Aan",
           "legacy_bus_auto": "Automatisch",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Handen wassen",
+          "wddw2_shower": "Douchen",
+          "wddw2_dish_wash": "Afwassen"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Tijdprogramma",
               "legacy_bus_on": "Aan",
               "legacy_bus_auto": "Automatisch",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Handen wassen",
+              "wddw2_shower": "Douchen",
+              "wddw2_dish_wash": "Afwassen"
             }
           }
         }

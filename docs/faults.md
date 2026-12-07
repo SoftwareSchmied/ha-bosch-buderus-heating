@@ -385,7 +385,11 @@ one event. A fault only the local list reports appears as well.
 A fault ends only when every source taking part confirms its absence in two new,
 complete readings. A late or repeated local reading is no new evidence and
 changes nothing, and a local access that is not ready confirms nothing until its
-next new reading. While one source still reports a fault, the display counts as confirmed.
+next new reading. A short pause of the local access (for example after a server
+error of the gateway) does not count as not ready: like the values, the list
+read before stays valid within its maximum age of 15 minutes (at least three
+readings), so without a cloud the fault entities keep their state (0.9.4,
+#168). While one source still reports a fault, the display counts as confirmed.
 The local list never stands in for an unreadable cloud read: it covers only the
 system-wide error list, not the cloud's other fault sources. If the cloud has
 no fault source of its own, because it has never delivered one (it refuses or

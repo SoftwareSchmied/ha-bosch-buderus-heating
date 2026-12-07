@@ -77,6 +77,51 @@ async def test_attempts_keep_only_time_step_and_code(hass, caplog) -> None:
     assert caplog.records[0].levelno == logging.INFO
 
 
+async def test_a_comparison_reason_is_kept_as_its_fixed_detail(hass, caplog) -> None:
+    """P81 (#169): the reason of a refused system comparison, never a value."""
+    item = LocalSetupHistory(hass, "entry")
+    with caplog.at_level(logging.INFO, logger=history.__name__):
+        item.add(
+            "local_pending",
+            "local_identity_incomparable",
+            detail="no_comparable_module",
+        )
+        item.add("local_pending", "local_identity_conflict", detail="5703731019068751")
+        item.add(
+            "local_pending", "local_identity_conflict", detail="gateway_id_differs"
+        )
+        item.add("local_result", None, detail="gateway_id_differs")
+    attempts = await item.async_attempts()
+    assert [a.get("detail") for a in attempts] == [
+        "no_comparable_module",
+        None,
+        "gateway_id_differs",
+        None,
+    ]
+    assert caplog.records[0].getMessage() == (
+        "A local setup attempt failed in step local_pending: "
+        "local_identity_incomparable (no_comparable_module)"
+    )
+    # A stored detail is read back only in a known form.
+    stored = [
+        {
+            "at": attempts[0]["at"],
+            "step": "s",
+            "result": "failed",
+            "error": "e",
+            "detail": detail,
+        }
+        for detail in ("cloud_info_incomplete", "serial_5703", "http_404", 5)
+    ]
+    assert [(history._attempt(item) or {}).get("detail") for item in stored] == [
+        "cloud_info_incomplete",
+        None,
+        "http_404",
+        None,
+    ]
+    assert history.IDENTITY_CONFLICTS < history.IDENTITY_REASONS
+
+
 async def test_only_fixed_codes_are_kept(hass) -> None:
     item = LocalSetupHistory(hass, "entry")
     item.add("local_auth", "a password: hunter2")

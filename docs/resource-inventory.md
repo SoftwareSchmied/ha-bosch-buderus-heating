@@ -419,8 +419,8 @@ holds these shapes with constructed values.
 | `/heatSources/hs1/actualPower` | float, kW | like R310 (wddw2) |
 | `/system/healthStatus`, `/gateway/update/status` | string, 3 options each | read-only |
 | `/system/sensors/temperatures/chimney`, `return`, `supply_t1`, `supply_t1_setpoint` | float, °C | read-only |
-| `/heatingCircuits/hc1/heatCurveMax`, `heatCurveMin` | float, °C, writable with limits | no entity |
-| `/heatingCircuits/hc1/roomInfluence` | float, unit `K`, writable with limits | no entity |
+| `/heatingCircuits/hc1/heatCurveMax`, `heatCurveMin` | float, °C, writable with limits | number since 0.9.4 (*Heating curve end point*, *base point*) |
+| `/heatingCircuits/hc1/roomInfluence` | float, unit `K`, writable with limits | number since 0.9.4 (*Room influence*) |
 | `/heatingCircuits/hc1/suWiThreshold` | float, °C, writable with limits | like R104 (connectkey) |
 | `/heatingCircuits/hc1/supplyTemperatureSetpoint` | float, °C, read-only | **Supply temperature setpoint**, read-only |
 

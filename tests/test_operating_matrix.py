@@ -84,7 +84,10 @@ from tests.test_managed_pointt import (
 from tests.test_source_isolation import paired_target
 from tests.test_storage_migration import stored
 
-pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 
 HEAT, PEER = "000123", "gateway-b"
 PEER_NUMBER = PEER + ":heatingCircuits:hc2:manualRoomSetpoint:control"

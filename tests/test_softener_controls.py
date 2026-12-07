@@ -45,6 +45,7 @@ from custom_components.bosch_buderus_heating.writes import (
     assess_control,
     number_policy_for_resource,
 )
+from tests.ha_test_helpers import device_info_dict
 from tests.test_water_softener import coordinator_for, reading
 
 
@@ -300,7 +301,7 @@ async def test_button_uses_coordinator_and_shared_device_and_unregisters(hass):
     assert isinstance(button, BoschBuderusRegenerationButton)
     assert button.available
     assert not button.entity_description.entity_registry_enabled_default
-    assert button.device_info["identifiers"] == {
+    assert device_info_dict(button.device_info)["identifiers"] == {
         (coordinator._config_entry.domain, "softener")
     }
     await button.async_press()

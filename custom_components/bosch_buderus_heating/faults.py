@@ -42,7 +42,8 @@ FAULT_RESOLUTION_CONFIRMATIONS = 2
 LOCAL_FAULT_MAX_AGE = timedelta(minutes=15)
 LOCAL_FAULT_MISSED_READINGS = 3
 # A1: how long a view that handed its baseline to a starting source shows it
-# unchanged at most.
+# unchanged at most, unless the taking source tells whether it owns the
+# baseline (P86: then as long as the hand-over lasts).
 HAND_OVER_HOLD = LOCAL_FAULT_MAX_AGE
 MAX_FAULT_ATTRIBUTES = 25
 # FAULT-2: a required fault source that is gone for good stops blocking every
@@ -1042,6 +1043,10 @@ class FaultTracker:
         shown within its validity limit (``held``). Without it the evidence
         ends here (a stopped source).
         """
+        if hold and self._holding_for_next_source():
+            # P86: a cycle without an answer in the hand-over; the state
+            # handed over stays shown until the taking source decides.
+            return
         self._has_valid_state = False
         self._hold = self._hold and hold
         self._absence_counts.clear()
@@ -1185,6 +1190,28 @@ class FaultTracker:
         """A view that was never kept: it never writes the baseline (P49b)."""
         self._handed_over = True
 
+    def _hand_over_pending(self) -> bool:
+        """The baseline was handed over and the taking source has neither
+        published nor given it back yet.
+
+        P86: an owner that says whether it owns the baseline
+        (``owns_baseline``) bounds the hold itself, however long its start
+        takes (a cloud that fails or answers slowly); otherwise at most
+        ``HAND_OVER_HOLD``, so a hand-over that is never ended cannot stop the
+        view's fault display.
+        """
+        if not self._handed_over or self._handed_over_at is None:
+            return False
+        owns = getattr(self._hand_over_owner, "owns_baseline", None)
+        if isinstance(owns, bool):
+            return owns
+        return self._clock() - self._handed_over_at <= HAND_OVER_HOLD.total_seconds()
+
+    def _holding_for_next_source(self) -> bool:
+        """The baseline was handed to a starting source (with an owner) that
+        owns it: this tracker's display stays as it is (X152)."""
+        return self._hand_over_owner is not None and self._hand_over_pending()
+
     @property
     def baseline_known(self) -> bool:
         """The stored baseline was read, or a cloud read set one (A1).
@@ -1229,6 +1256,10 @@ class FaultTracker:
         of them, as in a cycle); only those keep a source without an answer
         waiting for one.
         """
+        if self._holding_for_next_source():
+            # P86: like the resources, the outcomes wait for the taking source
+            # (a refused read never turns the handed-over state unknown).
+            return
         now = observed_at or datetime.now(UTC)
         results = tuple(results)
         changed = self._learn_profile(
@@ -1413,6 +1444,8 @@ class FaultTracker:
 
     def record_deferred_paths(self, paths: Iterable[str]) -> None:
         """Do not retain an all-clear when active sources could not be polled."""
+        if self._holding_for_next_source():
+            return  # P86: the handed-over state stays shown unchanged
         for path in paths:
             if is_active_fault_resource_path(path):
                 self._absence_counts.clear()
@@ -1427,6 +1460,11 @@ class FaultTracker:
         observed_at: datetime | None = None,
     ) -> tuple[FaultLifecycleEvent, ...]:
         """Apply one cycle, requiring complete success before resolving faults."""
+        if self._holding_for_next_source():
+            # X152: an iCom system read in full handed its baseline to its
+            # cloud switched on again: its faults stay unchanged until that
+            # source publishes or gives it back, so none is announced twice.
+            return ()
         now = observed_at or datetime.now(UTC)
         self._expire_local()
         previous_sources = set(self._required_source_keys)
@@ -1713,14 +1751,13 @@ class FaultTracker:
             # the first complete list is the baseline, without events.
             initializing = True
         if self._handed_over and (
-            self._handed_over_at is None
-            or self._clock() - self._handed_over_at <= HAND_OVER_HOLD.total_seconds()
+            self._handed_over_at is None or self._hand_over_pending()
         ):
             # The next source of the gateway holds the baseline: this view
             # keeps showing it unchanged until that source publishes or gives
-            # it back, so no fault is announced by both (A1). Never longer
-            # than the hold, so a hand-over that is never ended cannot stop
-            # the view's fault display.
+            # it back, so no fault is announced by both (A1). Bounded by the
+            # hand-over (P86), so one that is never ended cannot stop the
+            # view's fault display.
             self._expire_local()
             return ()
         was_current = self._local_current

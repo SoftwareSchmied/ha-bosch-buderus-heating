@@ -31,13 +31,13 @@ from typing import TYPE_CHECKING, Final, Literal
 from .numbers import finite_number
 from .pointt import PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
+from .wallbox_options import OPTION_WALLBOX_HISTORY as OPTION_WALLBOX_HISTORY
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
 type Kind = Literal["chargelog", "energyhistory"]
 KINDS: Final[tuple[Kind, ...]] = ("chargelog", "energyhistory")
-OPTION_WALLBOX_HISTORY: Final = "wallbox_history"
 # The charge log covers this many days; the last session is taken from it.
 SESSION_WINDOW_DAYS: Final = 35
 # Entries read from one answer, at most.

@@ -212,6 +212,7 @@
       "local_incomplete_system": "The gateway is still collecting its system information. This can take a few minutes. Wait several minutes, then try the read check again.",
       "local_invalid_response": "A required gateway response could not be verified.",
       "local_identity_unverified": "This system has not yet been matched unambiguously. The first setup requires an available cloud access and matching gateway and module identifiers from both interfaces. Verified links can subsequently be used without the cloud.",
+      "local_identity_incomparable": "The cloud and the local access could not be compared, for example because one of them does not report the system's data completely yet or no module has a serial number on both sides. This is not a contradiction. Nothing was saved. Please try again later; if this message stays, attach the diagnostics of the entry to an issue on GitHub.",
       "local_identity_conflict": "The gateway identity conflicts with the selected installation or another setup.",
       "local_configuration_changed": "The selected connection or installation changed. Close this dialog and review the current setup before continuing.",
       "local_pending_exists": "Another pending attempt exists for this installation or gateway address. Resume or deliberately discard it first.",
@@ -228,7 +229,7 @@
       "local_plant_known": "This gateway already belongs to a configured system. Choose that system instead of a new one.",
       "p16_icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
       "p16_icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. The private password is the personal password of the gateway (4 to 16 characters), set in the current app while pairing the gateway or in the old device app.",
-      "p16_icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
+      "p16_icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) also asks for one, but does not always set it on the gateway. Then try again here with the same password.",
       "p16_icom_busy": "The gateway is busy. Try again in a few minutes.",
       "p16_icom_invalid_host": "Enter an IP address or host name of your home network.",
       "p16_icom_invalid_gateway_password": "Enter the gateway password from the device sticker.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Connection test",
-        "description": "Sign-in failed: the passwords do not fit the gateway. Check them via “Change iCom access data”. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password."
+        "description": "Sign-in failed: the passwords do not fit the gateway. Check them via “Change iCom access data”. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) asks for a new one if none is stored, but does not always set it on the gateway. Then enter the same one here. A password on the heater display is not this password."
       },
       "connection_test_auth_icom_reset": {
         "title": "Connection test",
-        "description": "Sign-in failed: the gateway has no private password stored any more, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one via “Change iCom access data”."
+        "description": "Sign-in failed: the gateway has no private password stored any more, for example after a reset. Set a new one, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) also asks for one, but does not always set it on the gateway. Then enter the same one via “Change iCom access data”."
       },
       "connection_test_certificate_changed": {
         "title": "Connection test",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Switch access on or off",
-        "description": "Disabling affects only this access. Other connections continue running. Systems and entities are retained.",
+        "description": "Disabling affects only this access. Other connections continue running. Systems and entities are retained. With the cloud access switched off, an iCom system with an enabled local access is read and controlled in full through it.",
         "data": {
           "enabled": "Access switched on"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Remove cloud access",
-        "description": "The sign-in will be removed. Selected systems with an enabled local access keep showing their local readings (counters continue from the last shown value); an iCom system also keeps its controls through the local access, every other system is read-only. Systems without such an access keep their entities without current values. If you sign in again later, the same entities continue. For a temporary pause, switch the access off instead.",
+        "description": "The sign-in will be removed. Selected systems with an enabled local access keep showing their local readings (counters continue from the last shown value); an iCom system also keeps its controls through the local access, every other system is read-only. Systems without such an access keep their entities without current values. If you sign in again later, the same entities continue. For a pause, switch the access off instead: the sign-in stays saved. An iCom system with an enabled local access then also works fully through it, also for good.",
         "data": {
           "confirm": "Remove this access"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Target interval for live values"
         }
+      },
+      "local_polling_tree": {
+        "title": "Local polling",
+        "description": "This access reads the whole system. Confirmed resources: {known}, available now: {available}. Here the intervals are fixed: live values every two minutes, slower values less often; the documentation describes the exact timing. The interval of this access therefore has no effect and is not shown; it stays saved and applies once a cloud access reads the system."
       },
       "local_values": {
         "title": "Local values for existing entities",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read."
         }
       },
+      "wallbox_choice": {
+        "title": "Select wallbox",
+        "description": "Each wallbox has its own settings.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Result",
         "description": "The wallbox settings are saved."
@@ -1328,9 +1340,11 @@
       "controls_locked": "The appliance currently locks this setting. This change was not sent. Previously confirmed changes remain applied. Try again later.",
       "controls_unused": "The appliance does not use this setting at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_curve_order": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_heat_curve_order": "The base point of the heating curve must stay at or below its end point. This change was not sent. Previously confirmed changes remain applied.",
       "controls_weather_control_off": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_extra_dhw_duration_zero": "Extra hot water needs a duration of more than 0 minutes. Set the duration first. This change was not sent. Previously confirmed changes remain applied.",
       "extra_hot_water_full_hours": "This system sets the extra hot water duration in full hours. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_wddw2_manual_unknown": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. This change was not sent. Previously confirmed changes remain applied.",
       "controls_rejected": "The appliance does not accept this value at the moment. This change was not sent. Previously confirmed changes remain applied. Check the value or reload the values.",
       "cloud_already_connected": "A cloud connection is already configured. Use its connection settings to select more devices or sign in again. A second parallel cloud sign-in is not supported yet.",
       "cloud_setup_in_progress": "Another cloud setup is already open. Finish or close that dialog first.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "The gateway is still collecting its system information. This can take a few minutes. Wait several minutes, then try the read check again.",
       "local_invalid_response": "A required gateway response could not be verified.",
       "local_identity_unverified": "This system has not yet been matched unambiguously. The first setup requires an available cloud access and matching gateway and module identifiers from both interfaces. Verified links can subsequently be used without the cloud.",
+      "local_identity_incomparable": "The cloud and the local access could not be compared, for example because one of them does not report the system's data completely yet or no module has a serial number on both sides. This is not a contradiction. Nothing was saved. Please try again later; if this message stays, attach the diagnostics of the entry to an issue on GitHub.",
       "local_identity_conflict": "The gateway identity conflicts with the selected installation or another setup.",
       "local_configuration_changed": "The selected connection or installation changed. Close this dialog and review the current setup before continuing.",
       "local_pending_exists": "Another pending attempt exists for this installation or gateway address. Resume or deliberately discard it first.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "The local access of this system is busy with its regular readings. Nothing was saved. Wait a moment and try again.",
       "cloud_rate_limited_until": "The cloud has requested a pause until {until}. Nothing was saved. Please try again after that.",
       "cloud_local_first_conflict": "The cloud and the local access do not describe the same system. Nothing was saved. Deselect this system to keep using it through its local access only.",
+      "cloud_local_first_incomparable": "The cloud and the local access could not be compared, for example because one of them does not report the system's data completely yet or no module has a serial number on both sides. This is not a contradiction. Nothing was saved. Please try again later; until then, deselect this system to keep using it through its local access. If this message stays, attach the diagnostics of the entry to an issue on GitHub.",
       "local_plant_known": "This gateway already belongs to a configured system. Choose that system instead of a new one.",
       "auth_expired": "This sign-in attempt has expired. Open the new SingleKey ID link shown above and sign in again.",
       "auth_restart": "This sign-in attempt can no longer be used. Open the new SingleKey ID link shown above and sign in again.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "The name may contain up to 64 printable characters.",
       "switch_program_aircon_setting": "Choose a mode the air conditioner offers and, for it, a temperature within its range and steps and one of its fan speeds.",
       "icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
-      "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password.",
-      "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
+      "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) asks for a new one if none is stored, but does not always set it on the gateway. Then enter the same one here. A password on the heater display is not this password.",
+      "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one, preferably in the old device app that connects only locally (for example MyDevice, EasyRemote or IVT Anywhere), with the phone in the same Wi-Fi as the gateway. Pairing in the current app (HomeCom Easy, MyBuderus) also asks for one, but does not always set it on the gateway. Then try again here with the same password.",
       "icom_busy": "The gateway is busy. Try again in a few minutes.",
       "p16_icom_not_found": "No gateway in the home network answered with these passwords. Check both passwords, or enter the gateway's address.",
       "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want.",
@@ -1787,6 +1803,10 @@
       "title": "Setup not finished",
       "description": "The entry \"{title}\" has no access yet. Select **Configure** on it and then \"Set up local access\" (or connect a cloud access)."
     },
+    "unknown_local_access": {
+      "title": "Local access of a newer version",
+      "description": "The entry \"{title}\" has a local access that a newer version of this integration set up. This version does not know this kind of access: it stays saved but unused, and the other accesses keep working. Update the integration to use it again, or remove the access under **Configure → Connections**."
+    },
     "local_only_entities_continued": {
       "title": "Entities now read from the local access",
       "description": "{count} entities in use now show their reading from the local access, with the cloud reading as the second source: {entities}. Their entity IDs, settings and history stay, so automations, scripts and dashboards keep working. Their names, categories and states now follow the local reading. You can ignore this notice; it disappears after the next restart."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "Entity IDs kept because the new one is taken",
-      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID (old → wanted): {entities}. They keep their entity IDs and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity. You can ignore this notice."
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID or the new entity ID already has a history of its own (old → wanted): {entities}. They keep their entity IDs, history and statistics and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity; Home Assistant does not merge two histories and keeps the earlier one under the old entity ID. You can ignore this notice."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entity IDs changed to the current names ({page}/{pages})",
+      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Home Assistant does not update the Energy dashboard: choose the energy sources and devices with a changed entity ID there again; their history and statistics stay. Entity IDs you changed yourself stay as they are. You can ignore this notice."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entity IDs kept because the new one is taken ({page}/{pages})",
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID or the new entity ID already has a history of its own (old → wanted): {entities}. They keep their entity IDs, history and statistics and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity; Home Assistant does not merge two histories and keeps the earlier one under the old entity ID. You can ignore this notice."
+    },
+    "missing_controls": {
+      "title": "Controls missing",
+      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once an hour and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
+    },
+    "missing_controls_pages": {
+      "title": "Controls missing ({page}/{pages})",
+      "description": "{count} controls have been missing for more than an hour because the gateway no longer reports their settings (name (entity ID): missing since): {entities}. Meanwhile they are unavailable. The integration keeps searching for them, once an hour and again when the gateway answers after an outage, and adds them back by itself without a reload; this notice then disappears. This can happen after a power cut of the heating system. If a control does not come back, check the setting on the controller or in the app."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Only possible through the cloud access: this system is set up without a cloud account. Nothing was sent."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Only possible through the cloud access: the cloud access of this system is switched off. Switch it on to use this. Nothing was sent."
+    },
     "holiday_end_not_after_start": {
       "message": "The end must be after the start. Please choose a later end."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. Nothing was sent; change the other limit first."
     },
+    "heat_curve_order": {
+      "message": "The base point of the heating curve must stay at or below its end point. Nothing was sent; change the other point first."
+    },
     "rrc_weather_control_off": {
       "message": "This heating circuit setting only works with weather-compensated control, and the circuit uses another control at the moment. Nothing was sent."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "This system sets the extra hot water duration in full hours. Nothing was sent."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "No manual temperature of this water heater is known yet. Set the manual temperature instead; the water heater then switches to its manual mode. Nothing was sent."
     },
     "rrc_event_invalid_name": {
       "message": "Enter a name with 1 to 32 bytes of printable text (fewer characters with umlauts or emoji)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Cooling start outdoor temperature"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heating curve base point"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heating curve end point"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Room influence"
+      },
       "season_cooling_threshold": {
         "name": "Cooling start outdoor temperature"
       },
@@ -2935,6 +2989,24 @@
           "off": "Off"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Control type",
+        "state": {
+          "room": "Room temperature controlled",
+          "outdoor": "Outdoor temperature controlled",
+          "wdc": "Weather-compensated",
+          "wdcoptimized": "Optimized weather-compensated",
+          "wdcsimplified": "Simplified weather-compensated",
+          "mpc": "Model predictive control",
+          "room_flow_temperature": "Room-controlled flow temperature",
+          "room_power": "Room-controlled power",
+          "constant": "Constant control",
+          "valve_feedback_control": "Valve feedback control",
+          "isrc": "Individual room control (iSRC)",
+          "vbh": "VBH",
+          "external": "External control"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Cooling: operation mode",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Smart",
-          "scheduling": "Schedule"
+          "scheduling": "Schedule",
+          "hand_wash": "Hand wash",
+          "shower": "Shower",
+          "bath": "Bath",
+          "dish_wash": "Dish wash"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Schedule",
           "legacy_bus_on": "On",
           "legacy_bus_auto": "Automatic",
-          "wddw2_bath": "Bath"
+          "wddw2_bath": "Bath",
+          "wddw2_hand_wash": "Hand wash",
+          "wddw2_shower": "Shower",
+          "wddw2_dish_wash": "Dish wash"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Schedule",
               "legacy_bus_on": "On",
               "legacy_bus_auto": "Automatic",
-              "wddw2_bath": "Bath"
+              "wddw2_bath": "Bath",
+              "wddw2_hand_wash": "Hand wash",
+              "wddw2_shower": "Shower",
+              "wddw2_dish_wash": "Dish wash"
             }
           }
         }

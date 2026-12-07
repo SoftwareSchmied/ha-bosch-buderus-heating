@@ -25,6 +25,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+from tests.ha_test_helpers import device_info_dict
 from tests.test_local_api import read, scalar
 from tests.test_local_selection import TARGET, FakeRuntime
 from tests.test_pointt_water_heater import ACTUAL, setup
@@ -274,7 +275,9 @@ async def test_status_entity_belongs_to_the_gateway_device(hass: HomeAssistant) 
     from custom_components.bosch_buderus_heating.const import DOMAIN
 
     _, coordinator, _, _ = setup(hass)
-    assert control(coordinator).device_info["identifiers"] == {(DOMAIN, "gateway")}
+    assert device_info_dict(control(coordinator).device_info)["identifiers"] == {
+        (DOMAIN, "gateway")
+    }
 
 
 async def test_status_entity_re_evaluates_when_a_pause_ends(

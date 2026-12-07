@@ -378,7 +378,20 @@ async def test_an_unusable_current_is_left_out_and_reported(hass, limit):
     with pytest.raises(WallboxLimitSkipped):
         await async_set_legacy_mode(coordinator, "manual", sleep=recorder(fake))
     assert fake.writes() == [("POST", "force/limitReset", {})]
+    # P63: the first step was confirmed, the second left out.
+    assert coordinator.write_counts == {"mode_incomplete": 1}
+    (trace,) = coordinator.write_traces.as_dict()["recent"]
+    assert trace["result"] == "incomplete"
+    assert trace["error"] == "WallboxLimitSkipped"
+
+
+async def test_a_complete_mode_change_is_traced_as_confirmed(hass):
+    coordinator, fake = await legacy(hass, **{"telemetry/forceActive": "on"})
+    fake.telemetry(limit="16")
+    await async_set_legacy_mode(coordinator, "manual", sleep=recorder(fake))
     assert coordinator.write_counts == {"mode_confirmed": 1}
+    (trace,) = coordinator.write_traces.as_dict()["recent"]
+    assert trace["result"] == "confirmed"
 
 
 async def test_the_messages_of_the_selection(hass):

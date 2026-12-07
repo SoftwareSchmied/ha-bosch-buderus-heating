@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import aiomqtt
 import pytest
 
+from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.bacon.client import BaconClient
 from custom_components.bosch_buderus_heating.bacon.models import (
     BaconError,
@@ -1336,6 +1337,279 @@ async def test_a_failed_withdrawal_is_not_counted_and_not_repeated():
     assert shadow.updates == [{"mode": "on"}, {"mode": None}]
     assert account.withdrawn_commands == 0
     assert account.diagnostics()["withdrawn_commands"] == 0
+
+
+async def unconfirmed_heat(account, shadow, desired=None):
+    """Start a command the unit does not take; return once it went out."""
+    desired = desired or {"mode": "heat"}
+    sent = asyncio.Event()
+    serve = shadow.publish
+
+    async def publish(name, payload, **kwargs):
+        await serve(name, payload, **kwargs)
+        if name.endswith("/update"):
+            sent.set()
+
+    account._mqtt.publish.side_effect = publish
+    command = asyncio.create_task(
+        account.write_state("serial-A", desired, lambda d, v: True)
+    )
+    await sent.wait()
+    return command
+
+
+def withdrawals(account, *, lost=False, hang=None):
+    """The null requests a stop sends: lost on their way, or hanging until
+    ``hang`` is set."""
+    serve = account._mqtt.publish.side_effect
+
+    async def publish(name, payload, **kwargs):
+        if name.endswith("/update") and None in (
+            json.loads(payload)["state"]["desired"].values()
+        ):
+            if lost:
+                raise aiomqtt.MqttError("lost")
+            if hang is not None:
+                await hang.wait()
+        await serve(name, payload, **kwargs)
+
+    account._mqtt.publish.side_effect = publish
+
+
+def successor(shadow):
+    """A new session of the same account after a reload, on the same cloud."""
+    account = environment()
+    shadow.account = account
+    account._mqtt.publish.side_effect = shadow.publish
+    return account
+
+
+@pytest.mark.parametrize("stop", ["unload", "cancel"])
+async def test_a_reload_during_an_unconfirmed_command_leaves_no_busy_field(stop):
+    """X134: the unit has not taken the mode yet when a reload stops the
+    command. Its open request stays in the cloud, as nothing gets through
+    any more (X134b: the withdrawal of the unload is lost); the next
+    session's command of that field replaces it instead of waiting for it
+    as busy."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    if stop == "unload":
+        withdrawals(account, lost=True)
+        await account.close()
+        with pytest.raises(BaconError, match="command_unconfirmed"):
+            await command
+    else:
+        command.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await command
+    assert shadow.desired == {"mode": "heat"}
+    assert account.withdrawn_commands == 0
+    # After the reload the unit takes requests again.
+    shadow.accepts = bool
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    assert result.reported["mode"] == "dry"
+    assert shadow.desired == {}
+    assert shadow.updates == [{"mode": "heat"}, {"mode": "dry"}]
+    # Nothing of the old command is left over for a later one.
+    assert await account.write_state("serial-A", {"mode": "auto"}, lambda d, v: True)
+
+
+@pytest.mark.parametrize("end", ["waiting", "stopped", "handed_over"])
+async def test_a_command_ended_before_it_was_sent_keeps_the_left_request(end):
+    """P61 R4: a command that would replace an own request left open (X134)
+    ends before its message reaches the connection: it waited for its turn
+    to send when a reload cancelled it, or its source stopped first. In the
+    cloud the old request stays, so it stays remembered and the next command
+    replaces it instead of waiting for it as busy. A command whose message
+    was handed over may be out: its value is remembered instead."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    assert bacon_session._LEFT_OPEN == {("account-A", "serial-A"): {"mode": "heat"}}
+    account = successor(shadow)
+    turn = asyncio.Event()
+    if end == "handed_over":
+        serve = shadow.publish
+
+        async def publish(name, payload, **kwargs):
+            await serve(name, payload, **kwargs)
+            if name.endswith("/update"):
+                turn.set()
+                await asyncio.Event().wait()  # no acknowledgement
+
+        account._mqtt.publish.side_effect = publish
+    else:
+        publish = account._publish
+
+        async def before_sending(serial, suffix, payload):
+            if suffix != "shadows/state/update":
+                await publish(serial, suffix, payload)
+                return
+            if end == "stopped":
+                raise BaconError("source_stopped")
+            turn.set()
+            await asyncio.Event().wait()  # the publish lock never frees
+
+        account._publish = before_sending
+    second = asyncio.create_task(
+        account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    )
+    if end == "stopped":
+        with pytest.raises(BaconError, match="command_unconfirmed"):
+            await second
+    else:
+        await turn.wait()
+        second.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await second
+    sent = end == "handed_over"
+    assert shadow.desired == {"mode": "dry" if sent else "heat"}
+    assert {
+        ("account-A", "serial-A"): {"mode": "dry" if sent else "heat"}
+    } == bacon_session._LEFT_OPEN
+    # The unit takes requests again: the next command is no busy one.
+    shadow.accepts = bool
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "auto"}, lambda d, v: True)
+    assert result.reported["mode"] == "auto"
+    assert shadow.desired == {}
+    assert bacon_session._LEFT_OPEN == {}
+
+
+async def test_a_left_request_changed_by_another_source_still_waits():
+    """X134: only the own value left open is replaced. When another source
+    has requested another value of the field since, a command still waits."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    shadow.desired = {"mode": "fan"}
+    account = successor(shadow)
+    with pytest.raises(BaconError, match="busy"):
+        await account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    assert shadow.desired == {"mode": "fan"}
+    assert shadow.updates == [{"mode": "heat"}]
+
+
+async def test_a_left_request_of_a_value_the_unit_shows_is_taken_back():
+    """X134: the new command asks for the value the unit already shows. It
+    sends no command, but takes back the old open request once, so the unit
+    does not carry it out much later."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "cool"}, lambda d, v: True)
+    assert result.reported["mode"] == "cool"
+    assert shadow.desired == {}
+    assert shadow.updates == [{"mode": "heat"}, {"mode": None}]
+    assert account.withdrawn_commands == 1
+
+
+async def test_an_unload_takes_back_an_open_command_first():
+    """X134b: an unload (also the one of a reload) first takes back the open
+    field of a running command with null, while the connection still sends.
+    Nothing is kept as open, and the next session sends only its command."""
+    account = environment()
+    account._timeout = 30  # the command waits on; only the unload ends it
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    await account.close()
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await command
+    assert shadow.updates == [{"mode": "heat"}, {"mode": None}]
+    assert shadow.desired == {}
+    assert account.withdrawn_commands == 1
+    assert bacon_session._LEFT_OPEN == {}
+    shadow.accepts = bool
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "dry"}, lambda d, v: True)
+    assert result.reported["mode"] == "dry"
+    assert shadow.updates == [{"mode": "heat"}, {"mode": None}, {"mode": "dry"}]
+    assert account.withdrawn_commands == 0
+
+
+async def test_a_withdrawal_that_hangs_never_holds_up_the_unload():
+    """X134b: best effort. A withdrawal that gets no answer is given up after
+    about two seconds altogether; the unload goes on, and the open field
+    stays kept for the next command (X134)."""
+    account = environment()
+    account._timeout = 30
+    shadow = ShadowService(account, {"mode": "cool"}, lambda key: False)
+    command = await unconfirmed_heat(account, shadow)
+    hang = asyncio.Event()
+    withdrawals(account, hang=hang)
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    async with asyncio.timeout(10):
+        await account.close()
+    assert 1.9 <= loop.time() - started < 3
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await command
+    assert shadow.updates == [{"mode": "heat"}]
+    assert account.withdrawn_commands == 0
+    assert bacon_session._LEFT_OPEN == {("account-A", "serial-A"): {"mode": "heat"}}
+    hang.set()
+
+
+@pytest.mark.parametrize("shown", [False, True])
+async def test_the_next_command_takes_back_own_open_requests_of_other_fields(shown):
+    """X134b: Turbo the unit did not take stays open after a reload. The
+    next command to the unit, of another field, also takes it back with null,
+    also when that command itself needs no sending."""
+    account = environment()
+    shadow = ShadowService(
+        account, {"mode": "cool", "fullPowerEnabled": False}, lambda key: False
+    )
+    command = await unconfirmed_heat(account, shadow, {"fullPowerEnabled": True})
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    shadow.accepts = bool
+    account = successor(shadow)
+    mode = "cool" if shown else "heat"
+    result = await account.write_state("serial-A", {"mode": mode}, lambda d, v: True)
+    assert result.reported["mode"] == mode
+    assert shadow.desired == {}
+    assert shadow.updates == [
+        {"fullPowerEnabled": True},
+        {"fullPowerEnabled": None},
+        *([] if shown else [{"mode": "heat"}]),
+    ]
+    assert account.withdrawn_commands == 1
+    assert bacon_session._LEFT_OPEN == {}
+
+
+async def test_an_open_request_of_another_field_changed_since_stays():
+    """X134b: another source (the app) has requested another fan speed since.
+    That request is not ours: the next command neither takes it back nor
+    waits for it."""
+    account = environment()
+    shadow = ShadowService(
+        account, {"mode": "cool", "fanSpeed": "low"}, lambda key: False
+    )
+    command = await unconfirmed_heat(account, shadow, {"fanSpeed": "high"})
+    command.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await command
+    shadow.desired = {"fanSpeed": "auto"}
+    shadow.accepts = lambda key: key != "fanSpeed"
+    account = successor(shadow)
+    result = await account.write_state("serial-A", {"mode": "heat"}, lambda d, v: True)
+    assert result.reported["mode"] == "heat"
+    assert shadow.desired == {"fanSpeed": "auto"}
+    assert shadow.updates == [{"fanSpeed": "high"}, {"mode": "heat"}]
+    assert account.withdrawn_commands == 0
 
 
 @pytest.mark.parametrize("reports", [True, False])
