@@ -615,6 +615,59 @@ def test_a_month_with_a_value_discarded_as_implausible(held) -> None:
         assert ledger.stats["import_month_corrections"] == 1
 
 
+@pytest.mark.parametrize("answers", ["one", "day_later"])
+def test_a_discarded_hour_the_plant_counts_in_its_day_and_month(answers) -> None:
+    """A discarded hour (above the bound per hour, below the bound per day)
+    that the plant's own day and month values hold: the hour stays a gap in
+    the statistics, while the entities show the plant's day and month. The
+    month's correction then brings the hour's energy back in the month's
+    last hour, once: the month of the statistics is the month of the entity.
+    The plant's day comes in the same answer as the hours, or in a later one
+    (the local history, the cloud's month by the day)."""
+    ledger, statistic = Ledger(DHW), Statistic()
+    now = local(2026, 12, 7) + timedelta(minutes=20)
+    spike_start = local(2026, 11, 27, 4)
+    hourly = [(0.25, 1)] * 17 + [(0.0, 1)] * 7
+    hourly[4] = (500.0, 1)  # 16 hours of 0.25 kWh besides
+    plant_days = [(4.0, 24)] * 30
+    plant_days[26] = (504.0, 24)  # 27 November with the discarded hour
+    november = months(date(2026, 11, 1), [(617.0, 1)])  # the days net 3 kWh
+    if answers == "one":
+        read(
+            ledger,
+            now,
+            days(date(2026, 11, 1), plant_days),
+            hours(local(2026, 11, 27), hourly),
+            november,
+            full=True,
+        )
+    else:
+        read(
+            ledger,
+            local(2026, 11, 28, 1) + timedelta(minutes=20),
+            hours(local(2026, 11, 27), hourly),
+        )
+        assert ledger.day(date(2026, 11, 27))[0] == pytest.approx(4.0)  # type: ignore[index]
+        read(ledger, now, days(date(2026, 11, 1), plant_days), november, full=True)
+    assert ledger.stats["discarded_implausible"] == 1
+    assert ledger.doubtful == {"2026-11": 500.0}
+    assert ledger.day(date(2026, 11, 27))[0] == 504.0  # type: ignore[index]
+    assert ledger.start_import(0.0, Z)
+    statistic.apply(ledger.plan(now.astimezone(UTC), Z))
+    entity = period_value(ledger, Period.PREVIOUS_MONTH, date(2026, 12, 7))
+    assert entity is not None and entity.final
+    assert entity.resolution == "monthly" and entity.y == 617.0
+    # The hour itself is a gap: no row, and its day without it.
+    assert utc(spike_start) not in statistic.rows
+    day_start = utc(local(2026, 11, 27))
+    assert statistic.change(day_start, day_start + 24 * 3600) == pytest.approx(4.0)
+    # The month's correction holds it, once: 617 - 30 days of 4 kWh.
+    assert statistic.steps().get(LAST_HOUR) == pytest.approx(497.0)
+    assert statistic.change(*NOVEMBER) == pytest.approx(entity.y)
+    assert ledger.stats["import_month_doubtful"] == 1
+    assert ledger.stats["import_month_corrections"] == 1
+
+
 def test_a_month_confirmed_after_the_wait_without_a_last_hour_is_redone() -> None:
     """The month's last hour is a gap (a defrost) and the month value is
     confirmed only after the wait: the month counts its days with a row of

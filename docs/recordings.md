@@ -549,17 +549,23 @@ of the month.
     (see [plausibility bound](#plausibility-bound)), that is, it exceeds the
     sum of the month's days by at least half that value, the month is
     counted from its days, in the entities as in the statistics; with a day
-    missing the plant's month value stays for both. The diagnostics count
-    such months (`import_month_doubtful`).
+    missing the plant's month value stays for both. Where the plant's own
+    day value holds a discarded hour as well (the day stays within its
+    bound), the month does not exceed its days, so the plant's month value
+    stays: the hour remains a gap in the statistics, and the month's
+    correction brings its energy back in the month's last hour, once, so
+    the month still equals the entity. The diagnostics count such months
+    (`import_month_doubtful`).
   - Every energy recording, for every heat source including the heat pump
     of a hybrid system and an iCom gateway, local and cloud alike; not
     starts, working time or temperatures.
   - **Days:** as a rule a day of the statistics is the entity's day
     (*yesterday*). Exceptions: the last day of a corrected month also holds
     the month's correction (the plant nets the defrost hours only in its
-    months, not in its hours and days), and days the import fills from a
+    months, not in its hours and days), days the import fills from a
     month's rest (days without data of their own) have no day of their
-    own.
+    own, and a day with a discarded hour that the plant's own day value
+    holds lacks that hour (the entity shows the plant's day).
   - Only a month the import has from its first day on. An import begins at
     the plant's first recorded month and fills that month up to its month
     value anyway (see above); `import_month_fix_partial` only guards an
@@ -583,8 +589,11 @@ of the month.
   heat pump, 500 for a boiler, days and months scaled, see
   [plausibility bound](#plausibility-bound)) are discarded and counted in
   the diagnostics. The bound only catches obvious garbage. A discarded
-  hour counts as a gap: the other hours of its day are imported, and the
-  day is summed up without it.
+  hour counts as a gap: it gets no row, the other hours of its day are
+  imported, and a day summed from its hours is summed up without it. A
+  month of energy still ends at the value of its entity: where the plant's
+  own day and month values hold the discarded hour, the month's correction
+  brings its energy back in the month's last hour (see above).
 - A day whose hours cannot be placed on a change of summer time is imported
   as one day.
 - Switching the import off keeps what was imported; switching it on again
@@ -651,7 +660,9 @@ of another sample rate is left out as `answer_unknown_rate`.
 ## Plausibility bound
 
 An energy value above the bound per hour (a day 25 times, a month 745 times
-the bound) is discarded as `implausible`; a discarded hour is a gap. The
+the bound) is discarded as `implausible`; a discarded hour is a gap among the
+hours, while a finished month of the statistics still ends at the value of
+its entity (see [Import into the statistics](#import-into-the-statistics)). The
 bound is 90 kWh per hour for the recordings of a heat pump. A recording that
 counts a boiler has 500 kWh per hour: the boiler recordings
 (`actualCHPower`, `actualDHWPower`, the consumed energy), a burner part and,
