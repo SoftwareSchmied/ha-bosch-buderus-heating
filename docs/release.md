@@ -52,19 +52,27 @@ Automated checks on the release state (2026-12-07, run locally unless noted):
 
 | Check | Environment | Result |
 |---|---|---|
-| Full suite, current version | Home Assistant 2026.12.0, local, four parallel workers | pending |
-| Full suite, minimum version | Home Assistant 2026.5.4, local | pending |
+| Full suite, current version | Home Assistant 2026.12.0, local, four parallel workers | 26581 passed, 6 skipped (the long chaos tests apart) |
+| Full suite, minimum version | Home Assistant 2026.5.4, local, three parallel workers | 26576 passed, 11 skipped (the long chaos tests apart) |
 | Compatibility suite | Home Assistant 2026.9.2, CI | pending |
-| Strict Mypy, Ruff lint and formatting | local | pending |
-| Dependency audit and hassfest | local | pending |
-| Frontend tests and dialog browser tests | Home Assistant 2026.12.0 and 2026.5.4 with their frontends, local | pending |
-| Release tests | local, clean clone | pending |
-| Release archive and SHA-256 | local build on a clean clone | pending |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 417 files; Ruff clean, 1279 files formatted |
+| Dependency audit and hassfest | local | no known vulnerabilities in 37 packages; hassfest of Home Assistant 2026.12.0 without findings |
+| Frontend tests and dialog browser tests | Home Assistant 2026.12.0 and 2026.5.4 with their frontends, local | dialog browser tests: 14 passed on each version (frontend 20261125.4 and 20260429.4); frontend tests (`npm test`): all six files passed |
+| Release tests | local, clean clone | release, repository, wording, workflow and CI selection tests: 140 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 29,591 characters |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.4 without tests or bytecode, with the same result: 475 files, SHA-256 `74087d4ddae1168a78b5f8cf371afc5f877618eb23f08a95fe7ea2aa9fa0c9b2` |
 | GitHub checks | PR and release workflow | pending: all required checks of the PR must pass before the merge |
 
-Checks on a real installation with the candidate before the version change
-(Home Assistant 2026.11, installed after a full Home Assistant backup, reading
-only, without changes to the heating system): pending.
+Checks on a real installation with the release archive (Home Assistant
+2026.11.3, a K40 heat pump with the local access next to the cloud, installed
+on 2026-12-07 after a full Home Assistant backup, reading only, without
+changes to the heating system), observed for one hour: the entry loaded, the
+cloud and the local access were ready, the cloud answered every request
+without an error (about 100 requests in the hour), the entity IDs stayed the
+same with no entity added or removed, the same entities as before were
+unavailable, and the log showed no error of the integration. The previous
+month kept the confirmed values (1786 kWh of heat for heating and 119 kWh for
+hot water), and the primary circuit spread came from TC3. Home Assistant used
+about 1.4 to 3.2 % CPU.
 
 Not yet confirmed on real hardware: an iCom system read in full through its
 local access with the cloud access switched off, the readings an iCom gateway
@@ -75,7 +83,8 @@ signals over the cloud, the pause per path on a gateway that answers single
 paths with a server error (#168), the comparison of #169, the lower CPU load
 on an installation affected by #150, the look-up of the temporary setpoint
 after a change to automatic mode, the wallbox settings per wallbox, the iCom
-readings named in this version (#166) and the month correction of the imported statistics at a real month end.
+readings named in this version (#166) and the month correction of the
+imported statistics at a real month end.
 
 ### 0.9.4 release checklist
 
