@@ -287,6 +287,38 @@ def _parse_numeric_error_states(
 # A4/#73: the state a flow reports below its sensor's measuring range, as the
 # local access declares it ("lowflow", "LOW_FLOW").
 _LOW_FLOW_STATE = re.compile(r"(?:^|[^a-z0-9])low[_ -]?flow(?:[^a-z0-9]|$)")
+# P94: the names an error marker can have in the diagnostics; a flow below the
+# range of its sensor is "low_flow", whatever its spelling.
+LOW_FLOW_NAME = "low_flow"
+ERROR_STATE_NAMES = frozenset(
+    {*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE, LOW_FLOW_NAME}
+)
+
+
+def _parse_error_state_names(
+    value: object, keys: tuple[str, ...] = NUMERIC_ERROR_STATES
+) -> tuple[tuple[int | float, str], ...]:
+    """P94: each error marker with the name of its entry (``ERROR_STATE_NAMES``
+    only), by the same rules as the markers themselves; for the diagnostics,
+    which tell the name and never the value."""
+    if not isinstance(value, list):
+        return ()
+    names: set[tuple[int | float, str]] = set()
+    for item in value[:MAX_STATE_ENTRIES]:
+        if not isinstance(item, Mapping):
+            continue
+        for key in keys:
+            marker = _state_marker(item.get(key))
+            if marker is not None:
+                names.add((marker, key))
+        for key, raw in item.items():
+            if (
+                isinstance(key, str)
+                and _LOW_FLOW_STATE.search(key.casefold()) is not None
+                and (marker := _state_marker(raw)) is not None
+            ):
+                names.add((marker, LOW_FLOW_NAME))
+    return tuple(sorted(names))
 
 
 def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
@@ -499,11 +531,13 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
     minimum = _metadata_number(data, "minValue", metadata_issues)
     maximum = _metadata_number(data, "maxValue", metadata_issues)
 
-    numeric_error_values, numeric_error_states_valid = _parse_numeric_error_states(
-        data.get("state"),
+    error_keys = (
         (*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE)
         if resource_path in NOT_AVAILABLE_PATHS
-        else NUMERIC_ERROR_STATES,
+        else NUMERIC_ERROR_STATES
+    )
+    numeric_error_values, numeric_error_states_valid = _parse_numeric_error_states(
+        data.get("state"), error_keys
     )
     below_range_values = _parse_below_range_states(data.get("state"))
     if below_range_values:
@@ -562,6 +596,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             numeric_error_values=numeric_error_values,
             numeric_error_states_valid=numeric_error_states_valid,
             below_range_values=below_range_values,
+            error_state_names=_parse_error_state_names(data.get("state"), error_keys),
             off_values=_parse_off_states(data.get("state")),
             step_size=step_size,
             step_size_valid=step_size_valid,

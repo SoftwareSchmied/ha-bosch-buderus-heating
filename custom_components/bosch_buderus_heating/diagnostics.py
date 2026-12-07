@@ -54,6 +54,7 @@ from .device_family import BUS_CAN, FAMILY_ICOM, K21_CLASSES
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
+from .entity_gaps import entities_without_value
 from .firmware_updates import existing_tracker
 from .heat_generator_sensor import heat_generator_diagnostics
 from .holidays import (
@@ -63,6 +64,7 @@ from .holidays import (
 from .humidity_reading import humidity_state
 from .icom_diagnostics import icom_diagnostics
 from .icom_profile import is_icom_gateway
+from .icom_supplements import display_with_code
 from .legacy_bus_controls import can_diagnostics
 from .local_only import hybrid_detected_from, hybrid_evidence, volume_flow_path
 from .local_only_heal import diagnostics as local_only_heal_diagnostics
@@ -665,8 +667,9 @@ def _views_without_cloud(
     """A5: plants shown without a running cloud, per target.
 
     The kind of view, whether its local error list is current, how many of
-    its entities are shown and available, and its active fault count. No
-    identifiers, paths or values.
+    its entities are shown and available, and its active fault count; P94:
+    the entities without a value with masked paths and fixed reasons. No
+    identifiers or values.
     """
     state = runtime.connections
     snapshot = state.snapshot
@@ -704,6 +707,10 @@ def _views_without_cloud(
                     "local_list_current": faults.local_list_current,
                     "entities": len(shown),
                     "entities_available": available,
+                    # P94 (#146, #166): which of them show no value and why.
+                    "entities_without_value": _entities_without_value(
+                        runtime, view, shown
+                    ),
                     "active_faults": len(faults.active_faults),
                     # Schema 47: as in the gateway report.
                     **(
@@ -723,6 +730,25 @@ def _views_without_cloud(
             _LOGGER.debug("View without a cloud not reportable", exc_info=True)
             reports.append({"target": targets.get(target_id), "error": "unavailable"})
     return sorted(reports, key=lambda item: (item["target"] or 0, item.get("kind", "")))
+
+
+def _entities_without_value(
+    runtime: ManagedEntry, view: Any, entries: list[er.RegistryEntry]
+) -> dict[str, object]:
+    """P94: the entities of a view without a value, each with a fixed reason
+    (``entity_gaps``); for an iCom gateway read in full through its local
+    access with the display code of its answer. Guarded: an error gives a
+    fixed note, the rest of the view stays."""
+    try:
+        return entities_without_value(
+            view,
+            entries,
+            runtime.hass.states.get,
+            icom=getattr(view, "reads_gateway_tree", False) is True,
+        )
+    except Exception:  # the report must stay available
+        _LOGGER.debug("Entities without a value not reportable", exc_info=True)
+        return {"error": "unavailable"}
 
 
 def _with_component_devices(plant: dict[str, Any], view: Any) -> dict[str, Any]:
@@ -1066,6 +1092,7 @@ def _gateway_diagnostics(
                 coordinator.resource_pause_remaining_seconds(resource.path),
                 group=coordinator.polling_group(resource),
                 context=context,
+                icom_tree=getattr(coordinator, "reads_gateway_tree", False) is True,
             )
             for resource in sorted(
                 resources, key=lambda item: _path_template(item.path)
@@ -1380,9 +1407,12 @@ def _capability_diagnostics(
     *,
     group: PollGroup | None = None,
     context: ControlContext | None = None,
+    icom_tree: bool = False,
 ) -> dict[str, object]:
     """``group`` is the group the path is actually polled in, if known;
-    ``context`` the gateway's write context (S11)."""
+    ``context`` the gateway's write context (S11); ``icom_tree`` whether the
+    gateway is an iCom gateway read in full through its local access (P94:
+    then with the display code of the current answer)."""
     rrc_plant = context is not None and context.rrc_plant
     available: bool | None = None
     freshness: str | None = None
@@ -1549,6 +1579,7 @@ def _capability_diagnostics(
             if is_dhw_safety_path(resource.path)
             else {}
         ),
+        **(_display_diagnostics(snapshot) if icom_tree else {}),
         "available": available,
         "freshness": freshness,
         "source": source,
@@ -1557,6 +1588,21 @@ def _capability_diagnostics(
         "unknown_enum_values_detected": unknown_enum_values_detected,
         "calls": metrics,
     }
+
+
+def _display_diagnostics(snapshot: ResourceSnapshot | None) -> dict[str, object]:
+    """P94 (#146): why the entity of a reading of an iCom gateway read in full
+    through its local access shows no value (``icom_supplements.display``),
+    with the name of the error entry of an ``error_marker``; None without a
+    current answer. Never the value."""
+    if (
+        snapshot is None
+        or not snapshot.available
+        or snapshot.freshness is not Freshness.FRESH
+    ):
+        return {"display": None, "device_code": None}
+    code, name = display_with_code(snapshot.resource)
+    return {"display": code, "device_code": name}
 
 
 def _start_counter_diagnostics(

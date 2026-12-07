@@ -89,6 +89,9 @@ class CoordinatorView(Protocol):
 
     # Only a plant without a cloud account (iCom).
     without_cloud: bool
+    # P16b.1: only an iCom system read in full through its local access
+    # (``icom_plant``); the diagnostics give its readings their display codes.
+    reads_gateway_tree: bool
     # X152: only an iCom view whose cloud access is switched off.
     cloud_switched_off: bool
 
