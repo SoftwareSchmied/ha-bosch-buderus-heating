@@ -170,7 +170,7 @@ from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_pa
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
     APPLIANCE_FLAG_PATTERN,
-    ENERGY_MONITORING_PATH,
+    ENERGY_MONITORING_DIRECTORY,
     FAN_SPEED_SETPOINT_PATH,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
@@ -180,6 +180,7 @@ from .resource_catalog import (
     capability_maturity,
     configured_device_name,
     entity_enabled_by_default,
+    icom_local_reading,
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
@@ -1519,6 +1520,16 @@ def _rrc_presentation(
     """Apply an RRC contract's choices to a generic sensor (W1 to W6)."""
     presented = generic_presentation(description, Platform.SENSOR, resource)
     path = presented.resource_path
+    if (
+        presented.entity_category is EntityCategory.DIAGNOSTIC
+        and icom_local_reading(path) is not None
+        and rrc_contracts.is_understood(path)
+        and rrc_contracts.category(path) is None
+    ):
+        # P98: a reading the catalog names for iCom systems (the supply
+        # temperature setpoint of a circuit) stays a main reading of the
+        # room controller, as its contract has it.
+        presented = replace(presented, entity_category=None)
     if presented.value_kind == "value" and (
         rrc_contracts.is_true_false_setting(path)
         or any(
@@ -3082,9 +3093,10 @@ def _measurement_attributes(
             SensorDeviceClass.ENERGY,
             (
                 # P69: a recording set by hand on the gateway, no growing
-                # total; an energy is never a measurement.
+                # total; an energy is never a measurement. P98: so are the
+                # tank levels of the energy monitoring.
                 None
-                if path == ENERGY_MONITORING_PATH
+                if path.startswith(ENERGY_MONITORING_DIRECTORY)
                 else SensorStateClass.TOTAL_INCREASING
                 if path.endswith(("Consumption", "/solarYield"))
                 else SensorStateClass.MEASUREMENT
