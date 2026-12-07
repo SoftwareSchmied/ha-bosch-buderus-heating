@@ -47,8 +47,16 @@ async def test_another_device_at_the_address_forgets_the_refused_readings(
         await until(hass, lambda: PUMP in src.supplement_readings())
         # The gateway refuses a reading of the list (P69): not asked again
         # until the next survey.
-        await until(hass, lambda: gateway.count(SWITCH) == 1)
-        assert src.supplements._items[SWITCH].absent == "http_403"
+        # The count rises when the request arrives, before its answer is
+        # handled: wait for the answer.
+        await until(
+            hass,
+            lambda: (
+                getattr(src.supplements._items.get(SWITCH), "absent", None)
+                == "http_403"
+            ),
+        )
+        assert gateway.count(SWITCH) == 1
 
         # The gateway is gone, another device answers at its address and
         # refuses every path; then the gateway is back.
