@@ -33,6 +33,66 @@ browser tests also need the requirements of the `hassio` component
 Assistant release comes out, I raise these pins together and run the full
 suite and the browser tests on it.
 
+## 0.9.4 verification
+
+<!-- Fill in at the release: the date, the numbers of the final checks and
+the observations on the real installation. -->
+
+I am preparing **0.9.4 as the stable release**; it becomes Stable/Latest
+instead of 0.9.3. It collects everything of 0.9.4-beta.1 to beta.5 and the
+fixes after them, described for users of 0.9.3 in one
+[CHANGELOG section](../CHANGELOG.md#094---2026-12-07). The notes open with a
+"Before you update" box for 0.9.3, 0.9.2 and 0.8.x users; `scripts/release_notes.py`
+adds one line after the summary that asks for a star on GitHub, which the
+CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0
+as the minimum stay; updating from 0.9.x needs no new setup. The diagnostics
+use schema 53.
+
+Automated checks on the release state (2026-12-07, run locally unless noted):
+
+| Check | Environment | Result |
+|---|---|---|
+| Full suite, current version | Home Assistant 2026.12.0, local, four parallel workers | pending |
+| Full suite, minimum version | Home Assistant 2026.5.4, local | pending |
+| Compatibility suite | Home Assistant 2026.9.2, CI | pending |
+| Strict Mypy, Ruff lint and formatting | local | pending |
+| Dependency audit and hassfest | local | pending |
+| Frontend tests and dialog browser tests | Home Assistant 2026.12.0 and 2026.5.4 with their frontends, local | pending |
+| Release tests | local, clean clone | pending |
+| Release archive and SHA-256 | local build on a clean clone | pending |
+| GitHub checks | PR and release workflow | pending: all required checks of the PR must pass before the merge |
+
+Checks on a real installation with the candidate before the version change
+(Home Assistant 2026.11, installed after a full Home Assistant backup, reading
+only, without changes to the heating system): pending.
+
+Not yet confirmed on real hardware: an iCom system read in full through its
+local access with the cloud access switched off, the readings an iCom gateway
+answers locally for the cloud, the new settings of heating circuits (heating
+curve, room influence, control type and *Off* through the summer/winter
+switching), the uses of a WDDW2 with a Tronic control panel, the pause per
+path on a gateway that answers single paths with a server error (#168) and
+the month correction of the imported statistics at a real month end.
+
+### 0.9.4 release checklist
+
+1. The open dependency updates are merged into `main` first, and `main` into
+   the release branch; the final checks run on that state, so the pull request
+   is current with `main`.
+2. All required checks of the PR are green (quality, dependency audit,
+   hassfest, HACS, analyze, compatibility, frontend, minimum version).
+   The release date 2026-12-07 stands in the CHANGELOG heading,
+   `docs/roadmap.md`, `docs/specification-status.md` and the CHANGELOG link
+   above; if the release is published on another day, change it in all four
+   places first.
+3. Squash-merge the PR into `main`.
+4. Create the annotated tag `v0.9.4` on the squash commit in `main`, not on
+   the feature branch; the release workflow refuses a tag that is not on
+   `main` or not annotated.
+5. Check the published release: it is Latest and not a pre-release, its
+   notes are the CHANGELOG section with the star line after the summary, and
+   the archive and its SHA-256 match the local build.
+
 ## 0.9.3 verification
 
 <!-- Fill in at the release: the date, the numbers of the final checks and

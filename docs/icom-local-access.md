@@ -146,9 +146,9 @@ readings disabled by default every 15 minutes. A reading the gateway refuses
 as well is not asked again until the next survey of the tree answers it; one
 it answered before is asked again after 5 and 15 minutes and then hourly
 (0.9.4, #166).
-Diagnostics: `local_supplements` (path, period, state, code, age and, since
-0.9.4-beta.3, `display`: why the entity shows no value, such as `negative`,
-`null` or `off_marker`, since 0.9.4 with `device_code`, the name of the
+Diagnostics: `local_supplements` (path, period, state, code, age and
+`display`: why the entity shows no value, such as `negative`,
+`null` or `off_marker`, with `device_code`, the name of the
 error entry such as `open`; never a value). Expected, untested with values on a real installation.
 
 For a system without a cloud account the whole tree is read instead (see
@@ -240,7 +240,7 @@ therefore:
   (see [Finding the gateway](#finding-the-gateway)). What that device refused
   does not count for the gateway: once the gateway answers at its address
   again, its paths and circuits are read at once, and so are the readings it
-  reads for the cloud (0.9.4-beta.5, not only after the next survey). If a path answers with a
+  reads for the cloud (0.9.4, not only after the next survey). If a path answers with a
   server error or an empty answer instead, the gateway may only be busy: the
   access pauses with the reason `identity_unavailable`, keeps its values
   through a first pause and looks for no other address. The diagnostics note
