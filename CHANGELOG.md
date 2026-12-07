@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **iCom: the supply temperature setpoint of a heating circuit and further readings get names (#166):** the supply temperature setpoint of a heating circuit (`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), which an iCom system such as a KM200 reports through the cloud and locally, was only a disabled reading without a name (*Supply Temperature Setpoint*). It is now *Supply temperature setpoint* (°C), enabled by default like the circuit's supply temperature, with the placeholder and range rules of the other iCom readings; a circuit switched off reports the setpoint 0 or 90 with the states `off_heat` and `off_cool`, which now show unknown with `reported_state: off` instead of 0 °C or 90 °C. Also named and enabled now: *Hot water temperature 2* (°C), *Heat source current power*, *Current heating power* and *Current hot water power* (kW) and *Heat source flue gas temperature* (°C). Where the integration had registered one of them disabled, the update enables it once (one you disabled stays disabled). Readings whose meaning is not clear get an entity too, disabled by default and named after their path: *Burner power setpoint* (kW), *Gas air pressure* (Pa) and the energy monitoring's tank levels, correction factor and start time. Unique IDs and entity IDs stay the same. With a local iCom access, these readings are also read locally where the cloud refuses them. The diagnostics now show these readings directly below `/heatSources` with their names instead of `/heatSources/{hs}`. I tested this with simulated answers only. Thank you, p75hr7g7ys-art, for the question about the supply setpoint of the mixed circuit in #166.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]
