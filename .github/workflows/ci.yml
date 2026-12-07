@@ -50,6 +50,10 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The token is only for the request of a push to a work branch; no
+          # other command of this step gets it.
+          token="${GH_TOKEN}"
+          unset GH_TOKEN
           if [ "${EVENT}" = push ] && [ "${REF}" != refs/heads/main ]; then
             echo "full=false" >> "${GITHUB_OUTPUT}"
           else
@@ -69,18 +73,17 @@ jobs:
             # A newer push cancels the run of the one before, and a run can
             # fail: compare with the last commit of this branch whose run of
             # CI passed, not with the push before.
-            passed="$(gh api --method GET \
+            passed="$(GH_TOKEN="${token}" gh api --method GET \
               "repos/${REPOSITORY}/actions/workflows/ci.yml/runs" \
               -f "branch=${BRANCH}" -f event=push -f status=success -f per_page=1 \
               --jq '.workflow_runs[0].head_sha')" || passed=""
-            # The token is needed only for this request.
-            unset GH_TOKEN
             echo "Last passed run of this branch: ${passed:-none}"
             if [[ "${passed}" =~ ^[0-9a-f]{40}$ ]] \
               && git merge-base --is-ancestor "${passed}" HEAD 2>/dev/null; then
               base="${passed}"
             fi
           fi
+          unset token
           if [ -z "${base}" ]; then
             # A new branch, a manual run, no passed run or one this branch
             # does not contain: everything runs.
