@@ -169,8 +169,10 @@ class _IdentityClient:
     def __init__(self, client: LocalReadClient, gateway_id: str) -> None:
         self.client, self.gateway_id = client, gateway_id
 
-    async def read(self, request: ReadRequest) -> ReadResult:
-        result = await self.client.read(request)
+    async def read(
+        self, request: ReadRequest, *, unconfirmed: bool = False
+    ) -> ReadResult:
+        result = await self.client.read(request, unconfirmed=unconfirmed)
         if (
             result.observation is not None
             and isinstance(result.observation.data, SystemInfo)

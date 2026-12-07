@@ -1,0 +1,522 @@
+"""P69 (#157): readings of an iCom gateway the cloud refuses, read locally.
+
+An iCom gateway answers some readings locally that the cloud refuses (HTTP 403)
+or never reaches (they lie below a directory the cloud refuses). For a fixed
+list of reviewed readings (``resource_catalog.ICOM_LOCAL_READINGS`` and the
+primary pump), the local access of a system with a cloud reads them itself,
+but only while the cloud's discovery refused them (403 or 404) or never
+reached them; a reading the cloud offers is never read locally. The value
+feeds the entity the cloud's reading would have (the same unique ID, name and
+rules), so a cloud that offers the reading later continues the same entity.
+
+* The reads go through the access's own queue, one request at a time with
+  its gap: measured values every minute, counters and texts every five
+  minutes, the readings that are disabled by default every 15 minutes.
+* A reading the gateway refuses as well (403, 404) is not asked again until
+  the next survey of the tree (``icom_inventory``) answers it; one the
+  survey answers with 403 or 404 is not read at all until a later survey
+  answers it. X153 (#166): a reading that was answered before is missing only
+  for now instead: asked again after 5 and 15 minutes, then hourly, and a
+  survey's refusal does not stop its reads.
+* A failed request (no answer, an unusable answer) is asked again after a
+  minute at the latest and counts for the pauses of the access.
+* A reading is shown for three of its periods after its last answer.
+
+A system without a cloud reads its whole tree with the same rules
+(``icom_plant``): there the list is not needed and nothing is read twice.
+
+P72: the diagnostics tell per path why its entity shows no value
+(``display``, a fixed code such as ``negative`` or ``off_marker``), worked
+out with the rule functions the sensor applies; never the value.
+
+Pure logic: no Home Assistant import, no clock, no request.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Final
+
+from .pointt import Resource
+from .read_contracts import assess_runtime, is_runtime_path
+from .reading_placeholders import is_placeholder, outside_icom_range
+from .resource_catalog import (
+    GAP_READINGS,
+    ICOM_LOCAL_READINGS,
+    GapReading,
+    icom_local_reading,
+    supports_entity,
+)
+from .setpoint_off import reported_off
+from .unit_contracts import canonical_unit, implied_unit, read_types
+
+# The periods of the readings, in seconds.
+LIVE: Final = 60.0
+SLOW: Final = 300.0
+RARE: Final = 900.0
+# A reading is shown this many of its periods after its last answer.
+EXPIRY_PERIODS: Final = 3
+# A failed request is asked again after at most this many seconds.
+RETRY: Final = 60.0
+# X153 (#166): a path answered before and refused now is asked again after
+# these delays (the last one from then on); the same steps as
+# local_polling.inventory.SEEN_NOT_FOUND_RETRY, kept here so this module
+# stays pure logic.
+SEEN_NOT_FOUND_RETRY: Final = (300.0, 900.0, 3600.0)
+# A defensive bound of the paths of one access, not a device limit.
+MAX_PATHS: Final = 96
+# The answers of the cloud's discovery (and of the survey) that say the path
+# is not offered.
+REFUSED: Final = frozenset({"http_403", "http_404"})
+OK: Final = "ok"
+PRIMARY_PUMP: Final = "/heatSources/CHpumpModulation"
+_TEXTS: Final = frozenset({"stringValue"})
+_COUNTER_UNITS: Final = frozenset({"min"})
+# The circuit part of a template and the kind of circuit it stands for.
+_CIRCUITS: Final = (
+    ("/heatingCircuits/*/", "hc", "/heatingCircuits/"),
+    ("/dhwCircuits/*/", "dhw", "/dhwCircuits/"),
+    ("/heatSources/hs*/", "hs", "/heatSources/"),
+)
+
+
+def cadence(reading: GapReading) -> float:
+    """The period of a reading: a disabled one slowly, a counter or a text
+    every five minutes, a measured value every minute."""
+    if not reading.enabled:
+        return RARE
+    if reading.resource_types <= _TEXTS or (
+        reading.units and reading.units <= _COUNTER_UNITS
+    ):
+        return SLOW
+    return LIVE
+
+
+#: The templates of the list with their period ("*" for one circuit).
+TEMPLATES: Final[tuple[tuple[str, float], ...]] = (
+    *((reading.template, cadence(reading)) for reading in ICOM_LOCAL_READINGS),
+    (PRIMARY_PUMP, LIVE),
+)
+
+
+def listed(path: str) -> bool:
+    """Whether a path is a reading of the list (P72: its entity is fed by
+    the local access while the cloud does not offer it)."""
+    return path == PRIMARY_PUMP or icom_local_reading(path) is not None
+
+
+def expand(circuits: Mapping[str, Iterable[str]]) -> dict[str, float]:
+    """The paths of the list for the circuits found, with their period.
+
+    A template of a kind of circuit the gateway does not list is left out.
+    """
+    found: dict[str, float] = {}
+    for template, period in TEMPLATES:
+        circuit = next(
+            (item for item in _CIRCUITS if template.startswith(item[0])), None
+        )
+        if circuit is None:
+            found.setdefault(template, period)
+            continue
+        prefix, kind, base = circuit
+        rest = template[len(prefix) :]
+        for identifier in circuits.get(kind, ()):
+            found.setdefault(f"{base}{identifier}/{rest}", period)
+    return dict(list(found.items())[:MAX_PATHS])
+
+
+@dataclass(frozen=True, slots=True)
+class CloudView:
+    """What the cloud's last complete discovery knows of a system."""
+
+    # The paths the cloud reads (its resources).
+    offered: frozenset[str]
+    # The result of each path the discovery asked (``http_403`` and so on).
+    results: Mapping[str, str]
+
+
+def wanted(paths: Mapping[str, float], cloud: CloudView) -> dict[str, float]:
+    """The paths of the list the local access reads: those the cloud does not
+    offer, because it refused them (403, 404) or never reached them."""
+    found: dict[str, float] = {}
+    for path, period in paths.items():
+        if path in cloud.offered:
+            continue
+        result = cloud.results.get(path)
+        if result is None or result in REFUSED:
+            found[path] = period
+    return found
+
+
+# P72: why the entity of a path shows no value, as a fixed code (never the
+# value). "shown": the last answer gives a value.
+SHOWN: Final = "shown"
+NO_ANSWER: Final = "no_answer"  # no answer with a value is held
+EXPIRED: Final = "expired"  # the last answer is older than three periods
+NULL: Final = "null"  # the answer holds no value ("value": null)
+NEGATIVE: Final = "negative"  # below 0 where only 0 and above are readings
+OUT_OF_RANGE: Final = "out_of_range"  # outside the plausible range
+OFF_MARKER: Final = "off_marker"  # the entry "off" of its state list
+ERROR_MARKER: Final = "error_marker"  # an error entry of its state list
+INVALID_MARKERS: Final = "invalid_markers"  # a state list that is no list
+PLACEHOLDER: Final = "placeholder"  # a value standing for "no measurement"
+TYPE_MISMATCH: Final = "type_mismatch"  # another type than reviewed
+UNIT_MISMATCH: Final = "unit_mismatch"  # another unit than reviewed
+OTHER: Final = "other"
+DISPLAY_CODES: Final = frozenset(
+    {
+        SHOWN,
+        NO_ANSWER,
+        EXPIRED,
+        NULL,
+        NEGATIVE,
+        OUT_OF_RANGE,
+        OFF_MARKER,
+        ERROR_MARKER,
+        INVALID_MARKERS,
+        PLACEHOLDER,
+        TYPE_MISMATCH,
+        UNIT_MISMATCH,
+        OTHER,
+    }
+)
+# The reasons of the read contract of an operating time, as display codes.
+_RUNTIME_REASONS: Final = {
+    "missing_value": NULL,
+    "not_numeric": TYPE_MISMATCH,
+    "not_finite": OUT_OF_RANGE,
+    "device_error_value": ERROR_MARKER,
+    "invalid_error_metadata": INVALID_MARKERS,
+    "unsupported_schema": TYPE_MISMATCH,
+    "missing_unit": UNIT_MISMATCH,
+    "unsupported_unit": UNIT_MISMATCH,
+}
+# The decimal markers a sensor never shows as a number (``_native_scalar``).
+_SCALAR_MARKERS: Final = frozenset({32767.0, -32768.0})
+
+
+def _reviewed_types(path: str) -> frozenset[str]:
+    reading = icom_local_reading(path) or next(
+        (item for item in GAP_READINGS if item.template == path), None
+    )
+    return read_types(reading.resource_types) if reading is not None else frozenset()
+
+
+def display(resource: Resource) -> str:
+    """P72: why the entity of an answer of the list shows no value (a fixed
+    code), or ``shown``; never the value.
+
+    The same rules in the same order as the sensor of an iCom gateway
+    (``sensor.BoschBuderusSensor._native_reading``), with the same rule
+    functions, for the entity this answer gives: the reviewed shape
+    (``supports_entity``), the "off" of the state list (``setpoint_off``),
+    the read contract of an operating time (``read_contracts``), the error
+    markers of the state list (``pointt.parsers``), the placeholders and the
+    plausible range of an iCom gateway (``reading_placeholders``). The
+    rules themselves stay where they are.
+    """
+    path = resource.path
+    unit = implied_unit(path, resource.metadata.unit, icom=True)
+    if is_runtime_path(path):
+        assessment = assess_runtime(resource)
+        if not assessment.supported:
+            return _RUNTIME_REASONS.get(assessment.reason or "", OTHER)
+    elif not supports_entity(
+        # The unit an iCom gateway implies, as the entity is built with it.
+        resource
+        if unit == resource.metadata.unit
+        else replace(resource, metadata=replace(resource.metadata, unit=unit))
+    ):
+        if resource.metadata.resource_type in _reviewed_types(path):
+            return UNIT_MISMATCH
+        return TYPE_MISMATCH
+    if reported_off(resource, icom=True):
+        return OFF_MARKER
+    if is_runtime_path(path):
+        reading = assess_runtime(resource).reading(None)
+        if reading.value is not None:
+            return SHOWN
+        if reading.reason == "out_of_range":
+            value = resource.value
+            if isinstance(value, int | float) and value < 0:
+                return NEGATIVE
+            return OUT_OF_RANGE
+        return _RUNTIME_REASONS.get(reading.reason or "", OTHER)
+    value = resource.value
+    if value is None:
+        return NULL
+    if isinstance(value, bool | list | dict):
+        return TYPE_MISMATCH
+    if isinstance(value, float) and not math.isfinite(value):
+        return OUT_OF_RANGE
+    if isinstance(value, float) and value in _SCALAR_MARKERS:
+        return PLACEHOLDER
+    if isinstance(value, str):
+        # A number reported as text is never shown as a number (P22).
+        numeric = resource.metadata.resource_type in read_types(
+            frozenset({"floatValue"})
+        )
+        return TYPE_MISMATCH if numeric else SHOWN
+    if not isinstance(value, int | float):
+        return TYPE_MISMATCH
+    if value in resource.metadata.numeric_error_values:
+        return ERROR_MARKER
+    if is_placeholder(path, unit, value):
+        return PLACEHOLDER
+    shown_unit = canonical_unit(unit)
+    if outside_icom_range(path, shown_unit, value):
+        return NEGATIVE if shown_unit == "%" else OUT_OF_RANGE
+    return SHOWN
+
+
+def device_code(resource: Resource) -> str | None:
+    """P94: the name of the error entry of the state list the value is
+    (``open``, ``short``, ``na``, ``low_flow`` ...), or None; never the value."""
+    value = resource.value
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return next(
+        (
+            name
+            for marker, name in resource.metadata.error_state_names
+            if marker == value
+        ),
+        None,
+    )
+
+
+def display_with_code(resource: Resource) -> tuple[str, str | None]:
+    """P94: the display code of an answer and, for an error marker, the name
+    of its entry. An answer of an unexpected shape gives ``other``: the
+    diagnostics stay available."""
+    try:
+        code = display(resource)
+    except Exception:  # the report must stay available
+        return OTHER, None
+    return code, device_code(resource) if code == ERROR_MARKER else None
+
+
+@dataclass(frozen=True, slots=True)
+class SupplementReading:
+    """A current local answer of one path of the list, in the cloud's form."""
+
+    resource: Resource
+    observed_at: datetime
+    observed_monotonic: float
+    period: float
+
+
+@dataclass(slots=True)
+class _Item:
+    period: float
+    due: float
+    resource: Resource | None = None
+    observed_at: datetime | None = None
+    observed: float | None = None
+    # The code of the gateway's last refusal (403, 404): not asked again
+    # until a survey of the tree answers the path.
+    absent: str | None = None
+    problem: str | None = None
+    failures: int = 0
+    reads: int = 0
+    # X153: answered once, so a refusal is missing only for now; the
+    # refusals in a row since the last answer (the retry stage).
+    seen: bool = False
+    transient: int = 0
+
+
+class SupplementReadings:
+    """The schedule and the last answers of the paths of one access."""
+
+    def __init__(self) -> None:
+        self._items: dict[str, _Item] = {}
+
+    def __bool__(self) -> bool:
+        return bool(self._items)
+
+    @property
+    def paths(self) -> tuple[str, ...]:
+        return tuple(self._items)
+
+    def plan(self, paths: Mapping[str, float], now: float) -> None:
+        """Read these paths from now on; a new one is due at once, one that
+        left the list is forgotten with its answer."""
+        for path in tuple(self._items):
+            if path not in paths:
+                del self._items[path]
+        for path, period in paths.items():
+            item = self._items.get(path)
+            if item is None:
+                self._items[path] = _Item(period, now)
+            else:
+                item.period = period
+
+    def clear(self) -> None:
+        self._items.clear()
+
+    def due(self, now: float) -> list[str]:
+        """The paths to read now, the longest waiting first."""
+        ready = [
+            (item.due, path)
+            for path, item in self._items.items()
+            if item.absent is None and item.due <= now
+        ]
+        return [path for _, path in sorted(ready)]
+
+    def next_due(self) -> float | None:
+        dues = [item.due for item in self._items.values() if item.absent is None]
+        return min(dues) if dues else None
+
+    def answered(self, path: str, resource: Resource, now: float, at: datetime) -> None:
+        item = self._items.get(path)
+        if item is None:
+            return
+        item.resource, item.observed_at, item.observed = resource, at, now
+        item.absent, item.problem, item.failures = None, None, 0
+        item.seen, item.transient = True, 0
+        item.reads += 1
+        item.due = now + item.period
+
+    def refused(self, path: str, code: str, now: float) -> None:
+        """The gateway does not offer the path (403, 404): its value goes and
+        it waits for the next survey of the tree. X153: a path answered before
+        is missing only for now: asked again after 5 and 15 minutes, then
+        hourly; its last value stays until it expires."""
+        item = self._items.get(path)
+        if item is None:
+            return
+        if item.seen:
+            stage = min(item.transient, len(SEEN_NOT_FOUND_RETRY) - 1)
+            item.transient += 1
+            item.problem = code
+            item.reads += 1
+            item.due = now + SEEN_NOT_FOUND_RETRY[stage]
+            return
+        item.resource = item.observed_at = item.observed = None
+        item.absent, item.problem, item.failures = code, code, 0
+        item.reads += 1
+
+    def failed(self, path: str, code: str, now: float) -> None:
+        """No usable answer: asked again after a minute at the latest; the
+        last value stays until it expires."""
+        item = self._items.get(path)
+        if item is None:
+            return
+        item.failures += 1
+        item.problem = code
+        item.reads += 1
+        item.due = now + min(RETRY, item.period)
+
+    def undecodable(self, path: str, now: float) -> None:
+        """An answer that is no reading: no value, asked again in a period."""
+        item = self._items.get(path)
+        if item is None:
+            return
+        item.resource = item.observed_at = item.observed = None
+        item.problem = "local_decode_failed"
+        # P85: the gateway answered the path, so it is no longer missing
+        # (X153); a later refusal starts the retries anew.
+        item.transient = 0
+        item.reads += 1
+        item.due = now + item.period
+
+    def forget_refusals(self, now: float) -> None:
+        """P85: a search on request (X154): the paths the gateway refused and
+        those missing only for now (X153) are read again at once, not only
+        after the next survey or an hour."""
+        for item in self._items.values():
+            if item.absent is not None:
+                item.absent = item.problem = None
+                item.due = now
+            if item.transient:
+                item.transient = 0
+                item.due = now
+
+    def survey(self, results: Mapping[str, str], now: float) -> None:
+        """A survey of the tree ended: a path it answered is read again, one
+        it refused (403, 404) is not read until a later survey answers it. A
+        refused path the survey did not read is asked once more."""
+        for path, item in self._items.items():
+            result = results.get(path)
+            if result in REFUSED and item.seen:
+                # X153: answered before: its own reads decide.
+                continue
+            if result in REFUSED:
+                item.resource = item.observed_at = item.observed = None
+                item.absent = item.problem = result
+            elif item.absent is not None and (result is None or result == OK):
+                item.absent = item.problem = None
+                item.due = now
+
+    def current(self, now: float) -> dict[str, SupplementReading]:
+        """The answers within their validity (three periods)."""
+        found: dict[str, SupplementReading] = {}
+        for path, item in self._items.items():
+            if (
+                item.resource is None
+                or item.observed is None
+                or item.observed_at is None
+                or now - item.observed >= EXPIRY_PERIODS * item.period
+            ):
+                continue
+            found[path] = SupplementReading(
+                item.resource, item.observed_at, item.observed, item.period
+            )
+        return found
+
+    def expiries(self, now: float) -> list[float]:
+        """The seconds until each current answer expires."""
+        return [
+            item.observed + EXPIRY_PERIODS * item.period - now
+            for item in self._items.values()
+            if item.resource is not None
+            and item.observed is not None
+            and now - item.observed < EXPIRY_PERIODS * item.period
+        ]
+
+    def diagnostics(self, now: float) -> list[dict[str, object]]:
+        """Paths, periods, ages and fixed codes; never a value. P72:
+        ``display`` tells why the entity shows no value, or ``shown``; P94:
+        ``device_code`` the name of the error entry of an ``error_marker``."""
+        current = self.current(now)
+        return [
+            self._diagnostic(path, item, now, current)
+            for path, item in sorted(self._items.items())
+        ]
+
+    @staticmethod
+    def _diagnostic(
+        path: str, item: _Item, now: float, current: Mapping[str, SupplementReading]
+    ) -> dict[str, object]:
+        if item.resource is None:
+            code, name = NO_ANSWER, None
+        elif path in current:
+            code, name = display_with_code(item.resource)
+        else:
+            code, name = EXPIRED, None
+        return {
+            "path": path,
+            "period_seconds": round(item.period),
+            "state": "current"
+            if path in current
+            else "refused"
+            if item.absent is not None
+            else "waiting",
+            "problem": item.problem,
+            "age_seconds": None
+            if item.observed is None
+            else round(max(0.0, now - item.observed)),
+            "reads": item.reads,
+            # X153: a path answered before that is refused now.
+            "transient_not_found": None
+            if not item.transient
+            else {
+                "stage": item.transient,
+                "next_in_seconds": round(max(0.0, item.due - now)),
+            },
+            "display": code,
+            "device_code": name,
+        }

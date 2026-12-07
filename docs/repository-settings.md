@@ -31,8 +31,21 @@ URLs, domain and archive name remain unchanged. See
   versions.
 - Independently of these settings, the tag-triggered release workflow runs
   the browser tests, both older Home Assistant versions and the source checks
-  again, and publishes only when all of them pass. These jobs run in parallel,
-  and the full test suites use `pytest-xdist` (`-n auto`).
+  again, and publishes only when all of them pass. These jobs run in parallel.
+  Each full test suite runs in four parts side by side (`pytest --shard 1/4`
+  to `4/4`), each part with `pytest-xdist` (`-n auto`), and one job
+  combines the coverage of the parts and applies the threshold.
+- In CI, the job named after each required check judges the parts of its
+  suite. When a change touches only documentation or GitHub forms, the full
+  suites do not run; the tests that read documentation run instead, and the
+  required checks pass with them. A pull request compares with its target
+  branch. A push to `main` always runs the full suites. A push to a work
+  branch compares with the last commit of that branch whose CI run passed,
+  so a push of documentation alone after a cancelled or failed run still
+  tests the code before it; without such a commit, or when GitHub cannot
+  be asked, the full checks of the work branch run. A push to a work branch runs the quality
+  checks; the older Home Assistant versions and the browser tests run for
+  the pull request and on `main`.
 - Branches must be current before merging.
 - Review conversations must be resolved.
 - Force pushes and branch deletion are disabled.

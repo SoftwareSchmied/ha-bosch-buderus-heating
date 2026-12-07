@@ -212,6 +212,7 @@
       "local_incomplete_system": "Bramka wciąż zbiera informacje o instalacji. Może to potrwać kilka minut. Poczekaj kilka minut, a następnie ponów sprawdzenie odczytu.",
       "local_invalid_response": "Nie udało się zweryfikować wymaganej odpowiedzi bramki.",
       "local_identity_unverified": "Ta instalacja nie została jeszcze jednoznacznie dopasowana. Pierwsza konfiguracja wymaga dostępnego dostępu przez chmurę oraz zgodnych identyfikatorów bramki i modułu z obu interfejsów. Zweryfikowanych powiązań można następnie używać bez chmury.",
+      "local_identity_incomparable": "Nie udało się porównać chmury i dostępu lokalnego, na przykład dlatego, że jedno z nich nie przekazuje jeszcze w pełni danych instalacji albo żaden moduł nie ma numeru seryjnego po obu stronach. Nie jest to sprzeczność. Nic nie zapisano. Spróbuj ponownie później; jeśli komunikat nie zniknie, dołącz diagnostykę wpisu do zgłoszenia (issue) na GitHubie.",
       "local_identity_conflict": "Tożsamość bramki jest sprzeczna z wybraną instalacją lub inną konfiguracją.",
       "local_configuration_changed": "Wybrane połączenie lub instalacja uległy zmianie. Zamknij to okno i przejrzyj bieżącą konfigurację przed kontynuowaniem.",
       "local_pending_exists": "Dla tej instalacji lub adresu bramki istnieje już inna oczekująca próba. Najpierw wznów ją albo celowo odrzuć.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Ta bramka należy już do skonfigurowanej instalacji. Wybierz tę instalację zamiast nowej.",
       "p16_icom_cannot_connect": "Brama nie odpowiedziała. Sprawdź adres i czy brama jest osiągalna na porcie 80.",
       "p16_icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Hasło prywatne to osobiste hasło bramy (od 4 do 16 znaków), ustawiane w aktualnej aplikacji podczas parowania bramy lub w starej aplikacji urządzenia.",
-      "p16_icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe: aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere) z telefonem w tej samej sieci Wi-Fi co brama. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
+      "p16_icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
       "p16_icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_invalid_host": "Wpisz adres IP lub nazwę hosta w Twojej sieci domowej.",
       "p16_icom_invalid_gateway_password": "Podaj hasło bramy z naklejki na urządzeniu.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test połączenia",
-        "description": "Logowanie nie powiodło się: hasła nie pasują do bramy. Sprawdź je przez „Zmień dane dostępu iCom”. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nowe podczas parowania bramy, jeśli żadne nie jest zapisane. Alternatywnie ustaw je w starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem."
+        "description": "Logowanie nie powiodło się: hasła nie pasują do bramy. Sprawdź je przez „Zmień dane dostępu iCom”. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) prosi o nowe, jeśli żadne nie jest zapisane, ale nie zawsze ustawia je w bramie. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test połączenia",
-        "description": "Logowanie nie powiodło się: w bramie nie ma już zapisanego hasła prywatnego, na przykład po resecie. Ustaw nowe. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz to samo przez „Zmień dane dostępu iCom”."
+        "description": "Logowanie nie powiodło się: w bramie nie ma już zapisanego hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie wpisz to samo przez „Zmień dane dostępu iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test połączenia",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Włącz lub wyłącz dostęp",
-        "description": "Wyłączenie dotyczy tylko tego dostępu. Pozostałe połączenia nadal działają. Instalacje i encje są zachowane.",
+        "description": "Wyłączenie dotyczy tylko tego dostępu. Pozostałe połączenia nadal działają. Instalacje i encje są zachowane. Gdy dostęp przez chmurę jest wyłączony, instalacja iCom z włączonym dostępem lokalnym jest w pełni odczytywana i sterowana przez niego.",
         "data": {
           "enabled": "Dostęp włączony"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Usuń dostęp przez chmurę",
-        "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (liczniki kontynuują od ostatniej pokazanej wartości); instalacja iCom zachowuje przy tym sterowanie przez dostęp lokalny, każda inna instalacja jest tylko do odczytu. Instalacje bez takiego dostępu zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp tymczasowo, wyłącz go zamiast usuwać.",
+        "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (liczniki kontynuują od ostatniej pokazanej wartości); instalacja iCom zachowuje przy tym sterowanie przez dostęp lokalny, każda inna instalacja jest tylko do odczytu. Instalacje bez takiego dostępu zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp, wyłącz go zamiast usuwać: logowanie pozostaje zapisane. Instalacja iCom z włączonym dostępem lokalnym działa wtedy również w pełni przez niego, także na stałe.",
         "data": {
           "confirm": "Usuń ten dostęp"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Docelowy odstęp dla wartości bieżących"
         }
+      },
+      "local_polling_tree": {
+        "title": "Odpytywanie lokalne",
+        "description": "Ten dostęp odczytuje całą instalację. Potwierdzone zasoby: {known}, obecnie dostępne: {available}. Odstępy są tu stałe: wartości bieżące co dwie minuty, wolniejsze wartości rzadziej; dokładne odstępy opisuje dokumentacja. Interwał tego dostępu nie ma więc wpływu i nie jest pokazywany; pozostaje zapisany i obowiązuje, gdy tylko dostęp przez chmurę odczytuje instalację."
       },
       "local_values": {
         "title": "Wartości lokalne dla istniejących encji",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane."
         }
       },
+      "wallbox_choice": {
+        "title": "Wybierz stację ładowania",
+        "description": "Każda stacja ładowania ma własne ustawienia.",
+        "data": {
+          "wallbox": "Stacja ładowania"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Wynik",
         "description": "Ustawienia stacji ładowania zostały zapisane."
@@ -1328,9 +1340,11 @@
       "controls_locked": "Urządzenie obecnie blokuje to ustawienie. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie później.",
       "controls_unused": "Urządzenie w tej chwili nie korzysta z tego ustawienia. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_curve_order": "Krzywa grzewcza i limity zasilania muszą zachować właściwą kolejność: punkt początkowy i minimalna temperatura zasilania nie wyżej niż punkt końcowy i maksymalna temperatura zasilania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_heat_curve_order": "Punkt początkowy krzywej grzewczej nie może być wyżej niż jej punkt końcowy. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_weather_control_off": "To ustawienie obiegu grzewczego działa tylko przy regulacji pogodowej, a obieg używa obecnie innego sposobu regulacji. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_extra_dhw_duration_zero": "Dodatkowa ciepła woda wymaga czasu trwania dłuższego niż 0 minut. Najpierw ustaw czas trwania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "extra_hot_water_full_hours": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_wddw2_manual_unknown": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_rejected": "Urządzenie w tej chwili nie przyjmuje tej wartości. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Sprawdź wartość lub wczytaj wartości ponownie.",
       "cloud_already_connected": "Połączenie z chmurą jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie równoległe logowanie do chmury nie jest jeszcze obsługiwane.",
       "cloud_setup_in_progress": "Otwarta jest już inna konfiguracja chmury. Najpierw zakończ lub zamknij to okno.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "Bramka wciąż zbiera informacje o instalacji. Może to potrwać kilka minut. Poczekaj kilka minut, a następnie ponów sprawdzenie odczytu.",
       "local_invalid_response": "Nie udało się zweryfikować wymaganej odpowiedzi bramki.",
       "local_identity_unverified": "Ta instalacja nie została jeszcze jednoznacznie dopasowana. Pierwsza konfiguracja wymaga dostępnego dostępu przez chmurę oraz zgodnych identyfikatorów bramki i modułu z obu interfejsów. Zweryfikowanych powiązań można następnie używać bez chmury.",
+      "local_identity_incomparable": "Nie udało się porównać chmury i dostępu lokalnego, na przykład dlatego, że jedno z nich nie przekazuje jeszcze w pełni danych instalacji albo żaden moduł nie ma numeru seryjnego po obu stronach. Nie jest to sprzeczność. Nic nie zapisano. Spróbuj ponownie później; jeśli komunikat nie zniknie, dołącz diagnostykę wpisu do zgłoszenia (issue) na GitHubie.",
       "local_identity_conflict": "Tożsamość bramki jest sprzeczna z wybraną instalacją lub inną konfiguracją.",
       "local_configuration_changed": "Wybrane połączenie lub instalacja uległy zmianie. Zamknij to okno i przejrzyj bieżącą konfigurację przed kontynuowaniem.",
       "local_pending_exists": "Dla tej instalacji lub adresu bramki istnieje już inna oczekująca próba. Najpierw wznów ją albo celowo odrzuć.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "Dostęp lokalny tej instalacji jest zajęty regularnymi odczytami. Nic nie zapisano. Zaczekaj chwilę i spróbuj ponownie.",
       "cloud_rate_limited_until": "Chmura zażądała przerwy do {until}. Nic nie zapisano. Spróbuj ponownie po tym czasie.",
       "cloud_local_first_conflict": "Chmura i dostęp lokalny nie opisują tej samej instalacji. Nic nie zapisano. Odznacz tę instalację, aby nadal używać jej tylko przez dostęp lokalny.",
+      "cloud_local_first_incomparable": "Nie udało się porównać chmury i dostępu lokalnego, na przykład dlatego, że jedno z nich nie przekazuje jeszcze w pełni danych instalacji albo żaden moduł nie ma numeru seryjnego po obu stronach. Nie jest to sprzeczność. Nic nie zapisano. Spróbuj ponownie później; do tego czasu odznacz tę instalację, aby nadal używać jej przez dostęp lokalny. Jeśli komunikat nie zniknie, dołącz diagnostykę wpisu do zgłoszenia (issue) na GitHubie.",
       "local_plant_known": "Ta bramka należy już do skonfigurowanej instalacji. Wybierz tę instalację zamiast nowej.",
       "auth_expired": "Ta próba logowania wygasła. Otwórz nowy link SingleKey ID wyświetlony powyżej i zaloguj się ponownie.",
       "auth_restart": "Tej próby logowania nie można już użyć. Otwórz nowy link SingleKey ID wyświetlony powyżej i zaloguj się ponownie.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "Nazwa może zawierać do 64 drukowalnych znaków.",
       "switch_program_aircon_setting": "Wybierz tryb oferowany przez klimatyzator, a dla niego temperaturę w jego zakresie i krokach oraz jedną z jego prędkości wentylatora.",
       "icom_cannot_connect": "Brama nie odpowiedziała. Sprawdź adres i czy brama jest osiągalna na porcie 80.",
-      "icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nowe podczas parowania bramy, jeśli żadne nie jest zapisane. Alternatywnie ustaw je w starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem.",
-      "icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe. Aktualna aplikacja (HomeCom Easy, MyBuderus) prosi o nie podczas parowania bramy; alternatywnie użyj starej aplikacji urządzenia (MyDevice, EasyRemote, IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
+      "icom_invalid_auth": "Nie udało się odszyfrować odpowiedzi bramy. Sprawdź oba hasła; wielkość liter ma znaczenie. Najczęstsza przyczyna: hasło prywatne różni się od hasła zapisanego w bramie. To osobiste hasło bramy (od 4 do 16 znaków), ustawiane podczas parowania bramy w aplikacji lub w starej aplikacji urządzenia. Jeśli nie wiesz, które to jest, lub zostało zresetowane, ustaw je ponownie, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) prosi o nowe, jeśli żadne nie jest zapisane, ale nie zawsze ustawia je w bramie. Następnie wpisz tutaj to samo. Hasło na wyświetlaczu urządzenia grzewczego nie jest tym hasłem.",
+      "icom_no_private_password": "W bramie nie zapisano hasła prywatnego, na przykład po resecie. Ustaw nowe, najlepiej w starej aplikacji urządzenia, która łączy się tylko lokalnie (na przykład MyDevice, EasyRemote lub IVT Anywhere), z telefonem w tej samej sieci Wi-Fi co brama. Parowanie w aktualnej aplikacji (HomeCom Easy, MyBuderus) też o nie prosi, ale nie zawsze ustawia je w bramie. Następnie spróbuj ponownie tutaj z tym samym hasłem.",
       "icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_not_found": "Żadna brama w sieci domowej nie odpowiedziała przy użyciu tych haseł. Sprawdź oba hasła lub podaj adres bramy.",
       "p16_icom_several_found": "Więcej niż jedna brama odpowiedziała przy użyciu tych haseł: {found}. Podaj adres tej, której chcesz użyć.",
@@ -1787,6 +1803,10 @@
       "title": "Konfiguracja nie została zakończona",
       "description": "Wpis „{title}” nie ma jeszcze żadnego dostępu. Wybierz przy nim **Konfiguruj**, a następnie „Skonfiguruj dostęp lokalny” (albo połącz dostęp przez chmurę)."
     },
+    "unknown_local_access": {
+      "title": "Dostęp lokalny z nowszej wersji",
+      "description": "Wpis „{title}” ma dostęp lokalny skonfigurowany przez nowszą wersję tej integracji. Ta wersja nie zna tego rodzaju dostępu: pozostaje on zapisany, ale nie jest używany, a pozostałe dostępy działają dalej. Zaktualizuj integrację, aby znów z niego korzystać, albo usuń dostęp w **Konfiguruj → Połączenia**."
+    },
     "local_only_entities_continued": {
       "title": "Encje są teraz odczytywane przez dostęp lokalny",
       "description": "{count} używanych encji pokazuje teraz swoją wartość przez dostęp lokalny, a wartość z chmury jest drugim źródłem: {entities}. Ich identyfikatory encji, ustawienia i historia pozostają, więc automatyzacje, skrypty i pulpity działają dalej. Ich nazwy, kategorie i stany wynikają teraz z wartości lokalnej. Możesz zignorować to powiadomienie; zniknie po następnym ponownym uruchomieniu."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "Identyfikatory encji zachowane, bo nowy jest zajęty",
-      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator (stary → żądany): {entities}. Zachowują swoje identyfikatory encji i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji. Możesz zignorować to powiadomienie."
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Identyfikatory encji dopasowane do obecnych nazw ({page}/{pages})",
+      "description": "{count} identyfikatorów encji nadal zawierało stare nazwy swoich encji, a teraz odpowiada obecnym nazwom, jak przy nowej instalacji (stary → nowy): {entities}. Ustawienia, historia i statystyki zostały przeniesione razem z nimi. Automatyzacje, skrypty, pulpity i szablony, które używają starego identyfikatora encji, potrzebują nowego. Home Assistant nie aktualizuje pulpitu energii: wybierz tam ponownie źródła energii i urządzenia ze zmienionym identyfikatorem encji; historia i statystyki zostają zachowane. Identyfikatory encji zmienione przez Ciebie pozostają bez zmian. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Identyfikatory encji zachowane, bo nowy jest zajęty ({page}/{pages})",
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator albo nowy identyfikator ma już własną historię (stary → żądany): {entities}. Zachowują swoje identyfikatory encji, historię i statystyki i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji; Home Assistant nie łączy dwóch historii i zachowuje dotychczasową pod starym identyfikatorem. Możesz zignorować to powiadomienie."
+    },
+    "missing_controls": {
+      "title": "Brak elementów sterowania",
+      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz na godzinę i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+    },
+    "missing_controls_pages": {
+      "title": "Brak elementów sterowania ({page}/{pages})",
+      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz na godzinę i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Możliwe tylko przez dostęp przez chmurę: ten system skonfigurowano bez konta w chmurze. Nic nie wysłano."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Możliwe tylko przez dostęp przez chmurę: dostęp przez chmurę tej instalacji jest wyłączony. Włącz go, aby z tego skorzystać. Nic nie wysłano."
+    },
     "holiday_end_not_after_start": {
       "message": "Koniec musi być po początku. Wybierz późniejszy koniec."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "Krzywa grzewcza i limity zasilania muszą zachować właściwą kolejność: punkt początkowy i minimalna temperatura zasilania nie wyżej niż punkt końcowy i maksymalna temperatura zasilania. Nic nie wysłano; najpierw zmień drugi limit."
     },
+    "heat_curve_order": {
+      "message": "Punkt początkowy krzywej grzewczej nie może być wyżej niż jej punkt końcowy. Nic nie wysłano; najpierw zmień drugi punkt."
+    },
     "rrc_weather_control_off": {
       "message": "To ustawienie obiegu grzewczego działa tylko przy regulacji pogodowej, a obieg używa obecnie innego sposobu regulacji. Nic nie wysłano."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Nic nie wysłano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Nic nie wysłano."
     },
     "rrc_event_invalid_name": {
       "message": "Wpisz nazwę o długości od 1 do 32 bajtów drukowalnego tekstu (mniej znaków przy polskich znakach diakrytycznych lub emoji)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punkt początkowy krzywej grzewczej"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punkt końcowy krzywej grzewczej"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Wpływ pomieszczenia"
+      },
       "season_cooling_threshold": {
         "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
@@ -2935,6 +2989,24 @@
           "off": "Wyłączony"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Typ regulacji",
+        "state": {
+          "room": "Regulacja według temperatury pomieszczenia",
+          "outdoor": "Regulacja według temperatury zewnętrznej",
+          "wdc": "Pogodowa",
+          "wdcoptimized": "Zoptymalizowana pogodowa",
+          "wdcsimplified": "Uproszczona pogodowa",
+          "mpc": "Regulacja predykcyjna z modelem",
+          "room_flow_temperature": "Temperatura zasilania regulowana według pomieszczenia",
+          "room_power": "Moc regulowana według pomieszczenia",
+          "constant": "Regulacja stała",
+          "valve_feedback_control": "Regulacja ze sprzężeniem zwrotnym zaworu",
+          "isrc": "Regulacja poszczególnych pomieszczeń (iSRC)",
+          "vbh": "VBH",
+          "external": "Regulacja zewnętrzna"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Chłodzenie: tryb pracy",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Ręczny",
           "smart": "Smart",
-          "scheduling": "Program czasowy"
+          "scheduling": "Program czasowy",
+          "hand_wash": "Mycie rąk",
+          "shower": "Prysznic",
+          "bath": "Kąpiel",
+          "dish_wash": "Zmywanie"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Program czasowy",
           "legacy_bus_on": "Włączony",
           "legacy_bus_auto": "Automatyczny",
-          "wddw2_bath": "Kąpiel"
+          "wddw2_bath": "Kąpiel",
+          "wddw2_hand_wash": "Mycie rąk",
+          "wddw2_shower": "Prysznic",
+          "wddw2_dish_wash": "Zmywanie"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Program czasowy",
               "legacy_bus_on": "Włączony",
               "legacy_bus_auto": "Automatyczny",
-              "wddw2_bath": "Kąpiel"
+              "wddw2_bath": "Kąpiel",
+              "wddw2_hand_wash": "Mycie rąk",
+              "wddw2_shower": "Prysznic",
+              "wddw2_dish_wash": "Zmywanie"
             }
           }
         }

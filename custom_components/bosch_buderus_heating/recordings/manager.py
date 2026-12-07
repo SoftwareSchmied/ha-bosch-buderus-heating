@@ -20,8 +20,11 @@ Reads (``async_run``):
   answers fail (another error, no recording) is tried again once a day too
   (one that answered before only after ``LOCAL_FAILURES`` failures in a
   row), so it neither blocks the others nor makes every run read the whole
-  history; one whose history does not come within ``READ_SECONDS`` is read
-  by its last two days only. After a day without local answers the whole
+  history; an answer without any valid value counts as such a failure
+  (state ``invalid``, read again after every start too), one in which
+  more than half of the slots are invalid is taken but logged once; one whose
+  history does not come within ``READ_SECONDS`` is read by its last two
+  days only. After a day without local answers the whole
   history is read again. A run without anything to read locally, with the
   local access answering, never falls back to the cloud.
 - The cloud only without a working local access and only for the nine
@@ -107,9 +110,11 @@ from .measures import (
 from .parse import (
     HOUR,
     MAX_KWH_PER_HOUR,
+    Parsed,
     Rate,
     add_months,
     cloud_unit,
+    day_hours,
     hourly_energy_limit,
     is_cloud_recording,
     local_midnight,
@@ -117,7 +122,14 @@ from .parse import (
     parse_cloud,
     parse_local,
 )
-from .periods import Period, PeriodValue, bounds, combine, period_value
+from .periods import (
+    MONTH_CONFIRM_DAYS,
+    Period,
+    PeriodValue,
+    bounds,
+    combine,
+    period_value,
+)
 from .series import (
     ALL_SERIES,
     BY_KEY,
@@ -157,6 +169,14 @@ CLOUD_FAILURES_PER_RUN: Final = 3
 # Failed reads in a row after which a local path that answered before is
 # treated as failing (tried again once a day).
 LOCAL_FAILURES: Final = 2
+# The state of a local path whose answers hold no valid value at all (X140):
+# failing like another failed read, but read again once after every start
+# too (an update may have fixed the reading).
+INVALID: Final = "invalid"
+# A local answer of which more than this share of its slots is no valid value
+# (X145, like the decimals 0.9.3-beta.8 rejected while it took whole numbers):
+# taken as usual, but logged once per start and named in the diagnostics.
+MOSTLY_INVALID_SHARE: Final = 0.5
 # Older days whose hours the cloud is asked for (hourly statistics).
 CLOUD_HOUR_DAYS: Final = 7
 RECHECK_MISSING: Final = timedelta(days=1)
@@ -177,6 +197,10 @@ VALUES_DELAY: Final = 1.0
 # much later: a past hour counts only after two reads with the same value
 # (rule 5), so yesterday is shown then instead of after the hourly run.
 CONFIRM_DELAY: Final = 300.0
+# P77: a series counts the hours of a day (``c`` up to 24, one per hour) once
+# one of its days has at least this many; only such series show whether the
+# plant recorded a day completely.
+HOUR_COUNTED_MIN: Final = 20
 # A unit text shown in the diagnostics.
 # The unit text kept for the diagnostics: the unit only, never a value.
 UNIT_TEXT_LENGTH: Final = 16
@@ -238,6 +262,12 @@ class Shown:
     # The electric heater's share of the electricity in percent (compressor
     # and heater recorded with data in the period), else None.
     heater_share: float | None = None
+    # P77, yesterday from the recordings: the hours the plant recorded at
+    # all, the hours of the day and the hours of this series with a value
+    # (an hour with negative energy, a defrost, has none); else None.
+    hours: tuple[int, int, int | None] | None = None
+    # P77: days of a month or year the plant recorded only partly.
+    incomplete_days: int = 0
 
 
 def _source_text(sources: frozenset[str]) -> str:
@@ -275,6 +305,12 @@ class RecordingsManager:
         # The electric heater's share of a published electricity
         # (``heater_share``); not stored either.
         self._heater_shares: dict[str, float] = {}
+        # P77: the hours of a published yesterday and the partly recorded
+        # days of a published month or year; not stored either.
+        self._day_hours: dict[str, tuple[int, int, int | None]] = {}
+        self._incomplete_days: dict[str, int] = {}
+        # P77: series known to count the hours of a day (``HOUR_COUNTED_MIN``).
+        self._hour_counted: set[str] = set()
         self.cloud_done: set[str] = set()
         self.last_local_ok: float | None = None
         self.offset_mismatch: bool | None = None
@@ -301,6 +337,14 @@ class RecordingsManager:
         self._full_read: set[str] = set()
         self._slow: set[str] = set()
         self._local_failures: dict[str, int] = {}
+        # Local paths in the state ``INVALID`` that answered again without a
+        # valid value since the start; until then each run reads them (a run
+        # that ended before them or found them busy did not).
+        self._invalid_read: set[str] = set()
+        # Local paths whose last answer taken held mostly invalid slots, with
+        # their share (X145, not stored), and those logged since the start.
+        self.mostly_invalid: dict[str, float] = {}
+        self._mostly_invalid_logged: set[str] = set()
         self._full_done = False
         self.time_zone_on_the_hour: bool | None = None
         self._detected = False
@@ -789,7 +833,9 @@ class RecordingsManager:
             local = self.local_paths.get(series.path)
             cloud = self.cloud_paths.get(series.path)
             # A path failing after it answered keeps what was read.
-            if (local and local[0] in ("ok", "failed")) or (cloud and cloud[0] == "ok"):
+            if (local and local[0] in ("ok", "failed", INVALID)) or (
+                cloud and cloud[0] == "ok"
+            ):
                 keys.append(series.key)
         return tuple(keys)
 
@@ -961,8 +1007,10 @@ class RecordingsManager:
                 continue
             if (
                 known is not None
-                and state in ("missing", "failed")
+                and state in ("missing", "failed", INVALID)
                 and now.timestamp() - float(known[1]) < RECHECK_MISSING.total_seconds()
+                # An answer without a valid value: once again after a start.
+                and not (state == INVALID and path not in self._invalid_read)
             ):
                 continue
             history = path not in self._full_read
@@ -973,7 +1021,9 @@ class RecordingsManager:
                 known is not None
                 and now.timestamp() - float(known[1]) > LOCAL_FULL_AFTER.total_seconds()
             )
-            whole = (history or state != "ok" or outdated) and path not in self._slow
+            whole = (
+                history or state != "ok" or outdated or self._month_open(series, today)
+            ) and path not in self._slow
             todo.append((series, whole))
         succeeded = False
         reachable = True
@@ -1025,6 +1075,22 @@ class RecordingsManager:
         )
         return succeeded or (reachable and not busy)
 
+    def _month_open(self, series: Series, today: date) -> bool:
+        """P77: the plant's value of the month that just ended is not
+        confirmed yet (``periods._plant_month``). The hourly reads (``PT1H``)
+        bring no month value, so such a series is read with its history
+        again in the first days of the month until its month value is final
+        (two reads after the end of the month with the same value)."""
+        if series.quantity is not Quantity.ENERGY:
+            return False
+        first = month_start(today)
+        if today >= first + timedelta(days=MONTH_CONFIRM_DAYS):
+            return False
+        ledger = self.ledgers.get(series.key)
+        # P88: also a month the plant has not reported yet (its value of the
+        # month before is confirmed), see ``Ledger.month_awaited``.
+        return ledger is not None and ledger.month_awaited(add_months(first, -1))
+
     def _local_series(self) -> tuple[Series, ...]:
         """The local paths of a run: the catalogue's, the circuits' shown by
         the plant and, on a hybrid system, the heat pump's own (``gating``)."""
@@ -1068,7 +1134,17 @@ class RecordingsManager:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
                 return False
+            if without_value(parsed):
+                # X140: no slot is a valid value. A failed read, not a
+                # recording; what was read before stays, the counts show in
+                # the diagnostics (a series that never answered gets none).
+                if (ledger := self.ledgers.get(series.key)) is not None:
+                    ledger.note_issues(parsed)
+                self.mostly_invalid.pop(path, None)
+                self._local_failed(series, now, INVALID)
+                return False
             self._note_assumed(path, parsed)
+            self._note_mostly_invalid(series, parsed)
             self._ledger(series).merge(
                 parsed,
                 LOCAL,
@@ -1094,14 +1170,26 @@ class RecordingsManager:
             self._local_failed(series, now)
         return False
 
-    def _local_failed(self, series: Series, now: datetime) -> None:
+    def _local_failed(
+        self, series: Series, now: datetime, state: str = "failed"
+    ) -> None:
         """A failed read: tried again once a day; a path that answered
-        before only after ``LOCAL_FAILURES`` failures in a row."""
+        before only after ``LOCAL_FAILURES`` failures in a row. ``state``:
+        ``INVALID`` for an answer without a valid value (logged once)."""
         path = series.path
         known = self.local_paths.get(path)
         count = self._local_failures.get(path, 0) + 1
         if known is None or known[0] != "ok" or count >= LOCAL_FAILURES:
-            self.local_paths[path] = ["failed", now.timestamp()]
+            if state == INVALID:
+                self._invalid_read.add(path)
+                if known is None or known[0] != INVALID:
+                    _LOGGER.warning(
+                        "The plant's recording %s answers locally without a"
+                        " valid value; it is read again once a day and after"
+                        " the next start",
+                        series.key,
+                    )
+            self.local_paths[path] = [state, now.timestamp()]
             self._local_failures.pop(path, None)
         else:
             self._local_failures[path] = count
@@ -1473,6 +1561,25 @@ class RecordingsManager:
         else:
             self.units_assumed.discard(path)
 
+    def _note_mostly_invalid(self, series: Series, parsed: Parsed) -> None:
+        """Whether the path's last local answer taken held mostly invalid
+        slots (X145): the valid ones are taken; a warning once per start."""
+        path = series.path
+        share = invalid_share(parsed)
+        if share <= MOSTLY_INVALID_SHARE:
+            self.mostly_invalid.pop(path, None)
+            return
+        self.mostly_invalid[path] = share
+        if path in self._mostly_invalid_logged:
+            return
+        self._mostly_invalid_logged.add(path)
+        _LOGGER.warning(
+            "The plant's recording %s answers locally with %d %% of its values"
+            " not valid; the valid ones are taken",
+            series.key,
+            round(share * 100),
+        )
+
     def _note_unit(self, path: str, unit: object) -> None:
         """Keep the unit a recording answered in, as a safe text."""
         text = _unit_text(unit)
@@ -1809,7 +1916,9 @@ class RecordingsManager:
         for part in measure.parts:
             ledger = self.ledgers.get(part)
             values[part] = (
-                period_value(ledger, period, today) if ledger is not None else None
+                period_value(ledger, period, today, self.day_complete)
+                if ledger is not None
+                else None
             )
         if measure.kind == ENVIRONMENTAL:
             heat, *electricity_parts = measure.parts
@@ -1893,15 +2002,13 @@ class RecordingsManager:
                 # until then the last one shown stays (with its dates).
                 if not spec.period.past:
                     self.published.pop(spec.key, None)
-                    self._missing_parts.pop(spec.key, None)
-                    self._heater_shares.pop(spec.key, None)
+                    self._forget(spec.key)
                 continue
             value = candidate.value(spec.measure.mean)
             if value is None:
                 # A gap: no value rather than the last one or a zero.
                 self.published.pop(spec.key, None)
-                self._missing_parts.pop(spec.key, None)
-                self._heater_shares.pop(spec.key, None)
+                self._forget(spec.key)
                 continue
             item: list[Any] = [
                 candidate.start.isoformat(),
@@ -1933,6 +2040,49 @@ class RecordingsManager:
                 self._heater_shares.pop(spec.key, None)
             else:
                 self._heater_shares[spec.key] = share
+            self._note_completeness(spec, candidate)
+
+    def _forget(self, key: str) -> None:
+        """What is worked out with a published value, once it is gone."""
+        self._missing_parts.pop(key, None)
+        self._heater_shares.pop(key, None)
+        self._day_hours.pop(key, None)
+        self._incomplete_days.pop(key, None)
+
+    def _note_completeness(self, spec: EntitySpec, candidate: PeriodValue) -> None:
+        """P77: for a value from the recordings, how completely the plant
+        recorded it: yesterday's hours, the partly recorded days of a month
+        or a year."""
+        self._day_hours.pop(spec.key, None)
+        self._incomplete_days.pop(spec.key, None)
+        if "counters" in candidate.sources:
+            return
+        if candidate.incomplete_days:
+            self._incomplete_days[spec.key] = candidate.incomplete_days
+        if spec.period is not Period.YESTERDAY:
+            return
+        day = candidate.start
+        recorded = self.day_hours_recorded(day)
+        if recorded is None:
+            return
+        own: int | None = None
+        measure = spec.measure
+        if (
+            measure.quantity is Quantity.ENERGY
+            and len(measure.parts) == 1
+            and measure.kind != ENVIRONMENTAL
+            and (ledger := self.ledgers.get(measure.parts[0])) is not None
+            and ledger in self._hour_counted_ledgers()
+            and (cell := ledger.day(day)) is not None
+        ):
+            # The hours of this series with a value: fewer than the plant
+            # recorded where it left out hours with negative energy.
+            own = round(float(cell[1]))
+        self._day_hours[spec.key] = (
+            recorded,
+            day_hours(day, dt_util.get_default_time_zone()),
+            own,
+        )
 
     def _heater_share(self, spec: EntitySpec, today: date) -> float | None:
         """The electric heater's share of a recorded electricity in percent:
@@ -1973,6 +2123,8 @@ class RecordingsManager:
                 date.fromisoformat(item[5]) if len(item) > 5 else None,
                 self._missing_parts.get(spec.key, ()),
                 self._heater_shares.get(spec.key),
+                self._day_hours.get(spec.key),
+                self._incomplete_days.get(spec.key, 0),
             )
         except TypeError, ValueError:
             return None
@@ -1980,7 +2132,8 @@ class RecordingsManager:
     # ---------------------------------------------------------- internal API
     def daily(self, key: str, start: date, end: date) -> tuple[DailyValue, ...]:
         """Days of a series or measure (electricity: the sum of its parts,
-        only on days every part knows).
+        only on days every part knows; X127: the environmental energy is heat
+        minus electricity).
 
         X98: a day on which one part has no data (``c <= 0``) is a gap, so
         the counters stand in for it as in ``recorded``; never a day with
@@ -1991,6 +2144,65 @@ class RecordingsManager:
         measure = next((item for item in self.measures() if item.key == key), None)
         if measure is None:
             return ()
+        counted = self._hour_counted_ledgers()
+        return tuple(
+            item
+            if self.day_complete(item.day, counted)
+            else replace(item, complete=False)
+            for item in self._daily(measure, start, end)
+        )
+
+    def _hour_counted_ledgers(self) -> list[Ledger]:
+        """P77: the energy series that count the hours of a day, one value
+        per hour (``HOUR_COUNTED_MIN``); not a series of mean samples, whose
+        days always count every hour, and none behind an iCom gateway."""
+        if icom_gateway(self.coordinator()):
+            return []
+        found: list[Ledger] = []
+        for key, ledger in self.ledgers.items():
+            series = ledger.series
+            if series.quantity is not Quantity.ENERGY or series.minute_sums:
+                continue
+            if key not in self._hour_counted:
+                if not any(
+                    float(cell[1]) >= HOUR_COUNTED_MIN for cell in ledger.days.values()
+                ):
+                    continue
+                self._hour_counted.add(key)
+            found.append(ledger)
+        return found
+
+    def day_hours_recorded(
+        self, day: date, counted: list[Ledger] | None = None
+    ) -> int | None:
+        """P77: how many hours of a day the plant recorded at all: the most
+        hours any energy series has a value for. A defrost leaves out an hour
+        of one series only (its energy is negative); while the plant is off
+        or not reachable every series lacks the hour. None without a series
+        that counts hours."""
+        found: float | None = None
+        for ledger in self._hour_counted_ledgers() if counted is None else counted:
+            cell = ledger.day(day)
+            if cell is not None and (found is None or float(cell[1]) > found):
+                found = float(cell[1])
+        return None if found is None else round(found)
+
+    def day_complete(self, day: date, counted: list[Ledger] | None = None) -> bool:
+        """P77: whether the plant recorded every hour of a day (at least 24,
+        or the 23 of the day summer time begins). Unknown counts as complete,
+        as before: a plant whose series do not count hours, a day no energy
+        series knows."""
+        found = self.day_hours_recorded(day, counted)
+        if found is None:
+            return True
+        hours = day_hours(day, dt_util.get_default_time_zone())
+        return found >= min(24, hours)
+
+    def _daily(
+        self, measure: Measure, start: date, end: date
+    ) -> tuple[DailyValue, ...]:
+        if measure.kind == ENVIRONMENTAL:
+            return self._environmental_daily(measure, start, end)
         rows = [
             self.ledgers[part].daily(start, end)
             for part in measure.parts
@@ -2037,6 +2249,47 @@ class RecordingsManager:
             )
         return tuple(found)
 
+    def _environmental_daily(
+        self, measure: Measure, start: date, end: date
+    ) -> tuple[DailyValue, ...]:
+        """X127: the environmental energy of each day, heat minus electricity
+        (the electricity of several parts as its own measure counts it), like
+        ``recorded``: a day either has no data for, or with a negative
+        difference, is a gap; never a sum of heat and electricity."""
+        heat_key, *electricity_parts = measure.parts
+        ledger = self.ledgers.get(heat_key)
+        if ledger is None or not electricity_parts:
+            return ()
+        heat = {item.day: item for item in ledger.daily(start, end)}
+        electricity = {
+            item.day: item
+            for item in self._daily(
+                replace(
+                    measure,
+                    kind="electricity",
+                    parts=tuple(electricity_parts),
+                    primary=RECORDING,
+                ),
+                start,
+                end,
+            )
+        }
+        found: list[DailyValue] = []
+        for day in sorted(heat.keys() & electricity.keys()):
+            warm, used = heat[day], electricity[day]
+            value = warm.y - used.y
+            gap = warm.c <= 0 or used.c <= 0 or value < 0
+            found.append(
+                DailyValue(
+                    day,
+                    0.0 if gap else value,
+                    0.0 if gap else min(warm.c, used.c),
+                    warm.final and used.final,
+                    warm.source if warm.source == used.source else "mixed",
+                )
+            )
+        return tuple(found)
+
     # ---------------------------------------------------------- diagnostics
     def diagnostics(self) -> dict[str, object]:
         """Where the reads and the import stand: states, counts and ages,
@@ -2070,6 +2323,9 @@ class RecordingsManager:
             if item.path in self.units_assumed:
                 # The last answer named no unit: taken as kWh.
                 report["unit_assumed"] = "kWh"
+            if item.path in self.mostly_invalid:
+                # The last local answer taken: mostly invalid slots (X145).
+                report["local_invalid_share"] = round(self.mostly_invalid[item.path], 2)
             if item.path in self.unit_changed:
                 # The kind of unit changed: the series was built anew.
                 report["unit_changed"] = True
@@ -2213,6 +2469,22 @@ def _unit_text(value: object) -> str | None:
     return value[:UNIT_TEXT_LENGTH]
 
 
+def without_value(parsed: Parsed) -> bool:
+    """An answer in which no slot is a valid value (X140): nothing taken and
+    at least one slot that is no pair of numbers. An empty answer, gaps and
+    slots of another form (``count_form``) are no such answer."""
+    return not parsed.samples and parsed.issues.get("invalid_value", 0) > 0
+
+
+def invalid_share(parsed: Parsed) -> float:
+    """The share of an answer's slots that is no valid value (X145): the
+    ``invalid_value`` slots of all slots (taken, gaps included, invalid and
+    of another form); 0 for an empty answer."""
+    invalid = parsed.issues.get("invalid_value", 0)
+    slots = len(parsed.samples) + invalid + parsed.issues.get("count_form", 0)
+    return invalid / slots if slots else 0.0
+
+
 def _paths(value: object) -> dict[str, list[Any]]:
     if not isinstance(value, dict):
         return {}
@@ -2222,7 +2494,7 @@ def _paths(value: object) -> dict[str, list[Any]]:
         if key in BY_PATH
         and isinstance(item, list)
         and len(item) == 2
-        and item[0] in ("ok", "missing", "unit", "failed")
+        and item[0] in ("ok", "missing", "unit", "failed", INVALID)
         and isinstance(item[1], int | float)
     }
 

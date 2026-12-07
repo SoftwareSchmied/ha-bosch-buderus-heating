@@ -212,6 +212,7 @@
       "local_incomplete_system": "Pristupnik još prikuplja informacije o sustavu. To može potrajati nekoliko minuta. Pričekajte nekoliko minuta pa ponovno pokušajte provjeru čitanja.",
       "local_invalid_response": "Potreban odgovor pristupnika nije se mogao provjeriti.",
       "local_identity_unverified": "Ovaj sustav još nije jednoznačno povezan. Prva konfiguracija zahtijeva dostupan pristup putem oblaka te podudarne identifikatore pristupnika i modula iz oba sučelja. Provjerene veze nakon toga mogu se koristiti bez oblaka.",
+      "local_identity_incomparable": "Oblak i lokalni pristup nije bilo moguće usporediti, primjerice zato što jedan od njih još ne javlja potpuno podatke sustava ili nijedan modul nema serijski broj na obje strane. To nije proturječje. Ništa nije spremljeno. Pokušajte ponovno kasnije; ako poruka ostane, priložite dijagnostiku unosa uz issue na GitHubu.",
       "local_identity_conflict": "Identitet pristupnika je u sukobu s odabranom instalacijom ili drugom konfiguracijom.",
       "local_configuration_changed": "Odabrana veza ili instalacija promijenila se. Zatvorite ovaj dijalog i pregledajte trenutnu konfiguraciju prije nastavka.",
       "local_pending_exists": "Za ovu instalaciju ili adresu pristupnika postoji drugi pokušaj na čekanju. Prvo ga nastavite ili namjerno odbacite.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Ovaj pristupnik već pripada konfiguriranom sustavu. Odaberite taj sustav umjesto novog.",
       "p16_icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na priključku 80.",
       "p16_icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova se razlikuju. Privatna lozinka je osobna lozinka pristupnika (od 4 do 16 znakova), postavljena u trenutačnoj aplikaciji pri uparivanju pristupnika ili u staroj aplikaciji uređaja.",
-      "p16_icom_no_private_password": "Na pristupniku nije pohranjena privatna lozinka, na primjer nakon vraćanja na tvorničke postavke. Postavite novu: trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; alternativno upotrijebite staru aplikaciju uređaja (MyDevice, EasyRemote, IVT Anywhere) s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "p16_icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim ovdje pokušajte ponovno s istom lozinkom.",
       "p16_icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_invalid_host": "Unesite IP adresu ili naziv hosta iz vaše kućne mreže.",
       "p16_icom_invalid_gateway_password": "Unesite lozinku pristupnika s naljepnice na uređaju.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjerite ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
+        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjerite ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) traži novu ako nijedna nije spremljena, ali je ne postavlja uvijek na pristupniku. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
+        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test veze",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Uključi ili isključi pristup",
-        "description": "Isključivanje utječe samo na ovaj pristup. Ostale veze nastavljaju raditi. Sustavi i entiteti se zadržavaju.",
+        "description": "Isključivanje utječe samo na ovaj pristup. Ostale veze nastavljaju raditi. Sustavi i entiteti se zadržavaju. Kada je pristup putem oblaka isključen, iCom sustav s uključenim lokalnim pristupom u potpunosti se čita i upravlja preko njega.",
         "data": {
           "enabled": "Pristup uključen"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Uklanjanje pristupa putem oblaka",
-        "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (brojila nastavljaju od zadnje prikazane vrijednosti); iCom sustav pritom zadržava i upravljanje putem lokalnog pristupa, svaki drugi sustav je samo za čitanje. Sustavi bez takvog pristupa zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za privremenu stanku umjesto toga isključite pristup.",
+        "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (brojila nastavljaju od zadnje prikazane vrijednosti); iCom sustav pritom zadržava i upravljanje putem lokalnog pristupa, svaki drugi sustav je samo za čitanje. Sustavi bez takvog pristupa zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za stanku umjesto toga isključite pristup: prijava ostaje spremljena. iCom sustav s uključenim lokalnim pristupom tada također u potpunosti radi preko njega, i trajno.",
         "data": {
           "confirm": "Ukloni ovaj pristup"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Ciljni interval za vrijednosti uživo"
         }
+      },
+      "local_polling_tree": {
+        "title": "Lokalno dohvaćanje",
+        "description": "Ovaj pristup čita cijeli sustav. Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Ovdje su razmaci fiksni: vrijednosti uživo svake dvije minute, sporije vrijednosti rjeđe; točne razmake opisuje dokumentacija. Interval ovog pristupa stoga nema učinka i ne prikazuje se; ostaje spremljen i vrijedi čim pristup putem oblaka čita sustav."
       },
       "local_values": {
         "title": "Lokalne vrijednosti za postojeće entitete",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju."
         }
       },
+      "wallbox_choice": {
+        "title": "Odabir zidnog punjača",
+        "description": "Svaki zidni punjač ima vlastite postavke.",
+        "data": {
+          "wallbox": "Zidni punjač"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Rezultat",
         "description": "Postavke zidnog punjača su spremljene."
@@ -1328,9 +1340,11 @@
       "controls_locked": "Uređaj trenutno zaključava ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno kasnije.",
       "controls_unused": "Uređaj trenutačno ne koristi ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_curve_order": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_heat_curve_order": "Početna točka krivulje grijanja ne smije biti iznad njezine krajnje točke. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_weather_control_off": "Ova postavka kruga grijanja djeluje samo uz regulaciju prema vanjskoj temperaturi, a krug trenutno koristi drugi način regulacije. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda treba trajanje dulje od 0 minuta. Najprije postavite trajanje. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "extra_hot_water_full_hours": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_wddw2_manual_unknown": "Za ovaj grijač vode još nije poznata ručna temperatura. Umjesto toga postavite ručnu temperaturu; grijač vode tada prelazi u ručni način rada. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_rejected": "Uređaj trenutačno ne prihvaća ovu vrijednost. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Provjerite vrijednost ili ponovno učitajte vrijednosti.",
       "cloud_already_connected": "Veza s oblakom već je konfigurirana. Upotrijebite njezine postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Druga paralelna prijava u oblak još nije podržana.",
       "cloud_setup_in_progress": "Već je otvorena druga konfiguracija oblaka. Prvo dovršite ili zatvorite taj dijalog.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "Pristupnik još prikuplja informacije o sustavu. To može potrajati nekoliko minuta. Pričekajte nekoliko minuta pa ponovno pokušajte provjeru čitanja.",
       "local_invalid_response": "Potreban odgovor pristupnika nije se mogao provjeriti.",
       "local_identity_unverified": "Ovaj sustav još nije jednoznačno povezan. Prva konfiguracija zahtijeva dostupan pristup putem oblaka te podudarne identifikatore pristupnika i modula iz oba sučelja. Provjerene veze nakon toga mogu se koristiti bez oblaka.",
+      "local_identity_incomparable": "Oblak i lokalni pristup nije bilo moguće usporediti, primjerice zato što jedan od njih još ne javlja potpuno podatke sustava ili nijedan modul nema serijski broj na obje strane. To nije proturječje. Ništa nije spremljeno. Pokušajte ponovno kasnije; ako poruka ostane, priložite dijagnostiku unosa uz issue na GitHubu.",
       "local_identity_conflict": "Identitet pristupnika je u sukobu s odabranom instalacijom ili drugom konfiguracijom.",
       "local_configuration_changed": "Odabrana veza ili instalacija promijenila se. Zatvorite ovaj dijalog i pregledajte trenutnu konfiguraciju prije nastavka.",
       "local_pending_exists": "Za ovu instalaciju ili adresu pristupnika postoji drugi pokušaj na čekanju. Prvo ga nastavite ili namjerno odbacite.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "Lokalni pristup ovog sustava zauzet je svojim redovitim čitanjima. Ništa nije spremljeno. Pričekajte trenutak i pokušajte ponovno.",
       "cloud_rate_limited_until": "Oblak je zatražio stanku do {until}. Ništa nije spremljeno. Pokušajte ponovno nakon toga.",
       "cloud_local_first_conflict": "Oblak i lokalni pristup ne opisuju isti sustav. Ništa nije spremljeno. Poništite odabir ovog sustava kako biste ga i dalje koristili samo putem lokalnog pristupa.",
+      "cloud_local_first_incomparable": "Oblak i lokalni pristup nije bilo moguće usporediti, primjerice zato što jedan od njih još ne javlja potpuno podatke sustava ili nijedan modul nema serijski broj na obje strane. To nije proturječje. Ništa nije spremljeno. Pokušajte ponovno kasnije; do tada poništite odabir ovog sustava kako biste ga i dalje koristili putem lokalnog pristupa. Ako poruka ostane, priložite dijagnostiku unosa uz issue na GitHubu.",
       "local_plant_known": "Ovaj pristupnik već pripada konfiguriranom sustavu. Odaberite taj sustav umjesto novog.",
       "auth_expired": "Ovaj pokušaj prijave je istekao. Otvorite novu poveznicu SingleKey ID prikazanu iznad i prijavite se ponovno.",
       "auth_restart": "Ovaj pokušaj prijave više se ne može koristiti. Otvorite novu poveznicu SingleKey ID prikazanu iznad i prijavite se ponovno.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "Naziv smije sadržavati najviše 64 ispisiva znaka.",
       "switch_program_aircon_setting": "Odaberite način rada koji nudi klimatizacijski uređaj i za njega temperaturu unutar njegova raspona i koraka te jednu od njegovih brzina ventilatora.",
       "icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na portu 80.",
-      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
-      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) traži novu ako nijedna nije spremljena, ali je ne postavlja uvijek na pristupniku. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
+      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu, po mogućnosti u staroj aplikaciji uređaja koja se povezuje samo lokalno (primjerice MyDevice, EasyRemote ili IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Uparivanje u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) također je traži, ali je ne postavlja uvijek na pristupniku. Zatim ovdje pokušajte ponovno s istom lozinkom.",
       "icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
       "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
@@ -1787,6 +1803,10 @@
       "title": "Konfiguracija nije dovršena",
       "description": "Unos „{title}” još nema pristup. Odaberite na njemu **Konfiguriraj**, a zatim „Postavljanje lokalnog pristupa” (ili povežite pristup putem oblaka)."
     },
+    "unknown_local_access": {
+      "title": "Lokalni pristup novije verzije",
+      "description": "Unos „{title}” ima lokalni pristup koji je postavila novija verzija ove integracije. Ova verzija ne poznaje tu vrstu pristupa: ostaje spremljen, ali se ne koristi, a ostali pristupi rade dalje. Ažurirajte integraciju kako biste ga ponovno koristili ili uklonite pristup pod **Konfiguriraj → Veze**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteti sada čitaju putem lokalnog pristupa",
       "description": "{count} korištenih entiteta sada prikazuje svoju vrijednost putem lokalnog pristupa, a vrijednost iz oblaka je drugi izvor: {entities}. Njihovi ID-ovi entiteta, postavke i povijest ostaju, pa automatizacije, skripte i nadzorne ploče i dalje rade. Njihovi nazivi, kategorije i stanja sada slijede lokalnu vrijednost. Ovu obavijest možete zanemariti; nestaje nakon sljedećeg ponovnog pokretanja."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "ID-ovi entiteta zadržani jer je novi zauzet",
-      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta i nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta. Ovu obavijest možete zanemariti."
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID-ovi entiteta prilagođeni trenutačnim nazivima ({page}/{pages})",
+      "description": "{count} ID-ova entiteta još je nosilo stare nazive svojih entiteta i sada odgovara trenutačnim nazivima, kao kod nove instalacije (stari → novi): {entities}. Postavke, povijest i statistika premješteni su s njima. Automatizacije, skripte, nadzorne ploče i predlošci koji koriste stari ID entiteta trebaju novi. Home Assistant ne ažurira nadzornu ploču za energiju: ondje ponovno odaberite izvore energije i uređaje s promijenjenim ID-om entiteta; povijest i statistika ostaju sačuvani. ID-ovi entiteta koje ste sami promijenili ostaju kakvi jesu. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID-ovi entiteta zadržani jer je novi zauzet ({page}/{pages})",
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta ili novi ID entiteta već ima vlastitu povijest (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta, povijest i statistiku te nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta; Home Assistant ne spaja dvije povijesti i dosadašnju zadržava pod starim ID-om entiteta. Ovu obavijest možete zanemariti."
+    },
+    "missing_controls": {
+      "title": "Nedostaju upravljački elementi",
+      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom na sat i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+    },
+    "missing_controls_pages": {
+      "title": "Nedostaju upravljački elementi ({page}/{pages})",
+      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom na sat i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Moguće samo preko pristupa putem oblaka: ovaj je sustav postavljen bez računa u oblaku. Ništa nije poslano."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Moguće samo preko pristupa putem oblaka: pristup putem oblaka ovog sustava je isključen. Uključite ga da biste ovo koristili. Ništa nije poslano."
+    },
     "holiday_end_not_after_start": {
       "message": "Kraj mora biti nakon početka. Odaberite kasniji kraj."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ništa nije poslano; najprije promijenite drugu granicu."
     },
+    "heat_curve_order": {
+      "message": "Početna točka krivulje grijanja ne smije biti iznad njezine krajnje točke. Ništa nije poslano; najprije promijenite drugu točku."
+    },
     "rrc_weather_control_off": {
       "message": "Ova postavka kruga grijanja djeluje samo uz regulaciju prema vanjskoj temperaturi, a krug trenutno koristi drugi način regulacije. Ništa nije poslano."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ništa nije poslano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Za ovaj grijač vode još nije poznata ručna temperatura. Umjesto toga postavite ručnu temperaturu; grijač vode tada prelazi u ručni način rada. Ništa nije poslano."
     },
     "rrc_event_invalid_name": {
       "message": "Unesite naziv od 1 do 32 bajta ispisivog teksta (manje znakova s dijakritičkim znakovima ili emojijima)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Početna točka krivulje grijanja"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Krajnja točka krivulje grijanja"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Utjecaj prostorije"
+      },
       "season_cooling_threshold": {
         "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
@@ -2935,6 +2989,24 @@
           "off": "Isključeno"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Vrsta regulacije",
+        "state": {
+          "room": "Regulacija prema sobnoj temperaturi",
+          "outdoor": "Regulacija prema vanjskoj temperaturi",
+          "wdc": "Ekvitermna regulacija",
+          "wdcoptimized": "Optimizirana ekvitermna regulacija",
+          "wdcsimplified": "Pojednostavljena ekvitermna regulacija",
+          "mpc": "Prediktivna regulacija prema modelu",
+          "room_flow_temperature": "Polazna temperatura vođena sobnom temperaturom",
+          "room_power": "Snaga vođena sobnom temperaturom",
+          "constant": "Konstantna regulacija",
+          "valve_feedback_control": "Regulacija povratnom vezom ventila",
+          "isrc": "Pojedinačna regulacija prostorija (iSRC)",
+          "vbh": "VBH",
+          "external": "Vanjska regulacija"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Hlađenje: način rada",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Ručno",
           "smart": "Pametno",
-          "scheduling": "Vremenski program"
+          "scheduling": "Vremenski program",
+          "hand_wash": "Pranje ruku",
+          "shower": "Tuširanje",
+          "bath": "Kupka",
+          "dish_wash": "Pranje posuđa"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Vremenski program",
           "legacy_bus_on": "Uključeno",
           "legacy_bus_auto": "Automatski",
-          "wddw2_bath": "Kupka"
+          "wddw2_bath": "Kupka",
+          "wddw2_hand_wash": "Pranje ruku",
+          "wddw2_shower": "Tuširanje",
+          "wddw2_dish_wash": "Pranje posuđa"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Vremenski program",
               "legacy_bus_on": "Uključeno",
               "legacy_bus_auto": "Automatski",
-              "wddw2_bath": "Kupka"
+              "wddw2_bath": "Kupka",
+              "wddw2_hand_wash": "Pranje ruku",
+              "wddw2_shower": "Tuširanje",
+              "wddw2_dish_wash": "Pranje posuđa"
             }
           }
         }

@@ -79,6 +79,12 @@ beyond those 15 minutes plus the limit.
   after a gateway timeout, and the last good values stay displayed within their
   limit like after a server error (see
   [Request behavior](request-behavior.md#a-reading-that-keeps-answering-a-server-error)).
+- Since 0.9.4 the same holds for a short wave of HTTP 404: a batch without
+  any data in which at least three readings that still show a good value
+  answer 404 (the others 404, 406, a server error or no answer in time). The
+  gateway had no data for a moment; those readings keep their last good
+  values within their limit. Once a value is past its limit, the next 404
+  ends it as above.
 - A rejected sign-in starts reauthentication. With separately managed
   connections the cloud connection stops and its readings end at once,
   otherwise they end at their limit. A stopped connection is never shown again,

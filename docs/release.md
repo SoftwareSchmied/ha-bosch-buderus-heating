@@ -17,6 +17,94 @@ command. The dialogs rely on parts of the frontend that can change between
 releases (the flow form, the dialog and its close button); a difference
 shows here before users see it.
 
+## Tests on a new Home Assistant release
+
+The test pins in `pyproject.toml` follow the newest Home Assistant release,
+now 2026.12.0: `homeassistant` and `pytest-homeassistant` 2026.12.0 with the
+pytest 9.2 and pytest-asyncio 1.5 it pins. CI also runs the suite on 2026.9.2
+and on the minimum version 2026.5.4. Tests read a device info through
+`device_info_dict` in `tests/ha_test_helpers.py`: from 2026.12 a device info
+is a dataclass, and reading it like a dictionary fails a test. Whether climate
+and water heater entities list the temperature unit among their capabilities
+is detected by the feature (`TEMPERATURE_UNIT_CAPABILITY`); the golden files
+and the W0 baseline stay as recorded on 2026.11. From 2026.12 the dialog
+browser tests also need the requirements of the `hassio` component
+(`aiohasupervisor`), because `assist_pipeline` loads it. When a new Home
+Assistant release comes out, I raise these pins together and run the full
+suite and the browser tests on it.
+
+## 0.9.4 verification
+
+<!-- Fill in at the release: the date, the numbers of the final checks and
+the observations on the real installation. -->
+
+I am preparing **0.9.4 as the stable release**; it becomes Stable/Latest
+instead of 0.9.3. It collects everything of 0.9.4-beta.1 to beta.5 and the
+fixes after them, described for users of 0.9.3 in one
+[CHANGELOG section](../CHANGELOG.md#094---2026-12-07). The notes open with a
+"Before you update" box for 0.9.3, 0.9.2 and 0.8.x users; `scripts/release_notes.py`
+adds one line after the summary that asks for a star on GitHub, which the
+CHANGELOG itself does not carry. Storage format 4 and Home Assistant 2026.5.0
+as the minimum stay; updating from 0.9.x needs no new setup. The diagnostics
+use schema 53.
+
+Automated checks on the release state (2026-12-07, run locally unless noted):
+
+| Check | Environment | Result |
+|---|---|---|
+| Full suite, current version | Home Assistant 2026.12.0, local, four parallel workers | 26581 passed, 6 skipped (the long chaos tests apart) |
+| Full suite, minimum version | Home Assistant 2026.5.4, local, three parallel workers | 26576 passed, 11 skipped (the long chaos tests apart) |
+| Compatibility suite | Home Assistant 2026.9.2, CI | pending |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 417 files; Ruff clean, 1279 files formatted |
+| Dependency audit and hassfest | local | no known vulnerabilities in 37 packages; hassfest of Home Assistant 2026.12.0 without findings |
+| Frontend tests and dialog browser tests | Home Assistant 2026.12.0 and 2026.5.4 with their frontends, local | dialog browser tests: 14 passed on each version (frontend 20261125.4 and 20260429.4); frontend tests (`npm test`): all six files passed |
+| Release tests | local, clean clone | release, repository, wording, workflow and CI selection tests: 140 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 29,591 characters |
+| Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.4 without tests or bytecode, with the same result: 475 files, SHA-256 `74087d4ddae1168a78b5f8cf371afc5f877618eb23f08a95fe7ea2aa9fa0c9b2` |
+| GitHub checks | PR and release workflow | pending: all required checks of the PR must pass before the merge |
+
+Checks on a real installation with the release archive (Home Assistant
+2026.11.3, a K40 heat pump with the local access next to the cloud, installed
+on 2026-12-07 after a full Home Assistant backup, reading only, without
+changes to the heating system), observed for one hour: the entry loaded, the
+cloud and the local access were ready, the cloud answered every request
+without an error (about 100 requests in the hour), the entity IDs stayed the
+same with no entity added or removed, the same entities as before were
+unavailable, and the log showed no error of the integration. The previous
+month kept the confirmed values (1786 kWh of heat for heating and 119 kWh for
+hot water), and the primary circuit spread came from TC3. Home Assistant used
+about 1.4 to 3.2 % CPU.
+
+Not yet confirmed on real hardware: an iCom system read in full through its
+local access with the cloud access switched off, the readings an iCom gateway
+answers locally for the cloud, the new settings of heating circuits (heating
+curve, room influence, control type and *Off* through the summer/winter
+switching), the uses of a WDDW2 with a Tronic control panel, the controller
+signals over the cloud, the pause per path on a gateway that answers single
+paths with a server error (#168), the comparison of #169, the lower CPU load
+on an installation affected by #150, the look-up of the temporary setpoint
+after a change to automatic mode, the wallbox settings per wallbox, the iCom
+readings named in this version (#166) and the month correction of the
+imported statistics at a real month end.
+
+### 0.9.4 release checklist
+
+1. The open dependency updates are merged into `main` first, and `main` into
+   the release branch; the final checks run on that state, so the pull request
+   is current with `main`.
+2. All required checks of the PR are green (quality, dependency audit,
+   hassfest, HACS, analyze, compatibility, frontend, minimum version).
+   The release date 2026-12-07 stands in the CHANGELOG heading,
+   `docs/roadmap.md`, `docs/specification-status.md` and the CHANGELOG link
+   above; if the release is published on another day, change it in all four
+   places first.
+3. Squash-merge the PR into `main`.
+4. Create the annotated tag `v0.9.4` on the squash commit in `main`, not on
+   the feature branch; the release workflow refuses a tag that is not on
+   `main` or not annotated.
+5. Check the published release: it is Latest and not a pre-release, its
+   notes are the CHANGELOG section with the star line after the summary, and
+   the archive and its SHA-256 match the local build.
+
 ## 0.9.3 verification
 
 <!-- Fill in at the release: the date, the numbers of the final checks and

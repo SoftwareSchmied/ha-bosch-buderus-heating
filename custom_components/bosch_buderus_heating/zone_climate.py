@@ -86,6 +86,7 @@ from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource, WriteValidationError
 from .unit_contracts import TEMPERATURE_UNITS
+from .update_gate import per_pass
 from .writes import (
     ZONE_OPERATION_MODE_POLICY,
     ZONE_TEMPORARY_SETPOINT_POLICY,
@@ -129,6 +130,8 @@ ACTIVE_SETPOINT: Final = "currentRoomSetpoint"
 ROOM_TEMPERATURE: Final = "averageCurrentTemperature"
 ROOM_HUMIDITY: Final = "averageActualHumidity"
 CHILD_LOCK: Final = "childLock"
+# P71: the key of a zone's circuit within one update pass (``per_pass``).
+_CIRCUIT_KEY: Final = "zone_assigned_circuit"
 
 
 def _season_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:
@@ -164,7 +167,23 @@ def assigned_circuit(
     or two different ones, leave the zone without a circuit. When no device
     names the zone, an installation with exactly one heating circuit uses
     that one.
+
+    P71 (#150): worked out once per zone and update pass, not for every
+    entity that asks; the next pass, and every call outside a pass, works it
+    out again. The decision from the stored inventory (``stored_as_fresh``)
+    reads other readings and keeps an answer of its own.
     """
+    return per_pass(
+        coordinator,
+        (_CIRCUIT_KEY, root, getattr(coordinator, "assuming_stored", False) is True),
+        lambda: _find_circuit(coordinator, root),
+    )
+
+
+def _find_circuit(
+    coordinator: BoschBuderusDataUpdateCoordinator, root: str
+) -> str | None:
+    """``assigned_circuit``, worked out from all readings."""
     number = zone_number(root)
     data = coordinator.data or {}
     circuits = {

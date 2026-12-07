@@ -42,6 +42,11 @@ _LABELS = {
     # Own names, so that the cooling mode does not read as the second
     # operating mode of the circuit.
     "cooling/operationMode": ("Kühlen: Betriebsart", "Cooling: operation mode"),
+    # P90: the heating curve and the room influence of a circuit, named like
+    # the same settings of a room controller.
+    "heatCurveMin": ("Heizkurve Fußpunkt", "Heating curve base point"),
+    "heatCurveMax": ("Heizkurve Endpunkt", "Heating curve end point"),
+    "roomInfluence": ("Raumeinfluss", "Room influence"),
 }
 
 
@@ -156,7 +161,7 @@ def control_category(
     if path.startswith("/dhwCircuits/") and path.endswith("/operationMode"):
         return EntityCategory.CONFIG
     if path.startswith("/heatingCircuits/") and path.endswith(
-        ("/suWiSwitchMode", "/boostMode", "/setpointOptimization")
+        ("/suWiSwitchMode", "/boostMode", "/setpointOptimization", "/controlType")
     ):
         return EntityCategory.CONFIG
     if path.startswith("/heatingCircuits/") and path.endswith(

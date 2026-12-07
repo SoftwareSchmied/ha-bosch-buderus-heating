@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Integration version
-      placeholder: "0.9.4-beta.4"
+      placeholder: "0.9.4"
     validations:
       required: true
   - type: input
@@ -64,9 +64,10 @@ body:
     attributes:
       label: Diagnostics
       description: >-
-        Let the integration run for about an hour, then use ⋮ next to the entry
+        Let the integration run for about an hour, then use ⋮ next to the entry (under "Hubs")
         under Settings → Devices & services → Bosch/Buderus Home Comfort → Download diagnostics,
-        and drop the file config_entry-….json here. This helps most.
+        and drop the file config_entry-….json here. This helps most; the diagnostics of a single
+        device do not contain the details.
   - type: textarea
     id: logs
     attributes:

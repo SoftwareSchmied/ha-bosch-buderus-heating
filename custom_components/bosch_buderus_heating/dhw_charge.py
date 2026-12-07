@@ -11,7 +11,8 @@ a moment after the hot water stage of a defrost (up to about a minute after
 the refrigerant circuit has left the defrost): a charge that starts with the
 first reading after a defrost and shows for no longer than ``DEFROST_TAIL`` is
 that stage, not a charge, and gives no event. A charge already running when Home
-Assistant starts, or one whose readings were missing for longer than
+Assistant starts (also when a defrost interrupts it or Home Assistant starts
+during a defrost), or one whose readings were missing for longer than
 ``GAP``, is not counted: its start is unknown.
 
 Its energy comes from the hot water counters of the heat pump, read anyway
@@ -69,6 +70,7 @@ from .performance import (
     ratio,
     unknown_reason,
 )
+from .update_gate import follow_clock
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceInfo
@@ -226,7 +228,15 @@ class DhwChargeMonitor:
     def subscribe(self, entry: DiscoveryLifecycle) -> None:
         """Follow the coordinator's updates while ``entry`` uses the monitor."""
         if self._unsubscribe is None:
-            self._unsubscribe = self._coordinator.async_add_listener(self.update)
+            listener = self._coordinator.async_add_listener(self.update)
+            # X120: its time windows also end after a cycle without news.
+            clock = follow_clock(self._coordinator, self.update)
+
+            def unsubscribe() -> None:
+                listener()
+                clock()
+
+            self._unsubscribe = unsubscribe
         self._users += 1
 
         def release() -> None:
@@ -310,7 +320,14 @@ class DhwChargeMonitor:
         ):
             self._start(now, trace)
         if defrosting:
-            self._last_known, self._last_known_at = self.running, now
+            # A defrost neither ends nor starts a charge: the state before it
+            # stays (X139). A charge that ran with an unknown start before the
+            # defrost (Home Assistant started during it) does not start at the
+            # defrost's end, nor does one after a defrost Home Assistant
+            # started in (unknown before). The state stays current through the
+            # defrost only while it was current before it.
+            if self._last_known_at is not None and now - self._last_known_at <= GAP:
+                self._last_known_at = now
             self._after_defrost = True
         elif charging is not None:
             self._last_known, self._last_known_at = charging, now

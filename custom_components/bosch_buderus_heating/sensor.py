@@ -21,6 +21,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     EVENT_HOMEASSISTANT_STOP,
     PERCENTAGE,
+    REVOLUTIONS_PER_MINUTE,
     EntityCategory,
     Platform,
     UnitOfEnergy,
@@ -169,6 +170,8 @@ from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_pa
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
     APPLIANCE_FLAG_PATTERN,
+    ENERGY_MONITORING_DIRECTORY,
+    FAN_SPEED_SETPOINT_PATH,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
     CapabilityMaturity,
@@ -177,6 +180,7 @@ from .resource_catalog import (
     capability_maturity,
     configured_device_name,
     entity_enabled_by_default,
+    icom_local_reading,
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
@@ -211,7 +215,7 @@ from .unit_contracts import (
     canonical_unit,
     implied_unit,
 )
-from .update_gate import untouched
+from .update_gate import follow_clock, untouched
 from .variable_tariff_entities import track_tariff_sensor
 from .wallbox_entities import track_wallbox_entities
 from .wallbox_history_sensor import track_wallbox_history_sensors
@@ -592,6 +596,13 @@ _LEGACY_KEYS: dict[tuple[str, str | None], str] = {
     ),
 }
 
+
+def legacy_unique_keys() -> tuple[tuple[str, str], ...]:
+    """P94: the path of each reading whose sensor keeps a legacy unique ID
+    (``<gateway>:gateway:<key>``), with the key; for the diagnostics."""
+    return tuple((path, key) for (path, _value_key), key in _LEGACY_KEYS.items())
+
+
 # The produced heat of an energy collection.
 PRODUCED_PART = "outputProduced"
 
@@ -806,6 +817,9 @@ def _track_resource_sensors(
             for path, snapshot in (coordinator.data or {}).items()
             if snapshot.available
         }
+        # P69: a reading the cloud refuses, read by a local iCom access,
+        # becomes the entity the cloud's reading would have (same ID).
+        recovered.update(coordinator.icom_supplement_resources())
         if unchanged_input(checked, recovered):
             return
         entities = []
@@ -1088,6 +1102,13 @@ class BoschBuderusNextHolidaySensor(
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:next_holiday"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: the next holiday changes when one ends, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
 
     @property
     def available(self) -> bool:
@@ -1506,6 +1527,16 @@ def _rrc_presentation(
     """Apply an RRC contract's choices to a generic sensor (W1 to W6)."""
     presented = generic_presentation(description, Platform.SENSOR, resource)
     path = presented.resource_path
+    if (
+        presented.entity_category is EntityCategory.DIAGNOSTIC
+        and icom_local_reading(path) is not None
+        and rrc_contracts.is_understood(path)
+        and rrc_contracts.category(path) is None
+    ):
+        # P98: a reading the catalog names for iCom systems (the supply
+        # temperature setpoint of a circuit) stays a main reading of the
+        # room controller, as its contract has it.
+        presented = replace(presented, entity_category=None)
     if presented.value_kind == "value" and (
         rrc_contracts.is_true_false_setting(path)
         or any(
@@ -1758,6 +1789,8 @@ _UNKNOWN_KINDS: dict[str, ValueKind] = {
 # The run time of a ventilation unit only grows: a growing total, as the same
 # reading from the local access, so that entity can continue as this one.
 _VENTILATION_RUN_TIME = re.compile(r"^/ventilation/zone[^/]+/applianceRunTime$")
+# P69: the spellings of a speed in revolutions per minute.
+_SPEED_UNITS = frozenset({"rpm", "RPM", "1/min"})
 
 
 def _unknown_description(
@@ -2051,6 +2084,10 @@ class BoschBuderusSensor(
     @property
     def native_value(self) -> str | int | float | None:
         value = self._native_reading()
+        if isinstance(value, str) and len(value) > _MAX_SENSOR_STATE_LENGTH:
+            # P85 (P84 #7): Home Assistant shows a longer state as unknown
+            # and logs an error each time; unknown at once, without one.
+            return None
         if isinstance(value, bool) or not isinstance(value, int | float):
             return value
         if (guard := self._exchange_guard) is not None:
@@ -2257,6 +2294,10 @@ class BoschBuderusSensor(
                 # P06.8: decoded as the coding the gateway reports.
                 return coded_display_name(resource)
             return configured_device_name(scalar)
+        if isinstance(scalar, (int, float)) and self.options is not None:
+            # P84: a number where the reading is one of its texts; Home
+            # Assistant refuses a state outside the options with an error.
+            return self._validated_enum_state(str(scalar))
         if isinstance(scalar, (int, float)):
             unit, device_class, _, scale = _measurement_attributes(
                 resource, description.value_key, icom=self._icom
@@ -3058,12 +3099,20 @@ def _measurement_attributes(
             energy_unit[0],
             SensorDeviceClass.ENERGY,
             (
-                SensorStateClass.TOTAL_INCREASING
+                # P69: a recording set by hand on the gateway, no growing
+                # total; an energy is never a measurement. P98: so are the
+                # tank levels of the energy monitoring.
+                None
+                if path.startswith(ENERGY_MONITORING_DIRECTORY)
+                else SensorStateClass.TOTAL_INCREASING
                 if path.endswith(("Consumption", "/solarYield"))
                 else SensorStateClass.MEASUREMENT
             ),
             energy_unit[1],
         )
+    if path == FAN_SPEED_SETPOINT_PATH and unit in _SPEED_UNITS:
+        # P69: a fan speed setpoint of an iCom gateway, in revolutions.
+        return REVOLUTIONS_PER_MINUTE, None, SensorStateClass.MEASUREMENT, 1.0
     if unit in {"l", "L"}:
         return (
             UnitOfVolume.LITERS,

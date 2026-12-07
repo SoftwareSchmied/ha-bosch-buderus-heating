@@ -118,7 +118,7 @@ async def prepared(hass, monkeypatch, tmp_path):
             self.context, self.calls, self.closed = context, [], False
             clients.append(self)
 
-        async def read(self, request):
+        async def read(self, request, **_options):
             self.calls.append(request)
             if control.hold is not None:
                 await control.hold.wait()

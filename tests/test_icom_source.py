@@ -249,6 +249,128 @@ async def test_paths_the_gateway_does_not_offer_are_asked_once_in_a_week(
         for record in source(p)._records.values()
         if record.absent
     )
+    # X153: a path that never gave a value is no path missing only for now.
+    assert all(item["transient_not_found"] is None for item in missing)
+
+
+def shown_paths(p):
+    current = state(p)
+    return {o.request.path for o in current.current_observations} if current else set()
+
+
+def resource(src, path):
+    return next(i for i in src.diagnostics()["resources"] if i["path"] == path)
+
+
+async def test_a_path_that_gave_a_value_and_is_refused_is_asked_again_soon(
+    hass, gateway, running, monkeypatch
+):
+    """X153 (#166): a path that gave a value in this run and then answers 404
+    is missing only for now: asked again after 5 and 15 minutes, then hourly
+    (here scaled), never after a week. Its last value stays until it expires;
+    once it answers again the value is back at once."""
+    monkeypatch.setattr(icom_source, "SEEN_NOT_FOUND_RETRY", (0.3, 0.6, 1.2))
+    p = running
+    src = source(p)
+    await until(hass, lambda: OUTDOOR in shown_paths(p))
+    record = src._records[OUTDOOR]
+    gateway.path_status[OUTDOOR] = 404
+    waits: dict[int, float] = {}
+    kept: list[bool] = []
+
+    def note():
+        if record.transient and record.last_attempt is not None:
+            # Noted once per stage, before the next read starts.
+            waits.setdefault(
+                record.transient, round(record.due - record.last_attempt, 2)
+            )
+            if record.transient == 1 and not kept:
+                kept.append(src._view(record, icom_source.monotonic()).available)
+        return record.transient >= 4
+
+    await until(hass, note, seconds=10)
+    assert [waits[stage] for stage in (1, 2, 3, 4)] == [0.3, 0.6, 1.2, 1.2]
+    # The last value stayed until it expired (three periods).
+    assert kept == [True]
+    assert not record.absent
+    item = resource(src, OUTDOOR)
+    assert item["absent"] is False and item["problem"] == "not_found"
+    assert item["transient_not_found"]["stage"] >= 4
+    assert 0 <= item["transient_not_found"]["next_in_seconds"] <= 2
+    await until(hass, lambda: OUTDOOR not in shown_paths(p), seconds=5)
+    del gateway.path_status[OUTDOOR]
+    await until(
+        hass,
+        lambda: OUTDOOR in shown_paths(p) and record.transient == 0,
+        seconds=5,
+    )
+    item = resource(src, OUTDOOR)
+    assert item["transient_not_found"] is None and item["problem"] is None
+
+
+async def test_a_path_a_survey_answered_counts_as_one_that_gave_a_value(
+    hass, gateway, running, monkeypatch
+):
+    """X153: a survey of the tree that answers a path waiting for a week (for
+    example one refused right after a start) asks it again at once; a later
+    404 of it is missing only for now."""
+    p = running
+    src = source(p)
+    await until(hass, lambda: any(r.absent for r in src._records.values()))
+    record = next(r for r in src._records.values() if r.absent)
+    path = record.request.path
+    monkeypatch.setattr(src.inventory, "results", lambda: {path: "ok"})
+    src.inventory.completed += 1
+    now = icom_source.monotonic()
+    src._plan_supplements(now)
+    assert not record.absent and record.seen and record.problem is None
+    assert record.due <= now
+    # The gateway still refuses it: missing only for now, not a week.
+    await until(hass, lambda: record.transient >= 1, seconds=5)
+    assert not record.absent
+    assert record.due <= icom_source.monotonic() + 300
+
+
+async def test_a_circuit_directory_that_listed_circuits_and_is_refused_keeps_them(
+    hass, gateway, fast, monkeypatch
+):
+    """X153: a circuit directory that listed circuits and then answers 404 is
+    missing only for now: its circuits and their readings stay, and the
+    directory is asked again soon; a directory that never listed any still
+    means no such circuits (test_circuits_come_from_the_directories...)."""
+    monkeypatch.setattr(icom_source, "DISCOVERY_PERIOD", 0.3)
+    p = build(hass, gateway)
+    p.runtime.start()
+
+    def circuit_read():
+        return any(path.startswith("/heatingCircuits/hc1/") for path in shown_paths(p))
+
+    try:
+        await until(hass, circuit_read)
+        src = source(p)
+        gateway.path_status["/heatingCircuits"] = 404
+        await until(
+            hass,
+            lambda: src.diagnostics()["circuit_directories_missing"] >= 2,
+        )
+        assert src._circuits["hc"]
+        assert src.diagnostics()["circuits"]["hc"] >= 1
+        assert any(path.startswith("/heatingCircuits/hc1/") for path in src._records)
+        # Asked again within the steps, not after a day.
+        monkeypatch.setattr(icom_source, "DISCOVERY_PERIOD", 86400.0)
+        missing = src.diagnostics()["circuit_directories_missing"]
+        await until(
+            hass,
+            lambda: src.diagnostics()["circuit_directories_missing"] > missing,
+        )
+        assert src._discovery_due <= icom_source.monotonic() + 3600
+        monkeypatch.setattr(icom_source, "DISCOVERY_PERIOD", 0.3)
+        del gateway.path_status["/heatingCircuits"]
+        monkeypatch.setattr(src, "_discovery_due", 0.0)
+        await until(hass, lambda: src.diagnostics()["circuit_directories_missing"] == 0)
+        assert src._circuits["hc"] and circuit_read()
+    finally:
+        await p.runtime.close()
 
 
 async def test_an_unusable_document_is_a_problem_of_its_path_only(hass, gateway, fast):
@@ -863,6 +985,43 @@ async def test_refresh_does_nothing_while_the_access_is_paused(hass, gateway, ru
     assert source(p).refresh(("/heatSources/flameStatus",)) == 0
 
 
+async def test_searching_again_asks_the_paths_the_gateway_did_not_offer(
+    hass, gateway, running
+):
+    # X154: a search on request searches the circuits again and asks the
+    # paths the gateway did not offer at once, not only after a week.
+    p = running
+    await until(hass, lambda: len(source(p).diagnostics()["resources"]) > 35)
+    await until(hass, lambda: source(p).rescan_state() == "ready")
+    absent = [
+        record.request.path for record in source(p)._records.values() if record.absent
+    ]
+    assert absent, "the fixture does not offer every pair path"
+    counts = {path: gateway.count(path) for path in absent}
+    directories = gateway.count("/heatingCircuits")
+    assert source(p).rescan() == "planned"
+    await until(
+        hass,
+        lambda: (
+            all(gateway.count(path) > counts[path] for path in absent)
+            and gateway.count("/heatingCircuits") > directories
+        ),
+    )
+    # The search is over; nothing the gateway did not answer for is gone.
+    await until(hass, lambda: source(p).rescan_state() == "ready")
+    assert {record.request.path for record in source(p)._records.values()} >= set(
+        absent
+    )
+
+
+async def test_searching_again_waits_while_the_access_is_paused(hass, gateway, running):
+    p = running
+    gateway.hang = True
+    await until(hass, lambda: source(p).pause_reason == "connection")
+    assert source(p).rescan_state() == "paused"
+    assert source(p).rescan() == "paused"
+
+
 async def test_the_connection_test_reads_the_identity_once(
     hass, gateway, running, monkeypatch
 ):
@@ -1175,25 +1334,34 @@ async def test_paths_refused_by_another_device_are_read_again_once_the_gateway_i
             hass,
             lambda: (
                 OUTDOOR in src._records
-                and src._records[OUTDOOR].absent
-                and src._circuits.get("hc") == ()
+                and src._records[OUTDOOR].transient >= 1
+                and src.diagnostics()["circuit_directories_missing"] >= 1
             ),
             seconds=10,
         )
-        # The directories are refused once more with the regular period: the
-        # next directory read is a day away.
+        # X153: what gave a value before is missing only for now: the path is
+        # asked again within minutes, not after a week, and the circuits of a
+        # directory that listed them stay (with their readings).
         monkeypatch.setattr(icom_source, "DISCOVERY_PERIOD", 86400.0)
+        missing = src.diagnostics()["circuit_directories_missing"]
         await until(
             hass,
-            lambda: src._discovery_due > icom_source.monotonic() + 3600,
+            lambda: src.diagnostics()["circuit_directories_missing"] > missing,
             seconds=10,
         )
-        assert src._records[OUTDOOR].due > icom_source.monotonic() + 6 * 86400
+        assert src._discovery_due <= icom_source.monotonic() + 3600
+        record = src._records[OUTDOOR]
+        assert not record.absent
+        assert record.due <= icom_source.monotonic() + 3600
+        assert src._circuits.get("hc")
         monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.3)
         await until(hass, lambda: src.pause_reason == "connection", seconds=15)
         assert state(p).condition is LocalCondition.UNAVAILABLE
         # What the other device refused is not taken for the gateway's.
-        assert not any(item["absent"] for item in src.diagnostics()["resources"])
+        assert not any(
+            item["absent"] or item["transient_not_found"]
+            for item in src.diagnostics()["resources"]
+        )
         monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 3600.0)
         gateway.status = None
         await until(

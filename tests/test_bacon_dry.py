@@ -65,17 +65,26 @@ def test_unproven_models(model):
     assert dry.family(Device("test", model=model)) is None
 
 
-@pytest.mark.parametrize("profile", ["dry_4000i", "dry_8000i"])
+# The synthetic profiles: modes, target, range and step (P92: a Dry 6000i of
+# its own, 40-70 % in steps of 5 with all three modes).
+PROFILES = {
+    "dry_4000i": (["auto", "night"], 55, (40, 65, 5)),
+    "dry_6000i": (list(dry.MODES), 45, (40, 70, 5)),
+    "dry_8000i": (list(dry.MODES), 50, (30, 80, 10)),
+}
+
+
+@pytest.mark.parametrize("profile", list(PROFILES))
 def test_profile_capabilities_and_private_diagnostics(profile):
     account, unit, data = configured(profile)
     basic = profile == "dry_4000i"
+    modes, target, limits = PROFILES[profile]
+    assert dry.family(unit.device) == profile
     assert unit.available and unit.is_on is True
     assert unit.device_class == "dehumidifier" and unit.mode == "auto"
-    assert unit.available_modes == (["auto", "night"] if basic else list(dry.MODES))
-    assert unit.current_humidity == 60 and unit.target_humidity == (55 if basic else 50)
-    assert (unit.min_humidity, unit.max_humidity, unit.target_humidity_step) == (
-        (40, 65, 5) if basic else (30, 80, 10)
-    )
+    assert unit.available_modes == modes
+    assert unit.current_humidity == 60 and unit.target_humidity == target
+    assert (unit.min_humidity, unit.max_humidity, unit.target_humidity_step) == limits
     assert unit.action == Action.DRYING
     assert BaconDrySensor(account, "serial-A", "temperature").native_value == 22.5
     assert BaconDrySwitch(account, "serial-A", "child_lock").available is not basic
@@ -372,6 +381,46 @@ async def test_target_without_rounding_or_publish(value):
     account._mqtt.publish.assert_not_called()
 
 
+@pytest.mark.parametrize("value", [42, 72, 30, 80, 47.5, "50"])
+async def test_a_dry_6000i_target_off_its_range_or_grid_is_not_sent(value):
+    account, unit, _ = configured("dry_6000i")
+    with pytest.raises(ServiceValidationError):
+        await unit.async_set_humidity(value)
+    account._mqtt.publish.assert_not_called()
+
+
+async def test_a_dry_6000i_sends_each_change_once_and_reads_it_back():
+    """P92: the synthetic Dry 6000i profile: power, the three modes, its
+    target grid and both switches, each one field, confirmed by the next
+    reported state; the target stays locked in the laundry program."""
+    account, unit, data = configured("dry_6000i")
+    writes = responding(account, data)
+    await unit.async_set_humidity(70)
+    await unit.async_set_mode("night")
+    await unit.async_set_humidity(40)
+    lock = BaconDrySwitch(account, "serial-A", "child_lock")
+    assert lock.available and lock.is_on is False
+    await lock.async_turn_on()
+    display = BaconDrySwitch(account, "serial-A", "display")
+    await display.async_turn_off()
+    await unit.async_set_mode("laundry")
+    with pytest.raises(ServiceValidationError):
+        await unit.async_set_humidity(50)
+    await unit.async_turn_off()
+    assert writes == [
+        {"humiditySetpoint": 70},
+        {"opMode": "night"},
+        {"humiditySetpoint": 40},
+        {"childLockEnabled": True},
+        {"displayEnabled": False},
+        {"opMode": "laundry"},
+        {"powerEnabled": False},
+    ]
+    assert unit.mode == "laundry" and unit.target_humidity == 40
+    assert lock.is_on is True and display.is_on is False and unit.is_on is False
+    assert BaconDryStatus(account, "serial-A", "condensate_pump").available
+
+
 async def test_confirmed_commands_preserve_other_fields_and_device():
     account, unit, data = configured()
     _, other, _ = configured("dry_4000i", "serial-B", account)
@@ -654,7 +703,7 @@ async def test_readonly_missing_rights_and_unknown_modes_never_publish():
     account._mqtt.publish.assert_not_called()
 
 
-@pytest.mark.parametrize("profile", ["dry_4000i", "dry_8000i"])
+@pytest.mark.parametrize("profile", list(PROFILES))
 async def test_display_switch_sends_one_field_and_reads_back(profile):
     account, unit, data = configured(profile)
     display = BaconDrySwitch(account, "serial-A", "display")

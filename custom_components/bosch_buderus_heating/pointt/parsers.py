@@ -74,7 +74,10 @@ def _status(value: object) -> int | None:
     if isinstance(value, int):
         return value
     if isinstance(value, str) and value.isdecimal():
-        return int(value)
+        try:
+            return int(value)
+        except ValueError:  # P84: more digits than int() reads
+            return None
     return None
 
 
@@ -284,6 +287,38 @@ def _parse_numeric_error_states(
 # A4/#73: the state a flow reports below its sensor's measuring range, as the
 # local access declares it ("lowflow", "LOW_FLOW").
 _LOW_FLOW_STATE = re.compile(r"(?:^|[^a-z0-9])low[_ -]?flow(?:[^a-z0-9]|$)")
+# P94: the names an error marker can have in the diagnostics; a flow below the
+# range of its sensor is "low_flow", whatever its spelling.
+LOW_FLOW_NAME = "low_flow"
+ERROR_STATE_NAMES = frozenset(
+    {*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE, LOW_FLOW_NAME}
+)
+
+
+def _parse_error_state_names(
+    value: object, keys: tuple[str, ...] = NUMERIC_ERROR_STATES
+) -> tuple[tuple[int | float, str], ...]:
+    """P94: each error marker with the name of its entry (``ERROR_STATE_NAMES``
+    only), by the same rules as the markers themselves; for the diagnostics,
+    which tell the name and never the value."""
+    if not isinstance(value, list):
+        return ()
+    names: set[tuple[int | float, str]] = set()
+    for item in value[:MAX_STATE_ENTRIES]:
+        if not isinstance(item, Mapping):
+            continue
+        for key in keys:
+            marker = _state_marker(item.get(key))
+            if marker is not None:
+                names.add((marker, key))
+        for key, raw in item.items():
+            if (
+                isinstance(key, str)
+                and _LOW_FLOW_STATE.search(key.casefold()) is not None
+                and (marker := _state_marker(raw)) is not None
+            ):
+                names.add((marker, LOW_FLOW_NAME))
+    return tuple(sorted(names))
 
 
 def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
@@ -313,9 +348,19 @@ def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
 # P10.2: the state entry a setpoint reports for "off" (exact key, as reported);
 # a value equal to it is a switched-off setpoint, not a temperature.
 OFF_STATE = "off"
+# P98 (#166): the supply temperature setpoint of a heating circuit reports
+# "off" of a circuit switched off for heating or for cooling as these states
+# (on iCom gateways 0 and 90); only for this path, every other path keeps
+# "off" alone.
+CIRCUIT_OFF_STATES = ("off_heat", "off_cool")
+CIRCUIT_SUPPLY_SETPOINT = re.compile(
+    r"/heatingCircuits/[^/]+/supplyTemperatureSetpoint"
+)
 
 
-def _parse_off_states(value: object) -> tuple[int | float, ...]:
+def _parse_off_states(
+    value: object, keys: tuple[str, ...] = (OFF_STATE,)
+) -> tuple[int | float, ...]:
     """The numeric values declared as "off" by the state list.
 
     A marker of another type (bool, not finite, a text without a number) is
@@ -330,9 +375,10 @@ def _parse_off_states(value: object) -> tuple[int | float, ...]:
     for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
             continue
-        marker = _state_marker(item.get(OFF_STATE))
-        if marker is not None:
-            markers.add(marker)
+        for key in keys:
+            marker = _state_marker(item.get(key))
+            if marker is not None:
+                markers.add(marker)
     return tuple(sorted(markers))
 
 
@@ -496,11 +542,13 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
     minimum = _metadata_number(data, "minValue", metadata_issues)
     maximum = _metadata_number(data, "maxValue", metadata_issues)
 
-    numeric_error_values, numeric_error_states_valid = _parse_numeric_error_states(
-        data.get("state"),
+    error_keys = (
         (*NUMERIC_ERROR_STATES, NOT_AVAILABLE_STATE)
         if resource_path in NOT_AVAILABLE_PATHS
-        else NUMERIC_ERROR_STATES,
+        else NUMERIC_ERROR_STATES
+    )
+    numeric_error_values, numeric_error_states_valid = _parse_numeric_error_states(
+        data.get("state"), error_keys
     )
     below_range_values = _parse_below_range_states(data.get("state"))
     if below_range_values:
@@ -559,7 +607,13 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             numeric_error_values=numeric_error_values,
             numeric_error_states_valid=numeric_error_states_valid,
             below_range_values=below_range_values,
-            off_values=_parse_off_states(data.get("state")),
+            error_state_names=_parse_error_state_names(data.get("state"), error_keys),
+            off_values=_parse_off_states(
+                data.get("state"),
+                (OFF_STATE, *CIRCUIT_OFF_STATES)
+                if CIRCUIT_SUPPLY_SETPOINT.fullmatch(resource_path)
+                else (OFF_STATE,),
+            ),
             step_size=step_size,
             step_size_valid=step_size_valid,
             used=used,
@@ -608,6 +662,34 @@ def resource_error(path: str, status: int) -> ResourceError:
     return ResourceError(path, status)
 
 
+def _same_json(first: object, second: object) -> bool:
+    """Equal JSON values; ``1`` and ``1.0`` are equal, ``true`` and ``1`` not."""
+    if isinstance(first, Mapping) and isinstance(second, Mapping):
+        return first.keys() == second.keys() and all(
+            _same_json(first[key], second[key]) for key in first
+        )
+    if isinstance(first, list | tuple) and isinstance(second, list | tuple):
+        return len(first) == len(second) and all(
+            _same_json(one, other) for one, other in zip(first, second, strict=True)
+        )
+    if _plain_number(first) and _plain_number(second):
+        return first == second
+    return type(first) is type(second) and first == second
+
+
+def _plain_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _same_bulk_item(first: Mapping[str, object], second: Mapping[str, object]) -> bool:
+    """X135: two bulk items of one path with the same answer; the spelling of
+    the path itself (with or without ``/resource``) does not count."""
+    return _same_json(
+        {key: value for key, value in first.items() if key != "resourcePath"},
+        {key: value for key, value in second.items() if key != "resourcePath"},
+    )
+
+
 def parse_batch_response(
     payload: object, *, gateway_id: str, requested_paths: Sequence[str]
 ) -> tuple[BatchItemResult, ...]:
@@ -637,6 +719,9 @@ def parse_batch_response(
         message="Bulk gateway item did not contain resource paths",
     )
     indexed: dict[str, Mapping[str, object]] = {}
+    # X135: a path the answer names twice with different content; neither
+    # entry is taken, as which one belongs to the reading cannot be told.
+    contradicted: set[str] = set()
     for raw_item in raw_items:
         if not isinstance(raw_item, Mapping):
             # X91: an item that is no object answers for no path; the paths
@@ -646,11 +731,15 @@ def parse_batch_response(
         raw_path = item.get("resourcePath")
         if isinstance(raw_path, str):
             try:
-                indexed[_response_resource_path(raw_path)] = item
+                response_path = _response_resource_path(raw_path)
             except InvalidPayload:
                 # Ignore an unindexable item; requested paths absent from the
                 # remaining response still receive their own malformed result.
                 continue
+            previous = indexed.get(response_path)
+            if previous is not None and not _same_bulk_item(previous, item):
+                contradicted.add(response_path)
+            indexed[response_path] = item
 
     results: list[BatchItemResult] = []
     for requested in requested_paths:
@@ -663,6 +752,21 @@ def parse_batch_response(
                     path=path,
                     status=None,
                     error=ResourceOmitted("Bulk response omitted a requested path"),
+                )
+            )
+            continue
+        if path in contradicted:
+            # X135: no usable answer for the reading, as if left out: a single
+            # read may recover it, the last good value stays within its limit.
+            results.append(
+                BatchItemResult(
+                    gateway_id=gateway_id,
+                    path=path,
+                    status=None,
+                    error=ResourceOmitted(
+                        "Bulk response answered a requested path twice "
+                        "with different content"
+                    ),
                 )
             )
             continue

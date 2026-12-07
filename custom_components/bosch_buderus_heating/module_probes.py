@@ -219,7 +219,12 @@ def _count(value: object) -> int | None:
     if isinstance(value, str):
         text = value.strip()
         # ASCII digits only: a superscript digit passes isdigit() but not int().
-        return int(text) if text.isascii() and text.isdecimal() else None
+        if not (text.isascii() and text.isdecimal()):
+            return None
+        try:
+            return int(text)
+        except ValueError:  # P84: more digits than int() reads
+            return None
     return None
 
 

@@ -144,6 +144,9 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
     # True between an exchanged code and the end of the access check.
     _auth_checking: bool = False
     _auth_pending: list[tuple[str, str, str | None]] | None = None
+    # P81: the fixed reason of a refused system comparison, noted with the
+    # next failed attempt.
+    _auth_detail: str | None = None
 
     def _auth_history_owner(self) -> str | None:
         """The entry the sign-in belongs to; None before a first setup ends."""
@@ -155,20 +158,28 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
 
     def _auth_note(self, step: str, error: str | None) -> None:
         """Note one sign-in attempt: codes only, never links or account data."""
+        detail, self._auth_detail = self._auth_detail, None
         try:
             if error is not None:
-                # Once per failed attempt, with nothing but the code.
+                # Once per failed attempt, with nothing but the code (and the
+                # fixed reason of a refused comparison).
+                code = safe_code(error) or "unknown"
                 _LOGGER.info(
                     "A cloud sign-in attempt failed in step %s: %s",
                     step,
-                    safe_code(error) or "unknown",
+                    f"{code} ({detail})" if detail else code,
                 )
             owner = self._auth_history_owner()
             if owner is not None:
                 # A dialog closed because its entry was removed would bring
                 # the deleted history back.
                 if self.hass.config_entries.async_get_entry(owner) is not None:
-                    cloud_sign_in_history(self.hass, owner).add(step, error, log=False)
+                    cloud_sign_in_history(self.hass, owner).add(
+                        step,
+                        error,
+                        log=False,
+                        detail=detail if error is not None else None,
+                    )
                 return
             pending = self._auth_pending or []
             pending.append((now_text(), step, error))

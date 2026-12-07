@@ -23,6 +23,7 @@ from custom_components.bosch_buderus_heating.local_polling.storage import (
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from tests.helpers.local_passes import immediate_local_passes
 from tests.test_local_budget import Clock
 from tests.test_local_polling import REQUEST, no_discovery, signals, success
 from tests.test_local_polling_service import Client, advance, settle
@@ -394,6 +395,7 @@ def _fake_coordinator(selection, faults_changed=False, down=False):
     fake.async_update_listeners = MagicMock(
         side_effect=lambda: seen.append(fake.local_changed_paths)
     )
+    immediate_local_passes(fake)
     return fake, seen
 
 

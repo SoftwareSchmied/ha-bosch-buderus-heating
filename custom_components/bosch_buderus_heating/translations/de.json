@@ -212,6 +212,7 @@
       "local_incomplete_system": "Das Gateway sammelt noch seine Systeminformationen. Das kann einige Minuten dauern. Warte einige Minuten und wiederhole dann den Lesetest.",
       "local_invalid_response": "Eine benötigte Gateway-Antwort konnte nicht geprüft werden.",
       "local_identity_unverified": "Für diese Anlage fehlt noch ein eindeutiger Abgleich. Die erste Einrichtung benötigt einen verfügbaren Cloud-Zugang sowie passende Gateway- und Modulkennungen aus beiden Schnittstellen. Bereits bestätigte Zuordnungen funktionieren danach auch ohne Cloud.",
+      "local_identity_incomparable": "Die Cloud und der lokale Zugang ließen sich nicht abgleichen, etwa weil einer von beiden die Daten der Anlage noch nicht vollständig meldet oder kein Modul auf beiden Seiten eine Seriennummer hat. Das ist kein Widerspruch. Es wurde nichts gespeichert. Versuche es später erneut; bleibt die Meldung, hänge bitte die Diagnose des Eintrags an ein Issue auf GitHub.",
       "local_identity_conflict": "Die Gateway-Kennung widerspricht der ausgewählten Anlage oder einer anderen Einrichtung.",
       "local_configuration_changed": "Der ausgewählte Zugang oder die Anlage wurde geändert. Schließe den Dialog und prüfe die aktuelle Einrichtung, bevor du fortfährst.",
       "local_pending_exists": "Für diese Anlage oder Gateway-Adresse gibt es bereits einen offenen Versuch. Setze ihn fort oder verwirf ihn zunächst bewusst.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Dieses Gateway gehört bereits zu einer eingerichteten Anlage. Wähle diese Anlage statt einer neuen.",
       "p16_icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
       "p16_icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Das private Passwort ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt in der aktuellen App beim Koppeln des Gateways oder in der alten Geräte-App.",
-      "p16_icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
+      "p16_icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt zwar ebenfalls danach, setzt es aber nicht immer auf dem Gateway. Versuche es dann hier mit demselben Passwort erneut.",
       "p16_icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
       "p16_icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",
       "p16_icom_invalid_gateway_password": "Gib das Gateway-Passwort vom Aufkleber des Geräts ein.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Verbindungstest",
-        "description": "Anmeldung fehlgeschlagen: Die Passwörter passen nicht zum Gateway. Prüfe sie über „iCom-Zugangsdaten ändern“. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort."
+        "description": "Anmeldung fehlgeschlagen: Die Passwörter passen nicht zum Gateway. Prüfe sie über „iCom-Zugangsdaten ändern“. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt nach einem neuen, wenn keines gespeichert ist, setzt es aber nicht immer auf dem Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort."
       },
       "connection_test_auth_icom_reset": {
         "title": "Verbindungstest",
-        "description": "Anmeldung fehlgeschlagen: Auf dem Gateway ist kein privates Passwort mehr gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Gib dann dasselbe über „iCom-Zugangsdaten ändern“ ein."
+        "description": "Anmeldung fehlgeschlagen: Auf dem Gateway ist kein privates Passwort mehr gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt zwar ebenfalls danach, setzt es aber nicht immer auf dem Gateway. Gib dann dasselbe über „iCom-Zugangsdaten ändern“ ein."
       },
       "connection_test_certificate_changed": {
         "title": "Verbindungstest",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Zugang ein- oder ausschalten",
-        "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten.",
+        "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten. Ist der Cloud-Zugang ausgeschaltet, wird eine iCom-Anlage mit eingeschaltetem lokalem Zugang vollständig über diesen gelesen und bedient.",
         "data": {
           "enabled": "Zugang eingeschaltet"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloud-Zugang entfernen",
-        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine vorübergehende Pause schalte den Zugang besser aus.",
+        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine Pause schalte den Zugang besser aus: Die Anmeldung bleibt gespeichert. Eine iCom-Anlage mit eingeschaltetem lokalem Zugang läuft dann ebenfalls vollständig über ihn, auch dauerhaft.",
         "data": {
           "confirm": "Diesen Zugang entfernen"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Zielintervall für Livewerte"
         }
+      },
+      "local_polling_tree": {
+        "title": "Lokale Abfragen",
+        "description": "Dieser Zugang liest die ganze Anlage. Bestätigte Ressourcen: {known}, aktuell verfügbar: {available}. Die Abstände sind hier fest: Livewerte alle zwei Minuten, langsamere Werte seltener; die genauen Abstände beschreibt die Dokumentation. Das Intervall dieses Zugangs wirkt daher nicht und wird nicht angezeigt; es bleibt gespeichert und gilt, sobald ein Cloud-Zugang die Anlage liest."
       },
       "local_values": {
         "title": "Lokale Werte für vorhandene Entitäten",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen."
         }
       },
+      "wallbox_choice": {
+        "title": "Wallbox auswählen",
+        "description": "Jede Wallbox hat ihre eigenen Einstellungen.",
+        "data": {
+          "wallbox": "Wallbox"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Ergebnis",
         "description": "Die Wallbox-Einstellungen sind gespeichert."
@@ -1328,9 +1340,11 @@
       "controls_locked": "Die Anlage sperrt diese Einstellung gerade. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es später erneut.",
       "controls_unused": "Die Anlage nutzt diese Einstellung gerade nicht. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_curve_order": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_heat_curve_order": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_weather_control_off": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_extra_dhw_duration_zero": "Extra-Warmwasser braucht eine Dauer von mehr als 0 Minuten. Stelle zuerst die Dauer ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "extra_hot_water_full_hours": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_wddw2_manual_unknown": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_rejected": "Die Anlage nimmt diesen Wert gerade nicht an. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Prüfe den Wert oder lade die Werte neu.",
       "cloud_already_connected": "Es ist bereits ein Cloud-Zugang eingerichtet. Über dessen Einstellungen kannst du weitere Geräte auswählen oder dich erneut anmelden. Eine zweite parallele Cloud-Anmeldung wird vorerst nicht unterstützt.",
       "cloud_setup_in_progress": "Eine andere Cloud-Einrichtung ist bereits geöffnet. Bitte beende oder schließe zuerst diesen Dialog.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "Das Gateway sammelt noch seine Systeminformationen. Das kann einige Minuten dauern. Warte einige Minuten und wiederhole dann den Lesetest.",
       "local_invalid_response": "Eine benötigte Gateway-Antwort konnte nicht geprüft werden.",
       "local_identity_unverified": "Für diese Anlage fehlt noch ein eindeutiger Abgleich. Die erste Einrichtung benötigt einen verfügbaren Cloud-Zugang sowie passende Gateway- und Modulkennungen aus beiden Schnittstellen. Bereits bestätigte Zuordnungen funktionieren danach auch ohne Cloud.",
+      "local_identity_incomparable": "Die Cloud und der lokale Zugang ließen sich nicht abgleichen, etwa weil einer von beiden die Daten der Anlage noch nicht vollständig meldet oder kein Modul auf beiden Seiten eine Seriennummer hat. Das ist kein Widerspruch. Es wurde nichts gespeichert. Versuche es später erneut; bleibt die Meldung, hänge bitte die Diagnose des Eintrags an ein Issue auf GitHub.",
       "local_identity_conflict": "Die Gateway-Kennung widerspricht der ausgewählten Anlage oder einer anderen Einrichtung.",
       "local_configuration_changed": "Der ausgewählte Zugang oder die Anlage wurde geändert. Schließe den Dialog und prüfe die aktuelle Einrichtung, bevor du fortfährst.",
       "local_pending_exists": "Für diese Anlage oder Gateway-Adresse gibt es bereits einen offenen Versuch. Setze ihn fort oder verwirf ihn zunächst bewusst.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "Der lokale Zugang dieser Anlage ist gerade mit seinen regelmäßigen Abfragen beschäftigt. Es wurde nichts gespeichert. Warte einen Moment und versuche es erneut.",
       "cloud_rate_limited_until": "Die Cloud verlangt eine Abfragepause bis {until}. Es wurde nichts gespeichert. Bitte versuche es danach erneut.",
       "cloud_local_first_conflict": "Die Cloud und der lokale Zugang beschreiben nicht dieselbe Anlage. Es wurde nichts gespeichert. Wähle diese Anlage ab, um sie weiter nur über ihren lokalen Zugang zu nutzen.",
+      "cloud_local_first_incomparable": "Die Cloud und der lokale Zugang ließen sich nicht abgleichen, etwa weil einer von beiden die Daten der Anlage noch nicht vollständig meldet oder kein Modul auf beiden Seiten eine Seriennummer hat. Das ist kein Widerspruch. Es wurde nichts gespeichert. Versuche es später erneut; wähle die Anlage bis dahin ab, um sie weiter über ihren lokalen Zugang zu nutzen. Bleibt die Meldung, hänge bitte die Diagnose des Eintrags an ein Issue auf GitHub.",
       "local_plant_known": "Dieses Gateway gehört bereits zu einer eingerichteten Anlage. Wähle diese Anlage statt einer neuen.",
       "auth_expired": "Dieser Anmeldeversuch ist abgelaufen. Öffne den oben neu angezeigten SingleKey-ID-Link und melde dich erneut an.",
       "auth_restart": "Dieser Anmeldeversuch kann nicht mehr verwendet werden. Öffne den oben neu angezeigten SingleKey-ID-Link und melde dich erneut an.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "Der Name darf bis zu 64 druckbare Zeichen enthalten.",
       "switch_program_aircon_setting": "Wähle eine Betriebsart, die das Klimagerät anbietet, und dazu eine Temperatur in ihrem Bereich und ihren Schritten sowie eine ihrer Lüfterstufen.",
       "icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
-      "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
-      "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
+      "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt nach einem neuen, wenn keines gespeichert ist, setzt es aber nicht immer auf dem Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
+      "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest, am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Das Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) fragt zwar ebenfalls danach, setzt es aber nicht immer auf dem Gateway. Versuche es dann hier mit demselben Passwort erneut.",
       "icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
       "p16_icom_not_found": "Kein Gateway im Heimnetz hat mit diesen Passwörtern geantwortet. Prüfe beide Passwörter oder gib die Adresse des Gateways ein.",
       "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein.",
@@ -1787,6 +1803,10 @@
       "title": "Einrichtung nicht abgeschlossen",
       "description": "Der Eintrag „{title}“ hat noch keinen Zugang. Wähle bei ihm **Konfigurieren** und dann „Lokalen Zugang einrichten“ (oder verbinde einen Cloud-Zugang)."
     },
+    "unknown_local_access": {
+      "title": "Lokaler Zugang einer neueren Version",
+      "description": "Der Eintrag „{title}“ hat einen lokalen Zugang, den eine neuere Version dieser Integration eingerichtet hat. Diese Version kennt diese Art von Zugang nicht: Er bleibt gespeichert, wird aber nicht genutzt, und die anderen Zugänge arbeiten weiter. Aktualisiere die Integration, um ihn wieder zu nutzen, oder entferne den Zugang unter **Konfigurieren → Verbindungen**."
+    },
     "local_only_entities_continued": {
       "title": "Entitäten lesen jetzt über den lokalen Zugang",
       "description": "{count} genutzte Entitäten zeigen ihren Wert jetzt über den lokalen Zugang, mit dem Cloud-Wert als zweiter Quelle: {entities}. Entity-IDs, Einstellungen und Verlauf bleiben, Automationen, Skripte und Dashboards funktionieren also weiter. Name, Kategorie und Zustände folgen jetzt dem lokalen Wert. Du kannst diesen Hinweis ignorieren; er verschwindet nach dem nächsten Neustart."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "Entity-IDs behalten, weil die neue vergeben ist",
-      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität. Du kannst diesen Hinweis ignorieren."
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "Entity-IDs an die aktuellen Namen angepasst ({page}/{pages})",
+      "description": "{count} Entity-IDs trugen noch die alten Namen ihrer Entitäten und passen jetzt zu den aktuellen Namen, wie bei einer Neuinstallation (alt → neu): {entities}. Einstellungen, Verlauf und Statistiken sind mitgezogen. Automationen, Skripte, Dashboards und Vorlagen, die eine alte Entity-ID nutzen, brauchen die neue. Das Energie-Dashboard passt Home Assistant nicht an: Wähle dort die Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und Statistik bleiben erhalten. Selbst geänderte Entity-IDs bleiben, wie sie sind. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_kept_pages": {
+      "title": "Entity-IDs behalten, weil die neue vergeben ist ({page}/{pages})",
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat oder die neue Entity-ID schon einen eigenen Verlauf hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs, ihren Verlauf und ihre Statistiken und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität; Home Assistant führt zwei Verläufe nicht zusammen und behält den bisherigen unter der alten Entity-ID. Du kannst diesen Hinweis ignorieren."
+    },
+    "missing_controls": {
+      "title": "Bedienelemente fehlen",
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+    },
+    "missing_controls_pages": {
+      "title": "Bedienelemente fehlen ({page}/{pages})",
+      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet. Es wurde nichts gesendet."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Nur über den Cloud-Zugang möglich: Der Cloud-Zugang dieser Anlage ist ausgeschaltet. Schalte ihn ein, um das zu nutzen. Es wurde nichts gesendet."
+    },
     "holiday_end_not_after_start": {
       "message": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Es wurde nichts gesendet; ändere zuerst die andere Grenze."
     },
+    "heat_curve_order": {
+      "message": "Der Fußpunkt der Heizkurve darf nicht über ihrem Endpunkt liegen. Es wurde nichts gesendet; ändere zuerst den anderen Punkt."
+    },
     "rrc_weather_control_off": {
       "message": "Diese Einstellung des Heizkreises wirkt nur bei witterungsgeführter Regelung, und der Heizkreis nutzt gerade eine andere Regelung. Es wurde nichts gesendet."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Diese Anlage stellt die Dauer von Extra-Warmwasser in vollen Stunden ein. Es wurde nichts gesendet."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Für diesen Warmwasserbereiter ist noch keine manuelle Temperatur bekannt. Stelle stattdessen die manuelle Temperatur ein; der Warmwasserbereiter wechselt dann in den manuellen Modus. Es wurde nichts gesendet."
     },
     "rrc_event_invalid_name": {
       "message": "Gib einen Namen mit 1 bis 32 Byte druckbarem Text ein (mit Umlauten oder Emojis entsprechend weniger Zeichen)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Heizkurve Fußpunkt"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Heizkurve Endpunkt"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Raumeinfluss"
+      },
       "season_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"
       },
@@ -2935,6 +2989,24 @@
           "off": "Aus"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Regelungsart",
+        "state": {
+          "room": "Raumtemperaturgeführt",
+          "outdoor": "Außentemperaturgeführt",
+          "wdc": "Witterungsgeführt",
+          "wdcoptimized": "Witterungsgeführt optimiert",
+          "wdcsimplified": "Witterungsgeführt vereinfacht",
+          "mpc": "Modellprädiktive Regelung",
+          "room_flow_temperature": "Raumgeführte Vorlauftemperatur",
+          "room_power": "Raumgeführte Leistung",
+          "constant": "Konstantregelung",
+          "valve_feedback_control": "Ventilrückführungsregelung",
+          "isrc": "Einzelraumregelung (iSRC)",
+          "vbh": "VBH",
+          "external": "Externe Regelung"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Kühlen: Betriebsart",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Manuell",
           "smart": "Smart",
-          "scheduling": "Zeitprogramm"
+          "scheduling": "Zeitprogramm",
+          "hand_wash": "Händewaschen",
+          "shower": "Duschen",
+          "bath": "Bad",
+          "dish_wash": "Geschirrspülen"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Zeitprogramm",
           "legacy_bus_on": "Ein",
           "legacy_bus_auto": "Automatik",
-          "wddw2_bath": "Bad"
+          "wddw2_bath": "Bad",
+          "wddw2_hand_wash": "Händewaschen",
+          "wddw2_shower": "Duschen",
+          "wddw2_dish_wash": "Geschirrspülen"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Zeitprogramm",
               "legacy_bus_on": "Ein",
               "legacy_bus_auto": "Automatik",
-              "wddw2_bath": "Bad"
+              "wddw2_bath": "Bad",
+              "wddw2_hand_wash": "Händewaschen",
+              "wddw2_shower": "Duschen",
+              "wddw2_dish_wash": "Geschirrspülen"
             }
           }
         }

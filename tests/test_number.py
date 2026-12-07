@@ -25,7 +25,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 PATH = "/heatingCircuits/hc1/manualRoomSetpoint"
 
@@ -89,7 +89,9 @@ def test_number_uses_live_limits_and_identity(hass: HomeAssistant) -> None:
     assert entity.unique_id == (
         "gateway-one:heatingCircuits:hc1:manualRoomSetpoint:control"
     )
-    assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
+    assert device_info_dict(entity.device_info)["identifiers"] == {
+        (DOMAIN, "gateway-one")
+    }
 
 
 def test_all_released_numeric_controls_are_discovered() -> None:

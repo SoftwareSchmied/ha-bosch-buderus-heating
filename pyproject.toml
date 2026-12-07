@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ha-bosch-buderus-heating-development"
-version = "0.9.3"
+version = "0.9.4"
 description = "Development tooling for the Bosch/Buderus Home Comfort Home Assistant integration"
 readme = "README.md"
 requires-python = ">=3.14.2"
@@ -24,13 +24,15 @@ security = [
   "pip-audit==2.10.1",
 ]
 test = [
-  "homeassistant==2026.11.3",
-  "hypothesis==6.170.17",
+  # Pinned: CI combines the coverage of the parallel test jobs with it.
+  "coverage==7.18.0",
+  "homeassistant==2026.12.0",
+  "hypothesis==6.170.27",
   "mypy==2.4.1",
-  "pytest==9.0.3",
-  "pytest-asyncio==1.4.0",
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
   "pytest-cov==7.1.0",
-  "pytest-homeassistant==2026.11.3",
+  "pytest-homeassistant==2026.12.0",
   "pytest-timeout==2.4.0",
   "pytest-xdist==3.8.0",
   "ruff==0.17.6",
@@ -47,8 +49,10 @@ line-length = 88
 select = ["ASYNC", "B", "E", "F", "I", "RUF", "SIM", "UP"]
 
 [tool.pytest.ini_options]
-addopts = "-p no:respx --strict-config --strict-markers --cov=custom_components/bosch_buderus_heating --cov-branch --cov-report=term-missing --cov-fail-under=95"
+addopts = "-p no:respx --strict-config --strict-markers --cov=custom_components/bosch_buderus_heating --cov-branch --cov-report=term-missing"
 asyncio_mode = "auto"
+# pytest-asyncio 1.5 (Home Assistant 2026.12) warns without it; the default.
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
 # D49: a hanging test fails on its own and is named, instead of holding the
@@ -60,6 +64,13 @@ markers = [
 
 [tool.coverage.run]
 source = ["custom_components/bosch_buderus_heating"]
+# tests/test_deprecation_guard.py runs code under this name, which has no file.
+omit = ["*/custom_components/bosch_buderus_heating/deprecated_call.py"]
+
+[tool.coverage.report]
+# Applies to every pytest run with coverage and to the combined coverage of
+# the parallel CI parts (.github/workflows/ci.yml).
+fail_under = 95
 
 [tool.mypy]
 python_version = "3.14"

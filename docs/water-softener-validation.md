@@ -77,7 +77,8 @@ regeneration, holiday mode) are disabled by default and not checked yet.
    HA seconds. The next regular regeneration can be used to observe phase,
    progress and remaining time.
 4. Download fresh diagnostics through **Settings > Devices & services >
-   Bosch/Buderus Home Comfort > three-dot menu > Download diagnostics**. Check the
+   Bosch/Buderus Home Comfort > three-dot menu next to the entry > Download
+   diagnostics** (file name `config_entry-...`). Check the
    JSON file for personal information before sharing it, then attach it to
    issue #60 with the version and observed differences.
 

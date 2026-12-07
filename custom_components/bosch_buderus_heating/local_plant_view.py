@@ -47,6 +47,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
+from .icom_supplements import listed as supplement_listed
 from .local_api.catalog import request_for_path
 from .local_api.errors import LocalResourceError
 from .local_api.models import DataIssue, NamedValues, ScalarValue, ValueArray
@@ -580,6 +581,23 @@ def _differences(local: EntityShape, other: EntityShape) -> dict[str, Any]:
     return result
 
 
+def supplemented_keys(
+    keys: Iterable[EntityKey], cloud_paths: Collection[str]
+) -> frozenset[EntityKey]:
+    """P72: the sensors of an iCom gateway its local access feeds for the
+    cloud (P69, ``icom_supplements``): a reading of the list the cloud does
+    not offer. They need no cloud, so they are no ``needs_cloud`` entry."""
+    found = set()
+    for key in keys:
+        domain, suffix = key
+        if domain != "sensor" or suffix.startswith(("local_only:", "gateway:")):
+            continue
+        path = "/" + suffix.replace(":", "/")
+        if supplement_listed(path) and path not in cloud_paths:
+            found.add(key)
+    return frozenset(found)
+
+
 def shadow_comparison(
     view: LocalPlantView,
     *,
@@ -588,12 +606,23 @@ def shadow_comparison(
     cloud_paths: Collection[str] = (),
     templates_compatible: int = 0,
     per_source_entities: int = 0,
+    icom_supplements: bool = False,
 ) -> dict[str, Any]:
     """Compare the local entity set with the cloud's descriptions and the
-    registry: unique IDs after the gateway only, no values or identifiers."""
+    registry: unique IDs after the gateway only, no values or identifiers.
+
+    ``icom_supplements``: an iCom gateway whose local access reads the
+    readings the cloud refuses (P69); their entities are listed as
+    ``supplemented``, not as ``needs_cloud`` (P72)."""
     local = view.entity_shapes()
     known = cloud.keys() | registry.keys()
     matching = local.keys() & known
+    supplemented = (
+        supplemented_keys(known - local.keys(), cloud_paths)
+        if icom_supplements
+        else frozenset()
+    )
+    cloud_only = known - local.keys() - supplemented
     mismatches = []
     for key in sorted(matching):
         other = cloud.get(key)
@@ -610,7 +639,9 @@ def shadow_comparison(
     groups = {
         "matching": [_listed(key) for key in matching],
         "only_local": [_listed(key) for key in local.keys() - known],
-        "needs_cloud": [_listed(key) for key in known - local.keys()],
+        "needs_cloud": [_listed(key) for key in cloud_only],
+        # P72: read by the local access for the cloud's entities (P69).
+        "supplemented": [_listed(key) for key in supplemented],
         # Local-only entities of paths the cloud offers under its own ID.
         "local_only_with_cloud_path": [
             _listed(("sensor", sensor.unique_suffix))
@@ -634,7 +665,7 @@ def shadow_comparison(
             "mismatches": len(mismatches),
         },
         "needs_cloud_domains": dict(
-            sorted(Counter(domain for domain, _ in known - local.keys()).items())
+            sorted(Counter(domain for domain, _ in cloud_only).items())
         ),
         **{name: sorted(items)[:MAX_LISTED] for name, items in groups.items()},
         "mismatches": mismatches[:MAX_LISTED],

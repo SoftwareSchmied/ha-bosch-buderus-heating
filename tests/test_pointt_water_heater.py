@@ -34,7 +34,11 @@ from custom_components.bosch_buderus_heating.pointt_water_heater import (
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from custom_components.bosch_buderus_heating.writes import WriteService
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import (
+    TEMPERATURE_UNIT_CAPABILITY,
+    MockConfigEntry,
+    device_info_dict,
+)
 
 ROOT = "/dhwCircuits/dhw2"
 MODE = ROOT + "/operationMode"
@@ -110,7 +114,7 @@ def test_identity_and_readings_use_the_exact_circuit(hass, german):
     )
     assert heater.name == ("Warmwasser 2" if german else "Hot water 2")
     assert heater.unique_id == "gateway:dhwCircuits:dhw2:water_heater"
-    assert heater.device_info["identifiers"] == {(DOMAIN, "gateway")}
+    assert device_info_dict(heater.device_info)["identifiers"] == {(DOMAIN, "gateway")}
     assert heater.native_current_temperature == 48.5
     assert heater.native_target_temperature == 52
     assert heater.current_operation == "ownprogram"
@@ -118,7 +122,12 @@ def test_identity_and_readings_use_the_exact_circuit(hass, german):
     assert heater.supported_features == (
         WaterHeaterEntityFeature.OPERATION_MODE | WaterHeaterEntityFeature.ON_OFF
     )
-    assert set(heater.capability_attributes) == {"operation_list"}
+    # Without a temperature control no limits and no step; the temperature
+    # unit stays where Home Assistant lists it (2026.12: a capability).
+    expected = {"operation_list"}
+    if TEMPERATURE_UNIT_CAPABILITY["water_heater"]:
+        expected.add("temperature_unit")
+    assert set(heater.capability_attributes) == expected
     coordinator.client.get_resource.assert_not_awaited()
     coordinator.client.get_resources_bulk.assert_not_awaited()
 

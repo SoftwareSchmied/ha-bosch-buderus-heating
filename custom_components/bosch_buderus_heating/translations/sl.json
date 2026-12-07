@@ -212,6 +212,7 @@
       "local_incomplete_system": "Prehod še zbira podatke o sistemu. To lahko traja nekaj minut. Počakajte nekaj minut in nato znova poskusite preizkus branja.",
       "local_invalid_response": "Zahtevanega odgovora prehoda ni bilo mogoče preveriti.",
       "local_identity_unverified": "Ta sistem še ni bil nedvoumno povezan. Prva nastavitev zahteva razpoložljiv dostop prek oblaka ter ujemajoče se identifikatorje prehoda in modula iz obeh vmesnikov. Preverjene povezave je mogoče pozneje uporabljati tudi brez oblaka.",
+      "local_identity_incomparable": "Oblaka in lokalnega dostopa ni bilo mogoče primerjati, na primer ker eden od njiju še ne sporoča podatkov sistema v celoti ali ker noben modul nima serijske številke na obeh straneh. To ni protislovje. Nič ni bilo shranjeno. Poskusite znova pozneje; če sporočilo ostane, priložite diagnostiko vnosa k issue na GitHubu.",
       "local_identity_conflict": "Identiteta prehoda je v nasprotju z izbrano napeljavo ali drugo nastavitvijo.",
       "local_configuration_changed": "Izbrana povezava ali napeljava se je spremenila. Zaprite ta pogovorni okvir in pred nadaljevanjem preglejte trenutno nastavitev.",
       "local_pending_exists": "Za to napeljavo ali naslov prehoda obstaja še en čakajoči poskus. Najprej ga nadaljujte ali namenoma zavrzite.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Ta prehod že pripada nastavljenemu sistemu. Izberite ta sistem namesto novega.",
       "p16_icom_cannot_connect": "Prehod ni odgovoril. Preverite naslov in ali je prehod dosegljiv na vratih 80.",
       "p16_icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preverite obe gesli; velike in male črke so pomembne. Zasebno geslo je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno v trenutni aplikaciji ob seznanitvi prehoda ali v stari aplikaciji naprave.",
-      "p16_icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo: trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato poskusite znova tukaj z enakim geslom.",
+      "p16_icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) ga sicer tudi zahteva, vendar ga na prehodu ne nastavi vedno. Nato poskusite znova tukaj z enakim geslom.",
       "p16_icom_busy": "Prehod je zaseden. Poskusite znova čez nekaj minut.",
       "p16_icom_invalid_host": "Vnesite naslov IP ali ime gostitelja v svojem domačem omrežju.",
       "p16_icom_invalid_gateway_password": "Vnesite geslo prehoda z nalepke na napravi.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Preizkus povezave",
-        "description": "Prijava ni uspela: gesli ne ustrezata prehodu. Preverite ju prek »Spremeni podatke za dostop iCom«. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če niste prepričani, katero je, ali po ponastavitvi ga nastavite znova. Trenutna aplikacija (HomeCom Easy, MyBuderus) ob seznanitvi prehoda zahteva novo geslo, če nobeno ni shranjeno. Lahko ga nastavite tudi v stari aplikaciji naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato tukaj vnesite enako geslo. Geslo na zaslonu ogrevalne naprave ni to geslo."
+        "description": "Prijava ni uspela: gesli ne ustrezata prehodu. Preverite ju prek »Spremeni podatke za dostop iCom«. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če niste prepričani, katero je, ali po ponastavitvi ga nastavite znova, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) zahteva novo geslo, če nobeno ni shranjeno, vendar ga na prehodu ne nastavi vedno. Nato tukaj vnesite enako geslo. Geslo na zaslonu ogrevalne naprave ni to geslo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Preizkus povezave",
-        "description": "Prijava ni uspela: na prehodu ni več shranjenega zasebnega gesla, na primer po ponastavitvi. Nastavite novo. Trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato vnesite enako geslo prek »Spremeni podatke za dostop iCom«."
+        "description": "Prijava ni uspela: na prehodu ni več shranjenega zasebnega gesla, na primer po ponastavitvi. Nastavite novo, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) ga sicer tudi zahteva, vendar ga na prehodu ne nastavi vedno. Nato vnesite enako geslo prek »Spremeni podatke za dostop iCom«."
       },
       "connection_test_certificate_changed": {
         "title": "Preizkus povezave",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Vklopi ali izklopi dostop",
-        "description": "Onemogočenje vpliva le na ta dostop. Druge povezave še naprej delujejo. Sistemi in entitete so ohranjeni.",
+        "description": "Onemogočenje vpliva le na ta dostop. Druge povezave še naprej delujejo. Sistemi in entitete so ohranjeni. Ko je dostop prek oblaka izklopljen, se sistem iCom z omogočenim lokalnim dostopom v celoti bere in upravlja prek njega.",
         "data": {
           "enabled": "Dostop vklopljen"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstranitev dostopa prek oblaka",
-        "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (števci se nadaljujejo od zadnje prikazane vrednosti); sistem iCom pri tem obdrži tudi upravljanje prek lokalnega dostopa, vsak drug sistem je samo za branje. Sistemi brez takšnega dostopa obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za začasen premor raje izklopite dostop.",
+        "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (števci se nadaljujejo od zadnje prikazane vrednosti); sistem iCom pri tem obdrži tudi upravljanje prek lokalnega dostopa, vsak drug sistem je samo za branje. Sistemi brez takšnega dostopa obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za premor raje izklopite dostop: prijava ostane shranjena. Sistem iCom z omogočenim lokalnim dostopom nato prav tako v celoti deluje prek njega, tudi trajno.",
         "data": {
           "confirm": "Odstrani ta dostop"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Ciljni interval za vrednosti v živo"
         }
+      },
+      "local_polling_tree": {
+        "title": "Lokalno poizvedovanje",
+        "description": "Ta dostop bere celoten sistem. Potrjeni viri: {known}, trenutno na voljo: {available}. Razmiki so tu stalni: sprotne vrednosti vsaki dve minuti, počasnejše vrednosti redkeje; natančne razmike opisuje dokumentacija. Interval tega dostopa zato nima učinka in ni prikazan; ostane shranjen in velja, takoj ko dostop prek oblaka bere sistem."
       },
       "local_values": {
         "title": "Lokalne vrednosti za obstoječe entitete",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Privzeto izklopljeno. Približno vsakih 30 minut (vsakih 60 minut v profilu, prijaznem do oblaka) se prebereta zadnje polnjenje (začetek, konec, čas, energija) ter energija tega meseca iz omrežja in iz sonca. Imena kartic, uporabnikov ali overitve se nikoli ne berejo."
         }
       },
+      "wallbox_choice": {
+        "title": "Izbira stenske polnilnice",
+        "description": "Vsaka stenska polnilnica ima svoje nastavitve.",
+        "data": {
+          "wallbox": "Stenska polnilnica"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Rezultat",
         "description": "Nastavitve stenske polnilnice so shranjene."
@@ -1328,9 +1340,11 @@
       "controls_locked": "Naprava trenutno zaklepa to nastavitev. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova pozneje.",
       "controls_unused": "Naprava te nastavitve trenutno ne uporablja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_curve_order": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_heat_curve_order": "Začetna točka ogrevalne krivulje ne sme biti nad njeno končno točko. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_weather_control_off": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda potrebuje trajanje, daljše od 0 minut. Najprej nastavite trajanje. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "extra_hot_water_full_hours": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_wddw2_manual_unknown": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_rejected": "Naprava te vrednosti trenutno ne sprejme. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Preverite vrednost ali znova naložite vrednosti.",
       "cloud_already_connected": "Povezava z oblakom je že nastavljena. V njenih nastavitvah povezave izberite več naprav ali se znova prijavite. Druga vzporedna prijava v oblak še ni podprta.",
       "cloud_setup_in_progress": "Druga nastavitev oblaka je že odprta. Najprej dokončajte ali zaprite tisti pogovorni okvir.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "Prehod še zbira podatke o sistemu. To lahko traja nekaj minut. Počakajte nekaj minut in nato znova poskusite preizkus branja.",
       "local_invalid_response": "Zahtevanega odgovora prehoda ni bilo mogoče preveriti.",
       "local_identity_unverified": "Ta sistem še ni bil nedvoumno povezan. Prva nastavitev zahteva razpoložljiv dostop prek oblaka ter ujemajoče se identifikatorje prehoda in modula iz obeh vmesnikov. Preverjene povezave je mogoče pozneje uporabljati tudi brez oblaka.",
+      "local_identity_incomparable": "Oblaka in lokalnega dostopa ni bilo mogoče primerjati, na primer ker eden od njiju še ne sporoča podatkov sistema v celoti ali ker noben modul nima serijske številke na obeh straneh. To ni protislovje. Nič ni bilo shranjeno. Poskusite znova pozneje; če sporočilo ostane, priložite diagnostiko vnosa k issue na GitHubu.",
       "local_identity_conflict": "Identiteta prehoda je v nasprotju z izbrano napeljavo ali drugo nastavitvijo.",
       "local_configuration_changed": "Izbrana povezava ali napeljava se je spremenila. Zaprite ta pogovorni okvir in pred nadaljevanjem preglejte trenutno nastavitev.",
       "local_pending_exists": "Za to napeljavo ali naslov prehoda obstaja še en čakajoči poskus. Najprej ga nadaljujte ali namenoma zavrzite.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "Lokalni dostop tega sistema je zaseden z rednimi branji. Nič ni bilo shranjeno. Malo počakajte in poskusite znova.",
       "cloud_rate_limited_until": "Oblak je zahteval premor do {until}. Nič ni bilo shranjeno. Poskusite znova po tem.",
       "cloud_local_first_conflict": "Oblak in lokalni dostop ne opisujeta istega sistema. Nič ni bilo shranjeno. Prekličite izbiro tega sistema, da ga še naprej uporabljate samo prek lokalnega dostopa.",
+      "cloud_local_first_incomparable": "Oblaka in lokalnega dostopa ni bilo mogoče primerjati, na primer ker eden od njiju še ne sporoča podatkov sistema v celoti ali ker noben modul nima serijske številke na obeh straneh. To ni protislovje. Nič ni bilo shranjeno. Poskusite znova pozneje; do takrat prekličite izbiro tega sistema, da ga še naprej uporabljate prek lokalnega dostopa. Če sporočilo ostane, priložite diagnostiko vnosa k issue na GitHubu.",
       "local_plant_known": "Ta prehod že pripada nastavljenemu sistemu. Izberite ta sistem namesto novega.",
       "auth_expired": "Ta poskus prijave je potekel. Odprite novo povezavo SingleKey ID, prikazano zgoraj, in se znova prijavite.",
       "auth_restart": "Tega poskusa prijave ni več mogoče uporabiti. Odprite novo povezavo SingleKey ID, prikazano zgoraj, in se znova prijavite.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "Ime lahko vsebuje največ 64 natisljivih znakov.",
       "switch_program_aircon_setting": "Izberite način, ki ga ponuja klimatska naprava, in zanj temperaturo znotraj njenega območja in korakov ter eno od njenih hitrosti ventilatorja.",
       "icom_cannot_connect": "Prehod ni odgovoril. Preverite naslov in ali je prehod dosegljiv na vratih 80.",
-      "icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preverite obe gesli; velike in male črke so pomembne. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če niste prepričani, katero je, ali po ponastavitvi ga nastavite znova. Trenutna aplikacija (HomeCom Easy, MyBuderus) ob seznanitvi prehoda zahteva novo geslo, če nobeno ni shranjeno. Lahko ga nastavite tudi v stari aplikaciji naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato tukaj vnesite enako geslo. Geslo na zaslonu ogrevalne naprave ni to geslo.",
-      "icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo. Trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato poskusite znova tukaj z enakim geslom.",
+      "icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preverite obe gesli; velike in male črke so pomembne. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če niste prepričani, katero je, ali po ponastavitvi ga nastavite znova, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) zahteva novo geslo, če nobeno ni shranjeno, vendar ga na prehodu ne nastavi vedno. Nato tukaj vnesite enako geslo. Geslo na zaslonu ogrevalne naprave ni to geslo.",
+      "icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo, po možnosti v stari aplikaciji naprave, ki se povezuje samo lokalno (na primer MyDevice, EasyRemote ali IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Seznanitev v trenutni aplikaciji (HomeCom Easy, MyBuderus) ga sicer tudi zahteva, vendar ga na prehodu ne nastavi vedno. Nato poskusite znova tukaj z enakim geslom.",
       "icom_busy": "Prehod je zaseden. Poskusite znova čez nekaj minut.",
       "p16_icom_not_found": "Noben prehod v domačem omrežju ni odgovoril s temi gesli. Preverite obe gesli ali vnesite naslov prehoda.",
       "p16_icom_several_found": "S temi gesli je odgovorilo več prehodov: {found}. Vnesite naslov želenega prehoda.",
@@ -1787,6 +1803,10 @@
       "title": "Nastavitev ni dokončana",
       "description": "Vnos »{title}« še nima nobenega dostopa. Pri njem izberite **Konfiguriraj** in nato »Nastavi lokalni dostop« (ali povežite dostop prek oblaka)."
     },
+    "unknown_local_access": {
+      "title": "Lokalni dostop novejše različice",
+      "description": "Vnos »{title}« ima lokalni dostop, ki ga je nastavila novejša različica te integracije. Ta različica te vrste dostopa ne pozna: ostane shranjen, vendar se ne uporablja, drugi dostopi pa delujejo naprej. Posodobite integracijo, da ga znova uporabite, ali odstranite dostop v **Konfiguriraj → Povezave**."
+    },
     "local_only_entities_continued": {
       "title": "Entitete zdaj berejo prek lokalnega dostopa",
       "description": "{count} uporabljenih entitet zdaj prikazuje svojo vrednost prek lokalnega dostopa, vrednost iz oblaka pa je drugi vir: {entities}. Njihovi ID-ji entitet, nastavitve in zgodovina ostanejo, zato avtomatizacije, skripte in nadzorne plošče še naprej delujejo. Njihova imena, kategorije in stanja zdaj sledijo lokalni vrednosti. To obvestilo lahko prezrete; izgine po naslednjem ponovnem zagonu."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "ID-ji entitet ohranjeni, ker je novi zaseden",
-      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta (stari → želeni): {entities}. Ohranijo svoje ID-je entitet in še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete. To obvestilo lahko prezrete."
+      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta ali ima nov ID entitete že svojo zgodovino (stari → želeni): {entities}. Ohranijo svoje ID-je entitet, zgodovino in statistiko ter še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete; Home Assistant dveh zgodovin ne združi in dosedanjo ohrani pod starim ID-jem entitete. To obvestilo lahko prezrete."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID-ji entitet prilagojeni trenutnim imenom ({page}/{pages})",
+      "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. Home Assistant ne posodobi nadzorne plošče za energijo: tam znova izberite vire energije in naprave s spremenjenim ID-jem entitete; zgodovina in statistika ostaneta ohranjeni. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID-ji entitet ohranjeni, ker je novi zaseden ({page}/{pages})",
+      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta ali ima nov ID entitete že svojo zgodovino (stari → želeni): {entities}. Ohranijo svoje ID-je entitet, zgodovino in statistiko ter še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete; Home Assistant dveh zgodovin ne združi in dosedanjo ohrani pod starim ID-jem entitete. To obvestilo lahko prezrete."
+    },
+    "missing_controls": {
+      "title": "Manjkajo upravljalni elementi",
+      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na uro in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
+    },
+    "missing_controls_pages": {
+      "title": "Manjkajo upravljalni elementi ({page}/{pages})",
+      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na uro in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Mogoče samo prek dostopa prek oblaka: ta sistem je nastavljen brez računa v oblaku. Nič ni bilo poslano."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Mogoče samo prek dostopa prek oblaka: dostop prek oblaka tega sistema je izklopljen. Vklopite ga, če želite to uporabiti. Nič ni bilo poslano."
+    },
     "holiday_end_not_after_start": {
       "message": "Konec mora biti po začetku. Izberite poznejši konec."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Nič ni bilo poslano; najprej spremenite drugo mejo."
     },
+    "heat_curve_order": {
+      "message": "Začetna točka ogrevalne krivulje ne sme biti nad njeno končno točko. Nič ni bilo poslano; najprej spremenite drugo točko."
+    },
     "rrc_weather_control_off": {
       "message": "Ta nastavitev ogrevalnega kroga deluje samo pri regulaciji glede na zunanjo temperaturo, krog pa trenutno uporablja drug način regulacije. Nič ni bilo poslano."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Nič ni bilo poslano."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Nič ni bilo poslano."
     },
     "rrc_event_invalid_name": {
       "message": "Vnesite ime dolžine od 1 do 32 bajtov tiskljivega besedila (manj znakov z diakritičnimi znaki ali emojiji)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Začetna točka ogrevalne krivulje"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Končna točka ogrevalne krivulje"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vpliv prostora"
+      },
       "season_cooling_threshold": {
         "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
@@ -2935,6 +2989,24 @@
           "off": "Izklopljeno"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Vrsta regulacije",
+        "state": {
+          "room": "Regulacija po sobni temperaturi",
+          "outdoor": "Regulacija po zunanji temperaturi",
+          "wdc": "Vremensko vodeno",
+          "wdcoptimized": "Optimizirano vremensko vodeno",
+          "wdcsimplified": "Poenostavljeno vremensko vodeno",
+          "mpc": "Modelno prediktivna regulacija",
+          "room_flow_temperature": "Temperatura dvižnega voda, vodena po sobi",
+          "room_power": "Moč, vodena po sobi",
+          "constant": "Konstantna regulacija",
+          "valve_feedback_control": "Regulacija s povratno informacijo ventila",
+          "isrc": "Regulacija posameznih prostorov (iSRC)",
+          "vbh": "VBH",
+          "external": "Zunanja regulacija"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Hlajenje: način delovanja",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Ročno",
           "smart": "Pametno",
-          "scheduling": "Časovni program"
+          "scheduling": "Časovni program",
+          "hand_wash": "Umivanje rok",
+          "shower": "Prhanje",
+          "bath": "Kopel",
+          "dish_wash": "Pomivanje posode"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Časovni program",
           "legacy_bus_on": "Vklopljeno",
           "legacy_bus_auto": "Samodejno",
-          "wddw2_bath": "Kopel"
+          "wddw2_bath": "Kopel",
+          "wddw2_hand_wash": "Umivanje rok",
+          "wddw2_shower": "Prhanje",
+          "wddw2_dish_wash": "Pomivanje posode"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Časovni program",
               "legacy_bus_on": "Vklopljeno",
               "legacy_bus_auto": "Samodejno",
-              "wddw2_bath": "Kopel"
+              "wddw2_bath": "Kopel",
+              "wddw2_hand_wash": "Umivanje rok",
+              "wddw2_shower": "Prhanje",
+              "wddw2_dish_wash": "Pomivanje posode"
             }
           }
         }
