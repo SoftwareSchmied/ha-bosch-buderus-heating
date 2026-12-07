@@ -309,10 +309,10 @@ last one. From the first hour on it is also searched every hour between the
 six-hour steps of the first day; those searches look only for such parts.
 All missing parts go into one search, normally one bulk request; a rate
 limit postpones it like every search. For one missing part this is 26
-requests on the first day instead of 7 and then 24 a day instead of one,
-compared with about 1,440 bulk requests a day of the regular polling (720
-with the cloud-friendly profile). Until 0.9.4-beta.3 such a part was
-searched once a day after the first day. A part no longer read within the 30
+requests on the first day instead of 7 and then 24 a day (in 0.9.3 the
+search ended after the first day), compared with about 1,440 bulk requests a day of the regular polling (720
+with the cloud-friendly profile). From 0.9.4-beta.1 to beta.3 such a part
+was searched once a day after the first day. A part no longer read within the 30
 days keeps only the schedule and then ends, like a part never read. When the
 gateway answers again after an outage that opened the circuit breaker (a
 power cut of the plant, for example), the search for such
@@ -832,7 +832,8 @@ gelesene Zusatzdaten, sofern die Konfiguration und Anmeldung unverändert sind.
 Fehlt nach einem Start ein Teil der Anlage, den ein früherer Start schon
 gelesen hat (zum Beispiel ein Bedienelement nach einem Stromausfall), sucht
 die Integration ihn nach 5, 15 und 60 Minuten und danach seit 0.9.4 jede
-Stunde (bis 0.9.4-beta.3 nach dem ersten Tag nur einmal täglich), solange er
+Stunde (in 0.9.4-beta.1 bis beta.3 nach dem ersten Tag einmal täglich, in
+0.9.3 endete die Suche nach dem ersten Tag), solange er
 in den letzten 30 Tagen gelesen wurde, und nach einem Ausfall des Gateways
 wieder in kurzen Abständen. Alle fehlenden Teile gehen in eine gemeinsame
 Suche; für ein fehlendes Teil sind das 24 Anfragen am Tag. Antwortet er
