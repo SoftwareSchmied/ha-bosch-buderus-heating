@@ -17,6 +17,10 @@ Versioning after its first tagged preview.
 
 - **Imported statistics of a month with a discarded hour:** the recordings page said that an hour discarded as implausible counts as a gap. That holds for the hour itself; where the plant's own day and month values still hold it, the entities show these values, and the month's correction row brings that energy back in the month's last hour, once, so the month in the statistics still matches the recording entity. I checked this with simulated answers only.
 
+### Development
+
+- **CI on work branches:** a push now compares with the last commit of its branch whose CI run passed instead of the push before, so a push of documentation alone after a cancelled or failed run no longer skips the tests of the code before it. Without such a commit, or when GitHub cannot be asked, everything runs; only the change check may read the runs of CI. I tested the change check in a local git repository with simulated GitHub answers only.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]
