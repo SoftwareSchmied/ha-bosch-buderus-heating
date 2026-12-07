@@ -148,7 +148,8 @@ it answered before is asked again after 5 and 15 minutes and then hourly
 (0.9.4, #166).
 Diagnostics: `local_supplements` (path, period, state, code, age and, since
 0.9.4-beta.3, `display`: why the entity shows no value, such as `negative`,
-`null` or `off_marker`; never a value). Expected, untested with values on a real installation.
+`null` or `off_marker`, since 0.9.4 with `device_code`, the name of the
+error entry such as `open`; never a value). Expected, untested with values on a real installation.
 
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
@@ -319,6 +320,16 @@ display stays as it was when the cloud was switched on. A fault that appears
 meanwhile is announced by the cloud when it takes over, not a second time by
 the local view; one that appears and ends again within the failure is not
 announced.
+
+**Why an entity shows no value (0.9.4):** the diagnostics of the entry list
+each entity of such a system that is unavailable or unknown under
+`views_without_cloud` (`entities_without_value`): the masked path of its
+reading and a fixed reason, such as `forbidden` or `not_found` when the
+gateway refuses the reading (403, 404), `timeout`, or the code of the
+entity's rules for the last answer, for example `error_marker` with
+`device_code` `open` for a sensor that is not connected. Each reading of the
+gateway has the same `display` and `device_code` in its capability. Never a
+value. Tested with simulated answers only.
 
 **Local control.** The system gets the controls a cloud system has
 (heating circuit, hot water, numbers, selections and switches), and every

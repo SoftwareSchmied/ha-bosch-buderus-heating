@@ -155,7 +155,8 @@ standardmäßig deaktivierte Werte alle 15 Minuten. Einen Wert, den auch das
 Gateway ablehnt, fragt der Zugang erst wieder ab, wenn die nächste
 Bestandsaufnahme des Baums ihn beantwortet. Diagnose: `local_supplements`
 (Pfad, Takt, Zustand, Code, Alter und seit 0.9.4-beta.3 `display`: warum die
-Entität keinen Wert zeigt, etwa `negative`, `null` oder `off_marker`; nie ein
+Entität keinen Wert zeigt, etwa `negative`, `null` oder `off_marker`, seit
+0.9.4 mit `device_code`, dem Namen des Fehlereintrags wie `open`; nie ein
 Wert). Erwartet, mit Werten auf
 einer echten Anlage noch ungetestet.
 
@@ -330,6 +331,17 @@ lokalen Werte, und die Störungsanzeige bleibt so, wie sie beim Einschalten
 war. Eine Störung, die in der Zwischenzeit auftritt, meldet die Cloud, wenn
 sie übernimmt, und nicht zusätzlich die lokale Ansicht; eine, die während der
 Störung auftritt und wieder endet, wird nicht gemeldet.
+
+**Warum eine Entität keinen Wert zeigt (0.9.4):** Die Diagnose des Eintrags
+nennt jede Entität einer solchen Anlage, die nicht verfügbar oder unbekannt
+ist, unter `views_without_cloud` (`entities_without_value`): den maskierten
+Pfad ihres Werts und einen festen Grund, etwa `forbidden` oder `not_found`,
+wenn das Gateway den Wert ablehnt (403, 404), `timeout` oder den Code der
+Regeln der Entität für die letzte Antwort, zum Beispiel `error_marker` mit
+`device_code` `open` für einen nicht angeschlossenen Fühler. Jeder Wert des
+Gateways hat dieselben Angaben `display` und `device_code` in seiner
+Fähigkeit (`capabilities`). Nie ein Wert. Nur mit simulierten Antworten
+getestet.
 
 **Lokale Bedienung.** Die Anlage bekommt die Bedienelemente einer
 Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede

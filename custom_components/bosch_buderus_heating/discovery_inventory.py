@@ -26,6 +26,7 @@ from .const import DOMAIN
 from .log_helpers import log_failure
 from .numbers import finite
 from .pointt import Gateway, Resource, ResourceMetadata, ResourceReference
+from .pointt.parsers import ERROR_STATE_NAMES
 from .pointt.redaction import resource_path_template
 from .resource_catalog import is_identifier_path, is_never_read, is_private_resource
 from .rrc import (
@@ -113,6 +114,7 @@ def resource_to_data(resource: Resource) -> dict[str, Any]:
             "numeric_error_values": list(metadata.numeric_error_values),
             "numeric_error_states_valid": metadata.numeric_error_states_valid,
             "below_range_values": list(metadata.below_range_values),
+            "error_state_names": [list(item) for item in metadata.error_state_names],
             "off_values": list(metadata.off_values),
             "step_size": metadata.step_size,
             "step_size_valid": metadata.step_size_valid,
@@ -193,6 +195,26 @@ def _scalars(value: object) -> tuple[Any, ...]:
     return items
 
 
+def _error_names(value: object) -> tuple[tuple[int | float, str], ...]:
+    """P94: the error markers with the names of their entries."""
+    if not isinstance(value, list):
+        raise _Invalid
+    names: list[tuple[int | float, str]] = []
+    for item in value:
+        if not isinstance(item, list) or len(item) != 2:
+            raise _Invalid
+        marker, name = item
+        if (
+            isinstance(marker, bool)
+            or not isinstance(marker, int | float)
+            or not math.isfinite(marker)
+            or name not in ERROR_STATE_NAMES
+        ):
+            raise _Invalid
+        names.append((marker, name))
+    return tuple(names)
+
+
 def resource_from_data(data: object) -> Resource:
     """Rebuild a resource; any unexpected shape raises ``ValueError``."""
     if not isinstance(data, Mapping):
@@ -254,6 +276,8 @@ def resource_from_data(data: object) -> Resource:
                 metadata.get("numeric_error_states_valid")
             ),
             below_range_values=below,
+            # P94: stored before 0.9.4 without it.
+            error_state_names=_error_names(metadata.get("error_state_names", [])),
             off_values=off,
             step_size=_number(metadata.get("step_size")),
             step_size_valid=_flag(metadata.get("step_size_valid")),
