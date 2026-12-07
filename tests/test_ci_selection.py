@@ -199,6 +199,9 @@ def test_documentation_is_found_by_name(tmp_path: Path) -> None:
         ["README.md", "docs/images/card.png", "CHANGELOG.md"],
         [".github/ISSUE_TEMPLATE/bug.yml", ".github/DISCUSSION_TEMPLATE/ideas.yml"],
         [".github/pull_request_template.md", "custom_components/x/README.md"],
+        # The documentation site builds in its own workflow (pages.yml).
+        ["website/pages.json", "website/package-lock.json", "docs/faq.de.md"],
+        ["website/scripts/sync-docs.mjs", "website/src/landing/en.mdx"],
     ],
 )
 def test_documentation_alone_skips_the_full_suites(paths: list[str]) -> None:
@@ -216,6 +219,8 @@ def test_documentation_alone_skips_the_full_suites(paths: list[str]) -> None:
         [".github/workflows/ci.yml"],
         ["pyproject.toml"],
         [".github/dependabot.yml"],
+        [".github/workflows/pages.yml"],
+        ["website.py"],
         ["docs.py"],
         ["readme.txt"],
     ],

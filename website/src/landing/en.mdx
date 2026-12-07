@@ -1,7 +1,47 @@
 ---
-title: Bosch/Buderus Home Comfort
-description: Home Assistant integration for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano heat pumps, boilers and hot water.
+title: Your heat pump and boiler in Home Assistant
+description: Home Assistant integration for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano heat pumps, boilers and hot water – through the cloud of your app and locally in your home network.
 template: splash
+editUrl: false
+hero:
+  title: Your heat pump and boiler in Home Assistant
+  tagline: Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano – through the cloud of your app and locally in your home network.
+  image:
+    html: '<img src="/ha-bosch-buderus-heating/docs-images/images/hydraulic.png" alt="Live heat pump schematic with measured values at each sensor and live COP" width="640" />'
+  actions:
+    - text: Get started
+      link: /ha-bosch-buderus-heating/get-started/install/
+      icon: right-arrow
+    - text: Find your system
+      link: /ha-bosch-buderus-heating/systems/
+      variant: minimal
 ---
 
-Placeholder.
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Highlights from '../../components/Highlights.astro';
+
+<Highlights lang="en" />
+
+## Which app do you use?
+
+Sign in with the account of the app you already use – or use the local access alone.
+
+| Your app | Brands | Choose at setup |
+|---|---|---|
+| MyBuderus, MyMode | Buderus | Buderus |
+| HomeCom Easy, EasyControl | Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc | Bosch |
+| IVT Anywhere II | IVT | Bosch |
+| no app account | any brand with an iCom or K40/K40RF gateway | Local access only |
+
+## Find your way
+
+<CardGrid>
+  <LinkCard title="Get started" description="Install from the Marketplace and sign in with the account of your app – about ten minutes." href="/ha-bosch-buderus-heating/get-started/install/" />
+  <LinkCard title="Your system" description="KM200, MX400, TC100.2, CT200 and more: what works on which gateway." href="/ha-bosch-buderus-heating/systems/" />
+  <LinkCard title="Local access" description="Faster readings in your home network; keeps working when the cloud is down." href="/ha-bosch-buderus-heating/local/" />
+  <LinkCard title="Energy and COP" description="Live COP, performance factors, the heat pump's recordings and every defrost." href="/ha-bosch-buderus-heating/energy/cop/" />
+  <LinkCard title="Everyday use" description="Heating, hot water, schedules with switch points, holidays and zones." href="/ha-bosch-buderus-heating/use/heating/" />
+  <LinkCard title="Help" description="Frequently asked questions, troubleshooting, fault texts and diagnostics." href="/ha-bosch-buderus-heating/help/faq/" />
+</CardGrid>
+
+An independent community project under the MIT license, not affiliated with Bosch, Buderus or Home Assistant. The documentation is also [in German](/ha-bosch-buderus-heating/de/).

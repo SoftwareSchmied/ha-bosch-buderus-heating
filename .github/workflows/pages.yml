@@ -1,0 +1,99 @@
+name: Documentation site
+
+# Builds the documentation site (website/, pages from docs/) for every change
+# of the documentation and deploys it to GitHub Pages from main and for each
+# release. The deployment runs only once GitHub Pages is switched on for this
+# repository with "GitHub Actions" as its source; until then the build alone
+# checks the pages and their links.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "website/**"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "website/**"
+      - ".github/workflows/pages.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push replaces the check of a pull request, never a deployment.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Only to ask whether GitHub Pages is switched on.
+      pages: read
+    outputs:
+      deploy: ${{ steps.pages.outputs.deploy }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # "Last updated" of each page comes from the history of docs/.
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install the site dependencies
+        working-directory: website
+        run: npm ci
+      - name: Build the site and check its links
+        working-directory: website
+        run: npm run build
+      - name: Check whether GitHub Pages deploys from this workflow
+        id: pages
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deploy=false
+          if [ "${EVENT}" = release ] || { [ "${EVENT}" != pull_request ] && [ "${REF}" = refs/heads/main ]; }; then
+            source="$(gh api "repos/${REPOSITORY}/pages" --jq .build_type 2>/dev/null)" || source=""
+            echo "GitHub Pages source: ${source:-not switched on}"
+            [ "${source}" = workflow ] && deploy=true
+          fi
+          echo "deploy=${deploy}" >> "${GITHUB_OUTPUT}"
+      - name: Keep the site for the deployment
+        if: steps.pages.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: website/dist
+
+  deploy:
+    needs: [build]
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-deployment
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

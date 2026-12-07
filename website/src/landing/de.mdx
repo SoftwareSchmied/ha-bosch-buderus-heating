@@ -1,7 +1,47 @@
 ---
-title: Bosch/Buderus Home Comfort
-description: Home-Assistant-Integration für Wärmepumpen, Heizkessel und Warmwasser von Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc und Vulcano.
+title: Wärmepumpe und Heizung in Home Assistant
+description: Home-Assistant-Integration für Wärmepumpen, Heizkessel und Warmwasser von Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc und Vulcano – über die Cloud deiner App und lokal im Heimnetz.
 template: splash
+editUrl: false
+hero:
+  title: Wärmepumpe und Heizung in Home Assistant
+  tagline: Für Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc und Vulcano – über die Cloud deiner App und lokal im Heimnetz.
+  image:
+    html: '<img src="/ha-bosch-buderus-heating/docs-images/images/hydraulic.png" alt="Live-Anlagenbild der Wärmepumpe mit Messwerten an jedem Fühler und aktueller Leistungszahl" width="640" />'
+  actions:
+    - text: Installieren
+      link: /ha-bosch-buderus-heating/de/get-started/install/
+      icon: right-arrow
+    - text: Dein System finden
+      link: /ha-bosch-buderus-heating/de/systems/
+      variant: minimal
 ---
 
-Platzhalter.
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Highlights from '../../../components/Highlights.astro';
+
+<Highlights lang="de" />
+
+## Welche App nutzt du?
+
+Melde dich mit dem Konto der App an, die du schon nutzt – oder nutze nur den lokalen Zugang.
+
+| Deine App | Marken | In der Einrichtung wählen |
+|---|---|---|
+| MyBuderus, MyMode | Buderus | Buderus |
+| HomeCom Easy, EasyControl | Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc | Bosch |
+| IVT Anywhere II | IVT | Bosch |
+| kein App-Konto | jede Marke mit iCom- oder K40/K40RF-Gateway | Nur lokaler Zugang |
+
+## Wegweiser
+
+<CardGrid>
+  <LinkCard title="Loslegen" description="Aus dem Marketplace installieren und mit dem Konto deiner App anmelden – etwa zehn Minuten." href="/ha-bosch-buderus-heating/de/get-started/install/" />
+  <LinkCard title="Dein System" description="KM200, MX400, TC100.2, CT200 und mehr: was an welchem Gateway funktioniert." href="/ha-bosch-buderus-heating/de/systems/" />
+  <LinkCard title="Lokaler Zugang" description="Schnellere Werte im Heimnetz; läuft weiter, wenn die Cloud ausfällt." href="/ha-bosch-buderus-heating/de/local/" />
+  <LinkCard title="Energie und Leistungszahl" description="Aktuelle Leistungszahl, Arbeitszahlen, die Aufzeichnungen der Wärmepumpe und jede Abtauung." href="/ha-bosch-buderus-heating/de/energy/cop/" />
+  <LinkCard title="Im Alltag" description="Heizen, Warmwasser, Zeitprogramme mit Schaltpunkten, Urlaub und Zonen." href="/ha-bosch-buderus-heating/de/use/heating/" />
+  <LinkCard title="Hilfe" description="Häufige Fragen, Fehlerbehebung, Störungstexte und Diagnosedaten." href="/ha-bosch-buderus-heating/de/help/faq/" />
+</CardGrid>
+
+Ein unabhängiges Community-Projekt unter MIT-Lizenz, nicht verbunden mit Bosch, Buderus oder Home Assistant. Die Integration selbst spricht Deutsch und 18 weitere Sprachen. Die Dokumentation gibt es auch [auf Englisch](/ha-bosch-buderus-heating/).

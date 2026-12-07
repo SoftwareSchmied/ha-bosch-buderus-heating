@@ -401,6 +401,8 @@ if (!CHECK_ONLY) {
   fs.mkdirSync(path.join(SITE_DIR, 'src', 'assets'), { recursive: true });
   fs.copyFileSync(path.join(DOCS, 'assets', 'icon.svg'), path.join(SITE_DIR, 'src', 'assets', 'icon.svg'));
   fs.copyFileSync(path.join(DOCS, 'assets', 'icon.svg'), path.join(SITE_DIR, 'public', 'favicon.svg'));
+  // Every image of docs/images (the landing pages use some directly).
+  fs.cpSync(path.join(DOCS, 'images'), path.join(PUBLIC_IMAGES, 'images'), { recursive: true });
   if (fs.existsSync(path.join(DOCS, 'assets', 'icons'))) {
     fs.cpSync(path.join(DOCS, 'assets', 'icons'), path.join(SITE_DIR, 'public', 'icons'), { recursive: true });
   }
