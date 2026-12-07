@@ -54,6 +54,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "local_counts": "Lokal verfügbare Werte: {available} von {known}.",
         "local_values": "Lokale Werte für vorhandene Entitäten: {value}.",
         "interval": "Zielintervall für Livewerte: {seconds} s.",
+        "tree_interval": "Dieser Zugang liest die ganze Anlage in festen Abständen.",
         "on": "ein",
         "off": "aus",
         "address_hint": (
@@ -88,6 +89,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "local_counts": "Values available locally: {available} of {known}.",
         "local_values": "Local values for existing entities: {value}.",
         "interval": "Target interval for live values: {seconds} s.",
+        "tree_interval": "This access reads the whole system at fixed intervals.",
         "on": "on",
         "off": "off",
         "address_hint": (
@@ -125,6 +127,74 @@ class AccessStatus:
     last_success: datetime | None = None
     available: int | None = None
     known: int | None = None
+    # #166: the access reads the whole system for the system's view; the
+    # counts are those of the view, and the view sets the intervals.
+    reads_tree: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class TreeReadings:
+    """#166: the readings of the system's view that a LAN access reads the
+    whole system for (an iCom system without a cloud, or with its cloud
+    access switched off); the access itself then reads only the gateway's
+    ID. No values, no identifiers."""
+
+    known: int
+    available: int
+    last_success: datetime | None
+
+
+def tree_readings(connections: Any, connection_id: str) -> TreeReadings | None:
+    """The readings of the system's view when the access reads the whole
+    system for it, None when the access reads its own (K30/K40, an iCom
+    access next to a running cloud). Before the view has read anything, or
+    while it starts, the counts are 0."""
+    if connections is None:
+        return None
+    views = getattr(connections, "target_views", None)
+    if not callable(views):
+        return None
+    current = cast(dict[str, Any], views())
+    handover = getattr(connections, "tree_handover", None)
+    found = False
+    seen: set[int] = set()
+    readings: list[Any] = []
+    for key, binding in connections.snapshot.bindings.items():
+        if binding.connection_id != connection_id:
+            continue
+        check = getattr(connections.source_driver(key), "tree_mode", None)
+        if not callable(check) or check() is not True:
+            continue
+        found = True
+        # X152: the view of a cloud switched on again is held until the cloud
+        # delivers; the access reads for it meanwhile.
+        view = current.get(binding.target_id)
+        if view is None and callable(handover):
+            view = handover(binding.target_id)
+        if getattr(view, "reads_gateway_tree", False) is not True or id(view) in seen:
+            continue
+        seen.add(id(view))
+        readings.extend((getattr(view, "data", None) or {}).values())
+    if not found:
+        return None
+    return TreeReadings(
+        known=len(readings),
+        available=sum(1 for item in readings if getattr(item, "available", False)),
+        last_success=_latest(
+            [
+                item.last_success
+                for item in readings
+                if getattr(item, "last_success", None) is not None
+            ]
+        ),
+    )
+
+
+def entry_tree_readings(
+    entry: ConfigEntry[Any], connection_id: str
+) -> TreeReadings | None:
+    """The tree readings of a running entry's access, None when it does not run."""
+    return tree_readings(_runtime(entry), connection_id)
 
 
 def _options(entry: ConfigEntry[Any], name: str) -> dict[str, Any]:
@@ -257,11 +327,22 @@ def access_status(entry: ConfigEntry[Any], connection_id: str) -> AccessStatus:
         ),
         None,
     )
+    # #166: an access that reads the whole system for its view counts the
+    # view's readings, not values of its own.
+    tree = tree_readings(connections, connection_id)
     if current is None:
         source = next(iter(phases), phase)
         state = _phase_state(source if phase is ConnectionPhase.READY else phase)
         if state == "connected":
             state = "starting"  # running, but nothing published yet
+        if tree is not None:
+            return AccessStatus(
+                state,
+                last_success=tree.last_success,
+                available=tree.available,
+                known=tree.known,
+                reads_tree=True,
+            )
         return AccessStatus(state)
     observations = [
         item.observed_at for item in getattr(current, "last_observations", ()) or ()
@@ -289,6 +370,15 @@ def access_status(entry: ConfigEntry[Any], connection_id: str) -> AccessStatus:
             )
             if isinstance(pause, int | float) and pause > 0:
                 until = _in(pause)
+    if tree is not None:
+        return AccessStatus(
+            state,
+            until=until,
+            last_success=_latest([*observations, *filter(None, [tree.last_success])]),
+            available=tree.available,
+            known=tree.known,
+            reads_tree=True,
+        )
     return AccessStatus(
         state,
         until=until,
@@ -374,9 +464,13 @@ def connection_description(
                     available=status.available, known=status.known
                 )
             )
-        parts.append(
-            texts["interval"].format(seconds=options.get("local_interval", 60))
-        )
+        if status.reads_tree:
+            # #166: the view's intervals apply, not the access's own.
+            parts.append(texts["tree_interval"])
+        else:
+            parts.append(
+                texts["interval"].format(seconds=options.get("local_interval", 60))
+            )
         targets = {"targets": _options(entry, "targets")}
         if snapshot is not None and local_values_choice_applies(snapshot, key):
             # Only a system that also has a cloud access has the choice.

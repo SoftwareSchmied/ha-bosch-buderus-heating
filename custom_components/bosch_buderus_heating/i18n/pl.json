@@ -639,6 +639,7 @@
     "Utility power block": "Blokada przez zakład energetyczny",
     "Utility power block active (display)": "Blokada przez zakład energetyczny aktywna (wskazanie)",
     "Values available locally: {available} of {known}.": "Wartości dostępne lokalnie: {available} z {known}.",
+    "This access reads the whole system at fixed intervals.": "Ten dostęp odczytuje całą instalację w stałych odstępach.",
     "Valve adaptation of a radiator thermostat pending": "Oczekuje adaptacja zaworu termostatu grzejnikowego",
     "Valve of a radiator thermostat in a wrong position": "Zawór termostatu grzejnikowego jest w nieprawidłowym położeniu",
     "Valve of a radiator thermostat moves too stiffly": "Zawór termostatu grzejnikowego porusza się zbyt ciężko",

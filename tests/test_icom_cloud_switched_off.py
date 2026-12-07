@@ -25,6 +25,10 @@ from custom_components.bosch_buderus_heating.can_holiday_action import (
     async_set_holiday,
 )
 from custom_components.bosch_buderus_heating.connection_runtime import cloud_state
+from custom_components.bosch_buderus_heating.connection_status import (
+    access_status,
+    connection_description,
+)
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.icom_access import icom_connection_data
 from custom_components.bosch_buderus_heating.icom_plant import IcomPlantCoordinator
@@ -33,7 +37,13 @@ from custom_components.bosch_buderus_heating.managed_pointt import (
 )
 from custom_components.bosch_buderus_heating.rescan import request_rescan
 from tests.test_connection_runtime import entry_for, settle
-from tests.test_icom_local_plant import CLOUD_ONLY, ROOM, cloud_entities
+from tests.test_icom_local_plant import (
+    CLOUD_ONLY,
+    ROOM,
+    cloud_entities,
+    open_local_polling,
+    tree_dialogs,
+)
 from tests.test_icom_source import (
     GATEWAY_PASSWORD,
     PRIVATE_PASSWORD,
@@ -252,6 +262,16 @@ async def test_a_switched_off_cloud_reads_the_system_in_full_locally(
 
 
 @bounded
+async def test_the_access_counts_the_readings_of_the_view(hass, gateway):
+    backend = TreeBackend(gateway)
+    async with plant(hass, backend, gateway) as p:
+        current = await tree_view(hass, p)
+        await eventually(lambda: access(p).tree_mode())
+        await tree_dialogs(hass, p.entry, "local", current)
+        assert cloud_calls(backend) == []
+
+
+@bounded
 async def test_the_cloud_only_actions_ask_to_switch_the_cloud_on(hass, gateway):
     backend = TreeBackend(gateway)
     async with plant(hass, backend, gateway) as p:
@@ -317,6 +337,8 @@ async def test_switching_on_hands_the_same_entities_to_the_cloud(hass, gateway):
         await eventually(lambda: runtime(p).tree_handover(p.target) is current)
         assert view(p) is None
         assert access(p).tree_mode()
+        # #166: the access counts the readings of the held view meanwhile.
+        assert access_status(p.entry, "local").known == len(current.data) > 0
         await settle(hass)
         assert hass.states.get(entity_id).state not in ("unavailable", "unknown")
         reads = gateway.count("/heatingCircuits/hc1/roomtemperature")
@@ -368,6 +390,16 @@ async def test_switching_off_takes_the_cloud_entities_over_locally(hass, gateway
         await eventually(lambda: ROOM in registered(hass, p))
         entity_id = registered(hass, p)[ROOM].entity_id
         assert runtime(p).target_views() == {} and not access(p).tree_mode()
+        # #166: beside the running cloud the access reads values of its own;
+        # its menu and its dialog keep the interval.
+        assert access_status(p.entry, "local").reads_tree is False
+        text = connection_description(hass, p.entry, "local")
+        assert "Target interval for live values: " in text
+        assert "fixed intervals" not in text
+        manager, result = await open_local_polling(hass, p.entry, "local")
+        assert result["step_id"] == "local_polling"
+        assert "interval" in result["data_schema"]({})
+        manager.async_abort(result["flow_id"])
         # X154: beside a running cloud, the access searches as well.
         await eventually(lambda: access(p).rescan_state() == "ready")
         switch(p, False)
@@ -380,6 +412,7 @@ async def test_switching_off_takes_the_cloud_entities_over_locally(hass, gateway
             )
         )
         await eventually(lambda: access(p).tree_mode())
+        await tree_dialogs(hass, p.entry, "local", current)
         assert access(p).rescan_state() == "unavailable"  # the view searches
         await settle(hass)
         calls = len(cloud_calls(backend))

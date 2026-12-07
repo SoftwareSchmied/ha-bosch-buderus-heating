@@ -855,6 +855,10 @@
           "interval": "Target interval for live values"
         }
       },
+      "local_polling_tree": {
+        "title": "Local polling",
+        "description": "This access reads the whole system. Confirmed resources: {known}, available now: {available}. Here the intervals are fixed: live values every two minutes, slower values less often; the documentation describes the exact timing. The interval of this access therefore has no effect and is not shown; it stays saved and applies once a cloud access reads the system."
+      },
       "local_values": {
         "title": "Local values for existing entities",
         "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used. Settings and controls keep using the cloud, except on an iCom gateway: with this option on, a change goes through the local access first, otherwise through the cloud first, and the other way takes over when the first cannot take it. Entity IDs, names and history stay unchanged.",

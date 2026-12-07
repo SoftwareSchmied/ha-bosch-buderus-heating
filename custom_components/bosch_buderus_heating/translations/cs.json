@@ -855,6 +855,10 @@
           "interval": "Cílový interval pro aktuální hodnoty"
         }
       },
+      "local_polling_tree": {
+        "title": "Místní dotazování",
+        "description": "Tento přístup čte celou soustavu. Potvrzené prostředky: {known}, nyní dostupné: {available}. Intervaly jsou zde pevné: aktuální hodnoty každé dvě minuty, pomalejší hodnoty méně často; přesné intervaly popisuje dokumentace. Interval tohoto přístupu proto nemá žádný účinek a nezobrazuje se; zůstává uložen a platí, jakmile soustavu čte cloudový přístup."
+      },
       "local_values": {
         "title": "Místní hodnoty pro existující entity",
         "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom: s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",

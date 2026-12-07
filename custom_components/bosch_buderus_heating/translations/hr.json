@@ -855,6 +855,10 @@
           "interval": "Ciljni interval za vrijednosti uživo"
         }
       },
+      "local_polling_tree": {
+        "title": "Lokalno dohvaćanje",
+        "description": "Ovaj pristup čita cijeli sustav. Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Ovdje su razmaci fiksni: vrijednosti uživo svake dvije minute, sporije vrijednosti rjeđe; točne razmake opisuje dokumentacija. Interval ovog pristupa stoga nema učinka i ne prikazuje se; ostaje spremljen i vrijedi čim pristup putem oblaka čita sustav."
+      },
       "local_values": {
         "title": "Lokalne vrijednosti za postojeće entitete",
         "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti. Postavke i upravljanje i dalje idu preko oblaka, osim kod iCom pristupnika: s ovom opcijom promjena ide najprije preko lokalnog pristupa, inače najprije preko oblaka, a drugi put je preuzima kada je prvi ne može prihvatiti. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",

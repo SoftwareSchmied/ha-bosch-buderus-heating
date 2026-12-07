@@ -639,6 +639,7 @@
     "Utility power block": "Bloqueo de la compañía eléctrica",
     "Utility power block active (display)": "Bloqueo de la compañía eléctrica activo (indicación)",
     "Values available locally: {available} of {known}.": "Valores disponibles localmente: {available} de {known}.",
+    "This access reads the whole system at fixed intervals.": "Este acceso lee toda la instalación a intervalos fijos.",
     "Valve adaptation of a radiator thermostat pending": "Adaptación de la válvula de un cabezal termostático pendiente",
     "Valve of a radiator thermostat in a wrong position": "Válvula de un cabezal termostático en posición incorrecta",
     "Valve of a radiator thermostat moves too stiffly": "Válvula de un cabezal termostático demasiado dura",

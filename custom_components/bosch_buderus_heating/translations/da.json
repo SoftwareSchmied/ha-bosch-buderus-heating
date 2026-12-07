@@ -855,6 +855,10 @@
           "interval": "Måleinterval for liveværdier"
         }
       },
+      "local_polling_tree": {
+        "title": "Lokale forespørgsler",
+        "description": "Denne adgang læser hele anlægget. Bekræftede ressourcer: {known}, tilgængelige nu: {available}. Her er intervallerne faste: liveværdier hvert andet minut, langsommere værdier sjældnere; dokumentationen beskriver de nøjagtige intervaller. Intervallet for denne adgang har derfor ingen virkning og vises ikke; det forbliver gemt og gælder, så snart en cloudadgang læser anlægget."
+      },
       "local_values": {
         "title": "Lokale værdier til eksisterende entiteter",
         "description": "Så længe skyen kører, afgør denne indstilling, om eksisterende sensorer bruger den lokale værdi af en måling, som begge adgange leverer. Uden skyen bruges altid de lokale værdier. Indstillinger og betjening går fortsat via skyen, undtagen ved en iCom-gateway: med denne indstilling går en ændring først via den lokale adgang, ellers først via skyen, og den anden vej overtager, når den første ikke kan modtage den. Entitets-id'er, navne og historik forbliver uændrede.",

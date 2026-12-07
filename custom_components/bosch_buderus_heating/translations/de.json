@@ -855,6 +855,10 @@
           "interval": "Zielintervall für Livewerte"
         }
       },
+      "local_polling_tree": {
+        "title": "Lokale Abfragen",
+        "description": "Dieser Zugang liest die ganze Anlage. Bestätigte Ressourcen: {known}, aktuell verfügbar: {available}. Die Abstände sind hier fest: Livewerte alle zwei Minuten, langsamere Werte seltener; die genauen Abstände beschreibt die Dokumentation. Das Intervall dieses Zugangs wirkt daher nicht und wird nicht angezeigt; es bleibt gespeichert und gilt, sobald ein Cloud-Zugang die Anlage liest."
+      },
       "local_values": {
         "title": "Lokale Werte für vorhandene Entitäten",
         "description": "Solange die Cloud läuft, entscheidet diese Option, ob vorhandene Sensoren den lokalen Wert einer Messgröße verwenden, die beide Zugänge liefern. Ohne Cloud werden immer die lokalen Werte verwendet. Einstellungen und Bedienung laufen weiter über die Cloud, außer bei einem iCom-Gateway: Mit dieser Option geht eine Änderung zuerst über den lokalen Zugang, sonst zuerst über die Cloud, und der andere Weg übernimmt, wenn der erste sie nicht annehmen kann. Entitäts-IDs, Namen und Verläufe bleiben unverändert.",
