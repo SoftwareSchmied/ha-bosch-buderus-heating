@@ -73,7 +73,17 @@ def targets_for_mode(mode_path: str, mode: object) -> tuple[str | None, str | No
 class RecoveryBudget:
     """Bounds the reads that look for a setpoint after a mode change."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        per_target: int = EPISODES_PER_TARGET,
+        total: int = EPISODES_TOTAL,
+        gap: float = MIN_GAP_SECONDS,
+    ) -> None:
+        # P93: a heating circuit's temporary setpoint has bounds of its own.
+        self._per_target = per_target
+        self._total = total
+        self._gap = gap
         self._started: deque[tuple[float, str]] = deque()
         self.episodes = 0
         self.limited = 0
@@ -83,12 +93,10 @@ class RecoveryBudget:
         """Count a new series for ``path``; ``False`` when the budget is spent."""
         while self._started and now - self._started[0][0] >= WINDOW_SECONDS:
             self._started.popleft()
-        if any(
-            item == path and now - at < MIN_GAP_SECONDS for at, item in self._started
-        ):
+        if any(item == path and now - at < self._gap for at, item in self._started):
             return False
-        if len(self._started) >= EPISODES_TOTAL or (
-            sum(1 for _, item in self._started if item == path) >= EPISODES_PER_TARGET
+        if len(self._started) >= self._total or (
+            sum(1 for _, item in self._started if item == path) >= self._per_target
         ):
             self.limited += 1
             return False

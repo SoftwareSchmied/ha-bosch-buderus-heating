@@ -41,6 +41,42 @@ FAILED: Final = "failed"
 # What reached the gateway: ``http_<status>`` or ``not_sent`` (input check).
 _DETAIL: Final = re.compile(r"http_[1-5][0-9]{2}|not_sent")
 NOT_SENT: Final = "not_sent"
+# P81 (#169): why a comparison of the cloud's and the local system
+# information refused to join them, kept as the detail of the attempt. Fixed
+# codes only, never a compared value. The contradictions say that the two
+# sides describe different systems; the others that they could not be
+# compared (data missing, incomplete or inconsistent on one side).
+IDENTITY_CONFLICTS: Final = frozenset(
+    {
+        "gateway_id_differs",
+        "gateway_serial_differs",
+        "gateway_hardware_differs",
+        "module_serials_differ",
+        "module_hardware_differs",
+    }
+)
+IDENTITY_REASONS: Final = IDENTITY_CONFLICTS | frozenset(
+    {
+        "cloud_gateway_incomplete",
+        "cloud_gateway_ids_inconsistent",
+        "cloud_info_invalid",
+        "cloud_info_incomplete",
+        "local_info_incomplete",
+        "cloud_modules_missing",
+        "local_modules_missing",
+        "no_comparable_module",
+    }
+)
+
+
+def _safe_detail(value: object) -> str | None:
+    """The detail if it is one of the fixed forms, otherwise ``None``."""
+    if isinstance(value, str) and (
+        _DETAIL.fullmatch(value) or value in IDENTITY_REASONS
+    ):
+        return value
+    return None
+
 
 LOCAL: Final = "local"
 CLOUD: Final = "cloud"
@@ -89,10 +125,7 @@ def _attempt(value: object) -> dict[str, str | None] | None:
         return None
     if parsed.tzinfo is None or not _STEP.fullmatch(step):
         return None
-    if detail is not None and not (
-        isinstance(detail, str) and _DETAIL.fullmatch(detail)
-    ):
-        detail = None
+    detail = _safe_detail(detail)
     if result == SUCCEEDED and error is None:
         return {"at": at, "step": step, "result": result, "error": None}
     if result == FAILED and (code := safe_code(error)) is not None:
@@ -143,7 +176,7 @@ class LocalSetupHistory:
             attempt = {"result": SUCCEEDED, "error": None}
         else:
             attempt = {"result": FAILED, "error": safe_code(error) or "unknown"}
-            if detail is not None and _DETAIL.fullmatch(detail):
+            if _safe_detail(detail) is not None:
                 attempt["detail"] = detail
             if log:
                 # Once per failed attempt: the step and the code only, with

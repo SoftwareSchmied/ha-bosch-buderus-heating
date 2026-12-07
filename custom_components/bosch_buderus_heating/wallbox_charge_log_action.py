@@ -46,6 +46,7 @@ from .pointt import AuthenticationError, PointTError
 from .wallbox import WallboxCoordinator
 from .wallbox_flow import wallboxes_of
 from .wallbox_history import MAX_SESSIONS, charge_log_sessions, history_enabled
+from .wallbox_options import coordinator_settings
 
 SERVICE_GET_WALLBOX_CHARGE_LOG: Final = "get_wallbox_charge_log"
 # Without dates: the last 30 days up to today.
@@ -134,8 +135,7 @@ async def async_get_wallbox_charge_log(call: ServiceCall) -> ServiceResponse:
 async def _async_read_one(
     coordinator: WallboxCoordinator, data: Mapping[str, Any]
 ) -> dict[str, Any]:
-    entry = coordinator.config_entry
-    if not history_enabled(entry.options if entry is not None else None):
+    if not history_enabled(coordinator_settings(coordinator)):
         raise _error("wallbox_history_disabled")
     zone = dt_util.get_default_time_zone()
     start, end = period(data, dt_util.now(zone).date())

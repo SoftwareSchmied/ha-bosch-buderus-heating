@@ -49,7 +49,6 @@ from .performance import (
     MODES,
     OUTLET,
     RETURN,
-    SUPPLY,
     LiveResult,
     brine_input_paths,
     brine_roots,
@@ -64,6 +63,7 @@ from .performance import (
     primary_spread,
     spread_input_paths,
     spread_possible,
+    spread_supply,
     unknown_reason,
 )
 from .performance_history import (
@@ -78,6 +78,7 @@ from .performance_history import (
 )
 from .performance_note import little_heat_attributes
 from .recordings.gating import heat_pump_source_basis
+from .update_gate import follow_clock
 from .writes import context_of
 
 if TYPE_CHECKING:
@@ -236,6 +237,14 @@ class CurrentCopSensor(_LiveSensor):
             cop_input_paths(coordinator),
         )
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: the start phase and the low-COP time end with the clock,
+        # without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
+
     def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
         return ((HEAT_OUTPUT,), COMPRESSOR_POWER)
 
@@ -244,7 +253,7 @@ class CurrentCopSensor(_LiveSensor):
 
 
 class PrimarySpreadSensor(_LiveSensor):
-    """Supply (TC1) minus return (TC0) of the heat pump."""
+    """Supply (TC3, else TC1) minus return (TC0) of the heat pump."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE_DELTA
     _attr_native_unit_of_measurement = UnitOfTemperature.KELVIN
@@ -269,11 +278,17 @@ class PrimarySpreadSensor(_LiveSensor):
                 "Spreizung Primärkreis (berechnet)",
                 "Primary circuit spread (calculated)",
             ),
-            spread_input_paths(),
+            spread_input_paths(coordinator),
         )
 
     def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
-        return (SUPPLY, RETURN)
+        return (RETURN,)
+
+    def _inputs_current(self) -> bool:
+        # The supply counts as the value counts it (TC3 where the plant has it).
+        return (
+            super()._inputs_current() and spread_supply(self.coordinator)[0] is not None
+        )
 
     def _derive(self) -> LiveResult:
         return primary_spread(self.coordinator)
@@ -386,6 +401,7 @@ class PerformanceFactorSensor(
             "electricity_source",
             "days",
             "missing_days",
+            "defrost_not_netted_days",
             "first_day",
             "derived_from",
             "reason",
@@ -537,6 +553,10 @@ class PerformanceFactorSensor(
         if result.start is not None:
             attributes["days"] = result.days
             attributes["missing_days"] = result.missing_days
+        if result.defrost_not_netted_days:
+            # P87: a finished month summed from the plant's days, its month
+            # value (which nets the defrost) not confirmed (yet).
+            attributes["defrost_not_netted_days"] = result.defrost_not_netted_days
         if result.first_day is not None:
             attributes["first_day"] = result.first_day.isoformat()
         attributes["derived_from"] = self._derived_from(result)

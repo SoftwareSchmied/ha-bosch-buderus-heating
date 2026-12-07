@@ -84,8 +84,8 @@ resources, a root that ended with a temporary error is searched again on the
 same schedule. A search waits for a working cycle; a rate limit, no answer or
 a 5xx failure of the whole cloud postpones it without using an attempt; an
 HTTP 5xx answer for a missing path uses one; other errors never block the regular poll. After
-24 postponements the series ends until the next start, which still expects the
-parts. A part still missing after the last search is no longer expected at the
+24 postponements in a row (an answered search starts the count anew) the series
+ends until the next start, which still expects the parts. A part still missing after the last search is no longer expected at the
 next start.
 Registry entries of missing parts are never removed.
 

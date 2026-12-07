@@ -22,6 +22,7 @@ from .control import track_entity_once
 from .coordinator import Freshness
 from .device import device_info_for_resource
 from .tbso_hours import gateway_time, optimised_at, optimised_hours, shown_tariff
+from .update_gate import follow_clock
 from .variable_tariff import (
     NO_TARIFF_ID,
     TARIFF_ENABLE_PATH,
@@ -191,6 +192,13 @@ class OptimisedHourBinarySensor(
 
     async def async_update(self) -> None:
         """Read by the coordinator; never a request of its own."""
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: the hour changes with the clock, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
 
     def _hours(self, day: date) -> tuple[float | None, ...] | None:
         tariff = shown_tariff(self.coordinator)

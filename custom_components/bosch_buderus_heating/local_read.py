@@ -53,6 +53,21 @@ BUDGET_CLOSED = "local_budget_closed"
 # this many combinations.
 DECODE_FAILED = "local_decode_failed"
 DECODE_WARNINGS = 64
+# P80 (#168): some gateways answer a path they do not support with a server
+# error (5xx) instead of 404. A server error of a path that never gave a value
+# (a search read) is therefore an error of that path only, unless the answer
+# before it was a server error as well: two server errors in a row, whatever
+# the paths, and every server error of a path that gave a value still pause
+# the whole access. A path whose server error in this run paused only itself
+# is known for it: its next server errors neither pause the access nor count
+# towards two in a row (at most this many paths are remembered), so two such
+# paths that are due together pause the access at most once. Such a path
+# pauses only itself also when the gateway asks for a pause (503 with
+# Retry-After): the next read, mostly of a path that gave a value, keeps that
+# request. The diagnostics count server errors per path template, for at most
+# this many templates (the rest under "other").
+SERVER_ERROR_PATHS = 64
+SERVER_ERROR_TEMPLATES = 32
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -189,6 +204,10 @@ class _Attempt:
     sent: float | None = None
     answered: float | None = None
     done: float | None = None
+    # P80: the path never gave a value (a search read), and whether the
+    # answer before this one was a server error.
+    unconfirmed: bool = False
+    after_server_error: bool = False
 
 
 class LocalReadClient:
@@ -243,6 +262,15 @@ class LocalReadClient:
         self._undeclared_values = 0
         # Path templates and error types already reported as a warning.
         self._decode_warned: set[tuple[str, str]] = set()
+        # P80: whether the last answer of the gateway was a server error, and
+        # the server errors per path template (no IDs, no values).
+        self._server_error_last = False
+        self._server_errors: Counter[str] = Counter()
+        # P80: paths without a value so far that answered a server error.
+        self._server_error_paths: set[str] = set()
+        # RV5: the path whose server error paused the reads last; its next
+        # server error is no second one in a row of other paths.
+        self._paused_by: str | None = None
 
     @property
     def metrics(self) -> ReadMetrics:
@@ -251,7 +279,8 @@ class LocalReadClient:
     def health(self) -> dict[str, object]:
         """Failure classes, response times and deferral reasons (O93).
 
-        Fixed codes and durations only: no addresses, paths or values.
+        Fixed codes, durations and path templates only: no addresses, IDs or
+        values.
         """
         durations = sorted(self._durations)
         times: dict[str, object] = {"samples": len(durations)}
@@ -271,6 +300,11 @@ class LocalReadClient:
             **(
                 {"undeclared_values": self._undeclared_values}
                 if self._undeclared_values
+                else {}
+            ),
+            **(
+                {"server_errors_by_template": dict(sorted(self._server_errors.items()))}
+                if self._server_errors
                 else {}
             ),
         }
@@ -451,6 +485,38 @@ class LocalReadClient:
                 request, attempt, ReadProblem.RATE_LIMITED, delay
             )
         if status >= 500:
+            template = request.definition.template
+            if (
+                template not in self._server_errors
+                and len(self._server_errors) >= SERVER_ERROR_TEMPLATES
+            ):
+                template = "other"
+            self._server_errors[template] += 1
+            known = request.target in self._server_error_paths
+            if attempt.unconfirmed and (known or not attempt.after_server_error):
+                # P80: a path that never gave a value: no pause of the access.
+                # The latency brake still widens the spacing (``_record``).
+                if not known and len(self._server_error_paths) < SERVER_ERROR_PATHS:
+                    self._server_error_paths.add(request.target)
+                _LOGGER.debug(
+                    "Local server error %s for %s, a path without a value so "
+                    "far: only this path waits",
+                    status,
+                    request.definition.template,
+                )
+                return ReadResult(
+                    request,
+                    ReadState.PATH_ERROR,
+                    status,
+                    ReadProblem.SERVICE_UNAVAILABLE,
+                    http_requests=attempt.headers,
+                )
+            _LOGGER.debug(
+                "Local server error %s for %s; the local reads pause",
+                status,
+                request.definition.template,
+            )
+            self._paused_by = request.target
             return await self._access_error(
                 request, attempt, ReadProblem.SERVICE_UNAVAILABLE, delay
             )
@@ -559,6 +625,24 @@ class LocalReadClient:
         ) as response:
             attempt.answered = monotonic()
             attempt.status = response.status
+            # RV5: the path that paused the reads ends their series for itself:
+            # its own next server error (after the pause) is an error of this
+            # path; one of any other path still pauses, as P80 wants for an
+            # overloaded gateway.
+            attempt.after_server_error = (
+                self._server_error_last and request.target != self._paused_by
+            )
+            if request.target == self._paused_by:
+                # Only its next answer after the pause.
+                self._paused_by = None
+            if not (
+                response.status >= 500
+                and attempt.unconfirmed
+                and request.target in self._server_error_paths
+            ):
+                # P80: a server error of a path known for it counts neither
+                # way; any other answer starts or ends a series.
+                self._server_error_last = response.status >= 500
             self._count(http_responses=1)
             if keep_alive:
                 self._reuse.answered(
@@ -623,8 +707,15 @@ class LocalReadClient:
             response_bytes=len(body),
         )
 
-    async def read(self, request: ReadRequest) -> ReadResult:
-        """Read once or report deferral immediately. Never queue or retry here."""
+    async def read(
+        self, request: ReadRequest, *, unconfirmed: bool = False
+    ) -> ReadResult:
+        """Read once or report deferral immediately. Never queue or retry here.
+
+        ``unconfirmed``: the path never gave a value (a search read of the
+        polling service); a single server error is then an error of this path
+        only (P80).
+        """
         self._current()
         self._count(calls=1)
         response_schema(request)  # Validate the complete request before any I/O.
@@ -653,7 +744,7 @@ class LocalReadClient:
             )
         if self._active:
             self._reuse.overlapping()
-        task = asyncio.create_task(self._execute(request, lease))
+        task = asyncio.create_task(self._execute(request, lease, unconfirmed))
         self._active.add(task)
         task.add_done_callback(lambda done: self._finished(done, lease))
         return await task
@@ -662,9 +753,11 @@ class LocalReadClient:
         self._active.discard(task)
         self._budget.release(lease)
 
-    async def _execute(self, request: ReadRequest, lease: BudgetLease) -> ReadResult:
+    async def _execute(
+        self, request: ReadRequest, lease: BudgetLease, unconfirmed: bool = False
+    ) -> ReadResult:
         started = monotonic()
-        attempt = _Attempt(lease)
+        attempt = _Attempt(lease, unconfirmed=unconfirmed)
         result = await self._execute_counted(request, attempt)
         self._record(result, started, attempt)
         return result

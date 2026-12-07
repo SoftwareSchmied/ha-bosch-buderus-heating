@@ -38,6 +38,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
+from custom_components.bosch_buderus_heating import entity_id_names
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.given_entity_ids import (
     given_entity_id,
@@ -312,13 +313,22 @@ async def test_no_entity_gets_a_numbered_entity_id(
     installation of 0.9.3-beta.6 in every language: no numbered entity ID
     but the named ones, and after the update the entity IDs of a new
     installation (X114: every entity ID Home Assistant gave follows the name
-    of now)."""
+    of now).
+
+    P82: the same setups check the names of
+    ``tests/test_entity_names_per_device.py`` too (no two active entities of
+    a device with one name, X63), so each plant is set up once per language
+    for both."""
+    from tests.test_entity_names_per_device import same_name_problems
+
     freezer.move_to(golden.FROZEN)
     plant = golden.PLANTS[name]
     before = _beta6(name)
     problems: list[str] = []
+    same_names: list[str] = []
     for language in LANGUAGES:
         fresh, found = await numbered_entity_ids(hass, plant, language)
+        same_names += same_name_problems(hass, name, language, "new")
         fresh_devices = _device_names(hass)
         given = {entity_id: key for key, entity_id in fresh.items()}
         for entity_id, wanted in found:
@@ -332,6 +342,10 @@ async def test_no_entity_gets_a_numbered_entity_id(
             for item in before["devices"]
         }
         updated, found = await updated_entity_ids(hass, plant, language, before)
+        # Only the entities a new installation has count; an entity of
+        # 0.9.3-beta.6 the integration no longer makes keeps its old name.
+        shown = {entity_id for key, entity_id in updated.items() if key in fresh}
+        same_names += same_name_problems(hass, name, language, "update", shown)
         updated_devices = _device_names(hass)
         for row in before["entities"]:
             old = row["entity_ids"].get(language)
@@ -365,6 +379,12 @@ async def test_no_entity_gets_a_numbered_entity_id(
                 ok = result == fresh[key]
             else:
                 ok = result in {old, fresh[key]}
+            if not ok and row["platform"] == "sensor":
+                # N15 (P98): a reading named after 0.9.3 keeps the entity ID
+                # of its unnamed reading.
+                ok = result == old and bool(
+                    entity_id_names._NAMED_READINGS.fullmatch(row["unique_id"])
+                )
             if not ok:
                 problems.append(
                     f"{language} update: {old} -> "
@@ -376,6 +396,7 @@ async def test_no_entity_gets_a_numbered_entity_id(
             if not allowed(name, language, _unique_id(key)):
                 problems.append(f"{language} update: {entity_id} ({wanted} taken)")
     assert problems == []
+    assert same_names == []
 
 
 def test_the_named_numbered_entity_ids_cover_only_their_cases():

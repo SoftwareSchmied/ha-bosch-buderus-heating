@@ -74,11 +74,11 @@ back, the same entities carry on with their history. You can use it together wit
 - **Built to be relied on:** fault texts and repairs, privacy-filtered diagnostics, 19 languages and more than 21,000 automated tests.
 
 > [!IMPORTANT]
-> **0.9.3 is the current version** and needs Home Assistant 2026.5.0 or newer.
+> **0.9.4 is the current version** and needs Home Assistant 2026.5.0 or newer.
 > Updating from 0.8.x? Make a full backup first, see [Updating](#updating).
 
 > [!NOTE]
-> **New in 0.9.3: local access for iCom gateways.** iCom gateways such as KM200, IP inside or the IVT/Bosch IP module can now be read and controlled in your home network, next to the Bosch or Buderus app or without a cloud account. Changes take the same way as the readings, and the other way takes over when the first cannot. The [iCom local access](docs/icom-local-access.md) page shows the setup.
+> **New in 0.9.4:** an iCom system with its cloud access switched off now runs fully through its [local access](docs/icom-local-access.md), with its controls and faults; the energy of finished months nets the defrosts; and heating circuits get the heating curve, the room influence and the control type as settings where the gateway reports them as writable. Local access for iCom gateways such as KM200, IP inside or the IVT/Bosch IP module came with 0.9.3.
 
 ## Features
 
@@ -129,9 +129,8 @@ Access and brands:
   gateways read and write locally, with a fallback between cloud and local
   access ([iCom local access](docs/icom-local-access.md)). The other device families
   still need checks on real devices.
-- **Brands:** sign-in with the Bosch or Buderus app; the confirmed
-  installations are Buderus systems and two Bosch heat pumps. IVT, Junkers, Nefit, Worcester and
-  Vulcano use the same cloud and are expected to work, not confirmed yet.
+- **Brands:** Bosch, Buderus, IVT, Junkers, Nefit, Worcester and Vulcano use
+  the same cloud and are supported; sign-in with the Bosch or Buderus app.
 - **Not covered:** Matter devices, arbitrary MQTT devices and gateway network
   administration.
 
@@ -246,14 +245,14 @@ because going back is only possible by restoring it. 0.9 needs Home Assistant
 
 ## Feedback, support and diagnostics
 
-**Feedback on 0.9.x:** please share how the integration works on your system in the [0.9.x feedback discussion](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/111). Let Home Assistant run for at least a few hours first (ideally half a day, so that slower readings, counters and the firmware check have values), then attach the diagnostics: **Settings → Devices & services → Bosch/Buderus Home Comfort → ⋮ → Download diagnostics**. The file is redacted (no serial numbers, tokens, e-mail or addresses), but please have a quick look before posting. It lets me check that everything on your system is read and shown correctly, and it adds your heat generator model to the model table.
+**Feedback on 0.9.x:** please share how the integration works on your system in the [0.9.x feedback discussion](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/111). Let Home Assistant run for at least a few hours first (ideally half a day, so that slower readings, counters and the firmware check have values), then attach the diagnostics of the entry: **Settings → Devices & services → Bosch/Buderus Home Comfort → ⋮ next to the entry (under "Hubs") → Download diagnostics** (the file name starts with `config_entry-`; the diagnostics of a single device do not contain the details). The file is redacted (no serial numbers, tokens, e-mail or addresses), but please have a quick look before posting. It lets me check that everything on your system is read and shown correctly, and it adds your heat generator model to the model table.
 
 - **Questions and ideas:** [GitHub Discussions](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions)
   (**Questions and help**, **Ideas and requests**, **Installations and examples**), please in English.
 - **Your system:** add it to [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 - **Bugs:** open an [issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/new/choose).
   Check the [troubleshooting](docs/setup.md#troubleshooting) first, download the
-  diagnostics before reloading, and note the time and exact message.
+  diagnostics of the entry (as above) before reloading, and note the time and exact message.
 
 Never publish tokens, sign-in return addresses, gateway IDs, serial numbers or
 unredacted API responses. The [diagnostics guide](docs/diagnostics.md) explains

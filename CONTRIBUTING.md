@@ -17,6 +17,11 @@ mypy
 pytest
 ```
 
+CI runs each full suite in four parts side by side: `pytest --shard 2/4` runs
+the second part. The parts are balanced by the run times in
+`tests/shard_durations.json`; after larger changes to the tests,
+`pytest --shard-store-durations` writes them again from a full run.
+
 For the appliance dialog's browser tests:
 
 ```bash
@@ -44,6 +49,13 @@ the hour, while its default of 300 does not:
 ```bash
 BBH_HYPOTHESIS_PROFILE=chaos BBH_CHAOS_EXAMPLES=60 pytest -m chaos -p no:cacheprovider --timeout 3600 --no-cov
 ```
+
+The run over the coordinator of a cloud plant
+(`tests/test_chaos_coordinator.py`) takes about 15 seconds per example alone
+and longer next to the other chaos tests; its default of 60 fits into the
+hour. When the
+timeout ends a stateful run, the test fails with the timeout alone: the
+machine stops at its next step and leaves no task behind.
 
 During a stateful run and during each example over random answers, pytest's
 log capture takes no record, so a long run does not grow by gigabytes; when a

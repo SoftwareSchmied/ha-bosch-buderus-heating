@@ -40,7 +40,9 @@ const { collectPageError } = require("./support/ha-page-errors.cjs");
     const entryName = "Anlagenkomponenten";
     const menuItem = (text) =>
       page
-        .locator("ha-md-list-item, ha-list-item, mwc-list-item")
+        .locator(
+          "ha-md-list-item, ha-list-item-button, ha-list-item, mwc-list-item",
+        )
         .filter({ hasText: text })
         .first();
     const openStep = async () => {

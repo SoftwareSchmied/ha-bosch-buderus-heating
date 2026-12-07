@@ -74,7 +74,7 @@ from .sensor import (
     _values_scalar_keys,
 )
 from .start_counters import is_start_counter_path
-from .update_gate import per_pass
+from .update_gate import follow_clock, per_pass
 from .variable_tariff_entities import (
     track_optimised_hour_sensor,
     track_tariff_binary_sensor,
@@ -278,6 +278,13 @@ class BoschBuderusHolidayActiveBinarySensor(
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:holiday_active"
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: a holiday starts and ends with the clock, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
+        )
+
     @property
     def available(self) -> bool:
         # Display only: the holiday readings within their validity limit, as
@@ -347,6 +354,13 @@ class BoschBuderusCircuitHolidayBinarySensor(
                 "Urlaubsmodus aktiv",
                 "Holiday mode active",
             ),
+        )
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # X120: a holiday starts and ends with the clock, without new readings.
+        self.async_on_remove(
+            follow_clock(self.coordinator, self._handle_coordinator_update)
         )
 
     @property

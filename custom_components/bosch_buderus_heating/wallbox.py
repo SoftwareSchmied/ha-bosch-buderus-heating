@@ -50,6 +50,8 @@ from .wallbox_leaves import (
     flag_text,
     parse_leaf,
 )
+from .wallbox_options import coordinator_settings
+from .write_trace import WriteTraces
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -368,6 +370,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         # values for the diagnostics.
         self.last_command: float | None = None
         self.write_counts: dict[str, int] = {}
+        # P51b (X115): the traces of the last changes (diagnostics).
+        self.write_traces = WriteTraces()
 
     def reading(self, section: Section, key: str) -> Reading:
         """Expire values even while a later request is still pending."""
@@ -462,11 +466,10 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         return snapshots
 
     async def _read_history(self) -> None:
-        entry = self.config_entry
         await self.history.read_due(
             self.client,
             self.gateway.gateway_id,
-            enabled=history_enabled(entry.options if entry is not None else None),
+            enabled=history_enabled(coordinator_settings(self)),
             local_now=dt_util.now(),
             tolerance=POLL_DUE_TOLERANCE_SECONDS,
         )
@@ -659,6 +662,9 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
             "cloud_hold": self.hold_diagnostics(),
             "firmware_known": self.firmware() is not None,
             "write_counts": dict(sorted(self.write_counts.items())),
+            # P51b (X115): the last changes with their requests and answers;
+            # masked paths and fixed codes, never a value.
+            "write_traces": self.write_traces.as_dict(),
             "history": self.history.diagnostics(),
             # P19.4: the gateway state paths, never their values.
             "connection": self.connection.diagnostics(),

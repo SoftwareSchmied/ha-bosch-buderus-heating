@@ -1,6 +1,7 @@
 """P18.1: the region of the account from the device list in record form."""
 
 import asyncio
+import inspect
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
@@ -178,7 +179,7 @@ def server(v2, v1=None):
 
     async def first(request):
         seen.append("v2")
-        return await v2(request) if asyncio.iscoroutinefunction(v2) else v2(request)
+        return await v2(request) if inspect.iscoroutinefunction(v2) else v2(request)
 
     async def second(request):
         seen.append("v1")

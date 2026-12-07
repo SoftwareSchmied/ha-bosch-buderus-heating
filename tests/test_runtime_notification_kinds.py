@@ -162,7 +162,10 @@ async def test_a_failed_local_source_reading_again_is_a_change_of_state(hass):
         await runtime.close()
 
 
-@pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+@pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 @bounded
 async def test_local_readings_skip_the_configuration_work(hass) -> None:
     """End to end: the readings reach the entity, while the platforms, the

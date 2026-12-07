@@ -52,6 +52,18 @@ from .wallbox_leaves import (
     firmware_reaches,
     parse_leaf,
 )
+from .wallbox_options import OPTION_AUTHENTICATE as OPTION_AUTHENTICATE
+from .wallbox_options import (
+    OPTION_AUTHENTICATION_NAME as OPTION_AUTHENTICATION_NAME,
+)
+from .wallbox_options import coordinator_settings
+from .write_trace import (
+    KIND_COMMAND,
+    KIND_SETTING,
+    TracedTransaction,
+    trace_result,
+    traced_transaction,
+)
 from .write_window import ensure_send_window, send_window
 from .writes import WriteBusy, WriteDeadlineExceeded
 
@@ -64,8 +76,6 @@ READ_BACK_DELAYS: Final = (2.0,) * 10
 COMMAND_SPACING: Final = 5.0
 LOCK_TIMEOUT: Final = 30.0
 TRANSACTION_DEADLINE: Final = 150.0
-OPTION_AUTHENTICATE: Final = "wallbox_authentication"
-OPTION_AUTHENTICATION_NAME: Final = "wallbox_authentication_name"
 MINIMUM_CURRENT: Final = 6
 MAXIMUM_HARDWARE_CURRENT: Final = 63
 
@@ -583,11 +593,49 @@ async def _transaction(
     *,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     command: bool = False,
+    path: str | None = None,
 ) -> None:
     """Run one action under the wallbox lock and record its outcome.
 
     ``run`` returns False when nothing had to be sent (already set).
+    P51b (X115): traced like a change of a gateway (``write_traces``):
+    ``path`` is the command or setting it concerns (none for a change of
+    several steps).
     """
+    with traced_transaction(
+        coordinator.write_traces,
+        kind=KIND_COMMAND if command else KIND_SETTING,
+        path=path,
+        result=_trace_result,
+    ) as traced:
+        await _run_transaction(coordinator, action, run, sleep, command, traced)
+
+
+def _trace_result(sent: bool, error: BaseException | None) -> str:
+    """P51b: the trace code of a wallbox change; a refusal of the wallbox
+    (HTTP 4xx) is ``refused``, a charging mode change that stopped after a
+    confirmed step ``incomplete``, also one whose charging current was left
+    out (WallboxLimitSkipped)."""
+    if isinstance(error, WallboxModeIncomplete | WallboxLimitSkipped):
+        return "incomplete"
+    if isinstance(error, WriteRejected):
+        return "refused"
+    return trace_result(KIND_SETTING, "cloud", sent, error)
+
+
+def _cp0(leaf: str) -> str:
+    """The cloud path of a cp0 value or command, as the transport names it."""
+    return f"/rest/v1/cp0/{leaf}"
+
+
+async def _run_transaction(
+    coordinator: WallboxCoordinator,
+    action: Action,
+    run: Callable[[_Session], Awaitable[bool]],
+    sleep: Callable[[float], Awaitable[None]],
+    command: bool,
+    traced: TracedTransaction,
+) -> None:
     counts = coordinator.write_counts
     if coordinator.control_status()[0] is not None:
         counts[action + "_refused"] = counts.get(action + "_refused", 0) + 1
@@ -608,6 +656,7 @@ async def _transaction(
             outcome = "busy"
             raise WriteBusy("A command was sent moments ago; nothing was sent")
         with send_window(TRANSACTION_DEADLINE) as window:
+            traced.window = window
             try:
                 async with asyncio.timeout(TRANSACTION_DEADLINE) as scope:
                     sent = await run(_Session(coordinator, sleep))
@@ -627,7 +676,7 @@ async def _transaction(
     except WriteBusy:
         outcome = "busy"
         raise
-    except WallboxModeIncomplete:
+    except WallboxModeIncomplete, WallboxLimitSkipped:
         outcome = "incomplete"
         raise
     except WriteNotConfirmed:
@@ -643,8 +692,8 @@ async def _transaction(
 
 
 def _option(coordinator: WallboxCoordinator, key: str) -> object:
-    entry = coordinator.config_entry
-    return entry.options.get(key) if entry is not None else None
+    """X118: the setting of this wallbox (its own block only, P48B)."""
+    return coordinator_settings(coordinator).get(key)
 
 
 def authentication_name(coordinator: WallboxCoordinator) -> str:
@@ -704,7 +753,9 @@ async def async_start(
         )
         return True
 
-    await _transaction(coordinator, "start", run, sleep=sleep, command=True)
+    await _transaction(
+        coordinator, "start", run, sleep=sleep, command=True, path=_cp0("cmd/start")
+    )
 
 
 async def async_pause(
@@ -730,7 +781,9 @@ async def async_pause(
         )
         return True
 
-    await _transaction(coordinator, "pause", run, sleep=sleep, command=True)
+    await _transaction(
+        coordinator, "pause", run, sleep=sleep, command=True, path=_cp0("cmd/pause")
+    )
 
 
 async def async_set_current_limit(
@@ -769,7 +822,9 @@ async def async_set_current_limit(
         )
         return True
 
-    await _transaction(coordinator, "limit", run, sleep=sleep, command=True)
+    await _transaction(
+        coordinator, "limit", run, sleep=sleep, command=True, path=_cp0("cmd/limit")
+    )
 
 
 async def async_set_boost(
@@ -809,7 +864,14 @@ async def async_set_boost(
         )
         return True
 
-    await _transaction(coordinator, "boost", run, sleep=sleep, command=True)
+    await _transaction(
+        coordinator,
+        "boost",
+        run,
+        sleep=sleep,
+        command=True,
+        path=_cp0("cmd/force/limit" if on else "cmd/force/limitReset"),
+    )
 
 
 async def async_set_strategy(
@@ -834,7 +896,9 @@ async def async_set_strategy(
         await _put(session, STRATEGY_PATH, wire)
         return True
 
-    await _transaction(coordinator, "strategy", run, sleep=sleep)
+    await _transaction(
+        coordinator, "strategy", run, sleep=sleep, path=_cp0(STRATEGY_PATH)
+    )
 
 
 # P19.2: software below 4.0.0 --------------------------------------------------
@@ -1039,11 +1103,13 @@ async def async_set_legacy_mode(
                 raise WallboxModeIncomplete(
                     "The charging mode change stopped after its first step"
                 ) from err
+        if skipped:
+            # Inside the change, so its trace and count say incomplete: the
+            # first step was confirmed, the second left out.
+            raise WallboxLimitSkipped("The charging current was not set again")
         return True
 
     await _transaction(coordinator, "mode", run, sleep=sleep, command=True)
-    if skipped:
-        raise WallboxLimitSkipped("The charging current was not set again")
 
 
 async def async_set_setting(
@@ -1069,7 +1135,7 @@ async def async_set_setting(
         await _put(session, rule.path, wire)
         return True
 
-    await _transaction(coordinator, key, run, sleep=sleep)
+    await _transaction(coordinator, key, run, sleep=sleep, path=_cp0(rule.path))
 
 
 async def async_set_phase_limit(
@@ -1113,7 +1179,9 @@ async def async_set_phase_limit(
         await _put(session, PHASES_PATH, wire)
         return True
 
-    await _transaction(coordinator, "current_limit", run, sleep=sleep)
+    await _transaction(
+        coordinator, "current_limit", run, sleep=sleep, path=_cp0(PHASES_PATH)
+    )
 
 
 def _wire_value(

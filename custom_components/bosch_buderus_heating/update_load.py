@@ -49,6 +49,9 @@ class UpdateLoad:
         self.pass_maximum = 0.0
         self.slow_passes = 0
         self.pass_maximum_entities = 0
+        # P71: local changes that waited for a combined pass, and those passes.
+        self.local_updates_combined = 0
+        self.local_combined_passes = 0
 
     def gc_callback(self, phase: str, info: dict[str, Any]) -> None:
         """Time one collection; it stops every thread, the event loop included."""
@@ -116,6 +119,8 @@ class UpdateLoad:
             "update_pass_maximum_ms": _ms(self.pass_maximum),
             "update_passes_over_400_ms": self.slow_passes,
             "update_pass_maximum_entities": self.pass_maximum_entities,
+            "local_updates_combined": self.local_updates_combined,
+            "local_combined_passes": self.local_combined_passes,
         }
 
 

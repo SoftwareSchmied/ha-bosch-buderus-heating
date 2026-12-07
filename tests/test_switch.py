@@ -26,7 +26,7 @@ from custom_components.bosch_buderus_heating.switch import (
     async_setup_entry,
     build_switch_descriptions,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 from tests.helpers.write_contract import (
     DEVIATING,
     REFUSED_STATUSES,
@@ -105,7 +105,9 @@ def test_switch_state_identity_and_device(hass: HomeAssistant) -> None:
     assert entity.name == "Hot water 1 \N{EN DASH} Extra hot water"
     assert entity.suggested_object_id == entity.name
     assert entity.unique_id == "gateway-one:dhwCircuits:dhw1:charge:control"
-    assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
+    assert device_info_dict(entity.device_info)["identifiers"] == {
+        (DOMAIN, "gateway-one")
+    }
 
 
 def test_unreleased_or_incomplete_switch_is_not_exposed() -> None:

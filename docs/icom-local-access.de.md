@@ -23,10 +23,14 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
   gespeichert ist. Es gibt zwei Wege, es festzulegen:
-  1. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
+  1. Am besten in der alten Geräte-App, die nur lokal verbindet (zum Beispiel
+     MyDevice, EasyRemote oder IVT Anywhere), mit dem Handy im selben WLAN wie
+     das Gateway.
+  2. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
      Koppeln kein privates Passwort gespeichert, fragt die App nach einem neuen.
-  2. Alternativ in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere),
-     mit dem Handy im selben WLAN wie das Gateway.
+     Das Koppeln in der Cloud-App setzt das Passwort aber nicht immer auf dem
+     Gateway; meldet der Dialog weiter, dass keines gespeichert ist, lege es in
+     der alten Geräte-App fest.
 
   Gib dann hier dasselbe ein. Die Integration setzt dieses Passwort nie selbst.
   Die häufigste Ursache für „ließ sich nicht entschlüsseln“ ist ein privates
@@ -125,14 +129,81 @@ bietet. Die Kreise (Heizkreise, Warmwasserkreise, Wärmeerzeuger) stammen aus de
 Verzeichnissen des Gateways. Ein Pfad, den das Gateway nicht anbietet, wird erst
 nach einer Woche wieder abgefragt. Der lokale Zugang legt keine eigene Entität an
 und liest in dieser Version keine Zeitprogramme, Urlaubseinstellungen oder
-Aufzeichnungen. Er liest auch die Störungsliste des Gateways (siehe
+Aufzeichnungen (abgesehen von der Bestandsaufnahme unten, die nur festhält, wie
+das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 [Störungen](#störungen)).
 
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
 dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt.
 
+**Werte, die die Cloud sperrt (0.9.4, #157):** manche iCom-Gateways liefern
+lokal Werte, die die Cloud sperrt (403) oder nie erreicht, weil sie unter
+einem gesperrten Verzeichnis liegen. Eine feste Liste geprüfter Werte
+(Pumpenmodulation eines Heizkreises, Vorlauftemperatur und -Solltemperatur
+des Wärmeerzeugers, Temperatur der hydraulischen Weiche, Kreisstatus,
+Betriebszeiten, Wasserdurchfluss und einige deaktivierte technische Werte,
+siehe [Entitäten](entities.md)) liest der lokale Zugang selbst, aber nur,
+solange die letzte Erkennung der Cloud sie mit 403 oder 404 abgelehnt oder
+nie erreicht hat; Betriebszeiten und die Verbrauchserfassung fragt die
+Integration zuerst bei der Cloud an. Der Wert speist die Entität, die der
+Cloud-Wert hätte (dieselbe eindeutige ID, derselbe Name, dieselben Regeln):
+liefert die Cloud den Wert später, führt sie diese Entität fort, und der
+lokale Zugang liest ihn nicht mehr. Nur in diesem Fall legt ein iCom-Zugang
+Entitäten an. Die Abfragen laufen in den eigenen Runden des Zugangs:
+Messwerte jede Minute, Texte und Betriebszeiten alle fünf Minuten,
+standardmäßig deaktivierte Werte alle 15 Minuten. Einen Wert, den auch das
+Gateway ablehnt, fragt der Zugang erst wieder ab, wenn die nächste
+Bestandsaufnahme des Baums ihn beantwortet. Diagnose: `local_supplements`
+(Pfad, Takt, Zustand, Code, Alter und `display`: warum die
+Entität keinen Wert zeigt, etwa `negative`, `null` oder `off_marker`,
+mit `device_code`, dem Namen des Fehlereintrags wie `open`; nie ein
+Wert). Erwartet, mit Werten auf
+einer echten Anlage noch ungetestet.
+
+**Seit 0.9.4 benannte Werte (#166):** vorher Werte ohne Namen, jetzt mit
+Namen, Einheiten und den Regeln oben (Platzhalter, plausibler Bereich,
+Zustandsliste); ihre Entitäten behalten eindeutige ID und Entitäts-ID.
+Aktiv: die Vorlauf-Solltemperatur eines Heizkreises
+(`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), die zweite
+Warmwassertemperatur, die aktuelle Leistung des Wärmeerzeugers (gesamt,
+Heizen, Warmwasser) und seine Abgastemperatur. Deaktiviert, mit unklarer
+Bedeutung und nach dem Pfad benannt: der Brennerleistung-Sollwert, der
+Gas-Luft-Druck (Pa) und die Einstellungen des Energie-Monitorings (Tankstände,
+Korrekturfaktor, Startzeit). Die Zustände `off_heat` und `off_cool` der
+Solltemperatur (Kreis ausgeschaltet) zeigen unbekannt mit
+`reported_state: off`. Sie gehören zur selben Liste: liefert die Cloud sie,
+ist der Cloud-Wert die Entität; sperrt sie sie, liest der lokale Zugang sie
+wie oben. Siehe [Entitäten](entities.md).
+
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 [Ohne Cloud-Konto](#ohne-cloud-konto)).
+
+**Bestandsaufnahme des Baums für die Diagnose (0.9.4):** mit und ohne
+Cloud-Konto nimmt der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen
+des Gateways und danach alle 24 Stunden den Baum des Gateways auf. Er liest die
+Verzeichnisse unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
+`/solarCircuits`, `/system` und `/gateway` und seit 0.9.4 `/application`,
+`/gservice-tariff`, `/devices` und `/systemStates` (Wurzeln aus öffentlichen
+KM200/iCom-Baumlisten; auch ein 404 ist eine Antwort), jeden Pfad, den sie
+nennen, einige Pfade, die manche Wärmepumpen beantworten, ohne sie
+aufzuführen (etwa `/heatSources/sensors/compressorTemp`,
+`/heatSources/systemPressure` oder je Heizkreis `pumpModulation`), die Werte,
+die der Zugang für die Cloud liest (oben), und die Pfade, die die Cloud mit
+403 ablehnte; von `/recordings` nur die Namen der ersten Ebene. Ein Pfad, der
+vor dem Verzeichnis gelesen wird, das ihn nennt, gilt ebenfalls als
+`listed` (0.9.4). Je Pfad hält er nur das Ergebnis fest (`ok`, `http_403`,
+`http_404` oder einen anderen Code), den Typ, die Einheit und ob er
+beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
+ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
+Diagnosedaten des Eintrags (`tree_inventory`, siehe
+[Diagnose](diagnostics.md#icom-local-access)). Sie nutzt denselben Client,
+denselben Abstand und dieselbe Reihenfolge wie die übrigen Abfragen und liest
+nur, solange keine eigene Abfrage des Zugangs fällig ist und, ohne Cloud-Konto,
+die Ansicht der Anlage seit zehn Sekunden nichts gelesen hat. Sie liest
+höchstens 400 Pfade und sechs Pfadebenen tief und endet vorzeitig beim ersten
+Verbindungsfehler, nach drei unbrauchbaren Antworten in Folge oder mit jeder
+Pause des Zugangs (eine Überlastantwort pausiert den Zugang wie gewohnt); die
+nächste folgt zu ihrem nächsten Termin.
 
 ## Schonender Zugriff
 
@@ -263,8 +334,29 @@ einen Tag pausiert, und die Werte kommen zurück, sobald das Gateway wieder
 normal antwortet. Es fehlt, was nur die Cloud bietet:
 Aufzeichnungen (Energieverlauf), die Liste der Firmware-Updates, die optimierten
 Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
-Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt, läuft die Anlage auf
-dieselbe Weise weiter.
+Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt oder ausgeschaltet
+(ausgeschaltet: 0.9.4, #166), läuft die Anlage auf dieselbe Weise unter
+denselben Entitäten weiter. Ausgeschaltet bleibt die Anmeldung gespeichert:
+Wird die Cloud-Verbindung wieder eingeschaltet, liest der lokale Zugang die
+Anlage weiter, bis die Cloud ihre ersten Werte geliefert hat; dann übernimmt
+die Cloud dieselben Entitäten. Ist die Cloud in diesem Moment gestört oder
+nur langsam, dauert das so lange wie nötig: Der Zugang zeigt *nicht
+erreichbar*, solange die Cloud gestört ist, die Entitäten behalten ihre
+lokalen Werte, und die Störungsanzeige bleibt so, wie sie beim Einschalten
+war. Eine Störung, die in der Zwischenzeit auftritt, meldet die Cloud, wenn
+sie übernimmt, und nicht zusätzlich die lokale Ansicht; eine, die während der
+Störung auftritt und wieder endet, wird nicht gemeldet.
+
+**Warum eine Entität keinen Wert zeigt (0.9.4):** Die Diagnose des Eintrags
+nennt jede Entität einer solchen Anlage, die nicht verfügbar oder unbekannt
+ist, unter `views_without_cloud` (`entities_without_value`): den maskierten
+Pfad ihres Werts und einen festen Grund, etwa `forbidden` oder `not_found`,
+wenn das Gateway den Wert ablehnt (403, 404), `timeout` oder den Code der
+Regeln der Entität für die letzte Antwort, zum Beispiel `error_marker` mit
+`device_code` `open` für einen nicht angeschlossenen Fühler. Jeder Wert des
+Gateways hat dieselben Angaben `display` und `device_code` in seiner
+Fähigkeit (`capabilities`). Nie ein Wert. Nur mit simulierten Antworten
+getestet.
 
 **Lokale Bedienung.** Die Anlage bekommt die Bedienelemente einer
 Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede
@@ -354,7 +446,8 @@ einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
 über die Cloud, auch solange die Cloud nicht antwortet (sie werden dann
 abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben, und die beiden
 Aktionen für Gateway-Uhr und CAN-Urlaub melden, dass sie ein Cloud-Konto
-brauchen. Die eigenen
+brauchen (bei ausgeschaltetem Cloud-Zugang: dass er eingeschaltet werden
+muss). Die eigenen
 Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie über
 den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen Schreibvorgänge
 (gesendet, bestätigt, nicht bestätigt, abgelehnt), den ersten Weg jeder
@@ -445,7 +538,7 @@ antwortet, zählt sie wieder.
 | Text | Bedeutung |
 |---|---|
 | Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit, oder das Gerät unter der Adresse hat die Prüfung anders abgelehnt (etwa HTTP 400 oder 410, vielleicht ein anderes Gerät); Adresse und Port 80 prüfen. |
-| Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
+| Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast, oder lege es wie unter [Voraussetzungen](#voraussetzungen) beschrieben neu fest, am besten in der alten Geräte-App (das Koppeln in der aktuellen App setzt es nicht immer auf dem Gateway). |
 | Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
 | Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, sein eigener Kennungspfad lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage (HTTP 408) oder eine leere Antwort, oder jeder Pfad der Prüfung lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage oder eine leere Antwort (ein solcher Pfad wiegt schwerer als eine Ablehnung der anderen); später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
@@ -455,6 +548,7 @@ antwortet, zählt sie wieder.
 | iCom-Gateway antwortet unter seiner Adresse nicht wie erwartet (Reparaturhinweis) | Ein laufender Zugang wurde bei drei Prüfungen hintereinander unter seiner Adresse abgelehnt (etwa HTTP 400 oder 410). Prüfe Adresse oder Passwörter über **iCom-Zugangsdaten ändern**; der Hinweis verschwindet, sobald das Gateway wieder erkannt ist. |
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
+| Dieser Zugang liest die ganze Anlage in festen Abständen | Zugangsmenü einer Anlage, die ganz über den lokalen Zugang gelesen wird (ohne Cloud-Konto oder mit ausgeschaltetem Cloud-Zugang). Die Zahlen dort und auf der Seite **Lokale Abfragehäufigkeit und Status** sind die der Anlage; es gelten ihre festen Abstände, und die Seite bietet kein Intervall an (0.9.4, #166). |
 
 ## Zurück auf 0.9.2
 
@@ -471,7 +565,10 @@ Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt. Wenn etwas nicht 
 schreib mir bitte in einem
 [Issue](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues)
 oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81),
-was passiert ist, mit der Diagnose der Integration im Anhang. Hilfreich in
+was passiert ist, mit den Diagnosedaten des Eintrags im Anhang (**⋮** neben dem
+Eintrag unter „Hubs“ → **Diagnosedaten herunterladen**; der Dateiname beginnt
+mit `config_entry-`; die Diagnose eines einzelnen Geräts enthält die Pfade und
+den lokalen Zugang nicht). Hilfreich in
 einem solchen Bericht: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
 `identity_method` in der Diagnose), welche Werte
 erscheinen und wie lange das Gateway ohne Hänger läuft; ob eine Änderung den
@@ -486,8 +583,8 @@ Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, die
 Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
 
 **Setzen oder Ändern des privaten Gateway-Passworts.** Lege es wie unter
-[Voraussetzungen](#voraussetzungen) beschrieben in der App fest: Die aktuelle
-App fragt beim Koppeln des Gateways danach, oder du nutzt die alte Geräte-App
-(zum Beispiel MyDevice oder EasyRemote) mit dem Handy im selben WLAN wie das
-Gateway. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
+[Voraussetzungen](#voraussetzungen) beschrieben fest: am besten in der alten
+Geräte-App (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere) mit dem Handy
+im selben WLAN wie das Gateway, oder beim Koppeln in der aktuellen App, die es
+aber nicht immer auf dem Gateway setzt. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
 Apps; eine fehlgeschlagene Änderung könnte diese Verbindung trennen.

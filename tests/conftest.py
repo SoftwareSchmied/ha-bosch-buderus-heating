@@ -11,9 +11,12 @@ import pytest
 from hypothesis import settings as hypothesis_settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 
+from custom_components.bosch_buderus_heating.bacon import session as bacon_session
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
+from tests.helpers import ci_selection
 from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
+from tests.helpers.local_passes import every_pass_at_once
 from tests.helpers.open_patches import close_open_stacks
 
 # Hypothesis profiles: "ci" (the default) runs few examples in a fixed order,
@@ -35,6 +38,16 @@ hypothesis_settings.register_profile(
     ),
 )
 hypothesis_settings.load_profile(os.environ.get("BBH_HYPOTHESIS_PROFILE", "ci"))
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """P82: --shard and --docs-tests for CI (tests/helpers/ci_selection.py)."""
+    ci_selection.addoption(parser)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    ci_selection.configure(config)
+
 
 _MISSING = object()
 _CLIENT = dict(vars(PointTClient))
@@ -84,6 +97,31 @@ def ha_deprecation_guard() -> Iterator[DeprecationReports]:
     """Fail every test whose code uses a deprecated Home Assistant API of this
     integration (tests/helpers/deprecation_guard.py)."""
     yield from guarded_test()
+
+
+@pytest.fixture(autouse=True)
+def bacon_fields_left_open() -> Iterator[None]:
+    """X134: own open command fields outlive a session; never a test."""
+    bacon_session._LEFT_OPEN.clear()
+    yield
+    bacon_session._LEFT_OPEN.clear()
+
+
+@pytest.fixture
+def local_passes_at_once() -> Iterator[None]:
+    """P82: passes of local readings at once (tests/helpers/local_passes.py)."""
+    with every_pass_at_once():
+        yield
+
+
+@pytest.fixture
+def icom_requests_without_gap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """P82: no second of real time between two requests to the simulated iCom
+    gateway. The gap protects a real gateway; tests/test_icom_client.py checks
+    that it is kept."""
+    from custom_components.bosch_buderus_heating import icom_client
+
+    monkeypatch.setattr(icom_client, "REQUEST_GAP", 0.0)
 
 
 @pytest.fixture
