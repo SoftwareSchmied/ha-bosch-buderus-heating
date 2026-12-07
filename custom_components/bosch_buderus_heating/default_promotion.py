@@ -1,17 +1,20 @@
-"""One-time promotion of defaults on existing installations (X67, X113).
+"""One-time promotion of defaults on existing installations (X67, X113, P98).
 
 Home Assistant applies an entity's enabled default only when it registers
 the entity for the first time. The controls that became enabled by default
 in 0.9.3-beta.8 (X67) and the period sensors of an iCom heat pump (X113)
-therefore stay disabled on an installation that registered them before.
+therefore stay disabled on an installation that registered them before. So
+do the supply temperature setpoint of an iCom heating circuit, the power and
+flue gas temperature of its heat source and the second hot water temperature,
+unnamed disabled readings before 0.9.4 (P98, #166).
 
-At the first start of a config entry with this version, every entity of
-the entry whose unique ID matches a fixed list below and that the
-integration registered disabled (``disabled_by`` integration) is enabled
-once. An entity the user disabled stays disabled, and with "enable new
-entities" switched off for the entry nothing is enabled. A marker per entry
-(a private file) records the round, so a later start never repeats it: an
-entity disabled again afterwards stays disabled.
+At the first start of a config entry with a version that brings a round,
+every entity of the entry whose unique ID matches the fixed list of that
+round and that the integration registered disabled (``disabled_by``
+integration) is enabled once. An entity the user disabled stays disabled,
+and with "enable new entities" switched off for the entry nothing is
+enabled. A marker per entry (a private file) records each round, so a later
+start never repeats it: an entity disabled again afterwards stays disabled.
 
 The list is fixed on purpose: it names the groups of this round and does not
 follow later changes of the defaults. It runs before any entity of the entry
@@ -151,15 +154,38 @@ PROMOTED: Final[Mapping[str, tuple[str, ...]]] = {
         + r":calculated",
     ),
 }
+# P98 (#166): the round of 0.9.4, the readings of an iCom system named and
+# enabled in it: the supply temperature setpoint of a heating circuit (like
+# its measured supply temperature), the power of the heat source (in total,
+# heating, hot water), its flue gas temperature and the second hot water
+# temperature.
+P98_ROUND: Final = "p98_icom_readings"
+P98_PROMOTED: Final[Mapping[str, tuple[str, ...]]] = {
+    "sensor": (
+        _HC + r"supplyTemperatureSetpoint",
+        _GW + r"heatSources:(?:actual(?:CH|DHW)?Power|chimneyTemperature)",
+        _GW + r"system:sensors:temperatures:hotWater_t2",
+    ),
+}
+# Each round with its list, in the order they run.
+ROUNDS: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
+    ROUND: PROMOTED,
+    P98_ROUND: P98_PROMOTED,
+}
 _COMPILED: Final = {
-    platform: tuple(re.compile(pattern) for pattern in patterns)
-    for platform, patterns in PROMOTED.items()
+    name: {
+        platform: tuple(re.compile(pattern) for pattern in patterns)
+        for platform, patterns in listed.items()
+    }
+    for name, listed in ROUNDS.items()
 }
 
 
-def promoted(platform: str, unique_id: str) -> bool:
+def promoted(platform: str, unique_id: str, round_: str = ROUND) -> bool:
     """Whether an entity of this platform and unique ID is in the round."""
-    return any(pattern.fullmatch(unique_id) for pattern in _COMPILED.get(platform, ()))
+    return any(
+        pattern.fullmatch(unique_id) for pattern in _COMPILED[round_].get(platform, ())
+    )
 
 
 def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
@@ -167,16 +193,16 @@ def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
 
 
 @callback
-def promote(hass: HomeAssistant, entry_id: str) -> int:
-    """Enable the listed entities of one entry the integration registered
-    disabled; how many."""
+def promote(hass: HomeAssistant, entry_id: str, round_: str = ROUND) -> int:
+    """Enable the listed entities of one round of one entry the integration
+    registered disabled; how many."""
     registry = er.async_get(hass)
     count = 0
     for entity in er.async_entries_for_config_entry(registry, entry_id):
         if (
             entity.platform == DOMAIN
             and entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-            and promoted(entity.domain, entity.unique_id)
+            and promoted(entity.domain, entity.unique_id, round_)
         ):
             registry.async_update_entity(entity.entity_id, disabled_by=None)
             count += 1
@@ -184,7 +210,7 @@ def promote(hass: HomeAssistant, entry_id: str) -> int:
 
 
 async def async_promote_defaults(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
-    """Run this round once per entry; never keeps the entry from starting.
+    """Run each round once per entry; never keeps the entry from starting.
 
     An unreadable marker counts as not run; a marker that cannot be saved
     leaves the round to the next start (enabling again is harmless: only
@@ -198,13 +224,15 @@ async def async_promote_defaults(hass: HomeAssistant, entry: ConfigEntry[Any]) -
             if isinstance(rounds, list)
             else set()
         )
-        if ROUND in done:
+        due = [name for name in ROUNDS if name not in done]
+        if not due:
             return
-        if not entry.pref_disable_new_entities and (
-            count := promote(hass, entry.entry_id)
-        ):
+        count = 0
+        if not entry.pref_disable_new_entities:
+            count = sum(promote(hass, entry.entry_id, name) for name in due)
+        if count:
             _LOGGER.info("Enabled %d entities that are now enabled by default", count)
-        await store.async_save({"rounds": sorted(done | {ROUND})})
+        await store.async_save({"rounds": sorted(done | set(due))})
     except Exception as err:  # optional: the entry starts in any case
         log_failure(
             _LOGGER,

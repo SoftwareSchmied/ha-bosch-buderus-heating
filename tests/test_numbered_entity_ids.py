@@ -38,6 +38,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
+from custom_components.bosch_buderus_heating import entity_id_names
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.given_entity_ids import (
     given_entity_id,
@@ -378,6 +379,12 @@ async def test_no_entity_gets_a_numbered_entity_id(
                 ok = result == fresh[key]
             else:
                 ok = result in {old, fresh[key]}
+            if not ok and row["platform"] == "sensor":
+                # N15 (P98): a reading named after 0.9.3 keeps the entity ID
+                # of its unnamed reading.
+                ok = result == old and bool(
+                    entity_id_names._NAMED_READINGS.fullmatch(row["unique_id"])
+                )
             if not ok:
                 problems.append(
                     f"{language} update: {old} -> "

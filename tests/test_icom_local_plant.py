@@ -102,24 +102,33 @@ def cloud_additions() -> tuple[re.Pattern[str], ...]:
     )
 
 
-def named_threshold_name(item: dict, name: str | None) -> bool:
-    """Z3-F2: the summer/winter threshold of a circuit is named like its
-    value; Z4-H1: the readings of a holiday slot are named with the number of
-    their slot. The named exceptions of the golden master allow only these
-    names."""
+def named_change(
+    item: dict, field: str, after: object, entries: tuple[str, ...]
+) -> bool:
+    """Whether a named exception of the golden master (one of ``entries``)
+    allows this change of a registry field of the cloud entity."""
     change = Difference(
         "entity_changed",
         f"{item['platform']} {item['unique_id']}",
-        "original_name",
-        item["original_name"],
-        name,
+        field,
+        item[field],
+        after,
     )
     return any(
         _allows(allow, change)
         for row in NAMED_EXCEPTIONS
-        if row.entry in ("Z3-F2", "Z4-H1") and "icom_gateway" in row.plants
+        if row.entry in entries and "icom_gateway" in row.plants
         for allow in row.allows
     )
+
+
+def named_threshold_name(item: dict, name: str | None) -> bool:
+    """Z3-F2: the summer/winter threshold of a circuit is named like its
+    value; Z4-H1: the readings of a holiday slot are named with the number of
+    their slot; P98: the supply temperature setpoint of a circuit has its
+    name. The named exceptions of the golden master allow only these
+    names."""
+    return named_change(item, "original_name", name, ("Z3-F2", "Z4-H1", "P98"))
 
 
 def entry_for(hass, gateway):
@@ -243,9 +252,11 @@ async def test_the_system_gets_the_cloud_entities_without_a_cloud(
             assert re.fullmatch(P16E_CONTROL_NAME.pattern, item["unique_id"])
             assert P16E_CONTROL_NAME.before(item["original_name"])
             assert P16E_CONTROL_NAME.after(entity.original_name)
-        assert (entity.disabled_by.value if entity.disabled_by else None) == item[
-            "disabled_by"
-        ]
+        disabled_by = entity.disabled_by.value if entity.disabled_by else None
+        # P98: the supply temperature setpoint of a circuit is enabled now.
+        assert disabled_by == item["disabled_by"] or named_change(
+            item, "disabled_by", disabled_by, ("P98",)
+        )
         assert (
             entity.entity_category.value if entity.entity_category else None
         ) == item["entity_category"]

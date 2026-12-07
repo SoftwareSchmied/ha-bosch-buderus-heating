@@ -74,6 +74,26 @@ READINGS: dict[str, tuple[str, str | None, bool, Any]] = {
     "/system/minOutdoorTemp": ("floatValue", "C", True, -10.0),
     "/system/systemType": ("stringValue", None, False, "generic"),
     "/heatSources/energyMonitoring/consumption": ("floatValue", "kWh", True, 100.0),
+    # P98 (#166): readings the cloud of two boilers and four iCom systems
+    # offered without a name (type, unit and write flag as reported).
+    "/heatingCircuits/hc1/supplyTemperatureSetpoint": ("floatValue", "C", False, 41.0),
+    "/heatSources/actualPower": ("floatValue", "kW", False, 9.5),
+    "/heatSources/actualCHPower": ("floatValue", "kW", False, 9.5),
+    "/heatSources/actualDHWPower": ("floatValue", "kW", False, 0.0),
+    "/heatSources/chimneyTemperature": ("floatValue", "C", False, 85.0),
+    "/system/sensors/temperatures/hotWater_t2": ("floatValue", "C", False, 48.5),
+    "/heatSources/burnerPowerSetpoint": ("floatValue", "kW", False, 12.0),
+    "/heatSources/gasAirPressure": ("floatValue", "Pascal", False, 250.0),
+    "/heatSources/energyMonitoring/tankLevel": ("floatValue", "kWh", True, 8000.0),
+    "/heatSources/energyMonitoring/minTankLevel": ("floatValue", "kWh", True, 1000.0),
+    "/heatSources/energyMonitoring/maxTankLevel": ("floatValue", "kWh", True, 15000.0),
+    "/heatSources/energyMonitoring/correctionFactor": ("floatValue", " ", True, 1.0),
+    "/heatSources/energyMonitoring/startDateTime": (
+        "stringValue",
+        None,
+        True,
+        "2026-01-01T00:00:00",
+    ),
 }
 NUMBERS = [path for path, row in READINGS.items() if row[0] == "floatValue"]
 TEXTS = [path for path, row in READINGS.items() if row[0] == "stringValue"]
@@ -88,6 +108,9 @@ SHAPES = {
     "rpm": ("rpm", None, "measurement"),
     "kW": ("kW", "power", "measurement"),
     "kWh": ("kWh", "energy", None),
+    "Pascal": ("Pa", "pressure", "measurement"),
+    # No unit (a blank one): a number without a unit.
+    " ": (None, None, "measurement"),
     None: (None, None, None),
 }
 
@@ -149,10 +172,10 @@ def _shown(hass, document: dict) -> tuple[Any, ...]:
     )
 
 
-def test_the_list_holds_the_24_readings() -> None:
+def test_the_list_holds_the_37_readings() -> None:
     paths = set(expand({"hc": ("hc1",), "dhw": ("dhw1",), "hs": ("hs1",)}))
     assert paths - {PRIMARY_PUMP} == set(READINGS)
-    assert len(READINGS) == 24
+    assert len(READINGS) == 37
 
 
 @pytest.mark.parametrize("path", list(READINGS))
@@ -196,7 +219,8 @@ def _expected(path: str, value: Any) -> str:
         return "null"
     if unit in ("%", "mins") and value < 0:
         return "negative"
-    if unit == "C" and not -100 <= value <= 200:
+    # A flue gas temperature has no plausible range (reading_placeholders).
+    if unit == "C" and "chimney" not in path and not -100 <= value <= 200:
         return "out_of_range"
     return "shown"
 

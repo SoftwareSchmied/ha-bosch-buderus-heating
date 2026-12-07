@@ -43,6 +43,9 @@ _HOT_TEMPERATURES: Final = re.compile(r"fluegas|abgas|burner|chimney", re.IGNORE
 # A solar collector at standstill can lie far above 200 °C; only the lower
 # bound holds for it.
 _COLLECTOR: Final = re.compile(r"collector", re.IGNORECASE)
+# P98: the gas air pressure of a burner is a small pressure difference, which
+# may lie below 0; the range of the water pressure does not hold for it.
+_PRESSURE_DIFFERENCE: Final = re.compile(r"/heatSources/gasAirPressure")
 _PRESSURE_TO_BAR: Final = {
     "bar": 1.0,
     "mbar": 0.001,
@@ -92,6 +95,8 @@ def outside_icom_range(path: str, unit: str | None, value: object) -> bool:
     if unit == "%":
         return number < 0
     if (scale := _PRESSURE_TO_BAR.get(PRESSURE_UNITS.get(unit or "", ""))) is not None:
+        if _PRESSURE_DIFFERENCE.fullmatch(path):
+            return False
         low, high = ICOM_PRESSURE_RANGE_BAR
         return not low <= number * scale <= high
     return False
