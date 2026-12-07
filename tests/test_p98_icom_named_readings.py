@@ -237,6 +237,27 @@ def test_the_setpoint_is_read_like_the_supply_temperature() -> None:
     assert paths[START] == RARE
 
 
+@pytest.mark.parametrize(
+    ("path", "value", "unit"),
+    [
+        ("/system/sensors/temperatures/hotWater_t2", 48.5, "C"),
+        ("/heatSources/actualPower", 4.5, "kW"),
+        ("/heatSources/actualCHPower", 4.5, "kW"),
+        ("/heatSources/actualDHWPower", 0.0, "kW"),
+        (CHIMNEY, 61.0, "C"),
+    ],
+)
+def test_an_enabled_reading_is_read_every_minute(
+    path: str, value: float, unit: str
+) -> None:
+    """The cloud reads an enabled measured value like the circuit's supply
+    temperature, the second hot water temperature too."""
+    supply = _resource(SUPPLY, 39.5, "C")
+    reading = _resource(path, value, unit)
+    assert poll_group(reading, icom=True) is poll_group(supply, icom=True)
+    assert poll_group(supply, icom=True).value == "fast"
+
+
 @pytest.mark.parametrize("path", TEMPERATURES)
 def test_a_temperature_without_a_unit_is_in_celsius_on_icom(path: str) -> None:
     assert implied_unit(path, None, icom=True) == "C"
