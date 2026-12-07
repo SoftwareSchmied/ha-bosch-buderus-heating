@@ -274,7 +274,11 @@ def test_each_entity_without_a_value_gets_its_reason() -> None:
     # Sorted, and every reason a fixed code.
     assert [item["key"] for item in report["entries"]] == sorted(
         (item["key"] for item in report["entries"]),
-        key=lambda key: (found[key]["path_template"] or "", key),
+        key=lambda key: (
+            found[key]["path_template"] is None,
+            found[key]["path_template"] or "",
+            key,
+        ),
     )
     assert {item["reason"] for item in report["entries"]} <= (
         entity_gaps.REASONS | DISPLAY_CODES
@@ -489,3 +493,67 @@ def test_a_cloud_view_keeps_its_capabilities_without_a_code() -> None:
     ):
         empty = _capability_diagnostics(resource, snapshot, {}, 0, icom_tree=True)
         assert (empty["display"], empty["device_code"]) == (None, None)
+
+
+# --------------------------------------------- ST094 review: reasons and order
+
+
+@pytest.mark.parametrize(
+    ("category", "reason"),
+    [
+        # Known from the stored inventory, not read in this run.
+        ("startup_inventory", "not_read"),
+        # Not confirmed by the last cycle, without a failed request.
+        ("poll_deferred", "stale"),
+        ("local_not_current", "stale"),
+        ("source_stopped", "stale"),
+        # A failed request stays a failure.
+        ("http_429", "failed"),
+        ("precondition_required", "failed"),
+    ],
+)
+def test_a_reading_without_a_failed_read_is_not_called_failed(category, reason) -> None:
+    assert entity_gaps.failure_reason(category) == reason
+    data = {
+        CHIMNEY: _snapshot(_sensor(CHIMNEY, 95.5), available=False, category=category)
+    }
+    report = entity_gaps.entities_without_value(
+        _view(data),
+        [_entry("system:sensors:temperatures:chimney")],
+        lambda _entity_id: SimpleNamespace(state="unavailable"),
+        icom=True,
+    )
+    assert report["entries"][0]["reason"] == reason
+
+
+def test_entities_with_a_reading_are_listed_before_those_without() -> None:
+    data = {
+        f"/system/sensors/temperatures/t{index}": _snapshot(
+            _sensor(f"/system/sensors/temperatures/t{index}", 1.0),
+            available=False,
+            category="http_403",
+        )
+        for index in range(5)
+    }
+    entries = [_entry(f"aaa_calculated_{index:03d}") for index in range(120)]
+    entries += [_entry(f"system:sensors:temperatures:t{index}") for index in range(5)]
+    report = entity_gaps.entities_without_value(
+        _view(data),
+        entries,
+        lambda _entity_id: SimpleNamespace(state="unknown"),
+        icom=True,
+    )
+    assert report["count"] == 125
+    listed = report["entries"]
+    assert len(listed) == entity_gaps.MAX_ENTRIES
+    # The five refused readings are not cut off by calculated values.
+    assert [item["reason"] for item in listed[:5]] == ["forbidden"] * 5
+    assert all(item["path_template"] is None for item in listed[5:])
+
+
+@pytest.mark.parametrize("name", [["open"], {"open": 1}, 7, None])
+def test_a_damaged_name_of_an_error_entry_is_an_invalid_row(name) -> None:
+    data = resource_to_data(_sensor(RETURN, OPEN, state=[{"open": OPEN}]))
+    data["metadata"]["error_state_names"] = [[OPEN, name]]
+    with pytest.raises(ValueError):
+        resource_from_data(data)
