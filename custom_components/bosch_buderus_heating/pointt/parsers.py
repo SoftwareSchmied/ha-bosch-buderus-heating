@@ -348,9 +348,19 @@ def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
 # P10.2: the state entry a setpoint reports for "off" (exact key, as reported);
 # a value equal to it is a switched-off setpoint, not a temperature.
 OFF_STATE = "off"
+# P98 (#166): the supply temperature setpoint of a heating circuit reports
+# "off" of a circuit switched off for heating or for cooling as these states
+# (on iCom gateways 0 and 90); only for this path, every other path keeps
+# "off" alone.
+CIRCUIT_OFF_STATES = ("off_heat", "off_cool")
+CIRCUIT_SUPPLY_SETPOINT = re.compile(
+    r"/heatingCircuits/[^/]+/supplyTemperatureSetpoint"
+)
 
 
-def _parse_off_states(value: object) -> tuple[int | float, ...]:
+def _parse_off_states(
+    value: object, keys: tuple[str, ...] = (OFF_STATE,)
+) -> tuple[int | float, ...]:
     """The numeric values declared as "off" by the state list.
 
     A marker of another type (bool, not finite, a text without a number) is
@@ -365,9 +375,10 @@ def _parse_off_states(value: object) -> tuple[int | float, ...]:
     for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
             continue
-        marker = _state_marker(item.get(OFF_STATE))
-        if marker is not None:
-            markers.add(marker)
+        for key in keys:
+            marker = _state_marker(item.get(key))
+            if marker is not None:
+                markers.add(marker)
     return tuple(sorted(markers))
 
 
@@ -597,7 +608,12 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             numeric_error_states_valid=numeric_error_states_valid,
             below_range_values=below_range_values,
             error_state_names=_parse_error_state_names(data.get("state"), error_keys),
-            off_values=_parse_off_states(data.get("state")),
+            off_values=_parse_off_states(
+                data.get("state"),
+                (OFF_STATE, *CIRCUIT_OFF_STATES)
+                if CIRCUIT_SUPPLY_SETPOINT.fullmatch(resource_path)
+                else (OFF_STATE,),
+            ),
             step_size=step_size,
             step_size_valid=step_size_valid,
             used=used,
