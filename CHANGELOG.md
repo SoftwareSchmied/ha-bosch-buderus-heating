@@ -13,6 +13,10 @@ Versioning after its first tagged preview.
 
 - **Local polling of an iCom access that reads the whole system:** with the cloud access switched off, or without a cloud account, the access menu and the page *Local polling frequency and status* showed 0 confirmed and 0 available values and "none yet" as the last local answer, although every value of the system was current (#166). They now count the readings of the system, and the access menu shows the time of its last reading. The page no longer offers the interval, which has no effect while the system is read at its fixed intervals, and says so; the saved interval stays for a cloud access. I tested this with simulated answers only.
 
+### Documentation
+
+- **Imported statistics of a month with a discarded hour:** the recordings page said that an hour discarded as implausible counts as a gap. That holds for the hour itself; where the plant's own day and month values still hold it, the entities show these values, and the month's correction row brings that energy back in the month's last hour, once, so the month in the statistics still matches the recording entity. I checked this with simulated answers only.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]
