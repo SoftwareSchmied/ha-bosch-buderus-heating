@@ -272,6 +272,33 @@ def display(resource: Resource) -> str:
     return SHOWN
 
 
+def device_code(resource: Resource) -> str | None:
+    """P94: the name of the error entry of the state list the value is
+    (``open``, ``short``, ``na``, ``low_flow`` ...), or None; never the value."""
+    value = resource.value
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return next(
+        (
+            name
+            for marker, name in resource.metadata.error_state_names
+            if marker == value
+        ),
+        None,
+    )
+
+
+def display_with_code(resource: Resource) -> tuple[str, str | None]:
+    """P94: the display code of an answer and, for an error marker, the name
+    of its entry. An answer of an unexpected shape gives ``other``: the
+    diagnostics stay available."""
+    try:
+        code = display(resource)
+    except Exception:  # the report must stay available
+        return OTHER, None
+    return code, device_code(resource) if code == ERROR_MARKER else None
+
+
 @dataclass(frozen=True, slots=True)
 class SupplementReading:
     """A current local answer of one path of the list, in the cloud's form."""
@@ -452,34 +479,44 @@ class SupplementReadings:
 
     def diagnostics(self, now: float) -> list[dict[str, object]]:
         """Paths, periods, ages and fixed codes; never a value. P72:
-        ``display`` tells why the entity shows no value, or ``shown``."""
+        ``display`` tells why the entity shows no value, or ``shown``; P94:
+        ``device_code`` the name of the error entry of an ``error_marker``."""
         current = self.current(now)
         return [
-            {
-                "path": path,
-                "period_seconds": round(item.period),
-                "state": "current"
-                if path in current
-                else "refused"
-                if item.absent is not None
-                else "waiting",
-                "problem": item.problem,
-                "age_seconds": None
-                if item.observed is None
-                else round(max(0.0, now - item.observed)),
-                "reads": item.reads,
-                # X153: a path answered before that is refused now.
-                "transient_not_found": None
-                if not item.transient
-                else {
-                    "stage": item.transient,
-                    "next_in_seconds": round(max(0.0, item.due - now)),
-                },
-                "display": NO_ANSWER
-                if item.resource is None
-                else display(item.resource)
-                if path in current
-                else EXPIRED,
-            }
+            self._diagnostic(path, item, now, current)
             for path, item in sorted(self._items.items())
         ]
+
+    @staticmethod
+    def _diagnostic(
+        path: str, item: _Item, now: float, current: Mapping[str, SupplementReading]
+    ) -> dict[str, object]:
+        if item.resource is None:
+            code, name = NO_ANSWER, None
+        elif path in current:
+            code, name = display_with_code(item.resource)
+        else:
+            code, name = EXPIRED, None
+        return {
+            "path": path,
+            "period_seconds": round(item.period),
+            "state": "current"
+            if path in current
+            else "refused"
+            if item.absent is not None
+            else "waiting",
+            "problem": item.problem,
+            "age_seconds": None
+            if item.observed is None
+            else round(max(0.0, now - item.observed)),
+            "reads": item.reads,
+            # X153: a path answered before that is refused now.
+            "transient_not_found": None
+            if not item.transient
+            else {
+                "stage": item.transient,
+                "next_in_seconds": round(max(0.0, item.due - now)),
+            },
+            "display": code,
+            "device_code": name,
+        }
