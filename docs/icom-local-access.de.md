@@ -160,6 +160,21 @@ mit `device_code`, dem Namen des Fehlereintrags wie `open`; nie ein
 Wert). Erwartet, mit Werten auf
 einer echten Anlage noch ungetestet.
 
+**Seit 0.9.4 benannte Werte (#166):** vorher Werte ohne Namen, jetzt mit
+Namen, Einheiten und den Regeln oben (Platzhalter, plausibler Bereich,
+Zustandsliste); ihre Entitäten behalten eindeutige ID und Entitäts-ID.
+Aktiv: die Vorlauf-Solltemperatur eines Heizkreises
+(`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), die zweite
+Warmwassertemperatur, die aktuelle Leistung des Wärmeerzeugers (gesamt,
+Heizen, Warmwasser) und seine Abgastemperatur. Deaktiviert, mit unklarer
+Bedeutung und nach dem Pfad benannt: der Brennerleistung-Sollwert, der
+Gas-Luft-Druck (Pa) und die Einstellungen des Energie-Monitorings (Tankstände,
+Korrekturfaktor, Startzeit). Die Zustände `off_heat` und `off_cool` der
+Solltemperatur (Kreis ausgeschaltet) zeigen unbekannt mit
+`reported_state: off`. Sie gehören zur selben Liste: liefert die Cloud sie,
+ist der Cloud-Wert die Entität; sperrt sie sie, liest der lokale Zugang sie
+wie oben. Siehe [Entitäten](entities.md).
+
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 [Ohne Cloud-Konto](#ohne-cloud-konto)).
 

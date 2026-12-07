@@ -151,6 +151,21 @@ Diagnostics: `local_supplements` (path, period, state, code, age and
 `null` or `off_marker`, with `device_code`, the name of the
 error entry such as `open`; never a value). Expected, untested with values on a real installation.
 
+**Readings named in 0.9.4 (#166):** readings without a name before, now
+with names, units and the rules above (placeholders, plausible range, state
+list); their entities keep their unique IDs and entity IDs. Enabled: the
+supply temperature setpoint of a heating circuit
+(`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), the second hot water
+temperature, the current power of the heat source (total, heating, hot
+water) and its flue gas temperature. Disabled, with an unclear meaning and
+named after the path: the burner power setpoint, the gas air pressure (Pa)
+and the energy monitoring settings (tank levels, correction factor, start
+time). The setpoint's states `off_heat` and `off_cool` (the circuit is
+switched off) show unknown with `reported_state: off`. They belong to the
+same list: where the cloud offers them, the cloud's reading is the entity;
+where it refuses them, the local access reads them as above. See
+[entities](entities.md).
+
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
 

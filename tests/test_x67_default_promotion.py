@@ -21,6 +21,7 @@ from custom_components.bosch_buderus_heating import default_promotion
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.default_promotion import (
     ROUND,
+    ROUNDS,
     STORAGE_PREFIX,
     async_promote_defaults,
     promoted,
@@ -159,7 +160,9 @@ async def test_only_entries_the_integration_disabled_are_enabled(
     assert _disabled(hass, kept) is INTEGRATION
     # Another entry has a round of its own.
     assert _disabled(hass, elsewhere) is INTEGRATION
-    assert hass_storage[STORAGE_PREFIX + entry.entry_id]["data"] == {"rounds": [ROUND]}
+    assert hass_storage[STORAGE_PREFIX + entry.entry_id]["data"] == {
+        "rounds": sorted(ROUNDS)
+    }
     assert STORAGE_PREFIX + other.entry_id not in hass_storage
 
 
@@ -187,7 +190,9 @@ async def test_nothing_is_enabled_with_new_entities_switched_off(
     await async_promote_defaults(hass, entry)
     assert _disabled(hass, entity_id) is INTEGRATION
     # The round of this update is over; switching it on later changes nothing.
-    assert hass_storage[STORAGE_PREFIX + entry.entry_id]["data"] == {"rounds": [ROUND]}
+    assert hass_storage[STORAGE_PREFIX + entry.entry_id]["data"] == {
+        "rounds": sorted(ROUNDS)
+    }
 
 
 @pytest.mark.parametrize(
@@ -223,7 +228,7 @@ async def test_another_round_in_the_marker_is_kept(
     }
     await async_promote_defaults(hass, entry)
     assert hass_storage[STORAGE_PREFIX + entry.entry_id]["data"] == {
-        "rounds": sorted(["later_round", ROUND])
+        "rounds": sorted(["later_round", *ROUNDS])
     }
 
 

@@ -10,6 +10,7 @@ continues that entity, so nothing is created twice.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -49,6 +50,7 @@ from custom_components.bosch_buderus_heating.pointt.parsers import parse_resourc
 from custom_components.bosch_buderus_heating.resource_catalog import (
     GAP_READINGS,
     ICOM_LOCAL_READINGS,
+    ICOM_NAMED_READINGS,
     CapabilityMaturity,
     capability_maturity,
     entity_enabled_by_default,
@@ -135,7 +137,14 @@ def _only(resource: Resource):
 
 def test_the_list_holds_every_row_of_the_report() -> None:
     paths = expand(CIRCUITS)
-    assert set(paths) == ENABLED | DISABLED
+    # P98: the readings named in 0.9.4 belong to the list (their own tests).
+    named = set(expand(CIRCUITS)) - ENABLED - DISABLED
+    assert all(
+        any(re.fullmatch(reading.pattern, path) for reading in ICOM_NAMED_READINGS)
+        for path in named
+    )
+    assert len(named) == len(ICOM_NAMED_READINGS)
+    assert set(paths) == ENABLED | DISABLED | named
     for path in ENABLED:
         assert entity_enabled_by_default(path), path
     for path in DISABLED:

@@ -391,6 +391,115 @@ _TEMPERATURE: Final = frozenset({"C"})
 _PERCENT: Final = frozenset({"%"})
 _NUMBER: Final = frozenset({"floatValue"})
 _TEXT: Final = frozenset({"stringValue"})
+_POWER: Final = frozenset({"W", "kW"})
+# P98 (#166): readings the cloud of iCom systems offers with a value that had
+# no name (an unnamed, disabled reading before 0.9.4, or none for a text).
+# By the owner's rule every value gets an entity: a clear meaning is enabled
+# like its kind (the supply temperature setpoint of a heating circuit like
+# the circuit's measured supply temperature; the power of the heat source,
+# in total, for heating and for hot water, and the temperatures), an
+# unclear one is disabled, named after its path and shown in its unit only.
+# The total power repeats ``hs1/actualPower`` on a single heat source and the
+# flue gas temperature may repeat ``/system/sensors/temperatures/chimney``;
+# both stay, as the app shows them. The setpoint reports "off" of a heating
+# or cooling circuit as the states ``off_heat`` and ``off_cool``
+# (``pointt.parsers``).
+# They belong to the list below, so a local iCom access reads them as well
+# where the cloud refuses them; their entities keep the entity IDs of the
+# unnamed readings (``entity_id_names``).
+_ENERGY: Final = frozenset({"kWh"})
+ICOM_NAMED_READINGS: tuple[GapReading, ...] = (
+    GapReading(
+        "/heatingCircuits/*/supplyTemperatureSetpoint",
+        ("Vorlauf-Solltemperatur", "Supply temperature setpoint"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    GapReading(
+        "/heatSources/actualPower",
+        ("Aktuelle Leistung Wärmeerzeuger", "Heat source current power"),
+        _NUMBER,
+        _POWER,
+    ),
+    GapReading(
+        "/heatSources/actualCHPower",
+        ("Aktuelle Leistung Heizen", "Current heating power"),
+        _NUMBER,
+        _POWER,
+    ),
+    GapReading(
+        "/heatSources/actualDHWPower",
+        ("Aktuelle Leistung Warmwasser", "Current hot water power"),
+        _NUMBER,
+        _POWER,
+    ),
+    GapReading(
+        "/heatSources/chimneyTemperature",
+        ("Abgastemperatur Wärmeerzeuger", "Heat source flue gas temperature"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    GapReading(
+        "/system/sensors/temperatures/hotWater_t2",
+        ("Warmwassertemperatur 2", "Hot water temperature 2"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    # Unclear meaning: disabled, named after the path.
+    GapReading(
+        "/heatSources/burnerPowerSetpoint",
+        ("Brennerleistung Sollwert", "Burner power setpoint"),
+        _NUMBER,
+        _POWER,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/gasAirPressure",
+        ("Gas-Luft-Druck", "Gas air pressure"),
+        _NUMBER,
+        _PRESSURES,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/energyMonitoring/tankLevel",
+        ("Energie-Monitoring Tankstand", "Energy monitoring tank level"),
+        _NUMBER,
+        _ENERGY,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/energyMonitoring/minTankLevel",
+        (
+            "Energie-Monitoring minimaler Tankstand",
+            "Energy monitoring minimum tank level",
+        ),
+        _NUMBER,
+        _ENERGY,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/energyMonitoring/maxTankLevel",
+        (
+            "Energie-Monitoring maximaler Tankstand",
+            "Energy monitoring maximum tank level",
+        ),
+        _NUMBER,
+        _ENERGY,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/energyMonitoring/correctionFactor",
+        ("Energie-Monitoring Korrekturfaktor", "Energy monitoring correction factor"),
+        _NUMBER,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/energyMonitoring/startDateTime",
+        ("Energie-Monitoring Startzeit", "Energy monitoring start time"),
+        _TEXT,
+        enabled=False,
+    ),
+)
 # P69 (#157): readings an iCom gateway answers locally while the cloud refuses
 # them (HTTP 403) or never reaches them (below a directory it refuses). With a
 # local iCom access they are read locally for the cloud entity of the same
@@ -552,8 +661,11 @@ ICOM_LOCAL_READINGS: tuple[GapReading, ...] = (
         frozenset({"kWh"}),
         enabled=False,
     ),
+    *ICOM_NAMED_READINGS,
 )
 ENERGY_MONITORING_PATH: Final = "/heatSources/energyMonitoring/consumption"
+# P98: the settings of the energy monitoring (set on the gateway): no total.
+ENERGY_MONITORING_DIRECTORY: Final = "/heatSources/energyMonitoring/"
 FAN_SPEED_SETPOINT_PATH: Final = "/heatSources/fanSpeed_setpoint"
 _ICOM_LOCAL_PATTERNS = tuple(
     (re.compile(reading.pattern), reading) for reading in ICOM_LOCAL_READINGS

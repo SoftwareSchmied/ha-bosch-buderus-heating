@@ -115,6 +115,19 @@ Namen N ist.
 | `/system/minOutdoorTemp` | Minimale Außentemperatur | Minimum outdoor temperature |
 | `/system/systemType` | Anlagenart | System variant |
 | `/heatSources/energyMonitoring/consumption` | Verbrauch Energie-Monitoring | Energy monitoring consumption |
+| `/heatingCircuits/*/supplyTemperatureSetpoint` | Vorlauf-Solltemperatur | Supply temperature setpoint |
+| `/heatSources/actualPower` | Aktuelle Leistung Wärmeerzeuger | Heat source current power |
+| `/heatSources/actualCHPower` | Aktuelle Leistung Heizen | Current heating power |
+| `/heatSources/actualDHWPower` | Aktuelle Leistung Warmwasser | Current hot water power |
+| `/heatSources/chimneyTemperature` | Abgastemperatur Wärmeerzeuger | Heat source flue gas temperature |
+| `/system/sensors/temperatures/hotWater_t2` | Warmwassertemperatur 2 | Hot water temperature 2 |
+| `/heatSources/burnerPowerSetpoint` | Brennerleistung Sollwert | Burner power setpoint |
+| `/heatSources/gasAirPressure` | Gas-Luft-Druck | Gas air pressure |
+| `/heatSources/energyMonitoring/tankLevel` | Energie-Monitoring Tankstand | Energy monitoring tank level |
+| `/heatSources/energyMonitoring/minTankLevel` | Energie-Monitoring minimaler Tankstand | Energy monitoring minimum tank level |
+| `/heatSources/energyMonitoring/maxTankLevel` | Energie-Monitoring maximaler Tankstand | Energy monitoring maximum tank level |
+| `/heatSources/energyMonitoring/correctionFactor` | Energie-Monitoring Korrekturfaktor | Energy monitoring correction factor |
+| `/heatSources/energyMonitoring/startDateTime` | Energie-Monitoring Startzeit | Energy monitoring start time |
 | `/heatingCircuits/*/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/temperatureLevels/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/cooling/outdoorThreshold` | Kühlen: Außentemperaturgrenze | Cooling: outdoor temperature limit |

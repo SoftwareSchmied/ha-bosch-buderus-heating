@@ -2538,6 +2538,35 @@ NAMED_EXCEPTIONS += tuple(
     for plant, rows in sorted(X114_ENTITY_IDS.items())
 )
 
+# P98 (#166): the supply temperature setpoint of an iCom heating circuit, an
+# unnamed, disabled reading before, has its name and is enabled by default.
+P98_SETPOINT = r"gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint"
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "P98",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_circuit",
+            }
+        ),
+        (
+            Allow(
+                "changed_entity",
+                P98_SETPOINT,
+                "original_name",
+                f"Heating circuit 1{_DASH}Supply Temperature Setpoint",
+                f"Heating circuit 1{_DASH}Supply temperature setpoint",
+                platform="sensor",
+            ),
+            *_x67_enabled(P98_SETPOINT),
+        ),
+        "The supply temperature setpoint of a circuit is named and enabled.",
+    ),
+)
+
 # ------------------------------------------------- Home Assistant versions
 # The golden files are recorded on Home Assistant 2026.11. Older versions down
 # to the minimum version (2026.5) differ in two things Home Assistant does
