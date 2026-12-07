@@ -64,7 +64,7 @@ heating circuit only. Other K40 gateways, such as mine, report only the
 central select above. The circuits of a room controller keep their own
 settings. Write rules, the cooling threshold and the locks are described in
 [heating controls](heating-controls.md#heating-circuit-settings-summerwinter-cooling-and-temperature-levels).
-Since 0.9.4-beta.5 the thermostat of a circuit whose operating mode offers
+Since 0.9.4 the thermostat of a circuit whose operating mode offers
 no "off" can be switched off with this switching, but only on a plant
 without the central select; see
 [heating controls](heating-controls.md#switching-a-circuit-off-with-its-summerwinter-switching).

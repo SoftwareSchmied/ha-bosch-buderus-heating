@@ -76,7 +76,7 @@ Verbrühschutz und Einheitensystem bleiben standardmäßig deaktiviert. Jede
 zurück; nichts wird wiederholt.
 
 - **Betriebsart Warmwasserbereiter** (`operationMode`): nur `eco`, `manual`,
-  `smart` und `scheduling` sowie seit 0.9.4-beta.5 die Nutzungen eines
+  `smart` und `scheduling` sowie seit 0.9.4 die Nutzungen eines
   Tronic-Bedienteils (siehe unten), soweit das Gerät sie auflistet. Der
   Warmwasserbereiter zeigt diese Betriebsarten mit eigenen Namen; `eco`
   ist hier nicht das „Eco+“ der übrigen Gateways.
@@ -109,7 +109,7 @@ Warmwasserbereiter an, bietet aber keine Änderung. Eine Betriebsart, die ich
 nicht kenne, bleibt sichtbar (der Warmwasserbereiter bleibt verfügbar), wird
 aber nie angeboten.
 
-**Nutzungen eines Tronic-Bedienteils (seit 0.9.4-beta.5, erwartet, an keinem
+**Nutzungen eines Tronic-Bedienteils (seit 0.9.4, erwartet, an keinem
 echten Gerät getestet):** Ein WDDW2 mit Tronic-Bedienteil (Modellcode
 `ewi-dna-mpp`) listet in seiner Betriebsart neben `manual` die Nutzungen
 `handWash` (Händewaschen), `shower` (Duschen), `bath` (Bad) und `dishWash`
@@ -136,7 +136,7 @@ diese Nutzungen schreiben `manual` wie bisher.
 Die festen Temperaturen der Stufen (`temperatureLevels/manual`, `bath` und
 `handWash`, `shower` und `dishWash`) sind deaktivierte, rein lesende Sensoren
 mit ihren bisherigen Namen („Hand Wash“, „Shower“, „Bath“, „Dish Wash“), damit
-ihre Entitäts-IDs bleiben; seit 0.9.4-beta.5 liest die Integration sie auch
+ihre Entitäts-IDs bleiben; seit 0.9.4 liest die Integration sie auch
 bei einem abgelehnten Verzeichnis einzeln. Erwartet, an keinem echten Gerät
 getestet.
 
@@ -203,7 +203,7 @@ the system of units stay disabled by default. Every change reads the setting fre
 one request and reads it back; nothing is sent again.
 
 - **Water heater mode** (`operationMode`): only `eco`, `manual`, `smart` and
-  `scheduling`, and since 0.9.4-beta.5 the uses of a Tronic control panel
+  `scheduling`, and since 0.9.4 the uses of a Tronic control panel
   (see below), as far as the device lists them. The water heater shows these
   modes with their own names; `eco` there is not the "Eco+" of the other
   gateways.
@@ -234,7 +234,7 @@ A device that only reports its mode (not writable, for example `manual` or
 without offering a change. A mode I do not know stays visible (the water
 heater stays available) but is never offered.
 
-**Uses of a Tronic control panel (since 0.9.4-beta.5, expected, untested on a
+**Uses of a Tronic control panel (since 0.9.4, expected, untested on a
 real device):** a WDDW2 with a Tronic control panel (model code
 `ewi-dna-mpp`) lists the uses `handWash` (hand wash), `shower`, `bath` and
 `dishWash` (dish wash, only with the safety temperature switched off) next to
@@ -258,7 +258,7 @@ before.
 The fixed temperatures of the levels (`temperatureLevels/manual`, `bath`,
 `handWash`, `shower` and `dishWash`) are disabled read-only sensors with
 their names of before ("Hand Wash", "Shower", "Bath", "Dish Wash"), so their
-entity IDs stay; since 0.9.4-beta.5 the integration also reads them one by
+entity IDs stay; since 0.9.4 the integration also reads them one by
 one when the directory is refused. Expected, untested on a real device.
 
 The custom setpoints per use (`operationSetpoints`) are not offered yet,

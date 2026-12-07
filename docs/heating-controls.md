@@ -129,7 +129,7 @@ calls are rejected before any write; select the mode separately first. Since
 cards, scripts and bridges do) is accepted; only a different mode is
 rejected. Also since 0.9.3-beta.8 a thermostat that can be switched off can
 be switched on again (`climate.turn_on`, for example by a voice assistant):
-an iCom circuit switched off with 0, or since 0.9.4-beta.5 a circuit
+an iCom circuit switched off with 0, or since 0.9.4 a circuit
 switched off with its summer/winter switching, in its current mode, otherwise in the
 mode the circuit had before the off (kept over a restart of Home Assistant),
 otherwise in auto, heat or cool, whichever is offered first. A circuit that
@@ -221,9 +221,9 @@ circuit climate.
   setpoint stays as it was.
 - **Looked up after a change to automatic mode.** Some controllers offer
   `temporaryRoomSetpoint` only in automatic mode; a K40 answered "not found"
-  (404) for it in manual mode. Up to 0.9.4-beta.4 a start in manual mode
+  (404) for it in manual mode. Before 0.9.4 a start in manual mode
   therefore did not find it, and the climate offered no target in automatic
-  mode until the next start. Since 0.9.4-beta.5, when a circuit's mode
+  mode until the next start. Since 0.9.4, when a circuit's mode
   becomes automatic (changed here, in the app or on the controller) and its
   temporary setpoint is unknown or was answered "not found", I read it once,
   about ten seconds later (a read only, nothing is written). Found, it is
@@ -343,7 +343,7 @@ This is expected, untested on a real system; reports are welcome.
 
 ### Switching a circuit off with its summer/winter switching
 
-Since 0.9.4-beta.5 a heating circuit whose operating mode offers no "off"
+Since 0.9.4 a heating circuit whose operating mode offers no "off"
 (only `auto` and `manual`), but whose summer/winter switching
 (`suWiSwitchMode`) is writable and offers `off`, can be switched off from
 the thermostat. Some K30 and K40 gateways report such circuits. The
@@ -639,7 +639,7 @@ and is confirmed by reading it back; nothing is sent again.
 
 ### Heating curve, room influence and control type of a circuit
 
-Since 0.9.4-beta.5 a heating circuit without a room controller gets these
+Since 0.9.4 a heating circuit without a room controller gets these
 settings where the gateway reports them as writable. An iCom gateway reports
 the heating curve and the room influence of a circuit with limits; on a
 weather-compensated circuit without a room sensor the heating curve is often
@@ -1583,7 +1583,7 @@ Ziel mitschickt (manche Karten, Skripte und Brücken tun das); nur eine andere
 Betriebsart wird abgewiesen. Ebenfalls seit 0.9.3-beta.8 lässt sich ein
 Thermostat, das sich ausschalten lässt, auch wieder einschalten
 (`climate.turn_on`, etwa per Sprachassistent): ein mit 0 ausgeschalteter
-iCom-Kreis oder seit 0.9.4-beta.5 ein mit seiner Sommer-/Winterumschaltung
+iCom-Kreis oder seit 0.9.4 ein mit seiner Sommer-/Winterumschaltung
 ausgeschalteter Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
 Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
 automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
@@ -1650,10 +1650,10 @@ ist standardmäßig deaktiviert, und jeder negative Wert beim Rücklesen
 bestätigt das Aufheben. Erwartet, aber an einem echten Gerät ungetestet.
 
 Manche Regler bieten `temporaryRoomSetpoint` nur im Automatikbetrieb an; ein
-K40 antwortete im manuellen Betrieb mit „nicht gefunden“ (404). Bis
-0.9.4-beta.4 fand ein Start im manuellen Betrieb ihn deshalb nicht, und die
+K40 antwortete im manuellen Betrieb mit „nicht gefunden“ (404). Vor
+0.9.4 fand ein Start im manuellen Betrieb ihn deshalb nicht, und die
 Klimaentität bot im Automatikbetrieb bis zum nächsten Start keinen Sollwert
-an. Seit 0.9.4-beta.5 lese ich ihn einmal, etwa zehn Sekunden nachdem die
+an. Seit 0.9.4 lese ich ihn einmal, etwa zehn Sekunden nachdem die
 Betriebsart eines Kreises auf automatisch wechselt (hier, in der App oder am
 Regler), wenn er unbekannt ist oder mit „nicht gefunden“ antwortete (nur
 lesen, nichts wird geschrieben). Wird er gefunden, wird er ab dann mit seiner
@@ -1757,7 +1757,7 @@ Erwartet, an keiner echten Anlage getestet; Rückmeldungen sind willkommen.
 
 ### Einen Kreis mit seiner Sommer-/Winterumschaltung ausschalten
 
-Seit 0.9.4-beta.5 lässt sich ein Heizkreis, dessen Betriebsart kein „Aus“
+Seit 0.9.4 lässt sich ein Heizkreis, dessen Betriebsart kein „Aus“
 anbietet (nur `auto` und `manual`), dessen Sommer-/Winterumschaltung
 (`suWiSwitchMode`) aber schreibbar ist und `off` anbietet, am Thermostat
 ausschalten. Manche K30- und K40-Gateways melden solche Kreise. Das
@@ -2064,7 +2064,7 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 
 ### Heizkurve, Raumeinfluss und Regelungsart eines Kreises
 
-Seit 0.9.4-beta.5 erhält ein Heizkreis ohne Raumregler diese Einstellungen,
+Seit 0.9.4 erhält ein Heizkreis ohne Raumregler diese Einstellungen,
 wo das Gateway sie als schreibbar meldet. Ein iCom-Gateway meldet die
 Heizkurve und den Raumeinfluss eines Kreises mit Grenzen; bei einem
 witterungsgeführten Kreis ohne Raumfühler ist die Heizkurve oft die einzige

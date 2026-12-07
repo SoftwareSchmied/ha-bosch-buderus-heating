@@ -16,7 +16,7 @@ up by a later version, see
 such as `later_access`, never a value of it. Its `phase` is `unsupported`
 while it is switched on and serves a system; switched off it is
 `disabled`, without a system `idle`, as for any access.
-Since 0.9.4-beta.5 each gateway except a room controller adds
+Since 0.9.4 each gateway except a room controller adds
 `circuit_temporary_lookup` (schema stays 53): the lookups of a heating
 circuit's temporary setpoint after a change to automatic mode, one read each
 (`series_started`, `setpoints_found`, `series_refused_by_budget`); see
@@ -267,7 +267,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   of heating circuit temperature levels with a name that is not operated
   (no names), `extra_settings`, per function (boost mode, duration and
   temperature, cooling operation mode, heating and cooling thresholds,
-  setpoint optimization, open window detection, and since 0.9.4-beta.5 the
+  setpoint optimization, open window detection, and since 0.9.4 the
   heating curve points, the room influence and the control type) four counts: `present`,
   `writable`, `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#boost-cooling-mode-and-further-circuit-settings)),
@@ -712,9 +712,9 @@ requests and changes no availability.
   (free text), `multipart` or `unsupported_shape`;
 - `counts`, `matching`, `only_local` (entities only the local access could
   give), `needs_cloud` (entities that need the cloud, such as controls, with
-  `needs_cloud_domains`), `supplemented` (since 0.9.4-beta.3: on an iCom
+  `needs_cloud_domains`), `supplemented` (since 0.9.4: on an iCom
   gateway, the entities the local access feeds for readings the cloud refuses,
-  see `local_supplements`; before, they were listed under `needs_cloud`),
+  see `local_supplements`),
   `local_only_with_cloud_path` (readings of paths the
   cloud offers that still become local-only sensors, because the cloud form
   gives no entity) and `mismatches` (differences in unit, device
@@ -751,7 +751,7 @@ the search for them went:
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
   HTTP 5xx got an answer and uses an attempt. `postponed` counts the
-  postponements in a row; an answered search sets it back to 0 (0.9.4-beta.5).
+  postponements in a row; an answered search sets it back to 0 (0.9.4).
   In the state `hourly` it counts only rate limits in a row, so a search
   without an answer sets it back to 0 as well. After 24 postponements in a row
   the series ends with `state` `given_up` and `last_result` `unanswered`; unlike
@@ -847,9 +847,9 @@ how many took at least 400 ms (Home Assistant's threshold for a slow state
 update) and the largest number of entities in one pass. It helps to tell
 whether a slow state update came from Python's garbage collector or from the
 integration. It contains no paths, values or identifiers. Since
-0.9.4-beta.3 (schema still 53) it also counts the changes of local
+0.9.4 (schema still 53) it also counts the changes of local
 readings that waited for a combined update (`local_updates_combined`) and
-those combined updates (`local_combined_passes`), since 0.9.4-beta.4 also
+those combined updates (`local_combined_passes`), also
 those of a plant shown from its local readings alone; see
 [request behavior](request-behavior.md#normal-polling-and-request-savings).
 
@@ -2191,7 +2191,7 @@ schema unchanged. Counts, ages and fixed codes only:
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
   (such as `http_403`), `age_seconds`, `reads` and, since 0.9.4,
-  `transient_not_found` (as for `resources`). Since 0.9.4-beta.3 (still
+  `transient_not_found` (as for `resources`). Since 0.9.4 (still
   schema 53) also `display`: whether the entity shows the last answer
   (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
   three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry

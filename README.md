@@ -74,11 +74,11 @@ back, the same entities carry on with their history. You can use it together wit
 - **Built to be relied on:** fault texts and repairs, privacy-filtered diagnostics, 19 languages and more than 21,000 automated tests.
 
 > [!IMPORTANT]
-> **0.9.3 is the current version** and needs Home Assistant 2026.5.0 or newer.
+> **0.9.4 is the current version** and needs Home Assistant 2026.5.0 or newer.
 > Updating from 0.8.x? Make a full backup first, see [Updating](#updating).
 
 > [!NOTE]
-> **New in 0.9.3: local access for iCom gateways.** iCom gateways such as KM200, IP inside or the IVT/Bosch IP module can now be read and controlled in your home network, next to the Bosch or Buderus app or without a cloud account. Changes take the same way as the readings, and the other way takes over when the first cannot. The [iCom local access](docs/icom-local-access.md) page shows the setup.
+> **New in 0.9.4:** an iCom system with its cloud access switched off now runs fully through its [local access](docs/icom-local-access.md), with its controls and faults; the energy of finished months nets the defrosts; and heating circuits get the heating curve, the room influence and the control type as settings where the gateway reports them as writable. Local access for iCom gateways such as KM200, IP inside or the IVT/Bosch IP module came with 0.9.3.
 
 ## Features
 

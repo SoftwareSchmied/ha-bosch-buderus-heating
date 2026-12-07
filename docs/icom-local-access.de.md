@@ -154,9 +154,9 @@ Messwerte jede Minute, Texte und Betriebszeiten alle fünf Minuten,
 standardmäßig deaktivierte Werte alle 15 Minuten. Einen Wert, den auch das
 Gateway ablehnt, fragt der Zugang erst wieder ab, wenn die nächste
 Bestandsaufnahme des Baums ihn beantwortet. Diagnose: `local_supplements`
-(Pfad, Takt, Zustand, Code, Alter und seit 0.9.4-beta.3 `display`: warum die
-Entität keinen Wert zeigt, etwa `negative`, `null` oder `off_marker`, seit
-0.9.4 mit `device_code`, dem Namen des Fehlereintrags wie `open`; nie ein
+(Pfad, Takt, Zustand, Code, Alter und `display`: warum die
+Entität keinen Wert zeigt, etwa `negative`, `null` oder `off_marker`,
+mit `device_code`, dem Namen des Fehlereintrags wie `open`; nie ein
 Wert). Erwartet, mit Werten auf
 einer echten Anlage noch ungetestet.
 

@@ -361,7 +361,7 @@ moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
 
-The coordinator still wakes every minute. Since 0.9.4-beta.1, a
+The coordinator still wakes every minute. Since 0.9.4, a
 wake-up in which nothing is due, nothing is requested (also not by another
 system of the same account), the cloud is usable and every reading stays the
 same no longer recalculates every entity. Only the entities whose state
@@ -379,7 +379,7 @@ copies are read every 15 minutes only). An iCom system without a cloud
 account keeps updating all entities every minute.
 
 New readings of the local access of a K30/K40 gateway update the entities at
-most once every five seconds (since 0.9.4-beta.3, #150).
+most once every five seconds (since 0.9.4, #150).
 The local access publishes after every single read; the first new reading
 after a quiet spell still updates at once, readings that follow within five
 seconds are collected and update together when the five seconds have passed,
@@ -388,7 +388,7 @@ of the local access itself, of whether the cloud can be used, or of a change
 you made (a setting, its confirmation and the local read-back after it) still
 updates every entity at once. A reading that disappears and comes back while such an update waits is
 not shown as missing in between. The diagnostics count the readings that
-waited and the combined updates (`update_load`). Since 0.9.4-beta.4 the
+waited and the combined updates (`update_load`). Since 0.9.4 the
 same applies to a plant shown from its local readings alone
 (the local plant view without a usable cloud); a changed fault list updates
 it at once. An iCom system read in full through its local access updates
@@ -421,7 +421,7 @@ gateway a temperature reported without a unit is grouped like the same
 temperature in °C, so its room and supply temperatures keep the minute
 group instead of the hourly one.
 
-Since 0.9.4-beta.5 the condenser outlet temperature of a heat pump
+Since 0.9.4 the condenser outlet temperature of a heat pump
 (`/heatSources/{hs}/supplyFlowCondenserTemp`, TC3) is read every minute as
 well (every two minutes in the cloud-friendly profile) instead of every 15
 minutes: it is the supply of the calculated primary circuit spread and is
@@ -657,7 +657,7 @@ simulated cloud answers.
 
 A reading with a value that the cloud refuses (HTTP 403) is read again with
 its group once; the second refusal in a row pauses it, and its entity is
-unavailable meanwhile, as before. Until 0.9.4-beta.3 that pause lasted 24
+unavailable meanwhile, as before. Before 0.9.4 that pause lasted 24
 hours. Since 0.9.4 a reading the plant gave before (in this run, or read
 within the last 30 days according to the stored inventory) waits at most one
 hour and is then asked again, at most once an hour, until it answers (#166).
@@ -987,7 +987,7 @@ bestätigtem Handbetrieb weitergeprüft. Eine erfolgreiche Antwort kann das
 Bedienelement ohne Neustart ergänzen. Vorhandene 403-Pausen und Cloud-Sperrzeiten
 bleiben erhalten.
 
-Seit 0.9.4-beta.1 berechnet ein minütliches Aufwachen, bei dem
+Seit 0.9.4 berechnet ein minütliches Aufwachen, bei dem
 nichts fällig ist, nichts angefragt wird (auch nicht von einer anderen Anlage
 desselben Kontos), die Cloud nutzbar ist und alle Werte gleich bleiben, nicht
 mehr alle Entitäten neu. In dieser Minute schauen nur die Entitäten erneut,
