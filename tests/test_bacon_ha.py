@@ -38,7 +38,7 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.bosch_buderus_heating.pointt import AuthTokens, Brand, Gateway
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 from tests.test_bacon_contracts import token
 from tests.test_bacon_session import emit, environment
 
@@ -255,7 +255,7 @@ async def test_entity_registry_identity_and_redacted_diagnostics(hass):
     assert entity.is_on is True
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=configured.entry_id,
-        **entity.device_info,
+        **device_info_dict(entity.device_info),
     )
     registered = er.async_get(hass).async_get_or_create(
         "binary_sensor",
@@ -276,7 +276,7 @@ async def test_entity_registry_identity_and_redacted_diagnostics(hass):
         await entity.async_will_remove_from_hass()
     assert entity.is_on is False
     data = await async_get_config_entry_diagnostics(hass, configured)
-    assert data["diagnostics_schema"] == 52
+    assert data["diagnostics_schema"] == 53
     assert data["bacon"]["selected_devices"] == 2
     serialized = json.dumps(data)
     for private in ("account-A", "serial-A", "My device", token()):
@@ -382,6 +382,46 @@ async def test_runtime_token_failures_distinguish_signin_from_retry(hass, catego
     ):
         await async_setup_entry(hass, configured)
     configured.runtime_data.startup.close()
+
+
+async def test_a_stop_takes_back_open_commands_before_the_connection_ends(hass):
+    """X134b: in its first stage a stop of Home Assistant takes back the open
+    commands of the other cloud devices, before it cancels their connection
+    with the background tasks; an unload does so first as well."""
+    configured = entry(hass)
+    calls = []
+
+    async def wait():
+        await asyncio.Event().wait()
+
+    async def withdraw_open(account, within=None):
+        calls.append((account, account.connected or account._task is not None))
+
+    with (
+        patch(ROOT + "._async_load_startup_data", AsyncMock()),
+        patch(ROOT + ".async_setup_notifications", AsyncMock(return_value=())),
+        patch(ROOT + "._enable_new_default_entities"),
+        patch(ROOT + "._consolidate_logical_devices"),
+        patch(ROOT + "._remove_retired_entities"),
+        patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()),
+        patch(ROOT + ".BaconAccount.run", side_effect=wait),
+        patch(ROOT + ".BaconAccount.withdraw_open", withdraw_open),
+    ):
+        assert await async_setup_entry(hass, configured)
+        account = configured.runtime_data.bacon
+        jobs = [
+            hass.async_run_hass_job(item.job, *item.args)
+            for item in tuple(hass._shutdown_jobs)
+        ]
+        await asyncio.gather(*(job for job in jobs if job is not None))
+        assert calls == [(account, True)]
+        with patch.object(
+            hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)
+        ):
+            assert await async_unload_entry(hass, configured)
+        # The unload, too, before it ends the connection task.
+        assert calls == [(account, True), (account, True)]
+        assert account._task.done()
 
 
 @pytest.mark.parametrize("category", ["connection", "rate_limited"])

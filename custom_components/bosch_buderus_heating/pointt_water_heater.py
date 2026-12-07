@@ -54,6 +54,7 @@ from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
 from .rrc_service_values import appliance_hot_water_state
 from .unit_contracts import TEMPERATURE_UNITS
 from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
+from .wddw2_presets import async_set_mode, last_manual, remember, restore
 from .writes import (
     DHW_CURRENT_SETPOINT_POLICY,
     DHW_LEVEL_POLICY,
@@ -91,9 +92,12 @@ _WDDW2_OPERATIONS = {
     "manual": "wddw2_manual",
     "smart": "wddw2_smart",
     "scheduling": "wddw2_scheduling",
-    # Shown only: a WDDW2 that reports it does not take it as a change, and
-    # it is never offered (not a mode of WDDW2_OPERATION_MODE_POLICY).
+    # P92: the uses of a Tronic control panel, offered where the device lists
+    # them (``wddw2_presets``); a device that only reports one shows it.
+    "handWash": "wddw2_hand_wash",
+    "shower": "wddw2_shower",
     "bath": "wddw2_bath",
+    "dishWash": "wddw2_dish_wash",
 }
 # P17.2: hot water of an iCom system on an EMS1 or CAN bus: off, on (always)
 # and automatic, each bus with its own codes.
@@ -120,6 +124,8 @@ TARGET_STEP = 1.0
 # (the own schedule first), else the first offered one.
 _TURN_ON_ORDER = ("ownprogram", "legacy_bus_auto", "wddw2_scheduling")
 _LAST_ON = "last_on_operation"
+# P92: the last manual temperature of a WDDW2 with uses, kept over a restart.
+_LAST_MANUAL = "last_manual_setpoint"
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,6 +158,8 @@ def track_pointt_water_heaters(
 
     @callback
     def discover() -> None:
+        # P92: the manual temperature of a WDDW2 with uses, for "manual".
+        remember(coordinator)
         additions = []
         for path in coordinator.data or {}:
             if path not in roots:
@@ -249,13 +257,17 @@ class PointTWaterHeater(
             restored = extra.as_dict().get(_LAST_ON)
             if self._last_on is None and isinstance(restored, str) and restored:
                 self._last_on = restored
+            restore(self.coordinator, self.root, extra.as_dict().get(_LAST_MANUAL))
         self._remember_on()
 
     @property
     def extra_restore_state_data(self) -> ExtraStoredData | None:
-        if self._last_on is None:
-            return None
-        return RestoredExtraData({_LAST_ON: self._last_on})
+        stored: dict[str, Any] = {}
+        if self._last_on is not None:
+            stored[_LAST_ON] = self._last_on
+        if (manual := last_manual(self.coordinator, self.root)) is not None:
+            stored[_LAST_MANUAL] = manual
+        return RestoredExtraData(stored) if stored else None
 
     def _resource(self, suffix: str) -> Resource | None:
         # H-B3-2: over a short cloud blip the last good reading stays shown.
@@ -611,7 +623,16 @@ class PointTWaterHeater(
                     4,
                 )
             return capabilities
-        return {"operation_list": self.operation_list} if self.operation_list else {}
+        # From Home Assistant 2026.12 the temperature unit is a capability too;
+        # it stays, as before it was a state attribute of every water heater.
+        capabilities = {
+            key: value
+            for key, value in (super()._live_capabilities() or {}).items()
+            if key == "temperature_unit"
+        }
+        if self.operation_list:
+            capabilities["operation_list"] = self.operation_list
+        return capabilities
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -625,12 +646,9 @@ class PointTWaterHeater(
                 translation_domain=DOMAIN, translation_key="write_validation_failed"
             )
         policy, codes = writable
-        await async_set_control(
-            self.coordinator,
-            mode.path,
-            codes[operation_mode],
-            policy,
-            expected=(mode,),
+        # P92: "manual" of a WDDW2 with uses goes as its manual temperature.
+        await async_set_mode(
+            self.coordinator, mode, codes[operation_mode], policy, expected=(mode,)
         )
 
     async def async_set_temperature(self, **kwargs: Any) -> None:

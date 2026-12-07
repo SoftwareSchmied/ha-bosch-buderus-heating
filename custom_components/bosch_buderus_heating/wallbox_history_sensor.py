@@ -25,6 +25,7 @@ from . import wallbox_history
 from .held_readings import cloud_usable
 from .wallbox import WallboxCoordinator
 from .wallbox_history import Kind, history_enabled
+from .wallbox_options import coordinator_settings
 from .wallbox_sensor import wallbox_device_info
 
 if TYPE_CHECKING:
@@ -175,10 +176,9 @@ def track_wallbox_history_sensors(
         def discover(
             coordinator: WallboxCoordinator = coordinator, added: list[bool] = added
         ) -> None:
-            entry = coordinator.config_entry
             if (
                 added
-                or not history_enabled(entry.options if entry is not None else None)
+                or not history_enabled(coordinator_settings(coordinator))
                 or not coordinator.history.received
             ):
                 return

@@ -448,7 +448,7 @@ class ClaimingClient:
         self.calls = []
         self.hold = asyncio.Event()
 
-    async def read(self, request):
+    async def read(self, request, **_options):
         lease = self.budget.claim()
         if lease is None:
             return ReadResult(request, ReadState.DEFERRED, problem=ReadProblem.BUSY)

@@ -83,6 +83,51 @@ Namen N ist.
 | `/heatSources/hybrid/reminderDate` | Energiepreis-Erinnerung: Datum | Energy price reminder date |
 | `/heatSources/hybrid/reminderEnable` | Energiepreis-Erinnerung aktiviert | Energy price reminder enabled |
 | `/heatSources/hybrid/reminderLapsed` | Energiepreis-Erinnerung fällig | Energy price reminder due |
+| `/heatSources/additionalHeater/powerElecActualModulation` | Modulation Zuheizer | Auxiliary heater modulation |
+| `/heatSources/fallbackOperation/status` | Ersatzbetrieb | Fallback operation |
+| `/heatSources/hybrid/controlType` | Hybrid-Regelungsart | Hybrid control type |
+| `/heatSources/hybrid/llhTemperature` | Temperatur hydraulische Weiche | Low loss header temperature |
+| `/heatSources/hybrid/oduSystemPressure` | Systemdruck Außeneinheit | Outdoor unit system pressure |
+| `/heatingCircuits/*/targetSupplyTemp` | Vorlauf-Solltemperatur | Target supply temperature |
+| `/heatingCircuits/*/heatingFlowSetpoint` | Vorlauf-Sollwert Heizen | Heating supply setpoint |
+| `/heatSources/CHpumpModulation` | Modulation Primärpumpe | Primary pump modulation |
+| `/heatingCircuits/*/pumpModulation` | Pumpenmodulation | Pump modulation |
+| `/heatSources/applianceSupplyTemperature` | Vorlauftemperatur Wärmeerzeuger | Heat source supply temperature |
+| `/heatSources/supplyTemperatureSetpoint` | Vorlauf-Solltemperatur Wärmeerzeuger | Heat source supply setpoint |
+| `/system/sensors/temperatures/switch` | Temperatur hydraulische Weiche | Low loss header temperature |
+| `/heatingCircuits/*/status` | Kreisstatus | Circuit status |
+| `/dhwCircuits/*/status` | Kreisstatus | Circuit status |
+| `/dhwCircuits/*/workingTime` | Betriebszeit | Operating time |
+| `/dhwCircuits/*/waterFlow` | Wasserdurchfluss | Water flow |
+| `/heatSources/workingTime/centralHeating` | Betriebszeit Heizen | Heating operating time |
+| `/heatSources/workingTime/secondBurner` | Betriebszeit Zuheizer | Auxiliary heater operating time |
+| `/system/appliance/actualSupplyTemperature` | Vorlauftemperatur Gerät | Appliance supply temperature |
+| `/heatSources/burnerModulationSetpoint` | Modulations-Sollwert | Modulation setpoint |
+| `/heatSources/powerSetpoint` | Leistungs-Sollwert | Power setpoint |
+| `/heatSources/fanSpeed_setpoint` | Lüfterdrehzahl-Sollwert | Fan speed setpoint |
+| `/heatSources/nominalCHPower` | Nennleistung Heizen | Nominal heating power |
+| `/heatSources/nominalDHWPower` | Nennleistung Warmwasser | Nominal hot water power |
+| `/heatSources/ChimneySweeper` | Schornsteinfeger-Betrieb | Chimney sweeper mode |
+| `/heatSources/hs*/actualModulation` | Modulation | Modulation |
+| `/heatSources/hs*/flameStatus` | Wärmeerzeuger aktiv | Heat source active |
+| `/heatingCircuits/*/fastHeatupFactor` | Schnellaufheizung | Fast heat-up factor |
+| `/heatingCircuits/*/temperatureRoomSetpoint` | Raum-Solltemperatur | Room setpoint temperature |
+| `/system/minOutdoorTemp` | Minimale Außentemperatur | Minimum outdoor temperature |
+| `/system/systemType` | Anlagenart | System variant |
+| `/heatSources/energyMonitoring/consumption` | Verbrauch Energie-Monitoring | Energy monitoring consumption |
+| `/heatingCircuits/*/supplyTemperatureSetpoint` | Vorlauf-Solltemperatur | Supply temperature setpoint |
+| `/heatSources/actualPower` | Aktuelle Leistung Wärmeerzeuger | Heat source current power |
+| `/heatSources/actualCHPower` | Aktuelle Leistung Heizen | Current heating power |
+| `/heatSources/actualDHWPower` | Aktuelle Leistung Warmwasser | Current hot water power |
+| `/heatSources/chimneyTemperature` | Abgastemperatur Wärmeerzeuger | Heat source flue gas temperature |
+| `/system/sensors/temperatures/hotWater_t2` | Warmwassertemperatur 2 | Hot water temperature 2 |
+| `/heatSources/burnerPowerSetpoint` | Brennerleistung Sollwert | Burner power setpoint |
+| `/heatSources/gasAirPressure` | Gas-Luft-Druck | Gas air pressure |
+| `/heatSources/energyMonitoring/tankLevel` | Energie-Monitoring Tankstand | Energy monitoring tank level |
+| `/heatSources/energyMonitoring/minTankLevel` | Energie-Monitoring minimaler Tankstand | Energy monitoring minimum tank level |
+| `/heatSources/energyMonitoring/maxTankLevel` | Energie-Monitoring maximaler Tankstand | Energy monitoring maximum tank level |
+| `/heatSources/energyMonitoring/correctionFactor` | Energie-Monitoring Korrekturfaktor | Energy monitoring correction factor |
+| `/heatSources/energyMonitoring/startDateTime` | Energie-Monitoring Startzeit | Energy monitoring start time |
 | `/heatingCircuits/*/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/temperatureLevels/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/cooling/outdoorThreshold` | Kühlen: Außentemperaturgrenze | Cooling: outdoor temperature limit |

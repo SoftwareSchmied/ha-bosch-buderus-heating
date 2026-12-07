@@ -40,7 +40,10 @@ from tests.test_local_setup import OWNER, registered, starting
 
 GATEWAY_PASSWORD = "abcd-efgh-ijkl-mnop"
 PRIVATE_PASSWORD = "private-secret"
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+# P82: no second between two requests to the simulated gateway.
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "socket_enabled", "icom_requests_without_gap"
+)
 
 
 @pytest.fixture

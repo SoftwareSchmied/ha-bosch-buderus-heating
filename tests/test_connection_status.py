@@ -319,7 +319,7 @@ async def test_local_source_maps_read_results(problem, expected) -> None:
     assert await source.test_connection() == ("not_running", 0)
     source.context = SimpleNamespace(configuration_current=True)
 
-    async def read(request):
+    async def read(request, **_options):
         state = ReadState.SUCCESS if problem is None else ReadState.ACCESS_ERROR
         return ReadResult(request, state, problem=problem)
 
@@ -488,7 +488,7 @@ async def test_local_test_survives_a_closed_source() -> None:
     source = LocalSource(SimpleNamespace(closed=False), "b", binding)
     source.context = SimpleNamespace(configuration_current=True)
 
-    async def read(request):
+    async def read(request, **_options):
         raise asyncio.CancelledError
 
     source.client = SimpleNamespace(read=read)
@@ -680,3 +680,112 @@ async def test_an_icom_access_names_its_own_dialog_entry(
         "auth_local",
         "other_gateway",
     )
+
+
+# ------------------------------------------- #166: a LAN access read in full
+
+
+class TreeRuntime(Runtime):
+    """The LAN access reads the whole system for the system's view (an iCom
+    system without a cloud, or with its cloud access switched off)."""
+
+    def __init__(self, hass, *, view=None, handover=None, tree=True):
+        super().__init__(hass, local=ready_local())
+        self.view = view
+        self.handover = handover
+        self.local_driver.tree_mode = lambda: tree
+
+    def target_views(self):
+        return {} if self.view is None else {"t": self.view}
+
+    def tree_handover(self, target_id):
+        return self.handover if target_id == "t" else None
+
+
+def tree_view(*readings):
+    return SimpleNamespace(
+        reads_gateway_tree=True,
+        data={
+            f"/path{number}": SimpleNamespace(available=available, last_success=when)
+            for number, (available, when) in enumerate(readings)
+        },
+    )
+
+
+EARLY = datetime(2026, 12, 6, 20, 0, tzinfo=UTC)
+LATE = datetime(2026, 12, 6, 21, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_a_lan_access_read_in_full_counts_the_readings_of_the_view(hass, held):
+    view = tree_view((True, EARLY), (True, LATE), (False, EARLY))
+    runtime = TreeRuntime(hass, **({"handover": view} if held else {"view": view}))
+    runtime.local.current_observations = []
+    entry = entry_with(runtime)
+    current = status.access_status(entry, LAN)
+    assert (current.state, current.known, current.available) == ("connected", 3, 2)
+    assert current.last_success == LATE
+    assert current.reads_tree is True
+    assert status.tree_readings(runtime, LAN) == status.TreeReadings(3, 2, LATE)
+    text = status.connection_description(hass, entry, LAN)
+    assert "Values available locally: 2 of 3." in text
+    assert "This access reads the whole system at fixed intervals." in text
+    assert "Target interval" not in text
+
+
+@pytest.mark.parametrize("other", [False, True])
+def test_a_lan_access_read_in_full_before_its_view_counts_nothing(hass, other):
+    # No view yet, or only one that does not read the whole system.
+    runtime = TreeRuntime(hass, view=tree_view((True, LATE)) if other else None)
+    if other:
+        runtime.view.reads_gateway_tree = False
+    entry = entry_with(runtime)
+    current = status.access_status(entry, LAN)
+    # Not the counts of its own readings: it reads only the gateway's ID.
+    assert (current.known, current.available, current.reads_tree) == (0, 0, True)
+    assert current.last_success is not None  # its own answer
+    assert status.tree_readings(runtime, LAN) == status.TreeReadings(0, 0, None)
+    text = status.connection_description(hass, entry, LAN)
+    assert "Values available locally" not in text
+    assert "This access reads the whole system at fixed intervals." in text
+
+
+def test_a_lan_access_read_in_full_counts_the_view_before_its_own_state(hass):
+    """Nothing published by the access yet: the menu already says, like its
+    dialog, that the access reads the whole system."""
+    runtime = TreeRuntime(hass, view=tree_view((True, LATE), (False, EARLY)))
+    runtime.local = None
+    entry = entry_with(runtime)
+    current = status.access_status(entry, LAN)
+    assert current == status.AccessStatus(
+        "starting", last_success=LATE, available=1, known=2, reads_tree=True
+    )
+    text = status.connection_description(hass, entry, LAN)
+    assert "This access reads the whole system at fixed intervals." in text
+    assert "Target interval" not in text
+
+
+@pytest.mark.parametrize("driver", ["own_readings", "no_tree_mode"])
+def test_a_lan_access_with_its_own_readings_counts_them(hass, driver):
+    view = tree_view((True, LATE))
+    runtime = TreeRuntime(hass, view=view, tree=False)
+    if driver == "no_tree_mode":
+        # A K30/K40 access: never reads for a view of the whole system.
+        del runtime.local_driver.tree_mode
+    entry = entry_with(runtime)
+    current = status.access_status(entry, LAN)
+    assert (current.known, current.available, current.reads_tree) == (2, 1, False)
+    assert status.tree_readings(runtime, LAN) is None
+    text = status.connection_description(hass, entry, LAN)
+    assert "Values available locally: 1 of 2." in text
+    assert "Target interval for live values: 60 s." in text
+    assert "fixed intervals" not in text
+
+
+def test_a_runtime_without_views_keeps_the_own_readings(hass):
+    runtime = Runtime(hass, local=ready_local())
+    runtime.local_driver.tree_mode = lambda: True
+    current = status.access_status(entry_with(runtime), LAN)
+    assert (current.known, current.available) == (2, 1)
+    assert status.tree_readings(runtime, LAN) is None
+    assert status.tree_readings(None, LAN) is None

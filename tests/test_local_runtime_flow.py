@@ -7,6 +7,9 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.bosch_buderus_heating.local_identity import CONTRACT
+from custom_components.bosch_buderus_heating.local_setup_history import (
+    local_setup_history,
+)
 from tests.helpers.local_runtime import running_local_owner as running_local_owner
 from tests.helpers.options_menu import connection_choice
 from tests.test_local_flow import imported, submit
@@ -21,27 +24,36 @@ pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integratio
 
 
 @pytest.mark.parametrize(
-    "failure,error",
+    "failure,error,reason",
     [
-        ("conflict", "local_identity_conflict"),
-        ("rate_limit", "local_cloud_rate_limited"),
+        ("conflict", "local_identity_conflict", "module_serials_differ"),
+        # P81 (#169): data that could not be compared is no contradiction.
+        ("aliases", "local_identity_incomparable", "cloud_gateway_ids_inconsistent"),
+        ("incomplete", "local_identity_incomparable", "cloud_info_incomplete"),
+        ("rate_limit", "local_cloud_rate_limited", None),
     ],
 )
 async def test_native_setup_explains_failed_identity_without_saving(
-    hass, running_local_owner, failure, error
+    hass, running_local_owner, failure, error, reason
 ):
     entry, management, target, backend, clients, _ = running_local_owner
     manager = hass.config_entries.options
     result = await imported(hass, entry, target)
     before = management.current()
     if failure == "conflict":
+        backend.system["values"][0]["ModuleSerialNumber"] = "0009876543210987654"
+    elif failure == "aliases":
         backend.alias = "different-gateway"
+    elif failure == "incomplete":
+        backend.system["status"] = "in_progress"
     else:
         backend.status["identity"] = 429
     result = await submit(hass, manager, result, {"confirm": True})
     assert result["errors"] == {"base": error}
     assert management.current() == before and not clients
     assert backend.metadata_calls == 1
+    attempt = (await local_setup_history(hass, entry.entry_id).async_attempts())[-1]
+    assert (attempt["error"], attempt.get("detail")) == (error, reason)
 
 
 async def test_native_setup_then_data_status_interval_and_offline_restart(

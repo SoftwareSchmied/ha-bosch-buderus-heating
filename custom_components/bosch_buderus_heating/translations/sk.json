@@ -212,6 +212,7 @@
       "local_incomplete_system": "Brána ešte zbiera informácie o systéme. Môže to trvať niekoľko minút. Počkajte niekoľko minút a potom kontrolu čítania zopakujte.",
       "local_invalid_response": "Potrebnú odpoveď brány sa nepodarilo overiť.",
       "local_identity_unverified": "Tento systém ešte nebol jednoznačne priradený. Prvé nastavenie vyžaduje dostupný cloudový prístup a zhodné identifikátory brány a modulu z oboch rozhraní. Overené prepojenia je potom možné používať aj bez cloudu.",
+      "local_identity_incomparable": "Cloud a lokálny prístup sa nepodarilo porovnať, napríklad preto, že jeden z nich zatiaľ nehlási údaje systému úplne, alebo žiadny modul nemá sériové číslo na oboch stranách. Nejde o rozpor. Nič sa neuložilo. Skúste to neskôr znova; ak hlásenie pretrvá, priložte diagnostiku položky k issue na GitHube.",
       "local_identity_conflict": "Identita brány je v konflikte s vybranou inštaláciou alebo iným nastavením.",
       "local_configuration_changed": "Vybrané pripojenie alebo inštalácia sa zmenili. Zatvorte toto okno a pred pokračovaním skontrolujte aktuálne nastavenie.",
       "local_pending_exists": "Pre túto inštaláciu alebo adresu brány existuje ďalší čakajúci pokus. Najprv v ňom pokračujte alebo ho zámerne zahoďte.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Táto brána už patrí do nakonfigurovaného systému. Vyberte tento systém namiesto nového.",
       "p16_icom_cannot_connect": "Brána neodpovedala. Skontrolujte adresu a či je brána dosiahnuteľná na porte 80.",
       "p16_icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; rozlišujú sa veľké a malé písmená. Súkromné heslo je osobné heslo brány (4 až 16 znakov), nastavené v aktuálnej aplikácii pri párovaní brány alebo v starej aplikácii zariadenia.",
-      "p16_icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové: aktuálna aplikácia (HomeCom Easy, MyBuderus) si ho vyžiada pri párovaní brány; prípadne použite starú aplikáciu zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom to tu skúste znova s rovnakým heslom.",
+      "p16_icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si ho síce tiež vyžiada, ale nie vždy ho v bráne nastaví. Potom to tu skúste znova s rovnakým heslom.",
       "p16_icom_busy": "Brána je zaneprázdnená. Skúste to znova o niekoľko minút.",
       "p16_icom_invalid_host": "Zadajte IP adresu alebo názov hostiteľa vo vašej domácej sieti.",
       "p16_icom_invalid_gateway_password": "Zadajte heslo brány zo štítka na zariadení.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test pripojenia",
-        "description": "Prihlásenie zlyhalo: heslá k bráne nesedia. Skontrolujte ich cez „Zmeniť prístupové údaje iCom“. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si pri párovaní brány vyžiada nové, ak nie je uložené žiadne. Prípadne ho nastavte v starej aplikácii zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo."
+        "description": "Prihlásenie zlyhalo: heslá k bráne nesedia. Skontrolujte ich cez „Zmeniť prístupové údaje iCom“. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si vyžiada nové, ak nie je uložené žiadne, ale nie vždy ho v bráne nastaví. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test pripojenia",
-        "description": "Prihlásenie zlyhalo: v bráne už nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si ho vyžiada pri párovaní brány; prípadne použite starú aplikáciu zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom zadajte rovnaké cez „Zmeniť prístupové údaje iCom“."
+        "description": "Prihlásenie zlyhalo: v bráne už nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si ho síce tiež vyžiada, ale nie vždy ho v bráne nastaví. Potom zadajte rovnaké cez „Zmeniť prístupové údaje iCom“."
       },
       "connection_test_certificate_changed": {
         "title": "Test pripojenia",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Zapnúť alebo vypnúť prístup",
-        "description": "Zakázanie sa týka iba tohto prístupu. Ostatné pripojenia naďalej fungujú. Systémy a entity zostanú zachované.",
+        "description": "Zakázanie sa týka iba tohto prístupu. Ostatné pripojenia naďalej fungujú. Systémy a entity zostanú zachované. Keď je cloudový prístup vypnutý, systém iCom so zapnutým lokálnym prístupom sa cezeň plne číta aj ovláda.",
         "data": {
           "enabled": "Prístup zapnutý"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstránenie cloudového prístupu",
-        "description": "Prihlásenie sa odstráni. Vybrané systémy so zapnutým lokálnym prístupom budú naďalej zobrazovať svoje lokálne hodnoty (počítadlá pokračujú od poslednej zobrazenej hodnoty); systém iCom si pritom ponechá ovládacie prvky cez lokálny prístup, každý iný systém je iba na čítanie. Systémy bez takého prístupu si ponechajú svoje entity bez aktuálnych hodnôt. Ak sa neskôr prihlásite znova, tie isté entity budú pokračovať. Pri dočasnej pauze prístup radšej vypnite.",
+        "description": "Prihlásenie sa odstráni. Vybrané systémy so zapnutým lokálnym prístupom budú naďalej zobrazovať svoje lokálne hodnoty (počítadlá pokračujú od poslednej zobrazenej hodnoty); systém iCom si pritom ponechá ovládacie prvky cez lokálny prístup, každý iný systém je iba na čítanie. Systémy bez takého prístupu si ponechajú svoje entity bez aktuálnych hodnôt. Ak sa neskôr prihlásite znova, tie isté entity budú pokračovať. Na pozastavenie prístup radšej vypnite: prihlásenie zostane uložené. Systém iCom so zapnutým lokálnym prístupom potom cezeň beží tiež v plnom rozsahu, aj natrvalo.",
         "data": {
           "confirm": "Odstrániť tento prístup"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Cieľový interval pre živé hodnoty"
         }
+      },
+      "local_polling_tree": {
+        "title": "Lokálne dopytovanie",
+        "description": "Tento prístup číta celý systém. Potvrdené prostriedky: {known}, teraz dostupné: {available}. Intervaly sú tu pevné: aktuálne hodnoty každé dve minúty, pomalšie hodnoty menej často; presné intervaly popisuje dokumentácia. Interval tohto prístupu preto nemá žiadny účinok a nezobrazuje sa; zostáva uložený a platí, hneď ako cloudový prístup číta systém."
       },
       "local_values": {
         "title": "Lokálne hodnoty pre existujúce entity",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Predvolene vypnuté. Približne každých 30 minút (60 minút v profile šetrnom k cloudu) sa číta posledné nabíjanie (začiatok, koniec, doba, energia) a energia za tento mesiac zo siete a zo solárnych zdrojov. Mená kariet, používateľov ani overenia sa nikdy nečítajú."
         }
       },
+      "wallbox_choice": {
+        "title": "Výber nabíjacej stanice",
+        "description": "Každá nabíjacia stanica má vlastné nastavenia.",
+        "data": {
+          "wallbox": "Nabíjacia stanica"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Výsledok",
         "description": "Nastavenia nabíjacej stanice sú uložené."
@@ -1328,9 +1340,11 @@
       "controls_locked": "Zariadenie momentálne zamyká toto nastavenie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to neskôr.",
       "controls_unused": "Zariadenie toto nastavenie momentálne nepoužíva. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_curve_order": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_heat_curve_order": "Počiatočný bod vykurovacej krivky nesmie byť nad jej koncovým bodom. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_weather_control_off": "Toto nastavenie vykurovacieho okruhu funguje len pri ekvitermickej regulácii a okruh momentálne používa iný spôsob regulácie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_extra_dhw_duration_zero": "Extra ohrev potrebuje trvanie dlhšie ako 0 minút. Najprv nastavte trvanie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "extra_hot_water_full_hours": "Tento systém nastavuje trvanie extra ohrevu v celých hodinách. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú v platnosti.",
+      "controls_wddw2_manual_unknown": "Pre tento ohrievač vody zatiaľ nie je známa žiadna manuálna teplota. Namiesto toho nastavte manuálnu teplotu; ohrievač vody potom prejde do manuálneho režimu. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú v platnosti.",
       "controls_rejected": "Zariadenie túto hodnotu momentálne neprijíma. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skontrolujte hodnotu alebo hodnoty znova načítajte.",
       "cloud_already_connected": "Cloudové pripojenie je už nakonfigurované. Na výber ďalších zariadení alebo na opätovné prihlásenie použite jeho nastavenia pripojenia. Druhé paralelné cloudové prihlásenie zatiaľ nie je podporované.",
       "cloud_setup_in_progress": "Iné nastavenie cloudu je už otvorené. Najprv dokončite alebo zatvorte toto okno.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "Brána ešte zbiera informácie o systéme. Môže to trvať niekoľko minút. Počkajte niekoľko minút a potom kontrolu čítania zopakujte.",
       "local_invalid_response": "Potrebnú odpoveď brány sa nepodarilo overiť.",
       "local_identity_unverified": "Tento systém ešte nebol jednoznačne priradený. Prvé nastavenie vyžaduje dostupný cloudový prístup a zhodné identifikátory brány a modulu z oboch rozhraní. Overené prepojenia je potom možné používať aj bez cloudu.",
+      "local_identity_incomparable": "Cloud a lokálny prístup sa nepodarilo porovnať, napríklad preto, že jeden z nich zatiaľ nehlási údaje systému úplne, alebo žiadny modul nemá sériové číslo na oboch stranách. Nejde o rozpor. Nič sa neuložilo. Skúste to neskôr znova; ak hlásenie pretrvá, priložte diagnostiku položky k issue na GitHube.",
       "local_identity_conflict": "Identita brány je v konflikte s vybranou inštaláciou alebo iným nastavením.",
       "local_configuration_changed": "Vybrané pripojenie alebo inštalácia sa zmenili. Zatvorte toto okno a pred pokračovaním skontrolujte aktuálne nastavenie.",
       "local_pending_exists": "Pre túto inštaláciu alebo adresu brány existuje ďalší čakajúci pokus. Najprv v ňom pokračujte alebo ho zámerne zahoďte.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "Lokálny prístup tohto systému je zaneprázdnený pravidelným čítaním. Nič sa neuložilo. Chvíľu počkajte a skúste to znova.",
       "cloud_rate_limited_until": "Cloud požiadal o pauzu do {until}. Nič sa neuložilo. Skúste to znova až potom.",
       "cloud_local_first_conflict": "Cloud a lokálny prístup nepopisujú ten istý systém. Nič sa neuložilo. Zrušte výber tohto systému, ak ho chcete naďalej používať iba cez lokálny prístup.",
+      "cloud_local_first_incomparable": "Cloud a lokálny prístup sa nepodarilo porovnať, napríklad preto, že jeden z nich zatiaľ nehlási údaje systému úplne, alebo žiadny modul nemá sériové číslo na oboch stranách. Nejde o rozpor. Nič sa neuložilo. Skúste to neskôr znova; dovtedy zrušte výber tohto systému, ak ho chcete naďalej používať cez lokálny prístup. Ak hlásenie pretrvá, priložte diagnostiku položky k issue na GitHube.",
       "local_plant_known": "Táto brána už patrí do nakonfigurovaného systému. Vyberte tento systém namiesto nového.",
       "auth_expired": "Platnosť tohto pokusu o prihlásenie vypršala. Otvorte nový odkaz SingleKey ID zobrazený vyššie a prihláste sa znova.",
       "auth_restart": "Tento pokus o prihlásenie sa už nedá použiť. Otvorte nový odkaz SingleKey ID zobrazený vyššie a prihláste sa znova.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "Názov môže obsahovať najviac 64 tlačiteľných znakov.",
       "switch_program_aircon_setting": "Vyberte režim, ktorý klimatizácia ponúka, a k nemu teplotu v jej rozsahu a krokoch a jednu z jej rýchlostí ventilátora.",
       "icom_cannot_connect": "Brána neodpovedala. Skontrolujte adresu a či je brána dostupná na porte 80.",
-      "icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; záleží na veľkých a malých písmenách. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si pri párovaní brány vyžiada nové, ak nie je uložené žiadne. Prípadne ho nastavte v starej aplikácii zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo.",
-      "icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové. Aktuálna aplikácia (HomeCom Easy, MyBuderus) si ho vyžiada pri párovaní brány; prípadne použite starú aplikáciu zariadenia (MyDevice, EasyRemote, IVT Anywhere) s telefónom v rovnakej Wi-Fi sieti ako brána. Potom to tu skúste znova s rovnakým heslom.",
+      "icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; záleží na veľkých a malých písmenách. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo po resete ho nastavte znova, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si vyžiada nové, ak nie je uložené žiadne, ale nie vždy ho v bráne nastaví. Potom sem zadajte rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo.",
+      "icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte nové, najlepšie v starej aplikácii zariadenia, ktorá sa pripája len lokálne (napríklad MyDevice, EasyRemote alebo IVT Anywhere), s telefónom v rovnakej Wi-Fi sieti ako brána. Párovanie v aktuálnej aplikácii (HomeCom Easy, MyBuderus) si ho síce tiež vyžiada, ale nie vždy ho v bráne nastaví. Potom to tu skúste znova s rovnakým heslom.",
       "icom_busy": "Brána je zaneprázdnená. Skúste to znova o niekoľko minút.",
       "p16_icom_not_found": "Žiadna brána v domácej sieti neodpovedala s týmito heslami. Skontrolujte obe heslá alebo zadajte adresu brány.",
       "p16_icom_several_found": "S týmito heslami odpovedala viac ako jedna brána: {found}. Zadajte adresu tej, ktorú chcete.",
@@ -1787,6 +1803,10 @@
       "title": "Nastavenie nie je dokončené",
       "description": "Záznam „{title}“ zatiaľ nemá žiadny prístup. Vyberte pri ňom **Konfigurovať** a potom „Nastaviť lokálny prístup“ (alebo pripojte cloudový prístup)."
     },
+    "unknown_local_access": {
+      "title": "Lokálny prístup z novšej verzie",
+      "description": "Záznam „{title}“ má lokálny prístup, ktorý nastavila novšia verzia tejto integrácie. Táto verzia tento druh prístupu nepozná: zostáva uložený, ale nepoužíva sa, a ostatné prístupy fungujú ďalej. Ak ho chcete znova používať, aktualizujte integráciu, alebo prístup odstráňte v **Konfigurovať → Pripojenia**."
+    },
     "local_only_entities_continued": {
       "title": "Entity sa teraz čítajú cez lokálny prístup",
       "description": "{count} používaných entít teraz zobrazuje svoju hodnotu cez miestny prístup, hodnota z cloudu je druhým zdrojom: {entities}. Ich ID entít, nastavenia a história zostávajú, takže automatizácie, skripty a dashboardy ďalej fungujú. Ich názvy, kategórie a stavy sa teraz riadia miestnou hodnotou. Toto upozornenie môžete ignorovať; po ďalšom reštarte zmizne."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "ID entít ponechané, pretože nové je obsadené",
-      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita (staré → požadované): {entities}. Ponechávajú si svoje ID entít a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity. Toto upozornenie môžete ignorovať."
+      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita alebo už má nové ID entity vlastnú históriu (staré → požadované): {entities}. Ponechávajú si svoje ID entít, históriu aj štatistiky a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity; Home Assistant dve histórie nespája a doterajšiu ponechá pod starým ID entity. Toto upozornenie môžete ignorovať."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID entít upravené podľa aktuálnych názvov ({page}/{pages})",
+      "description": "{count} ID entít ešte nieslo staré názvy svojich entít a teraz zodpovedá aktuálnym názvom, ako pri novej inštalácii (staré → nové): {entities}. Nastavenia, história a štatistiky sa presunuli s nimi. Automatizácie, skripty, dashboardy a šablóny, ktoré používajú staré ID entity, potrebujú nové. Home Assistant neupraví energetický panel: energetické zdroje a zariadenia so zmeneným ID entity tam vyberte znova; história a štatistiky zostanú zachované. ID entít, ktoré ste zmenili sami, zostávajú bez zmeny. Toto upozornenie môžete ignorovať."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID entít ponechané, pretože nové je obsadené ({page}/{pages})",
+      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita alebo už má nové ID entity vlastnú históriu (staré → požadované): {entities}. Ponechávajú si svoje ID entít, históriu aj štatistiky a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity; Home Assistant dve histórie nespája a doterajšiu ponechá pod starým ID entity. Toto upozornenie môžete ignorovať."
+    },
+    "missing_controls": {
+      "title": "Chýbajú ovládacie prvky",
+      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz za hodinu a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
+    },
+    "missing_controls_pages": {
+      "title": "Chýbajú ovládacie prvky ({page}/{pages})",
+      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz za hodinu a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Možné len cez cloudový prístup: tento systém je nastavený bez cloudového účtu. Nič sa neodoslalo."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Možné len cez cloudový prístup: cloudový prístup tohto systému je vypnutý. Ak to chcete použiť, zapnite ho. Nič sa neodoslalo."
+    },
     "holiday_end_not_after_start": {
       "message": "Koniec musí byť po začiatku. Vyberte neskorší koniec."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Nič nebolo odoslané; najprv zmeňte druhý limit."
     },
+    "heat_curve_order": {
+      "message": "Počiatočný bod vykurovacej krivky nesmie byť nad jej koncovým bodom. Nič nebolo odoslané; najprv zmeňte druhý bod."
+    },
     "rrc_weather_control_off": {
       "message": "Toto nastavenie vykurovacieho okruhu funguje len pri ekvitermickej regulácii a okruh momentálne používa iný spôsob regulácie. Nič nebolo odoslané."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Tento systém nastavuje trvanie extra ohrevu v celých hodinách. Nič sa neodoslalo."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Pre tento ohrievač vody zatiaľ nie je známa žiadna manuálna teplota. Namiesto toho nastavte manuálnu teplotu; ohrievač vody potom prejde do manuálneho režimu. Nič sa neodoslalo."
     },
     "rrc_event_invalid_name": {
       "message": "Zadajte názov s dĺžkou 1 až 32 bajtov tlačiteľného textu (menej znakov pri znakoch s diakritikou alebo emoji)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Počiatočný bod vykurovacej krivky"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Koncový bod vykurovacej krivky"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Vplyv miestnosti"
+      },
       "season_cooling_threshold": {
         "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
@@ -2935,6 +2989,24 @@
           "off": "Vypnuté"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Typ regulácie",
+        "state": {
+          "room": "Regulácia podľa izbovej teploty",
+          "outdoor": "Regulácia podľa vonkajšej teploty",
+          "wdc": "Ekvitermická regulácia",
+          "wdcoptimized": "Optimalizovaná ekvitermická regulácia",
+          "wdcsimplified": "Zjednodušená ekvitermická regulácia",
+          "mpc": "Prediktívna regulácia podľa modelu",
+          "room_flow_temperature": "Výstupná teplota regulovaná podľa miestnosti",
+          "room_power": "Výkon regulovaný podľa miestnosti",
+          "constant": "Konštantná regulácia",
+          "valve_feedback_control": "Regulácia so spätnou väzbou ventilov",
+          "isrc": "Individuálna regulácia miestností (iSRC)",
+          "vbh": "VBH",
+          "external": "Externá regulácia"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Chladenie: prevádzkový režim",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Manuálne",
           "smart": "Inteligentný",
-          "scheduling": "Časový program"
+          "scheduling": "Časový program",
+          "hand_wash": "Umývanie rúk",
+          "shower": "Sprcha",
+          "bath": "Kúpeľ",
+          "dish_wash": "Umývanie riadu"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Časový program",
           "legacy_bus_on": "Zapnuté",
           "legacy_bus_auto": "Automaticky",
-          "wddw2_bath": "Kúpeľ"
+          "wddw2_bath": "Kúpeľ",
+          "wddw2_hand_wash": "Umývanie rúk",
+          "wddw2_shower": "Sprcha",
+          "wddw2_dish_wash": "Umývanie riadu"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Časový program",
               "legacy_bus_on": "Zapnuté",
               "legacy_bus_auto": "Automaticky",
-              "wddw2_bath": "Kúpeľ"
+              "wddw2_bath": "Kúpeľ",
+              "wddw2_hand_wash": "Umývanie rúk",
+              "wddw2_shower": "Sprcha",
+              "wddw2_dish_wash": "Umývanie riadu"
             }
           }
         }

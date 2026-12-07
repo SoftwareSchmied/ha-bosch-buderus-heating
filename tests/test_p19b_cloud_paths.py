@@ -539,8 +539,10 @@ def _number(path: str, value: float = 35.5, unit: str = "C") -> Resource:
 
 
 def test_the_new_circuit_readings_follow_the_existing_rules() -> None:
-    """Generic, disabled diagnostic sensors (curated names later, X123); the
-    short name of the supply temperature is the circuit's supply temperature."""
+    """The supply targets are named temperature sensors (X123,
+    ``test_p47_gap_readings``); the humidity sync outside a room controller
+    stays a generic sensor; the short name of the supply temperature is the
+    circuit's supply temperature."""
     circuit = "/heatingCircuits/hc1"
     resources = {
         f"{circuit}/targetSupplyTemp": _number(f"{circuit}/targetSupplyTemp"),
@@ -552,8 +554,9 @@ def test_the_new_circuit_readings_follow_the_existing_rules() -> None:
     }
     found = {item.resource_path: item for item in build_sensor_descriptions(resources)}
     for path in (f"{circuit}/targetSupplyTemp", f"{circuit}/heatingFlowSetpoint"):
-        assert found[path].value_kind == "unknown_number"
-        assert not found[path].entity_registry_enabled_default
+        assert found[path].value_kind == "value"
+        assert found[path].device_class == "temperature"
+        assert found[path].entity_registry_enabled_default
     assert found[f"{circuit}/cooling/humiditySync"].value_kind == "unknown_flag"
     supply = found[f"{circuit}/actualSupplyTemp"]
     assert supply.entity_registry_enabled_default

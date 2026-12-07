@@ -47,12 +47,12 @@ const path = require("node:path");
   const openMenu = async () => {
     await page.goto(process.env.LOCAL_SETUP_URL + "config/integrations/integration/bosch_buderus_heating");
     await page.getByRole("button", {name: texts.configure, exact: true}).click();
-    const item = page.locator("ha-md-list-item, ha-list-item, mwc-list-item").filter({hasText: texts.entry}).first();
+    const item = page.locator("ha-md-list-item, ha-list-item-button, ha-list-item, mwc-list-item").filter({hasText: texts.entry}).first();
     await item.waitFor();
     return item;
   };
   const menuItem = text =>
-    page.locator("ha-md-list-item, ha-list-item, mwc-list-item").filter({hasText: text}).first();
+    page.locator("ha-md-list-item, ha-list-item-button, ha-list-item, mwc-list-item").filter({hasText: text}).first();
   const search = async (expected, name) => {
     const item = await openMenu();
     await item.click();

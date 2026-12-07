@@ -49,6 +49,7 @@ from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import DISINFECTION_TIME_POLICY
 from .rrc_platforms import Tracker
+from .update_gate import follow_clock
 from .writes import ControlContext, assess_control, number_policy_for_resource
 
 
@@ -254,6 +255,15 @@ class RrcDhwSensor(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SensorE
             name = f"{name} ({match[2]})"
         self._attr_name = grouped_entity_name(coordinator, self.resource_path, name)
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{description.key}"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self.entity_description.role == "level":
+            # X120: the program's level changes with the clock, without new
+            # readings.
+            self.async_on_remove(
+                follow_clock(self.coordinator, self._handle_coordinator_update)
+            )
 
     @property
     def _resource(self) -> Resource | None:

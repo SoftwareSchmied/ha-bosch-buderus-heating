@@ -60,6 +60,7 @@ def publish(name, body):
         "air_1001i",
         "air_6001i",
         "dry_4000i",
+        "dry_6000i",
         "dry_8000i",
     ],
 )
@@ -70,7 +71,7 @@ async def test_real_websocket_mqtt5_auth_subscription_and_readback(family_name):
     connected = asyncio.Event()
     is_rac = family_name in ("ac_186i3", "cl_7000i")
     is_purifier = family_name in ("air_1001i", "air_6001i")
-    is_dry = family_name in ("dry_4000i", "dry_8000i")
+    is_dry = family_name in ("dry_4000i", "dry_6000i", "dry_8000i")
     fixture = (
         json.loads(
             (

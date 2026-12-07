@@ -36,6 +36,7 @@ from .discovery import error_category
 from .discovery_inventory import DiscoveryInventory, discovery_inventory
 from .icom_profile import is_icom_gateway
 from .icom_write import WriteRoute, write_route
+from .local_pacing import LocalPassPacer
 from .local_selection import LocalSelection
 from .log_helpers import log_failure
 from .managed_aircon import ManagedAirconCoordinator
@@ -108,6 +109,16 @@ class PointTSource:
     def ensure_current(self) -> None:
         if not self.current():
             raise SourceStopped()
+
+    @property
+    def owns_baseline(self) -> bool:
+        """P86: this attempt took over a fault baseline handed to it (it
+        published) or may still do so (it has not ended). The view that
+        handed it over keeps its fault display unchanged meanwhile, however
+        long the cloud fails or answers slowly, also while that view is
+        still being released after the publication; an attempt that ended
+        without publishing gives the baseline back."""
+        return self._published or not self._closed
 
     def publish_partial(self, coordinator: ManagedPointTCoordinator) -> None:
         """A first discovery shows what it found so far: its entities appear
@@ -658,6 +669,8 @@ class ManagedPointTCoordinator(
         self._local_fault_failure = RepeatedFailure(
             _LOGGER, "The local error list could not be applied"
         )
+        # P71 (#150): at most one pass of new local readings per 5 s.
+        self._local_passes = LocalPassPacer(connection.hass, self._local_pass)
         self._remove_local_listener: Callable[[], None] | None = (
             connection.runtime.subscribe(self._local_updated)
         )
@@ -734,22 +747,36 @@ class ManagedPointTCoordinator(
         else:
             self._local_fault_failure.succeeded()
         if selection.changed() or faults_changed:
-            # X16: only the entities of the changed paths look again, as long
-            # as nothing else that decides what they show changed.
+            # P71: changed readings alone are paced (one pass per 5 s, the
+            # first at once). A pass of every entity runs at once: a fault
+            # change, the option, the local access or a write
+            # (``changed_paths`` None), or another state of the cloud (X16).
+            paths = None if faults_changed else selection.changed_paths
             context = (self.cloud_unavailable(), self.counter_cloud_unavailable())
-            narrowed = (
-                not faults_changed
-                and context == self._local_pass_context
-                and selection.changed_paths is not None
-            )
-            self._local_pass_context = context
-            self.local_changed_paths = selection.changed_paths if narrowed else None
-            self.local_refreshing = True
-            try:
-                self.async_update_listeners()
-            finally:
-                self.local_refreshing = False
-                self.local_changed_paths = None
+            if context != self._local_pass_context:
+                paths = None
+            self._local_passes.changed(paths)
+
+    @callback
+    def _local_pass(self, paths: frozenset[str] | None) -> None:
+        """The update pass for new local readings; ``paths`` changed, ``None``
+        lets every entity look again."""
+        if self.local_selection is None or not (
+            self.source.current() or self.local_retained
+        ):
+            return  # stopped while a combined pass waited
+        # X16: only the entities of the changed paths look again, as long as
+        # nothing else that decides what they show changed.
+        context = (self.cloud_unavailable(), self.counter_cloud_unavailable())
+        narrowed = paths is not None and context == self._local_pass_context
+        self._local_pass_context = context
+        self.local_changed_paths = paths if narrowed else None
+        self.local_refreshing = True
+        try:
+            self.async_update_listeners()
+        finally:
+            self.local_refreshing = False
+            self.local_changed_paths = None
 
     def write_route(self) -> WriteRoute | None:
         """P16c: the ways of the next change of a plant with an iCom access.
@@ -915,6 +942,7 @@ class ManagedPointTCoordinator(
         if not self.local_retained:
             return
         self.local_retained = False
+        _cancel_local_passes(self)
         # P16c.3: the view ends; no local reading of its controls any more.
         self.close_local_controls()
         if self._remove_local_listener is not None:
@@ -930,6 +958,8 @@ class ManagedPointTCoordinator(
         _cancel_inventory_expiry(self)
         if not retain:
             _cancel_hold(self)
+            # P71: no combined pass of local readings after the stop.
+            _cancel_local_passes(self)
         if self._remove_local_listener is not None and not retain:
             self._remove_local_listener()
             self._remove_local_listener = None
@@ -977,6 +1007,15 @@ def _cancel_hold(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         coordinator._hold_task = None  # type: ignore[attr-defined]
         if not task.done():
             task.cancel()
+
+
+def _cancel_local_passes(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+    """P71: end a waiting combined pass of local readings, if the view has one.
+
+    Safe for every coordinator, also one without a local access."""
+    passes = getattr(coordinator, "_local_passes", None)
+    if passes is not None:
+        passes.cancel()
 
 
 def _cancel_inventory_expiry(coordinator: BoschBuderusDataUpdateCoordinator) -> None:

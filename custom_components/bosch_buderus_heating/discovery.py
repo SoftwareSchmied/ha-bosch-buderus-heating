@@ -215,10 +215,15 @@ class DiscoveryDiagnostics:
     # The batch (1 = first) in which ``/system/info`` was requested.
     system_info_bulk: int | None = None
     duration_seconds: float | None = None
+    # X128: the late reads a failed request left unread (the paths of that
+    # request without data and those still queued); the coordinator searches
+    # them again like a part that is missing.
+    late_unread: tuple[str, ...] = ()
 
     def reset(self) -> None:
         """Clear a previous run before rediscovery."""
         self.paths.clear()
+        self.late_unread = ()
         self.module_probes = None
         self.module_probe_results = None
         self.listing_refs = {}
@@ -964,6 +969,8 @@ async def _async_discover(
     # The targeted reads are being read: an error then ends only them.
     probe_phase = False
     probe_stop: str | None = None
+    # X128: the request whose failure ended the targeted reads.
+    stopped_batch: tuple[str, ...] = ()
     device_settings: set[str] = set()
 
     def outside_device_scope(path: str) -> bool:
@@ -1480,6 +1487,7 @@ async def _async_discover(
             if probe_phase and not isinstance(err, AuthenticationError):
                 # Only the targeted reads stop; what was found stays.
                 probe_stop = _error_category(err)
+                stopped_batch = frontier
                 break
             raise
         for result in results:
@@ -1489,6 +1497,7 @@ async def _async_discover(
             if not probe_phase:
                 raise RateLimited(retry_after=None)
             probe_stop = "rate_limited"
+            stopped_batch = frontier
             results = tuple(result for result in results if result.status != 429)
         answering: bool | None = None
         if sentinel is not None:
@@ -1520,6 +1529,7 @@ async def _async_discover(
                 raise
             # Only the targeted reads stop; the batch's own answers stay.
             probe_stop = _error_category(err)
+            stopped_batch = frontier
             results = tuple(result for result in results if result.resource is not None)
         for result in results:
             depth = frontier_entries[result.path]
@@ -1635,7 +1645,31 @@ async def _async_discover(
         report.completed = not report.depth_limit_reached
         report.stop_reason = "complete" if report.completed else "depth_limit"
         probes.interrupt(probe_stop)
+        if stopped_batch:
+            report.late_unread = _late_unread(report, stopped_batch, queues)
     return discovered
+
+
+def _late_unread(
+    report: DiscoveryDiagnostics,
+    batch: tuple[str, ...],
+    queues: tuple[dict[str, int], ...],
+) -> tuple[str, ...]:
+    """X128: the paths of the failed request without data and the paths
+    still queued, each read normally (no policy kept it from being read).
+    Not used when the targeted reads ended at the resource limit."""
+    queued = (path for queue in queues for path in queue)
+    return tuple(
+        sorted(
+            {
+                path
+                for path in (*batch, *queued)
+                if (item := report.paths.get(path)) is not None
+                and not item.discovered
+                and item.read_policy == "normal"
+            }
+        )
+    )
 
 
 async def _recover_invalid_bulk_results(

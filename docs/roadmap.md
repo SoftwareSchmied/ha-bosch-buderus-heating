@@ -2,10 +2,14 @@
 
 ## Published releases
 
-Since 2026-11-30, **0.9.3 is Stable/Latest**. The [CHANGELOG](../CHANGELOG.md)
-lists what each release contains. 0.9.3 adds the local access for iCom
-gateways, also without a cloud account, gives entities the entity IDs of
-their current names, enables everyday controls by default and adds more
+Since 2026-12-07, **0.9.4 is Stable/Latest**. The [CHANGELOG](../CHANGELOG.md)
+lists what each release contains. 0.9.4 reads an iCom system in full through
+its local access when the cloud access is switched off, nets the defrosts in
+the energy of finished months, adds the heating curve, the room influence and
+the control type of a heating circuit as settings and lowers the CPU load of
+the local access of a K30/K40. 0.9.3 (2026-11-30) added the local access for
+iCom gateways, also without a cloud account, gave entities the entity IDs of
+their current names, enabled everyday controls by default and added more
 functions for room controllers, hybrid systems, hot water and holidays. 0.9.2
 (2026-11-19) added calculated values, the heat pump's own recordings and
 controls for more device families. 0.9.1 (2026-11-14) fixed the cloud sign-in of

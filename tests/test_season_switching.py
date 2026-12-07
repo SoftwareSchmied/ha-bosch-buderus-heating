@@ -37,7 +37,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     build_sensor_descriptions,
 )
 from custom_components.bosch_buderus_heating.writes import WriteService
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 PATH = "/system/seasonOptimizer/mode"
 STATUS_PATH = "/system/globalSeasonOptimizer/currentMode"
@@ -87,7 +87,9 @@ def test_season_select_is_central_and_does_not_invent_cooling(
     assert entity.current_option == "forced_heat"
     assert entity.name.endswith(name)
     assert entity.unique_id == "gateway-one:system:seasonOptimizer:mode:control"
-    assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
+    assert device_info_dict(entity.device_info)["identifiers"] == {
+        (DOMAIN, "gateway-one")
+    }
     assert entity.entity_description.translation_key == "season_switching"
     assert entity.entity_description.entity_registry_enabled_default
     assert poll_group(_resource()) is PollGroup.CONTROL

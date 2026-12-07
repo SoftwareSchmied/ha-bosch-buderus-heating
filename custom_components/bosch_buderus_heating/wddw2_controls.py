@@ -18,8 +18,18 @@ from typing import Final
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
-# The modes of a WDDW2, as the device names them.
-WDDW2_OPERATION_MODES: Final = ("eco", "manual", "smart", "scheduling")
+# The modes of a WDDW2, as the device names them. P92: a WDDW2 with a Tronic
+# control panel (model code ``ewi-dna-mpp``) offers the uses hand wash,
+# shower, bath and dish wash instead of eco, smart and scheduling, each with a
+# fixed temperature (``temperatureLevels/<use>``, ``wddw2_presets``).
+WDDW2_PRESET_MODES: Final = ("handWash", "shower", "bath", "dishWash")
+WDDW2_OPERATION_MODES: Final = (
+    "eco",
+    "manual",
+    "smart",
+    "scheduling",
+    *WDDW2_PRESET_MODES,
+)
 WDDW2_OPERATION_MODE_POLICY: Final = EnumWritePolicy(
     r"^/dhwCircuits/dhw[0-9]+/operationMode$",
     frozenset({"stringValue"}),

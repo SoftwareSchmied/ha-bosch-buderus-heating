@@ -1,11 +1,12 @@
 """A system with an iCom gateway and no cloud, read in full locally (P16b, beta).
 
 An iCom gateway offers the same resource tree as the cloud passes on to it.
-A system set up without a cloud (or whose cloud access was removed) is
-therefore run by the normal discovery and polling of a cloud system, only
-that every read goes to the gateway through its local access: the same
-devices, entities and unique IDs as with the cloud, so adding the cloud later
-duplicates nothing.
+A system set up without a cloud (or whose cloud access was removed or, X152,
+switched off) is therefore run by the normal discovery and polling of a cloud
+system, only that every read goes to the gateway through its local access:
+the same devices, entities and unique IDs as with the cloud, so adding the
+cloud later duplicates nothing. A cloud access switched on again takes the
+system over without a gap: this view keeps reading until the cloud publishes.
 
 * ``IcomTreeClient`` is the part of the PointT client the coordinator uses,
   answered by the running local access (``IcomSource.tree_read``): one
@@ -120,6 +121,11 @@ class IcomTreeClient(PointTClient):
         # answers refused every reading (see the bulk read).
         self._answered: set[str] = set()
         self._refusing = False
+
+    @property
+    def requests_sent(self) -> int | None:
+        """X120: the reads go to the gateway and are not counted here."""
+        return None
 
     def source(self) -> IcomSource | None:
         """The running local access of the target, looked up per read."""
@@ -304,9 +310,14 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         host: IcomPlantHost,
         client: IcomTreeClient,
         gateway: Gateway,
+        *,
+        for_switched_off_cloud: bool = False,
     ) -> None:
         super().__init__(cast("PointTSource", host), client, gateway)
         self._host = host
+        # X152: built for a system whose cloud access is switched off (not
+        # removed): kept for that cloud switched on again until it publishes.
+        self.for_switched_off_cloud = for_switched_off_cloud
         # The readings are the gateway's own: no pairing with a cloud reading,
         # no entity per source.
         self.local_selection = None
@@ -341,8 +352,40 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         await self.async_stop_source()
 
     def retain_for_local(self) -> bool:
-        """Never kept for another source: a cloud added later starts anew."""
-        return False
+        """X152: a view of a system whose cloud access was switched off is
+        kept for that cloud switched on again, reading on until it publishes
+        (the same entities without a gap). Never kept for a cloud added
+        later, which starts anew."""
+        if self._ended or not self.for_switched_off_cloud:
+            return False
+        allowed = getattr(self._host.runtime, "tree_handover_allowed", None)
+        return callable(allowed) and allowed(self._host.binding.target_id) is True
+
+    @property
+    def cloud_switched_off(self) -> bool:
+        """X152: the system has a cloud access, only switched off now (the
+        actions only the cloud carries out say so)."""
+        state = getattr(self._host.runtime, "cloud_state", None)
+        return callable(state) and state(self._host.binding.target_id) == "off"
+
+    @callback
+    def hold_without_cloud(self) -> None:
+        """The view reads the gateway's fault list itself, with or without a
+        cloud: nothing changes when a cloud access is switched off."""
+
+    async def async_hand_over_faults(self, owner: object | None = None) -> None:
+        """X152: the cloud switched on again starts: it loads the baseline
+        this view saves now; the view keeps its fault display unchanged until
+        that source publishes or gives it back."""
+        await self.faults.async_hand_over(owner)
+
+    def rescan_state(self) -> str:
+        """X154: a search on request discovers like the cloud's, from the
+        gateway; a pause of the local access counts like a cloud pause."""
+        source = _source(self._host.runtime, self._host.binding.target_id)
+        if source is not None and source.pause_reason is not None:
+            return "paused"
+        return super().rescan_state()
 
     def _local_faults_updated(self, selection: Any) -> bool:
         """The coordinator reads the error list itself, as the cloud does."""
@@ -399,10 +442,13 @@ async def async_build_icom_plant(
     runtime: ConnectionRuntime,
     target_id: str,
     gateway_id: str,
+    *,
+    for_switched_off_cloud: bool = False,
 ) -> IcomPlantCoordinator | None:
     """Build the coordinator of a system without a cloud; not started yet.
 
     None when nothing could read the system (no enabled local access).
+    ``for_switched_off_cloud``: its cloud access is switched off (X152).
     """
     from . import _restore_registered_startup_paths
     from .discovery_inventory import discovery_inventory
@@ -420,7 +466,9 @@ async def async_build_icom_plant(
     )
     host = IcomPlantHost(hass, entry, runtime, target_id, gateway_id)
     client = IcomTreeClient(hass, runtime, target_id, gateway_id)
-    coordinator = IcomPlantCoordinator(host, client, gateway)
+    coordinator = IcomPlantCoordinator(
+        host, client, gateway, for_switched_off_cloud=for_switched_off_cloud
+    )
     _restore_registered_startup_paths(hass, entry, coordinators=(coordinator,))
     coordinator.inventory = inventory
     # A first start shows its entities step by step.

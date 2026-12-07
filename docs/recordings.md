@@ -107,7 +107,14 @@ unit. A recording whose reads fail (another error, an answer that is no
 recording, a server error of the local data port) is tried again once a day
 (locally after two failures in a row when it answered before; what was read
 stays) and never holds up the others; a cloud recording that fails while
-the others answer is left out for three hours. A recording whose whole
+the others answer is left out for three hours. A local answer in which no
+slot is a valid value (every slot is no pair of numbers) is such a failed
+read too, not a recording: its state is `invalid`, a warning names the
+recording once, and it is also read again once after every start, as an
+update may have fixed the reading. A local answer in which more than half
+of the slots are not valid is still taken with its valid slots, but a
+warning names the recording once per start and the diagnostics show the
+share of the last such answer (`local_invalid_share`). A recording whose whole
 history does not arrive within 30 seconds is read by its last two days
 only. Nothing is read while no period entity is enabled, the import is
 off and no other part of the integration needs the recordings, except once
@@ -123,17 +130,25 @@ sum of its compressor and heater recordings. Enabled by default are
 others are created disabled. An installation that already has these
 entities keeps their state; the defaults apply to new entities only.
 
-The plant splits the heat into heating and hot water by hour; in an hour in
-which it switches between the two, both modes get the heat of that hour, so
-heating plus hot water can be more than the total (about 2 kWh on a day
-observed on a real installation). The heat per mode is therefore taken from
-the counters first; those entities are named *(calculated)*. The
-manufacturer's app shows the recorded heat per mode, so its values for
-heating and hot water can be higher than these entities (on a real
-installation hot water yesterday was 13.6 kWh in the app and 11.5 kWh from
-the counters); the total is the same. Each energy entity has a disabled
+While the heat pump defrosts, it takes heat back, mostly from the hot
+water: the hot water's heat counter falls in that hour. The plant leaves an
+hour with negative energy out of its hourly recording (no value for that
+hour), and so out of the days it sums from the hours, but its month values
+net it. A day's recorded hot water is therefore too high on a day with
+defrosts, and heating plus hot water is more than the total (on a real
+installation 0.1 to 1 kWh a day, 4.35 kWh over ten days with 35 defrosts;
+hot water over these days 11 % above the counters). The plant does not
+count an hour in which it switches between heating and hot water twice: on
+that installation, heating plus hot water was the total in every hour with
+all three values. The
+heat per mode is therefore taken from the counters first; those entities
+are named *(calculated)*. The manufacturer's app shows the recorded heat
+per mode, so its values for heating and hot water can be higher than these
+entities; the total is the same. Each energy entity has a disabled
 companion with the other method (*(calculated)* from the counters, or
-*(system recording)* from the plant) for comparison.
+*(system recording)* from the plant) for comparison. A finished month uses
+the plant's own month value, where heating plus hot water is the total (see
+below).
 
 Attributes:
 
@@ -147,6 +162,9 @@ Attributes:
 | `counter_history_start` | Only on a *(calculated)* value of a month or year that starts before the counter's statistics in Home Assistant: the first day of those statistics |
 | `heat_generator` | `boiler` on the burner, on the boiler's own electricity and, on a hybrid system, on the gateway's heat (see [the heat pump of a hybrid system](#the-heat-pump-of-a-hybrid-system)) |
 | `calculated_electric_heater_share_percent` | Only on an electricity from the recordings that is the sum of compressor and electric heater, when both have data in the period and their sum is above 0: the heater's share, heater / (compressor + heater) × 100, one decimal. Not for a value from the counters, the *(calculated)* companion, a heater counted as 0 for want of data (`parts_missing`) or the boiler's own electricity. Not kept in the recorder |
+| `hours_recorded`, `hours_in_day` | Only on *yesterday* from the recordings: the hours of the day the plant recorded at all (the most hours any energy recording has a value for) and the hours the day has (24, or 23 and 25 on a change of summer time). Fewer hours recorded than the day has: the plant was off or not reachable for a while, the value lacks those hours. Not kept in the recorder |
+| `hours_with_value` | Only on *yesterday* of an energy recording (not a sum of parts): the hours of this recording with a value. Fewer than `hours_recorded`: hours with negative energy (a defrost) the plant left out, see above. Not kept in the recorder |
+| `incomplete_days` | Only on a month or year summed from the recordings' days: how many of its days before today the plant recorded only partly (fewer hours than the day has). Not kept in the recorder |
 
 The plant's own electricity recording (`emon/<mode>/electricity`, a heat
 pump answers 404 there) is the boiler's auxiliary electricity: its period
@@ -168,10 +186,32 @@ A past period (yesterday, previous month, previous year) changes only once
 the new period is confirmed by a read after its end. Just after midnight or
 the first of a month the entity still shows the period before, with its
 dates in the attributes. The values have no state class: they are not
-counters. Some plants round older monthly values to whole kWh; months are
-therefore summed from the days wherever the days are complete. The current
-month with a day missing shows the sum of the known days, or the plant's
-month value read at the start where that is larger.
+counters. A finished month of energy (and so the months of a year) shows
+the plant's own month value once a read after the end of the month has
+confirmed it: unlike the days, it nets the defrost hours, so heating plus
+hot water is the total (on a real installation November: heating 1786 + hot
+water 119 = total 1905 kWh, while the days add up to 128.72 kWh of hot
+water). Some plants round older monthly values to whole kWh. Where the
+month value holds a value discarded as implausible (it exceeds the month's
+days by at least half that value), the month is summed from its days
+instead. The hourly
+reads bring no month value, so in the first three days of a month an
+energy recording whose last month is not confirmed yet (or not reported
+yet, while the month before has a confirmed value) is read with its
+whole history again every hour until it is (usually twice); until then the
+previous month keeps showing the month before. Without a confirmed month
+value after these three days, and for every other recording (starts,
+working time, temperatures), a month is summed from its days wherever they
+are complete. The current month shows the sum of its days (a day with
+defrosts counted as the plant recorded it); with a day missing, the sum of
+the known days, or the plant's month value read at the start where that is
+larger.
+
+A day the plant recorded only partly (off or not reachable for some hours:
+every recording lacks those hours) is still shown as *yesterday*, with
+`hours_recorded` below `hours_in_day`, and counts in its month as it is
+(`incomplete_days`). The performance factors do not use such a day from
+the recordings.
 
 A day or month without data (the plant or the gateway was off, `c = 0`) is
 a gap, never a zero: yesterday then shows no value (or the counters' value
@@ -475,14 +515,85 @@ of the month.
   imported before it was handed to the recorder. A failing recording does
   not stop the others or the entities' values.
 - Hours without data (`c = 0`, for example while the plant was off) stay
-  gaps, never zeros. Nothing is interpolated.
+  gaps, never zeros. Nothing is interpolated. This includes the hours the
+  plant leaves out for their negative energy (a defrost, see
+  [period entities](#period-entities)): the imported hours of hot water (and
+  heating plus hot water against the total) are higher than the counters by
+  that energy, as in the plant's days.
+- **Month correction.** Every finished month of energy in the statistics
+  ends up with the value the recording entity shows for that month
+  (*previous month*, see [period entities](#period-entities)); a year is the
+  sum of its months, so it is the entity's year as well. Once that value is
+  final (the plant's month value confirmed by two equal reads after the
+  month), the difference between it and the rows imported for the month is
+  written as **one row in the last hour of the month** (with that hour's own
+  energy where it has some). Hot water then has, for example, 119 kWh in
+  November instead of 128.72, and heating plus hot water is the total for
+  the month. A negative correction shows as a negative hour on the last
+  evening of the month. Rows already imported are never changed for it.
+  Details:
+  - Every difference of half a hundredth (0.005 kWh, the resolution of the
+    plant's values) or more is corrected, whatever its size or sign
+    (`import_month_fix_not_needed` below that).
+  - The last hour of the month (and what follows) waits for the month value,
+    at most 3 days after the month. With the local access it is usually
+    confirmed within about two hours; read from the cloud it can take a day
+    or two, and the new month's rows come only then. It also waits when the
+    plant has not reported the month yet but has a confirmed value for the
+    month before. Without a confirmed value the entities count the month's
+    days, and so does the import (`import_month_fix_unconfirmed` while the
+    value is not final); should the plant's value be confirmed later while
+    the month's last row is still kept (8 days), the month is imported again
+    with it.
+  - Where the plant's month value holds a value discarded as implausible
+    (see [plausibility bound](#plausibility-bound)), that is, it exceeds the
+    sum of the month's days by at least half that value, the month is
+    counted from its days, in the entities as in the statistics; with a day
+    missing the plant's month value stays for both. Where the plant's own
+    day value holds a discarded hour as well (the day stays within its
+    bound), the month does not exceed its days, so the plant's month value
+    stays: the hour remains a gap in the statistics, and the month's
+    correction brings its energy back in the month's last hour, once, so
+    the month still equals the entity. The diagnostics count such months
+    (`import_month_doubtful`).
+  - Every energy recording, for every heat source including the heat pump
+    of a hybrid system and an iCom gateway, local and cloud alike; not
+    starts, working time or temperatures.
+  - **Days:** as a rule a day of the statistics is the entity's day
+    (*yesterday*). Exceptions: the last day of a corrected month also holds
+    the month's correction (the plant nets the defrost hours only in its
+    months, not in its hours and days), days the import fills from a
+    month's rest (days without data of their own) have no day of their
+    own, and a day with a discarded hour that the plant's own day value
+    holds lacks that hour (the entity shows the plant's day).
+  - Only a month the import has from its first day on. An import begins at
+    the plant's first recorded month and fills that month up to its month
+    value anyway (see above); `import_month_fix_partial` only guards an
+    import that began within a month.
+  - The correction is written once: after a restart, a lost save or a new
+    import it is written again in the same hour, replacing the earlier row,
+    never on top of it. Should an hour of the month or the month's value
+    change later (within the 8 days of rows the import keeps), the month is
+    imported again from there with a new correction.
+  - The diagnostics count the corrections written per recording
+    (`import_month_corrections`, again after such a change), without
+    values.
+  A running import does not correct months that ended before the update to
+  this version; a new import (a new entry, or the import switched on for
+  the first time or after deleting the statistics) corrects every month of
+  the history. So the months, and the years made of them, match the
+  entities for every month corrected this way; a month value that changes
+  more than 8 days after its month is not followed.
 - Values with a start more than an hour ahead, before the first recorded
   day, below zero or above the plausibility bound (90 kWh per hour for a
   heat pump, 500 for a boiler, days and months scaled, see
   [plausibility bound](#plausibility-bound)) are discarded and counted in
   the diagnostics. The bound only catches obvious garbage. A discarded
-  hour counts as a gap: the other hours of its day are imported, and the
-  day is summed up without it.
+  hour counts as a gap: it gets no row, the other hours of its day are
+  imported, and a day summed from its hours is summed up without it. A
+  month of energy still ends at the value of its entity: where the plant's
+  own day and month values hold the discarded hour, the month's correction
+  brings its energy back in the month's last hour (see above).
 - A day whose hours cannot be placed on a change of summer time is imported
   as one day.
 - Switching the import off keeps what was imported; switching it on again
@@ -492,7 +603,8 @@ of the month.
   recordings when the entry unloads. Should that record be older than the
   imported rows (Home Assistant ended without saving, after a power cut for
   example), the rows after its last imported hour are written again
-  (counted as `import_rows_unknown`); the sum never falls.
+  (counted as `import_rows_unknown`); writing them again never lowers the
+  sum.
 - The statistic IDs are derived from the gateway with a key of this Home
   Assistant: a new entry for the same gateway continues the same statistics
   and writes the available history again on top of the sum before it; the
@@ -538,14 +650,19 @@ negative `y` and slots still to come are not counted.
 A local recording is read slot by slot, like a cloud recording: a slot that
 is no pair of numbers or has a negative count is left out
 (`answer_invalid_value`), and a group whose end lies before its start is left
-out (`answer_reversed_group`); the other slots and groups are kept. A
+out (`answer_reversed_group`); the other slots and groups are kept. An
+answer without a single valid slot is a failed read (state `invalid`, see
+above); one in which more than half of the slots are not valid is taken and
+logged once per start (`local_invalid_share`, see above). A
 recording type other than `actual` does not drop the recording, and a group
 of another sample rate is left out as `answer_unknown_rate`.
 
 ## Plausibility bound
 
 An energy value above the bound per hour (a day 25 times, a month 745 times
-the bound) is discarded as `implausible`; a discarded hour is a gap. The
+the bound) is discarded as `implausible`; a discarded hour is a gap among the
+hours, while a finished month of the statistics still ends at the value of
+its entity (see [Import into the statistics](#import-into-the-statistics)). The
 bound is 90 kWh per hour for the recordings of a heat pump. A recording that
 counts a boiler has 500 kWh per hour: the boiler recordings
 (`actualCHPower`, `actualDHWPower`, the consumed energy), a burner part and,
@@ -559,7 +676,7 @@ bound of a recording under that recording.
 
 The section `recordings` of each gateway shows, without values, dates or
 identifiers: whether the import is on, the state per recording (`ok`,
-`missing`, `forbidden`, `unit`, `failed`) for local and cloud, how many hours, days
+`missing`, `forbidden`, `unit`, `failed`, locally also `invalid`) for local and cloud, how many hours, days
 and months are known, how many hours the import is behind, discarded values
 with their reason, local and cloud differences, days whose hours could not
 be placed, the last runs (reason, source, number of reads, and for an
@@ -584,8 +701,13 @@ a recording left out for its unit is asked again as soon as a version takes
 that unit, and once when an earlier version kept no unit for it;
 `unit_assumed: kWh` for an energy recording whose last answer named no unit
 (with the event `answer_unit_assumed_kwh`), `unit_changed` for the gas of a
-WDDW2 whose kind of unit changed, and the event `answer_gap_with_value` (see
-[counts that do not fit](#counts-that-do-not-fit));
+WDDW2 whose kind of unit changed, `local_invalid_share` (above 0.5) while the
+last local answer taken held more than half invalid slots, and the event
+`answer_gap_with_value` (see
+[counts that do not fit](#counts-that-do-not-fit)), and the events of the
+month correction (`import_month_corrections`, `import_month_fix_…` and
+`import_month_doubtful`, see
+[import](#import-into-the-statistics));
 a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and
 `import_rows_not_on_the_hour` where they apply.

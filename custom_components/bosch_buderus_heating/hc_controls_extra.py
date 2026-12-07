@@ -16,15 +16,28 @@ policy needs; without that path nothing is created.
   (``seasonOptimizer/coolingThreshold`` and ``suWiCoolingThreshold``).
 - The setpoint optimization of a circuit and, only when found, its open
   window detection, as switches.
+- P90: the heating curve of a circuit, its base point (``heatCurveMin``) and
+  end point (``heatCurveMax``), and its room influence (``roomInfluence``)
+  as numbers, within the limits and on the step the gateway reports. The
+  base point never goes above the end point: a write reads the other point
+  again with it and is refused unsent when it would cross it (equal is
+  allowed, as on a room controller).
+- P90: the control type of a circuit (``controlType``) as a selection over
+  the values the gateway advertises, except single room control (``ISRC``),
+  which needs a room controller and would lock every circuit setting here.
 
 All of them are created enabled, except the open window detection of a
-circuit, which stays disabled (X67). They are settings of the heating
+circuit, which stays disabled (X67), and the control type, which stays
+disabled (P90, the user's decision: it changes how the circuit is
+controlled; the climate entity and the circuit settings follow the new value
+with the next reading). They are settings of the heating
 circuit itself; a room controller's circuit keeps its contracts. Pure data
 without Home Assistant imports. Expected, untested on a real installation.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping
 from typing import Final
@@ -32,6 +45,7 @@ from typing import Final
 from . import setting_tables
 from .pointt import Resource
 from .pointt.models import JsonScalar
+from .unit_contracts import TEMPERATURE_UNITS
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 _STRING: Final = frozenset({"stringValue"})
@@ -47,6 +61,34 @@ WINDOW_DETECTION_PATTERN: Final = _CIRCUIT + r"openWindowDetection/enabled$"
 HEATING_THRESHOLD_PATTERN: Final = r"^/system/seasonOptimizer/heatingThreshold$"
 COOLING_THRESHOLD_PATTERN: Final = r"^/system/seasonOptimizer/coolingThreshold$"
 CIRCUIT_COOLING_THRESHOLD_PATTERN: Final = _CIRCUIT + r"suWiCoolingThreshold$"
+HEAT_CURVE_MIN_PATTERN: Final = _CIRCUIT + r"heatCurveMin$"
+HEAT_CURVE_MAX_PATTERN: Final = _CIRCUIT + r"heatCurveMax$"
+ROOM_INFLUENCE_PATTERN: Final = _CIRCUIT + r"roomInfluence$"
+CONTROL_TYPE_PATTERN: Final = _CIRCUIT + r"controlType$"
+
+# P90: the two points of the heating curve; each is ordered against the other.
+_CURVE_POINTS: Final = {"heatCurveMin": "heatCurveMax", "heatCurveMax": "heatCurveMin"}
+_CURVE_LEAF: Final = re.compile(r"^(/heatingCircuits/[^/]+)/(heatCurveM(?:in|ax))$")
+# The refusal of a base point above the end point (also its translation key).
+CURVE_ORDER_REFUSAL: Final = "heat_curve_order"
+# Single room control: never a target of the selection (a room controller
+# runs the circuit then, and no circuit setting is changed here any more).
+ROOM_CONTROLLER_TYPE: Final = "ISRC"
+# The control types the sensor and the selection translate (wire codes).
+CONTROL_TYPES: Final = (
+    "room",
+    "outdoor",
+    "wdc",
+    "wdcoptimized",
+    "wdcsimplified",
+    "mpc",
+    "roomflowtemp",
+    "roompower",
+    "constants",
+    "valvefbcntrl",
+    "vbh",
+    "external",
+)
 
 # The modes of the cooling operation, as the circuit's heating modes.
 COOLING_MODES: Final = ("off", "manual", "auto")
@@ -97,6 +139,65 @@ def _temperature(
     )
 
 
+def curve_counterpart(path: str) -> str | None:
+    """The other point of the heating curve of the same circuit, else None."""
+    match = _CURVE_LEAF.fullmatch(path)
+    if match is None:
+        return None
+    return f"{match[1]}/{_CURVE_POINTS[match[2]]}"
+
+
+def curve_role(path: str) -> str | None:
+    """``"lower"`` for the base point and ``"upper"`` for the end point of a
+    circuit's heating curve, else None (the write order of the dialog)."""
+    match = _CURVE_LEAF.fullmatch(path)
+    if match is None:
+        return None
+    return "lower" if match[2] == "heatCurveMin" else "upper"
+
+
+def room_influence_unit(unit: str | None) -> str | None:
+    """The unit the room influence shows: a temperature difference, so K
+    also for a Celsius spelling; none without a unit or with "other"."""
+    if unit == "K" or TEMPERATURE_UNITS.get(unit or "") == "°C":
+        return "K"
+    return None
+
+
+def _number(resource: Resource) -> float | None:
+    value = resource.value
+    if (
+        not resource.has_value
+        or isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+    ):
+        return None
+    return float(value)
+
+
+def _curve_check(
+    resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
+) -> str | None:
+    """The room controller rule, then the order of the two points: the base
+    point at or below the end point. A circuit without the other point keeps
+    only the limits of the gateway; one whose other point has no valid
+    number refuses (the order cannot be checked)."""
+    if (reason := _circuit_guard(resource, value, readings)) is not None:
+        return reason
+    other_path = curve_counterpart(resource.path)
+    other = readings.get(other_path) if other_path is not None else None
+    if other is None or isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    bound = _number(other)
+    if bound is None:
+        return CURVE_ORDER_REFUSAL
+    lower = resource.path.endswith("/heatCurveMin")
+    if (value > bound) if lower else (value < bound):
+        return CURVE_ORDER_REFUSAL
+    return None
+
+
 BOOST_MODE_POLICY: Final = _switch(BOOST_MODE_PATTERN, guarded=True)
 SETPOINT_OPTIMIZATION_POLICY: Final = _switch(
     SETPOINT_OPTIMIZATION_PATTERN, guarded=True
@@ -124,6 +225,43 @@ CIRCUIT_COOLING_THRESHOLD_POLICY: Final = _temperature(
     CIRCUIT_COOLING_THRESHOLD_PATTERN, 1.0, guarded=True
 )
 
+# P90: the heating curve points, in whole degrees without an advertised step
+# (the advertised step else, counted from the minimum); enabled, because on a
+# weather-compensated circuit without a room sensor they are often the only
+# setting that changes the heat.
+HEAT_CURVE_MIN_POLICY: Final = NumberWritePolicy(
+    HEAT_CURVE_MIN_PATTERN, "C", 1.0, strict_grid=True, value_check=_curve_check
+)
+HEAT_CURVE_MAX_POLICY: Final = NumberWritePolicy(
+    HEAT_CURVE_MAX_PATTERN, "C", 1.0, strict_grid=True, value_check=_curve_check
+)
+# P90: the room influence is a temperature difference (K on the iCom
+# gateways); a Celsius spelling, no unit or "other" are taken as well, like
+# the app shows the number. Never a temperature device class.
+ROOM_INFLUENCE_POLICY: Final = NumberWritePolicy(
+    ROOM_INFLUENCE_PATTERN,
+    "",
+    1.0,
+    strict_grid=True,
+    accepted_units=frozenset({"K", "", "other", "C"}),
+    value_check=_circuit_guard,
+)
+CURVE_POLICIES: Final = (HEAT_CURVE_MIN_POLICY, HEAT_CURVE_MAX_POLICY)
+
+# P90: the control type over the advertised values (any code, unknown ones
+# shown as reported), at least two of them; never single room control, which
+# is left out of the options and so never written. No change while a room
+# controller runs the circuit. Disabled by default.
+CONTROL_TYPE_POLICY: Final = EnumWritePolicy(
+    CONTROL_TYPE_PATTERN,
+    _STRING,
+    frozenset(CONTROL_TYPES),
+    enabled_by_default=False,
+    ignored_options=frozenset({ROOM_CONTROLLER_TYPE, ""}),
+    min_options=2,
+    value_check=_circuit_guard,
+)
+
 # Only the known modes; at least two of them. A current mode that is not
 # known or not advertised stays shown as unknown; only the known advertised
 # modes are written.
@@ -141,6 +279,7 @@ ENUM_POLICIES: Final = (
     SETPOINT_OPTIMIZATION_POLICY,
     WINDOW_DETECTION_POLICY,
     COOLING_MODE_POLICY,
+    CONTROL_TYPE_POLICY,
 )
 NUMBER_POLICIES: Final = (
     BOOST_DURATION_POLICY,
@@ -148,6 +287,9 @@ NUMBER_POLICIES: Final = (
     HEATING_THRESHOLD_POLICY,
     COOLING_THRESHOLD_POLICY,
     CIRCUIT_COOLING_THRESHOLD_POLICY,
+    HEAT_CURVE_MIN_POLICY,
+    HEAT_CURVE_MAX_POLICY,
+    ROOM_INFLUENCE_POLICY,
 )
 # The switches of this module (the entities of ``switch``).
 SWITCH_POLICIES: Final = (
@@ -167,6 +309,10 @@ GENERIC_ONLY_POLICIES: Final = frozenset(
         WINDOW_DETECTION_POLICY,
         COOLING_MODE_POLICY,
         CIRCUIT_COOLING_THRESHOLD_POLICY,
+        HEAT_CURVE_MIN_POLICY,
+        HEAT_CURVE_MAX_POLICY,
+        ROOM_INFLUENCE_POLICY,
+        CONTROL_TYPE_POLICY,
     }
 )
 # All of them check the circuit's control type (``_circuit_guard``).
@@ -248,6 +394,9 @@ _NUMBERS: Final = (
         "circuit_cooling_threshold",
         "Kühlbeginn Außentemperatur",
     ),
+    (HEAT_CURVE_MIN_PATTERN, "heating_circuit_heat_curve_min", "Heizkurve Fußpunkt"),
+    (HEAT_CURVE_MAX_PATTERN, "heating_circuit_heat_curve_max", "Heizkurve Endpunkt"),
+    (ROOM_INFLUENCE_PATTERN, "heating_circuit_room_influence", "Raumeinfluss"),
 )
 
 
@@ -297,6 +446,10 @@ _ICONS: Final = (
     (COOLING_THRESHOLD_PATTERN, "mdi:snowflake-thermometer"),
     (CIRCUIT_COOLING_THRESHOLD_PATTERN, "mdi:snowflake-thermometer"),
     (COOLING_MODE_PATTERN, "mdi:snowflake"),
+    (HEAT_CURVE_MIN_PATTERN, "mdi:chart-bell-curve-cumulative"),
+    (HEAT_CURVE_MAX_PATTERN, "mdi:chart-bell-curve-cumulative"),
+    (ROOM_INFLUENCE_PATTERN, "mdi:home-thermometer-outline"),
+    (CONTROL_TYPE_PATTERN, "mdi:tune-variant"),
 )
 
 
@@ -316,6 +469,10 @@ _FUNCTIONS: Final = (
     ("circuit_cooling_threshold", CIRCUIT_COOLING_THRESHOLD_PATTERN),
     ("setpoint_optimization", SETPOINT_OPTIMIZATION_PATTERN),
     ("window_detection", WINDOW_DETECTION_PATTERN),
+    ("heat_curve_min", HEAT_CURVE_MIN_PATTERN),
+    ("heat_curve_max", HEAT_CURVE_MAX_PATTERN),
+    ("room_influence", ROOM_INFLUENCE_PATTERN),
+    ("control_type", CONTROL_TYPE_PATTERN),
 )
 
 

@@ -43,7 +43,10 @@ from tests.test_icom_source import (
 )
 
 __all__ = ("fast", "gateway")
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+# P82: no second between two requests to the simulated gateway.
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "socket_enabled", "icom_requests_without_gap"
+)
 SETUP = "custom_components.bosch_buderus_heating.async_setup_entry"
 STRINGS = (
     Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/strings.json"
@@ -447,7 +450,7 @@ async def test_the_view_of_the_system_reads_its_faults_by_the_icom_rules(
     async def build(host, gateway_id, inventory, **kwargs):
         seen.update(kwargs, gateway_id=gateway_id)
 
-    async def build_tree(hass, entry, runtime, target_id, gateway_id):
+    async def build_tree(hass, entry, runtime, target_id, gateway_id, **kwargs):
         seen.update(device_type="icom", gateway_id=gateway_id, tree=True)
 
     monkeypatch.setattr(managed_local_plant, "async_build_local_plant", build)

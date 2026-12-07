@@ -23,6 +23,10 @@ from custom_components.bosch_buderus_heating.wallbox_control import (
     OPTION_AUTHENTICATION_NAME,
 )
 from custom_components.bosch_buderus_heating.wallbox_entities import SPECS
+from custom_components.bosch_buderus_heating.wallbox_options import (
+    OPTION_WALLBOXES,
+    wallbox_key,
+)
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.managed_runtime import wait_for_sources, wallbox_coordinators
 from tests.helpers.options_menu import menu_note, outcome
@@ -191,19 +195,22 @@ async def test_wallbox_options_step(hass, wallbox_cloud):
             {OPTION_AUTHENTICATE: True, OPTION_AUTHENTICATION_NAME: "x" * 65},
         )
         assert invalid["errors"] == {OPTION_AUTHENTICATION_NAME: "wallbox_name_invalid"}
-        assert OPTION_AUTHENTICATE not in config.options
+        assert OPTION_WALLBOXES not in config.options
         result = await hass.config_entries.options.async_configure(
             invalid["flow_id"],
             {OPTION_AUTHENTICATE: True, OPTION_AUTHENTICATION_NAME: " Garage "},
         )
         assert await outcome(hass, result) == "wallbox_saved"
         assert "saved" in await menu_note(hass, result, "wallbox_saved")
-    assert config.options[OPTION_AUTHENTICATE] is True
-    assert config.options[OPTION_AUTHENTICATION_NAME] == "Garage"
+    # P48B: in the block of the wallbox, also with a single one.
+    block = config.options[OPTION_WALLBOXES][wallbox_key(GW)]
+    assert block[OPTION_AUTHENTICATE] is True
+    assert block[OPTION_AUTHENTICATION_NAME] == "Garage"
+    assert OPTION_AUTHENTICATE not in config.options
     # The entry loads again with the new options, and keeps them.
     assert await hass.config_entries.async_reload(config.entry_id)
     await wait_for_sources(hass, config, 1)
-    assert config.options[OPTION_AUTHENTICATE] is True
+    assert config.options[OPTION_WALLBOXES][wallbox_key(GW)] == block
     diagnostics = json.dumps(await async_get_config_entry_diagnostics(hass, config))
     assert "Garage" not in diagnostics
     assert await hass.config_entries.async_unload(config.entry_id)

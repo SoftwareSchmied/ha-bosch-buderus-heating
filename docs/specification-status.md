@@ -5,15 +5,17 @@ project specification. The source specification itself is intentionally not
 part of this repository. The status reflects implemented and verified code,
 not merely planned architecture.
 
-Status updated on **2026-11-30**. The current stable release, its
+Status updated on **2026-12-07**. The current stable release, its
 locally tested controls and remaining work are listed below.
 
-Since 2026-11-30, **0.9.3 is the current stable release.** It brings together
-the 0.9.3 pre-releases from 2026-11-20 on. What each release and
+Since 2026-12-07, **0.9.4 is the current stable release.** It brings together
+the 0.9.4 pre-releases from 2026-12-02 on. What each release and
 pre-release contains, and what was tested on real devices, is in the
 [CHANGELOG](../CHANGELOG.md); the installations reported so far are in
 [confirmed installations](confirmed-installations.md).
 
+0.9.3 (2026-11-30) added the local access for iCom gateways, also without a
+cloud account, and gave entities the entity IDs of their current names.
 0.9.2 (2026-11-19) added calculated values, the heat pump's own recordings and
 controls for more device families. 0.9.1 (2026-11-14) fixed the cloud sign-in of 0.9.0
 ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127))

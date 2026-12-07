@@ -36,13 +36,15 @@ CORE: dict[str, frozenset[str]] = {
             "Back",
             "Configure",
             "Devices & services",
+            # X147: the menu entry of an entry's diagnostics.
+            "Download diagnostics",
             "Next",
             "Reconfigure",
             "Repairs",
             "Submit",
         }
     ),
-    "de": frozenset({"Konfigurieren"}),
+    "de": frozenset({"Diagnosedaten herunterladen", "Konfigurieren"}),
 }
 _BOLD = re.compile(r"\*\*([^*\n]+?)\*\*")
 _PATH = re.compile(r"\s*(?:→|>)\s*")

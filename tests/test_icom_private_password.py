@@ -408,14 +408,21 @@ def test_the_english_texts_name_case_length_and_the_reset():
     wrong = options["error"]["icom_invalid_auth"]
     assert "upper and lower case" in wrong and "4 to 16 characters" in wrong
     assert "after a reset" in wrong and "same Wi-Fi as the gateway" in wrong
+    # P65: also here the old device app first, the current app second.
+    assert wrong.index("old device app that connects only locally") < wrong.index(
+        "HomeCom Easy, MyBuderus"
+    )
+    assert "does not always set it on the gateway" in wrong
     for text in (
         options["error"]["icom_no_private_password"],
         options["step"]["connection_test_auth_icom_reset"]["description"],
     ):
         assert "no private password stored" in text
         assert "old device app" in text and "same Wi-Fi as the gateway" in text
-        # P16.5: the current app is named first, the old device app second.
-        assert text.index("HomeCom Easy, MyBuderus") < text.index("old device app")
+        # X141: the old device app first (pairing in the current app does
+        # not always set the password on the gateway), the current app second.
+        assert text.index("old device app") < text.index("HomeCom Easy, MyBuderus")
+        assert "does not always set it on the gateway" in text
     assert (
         "dashes and spaces are ignored"
         in (options["step"]["icom_access"]["data_description"]["gateway_password"])

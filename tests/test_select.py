@@ -37,7 +37,7 @@ from custom_components.bosch_buderus_heating.writes import (
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     SILENT_MODE_POLICY,
 )
-from tests.ha_test_helpers import MockConfigEntry
+from tests.ha_test_helpers import MockConfigEntry, device_info_dict
 
 PATH = "/heatingCircuits/hc1/operationMode"
 SILENT_MODE_PATH = "/system/silentMode/enabled"
@@ -86,7 +86,9 @@ def test_control_shape_and_identity(hass: HomeAssistant) -> None:
     assert entity.name == "Heating circuit 1 \N{EN DASH} Operating mode"
     assert entity.suggested_object_id == entity.name
     assert entity.unique_id == ("gateway-one:heatingCircuits:hc1:operationMode:control")
-    assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
+    assert device_info_dict(entity.device_info)["identifiers"] == {
+        (DOMAIN, "gateway-one")
+    }
     assert entity.entity_description.entity_registry_enabled_default
 
 

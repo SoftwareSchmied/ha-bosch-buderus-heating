@@ -246,6 +246,10 @@ sketches):
 6. Paste the complete address into the dialog and select **OK**. The whole
    console line works too; Home Assistant takes the address from it.
 
+In Firefox, or when Chrome signs in with a saved passkey and shows no app
+address, use the [network method](#network-method-firefox-and-chrome)
+instead.
+
 The detailed steps follow. Use Google Chrome on a computer for the steps below. Open Developer Tools
 before signing in and keep its messages across page changes:
 
@@ -300,7 +304,8 @@ before signing in and keep its messages across page changes:
     Assistant takes the app address from it, even with quotes or line breaks.
 16. Select **OK**.
 
-If the Console contains no matching message, follow
+If the Console contains no matching message, use the
+[network method](#network-method-firefox-and-chrome) or follow
 [Chrome Console is empty or the redirect address is missing](#chrome-console-is-empty-or-the-redirect-address-is-missing).
 Always use the redirect address from the same attempt as the currently open
 Home Assistant setup dialog. An address from an older attempt is rejected for
@@ -408,6 +413,16 @@ Without any entry of this integration yet, the notice sets the gateway up with
 **Local access only**: continuing creates an entry without a cloud and opens
 its local setup, with the found address offered. With an entry, the notice asks
 which existing setup the gateway belongs to.
+A gateway that a saved local access already reaches (for example saved with a
+host name while it announces an IP address) shows no notice: one TLS
+handshake per announced home-network address, without a request or token,
+shows the certificate confirmed during setup. The certificate seen is kept for
+five minutes and compared with the saved accesses each time, so a removed
+access no longer hides its gateway. After a local access is saved, an open
+notice of its gateway closes the same way, also when the access uses a host
+name or another address; a notice you have already continued stays. If the
+check cannot run then (its limit of handshakes is reached or the gateway does
+not answer), the notice stays open and you can dismiss it yourself.
 
 <a id="everyday-operation-in-the-development-version"></a>
 
@@ -680,7 +695,14 @@ Was das Entfernen bewirkt und was nicht:
 - **Some entities "not provided":** if parts of the system were missing after
   the start, the integration searches them again 5, 15 and 60 minutes later
   and then every six hours until one day has passed. The log names the missing
-  parts as path templates.
+  parts as path templates. Since 0.9.4 parts that an earlier start read are
+  searched every hour from the first hour on (as long as they were read
+  within the last 30 days), and again with short gaps when the gateway
+  answers after an outage, for example after a power cut of the heating
+  system. A control
+  missing for more than an hour shows a repair notice with its name and the
+  time since when it is missing; it goes away by itself once the control is
+  back. Reloading does not help while the gateway does not report the part.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.
@@ -719,8 +741,12 @@ to open the app address. It is not enough to identify an expired token.
    **Copy link address** and paste the full address into the still-open
    Home Assistant dialog.
 5. Other browsers, for example Firefox or Edge, sometimes show no such
-   message at all. Start a new attempt and sign in again with its new link in
-   Chrome.
+   message at all. Use the [network method](#network-method-firefox-and-chrome)
+   there; it works in Firefox and Chrome alike. If Chrome signs in with a
+   saved passkey, the Console may show only a blocked form submission
+   (Content Security Policy), for example *Sending form data to
+   'com.bosch…://app/login…' … blocked*, without a code. Use the network
+   method or another browser then.
 6. If no address appears, note the page displayed after sign-in. If it is the
    SingleKey ID account home page, follow
    [SingleKey ID home page appears after sign-in](#singlekey-id-home-page-appears-after-sign-in).
@@ -767,8 +793,12 @@ oder der Browser versucht hat, die App-Adresse zu öffnen.
    über **Link-Adresse kopieren** vollständig in den offenen HA-Dialog. Die
    ganze Meldungszeile geht auch; Home Assistant entnimmt ihr die Adresse.
 5. Andere Browser, etwa Firefox oder Edge, zeigen diese Meldung manchmal gar
-   nicht. Starte einen neuen Anmeldeversuch und melde dich mit dessen neuem
-   Link in Chrome erneut an.
+   nicht. Nutze dort die [Netzwerk-Methode](#deutsch-netzwerk-methode); sie
+   funktioniert in Firefox und Chrome gleich. Meldet sich Chrome mit einem
+   gespeicherten Passkey an, zeigt die Konsole eventuell nur ein blockiertes
+   Formular (Content Security Policy), etwa *Sending form data to
+   'com.bosch…://app/login…' … blocked*, ohne Code. Nutze dann die
+   Netzwerk-Methode oder einen anderen Browser.
 6. Bleibt die Adresse aus, nenne bei einer Rückfrage die Chrome-Version,
    das Betriebssystem, die HA- und Integrationsversion sowie die nach der
    Anmeldung angezeigte Seite oder Fehlermeldung. Schreibe dazu, ob die
@@ -781,6 +811,60 @@ und Pfad ohne den Teil ab `?` oder `#`. Veröffentliche keine App-Rückleitungsa
 Anmeldecodes, Tokens oder Kontodaten, auch nicht in Screenshots.
 **Protokoll beibehalten** erhält vorhandene Meldungen bei Seitenwechseln,
 garantiert aber nicht, dass die erwartete Meldung entsteht.
+
+### Network method (Firefox and Chrome)
+
+The app address is also the target of a redirect that the browser records in
+its **Network** tab. This works in Firefox and Chrome, also when the Console
+shows nothing or only a blocked form submission (for example with a passkey
+saved in Chrome).
+
+1. Start a fresh sign-in attempt in Home Assistant. Keep that dialog open and
+   open its **SingleKey ID** link in a new tab.
+2. In that tab, press `F12` **before signing in** and select **Network**.
+   Turn on **Preserve log** (Chrome: check box in the Network toolbar;
+   Firefox: gear icon in the Network toolbar → **Persist Logs**), so the list
+   is kept when the page changes.
+3. Sign in with the SingleKey ID account of your heating app and complete all
+   steps.
+4. Type `callback` into the filter field of the Network tab and select the
+   request `callback` with status **302**.
+5. Under **Headers** → **Response Headers**, find `location`. Its value is
+   the app address (`com.bosch.tt.dashtt.pointt://app/login?code=...` or
+   `com.buderus.tt.dashtt://app/login?code=...`). Copy the complete value
+   (Firefox: right-click → **Copy Value**; Chrome: select the value and copy
+   it). The whole line `location: ...` works too.
+6. Paste it into the still-open Home Assistant dialog and select **OK**.
+
+The same rules apply as for the Console: use the address of the current
+attempt only, within ten minutes, and never share it.
+
+#### Deutsch: Netzwerk-Methode
+
+Die App-Adresse ist auch das Ziel einer Weiterleitung, die der Browser im Tab
+**Netzwerk** festhält. Das geht in Firefox und Chrome, auch wenn die Konsole
+nichts oder nur ein blockiertes Formular zeigt (etwa mit einem in Chrome
+gespeicherten Passkey).
+
+1. Starte in Home Assistant einen neuen Anmeldeversuch, lasse den Dialog
+   offen und öffne dessen **SingleKey ID**-Link in einem neuen Tab.
+2. Drücke in diesem Tab **vor der Anmeldung** `F12` und wähle **Netzwerk**.
+   Aktiviere **Protokoll beibehalten** (Chrome: Kontrollkästchen in der
+   Netzwerk-Leiste; Firefox: Zahnrad der Netzwerk-Leiste → **Logs
+   beibehalten**), damit die Liste beim Seitenwechsel erhalten bleibt.
+3. Melde dich mit dem SingleKey-ID-Konto deiner Heizungs-App an und schließe
+   alle Schritte ab.
+4. Gib `callback` in das Filterfeld des Netzwerk-Tabs ein und wähle die
+   Anfrage `callback` mit Status **302**.
+5. Suche unter **Header** → **Antwort-Header** den Eintrag `location`. Sein
+   Wert ist die App-Adresse (`com.bosch.tt.dashtt.pointt://app/login?code=...`
+   oder `com.buderus.tt.dashtt://app/login?code=...`). Kopiere den ganzen Wert
+   (Firefox: Rechtsklick → **Wert kopieren**; Chrome: Wert markieren und
+   kopieren). Die ganze Zeile `location: ...` geht auch.
+6. Füge ihn in den offenen HA-Dialog ein und wähle **OK**.
+
+Es gelten dieselben Regeln wie bei der Konsole: nur die Adresse des aktuellen
+Versuchs, innerhalb von zehn Minuten, und niemals veröffentlichen.
 
 ### SingleKey ID home page appears after sign-in
 
@@ -979,8 +1063,9 @@ gateway with 428, the integration reads 15 single readings of the system
 water circuit) once in one bulk request, with each new attempt after the
 pause. Readings that answer with data are used: their entities appear and the
 notice goes. While the integration runs on these single readings, it reads
-the main paths again once an hour in one request; once they answer (for
-example after the pairing was fixed in the app), it discovers the whole
+the main paths again once an hour in one request; once they answer with
+data (an empty list is no data; for example after the pairing was fixed in
+the app), it discovers the whole
 system by itself, without a reload. If that discovery is refused with 428
 again and the single readings get no answer (a timeout, a rate limit or only
 empty values), the single readings in use stay, no notice appears and the
@@ -1159,6 +1244,10 @@ First determine where the search fails:
   error involving `bosch_buderus_heating`.
 
 ## Request help
+
+Attach the diagnostics of the entry, not those of a single device: **⋮** next
+to the entry (under "Hubs") → **Download diagnostics**; the file name starts
+with `config_entry-` (see [Download diagnostics](diagnostics.md#download-diagnostics)).
 
 Always remove the following data before sharing diagnostics:
 

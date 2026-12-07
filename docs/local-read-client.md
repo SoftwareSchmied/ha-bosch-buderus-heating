@@ -86,8 +86,9 @@ request all of it. History windows and discovery have separate limits.
 | An answer the schema accepts but the decoder cannot handle | Path error `local_decode_failed` of that path only; logged once per path template and error type as a warning |
 | HTTP 401 | Access error; this client stops until credentials are deliberately replaced |
 | Any certificate change | Access error; this client stops until trust is explicitly confirmed |
-| HTTP 429 or 503 | Access error and the complete valid `Retry-After` pause, otherwise 60 seconds |
-| Other HTTP 5xx, DNS, connection or TLS failure, or timeout before headers | Access error and a 60-second pause |
+| HTTP 5xx of a path that never gave a value (a read of the polling service for a path without a value so far; 0.9.4, #168) | Path error `service_unavailable` of that path only, without a pause and without its `Retry-After`: some gateways answer a path they do not support with a server error instead of 404. It is an access error as below when the answer before it was a server error as well (two in a row, whatever the paths); a path that already answered such a path error in this run never pauses the access again and does not count towards two in a row. The latency brake applies either way |
+| HTTP 429, or 503 otherwise | Access error and the complete valid `Retry-After` pause, otherwise 60 seconds |
+| Other HTTP 5xx otherwise, DNS, connection or TLS failure, or timeout before headers | Access error and a 60-second pause |
 
 No error response body is included in a result. Problems use fixed codes.
 Results do not refresh or clear a previously successful value. The polling

@@ -117,7 +117,7 @@ async def test_an_answer_of_a_source_that_ended_is_dropped() -> None:
     state = {"current": True}
     source.current = lambda: state["current"]  # type: ignore[method-assign]
 
-    async def read(_request):
+    async def read(_request, **_options):
         state["current"] = False
         return _success()
 
@@ -136,7 +136,7 @@ async def test_a_source_closed_during_the_read_gives_nothing() -> None:
 async def test_cancelling_the_caller_is_not_swallowed() -> None:
     started = asyncio.Event()
 
-    async def read(_request):
+    async def read(_request, **_options):
         started.set()
         await asyncio.sleep(60)
 
@@ -155,7 +155,7 @@ async def test_cancelling_the_caller_is_not_swallowed() -> None:
 async def test_cancelling_the_caller_of_a_system_read_is_not_swallowed() -> None:
     started = asyncio.Event()
 
-    async def read(_request):
+    async def read(_request, **_options):
         started.set()
         await asyncio.sleep(60)
 
@@ -219,7 +219,7 @@ async def test_the_connection_test_of_a_replaced_source_is_not_running() -> None
 async def test_the_connection_test_does_not_swallow_a_cancelled_caller() -> None:
     started = asyncio.Event()
 
-    async def read(_request):
+    async def read(_request, **_options):
         started.set()
         await asyncio.sleep(60)
 

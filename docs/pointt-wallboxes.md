@@ -235,6 +235,22 @@ authentication is refused or unclear, no start is sent. The
 optional authentication name is the name the vendor app uses; it stays in
 the entry options and never appears in diagnostics.
 
+**Settings per wallbox (X118):** authentication before a start, the
+authentication name and **Read charging history** apply to one wallbox
+only. With more than one wallbox, **Settings → Wallbox** first asks which
+wallbox, then shows the same form for it; with a single wallbox the form
+opens directly. Either way the form saves the settings of that wallbox,
+kept in the entry options under an opaque key (never the wallbox ID). A
+wallbox added later starts with the defaults (all off), not with the
+settings of another wallbox. **Update from 0.9.3 or older:** the settings
+saved so far go once, at the first start, to each wallbox the entry
+already had; a wallbox that is new at that start gets the defaults. After a
+way back to 0.9.3, set the wallbox settings there again (0.9.3 reads them
+only from the entry); the next update takes those over, they win over
+the settings kept from the first update. Like
+the authentication name, these settings never appear in the diagnostics.
+Tested with simulated wallboxes only.
+
 **Refusals:** a command or setting the wallbox refuses with a client
 error (HTTP 4xx) shows the message that the change was refused and nothing
 was changed (since 0.9.3-beta.8; before, the general failure message); it is
@@ -549,6 +565,21 @@ Authentifizierung abgelehnt oder bleibt sie unklar, wird kein Start
 gesendet. Der optionale Authentifizierungsname ist der Name, den die
 Hersteller-App verwendet; er bleibt in den Optionen des Eintrags und
 erscheint nie in der Diagnose.
+
+**Einstellungen je Wallbox (X118):** Authentifizierung vor einem Start,
+Authentifizierungsname und **Ladeverlauf lesen** gelten immer nur für eine
+Wallbox. Mit mehr als einer Wallbox fragt **Einstellungen → Wallbox**
+zuerst nach der Wallbox und zeigt dann dasselbe Formular für sie; mit nur
+einer Wallbox öffnet sich das Formular direkt. In beiden Fällen speichert
+es die Einstellungen dieser Wallbox, in den Optionen des Eintrags unter
+einem undurchsichtigen Schlüssel (nie die Wallbox-ID). Eine später
+hinzugefügte Wallbox startet mit den Standardwerten (alles aus), nicht mit
+den Einstellungen einer anderen Wallbox. **Update von 0.9.3 oder älter:**
+Die bisher gespeicherten Einstellungen gehen beim ersten Start einmalig an
+jede Wallbox, die der Eintrag schon hatte; eine bei diesem Start neue
+Wallbox erhält die Standardwerte. Wie der Authentifizierungsname erscheinen
+diese Einstellungen nie in der Diagnose. Nur mit simulierten Wallboxen
+getestet.
 
 **Ablehnungen:** Lehnt die Wallbox einen Befehl oder eine Einstellung mit
 einem Client-Fehler (HTTP 4xx) ab, erscheint die Meldung, dass die Änderung

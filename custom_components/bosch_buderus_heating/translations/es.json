@@ -212,6 +212,7 @@
       "local_incomplete_system": "La pasarela todavía está recopilando la información de su instalación. Puede tardar unos minutos. Espera unos minutos y vuelve a probar la comprobación de lectura.",
       "local_invalid_response": "No se pudo verificar una respuesta necesaria de la pasarela.",
       "local_identity_unverified": "Esta instalación aún no se ha emparejado de forma inequívoca. La primera configuración requiere un acceso a la nube disponible e identificadores de pasarela y de módulo coincidentes de ambas interfaces. Los vínculos verificados se pueden usar después sin la nube.",
+      "local_identity_incomparable": "No se pudieron comparar la nube y el acceso local, por ejemplo porque uno de los dos aún no informa de forma completa los datos de la instalación o porque ningún módulo tiene número de serie en ambos lados. No se trata de una contradicción. No se guardó nada. Inténtalo de nuevo más tarde; si el mensaje persiste, adjunta el diagnóstico de la entrada a un issue en GitHub.",
       "local_identity_conflict": "La identidad de la pasarela entra en conflicto con la instalación seleccionada o con otra configuración.",
       "local_configuration_changed": "La conexión o la instalación seleccionada ha cambiado. Cierra este cuadro de diálogo y revisa la configuración actual antes de continuar.",
       "local_pending_exists": "Existe otro intento pendiente para esta instalación o dirección de pasarela. Reanúdalo o descártalo de forma deliberada primero.",
@@ -228,7 +229,7 @@
       "local_plant_known": "Esta pasarela ya pertenece a una instalación configurada. Elige esa instalación en lugar de una nueva.",
       "p16_icom_cannot_connect": "La pasarela no respondió. Comprueba la dirección y que se pueda acceder a la pasarela por el puerto 80.",
       "p16_icom_invalid_auth": "No se pudo descifrar la respuesta de la pasarela. Comprueba ambas contraseñas; se distinguen mayúsculas y minúsculas. La contraseña privada es la contraseña personal de la pasarela (de 4 a 16 caracteres), definida en la aplicación actual al emparejar la pasarela o en la antigua aplicación del aparato.",
-      "p16_icom_no_private_password": "La pasarela no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva: la aplicación actual (HomeCom Easy, MyBuderus) te pide una al emparejar la pasarela; como alternativa, usa la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después vuelve a intentarlo aquí con la misma contraseña.",
+      "p16_icom_no_private_password": "La pasarela no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva, preferiblemente en la antigua aplicación del aparato que solo se conecta localmente (por ejemplo MyDevice, EasyRemote o IVT Anywhere), con el teléfono en la misma red Wi-Fi que la pasarela. El emparejamiento en la aplicación actual (HomeCom Easy, MyBuderus) también pide una, pero no siempre la establece en la pasarela. Después vuelve a intentarlo aquí con la misma contraseña.",
       "p16_icom_busy": "La pasarela está ocupada. Inténtalo de nuevo en unos minutos.",
       "p16_icom_invalid_host": "Introduce una dirección IP o un nombre de host de tu red doméstica.",
       "p16_icom_invalid_gateway_password": "Introduce la contraseña de la pasarela de la etiqueta del aparato.",
@@ -623,11 +624,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Prueba de conexión",
-        "description": "Error de inicio de sesión: las contraseñas no corresponden a la pasarela. Compruébalas mediante «Cambiar los datos de acceso iCom». Causa más frecuente: la contraseña privada no coincide con la que tiene la pasarela. Es la contraseña personal de la pasarela (de 4 a 16 caracteres), definida al emparejar la pasarela en la aplicación o en la antigua aplicación del aparato. Si no estás seguro de cuál es, o tras un restablecimiento, defínela de nuevo. La aplicación actual (HomeCom Easy, MyBuderus) pide una nueva al emparejar la pasarela si no hay ninguna guardada. Como alternativa, defínela en la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después introduce aquí la misma. Una contraseña en la pantalla del aparato de calefacción no es esta contraseña."
+        "description": "Error de inicio de sesión: las contraseñas no corresponden a la pasarela. Compruébalas mediante «Cambiar los datos de acceso iCom». Causa más frecuente: la contraseña privada no coincide con la que tiene la pasarela. Es la contraseña personal de la pasarela (de 4 a 16 caracteres), definida al emparejar la pasarela en la aplicación o en la antigua aplicación del aparato. Si no estás seguro de cuál es, o tras un restablecimiento, defínela de nuevo, preferiblemente en la antigua aplicación del aparato que solo se conecta localmente (por ejemplo MyDevice, EasyRemote o IVT Anywhere), con el teléfono en la misma red Wi-Fi que la pasarela. El emparejamiento en la aplicación actual (HomeCom Easy, MyBuderus) pide una nueva si no hay ninguna guardada, pero no siempre la establece en la pasarela. Después introduce aquí la misma. Una contraseña en la pantalla del aparato de calefacción no es esta contraseña."
       },
       "connection_test_auth_icom_reset": {
         "title": "Prueba de conexión",
-        "description": "Error de inicio de sesión: la pasarela ya no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva. La aplicación actual (HomeCom Easy, MyBuderus) te pide una al emparejar la pasarela; como alternativa, usa la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después introduce la misma mediante «Cambiar los datos de acceso iCom»."
+        "description": "Error de inicio de sesión: la pasarela ya no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva, preferiblemente en la antigua aplicación del aparato que solo se conecta localmente (por ejemplo MyDevice, EasyRemote o IVT Anywhere), con el teléfono en la misma red Wi-Fi que la pasarela. El emparejamiento en la aplicación actual (HomeCom Easy, MyBuderus) también pide una, pero no siempre la establece en la pasarela. Después introduce la misma mediante «Cambiar los datos de acceso iCom»."
       },
       "connection_test_certificate_changed": {
         "title": "Prueba de conexión",
@@ -687,7 +688,7 @@
       },
       "connection_enabled": {
         "title": "Activar o desactivar el acceso",
-        "description": "Desactivarlo afecta solo a este acceso. Las demás conexiones siguen funcionando. Se conservan las instalaciones y las entidades.",
+        "description": "Desactivarlo afecta solo a este acceso. Las demás conexiones siguen funcionando. Se conservan las instalaciones y las entidades. Con el acceso a la nube desactivado, una instalación iCom con un acceso local activado se lee y controla por completo a través de él.",
         "data": {
           "enabled": "Acceso activado"
         }
@@ -708,7 +709,7 @@
       },
       "connection_remove_cloud": {
         "title": "Eliminar el acceso a la nube",
-        "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (los contadores continúan desde el último valor mostrado); una instalación iCom conserva además sus controles a través del acceso local, cualquier otra instalación queda en solo lectura. Las instalaciones sin ese acceso conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa temporal, desactiva el acceso en su lugar.",
+        "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (los contadores continúan desde el último valor mostrado); una instalación iCom conserva además sus controles a través del acceso local, cualquier otra instalación queda en solo lectura. Las instalaciones sin ese acceso conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa, desactiva el acceso en su lugar: el inicio de sesión se conserva. Una instalación iCom con un acceso local activado funciona entonces también por completo a través de él, incluso de forma permanente.",
         "data": {
           "confirm": "Eliminar este acceso"
         }
@@ -853,6 +854,10 @@
         "data": {
           "interval": "Intervalo objetivo para los valores en tiempo real"
         }
+      },
+      "local_polling_tree": {
+        "title": "Consulta local",
+        "description": "Este acceso lee toda la instalación. Recursos confirmados: {known}, disponibles ahora: {available}. Aquí los intervalos son fijos: los valores en vivo cada dos minutos, los valores más lentos con menos frecuencia; la documentación describe los intervalos exactos. Por eso el intervalo de este acceso no tiene efecto y no se muestra; se mantiene guardado y se aplica en cuanto un acceso a la nube lee la instalación."
       },
       "local_values": {
         "title": "Valores locales para las entidades existentes",
@@ -1115,6 +1120,13 @@
           "wallbox_history": "Desactivado por defecto. Aproximadamente cada 30 minutos (cada 60 minutos en el perfil respetuoso con la nube) se lee la última carga (inicio, fin, duración, energía) y la energía de este mes procedente de la red y de la solar. Nunca se leen nombres de tarjetas, usuarios ni de autenticación."
         }
       },
+      "wallbox_choice": {
+        "title": "Seleccionar punto de recarga",
+        "description": "Cada punto de recarga tiene su propia configuración.",
+        "data": {
+          "wallbox": "Punto de recarga"
+        }
+      },
       "result_wallbox_saved": {
         "title": "Resultado",
         "description": "Los ajustes del punto de recarga se han guardado."
@@ -1328,9 +1340,11 @@
       "controls_locked": "El equipo bloquea actualmente este ajuste. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo más tarde.",
       "controls_unused": "El equipo no utiliza este ajuste en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_curve_order": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_heat_curve_order": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_weather_control_off": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_extra_dhw_duration_zero": "El agua caliente extra necesita una duración de más de 0 minutos. Ajusta primero la duración. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "extra_hot_water_full_hours": "Esta instalación define la duración del agua caliente extra en horas completas. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_wddw2_manual_unknown": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_rejected": "El equipo no acepta este valor en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Comprueba el valor o vuelve a cargar los valores.",
       "cloud_already_connected": "Ya hay una conexión a la nube configurada. Usa sus ajustes de conexión para seleccionar más dispositivos o volver a iniciar sesión. Todavía no se admite un segundo inicio de sesión paralelo en la nube.",
       "cloud_setup_in_progress": "Ya hay otra configuración de la nube abierta. Termina o cierra primero ese cuadro de diálogo.",
@@ -1372,6 +1386,7 @@
       "local_incomplete_system": "La pasarela todavía está recopilando la información de su instalación. Puede tardar unos minutos. Espera unos minutos y vuelve a probar la comprobación de lectura.",
       "local_invalid_response": "No se pudo verificar una respuesta necesaria de la pasarela.",
       "local_identity_unverified": "Esta instalación aún no se ha emparejado de forma inequívoca. La primera configuración requiere un acceso a la nube disponible e identificadores de pasarela y de módulo coincidentes de ambas interfaces. Los vínculos verificados se pueden usar después sin la nube.",
+      "local_identity_incomparable": "No se pudieron comparar la nube y el acceso local, por ejemplo porque uno de los dos aún no informa de forma completa los datos de la instalación o porque ningún módulo tiene número de serie en ambos lados. No se trata de una contradicción. No se guardó nada. Inténtalo de nuevo más tarde; si el mensaje persiste, adjunta el diagnóstico de la entrada a un issue en GitHub.",
       "local_identity_conflict": "La identidad de la pasarela entra en conflicto con la instalación seleccionada o con otra configuración.",
       "local_configuration_changed": "La conexión o la instalación seleccionada ha cambiado. Cierra este cuadro de diálogo y revisa la configuración actual antes de continuar.",
       "local_pending_exists": "Existe otro intento pendiente para esta instalación o dirección de pasarela. Reanúdalo o descártalo de forma deliberada primero.",
@@ -1392,6 +1407,7 @@
       "cloud_local_first_local_busy": "El acceso local de esta instalación está ocupado con sus consultas periódicas. No se guardó nada. Espera un momento e inténtalo de nuevo.",
       "cloud_rate_limited_until": "La nube ha solicitado una pausa hasta {until}. No se guardó nada. Inténtalo de nuevo después.",
       "cloud_local_first_conflict": "La nube y el acceso local no describen la misma instalación. No se guardó nada. Desmarca esta instalación para seguir usándola solo a través de su acceso local.",
+      "cloud_local_first_incomparable": "No se pudieron comparar la nube y el acceso local, por ejemplo porque uno de los dos aún no informa de forma completa los datos de la instalación o porque ningún módulo tiene número de serie en ambos lados. No se trata de una contradicción. No se guardó nada. Inténtalo de nuevo más tarde; mientras tanto, desmarca esta instalación para seguir usándola a través de su acceso local. Si el mensaje persiste, adjunta el diagnóstico de la entrada a un issue en GitHub.",
       "local_plant_known": "Esta pasarela ya pertenece a una instalación configurada. Elige esa instalación en lugar de una nueva.",
       "auth_expired": "Este intento de inicio de sesión ha caducado. Abre el nuevo enlace de SingleKey ID que aparece arriba e inicia sesión de nuevo.",
       "auth_restart": "Este intento de inicio de sesión ya no se puede usar. Abre el nuevo enlace de SingleKey ID que aparece arriba e inicia sesión de nuevo.",
@@ -1409,8 +1425,8 @@
       "wallbox_name_invalid": "El nombre puede contener hasta 64 caracteres imprimibles.",
       "switch_program_aircon_setting": "Elige un modo que ofrezca el aire acondicionado y, para él, una temperatura dentro de su rango y sus pasos y una de sus velocidades de ventilador.",
       "icom_cannot_connect": "La pasarela no respondió. Comprueba la dirección y que se pueda acceder a la pasarela por el puerto 80.",
-      "icom_invalid_auth": "No se pudo descifrar la respuesta de la pasarela. Comprueba ambas contraseñas; se distinguen mayúsculas y minúsculas. Causa más frecuente: la contraseña privada no coincide con la que tiene la pasarela. Es la contraseña personal de la pasarela (de 4 a 16 caracteres), definida al emparejar la pasarela en la aplicación o en la antigua aplicación del aparato. Si no estás seguro de cuál es, o tras un restablecimiento, defínela de nuevo. La aplicación actual (HomeCom Easy, MyBuderus) pide una nueva al emparejar la pasarela si no hay ninguna guardada. Como alternativa, defínela en la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después introduce aquí la misma. Una contraseña en la pantalla del aparato de calefacción no es esta contraseña.",
-      "icom_no_private_password": "La pasarela no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva. La aplicación actual (HomeCom Easy, MyBuderus) te pide una al emparejar la pasarela; como alternativa, usa la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después vuelve a intentarlo aquí con la misma contraseña.",
+      "icom_invalid_auth": "No se pudo descifrar la respuesta de la pasarela. Comprueba ambas contraseñas; se distinguen mayúsculas y minúsculas. Causa más frecuente: la contraseña privada no coincide con la que tiene la pasarela. Es la contraseña personal de la pasarela (de 4 a 16 caracteres), definida al emparejar la pasarela en la aplicación o en la antigua aplicación del aparato. Si no estás seguro de cuál es, o tras un restablecimiento, defínela de nuevo, preferiblemente en la antigua aplicación del aparato que solo se conecta localmente (por ejemplo MyDevice, EasyRemote o IVT Anywhere), con el teléfono en la misma red Wi-Fi que la pasarela. El emparejamiento en la aplicación actual (HomeCom Easy, MyBuderus) pide una nueva si no hay ninguna guardada, pero no siempre la establece en la pasarela. Después introduce aquí la misma. Una contraseña en la pantalla del aparato de calefacción no es esta contraseña.",
+      "icom_no_private_password": "La pasarela no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva, preferiblemente en la antigua aplicación del aparato que solo se conecta localmente (por ejemplo MyDevice, EasyRemote o IVT Anywhere), con el teléfono en la misma red Wi-Fi que la pasarela. El emparejamiento en la aplicación actual (HomeCom Easy, MyBuderus) también pide una, pero no siempre la establece en la pasarela. Después vuelve a intentarlo aquí con la misma contraseña.",
       "icom_busy": "La pasarela está ocupada. Inténtalo de nuevo en unos minutos.",
       "p16_icom_not_found": "Ninguna pasarela de la red doméstica respondió con estas contraseñas. Comprueba ambas contraseñas o introduce la dirección de la pasarela.",
       "p16_icom_several_found": "Más de una pasarela respondió con estas contraseñas: {found}. Introduce la dirección de la que quieres usar.",
@@ -1787,6 +1803,10 @@
       "title": "Configuración sin terminar",
       "description": "La entrada «{title}» aún no tiene ningún acceso. Selecciona **Configurar** en ella y después «Configurar el acceso local» (o conecta un acceso a la nube)."
     },
+    "unknown_local_access": {
+      "title": "Acceso local de una versión más reciente",
+      "description": "La entrada «{title}» tiene un acceso local que configuró una versión más reciente de esta integración. Esta versión no conoce este tipo de acceso: sigue guardado, pero no se usa, y los demás accesos siguen funcionando. Actualiza la integración para volver a usarlo o elimina el acceso en **Configurar → Conexiones**."
+    },
     "local_only_entities_continued": {
       "title": "Las entidades leen ahora a través del acceso local",
       "description": "{count} entidades en uso muestran ahora su valor a través del acceso local, con el valor de la nube como segunda fuente: {entities}. Sus ID de entidad, ajustes e historial se mantienen, así que las automatizaciones, los scripts y los paneles siguen funcionando. Sus nombres, categorías y estados siguen ahora el valor local. Puedes ignorar este aviso; desaparece tras el siguiente reinicio."
@@ -1809,7 +1829,23 @@
     },
     "entity_ids_kept": {
       "title": "ID de entidad conservados porque el nuevo está ocupado",
-      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad (antiguo → deseado): {entities}. Conservan sus ID de entidad y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad. Puedes ignorar este aviso."
+      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad o el nuevo ID de entidad ya tiene un historial propio (antiguo → deseado): {entities}. Conservan sus ID de entidad, su historial y sus estadísticas y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad; Home Assistant no une dos historiales y mantiene el anterior bajo el ID de entidad antiguo. Puedes ignorar este aviso."
+    },
+    "entity_ids_renamed_pages": {
+      "title": "ID de entidad adaptados a los nombres actuales ({page}/{pages})",
+      "description": "{count} ID de entidad aún llevaban los nombres antiguos de sus entidades y ahora corresponden a los nombres actuales, como en una instalación nueva (antiguo → nuevo): {entities}. Los ajustes, el historial y las estadísticas se han movido con ellos. Las automatizaciones, los scripts, los paneles y las plantillas que usan un ID de entidad antiguo necesitan el nuevo. Home Assistant no actualiza el panel de energía: vuelve a seleccionar allí las fuentes de energía y los dispositivos con un ID de entidad cambiado; el historial y las estadísticas se conservan. Los ID de entidad que cambiaste tú mismo se quedan como están. Puedes ignorar este aviso."
+    },
+    "entity_ids_kept_pages": {
+      "title": "ID de entidad conservados porque el nuevo está ocupado ({page}/{pages})",
+      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad o el nuevo ID de entidad ya tiene un historial propio (antiguo → deseado): {entities}. Conservan sus ID de entidad, su historial y sus estadísticas y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad; Home Assistant no une dos historiales y mantiene el anterior bajo el ID de entidad antiguo. Puedes ignorar este aviso."
+    },
+    "missing_controls": {
+      "title": "Faltan controles",
+      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez por hora y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
+    },
+    "missing_controls_pages": {
+      "title": "Faltan controles ({page}/{pages})",
+      "description": "Faltan {count} controles desde hace más de una hora porque la pasarela ya no informa de sus ajustes (nombre (ID de entidad): falta desde): {entities}. Mientras tanto no están disponibles. La integración sigue buscándolos, una vez por hora y de nuevo cuando la pasarela responde tras una interrupción, y los vuelve a añadir por sí misma sin recargar; entonces este aviso desaparece. Puede ocurrir tras un corte de corriente de la instalación de calefacción. Si un control no vuelve, comprueba el ajuste en el regulador o en la app."
     }
   },
   "exceptions": {
@@ -1960,6 +1996,9 @@
     "action_needs_cloud_account": {
       "message": "Solo es posible a través del acceso a la nube: este sistema está configurado sin cuenta en la nube. No se envió nada."
     },
+    "action_needs_cloud_switched_on": {
+      "message": "Solo es posible a través del acceso a la nube: el acceso a la nube de esta instalación está desactivado. Actívalo para usar esto. No se envió nada."
+    },
     "holiday_end_not_after_start": {
       "message": "El fin debe ser posterior al inicio. Elige un fin posterior."
     },
@@ -2074,6 +2113,9 @@
     "rrc_curve_order": {
       "message": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. No se envió nada; cambia primero el otro límite."
     },
+    "heat_curve_order": {
+      "message": "El punto base de la curva de calefacción debe quedar igual o por debajo de su punto final. No se envió nada; cambia primero el otro punto."
+    },
     "rrc_weather_control_off": {
       "message": "Este ajuste del circuito de calefacción solo funciona con la regulación en función de la temperatura exterior, y el circuito usa ahora otra regulación. No se envió nada."
     },
@@ -2082,6 +2124,9 @@
     },
     "extra_hot_water_full_hours": {
       "message": "Esta instalación define la duración del agua caliente extra en horas completas. No se envió nada."
+    },
+    "wddw2_manual_temperature_unknown": {
+      "message": "Todavía no se conoce ninguna temperatura manual de este calentador de agua. Ajusta en su lugar la temperatura manual; el calentador de agua pasa entonces al modo manual. No se envió nada."
     },
     "rrc_event_invalid_name": {
       "message": "Introduce un nombre de 1 a 32 bytes de texto imprimible (menos caracteres si hay tildes o emojis)."
@@ -2647,6 +2692,15 @@
       "circuit_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"
       },
+      "heating_circuit_heat_curve_min": {
+        "name": "Punto base de la curva de calefacción"
+      },
+      "heating_circuit_heat_curve_max": {
+        "name": "Punto final de la curva de calefacción"
+      },
+      "heating_circuit_room_influence": {
+        "name": "Influencia de la habitación"
+      },
       "season_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"
       },
@@ -2935,6 +2989,24 @@
           "off": "Apagada"
         }
       },
+      "heating_circuit_control_type": {
+        "name": "Tipo de regulación",
+        "state": {
+          "room": "Regulación por temperatura ambiente",
+          "outdoor": "Regulación por temperatura exterior",
+          "wdc": "Compensada por temperatura exterior",
+          "wdcoptimized": "Compensada por temperatura exterior optimizada",
+          "wdcsimplified": "Compensada por temperatura exterior simplificada",
+          "mpc": "Regulación predictiva basada en modelo",
+          "room_flow_temperature": "Temperatura de impulsión regulada por ambiente",
+          "room_power": "Potencia regulada por ambiente",
+          "constant": "Regulación constante",
+          "valve_feedback_control": "Regulación con realimentación de válvula",
+          "isrc": "Regulación individual por habitación (iSRC)",
+          "vbh": "VBH",
+          "external": "Regulación externa"
+        }
+      },
       "cooling_operation_mode": {
         "name": "Refrigeración: modo de funcionamiento",
         "state": {
@@ -3111,7 +3183,11 @@
           "eco": "Eco",
           "manual": "Manual",
           "smart": "Inteligente",
-          "scheduling": "Programa horario"
+          "scheduling": "Programa horario",
+          "hand_wash": "Lavado de manos",
+          "shower": "Ducha",
+          "bath": "Baño",
+          "dish_wash": "Fregado"
         }
       },
       "wddw2_boost": {
@@ -5072,7 +5148,10 @@
           "wddw2_scheduling": "Programa horario",
           "legacy_bus_on": "Encendido",
           "legacy_bus_auto": "Automático",
-          "wddw2_bath": "Baño"
+          "wddw2_bath": "Baño",
+          "wddw2_hand_wash": "Lavado de manos",
+          "wddw2_shower": "Ducha",
+          "wddw2_dish_wash": "Fregado"
         },
         "state_attributes": {
           "operation_mode": {
@@ -5089,7 +5168,10 @@
               "wddw2_scheduling": "Programa horario",
               "legacy_bus_on": "Encendido",
               "legacy_bus_auto": "Automático",
-              "wddw2_bath": "Baño"
+              "wddw2_bath": "Baño",
+              "wddw2_hand_wash": "Lavado de manos",
+              "wddw2_shower": "Ducha",
+              "wddw2_dish_wash": "Fregado"
             }
           }
         }

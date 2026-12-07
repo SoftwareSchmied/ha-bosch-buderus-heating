@@ -207,13 +207,18 @@ async def test_a_zero_setpoint_of_an_icom_circuit_without_off_is_off(hass):
     entity = sensor(hass, reading(0), mode(), device_type="icom")
     assert entity.native_value is None
     assert entity.extra_state_attributes == OFF
-    # With the mode off, or on another gateway, 0 stays a value.
+    # With the mode off, or on another gateway in the mode manual, 0 stays a
+    # value. X142: in auto, another gateway shows a 0 without a recent value
+    # as "off" as well.
     with_off = sensor(
         hass, reading(0), mode(options=("off", "auto", "manual")), device_type="icom"
     )
     assert with_off.native_value == 0
-    other = sensor(hass, reading(0), mode())
+    other = sensor(hass, reading(0), mode("manual"))
     assert other.native_value == 0
+    in_auto = sensor(hass, reading(0), mode())
+    assert in_auto.native_value is None
+    assert in_auto.extra_state_attributes == OFF
 
 
 async def test_a_number_with_a_declared_off_value(hass: HomeAssistant):

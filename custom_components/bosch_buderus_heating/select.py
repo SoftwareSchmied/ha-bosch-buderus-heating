@@ -44,8 +44,13 @@ from .coordinator import (
 )
 from .device import device_info_for_resource
 from .entity_keys import semantic_key as _semantic_key
+from .entity_resources import fresh_resource
 from .enum_translation import writable_enum_options
-from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
+from .hc_controls_extra import (
+    CONTROL_TYPE_POLICY,
+    COOLING_MODE_POLICY,
+    COOLING_MODES,
+)
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
@@ -67,7 +72,8 @@ from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .system_controls_extra import selection_key as system_selection_key
 from .ventilation_controls import VENTILATION_OPERATION_MODES
 from .wallbox_entities import track_wallbox_entities
-from .wddw2_controls import WDDW2_OPERATION_MODES
+from .wddw2_controls import WDDW2_OPERATION_MODE_POLICY, WDDW2_OPERATION_MODES
+from .wddw2_presets import MANUAL, async_set_mode
 from .writes import (
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
     DHW_OPERATION_MODE_POLICY,
@@ -206,6 +212,9 @@ def build_select_descriptions(
             translation_key = "summer_winter_switching"
         elif policy is COOLING_MODE_POLICY:
             translation_key = "cooling_operation_mode"
+        elif policy is CONTROL_TYPE_POLICY:
+            # P90: the states of the control type sensor.
+            translation_key = "heating_circuit_control_type"
         elif policy is hybrid_controls.STRATEGY_POLICY:
             translation_key = hybrid_controls.TRANSLATION_KEY
         elif (family := family_controls.select_spec(policy)) is not None:
@@ -405,6 +414,23 @@ class BoschBuderusSelect(
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="select_option_unavailable"
             )
+        policy = self.entity_description.write_policy
+        if policy is WDDW2_OPERATION_MODE_POLICY and raw == MANUAL:
+            # P92: "manual" of a WDDW2 with uses goes as its manual
+            # temperature.
+            # The reading shown when it is not current (a held blip): the
+            # change refuses it there, and never sends a "manual" the device
+            # would ignore.
+            mode = fresh_resource(
+                self.coordinator, self.entity_description.resource_path
+            ) or (self._snapshot.resource if self._snapshot is not None else None)
+            if mode is None or mode.references:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="write_validation_failed",
+                )
+            await async_set_mode(self.coordinator, mode, raw, policy)
+            return
         # The settings of a heating circuit read their guards again.
         await async_set_guarded(
             self.coordinator,

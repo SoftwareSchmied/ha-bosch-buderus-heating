@@ -24,6 +24,15 @@ plant's placeholder sum, often 1.0, is dropped), and a slot already final
 with data keeps its value when a later answer has no data for it (rule 12:
 what the plant no longer has stays; counted as ``gap_after_value``).
 
+Once a month of energy is imported and its value is final as the recording
+entities show it (the plant's confirmed month value, ``periods``), the
+difference between that value and the month's imported rows is written as
+one correction in the month's last hour (P88): the plant leaves hours with
+negative energy (a defrost) out of its hours but nets them in its month
+value. So every finished month of the statistics is the month of the
+entities. The month's last row waits for the month value (at most
+``MONTH_FIX_WAIT_DAYS``); rows already written are never changed for it.
+
 A plan is worked out on a copy of the import position and taken over
 (``commit``) only once its rows were handed to the recorder, so a failed
 write is tried again in the next run instead of being marked as imported.
@@ -36,6 +45,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -54,7 +64,7 @@ from .parse import (
     rejection,
     slot_hours,
 )
-from .series import Series
+from .series import Quantity, Series
 
 LOCAL: Final = "local"
 CLOUD: Final = "cloud"
@@ -70,6 +80,13 @@ _MAX_STEPS: Final = 24 * 900
 _NEVER: Final = float("inf")
 # Discarded hours that count as gaps (the others are no hour of the history).
 _GAP_REASONS: Final = frozenset({"negative", "implausible"})
+# P88: a month's correction row (the month's value as the recording
+# entities show it minus the imported rows of the month): from half the
+# resolution of the plant's values (0.01 kWh) on, and the import waits for
+# the month value as long as the month entities do
+# (``periods.MONTH_CONFIRM_DAYS``).
+MONTH_FIX_MIN: Final = 0.005
+MONTH_FIX_WAIT_DAYS: Final = 3
 
 type Cell = list[Any]
 
@@ -102,6 +119,10 @@ class DailyValue:
         return self.y / self.c if self.mean else self.y
 
     mean: bool = False
+    # P77: False when the plant recorded fewer hours of the day than it has
+    # (it was off or not reachable, ``RecordingsManager.day_complete``); an
+    # hour one series leaves out on its own (a defrost) does not count.
+    complete: bool = True
 
 
 @dataclass(slots=True)
@@ -130,6 +151,15 @@ class Ledger:
         self.unplaced: set[str] = {
             item for item in data.get("unplaced", ()) if isinstance(item, str)
         }
+        # P88: months with a value discarded as implausible, with the largest
+        # one: where the plant's month value holds it, the month counts its
+        # days (``periods._plant_month``), in the entities as in the import.
+        doubtful = data.get("doubtful")
+        self.doubtful: dict[str, float] = {
+            key: float(value)
+            for key, value in (doubtful.items() if isinstance(doubtful, dict) else ())
+            if isinstance(key, str) and _number(value)
+        }
         stats = data.get("stats")
         self.stats: Counter[str] = Counter(
             {
@@ -140,6 +170,12 @@ class Ledger:
         )
         imp = data.get("import")
         self.imp: dict[str, Any] | None = imp if _valid_import(imp) else None
+        if self.imp is not None:
+            # P88: an unreadable record of the corrections is dropped, never
+            # the import (a row with a correction then is imported again).
+            self.imp["fixes"] = _fixes(self.imp.get("fixes"))
+            if type(self.imp.get("from")) is not int:
+                self.imp.pop("from", None)
 
     # --------------------------------------------------------------- storage
     def to_dict(self) -> dict[str, Any]:
@@ -149,6 +185,7 @@ class Ledger:
             "months": self.months,
             "floor": self.floor,
             "unplaced": sorted(self.unplaced),
+            "doubtful": dict(sorted(self.doubtful.items())),
             "stats": dict(self.stats),
             "import": self.imp,
         }
@@ -161,12 +198,17 @@ class Ledger:
         for key in [key for key in self.days if key < day_limit]:
             del self.days[key]
         self.unplaced = {key for key in self.unplaced if key >= day_limit}
+        self.doubtful = {
+            key: value for key, value in self.doubtful.items() if key >= day_limit[:7]
+        }
         if self.imp is not None:
             rows = self.imp["rows"]
             limit = _ts(now) - ROW_WINDOW
+            fixes = self.imp.get("fixes") or {}
             while rows and rows[0][0] < limit:
                 row = rows.pop(0)
                 self.imp["base"] = [row[3], row[4], *row[5:9]]
+                fixes.pop(str(row[0]), None)
 
     def correct_mean_months(
         self, now: datetime, zone: tzinfo, *, mean: bool = False
@@ -257,6 +299,11 @@ class Ledger:
             )
             if reason is not None:
                 self.stats[f"discarded_{reason}"] += 1
+                if reason == "implausible":
+                    month = month_start(sample.day).isoformat()[:7]
+                    self.doubtful[month] = max(
+                        self.doubtful.get(month, 0.0), float(sample.y)
+                    )
                 if sample.rate is Rate.HOUR and reason in _GAP_REASONS:
                     # A discarded hour is a gap: the other hours of its day
                     # are imported and the day is summed up without it (an
@@ -264,8 +311,7 @@ class Ledger:
                     accepted.append(self._discarded_hour(sample))
                 continue
             accepted.append(sample)
-        for key, count in parsed.issues.items():
-            self.stats[f"answer_{key}"] += count
+        self.note_issues(parsed)
         self.unplaced.update(day.isoformat() for day in parsed.unplaced_days)
         read = read_at.timestamp()
         day_samples = {s.day for s in accepted if s.rate is Rate.DAY}
@@ -316,6 +362,11 @@ class Ledger:
                     # The plant no longer has its oldest values (a reset or a
                     # new controller): what was imported stays.
                     self.stats["history_shrunk"] += 1
+
+    def note_issues(self, parsed: Parsed) -> None:
+        """Count what an answer left out (``answer_…`` in the diagnostics)."""
+        for key, count in parsed.issues.items():
+            self.stats[f"answer_{key}"] += count
 
     def _discarded_hour(self, sample: Sample) -> Sample:
         cell = self.hours.get(str(sample.hour)) if sample.hour is not None else None
@@ -465,12 +516,16 @@ class Ledger:
             return False
         self.imp = {
             "next": first,
+            # P88: where this import began; a month is corrected only when
+            # the import has it from its first day.
+            "from": first,
             "sum": base,
             "day": None,
             "parts": [0.0, 0.0, 0.0, 0.0],
             "rows": [],
             "base": [base, None, 0.0, 0.0, 0.0, 0.0],
             "stale": sorted({int(start) for start in stale}),
+            "fixes": {},
         }
         return True
 
@@ -495,6 +550,8 @@ class Ledger:
         Worked out on a copy of the import position; ``commit=False`` leaves
         the ledger as it was until ``commit``. Without ``can_clear`` the
         rows that are imported again are remembered as stale.
+        A finished month of energy is corrected to its value as the
+        recording entities show it (P88, ``_month_fix``).
         """
         plan = Plan()
         if self.imp is None:
@@ -503,7 +560,7 @@ class Ledger:
         imp.setdefault("stale", [])
         plan.state = imp
         self.settle(now, zone)
-        self._rewind(imp, plan, can_clear)
+        self._rewind(imp, plan, can_clear, _ts(now), zone)
         cursor = int(imp["next"])
         limit = _ts(now) - COMPLETE_AFTER
         latest = self._latest_start(zone)
@@ -513,11 +570,19 @@ class Ledger:
             steps += 1
             day = datetime.fromtimestamp(cursor, zone).date()
             day_end = _ts(local_midnight(day + timedelta(days=1), zone))
+            fix_first = month_start(day)
+            fix_end = _ts(local_midnight(add_months(fix_first, 1), zone))
             cell = self.hours.get(str(cursor))
             if cell is not None and cell[4]:
+                if cursor + HOUR >= fix_end and self._fix_waits(
+                    imp, fix_first, now_ts, zone
+                ):
+                    break  # the month's last hour waits for its month value
                 if cell[1] > 0:
                     self._emit(imp, plan, cursor, cell[0], cell[1], day, "h")
                 cursor += HOUR
+                if cursor == fix_end:
+                    self._month_fix(imp, plan, fix_first, now_ts, zone)
                 continue
             if cell is not None and now_ts < cursor + HOUR + SETTLED:
                 break  # not confirmed yet; an hour never confirmed is missing
@@ -531,6 +596,8 @@ class Ledger:
                     key in self.unplaced or not recent or not self._has_hours(day, zone)
                 )
             ):
+                if day_end >= fix_end and self._fix_waits(imp, fix_first, now_ts, zone):
+                    break
                 part = imp["parts"][:2] if imp["day"] == key else [0.0, 0.0]
                 self._rest(
                     imp,
@@ -542,6 +609,8 @@ class Ledger:
                     "d",
                 )
                 cursor = day_end
+                if cursor == fix_end:
+                    self._month_fix(imp, plan, fix_first, now_ts, zone)
                 continue
             if recent:
                 break  # its hours or its day may still come
@@ -575,10 +644,16 @@ class Ledger:
                     "m",
                 )
                 cursor = _ts(local_midnight(run_end, zone))
+                if cursor == fix_end:
+                    self._month_fix(imp, plan, fix_first, now_ts, zone)
                 continue
             if latest is not None and latest > cursor:
+                if day_end >= fix_end and self._fix_waits(imp, fix_first, now_ts, zone):
+                    break
                 plan.stats["import_gap_days"] += 1
                 cursor = day_end
+                if cursor == fix_end:
+                    self._month_fix(imp, plan, fix_first, now_ts, zone)
                 continue
             break
         self._neutralize(imp, plan, cursor)
@@ -594,6 +669,144 @@ class Ledger:
             self.stats.update(plan.stats)
             plan.state = None
             plan.stats = Counter()
+
+    # ------------------------------------------------- P88: month corrections
+    def _fix_wanted(self) -> bool:
+        """A series whose finished months are corrected: energy kept as sums
+        (never a mean)."""
+        return self.series.quantity is Quantity.ENERGY and not self.series.mean
+
+    @staticmethod
+    def _covered(imp: dict[str, Any], first: date, zone: tzinfo) -> bool:
+        """The import has the month from its first day (an import of an
+        earlier version kept no beginning: it has run for long)."""
+        begun = imp.get("from")
+        return begun is None or int(begun) <= _ts(local_midnight(first, zone))
+
+    def month_awaited(self, first: date) -> bool:
+        """The plant's value of the month from ``first`` is still to be
+        confirmed: known but not final, or not known (or without data) while
+        the month before has a confirmed value and this month has days with
+        data (the plant keeps month values, the read of this one is due)."""
+        cell = self.months.get(first.isoformat())
+        if cell is not None and cell[1] > 0:
+            return not cell[4]
+        previous = self.months.get(add_months(first, -1).isoformat())
+        if previous is None or previous[1] <= 0 or not previous[4]:
+            return False
+        end = add_months(first, 1).isoformat()
+        return any(
+            first.isoformat() <= key < end and cell[1] > 0
+            for key, cell in self.days.items()
+        )
+
+    def month_target(self, first: date, now_ts: int, zone: tzinfo) -> Any:
+        """The month as the recording entities show it (``periods.month_value``,
+        a ``PeriodValue`` or None): the statistics end up with the same."""
+        from .periods import month_value
+
+        today = datetime.fromtimestamp(now_ts, zone).date()
+        return month_value(self, first, today)
+
+    def _fix_waits(
+        self, imp: dict[str, Any], first: date, now_ts: int, zone: tzinfo
+    ) -> bool:
+        """The month's last row waits while the month's value is not final
+        (its month value is known but not confirmed, or not reported yet),
+        for at most ``MONTH_FIX_WAIT_DAYS`` after the month (the
+        integration reads it again meanwhile, P77)."""
+        if not self._fix_wanted() or not self._covered(imp, first, zone):
+            return False
+        end = add_months(first, 1) + timedelta(days=MONTH_FIX_WAIT_DAYS)
+        if now_ts >= _ts(local_midnight(end, zone)):
+            return False
+        if self.month_awaited(first):
+            return True
+        target = self.month_target(first, now_ts, zone)
+        return target is not None and not target.final
+
+    def _month_fix(
+        self, imp: dict[str, Any], plan: Plan, first: date, now_ts: int, zone: tzinfo
+    ) -> None:
+        """Once a month of energy is imported: its value as the recording
+        entities show it (the plant's confirmed month value, ``periods``)
+        minus the rows of the month as one correction in the month's last
+        hour (with that hour's own row where it has one). The plant leaves
+        hours with negative energy (a defrost) out of its hours, but nets
+        them in its month value. Rows already written stay as they are; the
+        correction is written once (``fixes``, imported again only with
+        its row)."""
+        if not self._fix_wanted():
+            return
+        key = first.isoformat()
+        if not self._covered(imp, first, zone):
+            plan.stats["import_month_fix_partial"] += 1
+            return
+        target = self.month_target(first, now_ts, zone)
+        if target is None or target.gap:
+            plan.stats["import_month_fix_no_value"] += 1
+            return
+        value: float | None = None
+        fix = 0.0
+        if not target.final:
+            # Not confirmed in time: no correction for now; should the value
+            # become final while the row is kept, the month is redone.
+            plan.stats["import_month_fix_unconfirmed"] += 1
+        else:
+            if key[:7] in self.doubtful:
+                # The plant's month value holds a value discarded as
+                # implausible: the month is its days, for the entities too.
+                plan.stats["import_month_doubtful"] += 1
+            value = float(target.y)
+            same = imp["day"] is not None and imp["day"][:7] == key[:7]
+            imported = float(imp["parts"][2]) if same else 0.0
+            fix = value - imported
+            if abs(fix) < MONTH_FIX_MIN:
+                plan.stats["import_month_fix_not_needed"] += 1
+                fix = 0.0
+        start = _ts(local_midnight(add_months(first, 1), zone)) - HOUR
+        rows = imp["rows"]
+        fixes = imp.setdefault("fixes", {})
+        merged = bool(
+            rows and rows[-1][0] == start and plan.rows and plan.rows[-1][0] == start
+        )
+        if not fix and not merged and target.final and not self.month_awaited(first):
+            # Nothing to correct, and the month's value is settled: no row.
+            return
+        if rows and rows[-1][0] >= start and not merged:
+            # Written in an earlier run (not to happen: the row waits).
+            plan.stats["import_month_fix_missed"] += 1
+            return
+        if merged:
+            row = rows[-1]
+            row[1] = float(row[1]) + fix
+            row[3] = float(row[3]) + fix
+            imp["sum"] = float(imp["sum"]) + fix
+            plan.rows[-1] = (start, row[1], row[2], row[3])
+        else:
+            # A row of its own, also without a correction: the month's
+            # decision is kept with it, so a later change of the month's
+            # value (confirmed after the wait) redoes it (``_rewind``).
+            self._neutralize(imp, plan, start)
+            imp["sum"] = float(imp["sum"]) + fix
+            total = float(imp["sum"])
+            rows.append([start, fix, 0.0, total, imp["day"], *imp["parts"], "k"])
+            plan.rows.append((start, fix, 0.0, total))
+        fixes[str(start)] = [key[:7], fix, value]
+        if fix:
+            plan.stats["import_month_corrections"] += 1
+
+    def _fix_changed(self, entry: list[Any], now_ts: int, zone: tzinfo) -> bool:
+        """The month's value a correction was made from changed since."""
+        target = self.month_target(date.fromisoformat(f"{entry[0]}-01"), now_ts, zone)
+        return (
+            target is not None
+            and bool(target.final)
+            and (
+                entry[2] is None
+                or not math.isclose(float(target.y), entry[2], abs_tol=_EPSILON)
+            )
+        )
 
     def _has_hours(self, day: date, zone: tzinfo) -> bool:
         start = _ts(local_midnight(day, zone))
@@ -704,14 +917,27 @@ class Ledger:
                 plan.rows.append((start, 0.0, 0.0, total))
         imp["stale"] = keep
 
-    def _rewind(self, imp: dict[str, Any], plan: Plan, can_clear: bool) -> None:
+    def _rewind(
+        self,
+        imp: dict[str, Any],
+        plan: Plan,
+        can_clear: bool,
+        now_ts: int,
+        zone: tzinfo,
+    ) -> None:
         """Import again from the first row whose final slot changed, or from
         the row ``redo`` names (a corrected month, ``correct_mean_months``)."""
         rows = imp["rows"]
         redo = imp.pop("redo", None)
+        fixes: dict[str, list[Any]] = imp.get("fixes") or {}
         for index, row in enumerate(rows):
             start, y, c, key, kind = row[0], row[1], row[2], row[4], row[9]
             again = type(redo) is int and start >= redo
+            entry = fixes.get(str(start))
+            if entry is not None:
+                # P88: the row holds a month's correction besides its own.
+                y = float(y) - entry[1]
+                again = again or self._fix_changed(entry, now_ts, zone)
             if kind == "h":
                 cell = self.hours.get(str(start))
                 expected = (cell[0], cell[1]) if cell and cell[4] else None
@@ -748,6 +974,8 @@ class Ledger:
                 base = imp["base"]
                 imp["sum"], imp["day"] = base[0], base[1]
                 imp["parts"] = list(base[2:6])
+            for start_key in [item for item in fixes if int(item) >= removed[0][0]]:
+                del fixes[start_key]
             plan.clear = (removed[0][0], removed[-1][0] + HOUR)
             if not can_clear:
                 imp["stale"] = sorted(
@@ -785,6 +1013,36 @@ def _cells(value: object) -> dict[str, Cell]:
                 bool(cell[4]),
             ]
     return cells
+
+
+def _fixes(value: object) -> dict[str, list[Any]]:
+    """The corrections of an import (P88): row start → [month, correction,
+    the month's value or None while it was not confirmed]."""
+    if not isinstance(value, dict):
+        return {}
+    return {
+        key: [
+            item[0],
+            float(item[1]),
+            None if item[2] is None else float(item[2]),
+        ]
+        for key, item in value.items()
+        if isinstance(key, str)
+        and key.isdigit()
+        and isinstance(item, list)
+        and len(item) == 3
+        and isinstance(item[0], str)
+        and _MONTH.fullmatch(item[0]) is not None
+        and _number(item[1])
+        and (item[2] is None or _number(item[2]))
+    }
+
+
+_MONTH: Final = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def _valid_import(value: object) -> bool:

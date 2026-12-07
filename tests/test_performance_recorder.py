@@ -1,8 +1,8 @@
 """Performance factors from the counters' long-term statistics.
 
-The heat per mode comes from the counters' daily change first, the total
-heat and the electricity from the plant's recordings first; each falls back
-to the other. The counter's first day of statistics is incomplete and never
+P77: the heat and the electricity of a day come from the same source: the
+counters' daily change where it has both, else the plant's recordings where
+they have both. The counter's first day of statistics is incomplete and never
 counts. After a start during the day, today starts at the counters'
 statistic in the hour before midnight. The recorder is set up before Home
 Assistant, so this module has no module-wide fixtures.
@@ -140,20 +140,25 @@ async def _engine(
     return plant, engine
 
 
-async def test_heat_per_mode_from_the_counters_the_rest_from_the_recordings(
+async def test_heat_and_electricity_of_a_day_come_from_one_source(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     monkeypatch,
 ) -> None:
+    """P77: the counters where they have both quantities of a day, else the
+    recordings with both; never the counters' heat over the recorded
+    electricity (a recorded day with gaps then raised the factor). The
+    factor does not change when the recording of yesterday is confirmed."""
     view = View(
         {
             "ch_heat": _span(FIRST, date(2026, 11, 14), 30.0),
-            "ch_electricity": _span(FIRST, date(2026, 11, 14), 6.0),
+            "ch_electricity": _span(FIRST, date(2026, 11, 14), 7.0),
             "total_heat": _span(FIRST, date(2026, 11, 14), 40.0),
             "total_electricity": _span(FIRST, date(2026, 11, 14), 10.0),
-        }
+        },
+        open_days=frozenset({date(2026, 11, 14)}),
     )
     plant, engine = await _engine(hass, freezer, monkeypatch, view)
     entity_ids = await _counter_statistics(hass, plant)
@@ -165,19 +170,25 @@ async def test_heat_per_mode_from_the_counters_the_rest_from_the_recordings(
     heating = engine.value(Period.YESTERDAY, "ch")
     assert heating is not None
     assert heating.heat == pytest.approx(24.0)  # counters, not the 30 recorded
-    assert heating.electricity == pytest.approx(6.0)
-    assert heating.heat_sources == {"counters"}
-    assert heating.electricity_sources == {"local_recording"}
+    assert heating.electricity == pytest.approx(6.0)  # counters, not the 7
+    assert heating.heat_sources == heating.electricity_sources == {"counters"}
+    # Yesterday's recording is confirmed: the factor stays (no jump).
+    view.open_days = frozenset()
+    engine._recordings_updated()
+    assert engine.value(Period.YESTERDAY, "ch") == heating
     total = engine.value(Period.YESTERDAY, "total")
-    assert total is not None and total.heat == pytest.approx(40.0)
-    assert total.heat_sources == {"local_recording"}
-    # The counter's first day is incomplete: the recording stands in.
+    assert total is not None and total.heat == pytest.approx(48.0)
+    assert total.electricity == pytest.approx(12.0)
+    assert total.heat_sources == total.electricity_sources == {"counters"}
+    # The counter's first day is incomplete: the recording stands in, with
+    # both quantities.
     assert FIRST not in engine._counted[("ch", "heat")]
     month = engine.value(Period.CURRENT_MONTH, "ch")
     assert month is not None
-    assert month.heat_sources >= {"counters", "local_recording"}
+    assert month.heat_sources == month.electricity_sources
+    assert month.heat_sources == {"counters", "local_recording"}
     assert month.heat == pytest.approx(30.0 + 4 * 24.0)
-    assert month.electricity == pytest.approx(5 * 6.0)
+    assert month.electricity == pytest.approx(7.0 + 4 * 6.0)
     assert month.missing_days == 1  # today, without a start of the day
 
 

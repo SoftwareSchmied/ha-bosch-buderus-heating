@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.gateway_identity import GatewayNamespace
+from tests.helpers.local_passes import passes_at_once
 from tests.test_local_backed import (
     _READ_TIMES,
     CURRENT,
@@ -24,7 +25,10 @@ from tests.test_local_selection import local
 from tests.test_managed_platforms import native
 from tests.test_managed_pointt import eventually, running, source_for
 
-pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+# P82: passes of local readings at once; the pacing has tests of its own.
+pytestmark = pytest.mark.usefixtures(
+    "socket_enabled", "enable_custom_integrations", "local_passes_at_once"
+)
 
 # A cloud reading without a local counterpart.
 LIMIT = "/heatingCircuits/hc2/maxFlowTemp"
@@ -116,7 +120,7 @@ async def test_a_pass_of_local_readings_reaches_only_the_changed_entities(hass):
         publish(owner, 23.5, 58.0)
         await eventually(lambda: shown(hass, current) == "23.5")
         await eventually(lambda: shown(hass, limit) == "58.0")
-        coordinator = source_for(owner, GATEWAY)
+        coordinator = passes_at_once(source_for(owner, GATEWAY))  # P71
         counter = Counter((current, limit))
         try:
             # The same answers again with a new time: nothing is written.
