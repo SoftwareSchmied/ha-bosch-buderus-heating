@@ -21,6 +21,12 @@ Since 0.9.4-beta.5 each gateway except a room controller adds
 circuit's temporary setpoint after a change to automatic mode, one read each
 (`series_started`, `setpoints_found`, `series_refused_by_budget`); see
 [heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
+Since 0.9.4 (schema stays 53) each entry of `views_without_cloud[]` adds
+`entities_without_value` (which entities show no value and why, see the
+description of schema 41 below), each capability of an iCom gateway read in
+full through its local access adds `display` and `device_code` (see
+[capabilities](#capability-display-codes)), and `local_supplements` of an iCom
+access adds `device_code`.
 A plant recording read locally adds `local_invalid_share` when more than half
 of the values of its last answer were invalid (see
 [plant recordings](recordings.md)).
@@ -658,7 +664,30 @@ sign-in or does not answer). `local_list_decides` tells whether the local
 error list alone decides the faults, `local_list_current` whether it is
 current. `entities` and `entities_available` count the enabled entities of the
 plant and those with a state, `active_faults` the active faults. The section
-has no identifiers, paths or values. Every gateway's `faults` section also
+has no identifiers or values.
+Since 0.9.4 (schema stays 53), `entities_without_value` lists the enabled
+entities of the plant that are unavailable or unknown (a button, an event or a
+scene only when unavailable): `count` (all of them), `listed_at_most` (100) and
+`entries`, sorted by path template and key. Each entry has `platform`,
+`translation_key`, `key` (the part of its unique ID after the gateway, masked
+like a path: `hc1` becomes `{hc}`, a part that looks like an identifier is
+hidden), `path_template` (the masked path of its reading, `null` for an
+entity without a reading of its own), `state` (`unavailable`, `unknown` or
+`not_loaded`), `reason` and `device_code`. `reason` is `forbidden` (403),
+`not_found` (404), `timeout`, `expired`, `malformed` or `failed` for the last
+failed read, `stale` when the last read did not confirm the value, `not_read`
+for a known reading not read yet, `not_offered` for a reading the gateway does
+not offer, `no_reading` when no known reading belongs to the entity (a
+calculated value, or a reading neither the search nor the survey of the tree
+names) and, with a current answer, for an iCom gateway read in
+full through its local access the display code of the entity's rules (as
+`display` below, such as `error_marker` or `placeholder`); `not_shown` when
+those rules would show the value (the entity is empty for another reason) or
+for another gateway.
+`device_code` names the error entry of the state list for `error_marker`
+(`open`, `short`, `overflow`, `underflow`, `invalid`, `na` or
+`low_flow`), else `null`. Never an entity ID, a name or a value; an error
+gives `{"error": "unavailable"}` for this field only. Every gateway's `faults` section also
 counts the room devices' own error lists under `device_errors` (`lists`,
 `active`, `inactive`, `other`), without device numbers or error types.
 
@@ -1981,6 +2010,17 @@ heat (`outputProduced`) is a net total that falls while the heat pump
 defrosts; its decreases are counted apart in
 `produced_heat_decreases_detected`.
 
+<a id="capability-display-codes"></a>
+`display` and `device_code` (since 0.9.4, schema stays 53) appear in the
+capability entries of an iCom gateway read in full through its local access
+(cloud access switched off, or no cloud account): why the entity of the
+current answer shows no value, or `shown`, by the same rules and codes as
+`display` of `local_supplements` (see [iCom local access](#icom-local-access)),
+and for `error_marker` the name of the error entry of the state list (such as
+`open` for a sensor that is not connected); `null` without a current answer
+(not available, or not confirmed by the last read).
+Never the value.
+
 `humidity_reading` (since 0.9.3) appears only in the capability entries of the
 measured humidity paths of zones, radio devices and heating circuits: `valid`,
 `error_marker` (the value is a declared error marker), `implausible` (zero or less,
@@ -2158,7 +2198,9 @@ schema unchanged. Counts, ages and fixed codes only:
   "off" of the state list), `error_marker` (an error entry of the state
   list), `invalid_markers`, `placeholder`, `type_mismatch`, `unit_mismatch`
   or `other`. The rules are those of the entity, for the entity this answer
-  gives. Never a value.
+  gives. Since 0.9.4 (still schema 53) also `device_code`: for `error_marker`
+  the name of the error entry of the state list (`open`, `short`, `overflow`,
+  `underflow`, `invalid`, `na` or `low_flow`), else `null`. Never a value.
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.

@@ -595,6 +595,13 @@ _LEGACY_KEYS: dict[tuple[str, str | None], str] = {
     ),
 }
 
+
+def legacy_unique_keys() -> tuple[tuple[str, str], ...]:
+    """P94: the path of each reading whose sensor keeps a legacy unique ID
+    (``<gateway>:gateway:<key>``), with the key; for the diagnostics."""
+    return tuple((path, key) for (path, _value_key), key in _LEGACY_KEYS.items())
+
+
 # The produced heat of an energy collection.
 PRODUCED_PART = "outputProduced"
 
