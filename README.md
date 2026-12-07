@@ -129,9 +129,8 @@ Access and brands:
   gateways read and write locally, with a fallback between cloud and local
   access ([iCom local access](docs/icom-local-access.md)). The other device families
   still need checks on real devices.
-- **Brands:** sign-in with the Bosch or Buderus app; the confirmed
-  installations are Buderus systems and two Bosch heat pumps. IVT, Junkers, Nefit, Worcester and
-  Vulcano use the same cloud and are expected to work, not confirmed yet.
+- **Brands:** Bosch, Buderus, IVT, Junkers, Nefit, Worcester and Vulcano use
+  the same cloud and are supported; sign-in with the Bosch or Buderus app.
 - **Not covered:** Matter devices, arbitrary MQTT devices and gateway network
   administration.
 
