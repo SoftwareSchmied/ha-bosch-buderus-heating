@@ -69,6 +69,11 @@ _NOT_FAILED: Final = {
     "poll_deferred": STALE,
     "local_not_current": STALE,
     "source_stopped": STALE,
+    # A write the next read did not confirm: the value is not confirmed, the
+    # read itself did not fail.
+    "holiday_write_unconfirmed": STALE,
+    "write_not_confirmed": STALE,
+    "rrc_write_unconfirmed": STALE,
 }
 NOT_OFFERED: Final = "not_offered"
 NO_READING: Final = "no_reading"
@@ -203,6 +208,15 @@ def _reason(
     if snapshot is not None:
         if not snapshot.available:
             return failure_reason(snapshot.last_error_category), None
+        # The entity shows the displayed copy, which runs out of its validity
+        # limit ("expired") while the stored reading stays as it was read.
+        displayed = getattr(view, "displayed_cloud_snapshot", None)
+        if (
+            callable(displayed)
+            and (shown := displayed(path)) is not None
+            and not shown.available
+        ):
+            return failure_reason(shown.last_error_category), None
         if getattr(snapshot.freshness, "value", None) != "fresh":
             return STALE, None
         if icom:
