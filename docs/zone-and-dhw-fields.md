@@ -1,3 +1,5 @@
+<!-- site:de -->
+
 # Zusätzliche Raumzonen- und Warmwasseranzeigen
 
 Ich habe den vorhandenen Katalog ergänzt. Für Raumzonen fehlten die
@@ -41,6 +43,8 @@ Der erweiterte Ressourcenindex enthält auch die dynamischen RRC-Programm-
 und Zonenpfade. Das belegt deren Pfadaufbau, noch keinen passenden Adapter
 oder fertigen Parser. Verzeichnisse und administrative Funktionen werden
 gesondert eingeordnet.
+
+<!-- site:en -->
 
 ## English
 

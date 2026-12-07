@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Additional cloud dehumidifiers
 
 I added support in v0.8.2-beta.6 for connected Dry 4000i, 6000i and 8000i
@@ -126,6 +128,8 @@ The account checked in P08 had no Bacon devices. I have not installed P12 on
 a physical Dry device or changed its settings. Each family still needs
 confirmation of actual capabilities, message frequency, units, displayed
 states and control effects. This package has not been released.
+
+<!-- site:de -->
 
 ## Deutsch
 

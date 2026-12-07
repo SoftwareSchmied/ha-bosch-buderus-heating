@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # RRC zones and heating schedules
 
 I added separate RRC zone readings, controls and an editor for the heating
@@ -341,6 +343,8 @@ of a TC100.2, and the diagnostics report
 fixture with 11 zones, 12 radio devices and 24 programs
 (`tests/fixtures/contracts/rrc/ct200-shapes.json`) checks the discovery
 budget, the devices and the privacy rules from discovery to the entities.
+
+<!-- site:de -->
 
 ## Deutsch
 

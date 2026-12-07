@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Additional cloud air purifiers
 
 I added support in v0.8.2-beta.6 for seven connected Air purifier families
@@ -148,6 +150,8 @@ P11 on a real air purifier or changed physical settings. Each family still
 needs confirmation of identification, actual capabilities, units, message
 frequency, displayed values and the effects of its controls. This package
 has not been released.
+
+<!-- site:de -->
 
 ## Deutsch
 

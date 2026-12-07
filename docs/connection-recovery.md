@@ -1,5 +1,7 @@
 # Connection recovery and sign-in lifecycle
 
+<!-- site:en -->
+
 ## English
 
 The corrections below are included in stable **0.8.2** and were introduced
@@ -174,6 +176,8 @@ If a real outage recurs, the useful evidence remains a fresh diagnostic export
 before reloading, the time of the outage and whether MyBuderus is affected too.
 Tokens and sign-in URLs should not be included. Issue #49 remains open pending
 the corresponding physical-installation feedback.
+
+<!-- site:de -->
 
 ## Deutsch
 

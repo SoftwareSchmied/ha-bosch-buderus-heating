@@ -16,6 +16,8 @@ Its saved title and custom device/entity names are retained. The instructions
 below use the new project name; use the former name where the installed version
 still displays it.
 
+<!-- site:install -->
+
 ## Requirements
 
 - Home Assistant 2026.5.0 or newer (older versions are not offered the
@@ -164,6 +166,8 @@ im Marketplace auf der Seite der Integration über das Drei-Punkte-Menü →
 **Vorabversionen einschließen** → **Einschließen**, eine einzelne Version über
 **Andere Version installieren**. Mach vorher ein vollständiges Backup.
 
+<!-- site:add -->
+
 ## Add the integration
 
 1. Open **Settings** in Home Assistant.
@@ -214,6 +218,8 @@ For the cloud access:
 
 The app determines this selection. The logo on the heat pump or indoor unit
 alone is not sufficient.
+
+<!-- site:sign-in -->
 
 ## Sign in with SingleKey ID
 
@@ -315,6 +321,8 @@ security reasons.
 > The redirect address contains a short-lived one-time code. Never publish it
 > in a GitHub issue, chat, screenshot, or log.
 
+<!-- site:gateways -->
+
 ## Select gateways
 
 After successful sign-in, Home Assistant requests the gateways associated with
@@ -333,6 +341,8 @@ choose the devices again.
 **Bosch/Buderus Home Comfort** now appears as a configured integration. Open
 **Devices** on its integration card to find the detected heating equipment and
 entities. Devices can then be assigned to areas and dashboards.
+
+<!-- site:local-k40 -->
 
 ## Set up the local access
 
@@ -424,6 +434,8 @@ name or another address; a notice you have already continued stays. If the
 check cannot run then (its limit of handshakes is reached or the gateway does
 not answer), the notice stays open and you can dismiss it yourself.
 
+<!-- site:operate -->
+
 <a id="everyday-operation-in-the-development-version"></a>
 
 <a id="everyday-operation-from-beta7"></a>
@@ -486,6 +498,8 @@ controls for the heating mode, manual target and hot-water mode remain under
 See the [heating guide](heating-controls.md) and
 [PointT hot-water guide](pointt-hot-water.md) for supported operations and limits.
 
+<!-- site:updating -->
+
 ## Updating
 
 Home Assistant shows an available new version under **Settings → Updates**
@@ -515,6 +529,8 @@ them:
 
 Make a full Home Assistant backup first. Going back to an earlier version is
 only safe by restoring that backup.
+
+<!-- site:remove -->
 
 ## Removing the integration
 
@@ -575,6 +591,8 @@ Was das Entfernen bewirkt und was nicht:
   [lokale Einrichtung](local-enrollment.md)). Um das Token eines
   lokalen Zugangs zu widerrufen, schalte diese Auswahl bei **Zugang entfernen**
   ein, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
+
+<!-- site:limitations -->
 
 ## Known limitations
 
@@ -652,6 +670,8 @@ Was das Entfernen bewirkt und was nicht:
   Nutzungsbedingungen annehmen bleibt in der Bosch- oder Buderus-App: Das sind
   einmalige Schritte am Konto, und ein Fehler dabei kann den Zugang sperren.
   Ist die App verbunden, übernimmt die Integration.
+
+<!-- site:troubleshooting -->
 
 ## Troubleshooting
 
@@ -930,6 +950,8 @@ Assistant displays **Retry gateway discovery**, select **Submit** again; no new
 sign-in is required. The same applies when the step says that the cloud has
 requested a pause: wait, then select **Submit**.
 
+<!-- site:ts-sign-in -->
+
 ### The sign-in was lost or the log says the sign-in service did not answer
 
 Two different messages are easy to mix up.
@@ -1006,6 +1028,8 @@ Zwei verschiedene Meldungen werden leicht verwechselt.
 Wenn du eine verlorene Anmeldung meldest, hänge bitte die Diagnosedatei an,
 bevor du dich neu anmeldest: Sie enthält keine Zugangsdaten und zeigt diese
 Versuche.
+
+<!-- site:ts-428 -->
 
 ### The cloud returns no data for a gateway (HTTP 428)
 
@@ -1154,6 +1178,8 @@ Gateways wurde geändert“, mit der App wie oben. Verbinde das Gerät in dieser
 App erneut; die Integration sendet selbst nie ein Gerätepasswort. Pausen,
 Ende des Hinweises und Diagnose sind dieselben wie bei 428;
 `cloud_data_access` zeigt den Status der letzten Ablehnung (`428` oder `423`).
+
+<!-- site:troubleshooting-2 -->
 
 ### The heating system is still loading or was not detected
 

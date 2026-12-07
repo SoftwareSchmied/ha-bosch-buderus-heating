@@ -1,5 +1,7 @@
 # Water softeners / Wasserenthärter
 
+<!-- site:de -->
+
 ## Deutsch
 
 Ich ergänze mit v0.8.2-beta.5 die Unterstützung für den Buderus
@@ -173,6 +175,8 @@ Entität bleibt als Rückfall. Die Diagnose zeigt nur die Form des Protokolls
 Beides ist erwartet, aber an keinem echten Enthärter getestet. Issue #60 bleibt
 bis zur Rückmeldung offen.
 
+<!-- site:en -->
+
 ## English
 
 I am adding an initial WE800i implementation based on v0.8.2-beta.4 and the
@@ -278,6 +282,8 @@ entries), never a time.
 
 Both are expected, but untested on a real softener. Issue #60 stays open until
 there is feedback.
+
+<!-- site:end -->
 
 ## Evidence references
 

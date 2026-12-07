@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Room controllers (TC100.2, CT200)
 
 Room controllers of the RRC 2.0 platform, such as the TC100.2 and the CT200,
@@ -904,6 +906,8 @@ warning, and the diagnostics show `product_type_status: 400` under
 type, or with a reload of the integration. A 400 without any other answer of
 the gateway stays an ordinary failed request. Expected, not yet observed on a
 real controller.
+
+<!-- site:de -->
 
 ## Deutsch
 

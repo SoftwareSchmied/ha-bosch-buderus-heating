@@ -822,6 +822,8 @@ identifiers, installation timestamps, current operating values and credentials
 are excluded. The structural inventory exporter also removes the allowlisted
 technical values. See [Diagnostics](diagnostics.md) for field names and scope.
 
+<!-- site:de -->
+
 ## Kurz erklärt
 
 „Einmalig“ heißt: einmal **erfolgreich pro Laden der Integration**. Bei einem

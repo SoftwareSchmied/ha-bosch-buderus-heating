@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Additional cloud water heaters
 
 I added support in v0.8.2-beta.6 for two separately identified Bacon water
@@ -165,6 +167,8 @@ There is no physical-device validation for either family. In particular,
 the observed type prefixes, actual metadata units/limits, live-message
 frequency, displayed temperatures and physical write effects still need
 confirmation on each family. No real device settings were changed for P09.
+
+<!-- site:de -->
 
 ## Deutsch
 

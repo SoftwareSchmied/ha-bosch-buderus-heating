@@ -1,3 +1,5 @@
+<!-- site:catalog -->
+
 # Entities and polling
 
 <a id="new-pointt-controls-in-the-development-version"></a>
@@ -1739,6 +1741,8 @@ station on others). The auxiliary heater stages are named *Auxiliary heater
 stage 1* to *4* (*Zuheizer Stufe 1* to *4*) and the electric power
 *Auxiliary heater power* (*Leistung Zuheizer*), as on the display.
 
+<!-- site:dashboards -->
+
 ## Using the heat pump hydraulic card
 
 The [Heat Pump Hydraulic Card](https://github.com/Sturmi77/heatpump-hydraulic-card)
@@ -1798,6 +1802,8 @@ The refrigerant circuit temperatures for the details are enabled by default
 since 0.9.0-alpha.6, also on installations from before, unless you disabled
 them yourself. TC1 and TL2 keep the entity IDs of their former names
 (`…_additional_heater_flow_temperature`, `…_evaporator_temperature`).
+
+<!-- site:catalog-2 -->
 
 ## Energy counters
 
@@ -1942,6 +1948,8 @@ enabled; earlier periods cannot be filled in. To use it in the energy
 dashboard, enable it, wait for the first statistics (up to one hour), and add
 it, for example, under gas consumption, which accepts kWh. I have not yet
 confirmed this entity on a real device.
+
+<!-- site:energy-dashboard -->
 
 ## Energy dashboard
 
@@ -2098,6 +2106,8 @@ Entitäten oben ableiten.
   eingetragenen Netzbezug enthalten. Einen festen CO2-Faktor je Wärmeerzeuger
   gibt es nicht; eine CO2-Signalquelle im Energie-Dashboard bildet den
   tatsächlichen Strommix ab.
+
+<!-- site:catalog-3 -->
 
 ## Calculated values
 

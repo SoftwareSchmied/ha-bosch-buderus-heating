@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Home Assistant device presentation
 
 The shared-device decision below remains in effect. The **Beta.7**
@@ -6,16 +8,6 @@ add combined climate and hot-water entities to that same device. Individual
 control labels are shorter, numeric controls use input fields, and the original
 controls for the heating mode, manual target and hot-water mode move to Configuration.
 Existing entity identities and user customizations remain intact.
-
-Die folgende Entscheidung für ein gemeinsames Anlagengerät gilt weiterhin.
-Die mit **Beta.7 eingeführte** [Heizungsbedienung](heating-controls.md) und
-[PointT-Warmwasserentität](pointt-hot-water.md) ergänzen gemeinsame Klima- und
-Warmwasserentitäten am selben Gerät. Beschriftungen werden kürzer,
-Zahlenfelder ersetzen Schieberegler. Die ursprünglichen Einzelregler für
-Heizkreis-Betriebsart, manuellen Sollwert und Warmwasser-Betriebsart stehen
-unter Konfiguration. Entitätskennungen und eigene Anpassungen bleiben erhalten.
-
-## English
 
 I keep one shared device per PointT heating gateway. I will create additional
 device pages only for objects that PointT actually identifies as devices,
@@ -90,7 +82,17 @@ a system from its local readings alone does not change any device.
 Tested in automated tests with the component list of my own K40 and with
 synthetic lists; not yet confirmed on a real installation.
 
+<!-- site:de -->
+
 ## Deutsch
+
+Die folgende Entscheidung für ein gemeinsames Anlagengerät gilt weiterhin.
+Die mit **Beta.7 eingeführte** [Heizungsbedienung](heating-controls.md) und
+[PointT-Warmwasserentität](pointt-hot-water.md) ergänzen gemeinsame Klima- und
+Warmwasserentitäten am selben Gerät. Beschriftungen werden kürzer,
+Zahlenfelder ersetzen Schieberegler. Die ursprünglichen Einzelregler für
+Heizkreis-Betriebsart, manuellen Sollwert und Warmwasser-Betriebsart stehen
+unter Konfiguration. Entitätskennungen und eigene Anpassungen bleiben erhalten.
 
 Ich behalte ein gemeinsames Gerät je PointT-Heizungs-Gateway bei. Zusätzliche
 Geräteseiten lege ich nur für Objekte an, die PointT tatsächlich als Geräte

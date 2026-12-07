@@ -1,5 +1,7 @@
 # System components
 
+<!-- site:en -->
+
 ## English
 
 A heating system reports a list of its components: the control unit of the
@@ -501,6 +503,8 @@ synthetic lists; not yet confirmed on a real installation.
   With the optional component devices on, each such device also shows the
   software version of its component.
 - The anonymized inventory keeps only the plant kind.
+
+<!-- site:de -->
 
 ## Deutsch
 

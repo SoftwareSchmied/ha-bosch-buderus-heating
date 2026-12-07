@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Additional cloud air conditioners
 
 I added support in v0.8.2-beta.6 for the Bacon **Midea Climate Series**.
@@ -267,6 +269,8 @@ Each actual model still needs confirmation of identification, metadata,
 message frequency, readings, mode/target behavior and physical write effects.
 The implementation is included in Beta.6; these software tests do not establish
 physical-device compatibility.
+
+<!-- site:de -->
 
 ## Deutsch
 

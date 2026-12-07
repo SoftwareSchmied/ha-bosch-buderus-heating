@@ -1,0 +1,12 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const german = Astro.locals.starlightRoute.lang === 'de';
+const repository = 'https://github.com/SoftwareSchmied/ha-bosch-buderus-heating';
+---
+
+<Default><slot /></Default>
+<p class="star-line">
+  ⭐ <a href={repository}>{german ? 'Stern auf GitHub' : 'Star on GitHub'}</a>
+  {german ? ' – so finden andere Besitzer die Integration.' : ' – it helps other owners find the integration.'}
+</p>

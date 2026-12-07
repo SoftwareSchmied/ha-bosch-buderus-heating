@@ -1,3 +1,5 @@
+<!-- site:cop -->
+
 # Calculated values
 
 Some values have no reading of their own on the appliance. The integration
@@ -75,6 +77,8 @@ circuit still reports hot water or has stopped; contradicting readings count
 as no heat for the circuit (`idle`), so the activity does not show `heating`
 for the minute in between.
 
+<!-- site:defrosts -->
+
 ## Defrosts
 
 Only a plant with evidence that it defrosts gets these entities: a heat pump
@@ -138,6 +142,8 @@ Limits:
   `electricity_kwh` is `null`. A defrost source that falls back to an older
   reading (the cloud's, read before, while the local access drops out) is
   treated as missing, so it neither ends nor starts a defrost.
+
+<!-- site:cop-2 -->
 
 ## Hot water charges
 

@@ -1,0 +1,1816 @@
+{
+  "site": "https://softwareschmied.github.io",
+  "base": "/ha-bosch-buderus-heating",
+  "repository": "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating",
+  "branch": "main",
+  "groups": [
+    {
+      "id": "get-started",
+      "label": {
+        "en": "Get started",
+        "de": "Loslegen"
+      },
+      "pages": [
+        {
+          "slug": "get-started/install",
+          "en": {
+            "title": "Install the integration",
+            "description": "Requirements and installation of Bosch/Buderus Home Comfort from the Marketplace (Home Assistant 2026.11+) or HACS (2026.5 to 2026.10).",
+            "label": "Install",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "install"
+                ],
+                "dropHeading": false
+              }
+            ]
+          },
+          "de": {
+            "title": "Integration installieren",
+            "description": "Voraussetzungen und Installation von Bosch/Buderus Home Comfort über den Marketplace (Home Assistant ab 2026.11) oder HACS (2026.5 bis 2026.10).",
+            "label": "Installieren",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "install"
+                ],
+                "dropHeading": false
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/add-integration",
+          "en": {
+            "title": "Add the integration",
+            "description": "Add Bosch/Buderus Home Comfort in Home Assistant and choose cloud access, cloud and local access, or local access only.",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "add"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Integration hinzufügen",
+            "description": "Bosch/Buderus Home Comfort in Home Assistant hinzufügen und Cloud-Zugang, Cloud- und lokalen Zugang oder nur lokalen Zugang wählen.",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "add"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/sign-in",
+          "en": {
+            "title": "Sign in with SingleKey ID",
+            "description": "Sign in with the SingleKey ID of MyBuderus, HomeCom Easy or IVT Anywhere II; Home Assistant never sees the password.",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "sign-in"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Mit SingleKey ID anmelden",
+            "description": "Anmeldung mit der SingleKey ID von MyBuderus, HomeCom Easy oder IVT Anywhere II; Home Assistant sieht das Passwort nie.",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "sign-in"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/gateways",
+          "en": {
+            "title": "Select gateways",
+            "description": "Choose which gateways of your account Home Assistant uses after the sign-in.",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "gateways"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Gateways auswählen",
+            "description": "Nach der Anmeldung auswählen, welche Gateways des Kontos Home Assistant nutzt.",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "gateways"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/operate",
+          "en": {
+            "title": "Operate the system from Home Assistant",
+            "description": "The Configure dialog, the Operate appliance tabs and Home Assistant's own controls for heating and hot water.",
+            "label": "Operate the system",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "operate"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Anlage aus Home Assistant bedienen",
+            "description": "Der Dialog Konfigurieren, die Reiter von Anlage bedienen und die Bedienelemente von Home Assistant für Heizung und Warmwasser.",
+            "label": "Anlage bedienen",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "operate"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/settings-dialog",
+          "en": {
+            "title": "The settings dialog in detail",
+            "description": "How the Configure dialog of an entry behaves and what its pages leave out.",
+            "label": "Settings dialog",
+            "sources": [
+              {
+                "file": "dialogs.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Der Einstellungsdialog im Detail",
+            "description": "Wie sich der Dialog Konfigurieren eines Eintrags verhält und was seine Seiten auslassen.",
+            "label": "Einstellungsdialog",
+            "sources": [
+              {
+                "file": "dialogs.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/reconfigure",
+          "en": {
+            "title": "Change the setup and search the system again",
+            "description": "Reconfigure an entry, change connections and let the integration search the system again after a firmware update or a change of the system.",
+            "label": "Change the setup",
+            "sources": [
+              {
+                "file": "reconfiguration.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Einrichtung ändern und Anlage neu durchsuchen",
+            "description": "Einen Eintrag neu konfigurieren, Verbindungen ändern und die Anlage nach einem Firmware-Update oder einer Änderung neu durchsuchen lassen.",
+            "label": "Einrichtung ändern",
+            "sources": [
+              {
+                "file": "reconfiguration.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/updating",
+          "en": {
+            "title": "Update the integration",
+            "description": "Install new versions from the Marketplace or HACS, and how test versions (pre-releases) work.",
+            "label": "Update",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "updating"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Integration aktualisieren",
+            "description": "Neue Versionen aus dem Marketplace oder HACS installieren, und wie Testversionen (Vorabversionen) funktionieren.",
+            "label": "Aktualisieren",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "updating"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "get-started/remove",
+          "en": {
+            "title": "Remove the integration",
+            "description": "Remove an entry or the whole integration from Home Assistant.",
+            "label": "Remove",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "remove"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Integration entfernen",
+            "description": "Einen Eintrag oder die ganze Integration aus Home Assistant entfernen.",
+            "label": "Entfernen",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "remove"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "label": {
+        "en": "Your system",
+        "de": "Dein System"
+      },
+      "pages": [
+        {
+          "slug": "systems",
+          "en": {
+            "title": "Supported systems: what works where",
+            "description": "Which Bosch, Buderus, IVT, Junkers, Nefit, Worcester, Vulcano and e.l.m. leblanc systems, gateways and apps work with Home Assistant, and what stays in the app.",
+            "label": "Overview: what works where",
+            "sources": [
+              {
+                "file": "compatibility.md",
+                "parts": [
+                  "user",
+                  "user-2"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Unterstützte Systeme: was wo funktioniert",
+            "description": "Welche Anlagen, Gateways und Apps von Bosch, Buderus, IVT, Junkers, Nefit, Worcester, Vulcano und e.l.m. leblanc mit Home Assistant funktionieren und was in der App bleibt.",
+            "label": "Überblick: was wo funktioniert",
+            "sources": [
+              {
+                "file": "compatibility.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/km200-icom",
+          "en": {
+            "title": "Buderus KM200 in Home Assistant: what works?",
+            "description": "KM200, KM100, KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module: cloud and local access, readings and changes, also without a cloud account.",
+            "label": "KM200 and other iCom gateways",
+            "sources": [
+              {
+                "file": "systems/km200-icom.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Buderus KM200 in Home Assistant: was funktioniert?",
+            "description": "KM200, KM100, KM50, IP inside, MB LAN 2/LANi und das IVT/Bosch-IP-Modul: Cloud und lokaler Zugang, Werte und Änderungen, auch ohne Cloud-Konto.",
+            "label": "KM200 und andere iCom-Gateways",
+            "sources": [
+              {
+                "file": "systems/km200-icom.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/mx400-k40",
+          "en": {
+            "title": "Buderus MX400 and K40/K40RF in Home Assistant: what works?",
+            "description": "The MX400 internet module and the K40/K40RF gateways: everything through the cloud, readings also locally in your home network.",
+            "label": "MX400 and K40/K40RF",
+            "sources": [
+              {
+                "file": "systems/mx400-k40.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Buderus MX400 und K40/K40RF in Home Assistant: was funktioniert?",
+            "description": "Das Internetmodul MX400 und die Gateways K40/K40RF: alles über die Cloud, Werte auch lokal im Heimnetz.",
+            "label": "MX400 und K40/K40RF",
+            "sources": [
+              {
+                "file": "systems/mx400-k40.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/mx300-k30",
+          "en": {
+            "title": "Buderus MX300 and K30/K30RF in Home Assistant: what works?",
+            "description": "The MX300 internet module and the K30/K30RF gateways work through the cloud of your app.",
+            "label": "MX300 and K30/K30RF",
+            "sources": [
+              {
+                "file": "systems/mx300-k30.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Buderus MX300 und K30/K30RF in Home Assistant: was funktioniert?",
+            "description": "Das Internetmodul MX300 und die Gateways K30/K30RF funktionieren über die Cloud deiner App.",
+            "label": "MX300 und K30/K30RF",
+            "sources": [
+              {
+                "file": "systems/mx300-k30.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/room-controllers",
+          "en": {
+            "title": "TC100.2 and CT200 room controllers in Home Assistant: what works?",
+            "description": "Room controllers of the RRC platform such as the TC100.2 and the CT200: zones, programs, hot water and holidays through the cloud.",
+            "label": "Room controllers TC100.2, CT200",
+            "sources": [
+              {
+                "file": "systems/room-controllers.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Raumregler TC100.2 und CT200 in Home Assistant: was funktioniert?",
+            "description": "Raumregler der RRC-Plattform wie TC100.2 und CT200: Zonen, Programme, Warmwasser und Urlaub über die Cloud.",
+            "label": "Raumregler TC100.2, CT200",
+            "sources": [
+              {
+                "file": "systems/room-controllers.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/heat-pumps",
+          "en": {
+            "title": "Bosch and Buderus heat pumps in Home Assistant: what works?",
+            "description": "Logatherm WLW, Compress and Supraeco heat pumps: temperatures, energy, COP, defrosts, hot water and heating circuits.",
+            "label": "Heat pumps",
+            "sources": [
+              {
+                "file": "systems/heat-pumps.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Wärmepumpen von Bosch und Buderus in Home Assistant: was funktioniert?",
+            "description": "Wärmepumpen Logatherm WLW, Compress und Supraeco: Temperaturen, Energie, Leistungszahl, Abtauungen, Warmwasser und Heizkreise.",
+            "label": "Wärmepumpen",
+            "sources": [
+              {
+                "file": "systems/heat-pumps.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/boilers",
+          "en": {
+            "title": "Gas and oil boilers in Home Assistant: what works?",
+            "description": "Logamax, Logano and Condens boilers behind an iCom or K30/K40 gateway: burner, temperatures, hot water and heating circuits.",
+            "label": "Gas and oil boilers",
+            "sources": [
+              {
+                "file": "systems/boilers.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Gas- und Ölkessel in Home Assistant: was funktioniert?",
+            "description": "Kessel wie Logamax, Logano und Condens hinter einem iCom- oder K30/K40-Gateway: Brenner, Temperaturen, Warmwasser und Heizkreise.",
+            "label": "Gas- und Ölkessel",
+            "sources": [
+              {
+                "file": "systems/boilers.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/brands",
+          "en": {
+            "title": "IVT, Junkers, Nefit, Worcester, Vulcano and e.l.m. leblanc in Home Assistant",
+            "description": "Systems of the other brands of the group work like Bosch and Buderus: sign in with the account of HomeCom Easy or IVT Anywhere II, or use the local access.",
+            "label": "IVT, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc",
+            "sources": [
+              {
+                "file": "systems/brands.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "IVT, Junkers, Nefit, Worcester, Vulcano und e.l.m. leblanc in Home Assistant",
+            "description": "Anlagen der anderen Marken der Gruppe funktionieren wie Bosch und Buderus: Anmeldung mit dem Konto von HomeCom Easy oder IVT Anywhere II, oder lokaler Zugang.",
+            "label": "IVT, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc",
+            "sources": [
+              {
+                "file": "systems/brands.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/more-devices",
+          "en": {
+            "title": "Wallboxes, air conditioners and more devices",
+            "description": "Further devices of the same account: wallboxes, air conditioners, dehumidifiers, air purifiers, water heaters and water softeners.",
+            "label": "Wallboxes, air conditioners and more",
+            "sources": [
+              {
+                "file": "systems/more-devices.md"
+              },
+              {
+                "file": "device-support-plan.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Wallboxen, Klimageräte und weitere Geräte",
+            "description": "Weitere Geräte desselben Kontos: Wallboxen, Klimageräte, Luftentfeuchter, Luftreiniger, Warmwasserbereiter und Wasserenthärter.",
+            "label": "Wallboxen, Klimageräte und mehr",
+            "sources": [
+              {
+                "file": "systems/more-devices.de.md"
+              },
+              {
+                "file": "device-support-plan.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/confirmed-installations",
+          "en": {
+            "title": "Confirmed installations",
+            "description": "Heat pumps, boilers and devices on which owners have run the integration, with the features they confirmed.",
+            "sources": [
+              {
+                "file": "confirmed-installations.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Bestätigte Installationen",
+            "description": "Wärmepumpen, Kessel und Geräte, an denen Besitzer die Integration betreiben, mit den bestätigten Funktionen.",
+            "sources": [
+              {
+                "file": "confirmed-installations.de.md"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "label": {
+        "en": "More devices",
+        "de": "Weitere Geräte"
+      },
+      "pages": [
+        {
+          "slug": "systems/wallboxes",
+          "en": {
+            "title": "Wallboxes",
+            "description": "Wallboxes on the PointT cloud: charging state, energy, limits and controls.",
+            "sources": [
+              {
+                "file": "pointt-wallboxes.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Wallboxen",
+            "description": "Wallboxen in der PointT-Cloud: Ladezustand, Energie, Grenzen und Bedienung.",
+            "sources": [
+              {
+                "file": "pointt-wallboxes.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/air-conditioners",
+          "en": {
+            "title": "Air conditioners",
+            "description": "Air conditioners and their readings and controls.",
+            "sources": [
+              {
+                "file": "bacon-air-conditioners.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Klimageräte",
+            "description": "Klimageräte mit ihren Werten und Bedienelementen.",
+            "sources": [
+              {
+                "file": "bacon-air-conditioners.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/air-conditioners-pointt",
+          "en": {
+            "title": "Air conditioners on the PointT cloud",
+            "description": "Air conditioners that report through the PointT cloud.",
+            "label": "Air conditioners (PointT)",
+            "sources": [
+              {
+                "file": "pointt-air-conditioners.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Klimageräte in der PointT-Cloud",
+            "description": "Klimageräte, die über die PointT-Cloud melden.",
+            "label": "Klimageräte (PointT)",
+            "sources": [
+              {
+                "file": "pointt-air-conditioners.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/dehumidifiers",
+          "en": {
+            "title": "Dehumidifiers",
+            "description": "Dehumidifiers and their readings and controls.",
+            "sources": [
+              {
+                "file": "bacon-dehumidifiers.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Luftentfeuchter",
+            "description": "Luftentfeuchter mit ihren Werten und Bedienelementen.",
+            "sources": [
+              {
+                "file": "bacon-dehumidifiers.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/air-purifiers",
+          "en": {
+            "title": "Air purifiers",
+            "description": "Air purifiers and their readings and controls.",
+            "sources": [
+              {
+                "file": "bacon-air-purifiers.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Luftreiniger",
+            "description": "Luftreiniger mit ihren Werten und Bedienelementen.",
+            "sources": [
+              {
+                "file": "bacon-air-purifiers.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/water-heaters",
+          "en": {
+            "title": "Water heaters",
+            "description": "Water heaters and their readings and controls.",
+            "sources": [
+              {
+                "file": "bacon-water-heaters.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Warmwasserbereiter",
+            "description": "Warmwasserbereiter mit ihren Werten und Bedienelementen.",
+            "sources": [
+              {
+                "file": "bacon-water-heaters.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/water-softeners",
+          "en": {
+            "title": "Water softeners",
+            "description": "Water softeners and their readings.",
+            "sources": [
+              {
+                "file": "bacon-water-softeners.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Wasserenthärter",
+            "description": "Wasserenthärter und ihre Werte.",
+            "sources": [
+              {
+                "file": "bacon-water-softeners.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "systems/we800i",
+          "en": {
+            "title": "Logawater Soft WE800i water softener",
+            "description": "Salt level, soft water, regeneration and holiday mode of the Buderus Logawater Soft WE800i.",
+            "label": "WE800i water softener",
+            "sources": [
+              {
+                "file": "water-softener.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Wasserenthärter Logawater Soft WE800i",
+            "description": "Salzfüllstand, Weichwasser, Regeneration und Urlaubsmodus des Buderus Logawater Soft WE800i.",
+            "label": "Wasserenthärter WE800i",
+            "sources": [
+              {
+                "file": "water-softener.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "use",
+      "label": {
+        "en": "Everyday use",
+        "de": "Im Alltag"
+      },
+      "pages": [
+        {
+          "slug": "use/heating",
+          "en": {
+            "title": "Heating",
+            "description": "Heating-circuit climates, setpoints, operating modes, summer/winter, cooling, heating curve and the further circuit settings.",
+            "sources": [
+              {
+                "file": "heating-controls.md",
+                "parts": [
+                  "heating",
+                  "heating-2"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Heizen",
+            "description": "Klimaentitäten der Heizkreise, Sollwerte, Betriebsarten, Sommer/Winter, Kühlen, Heizkurve und die weiteren Kreiseinstellungen.",
+            "sources": [
+              {
+                "file": "heating-controls.md",
+                "parts": [
+                  "heating-de",
+                  "heating-2-de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/hot-water",
+          "en": {
+            "title": "Hot water",
+            "description": "Hot water modes, temperatures, extra hot water and the hot-water entity.",
+            "sources": [
+              {
+                "file": "pointt-hot-water.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Warmwasser",
+            "description": "Warmwasser-Betriebsarten, Temperaturen, Extra-Warmwasser und die Warmwasser-Entität.",
+            "sources": [
+              {
+                "file": "pointt-hot-water.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/schedules",
+          "en": {
+            "title": "Heating and hot water schedules",
+            "description": "View and change the switch points of the heating and hot water programs.",
+            "label": "Schedules",
+            "sources": [
+              {
+                "file": "heating-controls.md",
+                "parts": [
+                  "schedules"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Zeitprogramme für Heizung und Warmwasser",
+            "description": "Die Schaltpunkte der Heiz- und Warmwasserprogramme ansehen und ändern.",
+            "label": "Zeitprogramme",
+            "sources": [
+              {
+                "file": "heating-controls.md",
+                "parts": [
+                  "schedules-de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/holidays",
+          "en": {
+            "title": "Holiday periods",
+            "description": "Create, change and delete holiday periods and see them in a calendar.",
+            "label": "Holidays",
+            "sources": [
+              {
+                "file": "holiday-periods.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Urlaubszeiträume",
+            "description": "Urlaubszeiträume anlegen, ändern und löschen und im Kalender sehen.",
+            "label": "Urlaub",
+            "sources": [
+              {
+                "file": "holiday-periods.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/older-holidays",
+          "en": {
+            "title": "Holidays on older systems (iCom and WDDW2)",
+            "description": "Holiday slots of iCom gateways and the holiday mode of WDDW2 systems.",
+            "label": "Holidays on older systems",
+            "sources": [
+              {
+                "file": "legacy-holidays.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Urlaub an älteren Anlagen (iCom und WDDW2)",
+            "description": "Urlaubsplätze von iCom-Gateways und der Urlaubsmodus von WDDW2-Anlagen.",
+            "label": "Urlaub an älteren Anlagen",
+            "sources": [
+              {
+                "file": "legacy-holidays.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/seasons",
+          "en": {
+            "title": "Season switching",
+            "description": "The central summer/winter switching of a gateway and the switching per heating circuit.",
+            "sources": [
+              {
+                "file": "season-switching.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Sommer-/Winterumschaltung",
+            "description": "Die zentrale Sommer-/Winterumschaltung eines Gateways und die Umschaltung je Heizkreis.",
+            "sources": [
+              {
+                "file": "season-switching.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/zones",
+          "en": {
+            "title": "Zones with radio thermostats",
+            "description": "Room zones of K40RF and MX400 systems with radio thermostats: temperatures, setpoints and modes.",
+            "label": "Zones",
+            "sources": [
+              {
+                "file": "zone-controls.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Zonen mit Funkthermostaten",
+            "description": "Raumzonen von K40RF- und MX400-Anlagen mit Funkthermostaten: Temperaturen, Sollwerte und Betriebsarten.",
+            "label": "Zonen",
+            "sources": [
+              {
+                "file": "zone-controls.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/room-controller-zones",
+          "en": {
+            "title": "Room controller zones and schedules",
+            "description": "Zones, programs and switch points of TC100.2 and CT200 room controllers.",
+            "label": "Room controller zones",
+            "sources": [
+              {
+                "file": "rrc-zones-and-schedules.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Zonen und Zeitprogramme der Raumregler",
+            "description": "Zonen, Programme und Schaltpunkte der Raumregler TC100.2 und CT200.",
+            "label": "Zonen der Raumregler",
+            "sources": [
+              {
+                "file": "rrc-zones-and-schedules.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/system-settings",
+          "en": {
+            "title": "Tariffs, hybrid systems, ventilation and gateway settings",
+            "description": "Variable electricity tariff, hybrid strategy and energy prices, ventilation, iCom systems on an EMS1 or CAN bus, and the update and clock of the gateway.",
+            "label": "Tariffs, hybrid and ventilation",
+            "sources": [
+              {
+                "file": "heating-controls.md",
+                "parts": [
+                  "system"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Tarife, Hybridanlagen, Lüftung und Gateway-Einstellungen",
+            "description": "Variabler Stromtarif, Hybridstrategie und Energiepreise, Lüftung, iCom-Anlagen an einem EMS1- oder CAN-Bus sowie Update und Uhr des Gateways.",
+            "label": "Tarife, Hybrid und Lüftung",
+            "sources": [
+              {
+                "file": "heating-controls.md",
+                "parts": [
+                  "system-de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "use/dashboards",
+          "en": {
+            "title": "Dashboards and the heat pump hydraulic card",
+            "description": "Show the heat pump on a dashboard, including the heat pump hydraulic card with the preset for this integration.",
+            "label": "Dashboards",
+            "sources": [
+              {
+                "file": "entities.md",
+                "parts": [
+                  "dashboards"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Dashboards und die Hydraulik-Karte",
+            "description": "Die Wärmepumpe auf einem Dashboard zeigen, auch mit der Hydraulik-Karte und ihrer Vorlage für diese Integration.",
+            "label": "Dashboards",
+            "sources": [
+              {
+                "file": "entities.de.md",
+                "parts": [
+                  "dashboards"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "energy",
+      "label": {
+        "en": "Energy",
+        "de": "Energie"
+      },
+      "pages": [
+        {
+          "slug": "energy/cop",
+          "en": {
+            "title": "COP and calculated values",
+            "description": "Live COP, performance factors, hot water charges, run time per start, heating-circuit activity and the other values the integration calculates.",
+            "label": "COP and calculated values",
+            "sources": [
+              {
+                "file": "calculated-values.md",
+                "parts": [
+                  "cop",
+                  "cop-2"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Leistungszahl und berechnete Werte",
+            "description": "Aktuelle Leistungszahl, Arbeitszahlen, Warmwasserladungen, Laufzeit je Start, Aktivität der Heizkreise und die weiteren berechneten Werte.",
+            "label": "Leistungszahl und berechnete Werte",
+            "sources": [
+              {
+                "file": "calculated-values.de.md",
+                "parts": [
+                  "cop",
+                  "cop-2"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "energy/defrosts",
+          "en": {
+            "title": "Defrosts",
+            "description": "How the integration detects each defrost of the heat pump and what it reports about it.",
+            "sources": [
+              {
+                "file": "calculated-values.md",
+                "parts": [
+                  "defrosts"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Abtauungen",
+            "description": "Wie die Integration jede Abtauung der Wärmepumpe erkennt und was sie dazu meldet.",
+            "sources": [
+              {
+                "file": "calculated-values.de.md",
+                "parts": [
+                  "defrosts"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "energy/energy-dashboard",
+          "en": {
+            "title": "Energy dashboard",
+            "description": "Add the energy counters of the heat pump or boiler to the Home Assistant energy dashboard.",
+            "sources": [
+              {
+                "file": "entities.md",
+                "parts": [
+                  "energy-dashboard"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Energie-Dashboard",
+            "description": "Die Energiezähler der Wärmepumpe oder des Kessels im Energie-Dashboard von Home Assistant nutzen.",
+            "sources": [
+              {
+                "file": "entities.de.md",
+                "parts": [
+                  "energy-dashboard"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "energy/recordings",
+          "en": {
+            "title": "Recordings and long-term statistics",
+            "description": "The heat pump's own recordings of energy and temperatures, imported as long-term statistics.",
+            "label": "Recordings and statistics",
+            "sources": [
+              {
+                "file": "recordings.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Aufzeichnungen und Langzeitstatistik",
+            "description": "Die eigenen Aufzeichnungen der Wärmepumpe zu Energie und Temperaturen, als Langzeitstatistik übernommen.",
+            "label": "Aufzeichnungen und Statistik",
+            "sources": [
+              {
+                "file": "recordings.de.md"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "label": {
+        "en": "Local access",
+        "de": "Lokaler Zugang"
+      },
+      "pages": [
+        {
+          "slug": "local",
+          "en": {
+            "title": "Cloud access, local access and operation without the cloud",
+            "description": "How the cloud and the local access work together, and what keeps working when the cloud is down.",
+            "label": "How it works",
+            "sources": [
+              {
+                "file": "operation-without-cloud.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Cloud-Zugang, lokaler Zugang und Betrieb ohne Cloud",
+            "description": "Wie Cloud und lokaler Zugang zusammenarbeiten und was bei einem Cloud-Ausfall weiterläuft.",
+            "label": "So funktioniert es",
+            "sources": [
+              {
+                "file": "operation-without-cloud.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "local/k40",
+          "en": {
+            "title": "Local access with K40/K40RF (MX400)",
+            "description": "Set up the local access to a K40 or K40RF gateway in your home network and keep its address stable.",
+            "label": "K40/K40RF",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "local-k40"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Lokaler Zugang mit K40/K40RF (MX400)",
+            "description": "Den lokalen Zugang zu einem K40- oder K40RF-Gateway im Heimnetz einrichten und seine Adresse stabil halten.",
+            "label": "K40/K40RF",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "local-k40"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "local/icom",
+          "en": {
+            "title": "Local access for iCom gateways",
+            "description": "KM200, KM100, KM50, IP inside, MB LAN 2 and IP module in your home network: setup, readings, changes and operation without a cloud account.",
+            "label": "iCom",
+            "sources": [
+              {
+                "file": "icom-local-access.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Lokaler Zugang für iCom-Gateways",
+            "description": "KM200, KM100, KM50, IP inside, MB LAN 2 und IP-Modul im Heimnetz: Einrichtung, Werte, Änderungen und Betrieb ohne Cloud-Konto.",
+            "label": "iCom",
+            "sources": [
+              {
+                "file": "icom-local-access.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "local/source-selection",
+          "en": {
+            "title": "Which value wins: local or cloud",
+            "description": "Which connection supplies a reading that both the local and the cloud access provide.",
+            "label": "Which value wins",
+            "sources": [
+              {
+                "file": "source-selection.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Welcher Wert gilt: lokal oder Cloud",
+            "description": "Welche Verbindung einen Wert liefert, den lokaler Zugang und Cloud beide bereitstellen.",
+            "label": "Welcher Wert gilt",
+            "sources": [
+              {
+                "file": "source-selection.de.md"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "label": {
+        "en": "Help",
+        "de": "Hilfe"
+      },
+      "pages": [
+        {
+          "slug": "help/faq",
+          "en": {
+            "title": "Frequently asked questions",
+            "description": "Short answers on apps, brands, gateways, local access, safety, energy and the older Nefit Easy, ELM Touch and Vulcano thermostats.",
+            "label": "FAQ",
+            "sources": [
+              {
+                "file": "faq.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Häufige Fragen",
+            "description": "Kurze Antworten zu Apps, Marken, Gateways, lokalem Zugang, Sicherheit, Energie und den älteren Thermostaten Nefit Easy, ELM Touch und Vulcano.",
+            "label": "Häufige Fragen",
+            "sources": [
+              {
+                "file": "faq.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/troubleshooting",
+          "en": {
+            "title": "Troubleshooting",
+            "description": "Missing or unavailable entities, sign-in problems in the browser, a gateway that is not found, a changed certificate and how to ask for help.",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "troubleshooting",
+                  "troubleshooting-2"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Fehlerbehebung",
+            "description": "Fehlende oder nicht verfügbare Entitäten, Anmeldeprobleme im Browser, ein nicht gefundenes Gateway, ein geändertes Zertifikat und wie du Hilfe bekommst.",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "troubleshooting",
+                  "troubleshooting-2"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/sign-in-lost",
+          "en": {
+            "title": "The sign-in was lost or the sign-in service did not answer",
+            "description": "What to do when Home Assistant asks you to sign in again or the log says the sign-in service did not answer.",
+            "label": "Sign-in lost",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "ts-sign-in"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Die Anmeldung ging verloren oder der Anmeldedienst antwortete nicht",
+            "description": "Was zu tun ist, wenn Home Assistant eine neue Anmeldung verlangt oder das Log meldet, dass der Anmeldedienst nicht antwortete.",
+            "label": "Anmeldung verloren",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "ts-sign-in"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/http-428",
+          "en": {
+            "title": "The cloud returns no data for a gateway (HTTP 428)",
+            "description": "Why the cloud can answer a gateway with HTTP 428 and how the integration and you can get the data back.",
+            "label": "No data (HTTP 428)",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "ts-428"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Die Cloud liefert keine Daten für ein Gateway (HTTP 428)",
+            "description": "Warum die Cloud ein Gateway mit HTTP 428 beantworten kann und wie die Integration und du wieder an die Daten kommen.",
+            "label": "Keine Daten (HTTP 428)",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "ts-428"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/known-limitations",
+          "en": {
+            "title": "Known limitations",
+            "description": "What the integration deliberately does not do, and limits of the cloud and the gateways.",
+            "sources": [
+              {
+                "file": "setup.md",
+                "parts": [
+                  "limitations"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Bekannte Einschränkungen",
+            "description": "Was die Integration bewusst nicht tut, und Grenzen der Cloud und der Gateways.",
+            "sources": [
+              {
+                "file": "setup.de.md",
+                "parts": [
+                  "limitations"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/faults",
+          "en": {
+            "title": "Faults and notifications",
+            "description": "Fault entities, texts, Home Assistant notifications, the local error list and automation examples.",
+            "sources": [
+              {
+                "file": "faults.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Störungen und Benachrichtigungen",
+            "description": "Störungsentitäten, Texte, Benachrichtigungen in Home Assistant, die lokale Fehlerliste und Beispiele für Automationen.",
+            "sources": [
+              {
+                "file": "faults.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/diagnostics",
+          "en": {
+            "title": "Diagnostics",
+            "description": "Download the diagnostics of an entry for a bug report: what they contain and what is left out.",
+            "sources": [
+              {
+                "file": "diagnostics.md",
+                "parts": [
+                  "user",
+                  "user-2"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Diagnosedaten",
+            "description": "Die Diagnosedaten eines Eintrags für eine Fehlermeldung herunterladen: was sie enthalten und was nicht.",
+            "sources": [
+              {
+                "file": "diagnostics.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/cloud-pauses",
+          "en": {
+            "title": "Cloud pauses after rate limits",
+            "description": "Why the integration pauses when the cloud limits requests, and how long.",
+            "label": "Cloud pauses",
+            "sources": [
+              {
+                "file": "cloud-pauses.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Cloud-Pausen nach Anfragegrenzen",
+            "description": "Warum die Integration pausiert, wenn die Cloud Anfragen begrenzt, und wie lange.",
+            "label": "Cloud-Pausen",
+            "sources": [
+              {
+                "file": "cloud-pauses.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/connection-recovery",
+          "en": {
+            "title": "Sign-in renewal and connection recovery",
+            "description": "How the integration renews the sign-in, recovers the connection and reports its state.",
+            "label": "Sign-in and connection",
+            "sources": [
+              {
+                "file": "connection-recovery.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Anmeldung erneuern und Verbindung wiederherstellen",
+            "description": "Wie die Integration die Anmeldung erneuert, die Verbindung wiederherstellt und ihren Zustand meldet.",
+            "label": "Anmeldung und Verbindung",
+            "sources": [
+              {
+                "file": "connection-recovery.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "help/request-behavior",
+          "en": {
+            "title": "How often the integration asks the cloud",
+            "description": "Requests at startup, recovery of missing values, write checks and pauses, in short.",
+            "label": "Requests to the cloud",
+            "sources": [
+              {
+                "file": "request-behavior.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Wie oft die Integration die Cloud fragt",
+            "description": "Anfragen beim Start, Nachladen fehlender Werte, Prüfungen beim Schreiben und Pausen, kurz erklärt.",
+            "label": "Anfragen an die Cloud",
+            "sources": [
+              {
+                "file": "request-behavior.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "label": {
+        "en": "Reference",
+        "de": "Referenz"
+      },
+      "pages": [
+        {
+          "slug": "reference/entities",
+          "en": {
+            "title": "Entity catalog",
+            "description": "Every entity the integration can create, with its maturity, default activation and polling.",
+            "sources": [
+              {
+                "file": "entities.md",
+                "parts": [
+                  "catalog",
+                  "catalog-2",
+                  "catalog-3"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Entitätenkatalog",
+            "description": "Alle Entitäten, die die Integration anlegen kann, mit Reifegrad, Standardaktivierung und Abfrage.",
+            "sources": [
+              {
+                "file": "entities.de.md",
+                "parts": [
+                  "catalog",
+                  "catalog-2",
+                  "catalog-3"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/room-controllers",
+          "en": {
+            "title": "Room controllers: all functions",
+            "description": "Everything the integration reads and changes on TC100.2 and CT200 room controllers, and what was confirmed.",
+            "label": "Room controllers in detail",
+            "sources": [
+              {
+                "file": "room-controllers.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Raumregler: alle Funktionen",
+            "description": "Alles, was die Integration an den Raumreglern TC100.2 und CT200 liest und ändert, und was bestätigt ist.",
+            "label": "Raumregler im Detail",
+            "sources": [
+              {
+                "file": "room-controllers.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/validity",
+          "en": {
+            "title": "Validity of readings",
+            "description": "How long a reading stays valid and when an entity becomes unavailable.",
+            "sources": [
+              {
+                "file": "reading-validity.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Gültigkeit von Werten",
+            "description": "Wie lange ein Wert gültig bleibt und wann eine Entität nicht verfügbar wird.",
+            "sources": [
+              {
+                "file": "reading-validity.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/devices",
+          "en": {
+            "title": "Devices in Home Assistant",
+            "description": "How the gateway, the heat pump or boiler and its parts appear as devices.",
+            "sources": [
+              {
+                "file": "device-presentation.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Geräte in Home Assistant",
+            "description": "Wie Gateway, Wärmepumpe oder Kessel und ihre Teile als Geräte erscheinen.",
+            "sources": [
+              {
+                "file": "device-presentation.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/components",
+          "en": {
+            "title": "System components",
+            "description": "Component names, places, plant kind and the heat generator sensor.",
+            "sources": [
+              {
+                "file": "system-components.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Anlagenkomponenten",
+            "description": "Komponentennamen, Plätze, Anlagenart und der Wärmeerzeuger-Sensor.",
+            "sources": [
+              {
+                "file": "system-components.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/zone-and-hot-water-readings",
+          "en": {
+            "title": "Additional zone and hot water readings",
+            "description": "Further readings of room zones and hot water.",
+            "label": "Zone and hot water readings",
+            "sources": [
+              {
+                "file": "zone-and-dhw-fields.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Zusätzliche Raumzonen- und Warmwasseranzeigen",
+            "description": "Weitere Anzeigen für Raumzonen und Warmwasser.",
+            "label": "Raumzonen- und Warmwasseranzeigen",
+            "sources": [
+              {
+                "file": "zone-and-dhw-fields.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/start-counters",
+          "en": {
+            "title": "Start counters",
+            "description": "How the compressor and burner start counters are read, kept and recovered.",
+            "sources": [
+              {
+                "file": "start-counters.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Startzähler",
+            "description": "Wie die Startzähler von Verdichter und Brenner gelesen, gehalten und wiederhergestellt werden.",
+            "sources": [
+              {
+                "file": "start-counters.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "reference/corrected-values",
+          "en": {
+            "title": "Corrected labels and values",
+            "description": "Labels and values that were corrected in earlier versions.",
+            "label": "Corrected labels",
+            "sources": [
+              {
+                "file": "corrected-values.md",
+                "parts": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "de": {
+            "title": "Korrigierte Bezeichnungen und Werte",
+            "description": "Bezeichnungen und Werte, die in früheren Versionen korrigiert wurden.",
+            "label": "Korrigierte Bezeichnungen",
+            "sources": [
+              {
+                "file": "corrected-values.md",
+                "parts": [
+                  "de"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "label": {
+        "en": "About",
+        "de": "Über das Projekt"
+      },
+      "pages": [
+        {
+          "slug": "about/roadmap",
+          "en": {
+            "title": "Roadmap",
+            "description": "Published releases and what comes next.",
+            "sources": [
+              {
+                "file": "roadmap.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Roadmap",
+            "description": "Veröffentlichte Versionen und was als Nächstes kommt.",
+            "sources": [
+              {
+                "file": "roadmap.de.md"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "about/status",
+          "en": {
+            "title": "Project status",
+            "description": "What is implemented, what was tested and what remains open.",
+            "sources": [
+              {
+                "file": "specification-status.md"
+              }
+            ]
+          },
+          "de": {
+            "title": "Projektstand",
+            "description": "Was umgesetzt ist, was getestet wurde und was offen ist.",
+            "sources": [
+              {
+                "file": "specification-status.de.md"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": {
+        "en": "Release notes",
+        "de": "Versionshinweise"
+      },
+      "href": "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/releases",
+      "group": "about"
+    },
+    {
+      "label": {
+        "en": "Changelog",
+        "de": "Änderungsprotokoll"
+      },
+      "href": "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/CHANGELOG.md",
+      "group": "about"
+    }
+  ]
+}

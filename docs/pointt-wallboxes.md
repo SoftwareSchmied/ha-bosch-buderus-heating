@@ -1,5 +1,7 @@
 # PointT wallboxes
 
+<!-- site:en -->
+
 ## English
 
 I added a read-only adapter in v0.8.2-beta.6 for gateways reported as
@@ -331,6 +333,8 @@ data:
   end: "2026-10-31"
 response_variable: charge_log
 ```
+
+<!-- site:de -->
 
 ## Deutsch
 

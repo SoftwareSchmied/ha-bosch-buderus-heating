@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Air conditioners on a PointT gateway
 
 Expected, untested on a real installation. I added this support in
@@ -189,6 +191,8 @@ cannot be changed (for example `program_configuration_missing`,
 `editable`, and `program_writes` counts the program changes (`sent`,
 `confirmed`, `refused`, `failed`). No values, program IDs or names, serial
 numbers or identifiers are included.
+
+<!-- site:de -->
 
 ## Deutsch
 

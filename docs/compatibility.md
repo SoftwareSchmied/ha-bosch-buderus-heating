@@ -8,6 +8,8 @@ knows. It is maintained together with
 [resource contracts](resource-contracts.md) and the
 [specification status](specification-status.md).
 
+<!-- site:user -->
+
 ## Home Assistant
 
 The integration requires Home Assistant 2026.5.0 or newer: from that release a
@@ -129,6 +131,8 @@ its details.
 - **No fixed CO2 factor per heat source**
   ([starts per day and CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
 
+<!-- site:end -->
+
 ## Specification
 
 | Source | Version | Used for |
@@ -220,6 +224,8 @@ pinned schema is still rejected.
 | any readable resource | a value its pinned schema does not list yet, a unit in a spelling the cloud reads (for example `KWh`, `degC`) | read; such a value is counted as `undeclared_values` (see [local API resources](local-api-resources.md)). The answer of a setting keeps its strict list |
 | recordings | a faulty slot, a group whose end lies before its start | only that slot or group is left out (see [recordings](recordings.md)) |
 
+<!-- site:user-2 -->
+
 ## Checked systems
 
 | System | Gateway firmware | Access | Evidence |
@@ -270,6 +276,8 @@ them show nothing without it.
 Further systems are listed in the [device families](device-support-plan.md)
 with what they show and operate. A documented specification version, a firmware
 version and a checked device are separate facts; one does not imply the others.
+
+<!-- site:end -->
 
 ## How changes are handled
 

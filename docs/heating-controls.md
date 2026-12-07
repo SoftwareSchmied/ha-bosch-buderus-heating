@@ -1,5 +1,7 @@
 # Heating controls
 
+<!-- site:heating -->
+
 ## English
 
 This guide describes the controls included in stable **0.8.2** and introduced
@@ -734,6 +736,8 @@ know of reports the low-noise and the pool paths, and the minutes of the
 silent mode window were seen on one installation only. All of this is
 expected, but untested on a real plant.
 
+<!-- site:system -->
+
 ### Gateway readings: update and clock
 
 For diagnosis, read only and disabled by default: **Automatic updates**
@@ -1128,6 +1132,8 @@ repeated. A structure of another shape (no list element, a duration that is
 not a whole number) shows as unknown and offers no control. Expected,
 untested on a real installation.
 
+<!-- site:schedules -->
+
 ### Heating and hot water schedules
 
 Since 0.9.0-alpha.6, **Configure > Heating and hot water schedules** changes
@@ -1391,6 +1397,8 @@ enabled by default when they are first registered, so the action finds its
 targets; existing entities keep their state. The action is tested with
 simulated data only; the write behind it is the dialog's.
 
+<!-- site:heating-2 -->
+
 ### Why is the supply temperature above the setpoint?
 
 While a heat pump heats, its supply temperature often stays a few kelvin
@@ -1453,6 +1461,8 @@ both supply limits themselves (see [room controllers](room-controllers.md)),
 and iCom gateways report the heating curve of a circuit (see
 [above](#heating-curve-room-influence-and-control-type-of-a-circuit));
 hybrid systems with a hybrid manager report their bivalence point.
+
+<!-- site:heating-de -->
 
 ## Deutsch
 
@@ -2167,6 +2177,8 @@ uns bekannte Anlage meldet die Pfade für Leisen Betrieb und Pool, und die
 Minuten des Flüstermodus-Zeitfensters wurden an nur einer Anlage gesehen. Das
 alles ist erwartet, an einer echten Anlage aber ungetestet.
 
+<!-- site:system-de -->
+
 ### Gateway-Werte: Update und Uhr
 
 Zur Diagnose, nur lesend und standardmäßig deaktiviert: **Automatische
@@ -2568,6 +2580,8 @@ wiederholt. Eine Struktur anderer Form (kein Listenelement, eine Dauer, die
 keine ganze Zahl ist) erscheint als unbekannt und bietet keine Bedienung an.
 Erwartet, an einer echten Anlage ungetestet.
 
+<!-- site:schedules-de -->
+
 ### Zeitprogramme Heizung und Warmwasser
 
 Seit 0.9.0-alpha.6 ändert **Konfigurieren > Zeitprogramme Heizung und
@@ -2820,6 +2834,8 @@ Programm-Sensoren schreibbarer Programme sind jetzt beim ersten Anlegen
 standardmäßig aktiviert, damit die Aktion ihre Ziele findet; bestehende
 Entitäten behalten ihren Zustand. Die Aktion ist nur mit simulierten Daten
 getestet; das Schreiben dahinter ist das des Dialogs.
+
+<!-- site:heating-2-de -->
 
 ### Warum liegt der Vorlauf über dem Sollwert?
 

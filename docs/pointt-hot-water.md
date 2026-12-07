@@ -1,5 +1,7 @@
 # PointT hot water
 
+<!-- site:en -->
+
 ## English
 
 This guide describes the PointT entity included in stable **0.8.2** and
@@ -181,6 +183,8 @@ dialog. Both the new entity and the original mode select confirmed the
 changes, and the manufacturer's app showed both Off and the restored Auto. The original operating mode was restored. A conditional, timed
 restore in Home Assistant protected the test independently of the browser.
 Other modes and other appliances remain covered by synthetic tests only.
+
+<!-- site:de -->
 
 ## Deutsch
 

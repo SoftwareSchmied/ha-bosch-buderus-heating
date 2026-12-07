@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Additional cloud water softeners
 
 I added read-only support for the water softeners of the additional cloud
@@ -72,6 +74,8 @@ spellings, with and without optional fields). They are test inputs, not
 observations of a device. No device of this kind has been connected; field
 meanings, units and message frequency still need confirmation on a real
 water softener.
+
+<!-- site:de -->
 
 ## Deutsch
 

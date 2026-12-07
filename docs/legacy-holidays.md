@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Older holiday formats
 
 I added ICOM holiday periods and the WDDW2 holiday switch to the existing
@@ -276,6 +278,8 @@ In pull request #156 CHLINDE added the shared date-range calendar with the
 marked days and the fields for the chosen circuits, and checked the dialog on
 a KM200. I took it over into 0.9.3 with one change: the days of another
 holiday stay selectable. This change is untested on a real installation.
+
+<!-- site:de -->
 
 ## Deutsch
 

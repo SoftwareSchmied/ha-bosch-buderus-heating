@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Cloud pauses after rate limits
 
 When the Bosch cloud answers with HTTP 429, I stop the cloud requests of the
@@ -53,6 +55,8 @@ Each cloud connection reports `cloud_pause` (the heating cloud) and, since
 sign-in service), each with `active`, `remaining_seconds`,
 `restored_after_restart` and `persistence_available`. Diagnostics make no
 cloud request and contain no account identifiers.
+
+<!-- site:de -->
 
 ## Deutsch
 

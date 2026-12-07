@@ -1057,6 +1057,8 @@ It contains no local values, credentials or system module identities and perform
 no extra requests. See [managed local access](local-runtime.md).
 
 
+<!-- site:user -->
+
 ## Download diagnostics
 
 1. Open **Settings → Devices & services**.
@@ -1143,6 +1145,8 @@ The report explicitly excludes current measurements, settings, and energy
 values. It also excludes raw notification payloads and installation-specific
 component IDs. Error codes remain visible because they are required to match a
 diagnostic report with the appliance display.
+
+<!-- site:end -->
 
 ## Start counters
 
@@ -2207,6 +2211,8 @@ schema unchanged. Counts, ages and fixed codes only:
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.
+
+<!-- site:user-2 -->
 
 ## Excluded information
 

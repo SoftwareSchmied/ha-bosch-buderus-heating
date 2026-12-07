@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # Corrected labels and values
 
 I corrected six confirmed functional errors before the release of
@@ -32,6 +34,8 @@ import from an isolated ZIP installation passed. The separate rule check
 passed all 707 filter cases and all 13 selected salt cases. German and English
 have the same 585 translation keys and matching placeholders. No physical
 device test was performed for these corrections.
+
+<!-- site:de -->
 
 ## Deutsche Einordnung
 

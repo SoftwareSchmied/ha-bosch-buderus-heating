@@ -1,3 +1,5 @@
+<!-- site:en -->
+
 # ConnectKey zone controls
 
 I added operating-mode and manual-temperature controls for each reported
@@ -271,6 +273,8 @@ original settings. I made no physical writes for these controls.
 The commands, failure cases and recovery are covered by automated tests, with
 Ruff, formatting and strict Mypy. These checks do not establish
 physical-device compatibility.
+
+<!-- site:de -->
 
 ## Deutsch
 
