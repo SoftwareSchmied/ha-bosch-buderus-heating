@@ -298,6 +298,7 @@ class _Repository:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.requests = path.parent / "gh-requests"
+        self.tokens = path.parent / "gh-tokens"
         (path / "scripts").mkdir(parents=True)
         shutil.copy(ROOT / "scripts" / "ci_changes.py", path / "scripts")
         self.git("init", "-q", "-b", "main")
@@ -349,10 +350,12 @@ class _Repository:
         tools = self.path.parent / "bin"
         tools.mkdir(exist_ok=True)
         self.requests.write_text("", encoding="utf-8")
+        self.tokens.write_text("", encoding="utf-8")
         answer = "exit 1" if passed is None else f"printf '%s\\n' '{passed}'"
         gh = tools / "gh"
         gh.write_text(
-            f'#!/bin/bash\nprintf \'%s\\n\' "$*" >> "{self.requests}"\n{answer}\n',
+            f'#!/bin/bash\nprintf \'%s\\n\' "$*" >> "{self.requests}"\n'
+            f'printf \'%s\\n\' "${{GH_TOKEN:-none}}" >> "{self.tokens}"\n{answer}\n',
             encoding="utf-8",
         )
         gh.chmod(0o755)
@@ -507,3 +510,37 @@ def test_a_pull_request_compares_with_its_target(repository: _Repository) -> Non
         "code": "false",
     }
     assert repository.requests.read_text(encoding="utf-8") == ""
+
+
+def _token_probe(repository: _Repository) -> Path:
+    """The change script, replaced by one that notes whether it sees a token."""
+    seen = repository.path.parent / "token-seen"
+    (repository.path / "scripts" / "ci_changes.py").write_text(
+        "import os, pathlib\n"
+        f"pathlib.Path({str(seen)!r}).write_text("
+        "os.environ.get('GH_TOKEN', 'none'), encoding='utf-8')\n"
+        "print('code=false')\n",
+        encoding="utf-8",
+    )
+    return seen
+
+
+def test_the_token_reaches_only_the_request_to_github(
+    repository: _Repository,
+) -> None:
+    """ST094: the change script runs code of the branch or of a pull request;
+    only the request of a push to a work branch gets the token."""
+    seen = _token_probe(repository)
+    passed = repository.git("rev-parse", "HEAD")
+    repository.commit({"docs/setup.md": "text\n"})
+    assert repository.scope("push", "refs/heads/work/docs", passed)["code"] == "false"
+    assert repository.tokens.read_text(encoding="utf-8") == "token\n"
+    assert seen.read_text(encoding="utf-8") == "none"
+    seen.unlink()
+    repository.git("checkout", "-q", "-b", "work/more")
+    repository.commit({"docs/other.md": "text\n"})
+    repository.git("checkout", "-q", "main")
+    repository.git("merge", "-q", "--no-ff", "-m", "merge", "work/more")
+    assert repository.scope("pull_request", "refs/pull/1/merge")["code"] == "false"
+    assert repository.tokens.read_text(encoding="utf-8") == ""
+    assert seen.read_text(encoding="utf-8") == "none"
