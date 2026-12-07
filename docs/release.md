@@ -70,9 +70,12 @@ Not yet confirmed on real hardware: an iCom system read in full through its
 local access with the cloud access switched off, the readings an iCom gateway
 answers locally for the cloud, the new settings of heating circuits (heating
 curve, room influence, control type and *Off* through the summer/winter
-switching), the uses of a WDDW2 with a Tronic control panel, the pause per
-path on a gateway that answers single paths with a server error (#168) and
-the month correction of the imported statistics at a real month end.
+switching), the uses of a WDDW2 with a Tronic control panel, the controller
+signals over the cloud, the pause per path on a gateway that answers single
+paths with a server error (#168), the comparison of #169, the lower CPU load
+on an installation affected by #150, the look-up of the temporary setpoint
+after a change to automatic mode, the wallbox settings per wallbox and the
+month correction of the imported statistics at a real month end.
 
 ### 0.9.4 release checklist
 

@@ -43,7 +43,7 @@ URLs, domain and archive name remain unchanged. See
   branch compares with the last commit of that branch whose CI run passed,
   so a push of documentation alone after a cancelled or failed run still
   tests the code before it; without such a commit, or when GitHub cannot
-  be asked, everything runs. A push to a work branch runs the quality
+  be asked, the full checks of the work branch run. A push to a work branch runs the quality
   checks; the older Home Assistant versions and the browser tests run for
   the pull request and on `main`.
 - Branches must be current before merging.

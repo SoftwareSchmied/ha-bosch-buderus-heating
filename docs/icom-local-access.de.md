@@ -533,6 +533,7 @@ antwortet, zählt sie wieder.
 | iCom-Gateway antwortet unter seiner Adresse nicht wie erwartet (Reparaturhinweis) | Ein laufender Zugang wurde bei drei Prüfungen hintereinander unter seiner Adresse abgelehnt (etwa HTTP 400 oder 410). Prüfe Adresse oder Passwörter über **iCom-Zugangsdaten ändern**; der Hinweis verschwindet, sobald das Gateway wieder erkannt ist. |
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
+| Dieser Zugang liest die ganze Anlage in festen Abständen | Zugangsmenü einer Anlage, die ganz über den lokalen Zugang gelesen wird (ohne Cloud-Konto oder mit ausgeschaltetem Cloud-Zugang). Die Zahlen dort und auf der Seite **Lokale Abfragehäufigkeit und Status** sind die der Anlage; es gelten ihre festen Abstände, und die Seite bietet kein Intervall an (0.9.4, #166). |
 
 ## Zurück auf 0.9.2
 
