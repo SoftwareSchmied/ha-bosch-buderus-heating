@@ -74,8 +74,8 @@ switching), the uses of a WDDW2 with a Tronic control panel, the controller
 signals over the cloud, the pause per path on a gateway that answers single
 paths with a server error (#168), the comparison of #169, the lower CPU load
 on an installation affected by #150, the look-up of the temporary setpoint
-after a change to automatic mode, the wallbox settings per wallbox and the
-month correction of the imported statistics at a real month end.
+after a change to automatic mode, the wallbox settings per wallbox, the iCom
+readings named in this version (#166) and the month correction of the imported statistics at a real month end.
 
 ### 0.9.4 release checklist
 
