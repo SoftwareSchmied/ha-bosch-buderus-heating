@@ -189,9 +189,9 @@ Other modes and other appliances remain covered by synthetic tests only.
 ## Deutsch
 
 Diese Anleitung beschreibt die PointT-Entität in Stable **0.8.2**, eingeführt
-mit **0.8.2-beta.7** und PR #87.
-Die älteren Pakete 0.8.2-beta.6 und 0.8.1 enthalten diese PointT-Entität nicht. Die Midea/RWH-Warmwassergeräte aus Beta.6 verwenden
-eine eigene Geräteanbindung.
+mit **0.8.2-beta.7** und PR #87. Die älteren Pakete 0.8.2-beta.6 und 0.8.1
+enthalten diese PointT-Entität nicht. Die Midea/RWH-Warmwassergeräte aus Beta.6
+verwenden eine eigene Geräteanbindung.
 
 Ich habe für jeden entdeckten PointT-Warmwasserkreis eine gemeinsame
 Warmwasserentität ergänzt. Sie zeigt die gemessene Temperatur, den von der
@@ -202,57 +202,56 @@ Dashboard verwenden.
 Die Temperaturen stammen aus `actualTemp` und `currentSetpoint` desselben
 Warmwasserkreises. Fehlende oder ungültige Werte bleiben unbekannt.
 Extra-Warmwasser-Sollwert, Starttemperaturen und Werte anderer Kreise dienen
-nicht als Ersatz. Die Anzeige berücksichtigt die eingestellte Temperatureinheit.
-Seit 0.9.3-beta.7 gelten für die Isttemperatur die Regeln der Temperatursensoren: Ein
-Platzhalterwert ist auf jedem Gateway unbekannt, auf einem iCom-Gateway auch
-ein Wert außerhalb von -100 bis 200 °C.
+nicht als Ersatz. Gemeldete Werte in Celsius, Fahrenheit und Kelvin werden in
+die Anzeigeeinheit von Home Assistant umgerechnet. Seit 0.9.3-beta.7 gelten für
+die Isttemperatur die Regeln der Temperatursensoren: Ein Platzhalterwert ist
+auf jedem Gateway unbekannt, auf einem iCom-Gateway auch ein Wert außerhalb von
+-100 bis 200 °C.
 
-Seit 0.9.3-beta.7 richten sich die Werte nach der Art der Warmwasserbereitung, die
-das Attribut `hot_water_type` nennt (`cylinder`, `friwa` oder `combi`). Der
+Seit 0.9.3-beta.7 richten sich die Werte nach der Art der Warmwasserbereitung,
+die das Attribut `hot_water_type` nennt (`cylinder`, `friwa` oder `combi`). Der
 erste Kreis (`dhw1`) ist eine Frischwasserstation, wenn die Komponentenliste
-(`/system/info`) eine Komponente an Platz 42 hat; sonst entscheidet
-`dhwType` des Kreises: `COMBI` (in beliebiger Schreibweise) ist ein
-Kombigerät, jeder andere oder kein Typ ein Speicher. Eine Frischwasserstation
-zeigt ihre Auslauftemperatur (`outTemp`) als Isttemperatur, ein Kombigerät
-seine Komfortstufe (`temperatureLevels/high`) als Sollwert (seit 0.9.3-beta.8
-nicht bei ausgeschaltetem Warmwasser; dann zeigt es wie jeder andere Kreis
-`currentSetpoint`). Fehlt dieser Wert
-(oder ist er ungültig bzw. ein Platzhalter), erscheint wie bisher `actualTemp`
-bzw. `currentSetpoint`. Ein Speicher zeigt die bisherigen Werte; Betriebsarten
-und ihre Änderung sind für jede Art gleich. Erwartet, an keiner echten Anlage
-getestet.
+(`/system/info`) eine Komponente an Platz 42 hat; sonst entscheidet `dhwType`
+des Kreises: `COMBI` (in beliebiger Schreibweise) ist ein Kombigerät, jeder
+andere oder kein Typ ein Speicher. Eine Frischwasserstation zeigt ihre
+Auslauftemperatur (`outTemp`) als Isttemperatur, ein Kombigerät seine
+Komfortstufe (`temperatureLevels/high`) als Sollwert (seit 0.9.3-beta.8 nicht
+bei ausgeschaltetem Warmwasser; dann zeigt es wie jeder andere Kreis
+`currentSetpoint`). Fehlt dieser Wert (oder ist er ungültig bzw. ein
+Platzhalter), erscheint wie bisher `actualTemp` bzw. `currentSetpoint`. Ein
+Speicher zeigt die bisherigen Werte; Betriebsarten und ihre Änderung sind für
+jede Art gleich. Erwartet, an keiner echten Anlage getestet.
 
 ### Temperaturregler
 
-Seit 0.9.3-beta.7 hat die Entität einen Temperaturregler. Er ändert die Stufe, die
-gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
+Seit 0.9.3-beta.7 hat die Entität einen Temperaturregler. Er ändert die Stufe,
+die gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
 „Heizungszeitprogramm folgen“ die Stufe des aktuellen Schaltpunkts
-(`currentTemperatureLevel`), bei einem Kombigerät immer Komfort. Er arbeitet
-in ganzen Grad innerhalb der Grenzen, die das Gateway für diese Stufe meldet.
-Mit °F in Home Assistant wird der Schritt als 1,8 °F angezeigt, und ein in °F
-gesetztes Ziel wird als nächstliegendes ganzes Grad Celsius geschrieben
-(125 °F werden 52 °C), wie bei den Thermostaten. Seit 0.9.3-beta.8 bleibt
-ein Ziel innerhalb der Grenzen auch innerhalb: Ist das gemeldete Maximum kein
-ganzes Grad (60,8 °C) und liegt das nächstliegende ganze Grad darüber, wird
-das letzte ganze Grad innerhalb der Grenzen geschrieben (60 °C). Ein in °C
-gesetztes Ziel zwischen zwei Grad wird abgelehnt.
-Ist Warmwasser aus oder ist die aktive Stufe aus, nicht gemeldet, nicht
-beschreibbar oder nicht in °C, bietet die Entität keinen Regler an, und ein
-Aufruf von `water_heater.set_temperature` wird abgelehnt, ohne etwas zu
-senden. Die Stufe wird einmal geschrieben und durch Rücklesen bestätigt; es
-ist dieselbe Einstellung wie ihre Zahlenentität unter **Anlage bedienen**.
-Seit 0.9.3-beta.8 zeigt die Entität die Temperatur, die der Regler schreibt:
-die aktive Stufe, auch wenn der von der Anlage gemeldete Sollwert davon
-abweicht (bei Extra-Warmwasser oder einer thermischen Desinfektion meldet die
-Anlage etwa 65 °C, während Komfort 52 °C ist). Ein Schritt vom angezeigten
-Wert ändert diese Stufe also so, wie sie angezeigt wird. Bisher wurde der
-gemeldete Sollwert angezeigt, sodass ein Schritt nach unten von 65 °C die
-Komfortstufe auf ihr Maximum anheben konnte. Der gemeldete Sollwert bleibt
-als eigener Sensor verfügbar; ohne Temperaturregler zeigt die Entität ihn
-wie bisher. Ein Temperaturbefehl schaltet nie die Betriebsart um und startet
-keine Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
-keinen Temperaturregler; dort ist der Warmwasser-Sollwert eine eigene
-Zahlenentität.
+(`currentTemperatureLevel`), bei einem Kombigerät immer Komfort. Er arbeitet in
+ganzen Grad innerhalb der Grenzen, die das Gateway für diese Stufe meldet. Mit
+°F in Home Assistant wird der Schritt als 1,8 °F angezeigt, und ein in °F
+gesetztes Ziel wird als nächstliegendes ganzes Grad Celsius geschrieben (125 °F
+werden 52 °C), wie bei den Thermostaten. Seit 0.9.3-beta.8 bleibt ein Ziel
+innerhalb der Grenzen auch innerhalb: Ist das gemeldete Maximum kein ganzes
+Grad (60,8 °C) und liegt das nächstliegende ganze Grad darüber, wird das letzte
+ganze Grad innerhalb der Grenzen geschrieben (60 °C). Ein in °C gesetztes Ziel
+zwischen zwei Grad wird abgelehnt. Ist Warmwasser aus oder ist die aktive Stufe
+aus, nicht gemeldet, nicht beschreibbar oder nicht in °C, bietet die Entität
+keinen Regler an, und ein Aufruf von `water_heater.set_temperature` wird
+abgelehnt, ohne etwas zu senden. Die Stufe wird einmal geschrieben und durch
+Rücklesen bestätigt; es ist dieselbe Einstellung wie ihre Zahlenentität unter
+**Anlage bedienen**. Seit 0.9.3-beta.8 zeigt die Entität die Temperatur, die
+der Regler schreibt: die aktive Stufe, auch wenn der von der Anlage gemeldete
+Sollwert davon abweicht (bei Extra-Warmwasser oder einer thermischen
+Desinfektion meldet die Anlage etwa 65 °C, während Komfort 52 °C ist). Ein
+Schritt vom angezeigten Wert ändert diese Stufe also so, wie sie angezeigt
+wird. Bisher wurde der gemeldete Sollwert angezeigt, sodass ein Schritt nach
+unten von 65 °C die Komfortstufe auf ihr Maximum anheben konnte. Der gemeldete
+Sollwert bleibt als eigener Sensor verfügbar; ohne Temperaturregler zeigt die
+Entität ihn wie bisher. Ein Temperaturbefehl schaltet nie die Betriebsart um
+und startet keine Extra-Warmwasserbereitung. Bei einem Raumregler hat der
+Warmwasserbereiter keinen Temperaturregler; dort ist der Warmwasser-Sollwert
+eine eigene Zahlenentität.
 
 Meldet das Gateway `currentSetpoint` selbst als beschreibbar (eine Zahl in
 einer Temperatureinheit mit beiden Grenzen), schreibt der Regler direkt
@@ -282,71 +281,110 @@ anderer Stelle lösen keine aus.
 
 ### Anzeige
 
-Der Standarddialog von Home Assistant zeigt Isttemperatur, Betriebsart und,
-wo angeboten, den Temperaturregler. Das Ziel (die Stufe, die der Regler
-schreibt, sonst der gemeldete Sollwert) steht im Attribut `temperature` zur
-Verfügung.
-Das oben gezeigte Beispiel für eine normale Dashboard-Kachel zeigt alle drei
-Angaben gemeinsam. Dafür muss lediglich die Beispiel-Entitäts-ID ersetzt werden.
+Der Standarddialog von Home Assistant zeigt Isttemperatur, Betriebsart und, wo
+angeboten, den Temperaturregler. Das Ziel (die Stufe, die der Regler schreibt,
+sonst der gemeldete Sollwert) steht im Attribut `temperature` der Entität zur
+Verfügung. Eine normale Kachel kann alle drei Werte zeigen; ersetze die
+Beispiel-Entitäts-ID durch die aus deiner Installation:
 
-Tippe auf der Geräteseite auf die Warmwasserentität, öffne **Modus** und wähle
-eine angebotene Betriebsart. Die Änderung wird sofort geschrieben und durch
-Rücklesen bestätigt; es gibt keinen zusätzlichen Übernehmen-Knopf.
-Mehrere zusammengehörige Einstellungen kannst du stattdessen unter
-**Konfigurieren > Anlage bedienen > Warmwasser** als Entwurf bearbeiten.
-Nach einem Betriebsartenwechsel kann der aktive Sollwert bis zum nächsten
-regulären Abruf vorübergehend unbekannt sein. Die bestätigte Betriebsart
-bestätigt noch keinen neuen Sollwert.
+```yaml
+type: tile
+entity: water_heater.your_hot_water_circuit
+state_content:
+  - state
+  - current_temperature
+  - temperature
+```
 
-Die Tabelle oben zeigt die Betriebsarten und ihre deutschen Beschriftungen.
-Auswählbar sind nur bekannte Optionen, die der jeweilige Kreis tatsächlich
-anbietet und schreiben lässt. Seit 0.9.3-beta.8 lässt sich ein Kreis, der Aus
-und eine weitere Betriebsart anbietet, auch aus- und einschalten
-(`water_heater.turn_off`/`turn_on`): Aus schreibt Aus, Ein die Betriebsart
-vor dem Ausschalten (bleibt über einen Neustart von Home Assistant
-erhalten), sonst Auto, sonst die erste angebotene; Warmwasser, das nicht aus
-ist, bleibt, wie es ist. Seit 0.9.3-beta.7 ist eine als `off` gelesene
-Betriebsart auf jedem Gateway Aus, sodass die Entität die gemeldeten
-Betriebsarten wieder anbietet; Aus wird so geschrieben, wie das Gateway es
-auflistet (`Off` vor `off`), und eine Lesung in beiden Schreibweisen
-bestätigt es. Eine nur lesbare Betriebsart bleibt sichtbar.
-Eine fehlende aktuelle Betriebsart macht die gemeinsame Entität nicht
-verfügbar; eine unbekannte lässt sie mit ihren Temperaturen bestehen, zeigt
-keine Betriebsart (ein bekannter Code in anderer Schreibweise wird als diese
-angezeigt) und bietet keine an. Weitere angebotene Codes bleiben über das bisherige
-Auswahlfeld erreichbar. Aus der gewählten Betriebsart wird keine aktive
-Aufheizung, Desinfektion oder Abwesenheit abgeleitet.
+Ein Tippen auf die Kachel öffnet den nativen Dialog für die Betriebsart.
 
-Die neue Anzeige nutzt vorhandene Daten und erzeugt keine zusätzlichen
-regelmäßigen Cloud-Abfragen. Vor einem Betriebsartenwechsel prüfe ich den
-aktuellen Wert und die Metadaten erneut. Ein üblicher Wechsel benötigt einen
-Prüfabruf, einen Schreibzugriff und einen bestätigenden Abruf. Die bisherigen
-begrenzten Rückleseversuche und Abfragepausen bleiben erhalten.
+Tippe auf der Geräteseite auf die Warmwasserentität, öffne den Modus und wähle
+eine angebotene Option. Die Änderung wird sofort geschrieben und durch
+Rücklesen bestätigt; es gibt keinen eigenen Übernehmen-Knopf. Mehrere
+zusammengehörige Einstellungen kannst du stattdessen unter **Konfigurieren >
+Anlage bedienen > Warmwasser** als Entwurf bearbeiten. Nach einem
+Betriebsartenwechsel kann der aktive Sollwert bis zum nächsten regulären Abruf
+vorübergehend unbekannt sein. Eine bestätigte Betriebsart bestätigt noch keinen
+neuen Sollwert.
 
-Nach einem bestätigten Betriebsartenwechsel bleibt ein älterer Sollwert in
-dieser Entität vorübergehend ausgeblendet, bis ein regulärer Abruf den aktuellen
-Wert liefert. Ein fehlgeschlagener oder unbestätigter Schreibzugriff wird nicht
-als Erfolg angezeigt. Die Wiederherstellung erfolgt beim regulären Polling.
+### Betriebsarten
 
-Neue Entitäten können beim Polling hinzukommen. Bestehende IDs, eigene Namen,
-deaktivierte Entitäten und Gerätezuordnungen bleiben erhalten. Das ursprüngliche
-Betriebsartenfeld steht unter Konfiguration weiterhin zur Verfügung.
+Auswählbar sind nur verstandene Codes, die der Kreis tatsächlich anbietet. Die
+Beschriftungen folgen den bestehenden PointT-Auswahlfeldern und der Sprache des
+Benutzerprofils. Seit 0.9.3-beta.8 lässt sich ein Kreis, der Aus und eine
+weitere Betriebsart anbietet, auch aus- und einschalten
+(`water_heater.turn_off`/`turn_on`): Aus schreibt Aus, Ein schreibt die
+Betriebsart, die der Kreis vor dem Ausschalten hatte (bleibt über einen
+Neustart von Home Assistant erhalten), sonst Auto, sonst die erste angebotene
+Betriebsart; Warmwasser, das nicht aus ist, bleibt, wie es ist. Seit
+0.9.3-beta.7 ist eine als `off` gelesene Betriebsart auf jedem Gateway Aus,
+sodass die Entität die gemeldeten Betriebsarten wieder anbietet; Aus wird so
+geschrieben, wie das Gateway es auflistet (`Off` vor `off`), und eine Lesung in
+beiden Schreibweisen bestätigt es.
 
-Automatisierte Tests prüfen Datenzuordnung, Einheiten, Übersetzungen,
-Schreibfehler, Wiederherstellung und die Home-Assistant-Dienste mit simulierten
-Geräten.
-Zusätzlich habe ich den nativen Dialog und die oben gezeigte Kachel im
-Home-Assistant-Frontend auf Deutsch und Englisch geprüft, einschließlich
-Mobilansicht, Betriebsartenwechsel, aktualisierter Werte und Schließen mit Escape.
+| PointT-Code | Englisch | Deutsch |
+| --- | --- | --- |
+| `Off` | Off | Aus |
+| `low` | Eco | Eco |
+| `high` | Comfort | Komfort |
+| `ownprogram` | Auto | Auto |
+| `eco` | Eco+ | Eco+ |
+| `HCprogram` | Follow heating schedule | Heizungszeitprogramm folgen |
+
+Eine nur lesbare Betriebsart lässt sich weiterhin anzeigen. Eine fehlende
+aktuelle Betriebsart macht die gemeinsame Entität nicht verfügbar; eine
+unbekannte aktuelle Betriebsart lässt sie mit ihren Temperaturen bestehen,
+zeigt keine Betriebsart (ein bekannter Code in anderer Schreibweise wird als
+diese Betriebsart gezeigt) und bietet keine an. Weitere angebotene Codes
+bleiben über das bestehende Auswahlfeld mit seinem eigenen Vertrag erreichbar.
+Aus der gewählten Betriebsart oder aus einem Temperaturunterschied leite ich
+keine aktive Aufheizung, Speicherladung, Desinfektion und keinen Urlaubsstatus
+ab.
+
+### Anfragen, Fortbestand und Prüfung
+
+Anlegen und Anzeigen der Entität nutzen die zwischengespeicherten Ergebnisse
+von Discovery und Abfrage. Es kommen keine Discovery-Pfade, Abfrageintervalle
+oder regelmäßigen Cloud-Anfragen hinzu. Vor dem Schreiben einer Betriebsart
+lese ich ihren Wert und ihre Metadaten erneut und vergleiche sie. Ich nutze den
+bestehenden, nacheinander ausgeführten Schreibvorgang mit verpflichtendem
+Rücklesen. Ein üblicher Wechsel benötigt einen prüfenden GET, einen PUT und
+einen bestätigenden GET. Die bestehenden begrenzten Rückleseversuche und die
+Pausen des Kontos gelten weiterhin; ein unsicheres Ergebnis sendet den PUT
+nicht erneut.
+
+Die Bestätigung einer Betriebsart bestätigt nicht den daraus folgenden
+Sollwert. Die gemeinsame Entität blendet deshalb einen älteren Sollwert aus,
+bis ein regulärer Messwert eintrifft. Fehlgeschlagene oder unbestätigte
+Schreibzugriffe auf die Betriebsart lassen die Betriebsart nicht verfügbar, bis
+sie sich beim regulären Polling erholt.
+
+Neue Entitäten können beim Polling erscheinen, sobald ihre benötigten Daten
+nutzbar werden. Ihre Identität enthält das genaue Gateway und den genauen
+Kreis. Bestehende Sensoren, Zahlen-Bedienelemente, IDs der Auswahlfelder,
+eigene Namen, Deaktivierungen und Gerätezuordnungen bleiben erhalten. Das
+ursprüngliche Auswahlfeld der Betriebsart wandert unter Konfiguration und
+bleibt dort für die einzelne Verwendung und bestehende Automationen verfügbar.
+
+Die Tests decken die genaue Zuordnung zum Kreis, Teilmengen von Betriebsarten,
+unbekannte Codes, veraltete und ungültige Messwerte, Anzeigeeinheiten,
+fehlgeschlagene Schreibzugriffe, Wiederherstellung sowie das echte Verhalten
+von Diensten und Register in Home Assistant ab. Das sind Softwaretests mit
+synthetischen Geräten. Zusätzlich habe ich den nativen Dialog und die Kachel
+oben im Browser-Frontend von Home Assistant auf Deutsch und Englisch geprüft,
+einschließlich einer mobilen Ansicht, Betriebsartenwechseln, aktualisierter
+Werte und Schließen mit Escape.
 
 Danach lief dieser Stand auf einer realen Anlage mit Home Assistant 2026.10.3.
-Die native Warmwasseranzeige habe ich auf großem und schmalem
-Bildschirm mit den vorhandenen Temperatursensoren abgeglichen, einschließlich
-des nur lesbaren Sollwerts und der deutschen Betriebsartenbeschriftungen.
+Die native Warmwasseranzeige habe ich auf großem und schmalem Bildschirm mit
+den vorhandenen Temperatursensoren abgeglichen, einschließlich des nur lesbaren
+Sollwerts und der angebotenen deutschen Beschriftungen der Betriebsarten.
 Bestehende Entitätskennungen und eigene Anpassungen blieben erhalten.
-Anschließend habe ich über den nativen Warmwasserdialog von Auto auf Aus und wieder zurück auf Auto geschaltet. Sowohl die neue Entität
-als auch das ursprüngliche Auswahlfeld bestätigten die Änderungen. Die
-Hersteller-App zeigte Aus und das wiederhergestellte Auto ebenfalls. Die ursprüngliche
-Betriebsart ist wiederhergestellt. Eine bedingte, zeitgesteuerte Rückstellung
-direkt in Home Assistant sicherte den Test unabhängig vom Browser ab.
-Andere Betriebsarten und andere Anlagen wurden nur mit simulierten Geräten geprüft.
+Anschließend habe ich über den nativen Warmwasserdialog von Auto auf Aus und
+wieder zurück auf Auto geschaltet. Sowohl die neue Entität als auch das
+ursprüngliche Auswahlfeld bestätigten die Änderungen, und die App des
+Herstellers zeigte sowohl Aus als auch das wiederhergestellte Auto. Die
+ursprüngliche Betriebsart ist wiederhergestellt. Eine bedingte, zeitgesteuerte
+Rückstellung direkt in Home Assistant sicherte den Test unabhängig vom Browser
+ab. Andere Betriebsarten und andere Anlagen sind nur durch synthetische Tests
+abgedeckt.

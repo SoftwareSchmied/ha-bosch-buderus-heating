@@ -534,12 +534,191 @@ beschreibt das Schema
 
 ### Komponentennamen
 
-Die vollständige Tabelle der Typnummern steht im englischen Teil unter
-[Component names](#component-names); Nummern, Namen und Grundlagen sind
-dieselben. Typnummer 103 steht für zwei Komponenten; beide Namen werden
-gezeigt. Typnummer 17 hat keinen Namen; sie ist die Zeile des Gateways selbst.
+Typnummer 103 steht für zwei Komponenten; beide Namen werden gezeigt.
+Typnummer 17 hat keinen Namen; sie ist die Zeile des Gateways selbst.
 Typnummer 0 kennzeichnet eine Zeile ohne gültigen Typ. Eine Typnummer, die
 nicht in der Tabelle steht, wird nur mit ihrer Nummer gezeigt.
+
+| Typnummer | Name | Grundlage |
+|---|---|---|
+| 0 | `INVALID` | `name` |
+| 3 | `RT800` | `name` |
+| 4 | `HMI800_3_FOSSIL` | `name` |
+| 5 | `MR100` | `name` |
+| 6 | `EMSMasterGateway` | `name` |
+| 7 | `HMI550_CN` | `name` |
+| 8 | `xCU_THH` | `observed` |
+| 9 | `Hydrogen_burner_module` | `name` |
+| 10 | `XLOW_MULTIPURPOSE` | `name` |
+| 11 | `ACU_LOP23G` | `name` |
+| 12 | `ACU_LOP22D` | `name` |
+| 13 | `ACU_LOE` | `name` |
+| 14 | `EEBUS_GW` | `name` |
+| 15 | `EasyReceiver` | `name` |
+| 16 | `XCU_CS` | `rule` |
+| 17 | – | `observed` |
+| 64 | `UBA3` | `name` |
+| 65 | `BFE1_RC10` | `name` |
+| 66 | `BFE2_RC20` | `name` |
+| 67 | `BFA1_RC30` | `name` |
+| 68 | `BCxx_BC10` | `name` |
+| 69 | `MM10` | `name` |
+| 70 | `GWP` | `name` |
+| 71 | `WM10` | `name` |
+| 72 | `MC10` | `name` |
+| 73 | `SM10` | `name` |
+| 74 | `EM10` | `name` |
+| 75 | `SAFE` | `name` |
+| 76 | `ES73` | `name` |
+| 77 | `M300` | `name` |
+| 78 | `M400` | `name` |
+| 79 | `M100` | `name` |
+| 80 | `M200` | `name` |
+| 81 | `Cascade_KSE` | `name` |
+| 82 | `CM10` | `name` |
+| 83 | `VM10` | `name` |
+| 84 | `Service_key` | `name` |
+| 85 | `DBA` | `name` |
+| 86 | `Easycom` | `name` |
+| 87 | `RC34` | `name` |
+| 88 | `Easycom_Pro` | `name` |
+| 89 | `Gateway` | `name` |
+| 90 | `BC10_USA` | `name` |
+| 91 | `RC10_USA` | `name` |
+| 92 | `RC20_USA` | `name` |
+| 93 | `UM10` | `name` |
+| 94 | `RC20F` | `name` |
+| 95 | `RFM20` | `name` |
+| 96 | `HTIII` | `name` |
+| 97 | `RT10_Fx10` | `name` |
+| 98 | `TD200_Fx100` | `name` |
+| 99 | `AM10` | `name` |
+| 100 | `ZR01` | `name` |
+| 101 | `IPM1` | `name` |
+| 102 | `ISM1` | `name` |
+| 103 | `IPM2`, `ISM2` | `name` |
+| 104 | `IUM1` | `name` |
+| 105 | `FW100_Fx100` | `name` |
+| 106 | `FW200_Fx100` | `name` |
+| 107 | `FR100_Fx100` | `name` |
+| 108 | `FR110_Fx100` | `name` |
+| 109 | `FB10_Fx10` | `name` |
+| 110 | `FB100_Fx100` | `name` |
+| 111 | `FR10_Fx10` | `name` |
+| 112 | `RC10V2` | `name` |
+| 113 | `RC20V2` | `name` |
+| 114 | `BC15` | `name` |
+| 115 | `UBA3_50` | `name` |
+| 116 | `FW500_Fx100` | `name` |
+| 117 | `Modulink250_Receiver` | `name` |
+| 118 | `BRM10` | `name` |
+| 119 | `FR110F_RM` | `name` |
+| 120 | `FR110F_EM` | `name` |
+| 121 | `MCC_ICM` | `name` |
+| 122 | `CBN_CUx_platform` | `name` |
+| 123 | `CBS_CUx_platform` | `name` |
+| 124 | `HIN_CUx_platform` | `name` |
+| 125 | `HIS_Trim_Full_IO_CUx_platform` | `name` |
+| 126 | `UBA_HT_Heatronic_for_Buderus_devices` | `name` |
+| 127 | `IGM1` | `name` |
+| 128 | `Buderus_4000_System` | `name` |
+| 129 | `IEM` | `name` |
+| 130 | `HRU_Heat_Recovery_Unit` | `name` |
+| 131 | `MC100` | `name` |
+| 132 | `MX25_Junkers` | `name` |
+| 133 | `MC110_Buderus` | `name` |
+| 147 | `FR50_Fx100` | `name` |
+| 148 | `eS63_Room_Controller_Sieger` | `name` |
+| 149 | `HKM63_Gateway_EMS_EBV_Modules` | `name` |
+| 150 | `PM10` | `name` |
+| 151 | `RC25` | `name` |
+| 152 | `HIS_Skin_Mid_Combi_Full_CUx_platform` | `name` |
+| 153 | `HIS_Skin_Low_Full_CUx_platform` | `name` |
+| 154 | `CBS_Regular_CUx_platform` | `name` |
+| 155 | `MX15_MC10_Junkers` | `name` |
+| 156 | `eS79_RC35_Sieger` | `name` |
+| 157 | `LOW` | `name` |
+| 158 | `MID` | `observed` |
+| 159 | `HC_ClipIn` | `name` |
+| 160 | `HC_A` | `name` |
+| 161 | `HC_B` | `name` |
+| 162 | `SOLAR_CLIPIN` | `name` |
+| 163 | `SOLAR_A` | `name` |
+| 164 | `SOLAR_B` | `name` |
+| 165 | `xLow` | `name` |
+| 166 | `Bx15_Junkers` | `name` |
+| 167 | `CBS_Hybrid_CUx_platform` | `name` |
+| 168 | `IHM` | `name` |
+| 169 | `BC40_HIS_for_FB` | `name` |
+| 170 | `MC40` | `name` |
+| 171 | `EMS2OT_converter_slave` | `name` |
+| 172 | `CUHP` | `observed` |
+| 189 | `iCOM_KM200_KM50` | `name` |
+| 190 | `HIS_X_Line_CUx_platform` | `name` |
+| 191 | `FR120` | `name` |
+| 192 | `FW120` | `name` |
+| 193 | `HC_Z` | `name` |
+| 194 | `BC100_HMI_of_control_unit_MC100` | `name` |
+| 195 | `ACU_MH` | `name` |
+| 196 | `HMI_Skin_Top_based_on_CU_PL` | `name` |
+| 197 | `HMI_Skin_Mid_based_on_CU_PL` | `name` |
+| 198 | `NSC_Switch_A` | `name` |
+| 199 | `xLow_Sensor_No_HMI` | `name` |
+| 200 | `xLOW_HMDTY` | `name` |
+| 201 | `Connected_Boiler_clip_in_IFP` | `name` |
+| 202 | `RRC_Remote_Room_Controller` | `name` |
+| 203 | `RRC2_Remote_Room_Controller2` | `name` |
+| 204 | `NSC_Pool_Module` | `name` |
+| 205 | `EMS2OT_converter_master` | `name` |
+| 206 | `EMS2IRT_converter_UBA1_UBA1_5` | `name` |
+| 207 | `MID_SOLAR` | `name` |
+| 208 | `CU_DNA_1_0` | `name` |
+| 209 | `HMI_Skin_Low_based_on_CU_DNA_1` | `name` |
+| 210 | `NSC_MHSMC` | `name` |
+| 211 | `EMS2ON_OFF_converter_master` | `name` |
+| 212 | `NSC_BG_Clipin_RF` | `name` |
+| 213 | `NSC_IO_Module` | `name` |
+| 214 | `CR10M_RF` | `name` |
+| 215 | `CR20D_RF` | `name` |
+| 216 | `CR50E_RF` | `name` |
+| 217 | `GHPSC` | `name` |
+| 218 | `NSC_RF_Coordinator` | `name` |
+| 219 | `HDU` | `name` |
+| 220 | `HMI_Xs_belt` | `name` |
+| 221 | `Fuel_Cell_CU` | `name` |
+| 222 | `iCom_prof_Web_KM300` | `name` |
+| 223 | `CMS_burner_module` | `name` |
+| 224 | `DNA1_HMI` | `name` |
+| 225 | `HPC_Florida_Heat_Pump` | `name` |
+| 226 | `EMS_Dongle_EDO` | `name` |
+| 227 | `LOW_RF` | `name` |
+| 228 | `AHSM` | `name` |
+| 229 | `DNA2_HMI_ST` | `name` |
+| 230 | `DNA1_HMI_FB` | `name` |
+| 231 | `HRV_CU` | `name` |
+| 233 | `MID_HRV_Standalone` | `name` |
+| 234 | `ACU_LO_Pneumatic_with_internal_HMI` | `name` |
+| 235 | `TIMER_PLUX` | `name` |
+| 236 | `eQ3_PLUX` | `name` |
+| 237 | `BG_PLUX` | `name` |
+| 238 | `DeltaDore_PLUX` | `name` |
+| 239 | `Pneumatic_burner_module` | `name` |
+| 240 | `HMI800HP_LIGHT` | `rule` |
+| 241 | `HMI300` | `name` |
+| 242 | `CMS_enhanced_burner_module` | `name` |
+| 243 | `EM100_UM100` | `name` |
+| 244 | `DeltaDore_xLow_RF_no_timer` | `name` |
+| 245 | `DeltaDore_xLow_RF_timer_enabled` | `name` |
+| 246 | `DeltaDore_Low_RF` | `name` |
+| 247 | `EMSLEAKS` | `name` |
+| 248 | `HYBRID_MOD_HYBRID_MOD_LIN` | `rule` |
+| 249 | `NextGenControl_xLowRF` | `name` |
+| 250 | `NextGenControl_LowRF` | `name` |
+| 251 | `OIL_BURNER_MODULE` | `name` |
+| 252 | `K30_PLUX` | `name` |
+| 253 | `HMI800_2_HP` | `observed` |
+| 254 | `ACU_HTG` | `name` |
+| 65281 | `XCU_SRH` | `observed` |
 
 ### Plätze
 
@@ -587,9 +766,9 @@ Jeder Eintrag der Tabelle nennt, woher er bekannt ist:
 
 Was die Integration tut, ergibt sich nur aus Einträgen, deren Grundlage nicht
 `name` ist (`rule`, `observed`, `documented` oder `expected`), und aus den
-Meldungen der Geräte, nie aus einem Namen. Die meisten Einträge sind nur über ihren Namen bekannt. Ein
-Diagnose-Download mit Komponentenliste hilft, einen Eintrag auf `observed` zu
-heben.
+Meldungen der Geräte, nie aus einem Namen. Die meisten Einträge sind nur
+über ihren Namen bekannt. Ein Diagnose-Download mit Komponentenliste hilft,
+einen Eintrag auf `observed` zu heben.
 
 Die Tabelle vergibt diese Rollen; eine Rolle auf einem Platz gilt nur dort:
 
@@ -627,9 +806,10 @@ und eine Wärmepumpe neben einem Kessel zählen als Hybridanlage, und danach
 richten sich die Arbeitszahlen, die Umweltenergie und die Aufzeichnungen der
 Wärmepumpe einer Hybridanlage (siehe
 [berechnete Werte](calculated-values.md#deutsch-leistungszahl-und-arbeitszahlen)).
-Die Anlagenart darf außerdem zusätzliche Lesungen auslösen ([gezieltes
-Lesen](#gezieltes-lesen), Aufzeichnungen). Namen und Bedienelemente ändert sie nie;
-Entitäten entstehen nur aus Daten, die die Anlage beantwortet.
+Die Anlagenart darf außerdem zusätzliche Lesungen auslösen
+([gezieltes Lesen](#gezieltes-lesen), Aufzeichnungen). Namen und
+Bedienelemente ändert sie nie; Entitäten entstehen nur aus Daten, die die
+Anlage beantwortet.
 
 | Wert | Bedeutung |
 |---|---|
@@ -737,7 +917,7 @@ Bereichs, nach allen anderen Pfaden und höchstens 48 je Discovery:
   vom Gateway gelisteten Wärmepumpen werden wie bisher gelesen, gleich wie
   viele).
 
-Es zählen nur Plätze und Rollen mit einer anderen Basis als `name`; eine
+Es zählen nur Plätze und Rollen mit einer anderen Grundlage als `name`; eine
 nur namentlich bekannte Komponente, eine Fernbedienung (Plätze 56 bis 59)
 und ein Mischermodul führen nie zu einer Lesung. Auf iCom-Gateways,
 Raumreglern und Enthärtern wird nichts gelesen. Ein Fehler einer solchen
@@ -789,8 +969,8 @@ verbunden über das Gerät des Gateways. Ein solches Gerät zeigt den
 Produktnamen, den die Komponente meldet, sonst den Namen ihres Platzes mit
 ihrem Komponentennamen, den Komponentennamen als Modell, die Typnummer als
 Modell-ID und die Softwareversion, die die Komponente meldet, vollständig
-(zum Beispiel `12.11.1` mit ihrem Build-Zusatz). Es hat keine Entitäten: Jede Entität
-bleibt am Gerät des Gateways, Entitäts-IDs, Bereiche, Labels und
+(zum Beispiel `12.11.1` mit ihrem Build-Zusatz). Es hat keine Entitäten:
+Jede Entität bleibt am Gerät des Gateways, Entitäts-IDs, Bereiche, Labels und
 Automationen mit dem Gerät des Gateways als Ziel bleiben unverändert.
 
 - Ein Gerät wird über sein Gateway, seinen Platz und seine Typnummer
@@ -802,9 +982,9 @@ Automationen mit dem Gerät des Gateways als Ziel bleiben unverändert.
 - Gerätenamen folgen beim Anlegen der Sprache des Home-Assistant-Servers;
   ein eigener Name bleibt.
 - Eine Komponente, die nicht mehr gemeldet wird, behält ihr Gerät, bis es
-  gelöscht wird; ein Gerät ohne Entitäten lässt sich jederzeit löschen. Solange die
-  Einstellung an ist und die Komponente weiter gemeldet wird, kommt ein
-  gelöschtes Gerät beim nächsten Start wieder.
+  gelöscht wird; ein Gerät ohne Entitäten lässt sich jederzeit löschen.
+  Solange die Einstellung an ist und die Komponente weiter gemeldet wird,
+  kommt ein gelöschtes Gerät beim nächsten Start wieder.
 - Ausschalten entfernt diese Geräte, auch umbenannte. Home Assistant behält
   ihre Namen, Bereiche und Labels 30 Tage; wird die Einstellung in dieser
   Zeit wieder eingeschaltet, sind sie wieder da.

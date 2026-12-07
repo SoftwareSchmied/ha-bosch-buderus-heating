@@ -911,364 +911,970 @@ real controller.
 
 ## Deutsch
 
-Raumregler der Plattform RRC 2.0 wie TC100.2 und CT200 sind nur über die
-Cloud angebunden; einen lokalen Zugang gibt es nicht. Ich erkenne sie an
-ihren Ressourcen, nie an einem Modellnamen.
+Raumregler der Plattform RRC 2.0, etwa der TC100.2 und der CT200, sind nur
+über die Cloud angebunden. Die Integration erkennt sie an ihren Ressourcen
+(Gerätetyp `rrc2`, Produkttyp `RRC 2.0` oder RRC-Zonen), nie an einem
+Modellnamen. Diese Seite beschreibt, was die Integration für sie in
+0.9.0-alpha.5 bietet, was an einem echten Regler bestätigt ist und was
+erwartet, aber ungetestet ist. Die technischen Einzelheiten zu Zonen,
+Zeitprogrammen und Discovery stehen unter
+[RRC-Zonen und Zeitprogramme](rrc-zones-and-schedules.md).
 
-**Bestätigt** ist an einem TC100.2 bisher:
+### Was bestätigt ist
+
+Bisher hat ein TC100.2 mit dieser Integration bestätigt:
 
 - mit 0.9.0-alpha.4: das Lesen der Zonen (Raumtemperatur, aktiver Sollwert,
-  Zonennamen), das Umschalten zwischen manuellem Betrieb und Zeitprogramm
-  (`userMode` `manual`/`clock`) und das Ändern des manuellen Sollwerts;
-- mit 0.9.0-alpha.5 (Reglerfirmware 05.04.00, fünf Zonen), jeweils in der
-  App des Herstellers geprüft und danach zurückgestellt: Programm wechseln
-  und zurück; vorübergehender Sollwert im Zeitprogramm samt Aufheben-Taste
-  (Home Assistant zeigte das neue Ziel nach etwa einer Minute); Klima auf
-  `heat` mit Ziel und zurück auf `auto` (erst die Betriebsart, dann das
-  Ziel); Fenster-offen-Erkennung einer Zone aus und ein; eintägige
-  Abwesenheit im Kalender anlegen und löschen; Warmwasser-Betriebsart
-  `ownprogram` → `high` → `ownprogram`; Boost ein und aus; Abwesenheit ein
-  und aus, dabei wurde ein neues Zonenziel mit der Meldung zur aktiven
-  Abwesenheit abgelehnt;
+  Zonennamen), das Umschalten einer Zone zwischen manuellem Betrieb und
+  Zeitprogramm (`userMode` `manual`/`clock`) und das Ändern des manuellen
+  Sollwerts einer Zone;
+- mit 0.9.0-alpha.5 (Reglerfirmware 05.04.00, eine Anlage mit fünf Zonen) die
+  folgenden Änderungen, jeweils in der App des Herstellers geprüft und danach
+  zurückgestellt:
+  - das Programm einer Zone wechseln und zurück;
+  - ein vorübergehender Sollwert im Zeitprogramm und seine Taste zum
+    Aufheben; Home Assistant zeigte das neue Ziel nach etwa einer Minute;
+  - das Klima auf `heat` mit einem Ziel und zurück auf `auto`: Zuerst
+    änderte sich die Betriebsart, dann das Ziel;
+  - die Fenster-offen-Erkennung einer Zone aus- und einschalten;
+  - eine eintägige Abwesenheit im Kalender anlegen und wieder löschen;
+  - die Warmwasser-Betriebsart `ownprogram` → `high` → `ownprogram`;
+  - den Boost ein- und ausschalten;
+  - den Abwesenheitsmodus ein- und ausschalten; während er an war, wurde ein
+    neues Zonenziel mit der Meldung abgelehnt, dass der Abwesenheitsmodus
+    aktiv ist;
 - ebenfalls mit 0.9.0-alpha.5: Die Discovery läuft vollständig durch, und
   jede Zone bekommt ihre Programmauswahl mit den Programmnamen des Reglers;
-- Messwerte, die stimmig aussehen: Klima je Zone mit nächstem Sollwert und
-  Zonenstatus, Fenstersensoren, Anlagendruck, Außentemperatur,
-  Luftfeuchte, Anzeige- und Ursachencode, Boost-Einstellungen,
-  Abwesenheitstemperatur, Warmwasser-Betriebsart und -Temperatur; die acht
-  Heizkörperthermostate erscheinen als eigene Geräte in den richtigen
-  Bereichen, mit Batterie- und Ventilzustand.
+- mit 0.9.0-alpha.6: die Taste **Nächsten Schaltpunkt vorziehen**, geprüft in
+  der App des Herstellers; die Nachlesung nach einer Zonenänderung zeigt sich
+  in der Diagnose sechs bis acht Sekunden nach jeder Änderung;
+- Messwerte, die mit 0.9.0-alpha.5 stimmig aussehen: das Klima jeder Zone mit
+  seinem nächsten Sollwert und Zonenstatus, die Fenstersensoren, der
+  Anlagendruck, die Außentemperatur, die Luftfeuchte, Anzeige- und
+  Ursachencode, die Boost-Einstellungen, die Abwesenheitstemperatur sowie
+  Warmwasser-Betriebsart und -Temperatur. Die acht Heizkörperthermostate
+  dieser Anlage erscheinen als eigene Geräte in den richtigen Bereichen, mit
+  ihrem Batterie- und Ventilzustand.
 
-Die Funktionen im Überblick; **was oben nicht als bestätigt genannt ist,
-ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
+Alles andere auf dieser Seite ist **erwartet, ungetestet**: Es ist gebaut und
+mit simulierten Daten geprüft, in der Form der beobachteten Antworten des
+TC100.2 und konstruierter Reglerdaten, aber noch niemand hat es an einem
+echten Regler ausprobiert. Der CT200 ist insgesamt erwartet, ungetestet. Die
+Diagnose nennt die oben bestätigten Änderungen für ihre Funktionsgruppe
+(`confirmation: partly_confirmed`, `confirmed_functions`,
+`confirmed_on: tc100_2`); jede andere Gruppe bleibt bei
+`confirmation: unconfirmed`. Eine Bestätigung am TC100.2 bestätigt keinen
+CT200. Über Rückmeldungen von Besitzern freue ich mich, am besten mit einem
+Diagnose-Download (siehe [Diagnose](diagnostics.de.md)).
 
-- **Zonen:** vorübergehender Sollwert bis zum nächsten Schaltpunkt mit
-  Aufheben-Taste, nächster Sollwert, Minuten bis dahin, Zonenstatus (bei
-  schwacher Batterie oder Kommunikationswarnung heizt die Zone weiter: seit
-  0.9.3-beta.8 zeigt die Klima-Aktion „heizen“, solange das Ventil offen ist
-  oder der aktive Sollwert über der Raumtemperatur liegt, sonst „Leerlauf“,
-  ohne diese Werte die letzte Aktion),
-  Ventilöffnung, optimierter Start, Fenster offen (aus der Sonderfunktion
-  der Zonenliste, sonst aus dem Fensterstatus der Zone; solange die
-  Fenster-offen-Erkennung einer Zone ausgeschaltet ist, meldet die Zone
-  ihren Fensterstatus als „nicht verwendet“),
-  Fenster-offen-Erkennung (die Einstellungen des Systems seit 0.9.3-beta.8
-  standardmäßig aktiviert; der Zonenschalter nur, solange der Regler die
-  Erkennung des Systems anbietet). Die Taste **Nächsten Schaltpunkt
-  vorziehen** setzt den vorübergehenden Sollwert auf den nächsten Sollwert,
-  nur im Zeitprogramm und nur mit einem nächsten Sollwert, den der
-  vorübergehende Sollwert annehmen kann; das Attribut
-  `next_setpoint_advanced` zeigt das an. Nach einer bestätigten Änderung
-  einer Zone lese ich aktiven Sollwert, Zonenstatus, nächsten Sollwert, die
-  Minuten bis dahin und die Zonenliste etwa fünf Sekunden später einmal
-  nach, mehrere Änderungen hintereinander teilen sich diese eine Lesung.
-  Auch der vorübergehende Sollwert folgt den Kennzeichen „genutzt“ und
-  „verfügbar“; ob ein Regler ihn im Zeitprogramm als nicht genutzt meldet,
-  ist offen (der TC100.2 sendet dafür keine Kennzeichen). Bei aktiver
-  Abwesenheit lehne ich einen
-  neuen Sollwert und das Aufheben ab, die Betriebsart bleibt änderbar; eine
-  Zone mit Zonen- oder Kommunikationsfehler oder im Standby nimmt keine
-  Änderung an. Das Attribut `control_lock` nennt die Sperre,
-  `active_setpoint` den Sollwert, den der Regler anwendet; bei Sperre,
-  offenem Fenster oder Boost zeigt die Zone ihn als Ziel. Ohne nutzbare
-  Raumtemperatur bleibt die Zone bedienbar.
-- **Zeitprogramme:** Programmauswahl je Zone; die Option `0` („Kein
-  Programm“) löst eine Zone von ihrem Heizprogramm, und eine Zone, die schon 0
-  meldet, zeigt diese Option statt eines unbekannten Zustands (erwartet,
-  ungetestet). Unter **Konfigurieren → Zeitprogramme Raumregler** lassen sich
-  Schaltpunkte ändern, hinzufügen und auch mehrere auf einmal löschen, bis zum
-  leeren Tag; was der Regler an einem Tag ohne Schaltpunkte macht, ist nicht
-  bestätigt. Ein Tag lässt sich auf andere Tage kopieren (die ganze Woche wird
-  einmal gesendet). Heizprogramme lassen sich anlegen, umbenennen, kopieren und
-  löschen, wo der Regler die Programmnamen als beschreibbar meldet; Löschen
-  fragt nach und ändert die Zonen nicht, die das Programm nutzen. Eine
-  Änderung betrifft alle Zonen mit diesem Programm. Details:
-  [RRC-Zonen und Zeitprogramme](rrc-zones-and-schedules.md#deutsch).
-- **Abwesenheit:** Schalter und Abwesenheitstemperatur; Kalender
-  „Abwesenheiten und Sondertage“ mit ganzen Tagen zwischen 2016 und 2099,
-  Abwesenheiten anlegen, ändern und löschen; Sondertage, die wie ein anderer
-  Wochentag laufen (etwa ein Feiertag wie Sonntag), lassen sich seit
-  0.9.3-beta.7 auch anlegen und ändern (im Kalender behält ein solcher Tag
-  beim Verschieben oder Umbenennen seine Art; unter **Konfigurieren →
-  Zeitprogramme Raumregler → Sondertage** mit ihrer Art anlegen oder ändern,
-  ein neuer beginnt als Abwesenheit; eine Überschneidung zeigt schon das
-  Formular des Sondertags, wo sich die Tage korrigieren lassen; erwartet,
-  ungetestet);
-  ist eine Terminliste kurz nicht lesbar, bleiben ihre Termine aus der
-  letzten gültigen Lesung sichtbar (Attribut `stale`), geändert wird dann
-  nichts; Boost (Schalter, Temperatur, Dauer; Räume am Regler): Temperatur
-  und Dauer gehen nur zusammen mit dem Start hinaus, bei ausgeschaltetem
-  Boost merke ich sie als Vorgabe für den nächsten Start, bei laufendem
-  Boost wird eine Änderung abgelehnt; ein Start heizt nur Räume, die es noch
-  gibt und die der Regler für den Boost erlaubt; Kaminfunktion (seit
-  0.9.3-beta.8 standardmäßig aktiviert). Die Aktion
-  **Raum-Boost starten** (`bosch_buderus_heating.start_room_boost`, seit
-  0.9.3-beta.7, erwartet, an keiner echten Anlage getestet) startet den
-  Boost für gewählte Räume, optional mit Dauer und Temperatur: Räume, die
-  der Regler für den Boost nicht zulässt, ein laufender Boost und Werte
-  außerhalb der Grenzen werden ohne Senden abgelehnt; ohne gemeldete
-  Grenzen gelten 1 bis 8 Stunden und 5 bis 30 °C in Schritten von 0,5; ohne
-  Dauer läuft der Boost 8 Stunden, wenn die Grenzen das zulassen, sonst mit
-  der Dauer des Reglers; einmal gesendet und zurückgelesen. Seit
-  0.9.3-beta.8 werden bei mehreren Boost-Schaltern zuerst die Räume jedes
-  Reglers geprüft; ein Raum eines anderen Reglers beendet die Aktion, bevor
-  ein Boost startet.
-- **Warmwasser:** Betriebsart, Warmwasser-Sollwert (seit 0.9.3-beta.7 so
-  benannt, getrennt von der gemessenen Warmwassertemperatur daneben; ab 0.9.0
-  „Warmwassertemperatur“, vorher „Komfort-Starttemperatur“; die Entitäts-ID
-  bleibt), Extra-Warmwasser mit
-  Dauer, thermische Desinfektion (Startzeit in 5-Minuten-Schritten; seit
-  0.9.3 Schalter, Tag und Startzeit bei Neuinstallation standardmäßig aktiv,
-  wo der Regler sie als beschreibbar meldet; Ausschalten zeigt danach einen
-  dauerhaften Hinweis zum Schutz vor Legionellen, Einschalten entfernt ihn;
-  „täglich“ ohne Tagesliste des Reglers nur bei einer reinen Wärmepumpe oder
-  solange der Regler es meldet; erwartet, ungetestet),
-  aktuelle Programmstufe (nach der Uhr des Reglers, `/gateway/DateTime` oder
-  seit 0.9.3-beta.7 auch `/gateway/dateTime`); meldet der Regler mit der Betriebsart, dass
-  Warmwasser am Gerät ausgeschaltet oder auf ECO steht (aus, eco, intelli,
-  comfort, sonst unbekannt), zeigt das der Warmwasserbereiter im Attribut
-  `appliance_hot_water_state` und ein Diagnosesensor „Warmwasser am Gerät“
-  (standardmäßig deaktiviert; erwartet, ungetestet). Ohne angebotene Liste
-  biete ich Aus, Komfort und
-  Eigenes Programm an, solange der Regler Eco oder Eco+ meldet auch diese
-  beiden; meldet der Regler als Wärmeerzeuger eine reine Wärmepumpe, immer
-  alle fünf, sodass Eco nach Komfort wieder wählbar ist (seit 0.9.3-beta.7 zählt
-  ein Hybridsystem hier wie ein Kessel); eine leere Liste lässt die
-  Betriebsart nur lesbar. Extra-Warmwasser schaltet nicht mit der Dauer 0
-  ein. Meldet der Regler für den Warmwasser-Sollwert keine Schrittweite,
-  gilt seit 0.9.3-beta.7 0,5 °C ab dem Minimum (erwartet, ungetestet); über
-  60 °C folgt einer bestätigten Änderung ein Hinweis zur Verbrühungsgefahr.
-  Jede Warmwasser-Entität folgt den Kennzeichen „genutzt“ und „verfügbar“
-  ihres eigenen Werts. Anders als in EasyControl und MyMode blendet das
-  gemeldete Warmwassersystem die übrigen Warmwasser-Entitäten nicht aus; ein
-  Regler, der Warmwasserwerte meldet, ohne Warmwasser zu haben, ist nicht
-  bekannt.
-- **Heizkreis:** Sommer-/Winterumschaltung mit ihrer Heizgrenze (seit
-  0.9.3-beta.8 standardmäßig aktiviert) und Nachtabsenkung mit ihrer
-  Schwelle (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
-  zwei angebotenen Betriebsarten und wenn die aktuelle darunter ist) und
-  Sollwertoptimierung als alltägliche Einstellungen standardmäßig aktiviert,
-  Betriebssaison; „Leistungsanforderung“ (%) und „Vorlauf-Sollwert“ (°C)
-  standardmäßig aktiviert, „Auslegungs-Außentemperatur“ (°C) als
-  deaktivierter Diagnosesensor; vor 0.9.3-beta.7 waren das deaktivierte
-  Diagnosesensoren mit technischem Namen, die Entitäts-IDs bleiben, beim
-  Update werden die ersten beiden aktiviert, außer Sie haben sie selbst
-  deaktiviert; ein Wert in anderer Einheit wird nicht angezeigt;
-  Heizkurve, Vorlaufgrenzen und Raumeinfluss nur für
-  Fachkundige und standardmäßig deaktiviert. Fußpunkt und minimale
-  Vorlauftemperatur bleiben nicht über Endpunkt und maximaler
-  Vorlauftemperatur. Diese Einstellungen wirken nur bei witterungsgeführter
-  Regelung; sonst wird eine Änderung abgelehnt. Die Aufheizgeschwindigkeit
-  ist vom Hersteller abgeschaltet und wird nie geschrieben. Eine Einstellung
-  ohne Steuerung (nicht schreibbar, nur ein Saisonbetrieb, ohne Grenzen)
-  zeigt ab 0.9.0 ihr Lesesensor, ein standardmäßig aktivierter
-  Diagnosesensor; bestehende Entitäten behalten ihre Einstellung. Seit
-  0.9.3-beta.7 (erwartet, an keiner echten Anlage getestet): Auswahl
-  **Regelungsart** (witterungsgeführt oder raumgeführt, standardmäßig
-  deaktivierte Konfigurationsentität, nur bei beschreibbarem Wert
-  `weather` oder `room`; **sie ändert, wie der Heizkreis geregelt
-  wird**) und Schalter **Feuchte-Synchronisation Kühlung** (`true`/`false`,
-  seit 0.9.3-beta.8 standardmäßig aktiviert, nur wenn der Regler den Wert
-  listet). Heizsystem-
-  und Raumregelungsart werden nie geschrieben: Eine geänderte Heizsystemart
-  setzt die Einstellungen der Heizkurve auf ihre Vorgaben zurück, worauf
+| Funktion | Stand |
+| --- | --- |
+| Zonenwerte, manueller Betrieb/Zeitprogramm, manueller Sollwert | Bestätigt an einem TC100.2 |
+| Betriebsart zusammen mit einem Ziel (`heat` mit Ziel, zurück auf `auto`) | Bestätigt an einem TC100.2 |
+| Vorübergehender Sollwert und seine Taste zum Aufheben | Bestätigt an einem TC100.2 |
+| Nächsten Schaltpunkt vorziehen | Bestätigt an einem TC100.2 |
+| Nachlesen der Folgewerte etwa fünf Sekunden nach einer Zonenänderung | In der Diagnose eines TC100.2 gesehen |
+| Zonendetails: nächster Sollwert, Zonenstatus, Fenstersensor | Werte sehen an einem TC100.2 stimmig aus |
+| Zonendetails: Minuten bis zum nächsten Sollwert, Ventilöffnung, optimierter Start | Erwartet, ungetestet |
+| Fenster-offen-Erkennung einer Zone | Aus und ein bestätigt an einem TC100.2 |
+| Fenster-offen-Erkennung des Systems, ihre Dauer und Temperatur | Erwartet, ungetestet |
+| Abwesenheitsmodus | Ein und aus bestätigt an einem TC100.2, auch das abgelehnte Zonenziel, solange er an ist; die Abwesenheitstemperatur sieht stimmig aus |
+| Zonensperren bei Standby, Zonen- oder Kommunikationsfehler | Erwartet, ungetestet |
+| Programmauswahl | Bestätigt an einem TC100.2, mit den Programmnamen auf jeder Zone |
+| Schaltpunkte bearbeiten | Erwartet, ungetestet; die Programmform eines TC100.2 (mit `name`, Tagesprogramme ohne Wochentag) wird ab 0.9.0 angenommen |
+| Abwesenheitskalender | Anlegen und Löschen einer eintägigen Abwesenheit bestätigt an einem TC100.2; ein Ereignis ändern und Sondertage erwartet, ungetestet |
+| Boost | Ein und aus bestätigt an einem TC100.2; die Werte der Boost-Einstellungen sehen stimmig aus |
+| Kaminfunktion | Erwartet, ungetestet |
+| Warmwasser | Ändern der Betriebsart (`ownprogram`, `high`) bestätigt an einem TC100.2; Betriebsart und Temperatur sehen stimmig aus; die übrigen Warmwasser-Einstellungen erwartet, ungetestet |
+| Einstellungen des Heizkreises | Erwartet, ungetestet |
+| Systemwerte | Anzeige- und Ursachencode, Anlagendruck, Luftfeuchte und Außentemperatur sehen an einem TC100.2 stimmig aus |
+| Störungs- und Wartungssensoren | Erwartet, ungetestet |
+| Energiehistorie in den Statistiken | Erwartet, ungetestet |
+| Funkgeräte | Geräte, Bereiche, Batterie- und Ventilzustand sehen an einem TC100.2 stimmig aus |
+| Einstellungen der Funkgeräte | Erwartet, ungetestet |
+| CT200 (jede Funktion) | Erwartet, ungetestet; kein lokaler Zugang |
+
+### Wie Änderungen geschrieben werden
+
+Jede Änderung nimmt denselben Weg: Die Integration liest den aktuellen Wert
+und seine Grenzen erneut, lehnt einen Wert außerhalb davon vor dem Senden ab,
+sendet die Änderung genau einmal und liest sie nach 1, 2, 4 und 8 Sekunden
+zurück. Ein Raumregler übernimmt eine Änderung mit Verzögerung. Hat er die
+Änderung bis dahin nicht bestätigt, sagt eine Meldung, dass die Änderung
+gesendet, aber noch nicht bestätigt ist; eine spätere reguläre Lesung, die
+sie zeigt, gilt als Bestätigung. Eine Änderung wird nie von selbst erneut
+gesendet.
+
+„Erneut lesen“ heißt bei jeder Raumregler-Einstellung eine Anfrage an den
+Regler unmittelbar vor der Änderung, auch wenn der letzte Abruf erst wenige
+Minuten alt ist. Ein geänderter Wert hält die Änderung nicht auf; eine
+Einstellung, die jetzt nicht verfügbar ist oder nicht genutzt wird, wird
+abgelehnt, und die Entität zeigt sofort den neuen Zustand. Schlägt dieses
+Lesen fehl, wird nichts gesendet, und die letzte Lesung bleibt.
+
+Der Regler kennzeichnet jede Einstellung als genutzt und verfügbar:
+
+- **Nicht verfügbar (ob genutzt oder nicht):** Die Einstellung bekommt kein
+  Bedienelement; eine bestehende Entität wird nicht verfügbar.
+- **Verfügbar, aber nicht genutzt:** Das Bedienelement bleibt mit seinem Wert
+  sichtbar, aber eine Änderung wird abgelehnt, bevor etwas gesendet wird, so
+  wie die Apps EasyControl und MyMode eine solche Einstellung sperren. Eine
+  Meldung nennt die Einstellung (Abwesenheitsmodus, Fenster-offen-Erkennung,
+  Warmwasser, ein Funkgerät oder eine andere Einstellung). Ein Beispiel ist
+  die Fenster-offen-Erkennung einer Zone, die der Regler gerade nicht nutzt.
+- **Einstellungen des Heizkreises:** Sie hängen nicht von „genutzt“ ab: Eine
+  Einstellung, die nicht genutzt wird, bleibt änderbar, und eine, die genutzt,
+  aber nicht verfügbar ist, bleibt sichtbar und wird mit einer Meldung
+  gesperrt, die den Heizkreis nennt. Ausnahmen sind der Saisonbetrieb und die
+  Sollwertoptimierung: Sie folgen den beiden Regeln oben, eine Einstellung,
+  die nicht verfügbar ist, hat also kein Bedienelement, und eine, die nicht
+  genutzt wird, bleibt sichtbar und lehnt eine Änderung ungesendet ab. Die
+  Heizbetriebsart einer Zone behält ihre eigene Regel (gesperrt, zum Beispiel
+  während die Anlage kühlt).
+
+Messwerte sind von diesen Kennzeichen nicht betroffen. All das ist erwartet,
+ungetestet: Welche Einstellungen ein echter Regler wann als nicht genutzt
+kennzeichnet, muss noch bestätigt werden.
+
+Bleibt eine Änderung unbestätigt, wird ihr Wert mit dem nächsten regulären
+Zyklus (innerhalb einer Minute) erneut gelesen statt mit seiner eigenen,
+langsameren Gruppe, sodass das Ziel-Bedienelement einer Zone schnell wieder da
+ist. Beendet der Regler einen ersetzten vorübergehenden Sollwert sofort,
+bleibt seine Lesung 0 gültig und wird angezeigt.
+
+Eine bestätigte Änderung einer Zone (ihres Ziels, des vorübergehenden
+Sollwerts, der Betriebsart, des Programms oder der Fenster-offen-Erkennung)
+ändert auch Werte, die der Regler daraus ableitet: den aktiven Sollwert, den
+Zonenstatus, den nächsten Sollwert, die Minuten bis dahin und die Zonenliste.
+Sie werden einmal etwa fünf Sekunden nach der Änderung gelesen, statt erst mit
+dem nächsten regulären Zyklus etwa eine Minute später. Mehrere Änderungen
+hintereinander teilen sich diese eine Lesung, die der letzten von ihnen folgt.
+Sie läuft als Teil eines regulären Zyklus, deshalb hält eine Pause nach einem
+Anfragelimit oder die Schutzpause sie zurück, bis die Cloud wieder gelesen
+werden kann; nichts wird erneut geschrieben. *Erwartet, ungetestet:* ob ein
+Regler die neuen Werte nach fünf Sekunden übernommen hat; wenn nicht, zeigt
+sie der nächste reguläre Zyklus.
+
+Beim Boost muss nur noch so sein wie angezeigt, wovon eine Änderung abhängt:
+die Betriebsart und die Räume. Sonst wird die Änderung mit der Meldung
+abgelehnt, dass sich der Boost am Regler geändert hat.
+
+### Zonen
+
+Jede Zone, die eine Heizbetriebsart und eine Raumtemperatur meldet, bekommt
+eine Klimaentität. Sie bleibt verfügbar, solange die Betriebsart gültig ist;
+nutzt der Regler die Raumtemperatur gerade nicht, ist die aktuelle Temperatur
+unbekannt, und die Zone lässt sich trotzdem bedienen.
+
+- `heat` ist der manuelle Betrieb, `auto` das Zeitprogramm. Raumregler haben
+  keine Betriebsart Aus. *Bestätigt an einem TC100.2.*
+- Im manuellen Betrieb ändert ein neues Ziel den manuellen Sollwert.
+  *Bestätigt an einem TC100.2.*
+- **Vorübergehender Sollwert.** Im Zeitprogramm setzt ein neues Ziel einen
+  vorübergehenden Sollwert. Er gilt nur bis zum nächsten Schaltpunkt des
+  Zeitprogramms; das Attribut `override_until_next_switch_point` sagt das.
+  Er muss mindestens so hoch sein wie der niedrigste manuelle Sollwert der
+  Zone. Beendet der Regler ihn sofort, zum Beispiel weil ein Schaltpunkt
+  erreicht wurde, sagt das eine eigene Meldung. *Bestätigt an einem TC100.2*;
+  der Fall eines Sollwerts, den der Regler sofort beendet, ist erwartet,
+  ungetestet. Wie jede Raumregler-Einstellung folgt der vorübergehende
+  Sollwert den Kennzeichen „genutzt“ und „verfügbar“: Als nicht genutzt
+  gemeldet, wird eine Änderung ungesendet abgelehnt; als nicht verfügbar
+  gemeldet, nimmt die Zone im Zeitprogramm kein Ziel an. *Erwartet,
+  ungetestet:* Der TC100.2 sendet für ihn keine solchen Kennzeichen, deshalb
+  ist nicht bekannt, ob ein Regler ihn im Zeitprogramm als nicht genutzt
+  meldet. Wird ein vorübergehender Sollwert mit der Meldung abgelehnt, dass
+  der Regler ihn nicht nutzt, freue ich mich über eine Rückmeldung mit einem
+  Diagnose-Download.
+- **Vorübergehenden Sollwert aufheben.** Eine Taste je Zone beendet einen
+  aktiven vorübergehenden Sollwert, während die Zone ihrem Zeitprogramm folgt.
+  *Bestätigt an einem TC100.2.*
+- **Nächsten Schaltpunkt vorziehen** *(bestätigt an einem TC100.2)*. Eine
+  Taste je Zone, die ihren nächsten Sollwert meldet, setzt den vorübergehenden
+  Sollwert auf diesen nächsten Sollwert, sodass die Zone jetzt aufheizt oder
+  absenkt statt erst am nächsten Schaltpunkt. Das gilt bis zu diesem
+  Schaltpunkt. Die Taste ist nur verfügbar, solange die Zone ihrem
+  Zeitprogramm folgt und einen nächsten Sollwert meldet, den der
+  vorübergehende Sollwert annehmen kann (nicht „keiner“, innerhalb seiner
+  Grenzen und Schritte, mindestens der niedrigste manuelle Sollwert).
+  Betriebsart und nächster Sollwert werden unmittelbar vor der Änderung
+  erneut gelesen; hat sich der nächste Sollwert seit der letzten Lesung am
+  Regler geändert, wird nichts gesendet. Das Attribut
+  `next_setpoint_advanced` (an der Taste und, solange ein vorübergehender
+  Sollwert aktiv ist, am Zonen-Klima) ist `true`, solange der vorübergehende
+  Sollwert dem nächsten Sollwert entspricht. Die Taste zum Aufheben beendet
+  ihn vorzeitig.
+- Eine Betriebsart zusammen mit einer Temperatur ändert zuerst die
+  Betriebsart und das Ziel erst, nachdem der Regler die Betriebsart bestätigt
+  hat. *Bestätigt an einem TC100.2.*
+- **Gesperrte Zonen:** Solange der Abwesenheitsmodus aktiv ist, wird ein
+  neues Ziel oder das Aufheben des vorübergehenden Sollwerts mit einer Meldung
+  abgelehnt, die den Abwesenheitsmodus nennt; die Betriebsart lässt sich
+  weiterhin ändern. *Das abgelehnte Ziel ist an einem TC100.2 bestätigt, der
+  Rest erwartet, ungetestet.* Eine Zone, die der Regler mit einem Zonen- oder
+  Kommunikationsfehler oder im Standby meldet, nimmt überhaupt keine Änderung
+  ihrer Betriebsart oder ihres Ziels an; im Standby ist ihre Aktion `off`.
+  Das gilt auch für die eigene Auswahl der Betriebsart und die Zahl des
+  manuellen Sollwerts der Zone. In diesen Fällen wird nichts gesendet. Das
+  Attribut `control_lock` nennt die Sperre (`away`, `standby`,
+  `unreachable`) und `away_mode` den Zustand des Abwesenheitsmodus.
+- **Angezeigtes Ziel (erwartet, ungetestet):** Das Attribut
+  `active_setpoint` ist der Sollwert, den der Regler anwendet. Solange die
+  Zone gesperrt ist, ein Fenster offen hat oder ein Boost läuft, ist das
+  angezeigte Ziel dieser aktive Sollwert; sonst ist es der gerade gesetzte
+  manuelle oder vorübergehende Sollwert. Bleibt eine Änderung unbestätigt,
+  behält die Zone ihr Ziel-Bedienelement und dessen Grenzen, bis der Wert
+  innerhalb einer Minute erneut gelesen ist; eine weitere Änderung wartet auf
+  diese Lesung.
+- **Zonendetails:** Sensoren für den nächsten Sollwert, die Minuten bis dahin
+  und den Zonenstatus (Leerlauf, Wärmeanforderung, Zonenfehler,
+  Kommunikationsfehler oder -warnung, Batterie schwach); die Aktion der
+  Klimaentität folgt dem Status (Wärmeanforderung heizen, Leerlauf Leerlauf).
+  Bei schwacher Batterie oder einer Kommunikationswarnung heizt die Zone
+  weiter: Seit 0.9.3-beta.8 ist die Aktion heizen, solange das Ventil offen
+  ist oder der aktive Sollwert über der Raumtemperatur liegt, sonst Leerlauf,
+  und ohne diese Werte bleibt die letzte Aktion (vorher: unbekannt). Dazu die
+  Ventilöffnung und der optimierte Start mit seiner Aufheizrate (standardmäßig
+  deaktiviert) sowie ein Binärsensor **Fenster offen**. Der Fenstersensor folgt
+  der Sonderfunktion, die die Zonenliste für die Zone meldet
+  (`window_open`); nur wo die Liste nichts dazu sagt (ein älterer Regler oder
+  eine andere Funktion wie ein Boost), liest er den Fensterstatus der Zone,
+  dessen Werte `open` und `closed` eine Annahme sind. Solange die
+  Fenster-offen-Erkennung einer Zone ausgeschaltet ist, meldet die Zone ihren
+  Fensterstatus als „nicht verwendet“. Die Zonenliste wird dafür alle fünf
+  Minuten gelesen. *Nächster Sollwert, Zonenstatus und Fenstersensor sehen an
+  einem TC100.2 stimmig aus; die übrigen Details sind erwartet, ungetestet.*
+- **Fenster-offen-Erkennung:** ein Schalter je Zone und einer für das System
+  sowie Dauer und Temperatur der Fenster-offen-Erkennung des Systems, wo der
+  Regler das Schreiben erlaubt (die Einstellungen des Systems seit
+  0.9.3-beta.8 standardmäßig aktiviert). Ein Zonenschalter wird abgelehnt,
+  solange der Regler die Fenster-offen-Erkennung des Systems nicht anbietet
+  (nicht verfügbar). *Aus- und Einschalten der Erkennung einer Zone ist an
+  einem TC100.2 bestätigt; die Einstellungen des Systems sind erwartet,
+  ungetestet.*
+
+Ein Raumregler mit Zonen-Klimaentitäten bekommt nicht zusätzlich eine
+Klimaentität für seinen Heizkreis.
+
+### Programme (Heizprogramme)
+
+- **Programmauswahl.** *(Bestätigt an einem TC100.2: ein Programm wechseln
+  und zurück, die Auswahl auf jeder Zone mit den Programmnamen des Reglers.)*
+  Eine Auswahl je Zone wählt das Programm der Zone. Ihre Optionen sind die
+  Programmnummern, damit Automationen weiter funktionieren, wenn ein Programm
+  umbenannt wird; die Namen stehen in den Attributen `program_names` und
+  `program_name`. Das Ändern des Programms schaltet die Zone nicht auf das
+  Zeitprogramm. Die Option `0` („Kein Programm“) löst eine Zone von ihrem
+  Heizprogramm, wie in der App; eine Zone, die schon 0 meldet, zeigt diese
+  Option statt eines unbekannten Zustands *(erwartet, ungetestet)*. Eine
+  Auswahl und ein geänderter Schaltpunkt werden wie jede andere Änderung
+  zurückgelesen (1, 2, 4 und 8 Sekunden); hat der Regler sie bis dahin nicht
+  bestätigt, sagt die Meldung, dass die Änderung gesendet, aber noch nicht
+  bestätigt ist. Auf einer großen Anlage wird die Programmliste zusammen mit
+  den Zonen gelesen und erneut gesucht, wenn sie fehlt.
+- **Schaltpunkte bearbeiten.** *(Erwartet, ungetestet.)* Unter
+  **Konfigurieren → Zeitprogramme Raumregler** kannst du Uhrzeit und
+  Temperatur eines vorhandenen Schaltpunkts eines Wochen- oder
+  Tagesprogramms ändern, Schaltpunkte hinzufügen und einen oder mehrere auf
+  einmal löschen, bis zum leeren Tag, wie in der App; was der Regler an einem
+  Tag ohne Schaltpunkte macht, ist nicht bestätigt. Ein Tag lässt sich auf
+  andere Tage kopieren (die ganze Woche wird einmal gesendet). Heizprogramme
+  lassen sich anlegen, umbenennen, kopieren und löschen, wie in der App;
+  Löschen fragt nach und ändert die Zonen nicht, die das Programm nutzen. Das
+  wird angeboten, wo der Regler die Programmnamen als schreibbar meldet. Eine
+  Änderung betrifft jede Zone, die das Programm nutzt. Zeigt der Editor ein
+  Programm nur lesend, nennt die Diagnose den Grund je Programm
+  (`rrc_programs.schedules` und `rrc_contract.schedule_issues`, siehe
+  [Diagnose](diagnostics.de.md)).
+
+### Abwesenheitsmodus, Abwesenheiten und Sondertage
+
+- Der **Abwesenheitsmodus** ist ein Schalter, die **Abwesenheitstemperatur**
+  eine Zahl. *Ein- und Ausschalten des Abwesenheitsmodus ist an einem TC100.2
+  bestätigt; der Wert der Abwesenheitstemperatur sieht stimmig aus, ihr
+  Ändern ist erwartet, ungetestet.*
+- **Abwesenheiten und Sondertage** *(Anlegen und Löschen einer eintägigen
+  Abwesenheit an einem TC100.2 bestätigt; alles andere erwartet, ungetestet)*
+  erscheinen als Kalender ganzer Tage, in der Zeitzone des Reglers. Dort
+  kannst du Abwesenheiten anlegen, ändern und löschen. Sondertage, die wie ein
+  anderer Wochentag laufen (zum Beispiel ein Feiertag, der wie Sonntag läuft),
+  lassen sich für Raumregler anlegen und ändern, wie in der App, nicht nur
+  löschen (erwartet, ungetestet): Im Kalender behält ein solcher Tag seine
+  Art, wenn er verschoben oder umbenannt wird, und unter
+  **Konfigurieren → Zeitprogramme Raumregler → Sondertage** wird ein Sondertag
+  mit seiner Art angelegt oder geändert (Abwesenheit oder „Wie Montag“ bis
+  „Wie Sonntag“; ein neuer beginnt als Abwesenheit, wie in der App), vorher
+  und nachher gezeigt und einmal gesendet. Ein Name hat höchstens 32 Byte
+  (weniger Zeichen mit Umlauten oder Emoji), Ereignisse dürfen sich nicht
+  überschneiden, auch nicht an ihrem ersten oder letzten Tag, und das Ende
+  darf nicht in der Vergangenheit liegen. Eine Überschneidung wird im
+  Formular des Sondertags gezeigt, wo sich die Tage korrigieren lassen; eine,
+  die erst beim Senden auffällt, führt zu diesem Formular zurück. Ereignisse
+  liegen zwischen 2016 und 2099. Wiederkehrende Ereignisse, Beschreibungen und
+  Orte werden nicht unterstützt.
+- Lässt sich eine Ereignisliste kurz nicht lesen (der Regler antwortet
+  zeitweise mit 500), bleiben ihre Ereignisse aus der letzten gültigen Lesung
+  im Kalender, solange irgendeine Lesung gültig bleibt (drei Abrufintervalle),
+  damit eine laufende Abwesenheit in Home Assistant nicht endet. Das Attribut
+  `stale` ist in dieser Zeit `true`, und der Kalender lässt sich nicht
+  ändern, bis jede Liste wieder gelesen wird.
+- Eine Ereignisliste, die der Regler nennt, die beim Start aber keine Antwort
+  bekam (zum Beispiel ein vereinzeltes 500), hält die Einrichtung nicht auf.
+  Sie gilt nicht als fehlend: Sie wird nach dem Start wie andere fehlende Teile
+  erneut gesucht, und bis sie gelesen ist, lässt sich der Kalender nicht
+  ändern, weil sich ein Ereignis darin mit einem neuen überschneiden könnte.
+  Dasselbe gilt für eine Liste, nach der die Discovery ohne Antwort gefragt
+  hat; ein Regler ohne eine der drei Listen zeigt seine Ereignisse deshalb an,
+  kann sie aber nicht ändern.
+- Eine Änderung der Ereignisse wird einmal gesendet. Ein neues Ereignis wird
+  an Name, Daten und Art erkannt, auch wenn der Regler ihm die Nummer eines
+  älteren Ereignisses gibt. Eine Änderung braucht nur die Listen, in denen sie
+  erscheinen kann; eine andere Liste, die sich kurz nicht lesen lässt, lässt
+  sie nicht unbestätigt. Bestätigt der Regler sie nicht rechtzeitig, wird die
+  nächste Änderung bis zu zehn Minuten lang abgelehnt, bis die erste
+  erscheint, damit ein Ereignis nie doppelt angelegt wird.
+
+### Boost und Kaminfunktion
+
+*Ein- und Ausschalten des Boosts ist an einem TC100.2 bestätigt, und die Werte
+der Boost-Einstellungen sehen stimmig aus; alles andere ist erwartet,
+ungetestet.*
+
+- **Boost:** ein Schalter, die Boost-Temperatur und die Boost-Dauer. Der
+  Schalter schreibt die Boost-Einstellungen des Reglers als Ganzes: Ein Start
+  sendet Temperatur, Dauer und Räume zusammen mit „ein“, ein Stopp dasselbe
+  mit „aus“. Die Zahlen für Temperatur und Dauer senden allein nichts: Solange
+  der Boost aus ist, wird ein neuer Wert behalten (auch über einen Neustart),
+  angezeigt und mit dem nächsten Start gesendet; während der Boost läuft, wird
+  eine Änderung mit einer eigenen Meldung abgelehnt. Einschalten, während er
+  läuft, sendet nichts. *Erwartet, ungetestet:* Ob der Regler auch eine neue
+  Temperatur oder Dauer allein annehmen würde, ist nicht bekannt, deshalb
+  wird sie nie allein gesendet.
+- **Räume eines Boosts:** Sie werden am Regler gewählt. Ein Start heizt nur
+  die gewählten Räume, die es noch gibt und die der Regler für den Boost
+  erlaubt; ohne einen solchen Raum, oder wenn der Regler keine erlaubten Räume
+  nennt, wird der Boost abgelehnt. Ein Boost in einer Form, die die
+  Integration nicht vollständig kennt, wird angezeigt, aber nicht geändert.
+- **Raum-Boost starten** (Aktion `bosch_buderus_heating.start_room_boost`,
+  seit 0.9.3-beta.7, *erwartet, an keiner echten Anlage getestet*): startet
+  den Boost für Räume, die du wählst, mit einer optionalen Dauer in Stunden
+  und Temperatur in °C. Ziel ist der Boost-Schalter, die Räume sind die
+  Raum-Klimaentitäten desselben Reglers. Vor dem Senden werden Boost,
+  Zonenliste und Grenzen in einer Anfrage erneut gelesen. Ein Raum, den der
+  Regler für den Boost nicht zulässt, ein laufender Boost (stoppe ihn zuerst)
+  und ein Wert außerhalb der Grenzen werden abgelehnt, und nichts wird
+  gesendet. Die Grenzen sind die, die der Regler meldet; ohne sie nimmt die
+  Aktion 1 bis 8 Stunden und 5 bis 30 °C in Schritten von 0,5 an. Ohne Dauer
+  läuft der Boost 8 Stunden, wo die Grenzen das erlauben, sonst mit der Dauer
+  des Reglers; ohne Temperatur verwendet er die Boost-Temperatur des Reglers.
+  Der Boost wird einmal als Ganzes gesendet und zurückgelesen. Lehnt der
+  Regler die Räume ab (HTTP 400), nennt die Meldung sie, und der Boost wird
+  mit dem nächsten Zyklus erneut gelesen. `validate_only: true` prüft nur
+  und antwortet. Die Antwort nennt die Räume, die Dauer, die Temperatur und
+  `confirmed`. Die Werte, die die Boost-Zahlen behalten, verwendet die Aktion
+  nicht. Seit 0.9.3-beta.8 werden bei mehreren Boost-Schaltern zuerst die
+  Räume jedes Reglers geprüft; ein Raum eines anderen Reglers beendet die
+  Aktion, bevor ein Boost startet. Beispiel:
+
+  ```yaml
+  action: bosch_buderus_heating.start_room_boost
+  target:
+    entity_id: switch.room_controller_boost
+  data:
+    zones:
+      - climate.bathroom
+    duration: 2
+    temperature: 23
+  ```
+- **Kaminfunktion:** ein Schalter, seit 0.9.3-beta.8 standardmäßig aktiviert.
+
+### Warmwasser
+
+*Das Ändern der Betriebsart (`ownprogram` → `high` → `ownprogram`) ist an
+einem TC100.2 bestätigt, und die Werte von Betriebsart und Temperatur sehen
+stimmig aus; alles andere ist erwartet, ungetestet.*
+
+- Die Betriebsart als Auswahl und als Warmwasserbereiter-Entität. Ein Regler,
+  der seine Betriebsarten auflistet, bietet genau diese an. Einer, der keine
+  auflistet, bietet Aus, Komfort und Eigenes Programm an; solange er eine der
+  Eco-Stufen meldet (Eco oder Eco+, die Stufen einer Wärmepumpe), bietet er
+  auch diese beiden an. Meldet der Regler als Wärmeerzeuger allein eine
+  Wärmepumpe (`/heatSources/type`), werden immer alle fünf Betriebsarten
+  angeboten, sodass Eco nach Komfort wieder wählbar ist. Seit 0.9.3-beta.7
+  zählt eine Hybridanlage hier wie ein Kessel: Aus, Komfort und Eigenes
+  Programm, dazu die Eco-Stufen, solange der Regler eine davon meldet. Auf
+  diesen Anlagen wird eine Eco-Stufe, nachdem du von ihr weggeschaltet hast,
+  erst wieder angeboten, wenn der Regler sie meldet. Ein Regler, der eine
+  leere Liste von Betriebsarten sendet, behält die Betriebsart nur als
+  Anzeige, damit nichts geraten wird; die Diagnose zählt solche Listen
+  (`operation_mode_options_empty`). Beide Fälle sind erwartet, ungetestet.
+  Meldet der Regler die Warmwasser-Betriebsart als nicht verfügbar, gibt es
+  keine Warmwasserbereiter-Entität.
+- Der Warmwasser-Sollwert (`temperatureLevels/high`) als Zahl. Seit
+  0.9.3-beta.7 heißt er **Warmwasser-Sollwert**, getrennt von der gemessenen
+  Warmwassertemperatur daneben; ab 0.9.0 hieß er „Warmwassertemperatur“,
+  davor „Komfort-Starttemperatur“, wie diese Stufe an anderen Gateways heißt.
+  Seit 0.9.3-beta.8 folgt seine Entitäts-ID diesem Namen
+  (`number.…_hot_water_setpoint`); eine Entitäts-ID oder ein Name, den du
+  selbst gesetzt hast, bleibt. Er folgt der Schrittweite, die der Regler
+  meldet; ohne Angabe nimmt er seit 0.9.3-beta.7 Schritte von 0,5 °C ab
+  seinem Minimum (erwartet, ungetestet). Über 60 °C folgt einer bestätigten
+  Änderung ein Hinweis auf die Verbrühungsgefahr.
+- **Extra-Warmwasser:** ein Schalter und seine Dauer in Minuten. Der Schalter
+  schaltet nicht ein, solange die Dauer 0 ist; stelle zuerst die Dauer ein.
+  In **Anlage bedienen** wird die Dauer vor dem Schalter geschrieben.
+- **Thermische Desinfektion:** ein Schalter, der Wochentag, die Startzeit (in
+  Fünf-Minuten-Schritten, sofern der Regler keine andere Schrittweite meldet)
+  und das Ergebnis des letzten Laufs. Seit 0.9.3-beta.7 sind Schalter, Tag
+  und Startzeit bei neuen Installationen standardmäßig aktiviert, wo der
+  Regler sie als schreibbar meldet (ein als nicht schreibbar gemeldetes
+  Bedienelement wird nicht angelegt); vorhandene Entitäten behalten ihren
+  Zustand. Das Ausschalten der Desinfektion schreibt sofort und zeigt danach
+  einen dauerhaften Hinweis, dass sie das Warmwasser vor Legionellen schützt;
+  das Einschalten entfernt den Hinweis. Ohne eine Liste von Tagen vom Regler
+  wird „täglich“ nur bei einer reinen Wärmepumpe angeboten oder solange der
+  Regler es meldet. Erwartet, ungetestet.
+- **Aktuelle Warmwasser-Programmstufe** (standardmäßig deaktiviert): die
+  Stufe des Warmwasserprogramms in diesem Moment, berechnet aus seinen
+  Schaltpunkten und der Uhr des Reglers. Sie zeigt die Stufen so, wie das
+  Programm sie nennt; bei einem Kessel können Eco und Eco+ aus bedeuten. Die
+  Uhr wird als `/gateway/DateTime` oder, seit 0.9.3-beta.7, als
+  `/gateway/dateTime` gelesen, je nachdem, was das Gateway meldet.
+- **Warmwasser am Gerät:** Meldet der Regler mit der Warmwasser-Betriebsart,
+  dass Warmwasser am Gerät ausgeschaltet oder auf ECO gestellt ist (ein kurzer
+  Zustandstext: off, eco, intelli oder comfort; ein anderer Text zeigt
+  unbekannt), zeigt der Warmwasserbereiter das im Attribut
+  `appliance_hot_water_state`, und ein Diagnosesensor (standardmäßig
+  deaktiviert) zeigt es ebenfalls. Der Sensor erscheint, sobald der Regler
+  einen solchen Zustand gemeldet hat. Er sperrt keine Betriebsart.
+  *Erwartet, ungetestet.*
+
+Jede Warmwasser-Entität folgt den Kennzeichen „genutzt“ und „verfügbar“ ihres
+eigenen Werts. Anders als in den Apps EasyControl und MyMode blendet das
+gemeldete Warmwassersystem die übrigen Warmwasser-Entitäten nicht aus; noch
+ist kein Regler bekannt, der Warmwasserwerte meldet, ohne Warmwasser zu
+haben.
+
+### Heizkreis
+
+*Erwartet, ungetestet.*
+
+- Sommer-/Winterumschaltung nach Außentemperatur (aus oder automatisch) mit
+  ihrer Heizgrenze, seit 0.9.3-beta.8 standardmäßig aktiviert, und
+  Nachtabsenkung nach Außentemperatur (aus oder automatisch) mit ihrer
+  Schwelle, standardmäßig deaktiviert.
+- Der Saisonbetrieb, nur wenn der Regler mindestens zwei Betriebsarten
+  anbietet und seine aktuelle darunter meldet, und die Sollwertoptimierung.
+  Beide sind alltägliche Einstellungen und standardmäßig aktiviert. Die
+  Sollwertoptimierung ist ein Schalter für die Werte `on` und `off`; ein
+  Regler, der stattdessen `true` oder `false` meldet, zeigt den Wert ohne
+  Schalter.
+- Ein Sensor für die Betriebssaison (Heizen, Kühlen, Leerlauf).
+- **Leistungsanforderung** (in %) und **Vorlauf-Sollwert** (in °C) des
+  Heizkreises, standardmäßig aktiviert, und die
+  **Auslegungs-Außentemperatur** (in °C) als Diagnosesensor, standardmäßig
+  deaktiviert. Vor 0.9.3-beta.7 waren das deaktivierte Diagnosesensoren mit
+  technischen Namen; sie behalten ihre Entitäts-IDs, und beim Update werden
+  die ersten beiden aktiviert, außer du hast sie selbst deaktiviert. Ein Wert
+  in einer anderen Einheit wird nicht angezeigt (keine Umrechnung). Es sind
+  nur Anzeigen.
+- **Für Fachkundige, standardmäßig deaktiviert:** die Heizkurve (Fußpunkt und
+  Endpunkt), die minimale und maximale Vorlauftemperatur und der
+  Raumeinfluss. Aktiviere sie nur, wenn du diese Einstellungen kennst. Der
+  Fußpunkt und die minimale Vorlauftemperatur bleiben höchstens beim Endpunkt
+  und bei der maximalen Vorlauftemperatur; vor einer Änderung werden diese
+  Grenzen erneut gelesen, und nichts wird gesendet, wenn sich eine davon
+  geändert hat. In **Anlage bedienen** lassen sich mehrere Grenzen in einem
+  Schritt ändern: Die Reihenfolge der Schreibzugriffe hält sie in der
+  richtigen Ordnung, und ein Schritt, der sie verletzen würde, sendet nichts.
+- Heizkurve, Vorlaufgrenzen, Raumeinfluss und die Einstellungen für
+  Sommer/Winter und Nacht wirken nur bei witterungsgeführter Regelung.
+  Solange der Heizkreis eine andere Regelung verwendet (Regelungsart nicht
+  `weather`), wird eine Änderung mit einer Meldung abgelehnt, und
+  **Anlage bedienen** zeigt diese Einstellungen nicht.
+- **Regelungsart** (seit 0.9.3-beta.7, *erwartet, an keiner echten Anlage
+  getestet*): eine Auswahl zwischen witterungsgeführter und raumgeführter
+  Regelung, eine standardmäßig deaktivierte Konfigurations-Entität. Sie
+  existiert nur, solange der Regler das Blatt als schreibbar meldet und sein
+  aktueller Wert einer der beiden ist; ein Heizkreis ohne Wahl (`none`)
+  behält die Anzeige. **Sie ändert, wie der Heizkreis geregelt wird.** Ändere
+  sie nur, wenn du weißt, was deine Anlage braucht. Eine Änderung liest den
+  Wert erneut, wird einmal gesendet und zurückgelesen; nach einem Wechsel zur
+  witterungsgeführten Regelung nehmen die Heizkurve und die übrigen
+  Einstellungen oben ohne Neustart wieder Änderungen an.
+- **Feuchte-Synchronisation Kühlung** (seit 0.9.3-beta.7, *erwartet, an
+  keiner echten Anlage getestet*): ein Schalter über die Zeichenketten
+  `true`/`false`, eine seit 0.9.3-beta.8 standardmäßig aktivierte
+  Konfigurations-Entität, nur an einem Regler mit Kühlung, der das Blatt als
+  schreibbar auflistet. Ein Regler, der es nicht auflistet, wird nie danach
+  gefragt.
+- Installateur-Einstellungen (Art des Heizsystems, Art der Raumregelung)
+  werden nie geschrieben. Eine Änderung der Art des Heizsystems setzt die
+  Einstellungen der Heizkurve auf ihre Vorgaben zurück, worauf die Apps
   EasyControl und MyMode hinweisen; ändere sie dort.
-- **System:** Anzeige- und Ursachencode, Anlagendruck, Raumluftfeuchte,
-  verriegelnde Störung (bis zum manuellen Reset), blockierende Störung,
-  Wartung fällig, Nachfüllen erforderlich (seit 0.9.3-beta.7 je Discovery
-  einmal direkt gelesen, auch wenn der Regler den Wert nicht nennt;
-  erwartet, ungetestet); „Heizbetrieb“, „Warmwasserbereitung“ und
-  „Heizstab“ aus den Statussymbolen des Reglers (standardmäßig aktiv,
-  erwartet, ungetestet); als deaktivierte Diagnosesensoren die Anbindung
-  des Wärmeerzeugers (EMS, OpenTherm, IRTS, Ein/Aus, Wärmeübergabestation;
-  nur der Komponententyp wird gelesen), die Busverbindung, „Wärmeerzeuger
-  verbunden“ (nur lesend, nie ein Schalter) und bei Wärmeerzeugertyp genau
-  `Hybrid` Kompressorstatus, maximale Vorlauftemperatur und Smart-Grid-Modus
-  (erwartet, ungetestet); eigene Texte für
-  Funkgerätestörungen; Klasse 18/20 als Wartung; Warnungen und Wartung
-  optional in der Glocken-Benachrichtigung; eine Störungszeit ohne
-  Zeitzone gilt als Ortszeit in der Zeitzone von Home Assistant; Meldungen
-  für Fachleute oder
-  Installateure (Anzeigeebene 0, 2 oder 4) nur unter „Aktive Meldungen“,
-  siehe [Störungen](faults.md#display-levels-on-room-controllers). Die
-  Raumluftfeuchte erscheint als Wert in %; eine Komfortbewertung (zu trocken,
-  behaglich, zu feucht) wie in EasyControl und MyMode gibt es nicht, Feuchte
-  und Raumtemperatur stehen für eigene Vorlagen bereit.
-- **Modulversionen** (seit 0.9.3-beta.7): Firmwareversion und Build des WLAN-Moduls
-  sowie Betriebssystem- und Anwendungsversion des HomematicIP-Moduls als
-  standardmäßig deaktivierte Diagnosesensoren; einmal gelesen, auch wenn der
-  Regler sie nicht listet. Netzwerkname, Adressen und MAC-Adresse bleiben
-  ausgeschlossen. *Erwartet, ungetestet.*
-- **Temperatur-Offset des Reglers** (seit 0.9.3-beta.7, erwartet, an keiner
-  echten Anlage getestet): Zahl, standardmäßig deaktivierte
-  Konfigurationsentität, nur wenn der Regler den Wert als beschreibbar mit
-  Grenzen in °C oder K meldet; Werte außerhalb der Grenzen oder der
-  Schrittweite werden ohne Senden abgelehnt. Der bisherige Lesesensor
-  behält seine ID und bleibt deaktiviert.
-- **Weitere Einstellungen und Messwerte (erwartet, ungetestet):**
-  Schalter „Auto-Abwesenheit“ und „Benachrichtigungslicht“ (Zeichenketten
-  `true`/`false`, seit 0.9.3-beta.8 standardmäßig aktiviert, nur bei genau
-  diesen Werten),
-  Binärsensor „Heimkehr erwartet“, Sensor „Prognose Heimkehr“ (Minuten),
-  „Einstellung Präsenzsensor“ und Binärsensor „Hydraulischer Abgleich“
-  (nur lesend), „Solar-Gesamtertrag“ (kWh, `total_increasing`) und
-  „Warmwassersystem“. Die Nutzerliste der Auto-Abwesenheit wird nie
-  gelesen. Seit 0.9.3-beta.7 zusätzlich der Schalter „Hydraulischer
-  Abgleich“ (`true`/`false`, standardmäßig deaktivierte
-  Konfigurationsentität; **wirkt auf alle Ventile**, ohne zusätzliche
-  Rückfrage; erwartet, an keiner echten Anlage getestet).
-- **Lesewerte mit `true`/`false`** (seit 0.9.3-beta.7): Der Lesewert jeder
+- Die Aufheizgeschwindigkeit ist vom Hersteller abgeschaltet und wird nie
+  geschrieben; sie ist höchstens eine deaktivierte Anzeige.
+- Eine Einstellung, die der Regler meldet, die aber kein Bedienelement
+  bekommt, zum Beispiel weil sie nicht schreibbar ist, nur einen Saisonbetrieb
+  hat oder keine Grenzen meldet, wird von ihrem nur lesenden Sensor gezeigt:
+  ab 0.9.0 ein standardmäßig aktivierter Diagnosesensor. Solange das
+  Bedienelement existiert, bleibt der Sensor ein deaktiviertes Duplikat. Das
+  gilt nur für Entitäten, die ab 0.9.0 angelegt wurden; ein vorhandener Sensor
+  behält seine Einstellung, und du kannst ihn unter
+  **Einstellungen → Geräte & Dienste → Entitäten** aktivieren. Dasselbe gilt
+  für die Temperatur der Fenster-offen-Erkennung des Systems.
+
+### System, Störungen und Wartung
+
+*Anzeige- und Ursachencode, Anlagendruck und Luftfeuchte sehen an einem
+TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
+
+- Sensoren für den Anzeigecode, den Ursachencode, den Anlagendruck (nur mit
+  der Einheit bar) und seinen Status sowie die Raumluftfeuchte. Der Text der
+  Wartungsanforderung, Luft-, Chip- und Platinentemperatur des Reglers und der
+  Stand der Firmware-Aktualisierung sind standardmäßig deaktiviert. Die
+  Raumluftfeuchte wird als Wert in % gezeigt. Eine Komfortbewertung (zu
+  trocken, behaglich, zu feucht) wie in EasyControl und MyMode gibt es
+  nicht; Luftfeuchte und Raumtemperatur stehen beide für eigene Vorlagen
+  bereit.
+- **Modulversionen (seit 0.9.3-beta.7):** Firmwareversion und Build des
+  WLAN-Moduls sowie Betriebssystem- und Anwendungsversion des
+  HomematicIP-Moduls als standardmäßig deaktivierte Diagnosesensoren; einmal
+  gelesen, auch wenn der Regler sie nicht auflistet. Netzwerkname, Adressen
+  und MAC-Adresse bleiben ausgeschlossen. *Erwartet, ungetestet.*
+- **Temperatur-Offset des Reglers** (seit 0.9.3-beta.7, *erwartet, an keiner
+  echten Anlage getestet*): eine Zahl für den eigenen Temperatur-Offset des
+  Reglers, eine standardmäßig deaktivierte Konfigurations-Entität, nur
+  solange der Regler ihn als schreibbar mit Grenzen in °C oder K meldet. Ein
+  Wert außerhalb der Grenzen oder neben der Schrittweite, die der Regler
+  meldet, wird ohne Senden abgelehnt; eine Änderung wird zurückgelesen. Der
+  Offset ist eine Temperaturdifferenz. Die bisherige Anzeige behält ihre
+  Entitäts-ID und bleibt ein deaktivierter Diagnosesensor. Der Offset eines
+  Funkgeräts (siehe unten) ist eine eigene Einstellung mit eigenem Namen.
+- Binärsensoren **Verriegelnde Störung** (das Gerät ist bis zu einem
+  manuellen Reset gesperrt), **Blockierende Störung** (verschwindet von
+  selbst), **Wartung fällig** und **Nachfüllen erforderlich**. Seit
+  0.9.3-beta.7 wird das Kennzeichen zum Nachfüllen einmal je Discovery
+  gelesen, auch wenn der Regler es nicht auflistet; ein Regler ohne dieses
+  Kennzeichen antwortet mit HTTP 500 und bekommt keinen Sensor. *Erwartet,
+  ungetestet.*
+- **Heizbetrieb**, **Warmwasserbereitung** und **Heizstab** (Binärsensoren,
+  standardmäßig aktiviert), abgeleitet aus den Statussymbolen des Reglers
+  (`/gateway/ui/icons`): Heizen und Warmwasser sind nur dann ein oder aus,
+  wenn ein Symbol das sagt, sonst unbekannt; der Heizstab ist in jeder
+  gültigen Liste ohne sein Symbol aus. Der Heizsensor nennt die bekannten
+  Symbole in seinem Attribut `icons`; ein unbekanntes Symbol wird nur in der
+  Diagnose gezählt. Die Symbole werden mit den Live-Werten gelesen.
+  *Erwartet, ungetestet.*
+- **Für die Diagnose, standardmäßig deaktiviert (erwartet, ungetestet):**
+  - **Anbindung des Wärmeerzeugers**: EMS, OpenTherm, IRTS, Ein/Aus oder
+    Wärmeübergabestation, aus der Komponentenliste des Reglers (nur der
+    Komponententyp wird gelesen, keine Seriennummer und keine Version). Ohne
+    Komponentenliste zeigt der Sensor EMS; solange die Liste nicht gelesen
+    ist, ist er nicht verfügbar. Das Attribut `appliance` nennt das Gerät:
+    kein Gerät, Wärmepumpe oder EMS, oder die Anbindung.
+  - **Busverbindung** (kabelgebunden, kabellos oder keine; ein anderer Text,
+    wie er ist).
+  - Auf einer Anlage, deren Wärmeerzeugertyp genau `Hybrid` ist:
+    **Kompressorstatus (Hybrid)** (ein anderer Status zeigt sich, wie er ist,
+    nie als OK), **Maximale Vorlauftemperatur (Hybrid)** (nur in °C) und
+    **Smart-Grid-Modus** (gesperrt, normal, bevorzugt, erzwungen; eine andere
+    Zahl zeigt unbekannt). Andere Anlagen lesen diese Werte nie.
+  - **Wärmeerzeuger verbunden**: nur ein Binärsensor; er wird nie als
+    Schalter angeboten.
+- **Störungstexte:** Störungen von Funkgeräten bekommen eigene Texte
+  (Verbindung verloren, Batterie schwach, Ventiladaption steht aus, Ventil zu
+  schwergängig, Stellweg des Ventils zu groß oder zu klein, Ventil in einer
+  Fehlstellung), andere Störungen von Funkgeräten den Text „Störung eines
+  Funkgeräts (Code …)“. Ursachencodes für einen zu niedrigen Wasserdruck
+  lauten „Wasserdruck zu niedrig“.
+- **Störungszeiten:** Eine Zeit, die der Regler ohne Zeitzone sendet, wird als
+  Ortszeit in der Zeitzone von Home Assistant gelesen, so wie der Regler sie
+  zeigt; eine Zeit mit Zeitzone behält diese. *Erwartet, ungetestet.*
+- **Wartungsmeldungen:** Eine Meldung mit der numerischen Klasse 18 oder 20
+  gilt auf jedem Gateway als Wartung, nicht als Störung. Unter
+  **Konfigurieren → Benachrichtigungen** zeigt eine Option, standardmäßig
+  aus, auch Warnungen und Wartung in der Glocken-Benachrichtigung. Siehe
+  [Störungen](faults.de.md).
+- **Anzeigeebenen:** Eine Meldung, die der Regler für Fachleute oder
+  Installateure kennzeichnet (Anzeigeebene 0, 2 oder 4, numerische Klasse
+  unter 18), bleibt unter „Aktive Meldungen“ aufgeführt, schaltet aber
+  „Anlagenstörung“ nicht ein und erscheint nicht in der Glocke. Siehe
+  [Anzeigeebenen auf Raumreglern](faults.de.md#anzeigeebenen-bei-raumreglern).
+
+### Weitere Einstellungen und Messwerte
+
+*Erwartet, an einer echten Anlage ungetestet: Die Namen der Blätter und die
+JSON-Typen wurden an einem TC100.2 gesehen, nichts wurde geschaltet oder mit
+der App verglichen.*
+
+- **Auto-Abwesenheit** und **Benachrichtigungslicht** sind Schalter über die
+  Zeichenketten `true`/`false`, seit 0.9.3-beta.8 standardmäßig aktiviert.
+  Es gibt sie nur, solange der Regler das Blatt als schreibbar mit diesen
+  beiden Werten anbietet; eine Anlage, die ein anderes Format meldet, bekommt
+  keinen Schalter. Die Liste der Benutzer der Auto-Abwesenheit wird nie
+  gelesen.
+- Binärsensor **Heimkehr erwartet** (das Heimkehr-Kennzeichen des Reglers)
+  und Sensor **Prognose Heimkehr** (der Wert des Reglers in Minuten,
+  standardmäßig deaktiviert).
+- **Einstellung Präsenzsensor** (der Textwert des Reglers, standardmäßig
+  deaktiviert, Diagnose): am Regler schreibbar, aber nur als Anzeige gezeigt.
+- **Hydraulischer Abgleich** (seit 0.9.3-beta.7, *erwartet, an keiner echten
+  Anlage getestet*): ein Schalter über die Zeichenketten `true`/`false`, eine
+  standardmäßig deaktivierte Konfigurations-Entität, nur solange der Regler
+  das Blatt als schreibbar mit einem dieser Werte meldet. Der Schalter
+  **wirkt auf jedes Ventil der Anlage**, und eine falsche Einstellung zeigt
+  sich unter Umständen erst viel später; es gibt keinen zusätzlichen
+  Bestätigungsschritt. Eine Änderung liest den Wert erneut, wird einmal
+  gesendet und zurückgelesen. Der Binärsensor **Hydraulischer Abgleich**
+  (standardmäßig deaktiviert, Diagnose) bleibt, wie er war.
+- **Lesewerte mit `true`/`false` (seit 0.9.3-beta.7):** Der Lesewert jeder
   Einstellung, die der Regler mit den Zeichenketten `true`/`false` meldet,
-  zeigt wie ein Schalter ein oder aus: Kindersicherung (ohne Schalter, weil
-  nicht schreibbar, ist ihr Lesewert eine aktivierte Diagnose-Entität),
-  Repeater-Funktion, Abwesenheit, Kaminfunktion, Auto-Abwesenheit,
-  Benachrichtigungslicht, Hydraulischer Abgleich und
-  Feuchte-Synchronisation Kühlung sowie die nur lesenden Werte Flüstermodus
-  und Ventilkalibrierung. Bis 0.9.3-beta.6 zeigten Kindersicherung,
-  Abwesenheit und Flüstermodus den Rohwert; Automationen, die sie mit
-  `true` oder `false` vergleichen, brauchen `on` bzw. `off`.
-- **Energiehistorie:** Tageswerte als Statistiken mit dem Zusatz
-  „(kWh erwartet)“, weil die Einheit nicht bestätigt ist. Gas kommt seit
-  0.9.3-beta.7 immer als kWh („Gas Heizen (kWh erwartet)“), gleich welche
-  Gaseinheit am Regler gewählt ist – bewusst abweichend von der sonstigen
-  Regel, Einheiten nie zu raten; die Diagnose zeigt die gewählte Einheit
-  als `gas_unit`. Wirken die Gaswerte falsch, bitte mit Diagnose und dem
-  Wert aus Regler oder App für denselben Tag auf GitHub melden. Die
-  Erstfüllung liest die ganze Historie (seitenweise, im selben Limit, bei
-  langer Historie auch länger als einen Tag). Nach dem Update liest ein
-  bestehender Import die ganze Historie einmal erneut und schreibt danach
-  alle Summen in einem Zug neu (gleiche Statistik-IDs, Fortsetzung ab der
-  Zeile vor dem ältesten Gerätetag, nie rückwärts); so kommen ältere Tage
-  und bisher ausgelassene Gaswerte dazu. Ein Korrekturfaktor für
-  Kesselwerte (`/energy/offset`) wird auf Kesselwärme und Gas angewandt
-  (kein Wert oder 0 = 100 %, ungültig = nicht angewandt); ändert er sich,
-  wird die ganze Historie mit dem neuen Faktor neu eingelesen. Ab Firmware
-  5.3.0 kommen abgeschlossene Tage mit Stundenwerten stündlich in dieselben
-  Statistiken, nur wenn die Stunden die Tagessumme ergeben (0,05 kWh
-  Toleranz); nach einem erneuten Lesen der ganzen Historie stehen Tage, die
-  älter als 31 Tage sind, wieder als eine Tageszeile da. Reichen die Anfragen
-  eines Laufs nicht für alle Seiten der Stundenwerte, setzt der nächste Lauf
-  an der Seite des unfertigen Tages fort (seit 0.9.3-beta.8). Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
-  den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
-  Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
-  neuen Tag; beim erneuten Lesen der ganzen Historie (einmal nach dem Update
-  auf 0.9.3-beta.7 und nach einem neuen Korrekturfaktor) behalten die Tage
-  der letzten 31 Tage ihren Preis, ältere Tage bekommen den aktuellen
-  Preis, ihre aufgezeichneten Kosten können sich also ändern; wurde die
-  Gaseinheit noch nie gelesen, antwortet der Regler darauf mit einem
-  Serverfehler und hängt der Gaspreis der Energieansicht von ihr ab, wartet
-  der Import auf sie (höchstens einen Tag), damit kein Tag ohne seine
-  Gaskosten gespeichert wird; ohne einen solchen Preis (kein Gaspreis oder
-  der Gastarif je kWh eines Hybridsystems) wartet nichts, seit
-  0.9.3-beta.8 auch nicht bei einem Regler, dessen Wärmequellentyp eine
-  reine Wärmepumpe ist (sie verbrennt kein Gas, auch wenn der Regler einen
-  Gaspreis meldet); nach dem Update
-  auf 0.9.3-beta.7 liest der erste Lauf die Gaseinheit neu, bevor er etwas
-  bepreist, außer die Vorversion hatte schon kWh gelesen; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
-  der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
-  (die Ansicht des Reglers multipliziert direkt und liegt etwa zehnfach zu
-  hoch). Umweltenergie (berechnet) = Wärmepumpenwärme minus
-  Wärmepumpenstrom für Heizen, Warmwasser, Kühlen und gesamt, Kühlung
-  enthalten; ein Tag kann negativ sein, die Summe also sinken. Die älteren
-  Schlüssel `eCH`/`eHW` zählen je nach Wärmeerzeuger als Wärmepumpenstrom
-  oder als Gas; meldet der Regler seinen Wärmeerzeugertyp mit einem
-  Serverfehler, warten diese Tage bis zu 24 Stunden ab dem ersten Fehler
-  (auch über einen Neustart) und jeder Lauf liest den Typ erneut, erst
-  danach kommen sie ohne diese beiden Werte; die Statistik-IDs enthalten
-  statt der Gateway-ID ein Kürzel, das mit der Instanz-ID von Home
-  Assistant als Schlüssel gebildet wird (HMAC-SHA256) und nach erneutem
-  Hinzufügen und nach einer wiederhergestellten Sicherung gleich bleibt;
-  jeder Lauf liest ab dem zuletzt gelesenen Tag erneut; ein neu begonnener
-  Import setzt vorhandene Statistiken fort; Auswahl im Energie-Dashboard
-  selbst, Löschen unter **Entwicklerwerkzeuge → Statistiken**; alle drei
-  Stunden höchstens acht Anfragen (Stundenwerte und erneutes Lesen
-  eingeschlossen). Ob das Energie-Dashboard eine externe Kostenstatistik
-  als Kosten auswählen lässt, hängt von Home Assistant ab. Den
-  EcoDesign-Export von EasyControl und MyMode gibt es nicht; die
-  Energiehistorie steht bereits in den Statistiken von Home Assistant. Alles
-  erwartet, an keiner echten Anlage getestet.
-- **Energie-Einstellungen:** Strom letzte 24 h und Strom Tagesmittel 30 Tage
-  (welches Gerät gemessen wird, ist offen), Korrekturfaktor Kesselwerte
-  (Diagnose), Anzeigeeinheit Gas, Gasart, Währung (dekodiert angezeigt),
-  Strom- und Brennstoffpreis, Jahresziele Strom/Gas/Öl und der Nachttarif
-  (Schalter, Preis, Beginn, Ende). Alles standardmäßig deaktiviert; eine
-  Steuerung nur, wenn der Regler den Wert als beschreibbar meldet, sonst ein
-  Lesesensor. Die Discovery liest die Historienpfade nie. Erwartet, an
-  keiner echten Anlage getestet.
-- **Funkgeräte:** Seit 0.9.3-beta.8 heißt ein neues Funkgerät wie sein
-  Eintrag in der Geräteliste (der Name aus der App); ohne Namen wie bisher
-  nach Typ und Listen-ID. Vorhandene Geräte behalten Namen und Entitäts-IDs.
-  Batterie, Funksignal, Firmware, Ventilwerte und
-  Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
-  Ventiladaption); Kindersicherung (seit 0.9.3-beta.8 standardmäßig
-  aktiviert), Temperatur-Offset und Empfindlichkeit der
-  Fenster-offen-Erkennung (standardmäßig deaktiviert; nur die Stufen, die
-  Grenzen und Schrittweite des Geräts erlauben; beide sind
-  Temperaturdifferenzen: Grenzen in °C, K oder ohne Einheit gelten gleich,
-  innerhalb von ±10 K, in °F gibt es keine Steuerung). Seit 0.9.3-beta.7
-  (erwartet, an keiner echten Anlage getestet, standardmäßig deaktiviert):
-  Taste **Ventil kalibrieren** je Heizkörperthermostat mit beschreibbarem
-  Wert (das Ventil fährt seinen ganzen Weg; das Ergebnis aus dem
-  Ventilstatus binnen einer Minute steht im Attribut `calibration_result`:
-  `running`, solange gelesen wird, dann `confirmed`, `problem` oder
-  `sent_not_confirmed`; ein zweiter Druck in dieser Zeit wird ohne Senden
-  abgelehnt)
-  und Schalter **Repeater-Funktion** für Zwischenstecker-Repeater (ist der
-  Wert nicht schreibbar, gibt es keinen Schalter, und die Lesung zeigt die
-  Repeater-Funktion als ein oder aus, eine aktivierte Diagnose-Entität). Der
-  Flüstermodus wird nie geschrieben. Funkgeräte werden am Regler oder in der
-  App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht den
-  Funkschlüssel des Geräts, den die Integration nie liest.
+  zeigt ein oder aus, wie ein Schalter: Kindersicherung, Repeater-Funktion,
+  Abwesenheitsmodus, Kaminfunktion, Auto-Abwesenheit, Benachrichtigungslicht,
+  Hydraulischer Abgleich und Feuchte-Synchronisation Kühlung sowie die nur
+  lesenden Werte Flüstermodus und Ventilkalibrierung. Bis 0.9.3-beta.6 zeigten
+  Kindersicherung, Abwesenheitsmodus und Flüstermodus den Rohwert;
+  Automationen, die sie mit `true` oder `false` vergleichen, brauchen `on`
+  oder `off`.
+- **Solar-Gesamtertrag** je Solarkreis (kWh, `total_increasing`, nur mit der
+  Einheit kWh) und **Warmwassersystem** je Warmwasserkreis (der Text des
+  Reglers, standardmäßig deaktiviert, Diagnose).
+- Ein Blatt, das der Regler nicht auflistet, als nicht verfügbar meldet oder
+  in einer anderen Form meldet, bekommt keine Entität. Die Schreibzugriffe
+  folgen den üblichen Regeln: eine Anfrage, Zurücklesen, keine Wiederholung.
 
-Vor jeder Änderung einer Raumregler-Einstellung lese ich den Wert, seine
-Grenzen und seine Kennzeichen frisch vom Regler; schlägt das fehl, wird
-nichts gesendet und die letzte Lesung bleibt. Jede Änderung wird genau
-einmal gesendet und nach 1, 2, 4 und 8 Sekunden zurückgelesen; bleibt sie
-unbestätigt, wird der Wert mit dem nächsten Zyklus (innerhalb einer Minute)
-erneut gelesen.
+### Energiehistorie
 
-Eine Einstellung, die der Regler als **nicht verfügbar** meldet, bekommt
-keine Steuerung (eine bestehende Entität wird nicht verfügbar). Eine
-**verfügbare, aber nicht genutzte** Einstellung bleibt mit ihrem Wert
-sichtbar; eine Änderung wird ohne Senden mit einer eigenen Meldung
-abgelehnt, wie in EasyControl und MyMode, die eine solche Einstellung sperren. Die Heizkreis-Einstellungen hängen nicht an „genutzt“; eine
-genutzte, aber nicht verfügbare bleibt sichtbar und gesperrt. Ausnahmen sind
-der Saisonbetrieb und die Sollwertoptimierung: Sie folgen den beiden Regeln
-davor. Messwerte
-betrifft das nicht. Auch das ist erwartet, ungetestet.
+*Erwartet, ungetestet.* Die Einheit kWh ist angenommen, an einem echten
+Regler aber nicht bestätigt.
 
-Scheitert ein Abruf ohne Antwort (keine Verbindung, Zeitüberschreitung,
-Serverfehler, Anfragelimit), werden die Entitäten des Raumreglers nicht mehr
-eine Minute lang nicht verfügbar: Boost-Schalter und -Zahlen, Saisonbetrieb,
-Warmwasser-Sensoren und Desinfektionszeit, Empfindlichkeit der Fenster-Erkennung
-und Ventilprobleme der Funkgeräte, die Programmauswahl und der
-Ereigniskalender behalten ihre letzten Werte, solange höchstens drei Abrufe in
-Folge scheiterten und der Ausfall weniger als fünf Minuten zurückliegt, wie die
-allgemeinen Steuerungen und jede andere Cloud-Familie. Zonen, Funkgeräte-Werte,
-System- und Climate-Entitäten blieben schon bisher innerhalb der Gültigkeit
-ihrer Lesungen angezeigt. Eine Änderung wird in dieser Zeit mit der Meldung,
-dass die Cloud nicht erreichbar ist, abgelehnt und nichts gesendet; jede
-Änderung liest die Einstellung vorher frisch. Abgelehnte Anmeldung, gestoppte
-Quelle, unerwarteter Fehler und eine ausdrückliche Antwort wie 403 oder 404
-werden nie gehalten, siehe
-[kurze Cloud-Störung](reading-validity.md#a-short-cloud-blip). Erwartet, an einem
-echten Regler noch nicht beobachtet.
+Die tägliche Energiehistorie des Reglers wird in die Statistiken von Home
+Assistant übernommen, nicht als Entitäten. Die Namen enden auf
+„(kWh erwartet)“, um zu zeigen, dass die Einheit nicht bestätigt ist. Sie
+umfassen Strom und Wärme von Wärmepumpe, Heizgerät und Elektroheizstab für
+Heizen und Warmwasser, die Kühlenergie der Wärmepumpe, den erzeugten
+Solarstrom, Gas für Heizen und Warmwasser und die mittlere Außentemperatur
+des Tages.
+
+- **Gas immer in kWh:** Gas wird immer in kWh übernommen („Gas Heizen (kWh
+  erwartet)“), gleich welche Gaseinheit am Regler gewählt ist (kWh, m³, Liter
+  oder MBtu). Die Historie selbst trägt keine Einheit; der Regler rechnet die
+  Werte nur für seine eigene Anzeige um. Das ist eine bewusste Ausnahme von
+  der Regel, sonst nirgends in der Integration eine Einheit zu raten. Die
+  Diagnose zeigt die gewählte Gaseinheit als `gas_unit`. Wirken deine
+  Gaswerte falsch, melde sie bitte auf GitHub, mit der Diagnose und dem Wert,
+  den dein Regler oder deine App für denselben Tag zeigt.
+- Wähle die Statistiken im Energie-Dashboard selbst aus; dort wird nichts
+  automatisch hinzugefügt.
+- Den EcoDesign-Export der Apps EasyControl und MyMode gibt es nicht; die
+  Energiehistorie steht bereits in den Statistiken von Home Assistant.
+- Übernommen werden nur abgeschlossene Tage. Eine erste Übernahme liest jeden
+  Tag, den der Regler vorhält, Seite für Seite ab seinem ältesten Tag, mit
+  derselben Grenze von acht Anfragen je Lauf; eine lange Historie kann mehr
+  als einen Tag dauern. Geänderte Tage werden bis zu 31 Tage zurück neu
+  berechnet.
+- **Einmaliges erneutes Lesen der ganzen Historie:** Nach dem Update auf
+  0.9.3-beta.7 liest eine bestehende Übernahme die ganze Historie noch einmal,
+  neben der Übernahme neuer Tage und innerhalb derselben Anfragegrenze. Hat
+  sie den laufenden Tag erreicht, werden alle Summen der Statistiken in einem
+  Zug neu geschrieben: So kommen Tage hinzu, die älter als die bisherige
+  Grenze von 400 Tagen sind, und die Gaswerte, die vorher ausgelassen wurden.
+  Die Statistik-IDs bleiben gleich; jede Summe setzt bei der aufgezeichneten
+  Zeile vor dem ältesten Tag des Reglers fort und läuft daher nie rückwärts.
+  Bis dahin bleiben die aufgezeichneten Statistiken, wie sie sind.
+- **Korrekturfaktor für Kesselwerte:** Wo der Regler einen Korrekturfaktor
+  meldet (`/energy/offset`, in Prozent), werden die Heizgerät-Wärme und das
+  Gas für Heizen und Warmwasser damit multipliziert; Werte von Wärmepumpe,
+  Solar und Heizgerät-Strom bleiben unverändert. Kein Wert oder 0 gilt als
+  100 %; ein negativer Faktor oder einer außerhalb der gemeldeten Grenzen wird
+  nicht angewandt (`offset_invalid` in der Diagnose). Ändert sich der
+  angewandte Faktor, wird die ganze Historie erneut gelesen, und alle Summen
+  werden mit dem neuen Faktor neu geschrieben, auch für die Tage vor der
+  Änderung. Die Werte können dann vom eigenen Export des Reglers abweichen,
+  der unkorrigiert bleibt.
+- **Stundenwerte:** Bei Reglern ab Firmware 5.3.0, die Stundenwerte für die
+  letzten Tage vorhalten, werden abgeschlossene Tage Stunde für Stunde in
+  dieselben Statistiken geschrieben. Ein Tag wird nur dann stundenweise
+  übernommen, wenn seine Stunden seinen Tageswert ergeben (auf 0,05 kWh
+  genau); sonst bleibt er eine Tageszeile. Tages- und Monatssummen bleiben
+  gleich. Wird die ganze Historie erneut gelesen (einmal nach dem Update und
+  nach einem neuen Korrekturfaktor), werden Tage, die älter als 31 Tage sind,
+  je als eine Tageszeile geschrieben, sodass ihre Stundenwerte nicht mehr
+  gezeigt werden. Lehnt der Regler die Stundenwerte ab (HTTP 400 oder 404),
+  wird erst wieder danach gefragt, wenn sich seine Firmware ändert. Enden die
+  Anfragen eines Laufs zwischen zwei Seiten der Stundenwerte, setzt der
+  nächste Lauf an der Seite des unfertigen Tages fort (seit 0.9.3-beta.8;
+  vorher begann jeder Lauf wieder bei der ersten Seite, sodass Tage auf
+  späteren Seiten nie ihre Stunden bekamen); nach der letzten Seite beginnt
+  der nächste Lauf wieder bei der ersten Seite.
+- **Kosten (berechnet):** Für die Strom- und Gaswerte wird neben jedem Wert
+  eine Kostenstatistik übernommen, benannt „… Kosten (berechnet)“, mit den im
+  Regler hinterlegten Preisen: auf einer Hybridanlage die Energietarife (Öl
+  oder Gas je nach Wärmeerzeugertyp), sonst die Strom- und Gaspreise der
+  Energieansicht. Die Währung ist die am Regler eingestellte, sonst die von
+  Home Assistant. Ein Tag wird bepreist, wenn er übernommen wird, eine
+  Preisänderung gilt also ab dem nächsten neuen Tag; eine erste Übernahme
+  bepreist alle Tage mit dem aktuellen Preis. Wird die ganze Historie erneut
+  gelesen (einmal nach dem Update auf 0.9.3-beta.7 und nach einem neuen
+  Korrekturfaktor), behalten die Tage der letzten 31 Tage ihren Preis; ältere
+  Tage werden mit dem aktuellen Preis bepreist, ihre aufgezeichneten Kosten
+  können sich also ändern. Wurde die Gaseinheit noch nie gelesen, beantwortet
+  der Regler sie mit einem Serverfehler und hängt der Gaspreis der
+  Energieansicht von ihr ab, wartet die Übernahme auf sie (höchstens einen
+  Tag), damit kein Tag ohne seine Gaskosten gespeichert wird; ohne einen
+  solchen Preis (kein Gaspreis, oder der Gastarif je kWh einer Hybridanlage)
+  wartet nichts. Seit 0.9.3-beta.8 wartet auch nichts bei einem Regler, dessen
+  Wärmeerzeugertyp allein eine Wärmepumpe ist: Sie verbrennt kein Gas, auch
+  wenn der Regler einen Gaspreis meldet. Nach dem Update auf 0.9.3-beta.7
+  liest der erste Lauf die Gaseinheit erneut, bevor er etwas bepreist, außer
+  die vorige Version hatte schon kWh gelesen. Der Gaspreis der Energieansicht
+  gilt je Einheit der gewählten Gaseinheit, deshalb werden die kWh zuerst
+  umgerechnet (Erdgas oder Flüssiggas je m³, MBtu, Liter); der Gastarif einer
+  Hybridanlage ist ein Preis je kWh und wird unverändert verwendet. Bei Litern
+  werden die kWh in Liter umgerechnet, bevor der Preis angewandt wird; die
+  eigene Ansicht des Reglers multipliziert die kWh direkt mit dem Literpreis,
+  was etwa zehnmal höher ausfällt. Eine Öl-Hybridanlage wird immer je Liter
+  bepreist. Ohne gültigen Preis gibt es keine Kostenstatistik. Ob das
+  Energie-Dashboard eine solche externe Kostenstatistik zur Auswahl anbietet,
+  hängt von Home Assistant ab.
+- **Umweltenergie (berechnet):** die Wärme der Wärmepumpe abzüglich ihres
+  Stroms, für Heizen, Warmwasser, Kühlen und insgesamt („Umweltenergie …
+  (berechnet, kWh erwartet)“). Kühlen ist enthalten, und ein Tag, an dem der
+  Strom die Wärme übersteigt, zählt negativ, diese Summen können also sinken.
+- Jeder Lauf liest ab dem letzten bereits gelesenen Tag erneut, sodass ein
+  Tag, der beim Lesen noch lief, später vervollständigt wird. Regler ab
+  Firmware 5.3.0 werden nach Datum gefragt (beim ersten Mal ohne Datum),
+  ältere nach Eintragsnummer. Ein Regler, der beide Formen ablehnt, wird eine
+  Woche später erneut gefragt, in der Form, die zu seiner Firmware passt. Ein
+  Tag ohne Eintrag, eine volle Historie, die ihren ältesten Tag verwirft, und
+  eine Historie, die neu beginnt, halten die Übernahme nicht auf.
+- Ältere Firmware meldet zwei Werte unter anderen Schlüsseln (`eCH`, `eHW`).
+  Auf einer Wärmepumpe oder Hybridanlage zählen sie als Strom der Wärmepumpe;
+  bei einem Kessel, ohne Wärmeerzeuger oder mit unbekanntem Wärmeerzeugertyp
+  zählen sie als Gas (in kWh, wie die anderen Gaswerte). Der Wärmeerzeugertyp
+  wird einmal gelesen, nur wenn solche Schlüssel auftauchen; bis er bekannt
+  ist, warten diese Tage auf dem Regler. Beantwortet der Regler seinen Typ mit
+  einem Serverfehler, warten die Tage, und jeder Lauf liest den Typ erneut,
+  bis zu 24 Stunden ab dem ersten Fehler; das Warten geht auch über einen
+  Neustart weiter. Erst dann werden die Tage ohne diese beiden Werte
+  übernommen, nichts wird angenommen, und der nächste Lauf liest den Typ
+  trotzdem erneut. Ein abgelehnter Typ (zum Beispiel HTTP 404) zählt sofort
+  als unbekannter Typ.
+- Beginnt die Übernahme von vorn, zum Beispiel nachdem die Integration erneut
+  hinzugefügt wurde oder ihr gespeicherter Übernahmestand nicht gelesen werden
+  konnte, setzen die Statistiken bei ihrem letzten aufgezeichneten Wert fort,
+  sodass eine Summe nie rückwärts läuft; die Historie wird dann noch einmal
+  gelesen und wie oben beschrieben neu geschrieben.
+- Die erste Übernahme läuft 15 Minuten nach dem Start, danach alle drei
+  Stunden, mit höchstens acht Anfragen je Lauf, Stundenwerte und das zweite
+  Lesen eingeschlossen. Der gemeinsame Transport kann eine davon nach einem
+  Serverfehler oder einer Zeitüberschreitung einmal wiederholen.
+- Um die Statistiken zu entfernen, lösche sie unter
+  **Entwicklerwerkzeuge → Statistiken**.
+- Die Statistik-IDs (`bosch_buderus_heating:rrc_<token>_<value>`) und der
+  Name des gespeicherten Übernahmestands enthalten ein Kürzel des Gateways,
+  nie seine Kennung. Das Kürzel ist ein HMAC-SHA256 der Gateway-ID mit der
+  Instanz-ID deines Home Assistant als Schlüssel, sodass sich die ID allein
+  aus der Datenbank oder einem Export nicht zurückgewinnen lässt. Es bleibt
+  gleich, wenn die Integration erneut hinzugefügt wird und nach einer
+  wiederhergestellten Sicherung; auf einer anderen Installation bekommt
+  dasselbe Gateway andere Statistik-IDs.
+
+Erwartet, ungetestet: ob die Historie den laufenden Tag aufführt, ob eine
+Abfrage nach Datum ab diesem Tag antwortet oder nur für einen Tag mit
+Eintrag, was die erste Antwort ohne Datum enthält, welche Wärmeerzeugertypen
+die älteren Schlüssel melden, die Form der Stundenwerte, der Korrekturfaktor
+und die Preise. Die Übernahme ist so gebaut, dass in jedem dieser Fälle kein
+Tag verloren geht.
+
+### Energie-Einstellungen
+
+*Erwartet, an einer echten Anlage ungetestet.* Wo der Regler sie meldet, lese
+ich die Einstellungen seiner Energieansicht: Die Discovery fragt sie an ihrem
+Ende ab (höchstens zwölf Proben; ein Pfad, der mit einem Serverfehler
+beantwortet wird, gilt als fehlend), und sie werden mit den langsamen Werten
+aktualisiert. Die Historienpfade (`/energy/history…`, `/energy/export…`)
+liest nie die Discovery, nur die Übernahme.
+
+| Pfad | Entität | Standard |
+| --- | --- | --- |
+| `/energy/electricity/dayAverage` | Sensor „Strom letzte 24 h“ (Energie, Einheit wie gemeldet, sonst kWh) | deaktiviert |
+| `/energy/electricity/monthAverage` | Sensor „Strom Tagesmittel 30 Tage“ | deaktiviert |
+| `/energy/offset` | Diagnosesensor „Korrekturfaktor Kesselwerte“ (%) | deaktiviert |
+| `/energy/gas/unit`, `/energy/gas/type` | Auswahl „Anzeigeeinheit Gas“ (m³, MBtu, kWh, L), „Gasart“ (Erdgas, Flüssiggas) | deaktiviert |
+| `/energy/currency` | Auswahl „Währung“ (dekodiert angezeigt; nur Werte, die der Regler auflistet), sonst ein Sensor | deaktiviert |
+| `/energy/electricity/price`, `/energy/gas/price` | Zahl „Strompreis“, „Brennstoffpreis“ | deaktiviert |
+| `/energy/{electricity,gas,oil}/annualGoal` | Zahl „Jahresziel Strom/Gas/Öl“ | deaktiviert |
+| `/system/energyTariff/night/electricity/…` | Schalter „Nachttarif“, Zahl „Preis Nachttarif“, Zeit „Beginn/Ende Nachttarif“ | deaktiviert |
+
+- Welches Gerät die beiden Stromsensoren messen, ist nicht bekannt; sie
+  bekommen keine Entität, wenn der Regler sie als nicht verfügbar oder nicht
+  genutzt kennzeichnet.
+- Eine Einstellung wird nur dann ein Bedienelement, wenn der Regler sie als
+  schreibbar meldet (mit ihrer Werteliste oder ihren Grenzen); sonst ist sie
+  ein deaktivierter, nur lesender Sensor. Der Schalter für den Nachttarif
+  braucht genau zwei aufgelistete Werte, Beginn und Ende brauchen ganze
+  Minuten nach Mitternacht. Jede Änderung liest den Wert zuerst erneut, wird
+  einmal gesendet und zurückgelesen, ohne Wiederholung.
+- Die Gaseinheit ändert nur, wie der Regler Gas anzeigt und wie die Kosten
+  umgerechnet werden; die Historie wird in jedem Fall in kWh übernommen.
+- Der Nachttarif wird nur abgefragt, wo `/system` `energyTariff` auflistet
+  (Hybridanlagen). Auf einer Hybridanlage kann er beeinflussen, welche Energie
+  der Regler für seine Kosten bevorzugt.
+
+### Funkgeräte
+
+Jedes Funkgerät in der Geräteliste des Reglers wird ein eigenes Gerät unter
+dem Regler, mit seiner Zone als vorgeschlagenem Bereich. Seit 0.9.3-beta.8
+bekommt ein neues Gerät den Namen, den sein Listeneintrag trägt (den in der
+App vergebenen Namen, in Base64 gesendet wie die Zonennamen); ohne Namen wird
+es wie bisher nach seinem Typ und seiner Listen-ID benannt (zum Beispiel
+„Heizkörperthermostat 2“). Ein zuvor angelegtes Gerät behält seinen Namen und
+seine Entitäts-IDs. *Auf einem TC100.2 erscheinen die acht
+Heizkörperthermostate als eigene Geräte in den richtigen Bereichen, und ihr
+Batterie- und Ventilzustand sieht stimmig aus.*
+
+- **Gelesen (sonst erwartet, ungetestet):** „Batterie schwach“ (aktiviert),
+  „Funksignal“ (standardmäßig deaktiviert) und die Firmwareversion; bei
+  Heizkörperthermostaten außerdem die Ventilöffnung, die maximale
+  Ventilöffnung, die Temperatur am Ventil, der Ventilzustand und der
+  Flüstermodus (leiser Betrieb des Ventilmotors), alle standardmäßig
+  deaktiviert, und ein Binärsensor **Ventilproblem** (aktiviert). Er ist an,
+  solange das Ventil meldet, dass es zu schwergängig ist, dass sein
+  Stellbereich zu groß oder zu klein ist, dass es in einer Fehlstellung steht
+  oder dass seine Adaption wartet (zum Beispiel, weil das Thermostat nicht
+  richtig montiert ist); sein Attribut `valve_problems` nennt die Zustände.
+- **Einstellungen (erwartet, ungetestet):** die Kindersicherung (seit
+  0.9.3-beta.8 standardmäßig aktiviert), der Temperatur-Offset (nur solange
+  das Gerät ihn nutzt) und die Empfindlichkeit der Fenster-offen-Erkennung
+  (hoch, mittel, niedrig), beide standardmäßig deaktiviert. Wo die
+  Kindersicherung nicht schreibbar ist, gibt es keinen Schalter; ihr Lesewert
+  zeigt die Kindersicherung als ein oder aus (eine Diagnose-Entität,
+  aktiviert; bis 0.9.3-beta.6 der Rohwert `true`/`false`). Die
+  Empfindlichkeit bietet nur die Stufen an, die innerhalb der Grenzen und auf
+  der Schrittweite liegen, die das Gerät meldet; mit Grenzen, die weniger als
+  zwei Stufen übrig lassen, gibt es keine Auswahl, und die Diagnose zählt das
+  als `window_sensitivity_too_few_options`. Eine vom Gerät gelesene Stufe,
+  die seine Grenzen nicht anbieten (anderswo eingestellt), wird ebenfalls
+  aufgeführt, damit die Auswahl sie zeigt, gesendet wird aber nur eine
+  angebotene Stufe. Die echten Grenzen sind noch nicht bestätigt. Offset und
+  Empfindlichkeit sind Temperaturdifferenzen: Grenzen in °C, in K oder ohne
+  Einheit gelten gleich, innerhalb von ±10 K; ein Gerät, das sie in °F meldet,
+  bekommt kein Bedienelement.
+- **Ventil kalibrieren** (seit 0.9.3-beta.7, *erwartet, an keiner echten
+  Anlage getestet*): eine Taste für jedes Heizkörperthermostat, dessen
+  Kalibrierungsblatt der Regler als schreibbar meldet, eine standardmäßig
+  deaktivierte Konfigurations-Entität.
+  **Das Ventil fährt seinen ganzen Weg.** Die Kalibrierung kann bis zu einer
+  Minute dauern. Ein Druck liest
+  zuerst den Ventilstatus, sendet die Kalibrierung einmal und liest dann den
+  Ventilstatus alle 10 Sekunden, bis zu einer Minute lang. Das Attribut
+  `calibration_result` zeigt `running`, solange der Status gelesen wird,
+  dann `confirmed` (das Ventil meldete eine laufende oder gerade beendete
+  Adaption), `problem` (das Ventil meldete einen Problemzustand) oder
+  `sent_not_confirmed` (kein solcher Zustand innerhalb der Minute), und
+  `calibration_finished_at` die Uhrzeit. Ein zweiter Druck, bevor der erste
+  gesendet ist oder solange der Status noch gelesen wird, wird ohne Senden
+  abgelehnt.
+- **Repeater-Funktion** (seit 0.9.3-beta.7, *erwartet, an keiner echten
+  Anlage getestet*): ein Schalter für einen Zwischenstecker-Repeater, dessen
+  Repeater-Blatt der Regler als schreibbar mit den Zeichenketten
+  `true`/`false` meldet, eine standardmäßig deaktivierte
+  Konfigurations-Entität. Wo das Blatt nicht schreibbar ist, gibt es keinen
+  Schalter; sein Lesewert zeigt die Repeater-Funktion als ein oder aus (eine
+  Diagnose-Entität, aktiviert). Andere Gerätetypen werden nie danach gefragt;
+  die Diagnose zählt die Gerätetypen und die Form des Blatts, ohne Kennungen.
+- **Nie geschrieben:** der Flüstermodus. Funkgeräte werden am Regler oder in
+  der App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht
+  den Funkschlüssel des Geräts, den die Integration nie liest.
+
+Die Geräteeinstellungen werden alle 15 Minuten gelesen.
+
+### Anfragen an die Cloud
+
+Die Integration hält die Last auf der Cloud begrenzt:
+
+- **Discovery:** Sie liest höchstens 512 Pfade, in Batches von höchstens 30
+  und höchstens acht Ebenen tief. Auf einem Raumregler werden Zonen-, Programm-
+  und Geräteliste zuerst gelesen. Die Einstellungsblätter der Funkgeräte haben
+  eine eigene Obergrenze von 192 Pfaden außerhalb der 512: Das erste Blatt
+  jedes Geräts kommt zuerst, dann das zweite, sodass die Obergrenze die am
+  wenigsten wichtigen Blätter aller Geräte weglässt statt ganzer Geräte.
+- **HTTP-5xx-Regel.** Diese Regler antworten mit HTTP 500 auf einen Pfad, den
+  sie nicht haben. Eine solche Antwort auf eine Katalog- oder optionale Probe
+  gilt als „fehlt“ und zählt nicht zu den drei 5xx-Antworten in Folge, die
+  die Discovery beenden. Bei optionalen Proben und Detailblättern von Zonen
+  wird ein Eintrag, der in einem Batch mit 5xx beantwortet wurde, nicht noch
+  einmal einzeln gelesen. Wurzelpfade, angebotene Referenzen und eine als
+  Ganzes fehlschlagende Anfrage behalten die Ausfallregel. Die Regel gilt nur,
+  solange die Cloud antwortet: Ein Batch, der nur aus solchen Proben besteht
+  (zum Beispiel den Einstellungen der Funkgeräte), nimmt einen bereits zuvor
+  gelesenen Pfad mit; antwortet weder dieser Pfad noch ein anderer, zählen die
+  5xx-Antworten als Ausfall, nicht als fehlende Teile. Eine 5xx-Antwort
+  unterhalb von `/events` oder `/energy` beendet die Discovery nie. Eine
+  Ereignisliste, die der Regler nennt, gilt nach einer 5xx-Antwort nicht als
+  fehlend; sie wird nach dem Start erneut gesucht.
+- **Servicewerte:** Das Kennzeichen zum Nachfüllen, ob der Wärmeerzeuger
+  verbunden ist, die Statussymbole und die Busverbindung werden einmal je
+  Discovery gelesen, auch wenn der Regler sie nicht auflistet, und die
+  Hybridwerte, sobald der Wärmeerzeugertyp `Hybrid` lautet. Ein Regler ohne
+  diese Werte antwortet mit HTTP 500, was als fehlend zählt (die Regel oben);
+  die nächste Discovery fragt erneut.
+- **Nie gelesen:** Funkschlüssel und Funkkennung jedes Geräts, Benutzer-,
+  Installateur-, Passwort-, Standort- und Telefondaten sowie die einzelnen
+  Ereigniseinträge (`/events/evN`, `/events/activeEvent`): Die
+  Ereignislisten enthalten die Ereignisse, und die Einträge werden nur
+  geschrieben. Ein Bestand, den eine frühere Testversion gespeichert hat,
+  verwirft sie.
+- **Energiehistorie:** höchstens acht Anfragen alle drei Stunden.
+
+Auf dem großen synthetischen Testregler mit allen Funktionen aktiv braucht
+die Einrichtung 23 Batch- und 8 Einzelanfragen und eine Stunde regulären
+Abfragens etwa 150 Anfragen (152 gemessen). Die Zonenliste, die alle fünf
+Minuten gelesen wird, schließt sich Batches an, die ohnehin gesendet werden:
+Sie fügt etwa 11 Pfad-Lesungen pro Stunde hinzu, aber keine Anfrage. Die
+allgemeinen Regeln stehen unter [Anfrageverhalten](request-behavior.md).
+
+### Ein kurzer Cloud-Aussetzer
+
+Ein Abruf, der ohne Antwort scheitert (keine Verbindung, Zeitüberschreitung,
+Serverfehler, Anfragelimit), macht die Entitäten des Raumreglers nicht mehr
+für eine Minute `unavailable`. Der Boost-Schalter und seine Zahlen, die
+Betriebssaison, die Warmwasser-Sensoren und die Desinfektionszeit, die
+Fenster-Empfindlichkeit und die Ventilprobleme der Funkgeräte, die Auswahl des
+Heizprogramms und der Ereigniskalender behalten ihre letzten Werte, solange
+höchstens drei Abrufe in Folge gescheitert sind und der Ausfall vor weniger
+als fünf Minuten begann, wie die allgemeinen Bedienelemente und jede andere
+Cloud-Familie. Die Zonen, die Werte der Funkgeräte, die System-Entitäten und
+die Klimaentitäten blieben schon bisher innerhalb der Gültigkeit ihrer
+Lesungen angezeigt und tun das weiterhin. In dieser Zeit wird eine Änderung
+mit der Meldung abgelehnt, dass die Cloud nicht erreichbar ist, und nichts
+wird gesendet; eine Änderung liest die Einstellung immer zuerst erneut. Eine
+abgelehnte Anmeldung, eine gestoppte Quelle, ein unerwarteter Fehler und eine
+ausdrückliche Antwort wie 403 oder 404 werden nie gehalten. Siehe
+[Ein kurzer Cloud-Aussetzer](reading-validity.de.md#ein-kurzer-cloud-aussetzer). Erwartet,
+an einem echten Regler noch nicht beobachtet.
+
+### Anmeldung, lokaler Zugang und ältere Firmware
+
+Melde dich mit der SingleKey ID der App an, in der der Regler eingerichtet
+ist, und wähle in der Einrichtung die Marke dieser App. Ob diese Anmeldung
+einen CT200 liest, muss noch bestätigt werden; wenn nicht, zeigt die Diagnose
+`access_reason: scope_or_permission_denied`.
+
+Für diese Raumregler gibt es **keinen lokalen Zugang**. Ein Raumregler mit
+älterer Firmware erscheint erst in der Geräteliste des Kontos, wenn seine
+Firmware aktualisiert und er in der aktuellen App mit der SingleKey ID
+eingerichtet wurde.
 
 Beantwortet die Cloud den Produkttyp eines Raumreglers
 (`/gateway/productType`) mit HTTP 400, während seine übrigen Daten ankommen,
-meldet sie das Gerät als nicht unterstützt. **Einstellungen → System →
-Reparaturen** zeigt dann „Die Cloud meldet diesen Raumregler als nicht
+meldet sie das Gerät als nicht unterstützt.
+**Einstellungen → System → Reparaturen** zeigt dann „Die Cloud meldet diesen Raumregler als nicht
 unterstützt“, das Protokoll enthält eine Warnung, und die Diagnose zeigt
 `product_type_status: 400` unter `cloud_data_access`. Der Hinweis endet,
-sobald die Cloud den Produkttyp meldet, oder beim Neuladen der Integration.
-Ein 400 ohne jede andere Antwort des Gateways bleibt eine gewöhnliche
-fehlgeschlagene Anfrage. Erwartet, an einem echten Regler noch nicht
-beobachtet.
-
-Die Discovery liest höchstens 512 Pfade, die Einstellungen der Funkgeräte
-haben einen eigenen Deckel von 192 Pfaden. Eine HTTP-500-Antwort auf eine
-Katalog- oder Zusatzabfrage gilt als „fehlt“ und beendet die Discovery
-nicht, solange die Cloud antwortet: Ein Abruf, der nur solche Abfragen
-enthält, nimmt einen bereits gelesenen Pfad mit; antwortet keiner, gelten die
-500-Antworten als Ausfall. Die einzelnen
-Ereigniseinträge (`/events/evN`, `/events/activeEvent`) werden nie gelesen.
+sobald die Cloud den Produkttyp meldet, oder mit einem Neuladen der
+Integration. Ein 400 ohne jede andere Antwort des Gateways bleibt eine
+gewöhnliche fehlgeschlagene Anfrage. Erwartet, an einem echten Regler noch
+nicht beobachtet.

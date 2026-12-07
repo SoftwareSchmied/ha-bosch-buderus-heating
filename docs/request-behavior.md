@@ -822,6 +822,171 @@ identifiers, installation timestamps, current operating values and credentials
 are excluded. The structural inventory exporter also removes the allowlisted
 technical values. See [Diagnostics](diagnostics.md) for field names and scope.
 
+<!-- site:en -->
+
+## In short
+
+"Once" means: once **successfully per load of the integration**. On a Home
+Assistant restart or a deliberate reload, these additional data are read
+again. An automatic new setup attempt keeps additional data that were already
+read successfully, as long as the configuration and sign-in are unchanged.
+
+If a part of the system that an earlier start already read is missing after a
+start (for example a control after a power cut), the integration looks for it
+after 5, 15 and 60 minutes and then, since 0.9.4, every hour (in 0.9.4-beta.1
+to beta.3 once a day after the first day, in 0.9.3 the search ended after the
+first day), as long as it was read in the last 30 days, and again at short
+intervals after an outage of the gateway. All missing parts go into one shared
+search; for one missing part that is 24 requests a day. When it answers again,
+its entities appear without a reload. If a control is missing for more than
+an hour, a repair notice names it with the time since when it has been
+missing; the notice disappears by itself when it is back. If the gateway
+briefly answers 404 for many known values (it briefly had no data), the last
+values stay within their validity limit, as with a wave of 406; after that a
+value ends as before. If the cloud blocks a value the system has already
+delivered twice in a row (403), the integration asks for it again since 0.9.4
+after at most one hour instead of after a day, then at most hourly, until it
+comes back. A path the system has never delivered keeps waiting a day.
+
+Temporarily missing additional data are loaded later without a restart.
+Existing sensors keep their identity and become available again after a
+successful read. After failures the waiting times rise from 1 to 2, 5, 15 and
+30 minutes and then stay at 30 minutes. A value that was answered five times
+as not present (403, 404 or 406) is not read again until the next discovery.
+Cloud blocking times and regular system polling take precedence. Unsupported
+pure additional paths and safety limits are explicitly excluded from this
+continued retrying.
+
+Since 0.9.2-beta.3 every change of a setting, also of the older ones (hot
+water, pool, climate), first reads the setting live from the gateway and
+checks value, limits, options and the flags "in use", "available" and
+"writable" against this reading. If the live reading fails or differs,
+nothing is sent. That is one additional read per write, unless the write
+reads fresh anyway.
+
+Since 0.9.3-beta.7 a read request to the cloud (single request or batch)
+waits up to 60 seconds for the answer; slow but successful answers of almost
+30 seconds occur. A write request keeps 30 seconds; the read-back clarifies
+whether it took effect. Within a write (fresh check, read-back) each request
+gets 30 seconds, at most the remaining time of the write. What a write only
+triggers for later (the next regular cycle, the follow-up read a few seconds
+after) reads again with the 60 seconds of a read request. The sign-in keeps
+90 seconds. A running polling cycle lets a waiting write go first before each
+of its requests and then reads on; a write therefore waits at most for the
+request currently running instead of the whole cycle. Without a waiting
+write, the cycle sends the same requests in the same order as before. A write
+waits at most 75 seconds for the gateway and otherwise sends nothing. Since
+0.9.0-alpha.6 a started write also has an overall deadline of 60 seconds
+(holiday changes with up to five values 180 seconds) for the fresh check, the
+requests and the read-back. For a gateway with longer read-back times it
+extends to at least these waiting times plus 30 seconds per step. Directly
+before each request the integration checks the remaining time: if it is no
+longer enough for the request time (30 seconds) and the read-back, nothing is
+sent and the write is reported as busy, so it can simply be repeated. An
+abort before the request changes no value. If the deadline expires after a
+request, the write counts as unconfirmed; the affected value no longer counts
+as current until the next read, and nothing is sent a second time. Since
+0.9.3-beta.8 such a value is read again with the next cycle on every gateway,
+at most one minute later. Overlapping changes are not rejected but run one
+after the other (unless a change has waited the full 75 seconds; then it is
+reported as busy); a change can therefore block its service call at most for
+the 75 seconds of waiting plus its own deadline, with the cloud's read-back
+about 135 seconds; longer for a holiday change, a gateway that reads back more
+slowly or a call with two changes (extra hot water of a combi boiler sets the
+duration first). A success answer without a readable value or with a
+different value is read back like a timeout. A request that certainly did not
+go out (no connection, or the sign-in failed before) is reported as not sent;
+the value shown stays current.
+
+Since 0.9.3-beta.7 a value that answers HTTP 500 in three cycles in a row
+while other values answer pauses for 15 minutes, as before with HTTP 504.
+Only this value waits; if all values of a batch answer with errors, nothing
+is paused, and neither when it stood alone in a batch and no value answered
+earlier in the cycle. HTTP 408 or 499 means that the cloud itself got no
+answer: such a value of a batch is read once on its own when other values of
+the batch answer. If all values of a batch answer with 408, 499 or a server
+error, the gateway itself did not answer: no single requests follow, the
+cycle counts as failed, and the circuit breaker takes over the longer outage.
+A batch with only one value, such as the fault list read on its own, is
+instead read once more on its own; if this request answers, the cycle reads
+on. If the single request gets no answer either, the value waits 15 minutes
+as after a gateway timeout (504); its last valid value stays within its
+validity. This also applies to a value alone in a batch that gets no answer
+(408, 499 or a server error), not even with the single request, while other
+values of the cycle answer: it is not asked again every minute. A persistent
+HTTP 500 keeps its own count, and the fault sources have their own rules.
+Since 0.9.3-beta.8 a value whose answers deliver no readable value in three
+cycles in a row (unreadable data in the batch or left out of the batch, and
+the single request delivers no value either) also waits 15 minutes instead of
+being asked on its own in every cycle; a valid value ends the count
+(diagnostics: `malformed_reading_pauses`). The fault sources are read every
+minute only with a real fault (fault, critical, unknown), every two minutes
+with the cloud-friendly profile; maintenance, warning and info messages alone
+do not change the 5 minutes.
+
+If in a batch with at least three values all values answer with HTTP 406, a
+server error or no answer in time (408, 499) (at least one with 406, none
+with data), this counts since 0.9.3-beta.7 as a brief refusal of the whole
+gateway, usually directly after a timeout. The last valid values stay within
+their validity, no value is ended, paused or noted as unsupported; additional
+data also stay pending for now. Each such answer still counts toward the five
+answers after which a missing value counts as unsupported until the next
+search.
+
+An answer of the cloud that is no JSON text, is larger than 2 MiB, is nested
+more than 64 levels deep or contains a non-finite number (NaN, an infinite
+number or an integer too large for a float) is invalid as a whole: none of it
+is used, and the request counts as an invalid answer in the request metrics.
+The same applies to the answers of the sign-in service; there a refresh-token
+lifetime that is too large counts as not reported. Since 0.9.3-beta.7 a deeply
+nested answer and an integer too large for a float are such an invalid answer
+as well; before, they could end the request or the reading of its answer with
+an unexpected error and a traceback in the log.
+
+The integration saves repeated metadata requests and no longer lets
+unimportant additional requests abort a working setup. New, previously
+unknown parts of the system still need a new discovery.
+
+For iCom gateways (device type `icom`) an own load profile applies since
+0.9.0-alpha.6; all other gateways stay unchanged: a new cloud connection with
+an iCom gateway starts with the cloud-friendly profile. The integration
+switches an existing connection with an iCom gateway to it once at the first
+start from 0.9.0-alpha.6 on; the log notes this once at info level, and the
+connection restarts once for it. The profile can be changed in the options as
+before; a choice made there is kept and never switched again. After a cycle
+with a timeout, the next cycle reads batches half as large, at least 10 paths;
+after three error-free cycles in a row the size doubles step by step back to
+30. During an outage the circuit breaker pauses 5, 10, 20 and at most 30
+minutes and starts again at 5 minutes after the first usable cycle. Writes
+are read back after 1, 2, 3 and 4 seconds; the overall deadline of a holiday
+change there is 200 instead of 180 seconds. I checked this with simulated
+outages; on a real iCom gateway it is expected, but untested. If the cloud
+refuses all main paths with 428 (since 0.9.3-beta.8), the discovery runs again
+only after the growing pause (5, 15, 30, then 60 minutes), each time with one
+batch request for 15 single values. As long as answering single values are in
+use, a batch request with five main paths checks once an hour whether the
+cloud answers them again; only then does the full discovery run.
+
+For a missing manual heating circuit setpoint there are in addition at most
+three targeted requests per continuous outage. The waiting times of 3, 10 and
+20 seconds follow one another. Further failed polls start no new series.
+After the attempts, the regular polling rhythm takes over. A setpoint missing
+at the start is checked further only on the heating circuit actually reported
+and with confirmed manual mode. A successful answer can add the control
+without a restart. Existing 403 pauses and cloud blocking times are kept.
+
+Since 0.9.4 a wake-up every minute in which nothing is due, nothing is
+requested (not even by another system of the same account), the cloud is
+usable and all values stay the same no longer recalculates all entities. In
+that minute only the entities that change with the clock alone look again:
+holiday active (system and circuits), next holiday, the holiday and event
+calendars, the optimised tariff hour, the current level of a hot water program
+on the room controller and the calculated performance factor (start phase,
+time with a low performance factor) as well as the defrost and hot water
+charge detection. Time programs keep their own minute timer, the expiry of a
+value its own timer. Every other cycle, a pause, an outage, a failed cycle and
+new local values update all entities as before.
+
 <!-- site:de -->
 
 ## Kurz erklärt

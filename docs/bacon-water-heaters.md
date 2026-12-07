@@ -172,66 +172,195 @@ confirmation on each family. No real device settings were changed for P09.
 
 ## Deutsch
 
-Ich habe Midea- und RWH-Warmwassergeräte in v0.8.2-beta.6 ergänzt. Jede Familie wird
-anhand des gemeldeten Gerätetyps erkannt und erhält ihre eigenen Betriebsarten.
-Diese Geräteanbindung verändert keine vorhandenen PointT-Warmwasserkreise
-oder WDDW2-Geräte.
+Ich habe in v0.8.2-beta.6 Unterstützung für zwei getrennt erkannte Familien von
+Bacon-Warmwassergeräten ergänzt. Sie baut auf der
+[Kontoverbindung](bacon-connection.md) auf. PointT-Warmwasserkreise und
+WDDW2-Geräte bleiben davon unverändert.
 
-Eine zentrale Warmwasserentität zeigt gültige Ist- und Solltemperaturen sowie
-die Betriebsart. Nur tatsächlich angebotene bekannte Optionen und ausdrücklich
-beschreibbare Felder lassen sich ändern. Temperaturen benötigen eine passende
-Celsius-Einheit und die gemeldeten Grenzen. Die Schrittweite wird geprüft;
-eine fehlende Schrittweite bedeutet laut Metadatenvertrag ein Grad.
-Ein gemeldetes `setTempMax` kann die Obergrenze zusätzlich einschränken.
-Die eigene Schutzgrenze 0..100 °C ist keine Herstellerangabe. Seit 0.9.3-beta.8
-zählt eine Isttemperatur mit Nachkommastellen (48,5) wie eine ganze. Fehlerhafte
-oder fehlende Werte bleiben unbekannt. Auch Fahrenheit und dessen Schrittweite
-sind berücksichtigt: Ein in °F gesetztes Ziel rechnet Home Assistant in °C
-um; seit 0.9.3-beta.7 schreibe ich dann den nächsten Schritt ab dem Minimum.
-Ein in °C gesetztes Ziel zwischen zwei Schritten wird weiter abgelehnt.
+### Unterstützter Umfang
 
-Energiesparen, Standardbetrieb, Desinfektion, Urlaub und die beiden Heizstäbe
-erhalten bei passender Metadatendeklaration eigene Statusanzeigen.
-Urlaubsplanung, Boost sowie das Starten oder Abbrechen der Desinfektion und
-deren Temperatureinstellung bleiben offen. Dafür fehlt ein vollständig
-belegter Bedienablauf im geprüften Warmwasservertrag.
+Jedes ausgewählte, erkannte Gerät erhält eine native `water_heater`-Entität in
+Home Assistant. Sie zeigt Isttemperatur, Solltemperatur und Betriebsart, sobald
+gültige Daten vorliegen. Dieselbe Entität bietet die unterstützten
+Bedienelemente für Sollwert und Betriebsart. Doppelte Zahlen- oder
+Auswahlelemente gibt es nicht.
+
+| Familie | Präfixe des Gerätetyps (Groß-/Kleinschreibung beachtet) | Bekannte Betriebsart-Codes |
+| --- | --- | --- |
+| Midea | `Hot Water Series`, `dhw_midea_unknown_v2` | `eHeater`, `economy`, `hybrid`, `smart` |
+| RWH | `Heat Pump Water Heater`, `dhw_heatpump`, `hpwh_vw_v1`, `hpwh_fs_lpp_v1`, `hpwh_fs_mpp_v1` | `comfort`, `dual`, `eco` |
+
+Die Präfixe ordnen den gemeldeten Gerätetyp ein, nicht den selbst vergebenen
+Titel. Angeboten werden nur bekannte Betriebsarten, die in `opMode.enum` dieses
+Geräts stehen. Unbekannte Codes werden keine Schreiboptionen. Ein fehlender
+Einschaltzustand ist unbekannt, nicht aus. Die Zustände in Home Assistant und
+die Werte für Dienstaufrufe sind fest:
+
+| Wert im Dienstaufruf | Englisch | Deutsch | Wirkung am Gerät |
+| --- | --- | --- | --- |
+| `off` | Off | Aus | nur `powerEnabled=false` |
+| `electric` | Electric heater | Elektroheizung | Midea `opMode=eHeater` |
+| `economy` | Economy | Sparbetrieb | Midea `opMode=economy` |
+| `hybrid` | Hybrid | Hybrid | Midea `opMode=hybrid` |
+| `smart` | Smart | Smart | Midea `opMode=smart` |
+| `comfort` | Comfort | Komfort | RWH `opMode=comfort` |
+| `dual` | Dual | Dual | RWH `opMode=dual` |
+| `eco` | Eco | Eco | RWH `opMode=eco` |
+
+Jede Betriebsart außer Aus setzt zusätzlich `powerEnabled=true`.
+Temperaturänderungen schreiben nur `tempSetpoint`. Dienstaufrufe, die
+Temperatur und Betriebsart zugleich ändern, werden vor dem Schreiben
+verständlich abgewiesen; verwende die getrennten Dienste, damit jede Änderung
+bestätigt wird. Beide Bedienelemente verlangen für jedes geänderte Feld
+ausdrücklich `ro=false`. Ein fehlendes `ro` gilt als schreibgeschützt.
+
+### Messwerte, Grenzen und Aktualität
+
+- Der Zustand stammt aus `state.reported`; Isttemperatur und sechs
+  Statusanzeigen stammen aus `topics/sensor`. Ein gewünschter Zustand wird nie
+  als bestätigt angezeigt.
+- Die Metadaten stammen aus `shadows.state` und `topics.sensor` in
+  `topics/meta`. Temperatureinheiten müssen eine Schreibweise von Grad Celsius
+  sein (`C`, `degC`, `°C`, `ºC`, `Celsius`, auch in anderer
+  Groß-/Kleinschreibung). Die Werte sind Grad Celsius ohne Skalierungsfaktor;
+  seit 0.9.3-beta.8 darf die Isttemperatur auch Nachkommastellen haben (48,5),
+  Sollwerte bleiben ganze Grad. Fahrenheit übernimmt Home Assistant; die
+  angezeigte Schrittweite wird dabei ebenfalls als Intervall umgerechnet.
+- Sollwerte brauchen ganzzahlige Metadaten für Minimum und Maximum. Eine
+  fehlende Schrittweite bedeutet laut Metadatenvertrag für Ganzzahlen ein Grad.
+  Das Minimum ist der Ausgangspunkt des Schrittrasters. Ein in Celsius
+  gesetzter Sollwert wird nie passend gerundet; liegt er zwischen zwei
+  Schritten, wird er abgelehnt. Ein in Fahrenheit gesetzter Sollwert wird von
+  Home Assistant in Celsius umgerechnet und liegt dann selten auf dem Raster;
+  seit 0.9.3-beta.7 schreibe ich stattdessen den nächsten Schritt, gezählt ab
+  dem Minimum.
+- Ein gemeldetes `setTempMax` kann die erlaubte Obergrenze nur verringern.
+  Ungültige Grenzen deaktivieren das Sollwert-Bedienelement. Die eigene
+  Schutzgrenze 0..100 °C weist unplausible Temperaturen und übliche ganzzahlige
+  Fehlermuster ab; sie ist weder eine Herstellerangabe noch eine Liste aller
+  möglichen Fehlerwerte.
+- Fehlende, leere (null), fehlerhafte und unpassende Felder bleiben unbekannt.
+  Fehlende Statusanzeigen gelten nie als falsch.
+- Der Online-Status stammt aus der neuesten Geräteinformationsmeldung (siehe
+  [Grundlage der Verbindung](bacon-connection.md)); eine ausdrückliche
+  Offline-Meldung gilt sofort. Gemeldete Zustandsfelder verfallen nach 15
+  Minuten, Sensorfelder unabhängig davon nach einer Stunde. Zeitstempel der
+  Sensormeldungen legen nur die Reihenfolge fest; ihre Zeiteinheit wird nicht
+  angenommen. Doppelte, ältere und gespeicherte (retained) Sensormeldungen
+  können keinen Messwert auffrischen.
+- Gespeicherte (retained) Metadaten dürfen die Fähigkeiten des aktuellen
+  Abonnements beschreiben. Sie belegen aber weder eine Verbindung noch frische
+  Messwerte. Nach einem Wiederverbinden der Integration bleiben frühere
+  Zustands- und Sensorfelder innerhalb ihrer eigenen Altersgrenzen sichtbar;
+  nach dem Verlust der Gerätezuordnung oder einem erneut hinzugefügten Gerät
+  müssen alle benötigten Datenströme erneut eintreffen. Ändert sich das
+  gemeldete Modell, werden zwischengespeicherter Zustand, Metadaten und
+  Sensordaten des bisherigen Modells verworfen.
+
+Die sechs optionalen, nur lesbaren Statusanzeigen sind Energiesparbetrieb,
+Standardbetrieb, thermische Desinfektion, Urlaubsmodus, oberer Elektroheizstab
+und unterer Elektroheizstab. Jede wird nur angelegt, wenn ihr Feld in den
+Sensormetadaten deklariert ist. Später gemeldete Fähigkeiten kommen ohne
+Neustart hinzu. Bestehende Entitäten behalten ihre Identität, wenn Fähigkeiten
+verschwinden und wiederkommen.
+
+Urlaubsplanung, Boost, das Starten oder Abbrechen der Desinfektion und die
+Einstellung der Desinfektionstemperatur habe ich nicht ergänzt. Der geprüfte
+Befehlsvertrag für Warmwasser umfasst Betriebsart und Solltemperatur; diese
+weiteren Aktionen brauchen einen eigenen, vollständigen Nachweis für Befehl und
+Ablauf. Eine Statusanzeige ist kein Versprechen, dass sich die zugehörige
+Aktion aus Home Assistant starten lässt.
 
 Ich habe das für 0.9.2-beta.3 erneut geprüft: Diese Warmwassergeräte nehmen
-Befehle nur für Betriebsart, Zieltemperatur, Ein/Aus, Kartentitel und
+Befehle nur für Betriebsart, Solltemperatur, Ein/Aus, Kartentitel und
 Verlaufsexport an. Urlaub, thermische Desinfektion und Boost gibt es nur als
-Status, ohne Befehl, Feldwert oder
-Bestätigungsfeld zum Senden. Deshalb biete ich keine Urlaubs-, Boost- oder
-Desinfektionssteuerung an; ich ergänze sie, sobald ein Gerät einen
-vollständigen Befehl zeigt.
+Status, ohne Befehl, Feldwert oder Bestätigungsfeld zum Senden. Deshalb biete
+ich keine Urlaubs-, Boost- oder Desinfektionssteuerung an; ich ergänze sie,
+sobald ein Gerät einen vollständigen Befehl zeigt.
 
-Ich prüfe vor jedem Befehl erneut den aktuellen Zustand und die erlaubten
-Einstellungen. Temperatur und Betriebsart werden einzeln geändert; kombinierte
-Anfragen werden vor dem Schreiben verständlich abgewiesen. Erst der neuere gemeldete Gerätezustand bestätigt eine Änderung.
-Ein unklarer Ausgang führt zu keiner automatischen Wiederholung. Veraltete
-Messwerte, gespeicherte Sensormeldungen und fehlende Angaben werden nicht als
-frischer Zustand dargestellt. Nach einem Wiederverbinden der Integration
-bleiben die letzten Werte innerhalb ihrer Altersgrenzen sichtbar; nach einer
-Geräteentfernung oder einem erneut hinzugefügten Gerät müssen die benötigten
-Daten erneut eintreffen. Namen, IDs und deaktivierte Entitäten bleiben erhalten.
+### Tagesstatistiken (erwartet, an keinem echten Gerät getestet)
 
-Den Energieverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des
-Kontos als Langzeitstatistik von Home Assistant, je Warmwassergerät eine
-(Heat Pump Water Heater: Strom, Hot Water Series: Energieverbrauch). Das sind
-keine Entitäten; sie erscheinen in Statistik-Diagrammen und lassen sich im
-Energie-Dashboard auswählen. Es gelten dieselben Regeln wie bei den
-[Klimageräten](bacon-air-conditioners.md) (400 Tage, ältere Monate am
-Monatsersten, Neuberechnung der letzten 31 Tage, höchstens 8 Anfragen je
-Durchlauf, Stopp bei Ablehnung durch den Dienst). Ob der Dienst Monatswerte für
-Warmwassergeräte liefert, ist nicht bekannt; lehnt er sie ab, kommen nur die
-Tage. Die Mengen werden als kWh angenommen; erwartet, an keinem echten Gerät
-getestet.
+Den Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des
+Kontos als Langzeitstatistik von Home Assistant, je Warmwassergerät eine (Heat
+Pump Water Heater: Strom, Hot Water Series: Energieverbrauch). Das sind keine
+Entitäten: Sie erscheinen in Statistik-Diagrammen (Tag, Woche, Monat) und
+lassen sich zum Energie-Dashboard hinzufügen (Einheit kWh, mit Summe). Der Name
+besteht aus dem Gerätenamen und der Art, zum Beispiel *Gerät (…) Strom
+Warmwasser (kWh erwartet)*.
 
-Diagnose-Schema 22 ergänzt nur Familien- und Aktualitätszähler ohne
-Anlagenwerte, Gerätekennungen oder zusätzliche Anfragen.
+- Eine Zeile je abgeschlossenem Tag um lokale Mitternacht, mit dem Tageswert
+  als Zustand und der laufenden Summe als Summe. Der heutige Tag wird nie
+  geschrieben.
+- Der erste Import reicht 400 Tage zurück, ab dem ersten Tag dieses Monats.
+  Ältere Monate kommen einmalig als je eine Zeile an ihrem ersten Tag, vor den
+  Tagen, in derselben Statistik; ein Monat hat nie beides.
+- Eine Statistik beginnt mit ihrem ersten Wert über null, Betriebsarten, die
+  nie genutzt werden, erhalten also keine.
+- Die letzten 31 Tage werden in jedem Durchlauf erneut gelesen; ein Tag, der
+  sich später in der Cloud geändert hat, wird ersetzt, und die folgenden Summen
+  ziehen nach.
+- Ein Wert, der fehlt, negativ ist, keine Zahl ist oder über 1.000 kWh pro Tag
+  (31.000 pro Monat) liegt, wird weggelassen, nie als 0 übernommen und in der
+  Diagnose gezählt.
+- Last: der erste Durchlauf 15 Minuten nach dem Start, danach alle 3 Stunden,
+  höchstens 8 Anfragen je Gerät und Durchlauf (Monate eingeschlossen); ein
+  erster Import verteilt sich auf mehrere Durchläufe. Seit 0.9.3-beta.8 setzt
+  eine Monatsabfrage mit mehr Seiten als das im nächsten Durchlauf mit dem
+  Token ihrer nächsten Seite fort (auch über einen Neustart hinweg); nimmt der
+  Dienst dieses Token nicht mehr an, beginnt die Abfrage einmal wieder bei
+  ihrer ersten Seite, nach den bereits gelesenen Monaten. Die Anfragen teilen
+  sich das Anmeldetoken und den Anfrageplatz mit den anderen Anfragen des
+  Kontos und die Pause nach einem Anfragelimit mit den anderen Anfragen dieser
+  Cloud.
+- Antwortet der Dienst auf die Abfrage mit 403, 404, 405, einem zweiten 401
+  oder einem Schemafehler (zum Beispiel einem Validierungsfehler), stoppt der
+  Import dieses Geräts bis zum nächsten Start und wird einmal protokolliert;
+  andere Geräte laufen weiter. Andere Fehler, seit 0.9.3-beta.8 auch jede
+  andere Fehlerantwort, warten eine Stunde.
+- Der Import läuft, solange das Gerät ausgewählt und dem Konto zugeordnet ist,
+  auch während es offline ist (die Werte liegen in der Cloud). Der Stand wird
+  privat gespeichert und mit dem Eintrag entfernt; ein leerer Stand setzt bei
+  den bereits aufgezeichneten Zeilen fort, sodass keine Summe rückwärts läuft.
+- Der Dienst gruppiert die Tage mit dem Zeitzonenversatz zum Zeitpunkt der
+  Anfrage; rund um eine Sommerzeitumstellung kann ein Tag um eine Stunde
+  versetzt gruppiert sein. Nach einer Änderung der Zeitzone von Home Assistant
+  bleiben die bereits geschriebenen Tage, wie sie sind.
 
-Ich habe beide Familien mit synthetischen Daten, den echten
-Home-Assistant-Plattformen und einem lokalen MQTT-Testserver geprüft.
-Geräteprüfungen stehen für beide Familien aus. Das beim
-vorherigen Verbindungstest genutzte Konto meldete keine entsprechenden Geräte. Die tatsächlichen
-Metadaten, Meldeintervalle, Temperaturen und Schreibwirkungen müssen noch an
-realen Geräten bestätigt werden.
+Die Mengen werden als kWh übernommen; das ist erwartet und an keinem echten
+Gerät bestätigt. Ob der Dienst Monatswerte für Warmwassergeräte anbietet, ist
+nicht bekannt; lehnt er sie ab, werden nur die Tage importiert.
+
+### Schreibzugriffe und Diagnose
+
+Jeder Schreibzugriff liest den Zustand unter der bestehenden Gerätesperre und
+prüft Familie, aktuelle Metadaten, Rechte, Optionen, Grenzen und Verbindung
+erneut. Ausstehende gewünschte Änderungen blockieren einen weiteren Befehl.
+Erst ein neuerer, passender gemeldeter Zustand bestätigt den Vorgang.
+Zeitüberschreitung, Ablehnung, Verbindungsabbruch oder ein unklares Ergebnis
+lösen keine Wiederholung aus. Nach einem unbestätigten Schreibzugriff ist die
+zentrale Entität nicht verfügbar, bis ein reguläres Lesen des Zustands die
+Unsicherheit auflöst.
+
+Schema 22 ergänzt Zähler für erkannte Midea-/RWH-Geräte und für Geräte mit
+aktuellen Metadaten oder Sensordatenströmen. Es exportiert keine Temperaturen,
+Optionen, Namen, Modellbezeichnungen, Gerätekennungen oder Rohmeldungen. Diese
+Zähler beschreiben empfangene Daten, nicht das Entitätsregister von Home
+Assistant. Die Diagnose stellt keine zusätzlichen Anfragen.
+
+### Prüfung und offene Geräteprüfungen
+
+Ich habe synthetische Antworten für beide Familien getestet, dazu fehlerhafte
+und wechselnde Metadaten, unabhängige Aktualität, Reihenfolge, Befehle an die
+falsche Familie, bestätigte und unbestätigte Schreibzugriffe, Dienste in Home
+Assistant, deutsche und englische Übersetzungen, Fahrenheit, Wiederverbindung
+und den Fortbestand im Register. Die MQTT-Tests verwenden den echten
+aiomqtt-Codec gegen einen lokalen WebSocket-Broker und prüfen die ausgehenden
+Befehle je Familie.
+
+Das tatsächlich genutzte Konto hatte bei der Verbindungsprüfung in P08 keine
+Bacon-Geräte. Für keine der beiden Familien gibt es eine Prüfung an einem
+echten Gerät. Insbesondere die beobachteten Typpräfixe, die tatsächlichen
+Einheiten und Grenzen in den Metadaten, die Häufigkeit der Livemeldungen, die
+angezeigten Temperaturen und die tatsächliche Wirkung von Schreibzugriffen
+müssen für jede Familie noch bestätigt werden. Für P09 wurden keine
+Einstellungen an echten Geräten geändert.

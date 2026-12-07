@@ -338,16 +338,17 @@ response_variable: charge_log
 
 ## Deutsch
 
-Ich habe in v0.8.2-beta.6 eine Anbindung mit Anzeigen für
-die gemeldeten Gatewaytypen `commodule` und `commodule2` ergänzt. Sie nutzt den
-vorhandenen PointT-Zugang mit einem eigenen Parser für Wallbox-Antworten.
+Ich habe in v0.8.2-beta.6 eine rein lesende Anbindung für die gemeldeten
+Gatewaytypen `commodule` und `commodule2` ergänzt. Sie nutzt den vorhandenen
+PointT-Zugang und dessen HTTPS-Übertragung mit einem eigenen Parser für
+Wallbox-Objekte.
 Das Gerät muss im Konto gemeldet und in der Integration ausgewählt sein.
 Ein Verkaufsname allein reicht für die Zuordnung nicht aus. Der zusätzliche
 MQTT-Zugang wird hierfür nicht verwendet.
 
 Der Umfang ist auf `cp0` begrenzt. Weitere Ladepunkte und eine vollständige
 Liste kompatibler Verkaufsmodelle sind noch nicht belegt. Die Gerätekennung
-bleibt erhalten. Die neuen Anzeigen haben stabile IDs; bestehende
+bleibt erhalten. Die neun neuen Sensoren haben stabile IDs; bestehende
 Heizungsentitäten und Benutzereinstellungen bleiben bestehen.
 
 | Anzeige | Bedeutung |
@@ -384,33 +385,53 @@ gelesen, Konfiguration alle 5 oder 10 Minuten und Geräteinformation alle 15
 oder 30 Minuten. Startet Home Assistant einen geplanten Abruf bis zu einer
 Sekunde vor dem genauen Termin, wird der Abschnitt trotzdem gelesen; ein
 geplanter Telemetrieabruf fällt dadurch nicht aus. Fehler- und
-Anfragelimitpausen enden dadurch nicht früher. Beim Start gibt es höchstens drei
-logische Abfragen pro Wallbox. Begrenzte HTTP-Lesewiederholungen, Token-Erneuerung und die gemeinsame
-Kontosperre bei Anfragelimits bleiben erhalten. Die Diagnose fragt nichts
-zusätzlich ab.
+Anfragelimitpausen enden dadurch nicht früher. Beim Start gibt es höchstens
+drei logische Abfragen pro Wallbox. Begrenzte HTTP-Lesewiederholungen,
+Token-Erneuerung und die gemeinsame Kontosperre bei Anfragelimits bleiben
+erhalten. Die Diagnose fragt nichts zusätzlich ab.
 
 403, 404, 406 und fehlerhafte Objekte betreffen nur ihren Abschnitt. Beim
 nächsten regulären Termin wird dieser erneut geprüft. Anmelde-, Verbindungs-,
 Dienst- und Anfragelimitfehler beenden den Wallbox-Durchlauf. Bei einer kurzen
 Störung (keine Verbindung, Zeitüberschreitung, Serverfehler, Anfragelimit)
 zeigen die Entitäten ihre letzten Objekte und Einzelwerte weiter, solange
-höchstens drei Durchläufe in Folge scheiterten und der Ausfall weniger als
-fünf Minuten zurückliegt; eine Änderung wird in dieser Zeit abgelehnt und
-nichts gesendet. Danach, und sofort bei abgelehnter Anmeldung, gestoppter
-Quelle, unerwartetem Fehler oder einer 403/404/406-Antwort, sind die Anzeigen
-unverfügbar (siehe [kurze Cloud-Störung](reading-validity.md#a-short-cloud-blip);
-erwartet, ungetestet an einer echten Anlage).
-Anmeldefehler lösen eine erneute Anmeldung aus. Eine
+höchstens drei Durchläufe in Folge scheiterten und der Ausfall weniger als fünf
+Minuten zurückliegt; eine Änderung wird in dieser Zeit abgelehnt und nichts
+gesendet. Danach, und sofort bei abgelehnter Anmeldung, gestoppter Quelle,
+unerwartetem Fehler oder einer 403/404/406-Antwort, sind die Anzeigen
+unverfügbar (siehe [kurze
+Cloud-Störung](reading-validity.md#a-short-cloud-blip); erwartet, ungetestet an
+einer echten Anlage). Anmeldefehler lösen eine erneute Anmeldung aus. Eine
 vorübergehend nicht erreichbare Wallbox verhindert nicht das Laden eines
 gemischten Kontos mit Heizung. Nach zweimal dem jeweiligen Abfrageintervall
 gelten Antworten als veraltet. Das beschreibt den Empfang der Antwort und
 beweist nicht, dass der vorgeschaltete Dienst ungepufferte Gerätedaten liefert.
-Abfragen laufen nacheinander. Die Anzeigen erholen sich mit denselben IDs.
+Abfragen laufen nacheinander. Nach einer Erholung werden dieselben Entitäten
+ohne Neustart aktualisiert.
 
 Diagnose-Schema 26 enthält Intervalle, Aktualität und Zähler gültiger oder
 ungültiger Felder. Messwerte, Datumsangaben, Kennungen, Kontodaten, Namen,
 Seriennummern und unbekannte Texte bleiben ausgeschlossen. Produkt und
 Software erscheinen ausschließlich in der gewöhnlichen HA-Geräteinformation.
+
+### Vorbereitung der verwalteten Verbindung
+
+Ich habe den vorhandenen Wallbox-Koordinator an den vorbereiteten
+Verbindungsverwalter der Version 4 angebunden. Er teilt Anmeldung, Kontosperre,
+Anfragezählung und Nebenläufigkeit mit den Heizungsquellen und behält seine
+eigene Abfrage je Abschnitt. Eine langsame Wallbox hält weder die
+Heizungs-Discovery noch die ergänzenden Abfragen beim Start auf. Wird eine
+Quelle beendet, sind ihre Anzeigen sofort nicht verfügbar, ausstehende Abfragen
+werden abgebrochen und späte Antworten verworfen. Eine erneute Anmeldung muss
+jedes zugeordnete Gateway bestätigen, auch deaktivierte Wallboxen. Die
+Kennungen der Sensoren bleiben unverändert; die später ergänzten Bedienelemente
+sind unten beschrieben.
+
+Diese Vorbereitung ist gegen einen lokalen HTTP-Server getestet, auch mit
+getrennten Wallboxen und gemischten Konten mit Heizung. Die normale Einrichtung
+in Version 4 nutzt diese Anbindung jetzt mit den verwalteten
+Entitätsplattformen und den abhängigen Diensten. Diese Tests sind kein
+Abgleich mit einer echten Wallbox.
 
 ### Noch offen
 
@@ -491,46 +512,45 @@ andere bleibt unbekannt (erwartet, an keiner echten Wallbox getestet).
 - Unmittelbar vor dem Senden liest die Integration die Wallbox neu
   (`telemetry`, `conf`, `info` und den Wert selbst). Erlaubt der Zustand die
   Änderung nicht mehr, wird nichts gesendet.
-- Eine Einstellung wird nur geschrieben, wenn die Wallbox sie als
-  `writeable` meldet, nicht bei `available: false` und nicht bei `used: false`.
+- Eine Einstellung wird nur geschrieben, wenn die Wallbox sie als `writeable`
+  meldet, nicht bei `available: false` und nicht bei `used: false`.
 - Genau eine Anfrage je Aktion, nie wiederholt, auch nicht nach einer
   Zeitüberschreitung. Danach liest die Integration alle zwei Sekunden bis zu
-  zwanzig Sekunden lang. Zeigt sich der neue Zustand nicht, wird die Aktion
-  als nicht bestätigt gemeldet; die Wallbox kann sie trotzdem noch
-  übernehmen.
-- Zwischen zwei Befehlen liegen mindestens fünf Sekunden. Während die Wallbox gelesen wird, läuft keine Änderung.
+  zwanzig Sekunden lang. Zeigt sich der neue Zustand nicht, wird die Aktion als
+  nicht bestätigt gemeldet; die Wallbox kann sie trotzdem noch übernehmen.
+- Zwischen zwei Befehlen liegen mindestens fünf Sekunden. Während die Wallbox
+  gelesen wird, läuft keine Änderung.
 - Starten wird nur angeboten, solange das Fahrzeug angesteckt ist und wartet
   (`Preparing`, vom Fahrzeug pausiert oder von der Ladestation pausiert bei
   einer Begrenzungsquelle, die ein Start beenden darf); Pausieren nur während
   des Ladens.
-- Eine folgende Wallbox im Lastmanagement-Verbund nimmt keinen Befehl an,
-  eine führende nur Start, Pause und Ladestrom. Steuert ein Energiemanager
-  die Wallbox, werden Ladestrom, Boost, Ladebetriebsart sowie Solar-,
-  Überlast- und Preiseinstellungen abgelehnt.
+- Eine folgende Wallbox im Lastmanagement-Verbund nimmt keinen Befehl an, eine
+  führende nur Start, Pause und Ladestrom. Steuert ein Energiemanager die
+  Wallbox, werden Ladestrom, Boost, Ladebetriebsart sowie Solar-, Überlast- und
+  Preiseinstellungen abgelehnt.
 - Der Ladestrom lässt sich nur in der normalen Betriebsart ändern, nicht
-  während eines Boosts und nicht, solange das Lastmanagement eines Verbunds
-  die Wallbox begrenzt. Der Wechsel zurück in die normale Betriebsart wird
-  während eines Boosts abgelehnt: zuerst den Boost beenden.
+  während eines Boosts und nicht, solange das Lastmanagement eines Verbunds die
+  Wallbox begrenzt. Der Wechsel zurück in die normale Betriebsart wird während
+  eines Boosts abgelehnt: zuerst den Boost beenden.
 - Nichts geschieht zusätzlich von selbst: Nach einem Start wird keine
-  Stromgrenze gesetzt (unter 6 A wird der Start mit einem Hinweis
-  abgelehnt), und eine Leistungsgrenze unter 5 000 W wird nicht
-  selbsttätig angehoben.
+  Stromgrenze gesetzt (unter 6 A wird der Start mit einem Hinweis abgelehnt),
+  und eine Leistungsgrenze unter 5 000 W wird nicht selbsttätig angehoben.
 - Zugangsschutz wird nie geschrieben: `conf/auth`, RFID-Karten und ihr
-  Einlernen gehören nicht zur Integration. Ladeprotokoll und
-  Energieverlauf werden nur gelesen, wenn **Ladeverlauf lesen** eingeschaltet
-  wird (siehe unten); auch dann werden keine Karten-, Nutzer- oder
-  Authentifizierungsnamen gelesen.
+  Einlernen gehören nicht zur Integration. Ladeprotokoll und Energieverlauf
+  werden nur gelesen, wenn **Ladeverlauf lesen** eingeschaltet wird (siehe
+  unten); auch dann werden keine Karten-, Nutzer- oder Authentifizierungsnamen
+  gelesen.
 
 **Warnhinweis Boost:** Boost lädt mit der vollen Hardware-Stromgrenze (bis
 etwa 11 kW oder mehr). Ohne Überlastschutz kann das die Reserve des
 Hausanschlusses übersteigen. Den Boost-Schalter bitte nur aktivieren, wenn
 die Installation dafür ausgelegt ist.
 
-**Software älter als 4.0.0:** Dort ist Boost eine eigene Ladebetriebsart.
-Eine solche Wallbox bekommt die Auswahl **Ladebetriebsart** (seit
-0.9.3-beta.8 standardmäßig aktiviert) mit Manuell, Boost und, bei verbundenem externem Zähler und
-schreibbarer `conf/chargingStrategy`, Solar; solange die Wallbox mit Solar
-lädt, bleibt Solar in der Liste und wird angezeigt, ein Wechsel von dort
+**Software älter als 4.0.0:** Dort ist Boost eine eigene Ladebetriebsart. Eine
+solche Wallbox bekommt die Auswahl **Ladebetriebsart** (seit 0.9.3-beta.8
+standardmäßig aktiviert) mit Manuell, Boost und, bei verbundenem externem
+Zähler und schreibbarer `conf/chargingStrategy`, Solar; solange die Wallbox mit
+Solar lädt, bleibt Solar in der Liste und wird angezeigt, ein Wechsel von dort
 braucht aber ebenfalls die schreibbare Strategie. Boost-Schalter und die oben
 beschriebene Auswahl entfallen. Angezeigt wird Boost, solange
 `telemetry/forceActive` an ist, sonst Solar bei verbundenem Zähler und der
@@ -558,7 +578,7 @@ echten Wallbox getestet.
 
 **Authentifizierung:** Eine Wallbox, die eine Authentifizierung verlangt
 (`conf.auth` an), startet erst nach einem `authenticate`-Befehl. Die
-Integration sendet ihn nur, wenn das unter **Einstellungen → Wallbox**
+Integration sendet ihn nur, wenn das unter **Konfigurieren → Wallbox**
 erlaubt ist (standardmäßig aus). Ab Software 5.1.0 sendet ein Start dann
 `authenticate` und fünf Sekunden später `start`; bei älterer Software
 sendet er nur `start`. Nach einem `authenticate` bestätigt nur „Charging“
@@ -572,16 +592,19 @@ erscheint nie in der Diagnose.
 
 **Einstellungen je Wallbox (X118):** Authentifizierung vor einem Start,
 Authentifizierungsname und **Ladeverlauf lesen** gelten immer nur für eine
-Wallbox. Mit mehr als einer Wallbox fragt **Einstellungen → Wallbox**
-zuerst nach der Wallbox und zeigt dann dasselbe Formular für sie; mit nur
-einer Wallbox öffnet sich das Formular direkt. In beiden Fällen speichert
-es die Einstellungen dieser Wallbox, in den Optionen des Eintrags unter
-einem undurchsichtigen Schlüssel (nie die Wallbox-ID). Eine später
-hinzugefügte Wallbox startet mit den Standardwerten (alles aus), nicht mit
-den Einstellungen einer anderen Wallbox. **Update von 0.9.3 oder älter:**
-Die bisher gespeicherten Einstellungen gehen beim ersten Start einmalig an
-jede Wallbox, die der Eintrag schon hatte; eine bei diesem Start neue
-Wallbox erhält die Standardwerte. Wie der Authentifizierungsname erscheinen
+Wallbox. Mit mehr als einer Wallbox fragt **Konfigurieren → Wallbox** zuerst
+nach der Wallbox und zeigt dann dasselbe Formular für sie; mit nur einer
+Wallbox öffnet sich das Formular direkt. In beiden Fällen speichert es die
+Einstellungen dieser Wallbox, in den Optionen des Eintrags unter einem
+undurchsichtigen Schlüssel (nie die Wallbox-ID). Eine später hinzugefügte
+Wallbox startet mit den Standardwerten (alles aus), nicht mit den Einstellungen
+einer anderen Wallbox. **Update von 0.9.3 oder älter:** Die bisher
+gespeicherten Einstellungen gehen beim ersten Start einmalig an jede Wallbox,
+die der Eintrag schon hatte; eine bei diesem Start neue Wallbox erhält die
+Standardwerte. Nach einem Wechsel zurück auf 0.9.3 stelle die
+Wallbox-Einstellungen dort erneut ein (0.9.3 liest sie nur aus dem Eintrag);
+das nächste Update übernimmt diese, und sie haben Vorrang vor den beim ersten
+Update übernommenen Einstellungen. Wie der Authentifizierungsname erscheinen
 diese Einstellungen nie in der Diagnose. Nur mit simulierten Wallboxen
 getestet.
 
@@ -590,24 +613,23 @@ einem Client-Fehler (HTTP 4xx) ab, erscheint die Meldung, dass die Änderung
 abgelehnt und nichts geändert wurde (seit 0.9.3-beta.8; vorher die
 allgemeine Fehlermeldung); nichts wird nachgelesen oder erneut gesendet.
 
-**Einzelwerte und Anfragen:** Nach der Einrichtung fragt die Integration
-jeden Einzelwert einmal ab (höchstens vier je Abfragezyklus), um zu
-erfahren, ob es ihn gibt und ob er schreibbar ist. Ein mit 403, 404 oder
-406 beantworteter Wert wird erst wieder abgefragt, wenn die Wallbox neue
-Software meldet oder die Integration neu startet. Seit 0.9.3-beta.8 werden
-andere Ablehnungen (etwa 428 nach einer neuen Kopplung oder 423 nach einem
-geänderten Gerätepasswort, die das ganze Gateway betreffen) und
-unbrauchbare Antworten im nächsten Konfigurationsintervall erneut
-abgefragt; ein schon bekannter Wert behält so lange seine Steuerung. Für die
-beiden Verbindungszustände gilt dasselbe im Informationsintervall. Danach werden nur Werte
-erneut gelesen, die eine aktivierte Entität anzeigt, im
-Konfigurationsintervall (5 oder 10 Minuten). Mit den Standard-Entitäten sind
-das der Zustand des externen Zählers und, wo sie antworten, die beiden
-Einzelwerte zu netzdienlichem Laden und Relais.
+**Einzelwerte und Anfragen:** Nach der Einrichtung fragt die Integration jeden
+Einzelwert einmal ab (höchstens vier je Abfragezyklus), um zu erfahren, ob es
+ihn gibt und ob er schreibbar ist. Ein mit 403, 404 oder 406 beantworteter Wert
+wird erst wieder abgefragt, wenn die Wallbox neue Software meldet oder die
+Integration neu startet. Seit 0.9.3-beta.8 werden andere Ablehnungen (etwa 428
+nach einer neuen Kopplung oder 423 nach einem geänderten Gerätepasswort, die
+das ganze Gateway betreffen) und unbrauchbare Antworten im nächsten
+Konfigurationsintervall erneut abgefragt; ein schon bekannter Wert behält so
+lange seine Steuerung. Für die beiden Verbindungszustände gilt dasselbe im
+Informationsintervall. Danach werden nur Werte erneut gelesen, die eine
+aktivierte Entität anzeigt, im Konfigurationsintervall (5 oder 10 Minuten). Mit
+den Standard-Entitäten sind das der Zustand des externen Zählers und, wo sie
+antworten, die beiden Einzelwerte zu netzdienlichem Laden und Relais.
 
 Die Diagnose nennt die Einzelwerte mit ihrem Pfad (bekannt, schreibbar,
-abgelehnt, erneut versucht, abgefragt), ob die Firmware bekannt ist, und Zähler der
-Schreibergebnisse, nie Werte, Namen, Etiketten, Marken oder Preise.
+abgelehnt, erneut versucht, abgefragt), ob die Firmware bekannt ist, und Zähler
+der Schreibergebnisse, nie Werte, Namen, Etiketten, Marken oder Preise.
 
 Außerdem nennt sie die Namen, nie die Werte, der Felder in den drei Objekten,
 die die Integration nicht liest (`unknown_field_names` je Objekt, nur einfache
@@ -616,7 +638,7 @@ Gelesenen vergleichen lässt.
 
 ### Ladeverlauf (optional, 0.9.2-beta.3)
 
-Unter **Einstellungen → Wallbox** gibt es die Option **Ladeverlauf lesen**
+Unter **Konfigurieren → Wallbox** gibt es die Option **Ladeverlauf lesen**
 (standardmäßig aus). Aus: Es wird nichts angefragt und keine Entität angelegt.
 Ein: Die Integration liest etwa alle 30 Minuten (im Cloud-schonenden Profil alle
 60 Minuten) das Ladeprotokoll der letzten 35 Tage und den Energieverlauf des
@@ -636,34 +658,41 @@ entstehen, sobald die erste Antwort vorliegt:
 Aus den Antworten werden nur diese Felder gelesen. Authentifizierungsnamen,
 Karten- und Nutzerdaten, Zähler-Seriennummern und Ladekennungen werden weder
 gelesen noch gespeichert, protokolliert oder in die Diagnose übernommen. Die
-Diagnose zeigt, ob jeder Teil aktuell ist, seine Fehlerkategorie,
-Anfragezähler und die Namen, nie die Werte, der übrigen Felder eines Eintrags
-im Ladeprotokoll (`chargelog_field_names`, nur einfache Tokens, höchstens 64).
-Die Kosten einer Ladung werden noch nicht gelesen: Sobald eine Diagnose den
-Namen ihres Feldes zeigt, können ein deaktivierter Sensor **Kosten der letzten
+Diagnose zeigt, ob jeder Teil aktuell ist, seine Fehlerkategorie, Anfragezähler
+und die Namen, nie die Werte, der übrigen Felder eines Eintrags im
+Ladeprotokoll (`chargelog_field_names`, nur einfache Tokens, höchstens 64). Die
+Kosten einer Ladung werden noch nicht gelesen: Sobald eine Diagnose den Namen
+ihres Feldes zeigt, können ein deaktivierter Sensor **Kosten der letzten
 Ladung** und die Kosten in der Aktion unten folgen. Wird die Option
 ausgeschaltet, werden die Werte sofort vergessen; die Sensoren bleiben dann
-nicht verfügbar. Ein Nutzer hat
-Pfade und Bedeutung der Felder an einer Power Charge 7000i S mit 0.9.2-beta.3 bestätigt (Diskussion #111): Beide Teile waren aktuell und ohne Fehler; die Energie der letzten Ladung (15,78 kWh) entspricht dem Anstieg des Gesamtzählers der Wallbox in dieser Ladung, ihr Ende passt zu Beginn plus Ladezeit, also stimmen Einheit (kWh) und Zeitzone der Zeiten; die Monatssumme aus dem Netz (221,69 kWh) entspricht dem Anstieg des Gesamtzählers seit dem Monatsersten. Die Solar-Monatssumme zeigte 0,0, plausibel ohne externen Zähler und nicht weiter geprüft. **Erwartet, noch nicht bestätigt**: Datumsformat der Abfrage bei anderen Softwareständen und Aufsummierung der Solarwerte. Eine Antwort über
-2 MiB wird abgewiesen und erscheint in der Diagnose als ungültige Antwort.
+nicht verfügbar. Ein Nutzer hat Pfade und Bedeutung der Felder an einer Power
+Charge 7000i S mit 0.9.2-beta.3 bestätigt (Diskussion #111): Beide Teile waren
+aktuell und ohne Fehler; die Energie der letzten Ladung (15,78 kWh) entspricht
+dem Anstieg des Gesamtzählers der Wallbox in dieser Ladung, ihr Ende passt zu
+Beginn plus Ladezeit, also stimmen Einheit (kWh) und Zeitzone der Zeiten; die
+Monatssumme aus dem Netz (221,69 kWh) entspricht dem Anstieg des Gesamtzählers
+seit dem Monatsersten. Die Solar-Monatssumme zeigte 0,0, plausibel ohne
+externen Zähler und nicht weiter geprüft. **Erwartet, noch nicht bestätigt**:
+Datumsformat der Abfrage bei anderen Softwareständen und Aufsummierung der
+Solarwerte. Eine Antwort über 2 MiB wird abgewiesen und erscheint in der
+Diagnose als ungültige Antwort.
 
 ### Aktion Ladeliste (optional)
 
 Mit eingeschaltetem **Ladeverlauf lesen** antwortet die Aktion **Ladeliste der
-Wallbox abrufen** (`bosch_buderus_heating.get_wallbox_charge_log`, **Gerät**: das
-Gerät der Wallbox) mit den Ladungen eines gewählten Zeitraums: `start` und
+Wallbox abrufen** (`bosch_buderus_heating.get_wallbox_charge_log`, **Gerät**:
+das Gerät der Wallbox) mit den Ladungen eines gewählten Zeitraums: `start` und
 `end` als Datum (Ortszeit von Home Assistant), höchstens sechs Monate; ohne
 Angabe die letzten 30 Tage bis heute. Jeder Aufruf sendet genau eine Anfrage
 (`cp0/chargelog`), ohne Wiederholung. Ein längerer Zeitraum, ein Ende vor dem
 Beginn, ein Zeitraum, der über den ersten oder letzten Tag des Kalenders
 hinausreichen würde (Jahr 1, 31. Dezember 9999), oder eine ausgeschaltete
-Option werden ohne Anfrage abgelehnt. Jede
-Ladung enthält `start`, `end`, `duration_seconds`, `energy_kwh` und
-`average_power_kw` (berechnet: Energie / (Ladezeit / 3600); leer ohne
-Ladezeit), älteste zuerst, höchstens 2.000 (`truncated` zeigt, wenn die
-Antwort mehr hatte). Karten-, Nutzer- und Authentifizierungsdaten,
-Ladekennungen und Zähler-Seriennummern sind nie enthalten. Erwartet, an keiner
-echten Wallbox getestet.
+Option werden ohne Anfrage abgelehnt. Jede Ladung enthält `start`, `end`,
+`duration_seconds`, `energy_kwh` und `average_power_kw` (berechnet: Energie /
+(Ladezeit / 3600); leer ohne Ladezeit), älteste zuerst, höchstens 2.000
+(`truncated` zeigt, wenn die Antwort mehr hatte). Karten-, Nutzer- und
+Authentifizierungsdaten, Ladekennungen und Zähler-Seriennummern sind nie
+enthalten. Erwartet, an keiner echten Wallbox getestet.
 
 ```yaml
 action: bosch_buderus_heating.get_wallbox_charge_log

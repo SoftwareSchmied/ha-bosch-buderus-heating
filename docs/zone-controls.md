@@ -278,125 +278,307 @@ physical-device compatibility.
 
 ## Deutsch
 
-Ich habe für jede gemeldete ConnectKey-Zone Betriebsart und manuellen Sollwert
-ergänzt, jeweils getrennt für Heizen und Kühlen. Seit 0.9.2 hat jede Zone
-außerdem eine Klimaentität (Betriebsart, Zieltemperatur, Raumtemperatur,
-Feuchte). Im Automatikbetrieb schreibt sie den vorübergehenden Sollwert bis
-zum nächsten Schaltpunkt; die Taste „Vorübergehenden Sollwert aufheben“
-schreibt -1. Die Kühlseite gilt, solange der Heizkreis
-der Zone die Kühlsaison meldet. Lässt sich der Heizkreis einer Zone nicht
-bestimmen und meldet ein Heizkreis (oder die globale Jahreszeit) Kühlen oder
-ist eine Jahreszeit nicht gültig lesbar, ist die Seite unbekannt: die
-Klimaentität zeigt dann die Betriebsart der Heizseite mit `zone_side`
-`unknown` und `write_lock` `season` und sendet nichts, damit ein Sollwert
-nie in die ungenutzten Heizeinstellungen geschrieben wird (Diagnose:
-`circuit_unknown_cooling`). Ohne lesbare Betriebsart der Kühlseite oder mit
-unbekannter Betriebsart bleibt die Zone mit Raumtemperatur sichtbar, ohne
-Betriebsart und ohne Änderung (`write_lock` `mode`). Vor jeder Änderung lese ich Betriebsart,
-Ziel, Jahreszeit und Regelungsart des Heizkreises frisch; danach genau ein
-PUT und Rücklesen. Die Kennzeichen `used`/`available` entscheiden an dieser
-frischen Lesung. Ein Ziel, dessen Kennzeichen mit der Betriebsart wechseln,
-prüfe ich nach der bestätigten Betriebsart; nach einer neuen Betriebsart
-lese ich die Ziele einige Sekunden später erneut. Auswahl und Zahl der Zone
-folgen seit 0.9.2 denselben Schreibregeln. Die Aktion (heizen/kühlen/Leerlauf) ist berechnet: Heizkreis
-heizt und Raum unter dem aktiven Sollwert. Funk-Raumgeräte zeigen „Batterie
-schwach“ (aktiviert) und das Funksignal in dB (deaktiviert). Seit 0.9.2-beta.3
-heißen die Entitäten eines Funk-Raumgeräts nach seiner Zone (`zoneId` und
-Zonenname, sonst „Zone N“); hat eine Zone mehrere Funkgeräte, folgt
-„Funkgerät 1“, „Funkgerät 2“ … nach der Gerätenummer; ohne gültige Zone bleibt
-„Raumgerät N“. Kennungen und Entity-IDs bleiben, der neue Name zeigt sich nach
-dem Neuladen. „Funkverbindung unterbrochen seit“ ist ein Zeitstempel; der
-Platzhalter `2000-00-00T00:00` („nie unterbrochen“) ist kein Datum und zeigt
-unbekannt, ein Text ohne Zeitzone gilt als Ortszeit des Reglers und wird in
-der Zeitzone von Home Assistant gelesen; der gemeldete Text steht als Attribut
-`raw_value`. Der Sollwert einer Zone besteht nur in ihrer aktuellen
-Betriebsart (manuell: `manualRoomSetpoint`, Automatik:
-`temporaryRoomSetpoint`); nach einem Moduswechsel lese ich den Sollwert der
-neuen Betriebsart in einer kurzen, begrenzten Folge erneut (höchstens drei
-Lesungen je Folge, höchstens drei Folgen je Sollwert und Stunde, zwölf
-insgesamt, nichts wird geschrieben). Die Diagnose zählt je Zone die
-Änderungen (abgelehnt, gesendet, bestätigt, unbestätigt, fehlgeschlagen).
-Die Discovery
-liest die Betriebsarten und Sollwerte der Zonen jetzt direkt nach den
-Zonenverzeichnissen und fragt ein Blatt, das bei einem Funkgerät verweigert
-wurde, bei gleichartigen Geräten nicht erneut ab. Sind die 512 gemeinsamen
-Pfade verbraucht, lesen optionale Proben und direkte Lesungen unter
-verweigerten Verzeichnissen mit einem eigenen Kontingent von höchstens 400
-Pfaden weiter; die Suche nach fehlenden Teilen hat dieselbe Grenze. Eine noch
-größere Anlage endet mit `resource_limit` (Diagnose `resource_limit_scope`).
-Alles ist mit automatisierten Tests geprüft, am Gerät noch nicht bestätigt.
+Ich habe für jede gemeldete ConnectKey-Zone Bedienelemente für Betriebsart und
+manuellen Sollwert ergänzt, jeweils getrennt für Heizen und Kühlen. Seit 0.9.2
+hat jede Zone außerdem eine Klimaentität, die Betriebsart, Ziel,
+Raumtemperatur und Luftfeuchte zusammenfasst und im Automatikbetrieb
+(`auto`) den vorübergehenden Sollwert schreibt (siehe
+[Zonen-Klima](#zonen-klima)). Der vorübergehende Sollwert selbst hat weiterhin
+keine eigene Zahl-Entität.
 
-Die Kindersicherung einer Zone (`/zones/zone<N>/childLock`) hat die beiden
-Werte `active` und `inactive`; die Lesung zeigt sie in allen
-ausgelieferten Sprachen als „Aktiv“ und „Inaktiv“ (vorher stand der Rohtext
-da). Die Sperre kennt genau zwei Zustände, deshalb gibt es
-seit 0.9.3 den Schalter „Kindersicherung“ (Konfiguration, **standardmäßig
-aktiviert**). Er entsteht nur, wenn der Regler den Pfad schreibbar meldet,
-genau die beiden Werte `active` und `inactive` anbietet und einen davon liest;
-ohne diesen Pfad entsteht nichts. Das Schalten folgt dem Schreibvertrag der
-anderen Bedienelemente (frisch lesen, genau ein PUT, Rücklesen, keine
-Wiederholung). Neue Schreibfunktion. Bestätigt auf einem MX400 mit RT10RF-Zonen (gemeldet von
-petergoris-netizen in #131 mit 0.9.3-beta.1): der Schalter und die
-Behandlung der Feuchte-Platzhalter.
+### Zonen-Klima
+
+Ein Zonenregler wie ein MX400 mit Funk-Raumthermostaten hinter einem
+K40-Gateway hat je Zone eine Klimaentität
+(`<gateway>:zones:zoneN:climate`), benannt wie die Zone. Sie entsteht, sobald
+die Zone eine gültige Heizbetriebsart meldet, auch wenn die Betriebsart nur
+lesbar ist; dann zeigt sie die Zone nur an.
+
+| Betriebsart der Zone | Klima-Betriebsart | Ziel |
+|---|---|---|
+| `off` | Aus | keins |
+| `manual` | Heizen (auf der Kühlseite Kühlen) | `manualRoomSetpoint` der Seite |
+| `auto` | Automatik | `currentRoomSetpoint` des Programms; ein hier gesetztes Ziel geht an `temporaryRoomSetpoint` und gilt bis zum nächsten Schaltpunkt |
+
+- **Seite:** Normalerweise gelten die Blätter unter `heating`; die Blätter
+  unter `cooling` gelten, solange der Heizkreis der Zone `currentSuWiMode`
+  `cooling` meldet. Ohne lesbare Betriebsart der Kühlseite bleibt das Klima
+  mit seiner Raumtemperatur sichtbar, ohne Betriebsart und ohne jede Änderung
+  (`write_lock` `mode`). Eine Betriebsart, die nicht bekannt ist oder nicht
+  angeboten wird, wird genauso angezeigt.
+- **Heizkreis einer Zone:** Er stammt aus den Funkgeräten der Zone (`zoneId`
+  und `assignedHC`). Nennen die Geräte verschiedene Heizkreise oder einen
+  Heizkreis, den die Anlage nicht hat, bleibt die Zone ohne Heizkreis; nennt
+  kein Gerät die Zone, verwendet eine Anlage mit genau einem Heizkreis diesen.
+  Ohne Heizkreis bleibt die Zone nur so lange auf der Heizseite, wie kein
+  Heizkreis (und nicht die globale Jahreszeit) Kühlen meldet und jede
+  Jahreszeit-Lesung gültig ist. Meldet einer Kühlen oder ist eine
+  Jahreszeit-Lesung nicht gültig, ist die Seite unbekannt: Das Klima zeigt
+  die Betriebsart der Heizseite mit `zone_side` `unknown` und `write_lock`
+  `season` und sendet nichts, damit ein Ziel nie in den ungenutzten
+  Heizeinstellungen landet. Eine Zone wird angezeigt, solange sich ihre
+  Betriebsart oder ihre Raumtemperatur lesen lässt. Die eigenen Auswahl- und
+  Zahl-Bedienelemente der Kühlseite der Zone funktionieren weiterhin. Die
+  Diagnose zeigt das als `circuit_unknown_cooling`.
+- **Änderungen:** Unmittelbar vor ihrer einen Anfrage liest jede Änderung
+  Betriebsart und Ziel der Zone sowie `currentSuWiMode` und `controlType`
+  des Heizkreises erneut am Gateway; hat sich einer dieser Werte seit der
+  Anzeige geändert, wird nichts gesendet. Danach wird der Wert zurückgelesen;
+  eine verlorene Antwort wird durch Lesen geklärt, nie durch eine zweite
+  Anfrage. Eine Betriebsart mit Temperatur schreibt zuerst die Betriebsart
+  und das Ziel erst, wenn die Betriebsart bestätigt ist; das Ziel wird vor
+  dem Senden gegen die neue Betriebsart geprüft.
+- **Kennzeichen:** Eine Betriebsart oder ein Sollwert, den die Zone als nicht
+  verfügbar meldet, blendet das Klima oder sein Ziel aus; einer, den sie
+  gerade nicht nutzt (`used` falsch), lehnt die Änderung mit eigener Meldung
+  ab. Die Kennzeichen werden an der Lesung der eigenen Anfrage der Änderung
+  erneut geprüft, sodass auch ein seit dem letzten Abruf gemeldetes
+  Kennzeichen sie ablehnt. Ein Ziel, dessen Kennzeichen der Betriebsart
+  folgen (ein manueller Sollwert, der im Automatikbetrieb nicht genutzt
+  wird), wird geprüft, nachdem die Betriebsart bestätigt ist, und nach einer
+  neuen Betriebsart werden die Ziele einige Sekunden später erneut gelesen.
+  Ein Heizkreis mit der Regelungsart `constants` wird nur angezeigt.
+- **Taste zum Aufheben:** **Vorübergehenden Sollwert aufheben** schreibt im
+  Automatikbetrieb -1, solange ein vorübergehender Sollwert aktiv ist; jeder
+  negative zurückgelesene Wert bestätigt das. Lassen die angebotenen Grenzen
+  -1 nicht zu, wird die Taste deaktiviert angelegt.
+- **Aktion (berechnet):** In der Betriebsart Aus ist sie aus; sonst folgt sie
+  der Aktivität des Heizkreises der Zone, und zwar heizen (kühlen) nur,
+  solange die Raumtemperatur unter (über) dem aktiven Sollwert der Zone
+  liegt, sonst Leerlauf. Ohne die Aktivität des Heizkreises, die
+  Raumtemperatur oder den Sollwert bleibt sie unbekannt. Das Attribut
+  `hvac_action_derived_from` nennt die Werte, die sie verbindet.
+- **Attribute:** `zone_side`, `active_setpoint`, `temporary_override`,
+  `child_lock` (nur lesend) und `heating_circuit`.
+
+Die Auswahl- und Zahl-Bedienelemente der Zone (unten) bleiben; seit 0.9.2
+folgen sie den Schreibregeln des Klimas: Die Einstellung sowie Jahreszeit und
+Regelungsart des Heizkreises werden vor der Anfrage erneut gelesen,
+`used`/`available` der aktuellen Lesung entscheiden, und ein Heizkreis mit
+konstanten Werten sendet nichts. Das Klima ist der einfachere Weg, eine Zone
+zu bedienen. Auch das Klima des Heizkreises, zu dem die Zonen gehören, bleibt:
+Es steuert den Heizkreis, die Zonen-Klimaentitäten steuern die Räume. Auf
+einem zonengeregelten Heizkreis (`controlType` `ISRC`) werden die
+Raumsollwerte je Zone gesetzt.
+
+Ich habe das Klima mit automatisierten Tests und einer synthetischen Fixture
+in der Form einer echten Meldung geprüft; es ist erwartet, an einer echten
+Anlage aber noch nicht bestätigt.
+
+### Funk-Raumgeräte
+
+Jedes Funk-Raumgerät unter `/devices/<id>`, das sie meldet, erhält zwei
+Diagnose-Entitäten: „Batterie schwach“ (Binärsensor, aktiviert; ein bei
+`BAT_LOW` und `BAT_TOO_LOW`, aus bei `BAT_NORMAL`; jeder andere Zustand wie
+`NO_BAT` oder `BAT_FOTA_FORBIDDEN` bleibt unbekannt und wird als
+`reported_state` gezeigt, wenn das Gerät ihn anbietet) und „Funksignal“
+(Sensor in dB, standardmäßig deaktiviert). Eine dritte Diagnose-Entität,
+„Funkverbindung unterbrochen seit“, ist ein Zeitstempel: Der Regler behält den
+Platzhalter `2000-00-00T00:00`, solange die Verbindung nie unterbrochen war;
+das ist kein Datum, deshalb zeigt der Sensor unbekannt. Ein Text mit
+Zeitzonen-Versatz behält diesen; ein Text ohne ist eine Ortszeit des Reglers
+und wird in der Zeitzone von Home Assistant gelesen. Der Text, wie er gemeldet
+wurde, steht im Attribut `raw_value` (nicht beim Platzhalter). Der Sensor
+behält die Identität des Textsensors, den er ersetzt. Batteriezustände ohne
+Alarm (`BAT_MEDIUM`, `BAT_FOTA_FORBIDDEN`) und die eines Geräts ohne
+Batterie (`NO_BAT`, `NOT_BAT`) bleiben unbekannt, mit ihrem
+`reported_state`.
+
+Die Funkgeräte eines ConnectKey-Reglers haben keinen eigenen Namen, deshalb
+heißen ihre Entitäten nach der Zone, zu der sie gehören (`zoneId` des Geräts
+und Name der Zone, oder „Zone N“, wenn sie keinen hat). Hat eine Zone mehrere
+Funkgeräte, folgt „Funkgerät 1“, „Funkgerät 2“ … in der Reihenfolge der
+Gerätenummern. Ein Gerät ohne gültige Zone behält den Namen „Raumgerät N“.
+Kennungen und Entitäts-IDs ändern sich nicht; ein neuer Name zeigt sich nach
+dem Neuladen. Raumregler behalten ihre eigenen Geräte-Entitäten. Erwartet, an
+einer echten Anlage noch nicht bestätigt.
+
+#### Sollwert nach einem Betriebsartwechsel
+
+Eine Zone bietet nur den Sollwert ihrer aktuellen Betriebsart an:
+`manualRoomSetpoint` in `manual`, `temporaryRoomSetpoint` in `auto`; der
+andere wird mit „nicht gefunden“ beantwortet. Hat sich die Betriebsart einer
+Zone geändert (in der App oder hier), lese ich den Sollwert der neuen
+Betriebsart erneut, in einer kurzen Folge von höchstens drei Lesungen, und
+frage ihn ab dann regelmäßig ab. Je Sollwert und Stunde starten höchstens
+drei solche Folgen und insgesamt höchstens zwölf, mit mindestens zehn Minuten
+Abstand, und jede zählt gegen das Discovery-Kontingent. Dafür wird nichts
+geschrieben. In `off` gibt es keinen Sollwert. Solange kein vorübergehender
+Sollwert existiert, zeigt das Klima im Automatikbetrieb das Programmziel aus
+`currentRoomSetpoint`. Eine Betriebsart zusammen mit einer Temperatur in
+einem Aufruf wird ungesendet abgelehnt, wenn das Ziel der neuen Betriebsart
+noch nicht bekannt ist; wähle dann zuerst die Betriebsart und danach die
+Temperatur.
+
+### Kindersicherung und Luftfeuchte
+
+Die Kindersicherung einer Zone, `/zones/zone<N>/childLock`, ist ein Text mit
+den beiden Werten `active` und `inactive`. Ihre Lesung zeigt sie in allen
+ausgelieferten Sprachen als **Aktiv** und **Inaktiv** (vorher stand der
+Rohtext da). Die Sperre kennt genau zwei Zustände, deshalb habe ich einen
+Schalter ergänzt: **Kindersicherung**, eine Konfigurations-Entität, die
+**aktiviert** angelegt wird. Er existiert nur, wenn der Regler den Pfad als
+schreibbar meldet, genau die beiden Werte `active` und `inactive` anbietet
+und einen davon liest; ohne diesen Pfad entsteht nichts. Ein- und Ausschalten
+folgt dem Schreibvertrag der anderen Bedienelemente: frisch lesen, genau ein
+PUT, Rücklesen, keine Wiederholung. Das ist eine neue Schreibfunktion.
+Bestätigt auf einem MX400 mit RT10RF-Zonen (gemeldet von petergoris-netizen
+in #131 mit 0.9.3-beta.1): der Schalter der Kindersicherung und die Behandlung
+der Feuchte-Platzhalter.
 
 Eine Zone, ein Funkgerät oder ein Heizkreis ohne Feuchtefühler kann den
-Feuchtepfad trotzdem melden, mit einem Wert, der keine Feuchte ist: der
-Fehlerwert, den der Regler für die Ressource angibt, oder eine Zahl null oder
-kleiner oder über 100 (zum Beispiel `0`, `-1` oder `255`). Solche Werte zeigen
-„unbekannt“, in den Feuchtesensoren und im Zonen-Klima. Ein Feuchtesensor, der
-erstmals mit einem solchen Wert angelegt wird, ist **standardmäßig
-deaktiviert**; vorhandene Sensoren behalten Namen, Entity-ID und
-Aktivierungszustand. Die Diagnose nennt die Art der aktuellen Lesung
-(`humidity_reading`), nie den Wert.
+Feuchtepfad trotzdem melden, mit einem Wert, der keine Feuchte ist: dem
+Fehlerwert, den der Regler für die Ressource angibt, oder einer Zahl von null
+oder kleiner oder über 100 (zum Beispiel `0`, `-1` oder `255`). Solche
+Werte zeigen unbekannt, in den Feuchtesensoren und im Zonen-Klima. Ein
+Feuchtesensor, der erstmals angelegt wird, während seine Ressource einen
+solchen Wert meldet, wird **deaktiviert** angelegt; bereits vorhandene
+Sensoren behalten Namen, Entitäts-ID und Aktivierungszustand. Die Diagnose
+nennt die Art der aktuellen Lesung (`humidity_reading`), nie den Wert.
 
-Die Auswahl enthält nur die von dieser Ressource angebotenen bekannten
-Optionen `off`, `manual` und `auto`. Teilmengen sind möglich. Unbekannte
-Optionen bleiben gesperrt. Ein unbekannter oder nicht mehr angebotener
-aktueller Modus sperrt das Bedienelement vorübergehend.
+### Discovery auf großen Zonenreglern
 
-Jeder manuelle Sollwert verwendet seine eigenen aktuellen Grenzen und die
-Einheit `C`. Die Schrittweite stammt aus `stepSize`; ohne diese Angabe
-beträgt sie 0,5 °C. Eine fehlerhafte Angabe sperrt
-die Bedienung. Seit 0.9.2 ist die Schrittweite eine Vorgabe für das
-Schreiben: Ein Wert zwischen zwei Schritten, gezählt ab dem Minimum, wird
-vor jeder Anfrage abgewiesen. Die Zonen-Klimaentität legt einen aus °F
-umgerechneten Wert auf den nächsten Schritt.
-Fehlerkennwerte, ungültige Antworten, fehlende Grenzen und ungeklärte
-Einheiten erlauben keinen Schreibzugriff.
+Ein Zonenregler mit vielen Zonen und Funkgeräten verbrauchte das
+Discovery-Budget von 512 Pfaden, bevor die Betriebsarten und Sollwerte der
+Zonen an der Reihe waren, weil die Cloud unterwegs viele Pfade verweigert.
+Drei Regeln halten sie im Budget und lassen eine solche Discovery
+abschließen:
 
-Das Ändern des manuellen Sollwerts schaltet die Betriebsart nicht um.
-Auch eine Betriebsartenänderung sendet nur diesen einen Befehl. Eine
-erfolgreiche Rückleseantwort muss zur gleichen Zone passen und einen gültigen
-Wert mit passender Einheit enthalten. Nach einem unklaren PUT-Ergebnis lese
-ich zurück; der PUT wird nicht automatisch wiederholt. Gleichzeitig
-angeforderte Änderungen werden nacheinander mit den dann aktuellen
-Metadaten geprüft. Anmeldung und Anfragelimits verwenden die vorhandene
-Fehlerbehandlung.
+- Die Blätter für Betriebsart und Sollwerte jeder Seite, die ein
+  Zonenverzeichnis auflistet (`heating`, `cooling`), werden direkt nach den
+  Zonenverzeichnissen gelesen, auch wenn das Verzeichnis der Seite selbst
+  verweigert wird. Zonen ohne aufgelistete Seite behalten sie als optionale
+  Proben; die älteren Namen `heat`, `cool` und `heatCool` bleiben
+  optionale Proben.
+- Funkgeräte, die genau dieselben Unterpunkte auflisten, sind dieselbe Art
+  Gerät. Ein Blatt, das die Cloud beim ersten von ihnen verweigert (HTTP 403),
+  wird bei den anderen nicht abgefragt (`identical_device_refused` in der
+  Diagnose); jede andere Antwort fragt es bei jedem Gerät ab. Ein Gerät, das
+  andere Unterpunkte auflistet, behält seine eigenen Anfragen. Blätter
+  gleichartiger Geräte warten höchstens einen Batch lang auf die erste
+  Antwort.
 
-Fehlende Schreibmetadaten können während des regulären Pollings ein
-Bedienelement nachträglich verfügbar machen. Nach fehlerhaften oder
-veralteten Antworten bleibt es gesperrt, bis gültige Daten eintreffen.
-Die Bedienelemente heißen wie der Wert, den sie anzeigen und ändern; der
-Lesewert desselben Werts trägt „(Status)“. Seit 0.9.3-beta.7 enthalten die
-Namen kein „einstellen“ mehr; die Entitäts-IDs bleiben die der früheren
-Namen, auch bei einer Neuinstallation. Anzeigen, bestehende Kennungen, eigene
-Namen und Deaktivierungen bleiben erhalten.
+- Sind die 512 gemeinsamen Pfade verbraucht, lesen optionale Proben und
+  direkte Lesungen unter verweigerten Verzeichnissen mit einem eigenen
+  Kontingent von höchstens 400 Pfaden weiter (siehe
+  [Anfrageverhalten](request-behavior.md#startup-order-and-time-budgets)).
+  In der Form der Meldung, die zu diesen Regeln führte (8 Zonen,
+  12 Funkgeräte, ein verweigerter zweiter Heizkreis und drei verweigerte
+  Wärmeerzeuger-Einträge, deren Namen nicht `hsN` sind), braucht die
+  Discovery etwa 700 Pfade und schließt mit etwa 190 der 400 ab. Bei einem
+  Verzeichnis, das aus dem Kontingent gelesen wird, werden auch seine
+  Unterpunkte daraus gelesen. Die spätere Suche nach einem fehlenden Teil
+  (zum Beispiel einem Wurzelpfad, der beim Start mit 503 antwortete) hat
+  dieselbe Grenze.
 
-Die bestehende Steuerungsdiagnose in Schema 18 zeigt Eignung, Optionen,
-Grenzen, Anzeigeschritt und Ablehnungsgrund ohne Messwerte, unbekannte
-Optionstexte oder zusätzliche Abfragen. RRC-Zonen, Kindersicherung, Kopplung
-und Wochenprogramme gehören nicht zu diesen Bedienelementen.
-Die Abfrageintervalle bleiben erhalten; die Discovery großer Zonenregler
-(Zonenseiten zuerst, Kontingent von 400 Pfaden über die 512 hinaus) ist oben
-beschrieben.
+Eine noch größere Anlage endet bei `resource_limit`; die Diagnose nennt dann
+die Grenze (`resource_limit_scope`).
 
-Ich habe die Befehle, Fehlerfälle, Erholung und Übersetzungen mit ausdrücklich
-synthetischen Daten geprüft. Die Bestätigung am Gerät steht aus. Bei einem
-später beauftragten Praxistest müssen Zone und App-Rückmeldung einzeln
-verglichen und die ursprünglichen Einstellungen anschließend
-wiederhergestellt werden. Ich habe für diese Bedienelemente nichts an einer
-Anlage geschrieben.
+### Unterstützte Befehle
+
+Das Präfix ist `/zones/zone{zoneNumber}`. Die Zonenkennungen stammen aus der
+Discovery. Die folgenden Verträge verwenden den vorhandenen
+Ressourcen-Endpunkt des PointT-Gateways.
+
+| Pfadendung | Anfrageinhalt | Aktuelle Voraussetzungen |
+|---|---|---|
+| `/heating/operationMode` | `{"value":"manual"}` | Skalarer `stringValue`, schreibbar, bekannte angebotene Betriebsart |
+| `/cooling/operationMode` | `{"value":"manual"}` | Gleicher Vertrag, mit den Optionen dieser Kühl-Ressource |
+| `/heating/manualRoomSetpoint` | `{"value":20.5}` | Skalarer `floatValue`, schreibbar, Einheit `C`, endliche Grenzen |
+| `/cooling/manualRoomSetpoint` | `{"value":24}` | Gleicher Vertrag, mit den Grenzen dieser Kühl-Ressource |
+
+Die Beispiele sind synthetisch. Sie sind keine Vorgaben und keine
+Aufforderung, diese Temperaturen einzustellen. Nur angebotene Optionen
+`off`, `manual` und `auto` werden freigegeben, auch gültige Teilmengen.
+Unbekannte Optionen lassen sich nicht schreiben. Eine unbekannte oder nicht
+mehr angebotene aktuelle Betriebsart sperrt das Bedienelement vorübergehend.
+
+Der manuelle Wert wird für den manuellen Betrieb gespeichert. Ihn zu ändern
+schaltet die Zone nicht auf manuell, ändert nicht die Wahl zwischen Heizen
+und Kühlen und wirkt nicht auf eine andere Zone. Die Wahl einer Betriebsart
+sendet nur diesen einen Befehl. Ich verlange die aktuelle Berechtigung und
+die Metadaten jeder einzelnen Ressource, statt Einstellungen von einem
+Heizkreis oder einer anderen Zone zu übernehmen.
+
+Das Zahl-Bedienelement verwendet die aktuelle `stepSize`, ohne diese Angabe
+0,5 °C. Ungültige angebotene Schrittweiten sperren das Bedienelement. Seit
+0.9.2 ist die Schrittweite eine Regel des Schreibens: Ein Wert zwischen zwei
+Schritten, gezählt ab dem Minimum, wird abgelehnt, bevor etwas gesendet wird.
+Ohne `stepSize` beträgt die Schrittweite 0,5 °C. Die Zonen-Klimaentität legt
+einen aus °F umgerechneten Wert auf den nächsten Schritt. Fehlermarker,
+ungültige Lesungen, zusammengesetzte Antworten, fehlende Grenzen und
+unerwartete Einheiten sperren das Schreiben. Die eng geprüfte Einheit ist
+`C`; eine Umrechnung aus einer nicht geprüften Einheit der Zone wird nicht
+abgeleitet.
+
+### Bestätigung und Lebenszyklus der Entitäten
+
+Jeder Vorgang sendet höchstens einen PUT und liest danach dieselbe Ressource.
+Eine verlorene PUT-Antwort löst ein Rücklesen aus, nie automatisch einen
+zweiten PUT. Die vorhandenen, begrenzten Rückleseversuche lassen ein
+verzögertes Ergebnis zu. Passende Zahlen in der falschen Zone, eine falsche
+Einheit oder eine ungültige Antwort bestätigen keinen Erfolg. Eine gültige
+Bestätigung bleibt brauchbar, wenn das Gerät gleichzeitig die
+Schreibberechtigung entzieht; das Bedienelement wird dann nicht verfügbar.
+
+Die Vorgänge teilen sich die Sperre des Koordinators. Ein wartender Vorgang
+prüft nach der vorhergehenden Bestätigung erneut die neueste Ressource.
+Anmeldung und Anfragelimits folgen dem vorhandenen Verhalten der Integration.
+
+Das reguläre Abfragen kann ein Bedienelement hinzufügen, wenn gültige
+Metadaten später eintreffen. Ungültige oder veraltete Antworten sperren seine
+Bedienung. Eine erfolgreiche Aktualisierung stellt dieselbe Entität wieder
+her. Neue Bedienelemente haben eine eigene `:control`-Identität und den
+Namen des Werts, den sie anzeigen und ändern, etwa „Heizen: Manueller
+Sollwert“; die Lesung desselben Werts trägt „(Status)“. Seit 0.9.3-beta.7
+enthalten diese Namen kein „einstellen“ mehr; seit 0.9.3-beta.8 folgen
+ihnen die Entitäts-IDs (siehe
+[Entitäts-IDs folgen den Namen](entities.md#entity-ids-follow-the-names)),
+außer du hast sie selbst gesetzt. Bestehende Identitäten der Lesungen und die
+Standardaktivierung bleiben unverändert. Selbst vergebene Namen und
+deaktivierte Zustände werden nicht migriert oder überschrieben.
+
+Diagnose-Schema 18 verwendet den vorhandenen Abschnitt für Bedienelemente,
+um Eignung, bekannte Optionen, Grenzen, Schrittweite der Oberfläche und
+Ablehnungsgründe zu zeigen. Seit 0.9.2 haben die vorübergehenden Sollwerte
+einen eigenen Schreibvertrag, den nur das Zonen-Klima und seine Taste zum
+Aufheben verwenden (vorher: `zone_override_lifecycle_unverified`). Der
+Abschnitt `zone_climates` zeigt je Zone, ob ihr Klima angezeigt wird und
+Betriebsart und Ziel ändern kann, und warum nicht, und unter `writes`, wie
+viele Änderungen abgelehnt, gesendet, durch das Rücklesen bestätigt,
+unbestätigt geblieben oder fehlgeschlagen sind (Zähler und der letzte Schritt,
+keine Werte; der Abschnitt `zone_setpoint_recovery` zählt die oben
+beschriebenen Folgen). Die Diagnose stellt keine zusätzlichen Cloud-Anfragen
+und gibt keine Messwerte und keine unbekannten Betriebsart-Texte preis.
+
+### Grenzen und Nachweise
+
+Betriebsart und Temperatur werden jeweils mit einem PUT eines einzelnen Werts
+gewählt. Auch der vorübergehende Sollwert nimmt eine einzelne Gleitkommazahl;
+ob er aktiv ist, zeigt seine Lesung (0 oder mehr), nicht ein Vergleich mit dem
+aktuellen Schaltpunkt, weil sich das Zeitprogramm der Zone an der bekannten
+Anlage nicht lesen lässt.
+
+RRC-Pfade unter `/zones/zn{id}`, Kindersicherungen, Kopplung und
+Wochenprogramme gehören nicht zu diesen Bedienelementen. Die Auswahl der
+Kennungen und die Abfrageintervalle bleiben unverändert; zur Discovery auf
+großen Zonenreglern (Zonenseiten zuerst, Kontingent von 400 Pfaden über die
+512 hinaus) siehe
+[Discovery auf großen Zonenreglern](#discovery-auf-großen-zonenreglern).
+
+Die [synthetische Fixture](../tests/fixtures/contracts/connectkey/zone-controls.json)
+beschreibt zwei Zonen mit unterschiedlichen Optionen für Heizen und Kühlen,
+Grenzen und Schrittweiten. Die [Tests](../tests/test_zone_controls.py) decken
+einzelne Befehle, Änderungen der Metadaten, ungültige Antworten, verzögerte
+Bestätigungen, Gleichzeitigkeit, Erholung sowie deutsche und englische Namen
+und die nativen Übersetzungen der Optionen in Home Assistant ab.
+
+Die Bestätigung an einem echten Gerät steht noch aus. Ein künftiger, erlaubter
+Test sollte jede gemeldete Zone mit MyBuderus vergleichen, Betriebsart und
+Sollwert vorher festhalten, jeden gewählten Befehl in derselben Zone prüfen
+und danach die ursprünglichen Einstellungen wiederherstellen. Ich habe für
+diese Bedienelemente nichts an einem echten Gerät geschrieben.
 
 Befehle, Fehlerfälle und Erholung sind mit automatisierten Tests geprüft,
-dazu Ruff, Formatprüfung und striktes Mypy. Eine Bestätigung am Gerät
-ersetzen diese Prüfungen nicht.
+dazu Ruff, Formatprüfung und striktes Mypy. Diese Prüfungen belegen keine
+Kompatibilität mit echten Geräten.

@@ -283,19 +283,30 @@ holiday stay selectable. This change is untested on a real installation.
 
 ## Deutsch
 
-Ich habe ICOM-Urlaubszeiten und den WDDW2-Urlaubsmodus in die vorhandene
-Bedienung eingebunden. Die Bestätigung an echten Geräten steht noch aus.
+Ich habe ICOM-Urlaubszeiten und den WDDW2-Urlaubsschalter in die vorhandene
+Urlaubsbedienung eingebunden. Die Formate haben getrennte Verträge und
+Schreibwege. Die Bestätigung an echten Geräten steht noch aus.
 
-ICOM speichert ganze Urlaubstage in gemeldeten Speicherplätzen. Das
-Geräte-Enddatum ist eingeschlossen. Im Kalender von Home Assistant ist das
-Enddatum der erste Tag nach dem Urlaub: Aus `2030-10-26/2030-10-28` wird ein
-Zeitraum vom 26. bis zum exklusiven Ende am 29. Oktober. Der Dialog zeigt
-dagegen die gespeicherten Tage: Ende ist der letzte Urlaubstag (28. Oktober),
-die Auswahl nennt den 26. bis 28. Oktober, und ein Urlaub von einem Tag hat
-denselben Beginn und dasselbe Ende. Unter dem letzten Tag zeigt der Dialog
-die Urlaubsdauer (drei Tage) und den Tag, ab dem wieder Normalbetrieb gilt
-(29. Oktober). Uhrzeiten, Viertelstunden und frei
-wählbare Urlaubsnamen sind für dieses Format nicht vorgesehen.
+| Format | Anzeige und Bedienung | Änderungen |
+|---|---|---|
+| Modern `/holidayMode/list` | Vorhandener Kalender und Dialog | Vorhandene Transaktionen über die Sammlung |
+| ICOM `/system/holidayModes/hm{id}` | Ganztägige Kalenderereignisse und der vorhandene Dialog | Gemeldete Plätze ändern; anlegen nur in einem bestätigt freien Platz; löschen mit einer beschreibbaren Löschressource, bei iCom auch ohne ([siehe unten](#ein-km200-mit-icom-kreise-nach-dem-zeitraum-und-löschen-ohne-löschressource)) |
+| WDDW2 `/system/holidayMode` | Urlaubsschalter und ein Optionsdialog nur für den Modus | Angebotene Werte `on` und `off` mit Rücklesen |
+
+### ICOM: Tage, Speicherplätze und Einstellungen
+
+Die Kennungen der Speicherplätze stammen aus erkannten Ressourcen oder
+Referenzen. Es gibt keine angenommenen fünf Plätze und keine geratene
+Kreiszuordnung. ICOM speichert ganze Urlaubstage; das Enddatum ist
+eingeschlossen. Im Kalender von Home Assistant ist das Ende der erste Tag nach
+dem Urlaub: Aus `2030-10-26/2030-10-28` wird ein Ereignis vom 26. Oktober bis
+zum exklusiven Ende am 29. Oktober. Der Dialog zeigt dagegen die gespeicherten
+Tage: Ende ist der letzte Urlaubstag (28. Oktober), die Liste der Urlaube nennt
+den 26. bis 28. Oktober, und ein Urlaub von einem Tag hat denselben Beginn und
+dasselbe Ende. Unter dem letzten Tag zeigt der Dialog die Urlaubsdauer (drei
+Tage) und den Tag, ab dem wieder Normalbetrieb gilt (29. Oktober). ICOM kennt
+keine Uhrzeitfelder, keine Viertelstunden-Vorgabe und keinen beschreibbaren
+eigenen Urlaubsnamen.
 
 Bei einem iCom-Gateway wählt der Dialog beide Tage in einem Kalender. Tage vor
 dem heutigen Datum des Gateways lassen sich nicht wählen und werden vor dem
@@ -307,195 +318,213 @@ die konstante Temperatur nur mit einer Betriebsart mit konstanter Temperatur
 und die Warmwassereinstellung nur, wenn ein Warmwasserkreis gewählt ist.
 Ausgeblendete Felder behalten ihre Werte.
 
-Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
-aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit jeder
-Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) gleich und
-ohne Umrechnung an. Eine fehlende oder fehlerhafte Antwort
-gilt nicht als freier Platz. Nur die oben genannten bekannten Leerkennungen
-geben einen Platz für das Anlegen frei. Wie in der neuen Urlaubsliste liegen
-die Tage zwischen 2000 und 2100; andere Tage lehnt der Dialog mit eigener
-Meldung ab, bevor etwas gesendet wird. Die konstante Temperatur lässt sich
-nur zusammen mit der entsprechenden Betriebsart ändern. Manche Gateways bieten
-diese Betriebsarten an, melden aber kein `fixTemperature`. In einem solchen
-Platz lasse ich nur diese beiden Betriebsarten weg: Ein neuer Urlaub beginnt
-dort mit `AUTO_SAT`, wenn angeboten, sonst mit `ECO` (oder der ersten
-angebotenen Betriebsart), und ein gespeicherter Urlaub mit konstanter
-Temperatur bleibt nur lesbar.
+Die Leerkennungen unbenutzter Plätze `2009-01-01/2009-01-01`,
+`2016-01-01/2016-01-01` und `2017-01-01/2017-01-01` werden keine
+Kalenderereignisse. Fehlende, ungültige oder nicht verfügbare Tage machen einen
+Platz nicht frei. Diese reservierten Kennungen lassen sich nicht als neuer
+Urlaub senden. Wie in der neuen Urlaubsliste liegen die Tage zwischen 2000 und
+2100; andere Tage lehnt der Dialog mit eigener Meldung ab, bevor etwas gesendet
+wird.
+
+Ein neuer Urlaub nimmt den ersten Speicherplatz in Nummernfolge, der unbenutzt
+ist oder dessen Urlaub bereits vorbei ist. Vorbei ist ein Urlaub, wenn sein
+letzter Tag vor dem heutigen Datum des Gateways liegt: Uhrzeit von Home
+Assistant plus die letzte Abweichung der Gateway-Uhr (`/gateway/DateTime`), in
+der Zeitzone der Urlaube; ohne gültige Gateway-Uhr gilt das Datum von Home
+Assistant. Am letzten Tag behält ein Urlaub seinen Platz. Direkt vor dem
+Überschreiben lese ich den Platz erneut; hat die App dort inzwischen einen
+neuen Urlaub eingetragen, wird nichts gesendet. Der vergangene Urlaub
+verschwindet danach aus dem Kalender. Ist kein Platz frei, bietet der Dialog
+trotzdem einen neuen Urlaub an und nennt, wie viele Urlaube das Gateway
+speichert, statt etwas zu senden. Erwartet, an keiner echten Anlage getestet.
+
+Ein neuer Urlaub beginnt mit der Heizbetriebsart `AUTO_SAT` (wie Samstag) und
+der Warmwasser-Betriebsart `OFF`, wenn der Speicherplatz diese anbietet; sonst
+bleiben die Betriebsarten des Platzes. Beide bleiben im Dialog änderbar, und
+ein neuer Urlaub aus dem Kalender nutzt dieselben Werte. Beim Bearbeiten eines
+Urlaubs bleiben seine Betriebsarten erhalten. Erwartet, ungetestet.
+
+Hat ein iCom-Gateway noch keinen Urlaub, öffnet der Dialog direkt das Formular
+für einen neuen Urlaub. Die Heizbetriebsart übernehme ich nur, wenn der Urlaub
+für einen Heizkreis gilt, und die konstante Temperatur nur zusammen mit einer
+Betriebsart mit konstanter Temperatur; die Warmwasser-Betriebsart nur, wenn er
+für einen Warmwasserkreis gilt. Sonst behält der Platz seine Werte, und dafür
+wird nichts gesendet.
+
+Jeder Speicherplatz liefert sein eigenes `assignedTo`, `hcMode`, `dhwMode` und
+optional `fixTemperature`. Zuordnungslisten und angebotene Betriebsarten müssen
+gültig sein. Jede Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`,
+`Celsius`) zählt gleich, ohne Skalierung. Änderungen verlangen das Schreibrecht
+der Ressource, die aktuellen Grenzen und eine gegebenenfalls gemeldete
+Schrittweite. Die konstante Temperatur lässt sich nur mit `FIX_TEMP` oder
+`FIX_TEMPERATURE` ändern. Manche Gateways bieten diese Betriebsarten an, melden
+aber kein `fixTemperature`. In einem solchen Platz lasse ich nur diese beiden
+Betriebsarten weg: Ein neuer Urlaub beginnt dort mit `AUTO_SAT`, wenn
+angeboten, sonst mit `ECO` (oder der ersten angebotenen Betriebsart), und ein
+gespeicherter Urlaub mit einer Betriebsart mit konstanter Temperatur bleibt nur
+lesbar. Nicht unterstützte Felder werden weggelassen. Unvollständige Verträge
+bleiben lesbar, ohne Schreibzugriffe aus dem Kalender freizugeben.
+
+Ein Platz wird ein Ereignis, auch wenn mehrere Kreise ihn als aktiv melden.
+Moderne und ICOM-Kennungen bleiben getrennt. Gleiche Tage allein belegen nicht,
+dass zwei verschiedene Quellformate dieselbe Einstellung meinen; sie werden
+deshalb nicht stillschweigend zusammengeführt.
 
 Die Löschaktion bleibt als Button im Dialog. Sie erscheint nur, wenn die
 zugehörige Löschressource Schreibrechte meldet (bei iCom auch ohne
-Löschressource, siehe unten), und öffnet die Bestätigung.
-Die Ressource muss das skalare Textformat ohne Einheit liefern. Falls sie
-Optionen meldet, muss der Löschbefehl `TRUE` darin enthalten sein.
-Es gibt kein zusätzliches Aktionsmenü. WDDW2 erhält einen Ein-/Aus-Schalter
-und einen Dialog für diesen Modus, weil das Gerät dort keine Zeiträume
-speichert.
+Löschressource, siehe unten), und öffnet die Bestätigung. Es gibt kein
+zusätzliches Aktionsmenü. WDDW2 erhält einen Ein-/Aus-Schalter und einen Dialog
+für diesen Modus, weil das Gerät dort keine Zeiträume speichert.
 
 Die Einstellungen jedes Speicherplatzes erscheinen außerdem als deaktivierte
-Diagnosesensoren mit der Nummer des Platzes im Namen: **Anlage – Urlaubszeit
-2 – Heizung** (`hcMode`), **Anlage – Urlaubszeit 2 – Warmwasser**
-(`dhwMode`), **Anlage – Urlaubszeit 2 – Konstante Temperatur**
-(`fixTemperature`) und **Anlage – Urlaubszeit 2 – Löschen** (die
-Löschressource), mit den Entitäts-IDs `sensor.<gerät>_anlage_urlaubszeit_2_heizung`,
-`…_urlaubszeit_2_warmwasser`, `…_urlaubszeit_2_konstante_temperatur` und
-`…_urlaubszeit_2_loschen`. Der Löschsensor zeigt Ein oder Aus: `TRUE` oder
-`true` (auch `1`) ist Ein, `FALSE` oder `false` (auch `0`) ist Aus, jeder
-andere Wert ist unbekannt.
+Diagnosesensoren mit der Nummer des Platzes im Namen: **Anlage – Urlaubszeit 2
+– Heizung** (`hcMode`), **Anlage – Urlaubszeit 2 – Warmwasser** (`dhwMode`),
+**Anlage – Urlaubszeit 2 – Konstante Temperatur** (`fixTemperature`) und
+**Anlage – Urlaubszeit 2 – Löschen** (die Löschressource), mit den Entitäts-IDs
+`sensor.<gerät>_anlage_urlaubszeit_2_heizung`, `…_urlaubszeit_2_warmwasser`,
+`…_urlaubszeit_2_konstante_temperatur` und `…_urlaubszeit_2_loschen`. Der
+Löschsensor zeigt Ein oder Aus: `TRUE` oder `true` (auch `1`) ist Ein, `FALSE`
+oder `false` (auch `0`) ist Aus, jeder andere Wert ist unbekannt.
 
 Bis 0.9.3-beta.6 hießen diese Sensoren in jedem Platz gleich (**Anlage – Hc
 Mode**, **Anlage – Dhw Mode**, **Anlage – Fix Temperature**, **Anlage –
 Delete**; der Löschsensor zeigte den Rohwert `true` oder `false`); Home
 Assistant hat ihre Entitäts-IDs daher durchnummeriert (`…_anlage_hc_mode`,
-`…_anlage_hc_mode_2` …). Beim ersten Start nach dem Update ändere ich eine
-solche Entitäts-ID einmal auf die des neuen Namens, wie sie eine
-Neuinstallation vergibt, bevor die Entitäten hinzugefügt werden. Es wechselt
-nur eine Entitäts-ID, die genau so aussieht, wie Home Assistant sie aus dem
-alten Namen gebildet hat: Gerätename (oder der Name, den du dem Gerät gegeben
-hast), ab Home Assistant 2026.9 mit dem Bereich des Geräts davor, dann der
-alte Name in der Sprache von Home Assistant, so oder mit der Nummer von Home
-Assistant (`_2`, `_3` …, auch wenn die davor fehlt). Sie wechselt nur, wenn
-die neue Entitäts-ID frei ist; Einstellungen und Verlauf bleiben bei der
-Entität. Jede andere Entitäts-ID, etwa eine in Home Assistant selbst gesetzte,
-bleibt, auch wenn sie gleich endet. Haben zwei Gateways denselben
-Gerätenamen, bekommt derselbe Sensor des Gateways mit der niedrigeren Nummer
-die neue Entitäts-ID, egal welches Gateway zuerst startet; der andere behält
-seine Entitäts-ID.
+`…_anlage_hc_mode_2` …). Beim ersten Start nach dem Update, bevor die Entitäten
+hinzugefügt werden, ändere ich eine solche Entitäts-ID einmal auf die des neuen
+Namens, wie sie eine Neuinstallation vergibt. Es wechselt nur eine Entitäts-ID,
+die genau so aussieht, wie Home Assistant sie aus dem alten Namen gebildet hat:
+Gerätename (oder der Name, den du dem Gerät gegeben hast), ab Home Assistant
+2026.9 mit dem Bereich des Geräts davor, dann der alte Name in der Sprache von
+Home Assistant, so oder mit der Nummer von Home Assistant (`_2`, `_3` …, auch
+wenn die davor fehlt). Sie wechselt nur, wenn die neue Entitäts-ID frei ist;
+Einstellungen und Verlauf bleiben bei der Entität. Jede andere Entitäts-ID,
+etwa eine in Home Assistant selbst gesetzte, bleibt, auch wenn sie gleich
+endet. Haben zwei Gateways denselben Gerätenamen, bekommt derselbe Sensor des
+Gateways, dessen Entitäts-ID die niedrigere Nummer hatte, die neue Entitäts-ID,
+egal welches Gateway zuerst startet; der andere behält seine Entitäts-ID.
 
-Vor dem ersten Schreiben prüfe ich, ob alle zu ändernden Felder schreibbar
-sind; ein nicht schreibbares Feld stoppt die Änderung, bevor etwas gesendet
-wird. Jedes geänderte ICOM-Feld schreibe ich direkt nach einem vollständigen
-Lesen des Speicherplatzes: dem ersten oder dem Zurücklesen des vorigen
-Schritts. Danach lese ich den Platz nach 0,5 s erneut, falls der Wert noch
-fehlt, nach weiteren 1 und 2 s; bei einem Gateway mit dem Gerätetyp `icom`
-nach 1, 2, 3 und 4 s. Eine verlorene Antwort klärt dieses
-Zurücklesen, gesendet wird nie ein zweites Mal. Antwortet das Zurücklesen für
-ein Feld des Platzes mit HTTP 404 (nicht gefunden), lese ich ebenso erneut:
-Ein KM200 mit iCom hat direkt nach einer angenommenen Änderung kurz so
-geantwortet. Bleibt der 404 bei jedem Zurücklesen, melde ich die Änderung wie
-bei einer andauernden Zeitüberschreitung als nicht bestätigt. Ein 404 vor der
-ersten Änderung stoppt sie weiterhin, bevor etwas gesendet wird. Eine Änderung, die die Cloud
-mit einem Client-Fehler ablehnt (HTTP 400 bis 499 außer 401, 408, 429 und
-499), melde ich wie andere Änderungen als abgelehnt, bei HTTP 412 mit dem
-Hinweis auf die fehlende Vorbedingung: Sie wird nicht zurückgelesen, nichts
-weiter wird gesendet, und der angezeigte Platz bleibt aktuell. Ebenso bei
-einem Schritt, dessen Anfrage gar nicht gesendet wurde (Ratenbegrenzung,
+### Transaktionen und Wiederherstellung
+
+ICOM verwendet skalare PUT-Inhalte wie `{"value":"OFF"}`. Zuordnungen verwenden
+den eigenen Inhalt `{"values":["hc2"]}`. Das Löschen sendet `{"value":"TRUE"}`
+an die Ressource `delete` des gewählten Platzes. Das sind synthetische
+Protokollbeispiele, keine Befehle, die an einer Anlage ausgeführt werden
+sollen. Das Löschen verlangt eine beschreibbare skalare Textressource ohne
+Einheit. Meldet sie erlaubte Werte, muss der dokumentierte Befehl `TRUE` darin
+enthalten sein. Ein Platz eines iCom-Gateways ohne Löschressource wird [weiter
+unten](#ein-km200-mit-icom-kreise-nach-dem-zeitraum-und-löschen-ohne-löschressource)
+behandelt.
+
+Vor dem Bearbeiten lese ich die bekannten Ressourcen des gewählten Platzes
+erneut. Geänderte Einstellungen schreibe ich in dieser Reihenfolge:
+Warmwasser-Betriebsart, Heizbetriebsart, konstante Temperatur, Kreiszuordnung
+und zuletzt der Zeitraum. Unveränderte Felder werden übersprungen. Vor der
+ersten Änderung prüfe ich, ob jedes zu ändernde Feld schreibbar ist; ein nicht
+schreibbares Feld stoppt die Änderung, bevor etwas gesendet wird. Jede Änderung
+beginnt direkt nach einem vollständigen Lesen des Platzes: dem ersten oder dem
+Zurücklesen des vorigen Schritts. Nach jeder Änderung lese ich den Platz nach
+0,5 s erneut und, falls der Wert noch fehlt, nach weiteren 1 und 2 s. Bei einem
+Gateway, das den Gerätetyp `icom` meldet, folgt das Zurücklesen nach 1, 2, 3
+und 4 s. Eine verlorene Antwort auf eine Änderung klärt dieses Zurücklesen, nie
+ein zweites Senden. Antwortet das Zurücklesen für ein Feld des Platzes mit HTTP
+404 (nicht gefunden), lese ich ebenso erneut: Ein KM200 mit iCom hat direkt
+nach einer angenommenen Änderung kurz so geantwortet. Bleibt der 404 bei jedem
+Zurücklesen, melde ich die Änderung wie bei einer andauernden
+Zeitüberschreitung als nicht bestätigt. Ein 404 vor der ersten Änderung stoppt
+sie weiterhin, bevor etwas gesendet wird. Eine Änderung, die die Cloud mit
+einem Client-Fehler ablehnt (HTTP 400 bis 499 außer 401, 408, 429 und 499),
+melde ich wie andere Änderungen als abgelehnt, bei HTTP 412 mit dem Hinweis auf
+die fehlende Vorbedingung: Sie wird nicht zurückgelesen, nichts weiter wird
+gesendet, und der angezeigte Platz bleibt aktuell. Ebenso bei einem Schritt,
+der gestoppt wurde, bevor seine Anfrage gesendet war (ein Anfragelimit, eine
 abgelaufene Anmeldung, keine Zeit mehr für die Anfrage): Der Platz zeigt
-weiter, was direkt davor gelesen wurde, auch solange eine Ratenbegrenzung die
-nächsten Lesungen zurückhält. Wurde ein
-früherer Schritt derselben Änderung schon übernommen, melde ich die Änderung
-stattdessen als nicht bestätigt. Kreiszuordnungen vergleiche
-ich als Menge und sende sie in der gemeldeten Reihenfolge des Platzes. Die
-Reihenfolge ist Warmwasser, Heizung, konstante Temperatur, Kreiszuordnung und
-zuletzt der Zeitraum. Bei Konflikten oder Fehlern bricht
-der Ablauf ab. Bereits ausgeführte Schritte können dabei bestehen bleiben.
-Es gibt weder automatische Schreibwiederholungen noch ein eigenmächtiges
-Zurücksetzen. Unsichere Anzeigen werden bis zur nächsten erfolgreichen
-regulären Abfrage als nicht verfügbar behandelt.
+weiter, was direkt davor gelesen wurde, auch solange ein Anfragelimit die
+nächsten Lesungen zurückhält. Wurde ein früherer Schritt derselben Änderung
+schon übernommen, melde ich die Änderung stattdessen als nicht bestätigt. Eine
+Änderung eines anderen Felds in der App, ein fehlendes Schreibrecht, ein
+abgelehnter Wert oder ein nicht passendes Zurücklesen stoppt die Transaktion.
+Kein Schreibzugriff wird automatisch wiederholt, und es wird kein Zurücksetzen
+versucht. Kreiszuordnungen vergleiche ich als Menge und sende sie in der
+Reihenfolge, die der Platz meldet.
 
-Ich habe die Abläufe mit synthetischen Daten geprüft. Diagnose-Schema 19
-nennt die erkannten Formate, enthält aber keine Urlaubszeiten, Namen,
-Zuordnungen, aktuellen Betriebsarten oder Temperaturen. Es entstehen dadurch
-keine zusätzlichen Cloud-Abfragen. Echte Schreibtests an ICOM- und
-WDDW2-Geräten sowie die Bestätigung ihrer jeweiligen Metadaten stehen aus.
+Ein Netzwerk-, Anmelde- oder Dienstfehler kann frühere Schritte bereits
+übernommen lassen. Die Integration macht unsichere Werte ungültig, und die
+reguläre Abfrage stellt sie wieder her. Erfolgreich erneut gelesene
+Teilergebnisse bleiben sichtbar. Eine erfolgreiche Kalenderänderung wird erst
+gemeldet, wenn alle angeforderten Werte übereinstimmen. PointT hat für diese
+Abfolge kein atomares Compare-and-Set; eine gleichzeitige Änderung im
+verbleibenden Anfragefenster lässt sich nicht ausschließen.
 
-Ein neuer Urlaub nimmt den ersten Speicherplatz in Nummernfolge, der leer ist
-oder dessen Urlaub bereits vorbei ist. Vorbei ist ein Urlaub, wenn sein
-letzter Tag vor dem heutigen Datum des Gateways liegt: Uhrzeit von Home
-Assistant plus die letzte Abweichung der Gateway-Uhr (`/gateway/DateTime`),
-in der Zeitzone der Urlaube; ohne gültige Gateway-Uhr gilt das Datum von Home
-Assistant. Am letzten Tag behält ein Urlaub seinen Platz. Direkt vor dem
-Überschreiben lese ich den Platz erneut; hat die App dort inzwischen einen
-neuen Urlaub eingetragen, wird nichts gesendet. Der vergangene Urlaub
-verschwindet danach aus dem Kalender. Ist kein Platz frei, bietet der Dialog
-trotzdem einen neuen Urlaub an und nennt bei der Auswahl, wie viele Urlaube
-das Gateway speichert, statt etwas zu senden. Erwartet, an keiner echten
-Anlage getestet.
+### Ein KM200 mit iCom: Kreise nach dem Zeitraum und Löschen ohne Löschressource
 
-Ein neuer Urlaub beginnt mit der Heizbetriebsart `AUTO_SAT` (wie Samstag) und
-der Warmwasser-Betriebsart `OFF`, wenn der Speicherplatz diese anbietet;
-sonst bleiben die Betriebsarten des Platzes. Beide bleiben im Dialog
-änderbar, ein neuer Urlaub aus dem Kalender nutzt dieselben Werte. Beim
-Bearbeiten bleiben die Betriebsarten erhalten. Erwartet, ungetestet.
-
-Hat ein iCom-Gateway noch keinen Urlaub, öffnet der Dialog direkt das
-Formular für einen neuen Urlaub. Die Heizbetriebsart übernehme ich nur, wenn
-der Urlaub für einen Heizkreis gilt, und die konstante Temperatur nur
-zusammen mit einer Betriebsart mit konstanter Temperatur; die
-Warmwasser-Betriebsart nur, wenn er für einen Warmwasserkreis gilt. Sonst
-behält der Platz seine Werte, und dafür wird nichts gesendet.
-
-CHLINDE hat den Pull Request #149 an einem KM200 mit iCom getestet: Urlaube
-anlegen, ändern und löschen, Urlaube nur für die Heizung und nur für das
-Warmwasser sowie Urlaube von einem Tag. Daraus habe ich in 0.9.3 übernommen:
-den letzten Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem
-404, Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem
-Kalender und die Betriebsarten nicht gewählter Kreise. Meine Übernahme ist
-erwartet gleichwertig, an keiner echten Anlage getestet.
-
-Im Pull Request #156 hat CHLINDE den gemeinsamen Kalender für beide Tage mit
-den markierten Tagen und die Felder für die gewählten Kreise ergänzt und den
-Dialog an einem KM200 geprüft. Ich habe ihn in 0.9.3 mit einer Änderung
-übernommen: Die Tage eines anderen Urlaubs bleiben wählbar. Diese Änderung ist
-an keiner echten Anlage getestet.
-
-CHLINDE hat außerdem zwei Eigenheiten eines KM200 mit iCom getestet: Eine
-Kreisliste, die vor dem Zeitraum an einen freien Platz geht, beantwortet das
-Gateway mit HTTP 204, behält aber keinen Kreis; sobald der Zeitraum gesetzt
-ist, trägt es selbst Kreise ein (dort zwei). In der Reihenfolge Betriebsarten,
-Zeitraum, Kreise entstand der Urlaub und erschien auch in der App des
-Herstellers. Die Plätze haben keine Löschressource (HTTP 403 bei der
-Erkennung); den Zeitraum eines Platzes auf den Leerwert eines freien Platzes
-zu setzen, löschte den Urlaub zuverlässig, auch mit allen fünf Plätzen belegt
-und nach einem Neustart von Home Assistant. Ab 0.9.3-beta.7 gehe ich so damit
-um; meine Umsetzung ist erwartet gleichwertig, an keiner echten Anlage
+CHLINDE hat im Pull Request #149 zwei Eigenheiten eines KM200 mit iCom
 getestet:
 
-- **Neuer Urlaub:** Die Reihenfolge bleibt. Nur wenn das Gateway die Kreise
-  eines freien Platzes (auch eines mit vergangenem Urlaub) mit Erfolg
-  beantwortet und das Zurücklesen danach gar keinen Kreis zeigt, ohne dass
-  sich etwas anderes geändert hat, folgt als Nächstes der Zeitraum. Kreise,
-  die das Gateway dabei selbst einträgt, gelten dann nicht als Konflikt,
-  solange der Platz sie anbietet und jeder nur einmal vorkommt. Weichen sie
-  von den gewählten ab, gehen die Kreise noch einmal hinaus. Jede Anfrage
-  geht einmal; eine verlorene Antwort, ein Fehler oder andere Kreise führen
-  nie zum Zeitraum. Hat ein Gateway das einmal gezeigt, bekommen weitere neue
-  Urlaube dort bis zum Neustart von Home Assistant gleich zuerst den
-  Zeitraum. Ein neuer Urlaub in einem iCom-Platz hat Zeit für sieben
-  Schritte mit je einem Zurücklesen statt der fünf anderer
-  Urlaubsänderungen, damit auch bei einer langsamen Cloud Zeit für den
-  Zeitraum und die Kreise danach bleibt.
-- **Neuer Urlaub nicht bestätigt:** Nur die Urlaubsliste eines K30 oder K40
-  merkt sich einen nicht bestätigten neuen Urlaub zehn Minuten lang. In einem
-  iCom-Platz belegt ein weiterer Versuch den nächsten freien Platz; die
-  Meldung bittet deshalb, die Urlaube unter **Urlaubszeiten verwalten** oder
-  in der App des Herstellers zu prüfen, bevor du es erneut versuchst.
-- **Abbruch zwischen Zeitraum und Kreisen:** Werden die Kreise danach nicht
-  bestätigt (abgelehnt, nicht übernommen, keine Antwort, Ratenbegrenzung),
-  wird nichts zurückgenommen oder erneut gesendet. Der Urlaub bleibt mit den
-  Kreisen, die das Gateway gewählt hat, und Dialog oder Kalender sagen, dass
-  er mit seinem Zeitraum gespeichert ist und seine Kreise (**Anwenden auf**)
-  zu prüfen sind. Ein solcher Abbruch ist am Gateway nicht getestet
-  (erwartet, ungetestet).
-- **Löschen ohne Löschressource:** Nur bei einem iCom-Gateway und nur für
-  einen Platz, dessen Löschressource bei der Erkennung HTTP 403 oder 404
-  meldete, bieten Dialog und Kalender das Löschen trotzdem an. Der Löschbefehl
-  `TRUE` geht einmal hinaus wie bei jedem anderen Platz; an einem KM200 ist
-  das erwartet, ungetestet. Lehnt das Gateway ihn mit einem Client-Fehler ab,
-  setze ich den Zeitraum des Platzes auf den Leerwert eines freien Platzes
-  desselben Gateways, direkt davor gelesen; nur einer der drei bekannten
-  Leerwerte wird verwendet. Gelöscht ist der Urlaub, wenn Zeitraum und Kreise
-  leer zurückgelesen werden. Einen abgelehnten Löschbefehl sende ich bis zum
-  Neustart von Home Assistant nicht erneut. Sind alle Plätze belegt, gilt
-  der zuletzt an diesem Gateway gesehene Leerwert: Ich bewahre ihn in einer
-  privaten Datei je Gateway auf, nur bei iCom-Gateways mit solchen Plätzen,
-  nur mit diesem Wert und mit einem Hash statt der Gateway-ID im Namen; sie
-  wird mit dem Eintrag entfernt. Ohne einen solchen Wert sende ich nichts
-  weiter, und der Dialog erklärt, wie es weitergeht. Ließ sich ein
-  möglicherweise freier Platz gerade nicht lesen, sagt die Meldung das,
-  statt alle Plätze als belegt zu nennen; ein neuer Versuch einige Minuten
-  später kann seinen Leerwert finden. Gateways mit
-  Löschressource löschen genau wie bisher, ebenso ein HMI800 HP Light: Dort
-  bleibt das Löschen an eine Löschressource gebunden.
+- Eine Kreisliste, die vor dem Zeitraum an einen freien Platz geht, beantwortet
+  das Gateway mit HTTP 204, der Platz behält aber keinen Kreis. Sobald der
+  Zeitraum gesetzt ist, trägt das Gateway selbst Kreise ein (dort zwei). In der
+  Reihenfolge Betriebsarten, Zeitraum, Kreise geschrieben, entstand ein neuer
+  Urlaub und erschien auch in der App des Herstellers.
+- Die Plätze haben keine Löschressource (HTTP 403 bei ihrer Erkennung). Den
+  Zeitraum eines Platzes auf den Leerwert eines freien Platzes zu setzen,
+  löschte den Urlaub zuverlässig: Das Gateway leerte seine Kreise selbst, und
+  der Urlaub verschwand in Home Assistant und in der App des Herstellers, auch
+  mit allen fünf Plätzen belegt und nach einem Neustart von Home Assistant.
+
+Ab 0.9.3-beta.7 gehe ich mit beidem so um. Meine Umsetzung dieser Wege soll wie
+die getestete arbeiten; sie ist erwartet, an keiner echten Anlage getestet.
+
+**Ein neuer Urlaub.** Die Reihenfolge bleibt: Warmwasser-Betriebsart,
+Heizbetriebsart, konstante Temperatur, Kreise, Zeitraum. Nur wenn das Gateway
+die Kreise eines freien Platzes (auch eines mit vergangenem Urlaub) mit Erfolg
+beantwortet und das Zurücklesen danach gar keinen Kreis zeigt, ohne dass sich
+etwas anderes geändert hat, folgt als Nächstes der Zeitraum. Kreise, die das
+Gateway zusammen mit dem Zeitraum selbst einträgt, gelten dann nicht als
+Konflikt, solange der Platz sie anbietet und jeder nur einmal vorkommt. Weichen
+sie von den gewählten Kreisen ab, werden die Kreise noch einmal gesendet. Jede
+Anfrage geht einmal hinaus; eine verlorene Antwort, ein Fehler oder andere
+Kreise im Zurücklesen führen nie zum Zeitraum. Hat ein Gateway das einmal
+gezeigt, bekommen weitere neue Urlaube dort bis zum Neustart von Home Assistant
+gleich zuerst den Zeitraum und danach die Kreise. Ein neuer Urlaub in einem
+iCom-Platz hat Zeit für sieben Schritte mit je einem Zurücklesen statt der fünf
+anderer Urlaubsänderungen, damit auch bei einer langsamen Cloud Zeit für den
+Zeitraum und die Kreise danach bleibt.
+
+**Ein neuer Urlaub, der nicht bestätigt wird.** Nur die Urlaubsliste eines K30
+oder K40 merkt sich einen neuen Urlaub, der nicht bestätigt werden konnte, zehn
+Minuten lang. In einem iCom-Platz belegt ein weiterer Versuch den nächsten
+freien Platz; die Meldung bittet dich deshalb, die Urlaube unter
+**Urlaubszeiten verwalten** oder in der App des Herstellers zu prüfen, bevor du
+es erneut versuchst.
+
+**Abbruch zwischen Zeitraum und Kreisen.** Werden die Kreise nach dem Zeitraum
+nicht bestätigt (abgelehnt, nicht übernommen, keine Antwort, ein Anfragelimit),
+wird nichts zurückgenommen oder erneut gesendet: Der Urlaub bleibt mit den
+Kreisen, die das Gateway gewählt hat, und Dialog oder Kalender sagen, dass er
+mit seinem Zeitraum gespeichert ist und seine Kreise (**Anwenden auf**) zu
+prüfen sind. Ein solcher Abbruch ist am Gateway nicht getestet (erwartet,
+ungetestet).
+
+**Löschen ohne Löschressource.** Nur bei einem iCom-Gateway und nur für einen
+Platz, dessen Löschressource bei der Erkennung HTTP 403 oder 404 meldete,
+bieten Dialog und Kalender das Löschen trotzdem an. Der Löschbefehl `TRUE` geht
+einmal hinaus wie bei jedem anderen Platz; an einem KM200 ist das erwartet,
+ungetestet. Lehnt das Gateway ihn mit einem Client-Fehler ab, setze ich den
+Zeitraum des Platzes auf den Leerwert eines freien Platzes desselben Gateways,
+direkt davor gelesen; nur einer der drei bekannten Leerwerte wird verwendet.
+Gelöscht ist der Urlaub, wenn Zeitraum und Kreise leer zurückgelesen werden.
+Einen abgelehnten Löschbefehl sende ich bis zum Neustart von Home Assistant
+nicht erneut. Sind alle Plätze belegt, gilt der zuletzt an diesem Gateway
+gesehene Leerwert: Ich bewahre ihn in einer privaten Datei je Gateway auf, nur
+bei iCom-Gateways mit solchen Plätzen, nur mit diesem Wert und mit einem Hash
+statt der Gateway-ID im Namen; sie wird mit dem Eintrag entfernt. Ohne einen
+solchen Wert sende ich nichts weiter, und der Dialog erklärt, wie es
+weitergeht. Ließ sich ein möglicherweise freier Platz gerade nicht lesen, sagt
+die Meldung das, statt alle Plätze als belegt zu nennen; ein neuer Versuch
+einige Minuten später kann seinen Leerwert finden. Gateways mit Löschressource
+löschen genau wie bisher, ebenso ein HMI800 HP Light: Dort bleibt das Löschen
+an eine Löschressource gebunden.
 
 Die Diagnose eines iCom-Gateways zeigt diese Wege unter `holiday_writes`
 (ja/nein und Zähler, keine Daten oder Werte) und unter `last_write` eine Spur
@@ -503,16 +532,61 @@ der letzten Urlaubsänderung: die Feldnamen, die sie geplant, gesendet und
 bestätigt gesehen hat, wo sie endete und wie (siehe
 [Diagnose](diagnostics.md#icom-gateways)).
 
-Aus der Komponentenliste `/system/info` lese ich nur Typ (`Id`) und Token
-(`Tok`) und wende zwei Regeln an, die nur Auswahl wegnehmen: Bei einem
-HMI800 HP Light (`Id` 240) ändere ich bei einem Urlaub nur den Zeitraum. Der
-Dialog zeigt nur Beginn und Ende (und das Löschen, wenn der Platz es
-erlaubt); Kreise, Betriebsarten und konstante Temperatur bleiben, wie der
-Speicherplatz sie hat, auch wenn sie nicht lesbar sind oder kein Kreis
-zugeordnet ist. Gesendet wird genau ein PUT von `startStop` mit
-Zurücklesen; jede andere Änderung lehnt die Transaktion vor dem ersten
-Schreiben ab. Programmauswahl, Temperaturstufen Komfort und Eco und das
-Bearbeiten der Wochenprogramme des Heizkreises biete ich dort nicht an; die
-Anzeigen bleiben, Warmwasser-Stufen und -Programme ebenfalls. Bei Token 16
-biete ich die Heizkreise der Tokens 24 bis 27 nicht neu an. Beide Fälle habe
-ich an keiner Anlage gesehen; sie sind erwartet, aber ungetestet.
+Der WDDW2-Modus ist von diesen Plätzen unabhängig. Er erzeugt keine
+Kalenderereignisse und nimmt keine Urlaubstage an. Eine unbekannte aktuelle
+Betriebsart, fehlende Schreibrechte oder nicht verfügbare Ein/Aus-Optionen
+sperren seinen Schalter.
+
+### Regeln aus der Komponentenliste (erwartet, ungetestet)
+
+Ich lese die Komponentenliste `/system/info` und wende zwei Regeln auf Urlaube
+an. Ich verwende von jedem Eintrag nur den Komponententyp (`Id`) und sein Token
+(`Tok`), nie eine Seriennummer, einen Namen oder eine Version, und die Regeln
+nehmen nur Auswahlmöglichkeiten weg:
+
+- **HMI800 HP Light (`Id` 240):** Mit einem solchen Regler ändere ich bei einem
+  Urlaub nur den Zeitraum. Der Dialog zeigt nur Beginn und Ende (und die
+  Löschtaste, wo der Platz es erlaubt); Kreise, Heiz- und
+  Warmwasser-Betriebsart und die konstante Temperatur bleiben, wie der Platz
+  sie hat, auch wenn sie nicht lesbar sind oder kein Kreis zugeordnet ist. Eine
+  Änderung sendet genau ein PUT von `startStop` und liest es zurück; jedes
+  andere Feld wird vor dem ersten PUT abgelehnt. Ein neuer Urlaub erhält nur
+  seinen Zeitraum, auch in einem freien Platz ohne Kreise. Die Programmauswahl
+  des Heizkreises, seine Bedienelemente für die Temperaturstufen Komfort und
+  Eco und das Bearbeiten seiner Wochenprogramme werden dort nicht angeboten;
+  ihre Anzeigen bleiben, und Warmwasser-Stufen und -Programme bleiben ebenfalls
+  (siehe [Heizungsbedienung](heating-controls.md)).
+- **Token 16:** Hat ein Eintrag das Token 16, sind die Heizkreise der Tokens 24
+  bis 27 (`hc1` bis `hc4`) erwartungsgemäß für einen Urlaub nicht verfügbar.
+  Der Dialog bietet diese Kreise für einen Urlaub nicht mehr an; ein Kreis, den
+  der Platz bereits hat, bleibt.
+
+Eine Anlage mit einem dieser Fälle habe ich noch nicht gesehen; beide Regeln
+sind erwartet, ungetestet. Die Diagnose eines iCom-Gateways nennt die Paare aus
+`Id` und `Tok` und ob eine Regel greift.
+
+### Grenzen der Prüfung
+
+Ich habe synthetische Fälle für Parser, Transaktionen, HTTP-Hüllen und den
+Dialog in Home Assistant geprüft. Das Diagnose-Schema 19 nennt das erkannte
+Format ohne Urlaubstage, Namen, Zuordnungen, aktuelle Betriebsarten oder
+Temperaturen. Es stellt keine zusätzlichen Cloud-Anfragen. Die normale
+Discovery und Abfrage behalten ihre bestehenden Grenzen. Ich habe diese Arbeit
+nicht an einem ICOM- oder WDDW2-Gerät installiert und keine Schreibtests an
+echten Geräten durchgeführt. Nicht unterstützte Metadaten der Löschressource
+lassen das Löschen nicht verfügbar.
+
+CHLINDE hat den Pull Request #149 an einem KM200 mit iCom getestet: Urlaube
+anlegen, ändern und löschen, Urlaube nur für die Heizung und nur für das
+Warmwasser sowie Urlaube von einem Tag. Daraus habe ich in 0.9.3 übernommen:
+den letzten Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem
+404, die Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem
+Kalender und die Betriebsarten nicht gewählter Kreise. Meine Übernahme dieser
+Teile soll genauso arbeiten; sie ist erwartet, an keiner echten Anlage
+getestet.
+
+Im Pull Request #156 hat CHLINDE den gemeinsamen Kalender für den Zeitraum mit
+den markierten Tagen und die Felder für die gewählten Kreise ergänzt und den
+Dialog an einem KM200 geprüft. Ich habe ihn in 0.9.3 mit einer Änderung
+übernommen: Die Tage eines anderen Urlaubs bleiben wählbar. Diese Änderung ist
+an keiner echten Anlage getestet.

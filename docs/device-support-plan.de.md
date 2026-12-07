@@ -1,0 +1,30 @@
+# Gerätefamilien
+
+Diese Seite gibt einen Überblick über die Gerätefamilien, die die Integration
+unterstützt, und verweist auf ihre ausführlichen Beschreibungen. Was an einer
+bestimmten Anlage verfügbar ist, hängt von den Ressourcen ab, die ihr Konto,
+Gateway und Regler melden; fehlende Fähigkeiten werden einfach ausgelassen.
+
+| Familie | Zugang | Zeigt | Bedient | Einzelheiten |
+| --- | --- | --- | --- | --- |
+| Heizungsanlagen mit Internetmodulen MX300/MX400 oder Connect-Keys K30/K40 (Gateways K30/K40) (Wärmepumpen, Gas-Brennwertkessel) | Cloud; Gateways K40 auch lokal | Heizkreise, Warmwasser, Wärmeerzeuger, Energie- und Startzähler, Störungen, Zeitprogramme | Betriebsart und Sollwerte der Heizkreise, Warmwasserbetriebsart und Extra-Warmwasser, Urlaub, vorhandene Schaltpunkte der Zeitprogramme | [Heizungsbedienung](heating-controls.md), [Warmwasser](pointt-hot-water.md), [Störungen](faults.de.md), [Urlaub](holiday-periods.de.md) |
+| Raumregler und Zonen (Plattform RRC 2.0, zum Beispiel TC100.2; CT200 erwartet, ungetestet) | Nur Cloud, kein lokaler Zugang | Temperaturen und Zustände der Zonen, Programme; Funkgeräte mit schwacher Batterie, Signal und Firmware | Betriebsart der Zone, manueller Sollwert, Programmauswahl, vorhandene Schaltpunkte; nichts an Funkgeräten | [Zonenbedienung](zone-controls.md), [Zonen der Raumregler](rrc-zones-and-schedules.md) |
+| WDDW2-Geräte | Cloud | Werte des Wärmeerzeugers, Startzähler, Sicherheitstemperatur | Urlaubsmodus | [WDDW2-Typen](wddw2-types.md) |
+| Wasserenthärter WE800i | Cloud | Salzstand, Weichwasser, Durchfluss, Regeneration | Vier Bedienelemente, standardmäßig deaktiviert | [Wasserenthärter](water-softener.md) |
+| Warmwasserbereiter (Midea/RWH) | Cloud, bei der Einrichtung ausgewählt | Temperaturen und Zustand | Betriebsart und Zieltemperatur | [Warmwasserbereiter](bacon-water-heaters.md) |
+| Klimageräte (Climate Series) | Cloud, bei der Einrichtung ausgewählt | Temperaturen und Zustand | Ein/Aus, Betriebsart, Zieltemperatur und die Lüftereinstellungen, die das Gerät meldet | [Klimageräte](bacon-air-conditioners.md) |
+| Klimageräte an einem PointT-Gateway (Gerätetyp `rac`; Midea, Sharp) | Cloud | Raumtemperatur und Zustand | Ein/Aus, Betriebsart, Zieltemperatur, Lüfter, Lamellen, Eco; Zusatzfunktionen, Timer und Einstellungen des Zeitprogramms standardmäßig deaktiviert; erwartet, ungetestet | [Klimageräte an einem PointT-Gateway](pointt-air-conditioners.md) |
+| Luftreiniger (sieben Familien) | Cloud, bei der Einrichtung ausgewählt | Luftqualität und Filterzustand | Ein/Aus, Voreinstellungen und Lüfterstufen, die das Gerät meldet | [Luftreiniger](bacon-air-purifiers.md) |
+| Luftentfeuchter (Dry 4000i/6000i/8000i) | Cloud, bei der Einrichtung ausgewählt | Luftfeuchte und Zustand | Ein/Aus, Betriebsart und Zielfeuchte, die das Gerät meldet | [Luftentfeuchter](bacon-dehumidifiers.md) |
+| Wasserenthärter (Aqua 4000 S/5000 S/8000 S, Logawater 400/500/800i, Water Softener Series) | Cloud, bei der Einrichtung ausgewählt | Salzstand, Salzmangel, Weichwasser, Durchfluss, Wasserverbrauch, Regeneration | Keine (nur lesend; erwartet, ungetestet) | [Wasserenthärter](bacon-water-softeners.md) |
+| Wallboxen | Cloud | Ladezustand, Energie, begrenzende Quelle, externer Zähler | Start/Pause, Ladestrom, Boost, Lademodus, Solar-, Überlast- und Preiseinstellungen, Sperre und Anzeigename; alle standardmäßig deaktiviert, erwartet, aber an einer echten Wallbox ungetestet | [Wallboxen](pointt-wallboxes.md) |
+
+Der Cloud-Zugang meldet sich mit einem Konto der App von Bosch oder Buderus
+an. Der lokale Zugang erkennt Gateways von Bosch, Buderus, IVT, Vulcano und
+Worcester; zum lokalen Zugang und seiner geprüften Firmware siehe
+[Unterstützte Systeme](compatibility.de.md).
+
+Das [Ressourceninventar](resource-inventory.md) führt jedes Pfadmodell mit
+seiner Einordnung auf. Ein dort aufgeführter Pfad ergibt für sich allein
+weder eine Entität noch ein Bedienelement; die
+[Ressourcenverträge](resource-contracts.md) beschreiben die Regeln.

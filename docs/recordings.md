@@ -358,20 +358,6 @@ iCom heat pump, in a unit earlier versions did not take; the diagnostics show
 that unit, also when it is taken. The environmental energy is calculated from
 the confirmed recordings and was not compared with the app.
 
-*Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
-und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
-Verdichter*, *Gesamt – Strom Heizstab*, seit 0.9.3-beta.8 standardmäßig
-aktiviert). Seit
-0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
-(berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
-plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
-oder Verdichter im Zeitraum, standardmäßig aktiviert. Eine vorhandene
-Installation bekommt diese Entitäten mit dem Update einmalig aktiviert,
-außer Sie haben sie selbst deaktiviert. Die Aufzeichnungen der
-Wärme und des Stroms stimmten an einer echten iCom-Wärmepumpe (Compress 6000
-AWM, #467) auf die Rundung der Hersteller-App mit deren Werten überein; die
-Umweltenergie ist daraus berechnet und wurde nicht mit der App verglichen.
-
 ## Samples of the mean power
 
 The energy monitoring (`/recordings/heatSources/total/energyMonitoring/...`)
@@ -468,11 +454,6 @@ hybrid system is detected, or the plant kind is `hybrid`), for example
 entities are. Unique IDs stay; the entity IDs follow the names, on an existing
 installation once with the update (see
 [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
-*Deutsch:* Bei einer Hybridanlage zählen die Aufzeichnungen des
-Gateways die Wärme des Kessels; ihre Zeitraum-Entitäten und Statistiken heißen
-deshalb seit 0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme
-gestern (Anlagenaufzeichnung)*; Unique IDs bleiben, die Entity-IDs folgen den
-Namen.
 
 Expected, untested on a real installation: the paths follow the local data
 port's list of recordings for the heat sources hs2 to hs6; an answer of a
@@ -500,11 +481,6 @@ of the month.
   be assigned to it there. If you want costs, use the counter entities of the
   integration in the dashboard instead of the statistics (not both, see
   above).
-  *Deutsch:* Im **Energie**-Dashboard bietet Home Assistant einen festen Preis
-  (oder eine Preis-Entität) nur für Zähler an, die Entitäten sind. Einer
-  importierten externen Statistik lässt sich dort kein Preis zuordnen. Wer
-  Kosten sehen möchte, nimmt im Dashboard die Zähler-Entitäten der Integration
-  statt der Statistiken (nicht beides, siehe oben).
 - An hour is imported once it ended at least 15 minutes ago and two reads
   gave the same value; the hour still running is never imported. Every run
   reads the last 48 hours again; a changed hour is imported again from

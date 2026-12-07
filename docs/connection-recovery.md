@@ -186,7 +186,8 @@ wurden mit **0.8.2-beta.7** eingeführt.
 Die älteren Pakete 0.8.2-beta.6 und 0.8.1 enthalten sie nicht.
 
 Ich habe Tokenwechsel, vorübergehende Verbindungsfehler und die Wiederanmeldung
-anhand von [Issue #49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49)
+anhand von [Issue
+#49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49)
 geprüft. Dort sind ein früher abgewiesener Refresh-Token und ein späterer
 Ausfall mit ebenfalls betroffener MyBuderus-App beschrieben. Die bisherigen
 Angaben belegen weder eine gemeinsame Ursache noch, dass die folgenden
@@ -196,8 +197,9 @@ Korrekturen diese konkreten Vorfälle erklären.
 
 - Gleichzeitige Anfragen teilen eine laufende Token-Erneuerung und deren
   Fehlerergebnis. Wird eine wartende Anfrage abgebrochen, läuft die Erneuerung
-  weiter. Ein empfangener neuer Token wird gespeichert, bevor nachfolgende
-  Anfragen ihn erhalten.
+  weiter. Hat der Server die Anmeldedaten gewechselt, wird die abgeschlossene
+  Antwort trotzdem gespeichert. Nachfolgende Anfragen warten auf dieses
+  Speichern, bevor sie den Token erhalten.
 - Einrichtungswiederholungen und bewusstes Neuladen verwenden bei unveränderten
   Anmeldedaten dieselbe Tokenverwaltung. Das gilt auch beim Neukonfigurieren
   eines entladenen Eintrags. Die Verwaltung bleibt erhalten, wenn Home Assistant
@@ -214,7 +216,8 @@ Korrekturen diese konkreten Vorfälle erklären.
   zwischengespeicherte Laufzeitdaten erhalten. Die gemeldete Wartezeit wird als
   Sekundenzahl oder HTTP-Datum vollständig eingehalten, mindestens 60 Sekunden
   und höchstens 24 Stunden. Ohne verwertbare Angabe gelten 300 Sekunden. Die
-  Pause bleibt für denselben gespeicherten Cloud-Zugang über Neustarts erhalten.
+  Pause bleibt für denselben gespeicherten Cloud-Zugang über Neustarts von Home
+  Assistant erhalten; siehe [Cloud-Pausen](cloud-pauses.md).
   Seit 0.9.3-beta.8 haben die weiteren Cloud-Geräte (Bacon) eine eigene Pause:
   Ein Anfragelimit dieser Cloud pausiert nie die Abfrage der Heizung, und ein
   Anfragelimit der Heizungs-Cloud nie diese Geräte. Auch der Anmeldedienst hat
@@ -232,9 +235,10 @@ Korrekturen diese konkreten Vorfälle erklären.
   Neukonfigurieren startet auch ohne Änderungen eine Discovery. Reparaturen
   planen nur einen Neuladevorgang.
 
-Die bisherige Warnung für Home Assistant 2026.12 ist im Test behoben. Das ist
-keine vollständige Kompatibilitätsbestätigung für eine noch unveröffentlichte
-Home-Assistant-Version.
+Ich habe die veraltete Neuladefunktion ersetzt, die hinter der Warnung für Home
+Assistant 2026.12 stand. Tests prüfen, dass diese Warnung in der aktuellen
+Testversion nicht mehr erscheint; das ist keine Behauptung vollständiger
+Kompatibilität mit einer noch unveröffentlichten Home-Assistant-Version.
 
 ### Token-Erneuerung ab 0.9
 
@@ -244,31 +248,33 @@ Home-Assistant-Version.
   HTML-Seite einer Firewall oder ein leerer Inhalt, gilt als vorübergehend.
 - Nach einem vorübergehenden Fehler einer Erneuerung (keine Antwort,
   Serverfehler, unlesbare Antwort, eine solche Ablehnung) wartet die nächste
-  Erneuerung 30 Sekunden, nach jedem weiteren Fehler doppelt so lange, höchstens
-  10 Minuten. Anfragen in dieser Zeit scheitern sofort, ohne den Anmeldedienst
-  zu kontaktieren. Sie zählen als „keine Verbindung“, nicht als Fehler des
-  Gateways oder einzelner Werte: Es starten keine Einzelabfragen, und die
-  übrigen Abfragen des Zyklus entfallen.
+  Erneuerung 30 Sekunden, nach jedem weiteren Fehler doppelt so lange,
+  höchstens 10 Minuten. Anfragen in dieser Zeit scheitern sofort, ohne den
+  Anmeldedienst zu kontaktieren. Sie zählen als „keine Verbindung“, nicht als
+  Fehler des Gateways oder einzelner Werte: Es starten keine Einzelabfragen,
+  und die übrigen Abfragen des Zyklus entfallen.
 - Der Zugriffstoken wird zehn Minuten vor seinem Ende erneuert (0.9.2; vorher
   zwei Minuten). Eine Anfrage, die die Erneuerung fällig findet, läuft mit dem
   aktuellen Token weiter, die Erneuerung läuft einmalig im Hintergrund.
   Scheitert sie oder ist sie langsam, bleiben die Anfragen unberührt; der
   nächste Versuch folgt nach der oben genannten Wartezeit, spätestens aber zur
   Hälfte der Restlaufzeit des aktuellen Tokens. In den letzten 30 Sekunden des
-  Tokens wartet eine Anfrage wie bisher auf die Erneuerung. Ein vom Cloud-Dienst
-  abgewiesener Token wird nie weiterverwendet; der Wechsel des Refresh-Tokens
-  und die Regel, ihn je Versuch nur einmal vorzulegen, bleiben unverändert.
-- Die Token-Anfrage wird nie vor 90 Sekunden aufgegeben. Eine Erneuerung im Hintergrund, solange der aktuelle Token noch gilt, wartet
-  länger: Restlaufzeit minus zwei Minuten, höchstens fünf Minuten. Der
+  Tokens wartet eine Anfrage wie bisher auf die Erneuerung. Ein vom
+  Cloud-Dienst abgewiesener Token wird nie weiterverwendet; der Wechsel des
+  Refresh-Tokens und die Regel, ihn je Versuch nur einmal vorzulegen, bleiben
+  unverändert.
+- Die Token-Anfrage wird nie vor 90 Sekunden aufgegeben. Eine Erneuerung im
+  Hintergrund, solange der aktuelle Token noch gilt, wartet länger:
+  Restlaufzeit minus zwei Minuten, höchstens fünf Minuten. Der
   Verbindungsaufbau bleibt auf 10 Sekunden begrenzt. Eine Anfrage, die keine
-  Verbindung bekam, wurde nie gesendet und wird bis zu zweimal nach etwa
-  8 Sekunden wiederholt. Eine gesendete Anfrage ohne Antwort (Zeitüberschreitung
+  Verbindung bekam, wurde nie gesendet und wird bis zu zweimal nach etwa 8
+  Sekunden wiederholt. Eine gesendete Anfrage ohne Antwort (Zeitüberschreitung
   oder danach abgebrochene Verbindung) wird einmal nach etwa 12 Sekunden mit
   demselben Token wiederholt, mit einer Warnung im Log. Antwortet SingleKey ID
   dann mit `invalid_grant`, hat es den Token sehr wahrscheinlich in der
-  verlorenen Antwort ersetzt: Home Assistant fordert eine neue Anmeldung an, und
-  ein Reparaturhinweis erklärt den Grund. Diese Versuche laufen innerhalb der
-  einen laufenden Erneuerung; währenddessen startet keine zweite.
+  verlorenen Antwort ersetzt: Home Assistant fordert eine neue Anmeldung an,
+  und ein Reparaturhinweis erklärt den Grund. Diese Versuche laufen innerhalb
+  der einen laufenden Erneuerung; währenddessen startet keine zweite.
 - Eine abgewiesene Anmeldung sendet dieselbe Tokenverwaltung nicht erneut. Ein
   Neuladen des Eintrags, ein Neustart des Zugangs oder ein Test im Dialog
   versucht den gespeicherten Token noch einmal.
@@ -276,18 +282,31 @@ Home-Assistant-Version.
   des ersten weiteren Cloud-Geräts, geht der neue Token nicht mehr verloren.
   Die Geräteauswahl wartet außerdem, bis eine laufende Erneuerung gespeichert
   ist.
+- Beim Beenden wartet Home Assistant bis zu 45 Sekunden auf eine laufende
+  Erneuerung, damit ein Token, den der Anmeldedienst bereits ersetzt hat, noch
+  gespeichert wird; vorher konnte ein Neustart während einer langsamen
+  Erneuerung den alten Token zurücklassen und nach dem Start eine neue
+  Anmeldung erfordern. Während Home Assistant beendet wird, startet keine neue
+  Erneuerung im Hintergrund; der aktuelle Zugriffstoken gilt bis zu seinem
+  Ende.
+- Eine Erneuerung, die endet, nachdem ihr Zugang oder der ganze Eintrag
+  entfernt wurde, ändert nichts: Sie schreibt keinen Anmeldeverlauf und erzeugt
+  keinen Reparaturhinweis für den entfernten Zugang.
 - Die Token-Anfrage folgt keinen Weiterleitungen. Refresh-Token und
   Code-Verifier gehen so nur an den Anmeldedienst selbst. Seine Antwort wird
   begrenzt gelesen; eine in mehreren Teilen gesendete Ablehnung behält ihren
   OAuth-Fehlercode.
-- Jede neue und jede erneute Anmeldung fragt für beide Marken denselben
-  vollen Umfang an Berechtigungen an wie 0.8.x. 0.9.0 fragte einen kleineren
-  Umfang ohne `email` an; der Anmeldedienst beantwortete diesen Link mit
-  seiner Seite „Misconfigured application“ statt mit dem Anmeldeformular,
-  sodass sich neue Anmeldungen nicht abschließen ließen
+- Jede neue und jede erneute Anmeldung fragt für beide Marken denselben vollen
+  Umfang an Berechtigungen an wie 0.8.x. 0.9.0 fragte einen kleineren Umfang
+  ohne `email` an; der Anmeldedienst beantwortete diesen Link mit seiner Seite
+  „Misconfigured application“ statt mit dem Anmeldeformular, sodass sich neue
+  Anmeldungen nicht abschließen ließen
   ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127)).
   0.9.1 fragt wieder den vollen Umfang an. Eine Token-Erneuerung sendet keine
-  Berechtigungen; bestehende Anmeldungen waren daher nicht betroffen.
+  Berechtigungen; bestehende Anmeldungen waren daher nicht betroffen. Der
+  Umfang enthält Berechtigungen, die die Integration nie nutzt; was das für
+  einen gespeicherten Token bedeutet, steht unter [gespeicherte
+  Anmeldedaten](../SECURITY.md#stored-sign-in-data).
 - Ein unlesbarer Eintrag der Gateway-Liste, etwa ein neues Gerät ohne Kennung,
   wird ausgelassen und gezählt (`gateway_list_entries_skipped` in den
   Anfrage-Metriken), statt die ganze Liste unbrauchbar zu machen.
@@ -306,11 +325,13 @@ Die Änderungen fügen keine regelmäßigen Abfragen oder Discovery-Durchläufe
 beim normalen Tokenwechsel hinzu. Gleichzeitige Erneuerungen teilen eine
 OAuth-Anfrage. Bei einem Anfragelimit werden weitere Einrichtungsversuche
 gebremst. Eine ausdrücklich geänderte Konfiguration führt weiterhin zur
-vorgesehenen Discovery. Die Wiederherstellung führt keine Anlagenbefehle aus.
+vorgesehenen Discovery. Weder diese Wiederherstellungstests noch die
+Wiederherstellung der Verbindung selbst führen Schreibzugriffe an der Anlage
+aus.
 
 ### Zustand und Verbindungstest
 
-Einstellungen → Verbindungen zeigt jeden Zugang mit seinem Zustand, zum
+Konfigurieren → Verbindungen zeigt jeden Zugang mit seinem Zustand, zum
 Beispiel „Cloud-Zugang (1): verbunden“, „… Anmeldung nötig“, „… pausiert bis
 14:20“, „… nicht erreichbar“ oder „… deaktiviert“. Beim Öffnen eines Zugangs
 stehen die letzte erfolgreiche Abfrage und das Abfrageprofil darüber, beim
@@ -323,7 +344,7 @@ die IP-Adresse des Gateways im Router reservieren (DHCP-Reservierung) oder
 seinen Hostnamen eintragen, damit die Adresse nach einem Router-Neustart gleich
 bleibt. Meldet sich das Gateway unter einer neuen Adresse, bietet eine
 Reparaturmeldung nach einer Zertifikatsprüfung an, sie zu übernehmen (siehe
-[a new gateway address](local-setup-dialogs.md#a-new-gateway-address)).
+[eine neue Gateway-Adresse](local-setup-dialogs.md#a-new-gateway-address)).
 
 Zustände, Beschreibung und Testergebnis entstehen auf dem Home-Assistant-Server.
 Sie erscheinen deshalb wie Entitätsnamen in der Serversprache (Einstellungen →
@@ -344,11 +365,11 @@ Messwerte erscheinen nur im Debug-Protokoll, ohne Werte und Kennungen.
 ### Verbleibende Grenzen
 
 Die Tests verwenden synthetische Anmeldedaten und einen lokalen HTTP-Server.
-Ein Langzeitbetrieb und die Ursache der Vorfälle aus Issue #49 sind damit
-nicht bestätigt. Ein dauerhaft unerreichbares Gateway kann dadurch nicht
-repariert werden. Bei einem Prozessabsturz, Stromausfall oder einer verlorenen
-Serverantwort kann ein neuer Token weiterhin verloren gehen. Ein tatsächlich
-ungültiger Refresh-Token erfordert weiterhin eine neue Anmeldung.
+Ein Langzeitbetrieb und die Ursache der Vorfälle aus Issue #49 sind damit nicht
+bestätigt, ebenso wenig die Wiederherstellung eines echten Gateways, das
+unerreichbar bleibt. Bei einem Prozessabsturz, Stromausfall oder einer
+verlorenen Serverantwort kann ein neuer Token weiterhin verloren gehen. Ein
+tatsächlich ungültiger Refresh-Token erfordert weiterhin eine neue Anmeldung.
 
 Bei einem erneuten realen Ausfall helfen ein frischer Diagnoseexport vor dem
 Neuladen, der Zeitpunkt und der gleichzeitige Zustand der MyBuderus-App.

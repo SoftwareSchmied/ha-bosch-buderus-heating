@@ -23,14 +23,15 @@ gateway also work with a local access only, without the cloud.
 
 ## Supported systems at a glance
 
-The integration uses the cloud interface shared by the Bosch and Buderus
-heating apps. Compatibility depends on the resources exposed for the specific
-account, gateway, controller and heating system.
+The integration uses the cloud interface shared by the heating apps of Bosch,
+Buderus and the other brands of the group. Compatibility depends on the
+resources exposed for the specific account, gateway, controller and heating
+system.
 
 | Status | Systems |
 |---|---|
 | In use | Many installations with heat pumps and gas condensing boilers; see [confirmed installations](confirmed-installations.md) |
-| Brands | Cloud access: systems registered in the Bosch or Buderus app; IVT, Junkers, Nefit, Worcester and Vulcano systems should work, not confirmed. Local access: K40/K40RF gateways of Bosch, Buderus, IVT, Vulcano and Worcester, confirmed with Buderus and Bosch |
+| Brands | Bosch, Buderus, IVT, Junkers, Nefit, Worcester, Vulcano and e.l.m. leblanc use the same gateways and the same cloud. Sign in with the account of MyBuderus (Buderus; select **Buderus** during setup), HomeCom Easy (Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc) or IVT Anywhere II (IVT); for both select **Bosch**. In use with Bosch and Buderus systems and with a Junkers Supraeco T (cloud and local access). Local access: K40/K40RF gateways of Bosch, Buderus, IVT, Vulcano and Worcester, in use with Bosch and Buderus; iCom gateways, in use with Buderus and Junkers |
 | Designed for | Systems with an MX300 or MX400 internet module or a K30 RF/K40 RF Connect-Key, reported by PointT as K30/K30RF or K40/K40RF gateways |
 | K21/K21RF gateways (MX210/MX220) | Recognised by their reported device type and shown as their own gateway class in diagnostics; they use the general heating discovery. Expected, untested: diagnostics from such an installation are welcome |
 | Optional when reported | Solar, pool, ventilation, room zones, room devices, PV status (read only; the PV inverter is coupled in the app), hybrid and tariff resources |
@@ -50,13 +51,23 @@ listed gateway does not by itself guarantee that every entity or control is
 available. Missing capabilities are simply omitted without affecting the rest
 of the integration.
 
-Systems registered in the IVT Anywhere II app, and Junkers, Nefit, Worcester
-or Vulcano systems registered in the Bosch HomeCom Easy app, use the same
-cloud. They should work when you select **Bosch** during setup and sign in
-with the SingleKey ID of that app. The local access also recognises K40/K40RF
-gateways of IVT, Vulcano and Worcester. No IVT, Junkers, Nefit, Worcester or
-Vulcano system has been confirmed yet, neither with the cloud nor with the
-local access; if you use one, please share your experience in
+The brands of the group use the same gateways and the same cloud, so their
+systems work like those of Bosch and Buderus. What decides during setup is the
+app the system is registered in, not the logo on the appliance:
+
+- MyBuderus (Buderus): select **Buderus** and sign in with the SingleKey
+  ID of that app.
+- HomeCom Easy (Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc)
+  and IVT Anywhere II (IVT): select **Bosch** and sign in with
+  the SingleKey ID of that app.
+
+The local access recognises K40/K40RF gateways of Bosch, Buderus, IVT,
+Vulcano and Worcester; the local access for iCom gateways is described in
+[iCom local access](icom-local-access.md). The
+[confirmed installations](confirmed-installations.md) list the systems
+reported so far, among them Bosch and Buderus heat pumps and boilers and a
+Junkers Supraeco T with an iCom gateway, over the cloud and the local access.
+If you use a system of another brand, please share it in
 [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 
 Home Assistant shows a uniquely identified MX300/MX400 internet module as the

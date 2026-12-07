@@ -41,6 +41,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: config.repository }],
       editLink: { baseUrl: config.repository + '/edit/' + config.branch + '/' },
       lastUpdated: false,
+      titleDelimiter: '–',
       sidebar,
       customCss: ['./src/styles/site.css'],
       components: { Footer: './src/components/Footer.astro' },

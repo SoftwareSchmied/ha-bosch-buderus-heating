@@ -1554,11 +1554,15 @@ und Zahlenfelder statt Schiebereglern. Die Anordnung bestimmt Home Assistant.
 Seit 0.9.3-beta.7 heißen die Steuerelemente wie alle übrigen Entitäten ihrer
 Gruppe, mit ausgeschriebener Gruppe: *Heizkreis 1 – Boost* statt *HK 1:
 Boost*, entsprechend *Warmwasser 1 – …* statt *WW 1: …*; ein am Regler
-gesetzter Kreisname bleibt die Gruppe. Bestehende Entitäts-IDs, eindeutige
-Kennungen, eigene Namen, Deaktivierungen, Historien und Gerätezuordnungen
-bleiben erhalten, und auch eine neue Installation erhält die bisherigen
-kurzen Entitäts-IDs (zum Beispiel `number.…_hc_1_boost_duration`). Eine
-Registry-Migration ist nicht erforderlich. Seit 0.9.3-beta.7 trägt ein Sensor, der denselben Wert
+gesetzter Kreisname bleibt die Gruppe. Eindeutige Kennungen, eigene Namen,
+Deaktivierungen, Historien und Gerätezuordnungen bleiben erhalten. Seit
+0.9.3-beta.8 folgen die Entitäts-IDs diesen Namen (zum Beispiel
+`number.…_heating_circuit_1_boost_duration` statt
+`number.…_hc_1_boost_duration`): Eine neue Installation erhält sie direkt,
+eine bestehende einmal mit dem Update, außer du hast die Entitäts-ID selbst
+gesetzt (siehe
+[Entitäts-IDs folgen den Namen](entities.md#entity-ids-follow-the-names)).
+Seit 0.9.3-beta.7 trägt ein Sensor, der denselben Wert
 wie eine Steuerung seines Geräts liest, *(Status)* hinter seinem Namen, zum
 Beispiel *Heizkreis 1 – Boost (Status)* neben dem Schalter *Heizkreis 1 –
 Boost*; nur der angezeigte Name ändert sich, die Entitäts-ID bleibt, und ein
@@ -1570,15 +1574,22 @@ Alltagsbedienung.
 
 ### Klimaentitäten der Heizkreise
 
-Jeder geeignete, tatsächlich erkannte Heizkreis erhält eine Klimaentität
-am bisherigen Anlagengerät. Die Kennung enthält Gateway und Kreisschlüssel.
-Auch HC2 und später während des Pollings erkannte Fähigkeiten werden
-berücksichtigt. Bestehende Einzelentitäten bleiben für Automationen nutzbar.
+Zur passenden nativen Warmwasser-Anzeige und zur Auswahl der Betriebsart
+siehe [PointT-Warmwasser](pointt-hot-water.md).
+
+Jeder geeignete, erkannte PointT-Heizkreis erhält eine Klimaentität. Ihre
+Kennung enthält das Gateway und den genauen Kreisschlüssel, auch für HC2 und
+spätere Kreise. Sie bleibt am bisherigen Anlagengerät. Klimaentitäten können
+während der regulären Abfragen erscheinen, sobald die nötigen Metadaten
+verfügbar werden. Die ursprünglichen Zahlen- und Auswahlentitäten bleiben für
+bestehende Automationen nutzbar.
+
+Die unterstützten PointT-Codes werden so zugeordnet:
 
 | PointT | Home Assistant | Temperatur |
 | --- | --- | --- |
-| `manual` | Heizen | Manuellen Sollwert lesen und ändern |
-| `auto` | Automatisch | Schreibt `temporaryRoomSetpoint`, wenn der Kreis ihn anbietet; sonst aktueller Sollwert als Temperaturattribut, keine Temperaturänderung |
+| `manual` | Heizen | Liest und schreibt `manualRoomSetpoint` |
+| `auto` | Automatisch | Schreibt `temporaryRoomSetpoint`, wenn der Kreis ihn anbietet; sonst steht `currentRoomSetpoint` im Temperaturattribut, Änderungen gesperrt |
 | `off` | Aus | Kein Temperaturbefehl |
 
 Nur angebotene, verstandene Codes sind wählbar. Eine aktuelle Betriebsart,
@@ -1587,17 +1598,18 @@ Klimaentität sichtbar (eine unbekannte ohne Betriebsart), jede Änderung ist
 dann gesperrt; das Zustandsattribut `write_lock` lautet `mode`. Die
 ursprüngliche Auswahl bietet weiterhin zusätzliche gemeldete Codes an.
 Temperaturbefehle wechseln niemals die Betriebsart. Kombinierte Befehle für
-Betriebsart und Temperatur werden vor dem Schreiben abgewiesen. Seit
-0.9.3-beta.8 wird ein Befehl angenommen, der die aktuelle Betriebsart mit dem
-Ziel mitschickt (manche Karten, Skripte und Brücken tun das); nur eine andere
-Betriebsart wird abgewiesen. Ebenfalls seit 0.9.3-beta.8 lässt sich ein
-Thermostat, das sich ausschalten lässt, auch wieder einschalten
-(`climate.turn_on`, etwa per Sprachassistent): ein mit 0 ausgeschalteter
-iCom-Kreis oder seit 0.9.4 ein mit seiner Sommer-/Winterumschaltung
-ausgeschalteter Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
-Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
-automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
-Kreis, der nicht aus ist, bleibt, wie er ist.
+Betriebsart und Temperatur werden vor dem Schreiben abgewiesen; wähle die
+Betriebsart zuerst getrennt. Seit 0.9.3-beta.8 wird ein Befehl angenommen,
+der die aktuelle Betriebsart mit dem Ziel mitschickt (manche Karten, Skripte
+und Brücken tun das); nur eine andere Betriebsart wird abgewiesen. Ebenfalls
+seit 0.9.3-beta.8 lässt sich ein Thermostat, das sich ausschalten lässt, auch
+wieder einschalten (`climate.turn_on`, etwa per Sprachassistent): ein mit 0
+ausgeschalteter iCom-Kreis oder seit 0.9.4 ein mit seiner
+Sommer-/Winterumschaltung ausgeschalteter Kreis in seiner aktuellen
+Betriebsart, sonst in der Betriebsart vor dem Ausschalten (bleibt über einen
+Neustart von Home Assistant erhalten), sonst automatisch, Heizen oder Kühlen,
+je nachdem, was zuerst angeboten wird. Ein Kreis, der nicht aus ist, bleibt,
+wie er ist.
 Ebenfalls seit 0.9.3-beta.8 bietet das Thermostat den Boost seines Kreises
 als Voreinstellung **Boost** (neben **Keine**) an, solange es die Heizseite
 zeigt und der Kreis einen Boost meldet, den der Boost-Schalter ändern kann
@@ -1606,15 +1618,18 @@ Boost-Schalter: Sie liest die Einstellung frisch, sendet eine Anfrage und
 liest zurück. Eine Voreinstellung *Abwesend* gibt es nicht, weil der
 Abwesenheitsmodus für die ganze Anlage gilt. Erwartet, an keiner echten
 Anlage getestet.
-Grenzen und Einheiten stammen aus dem jeweiligen Heizkreis.
-Home Assistants Standardthermostat zeigt im Automatikbetrieb keinen
-Sollwertregler, weil dort keine Temperaturbefehle unterstützt werden.
-Der gemeldete Sollwert steht im Attribut `temperature` der Klimaentität
-und im bestehenden Sensor für den aktuellen Sollwert zur Verfügung. Seit
-0.9.3-beta.8 gilt das in jeder Betriebsart auch für ein Thermostat, das nur
-angezeigt wird (`write_lock`, eine Regelungsart ohne Regelung hier oder ein
-nicht schreibbares Ziel): Sein bekanntes Ziel, etwa der Kühl-Sollwert eines
-iCom-Kreises, steht im Attribut `temperature`.
+Grenzen und Einheiten stammen aus dem jeweiligen Heizkreis. Temperaturen und
+Schrittweiten rechne ich zwischen der gemeldeten Einheit und der in Home
+Assistant eingestellten Einheit um.
+Ohne schreibbaren vorübergehenden Sollwert zeigt Home Assistants
+Standardthermostat im Automatikbetrieb keinen Sollwertregler, weil diese
+Betriebsart dort keine Temperaturbefehle unterstützt. Der gemeldete Sollwert
+steht im Attribut `temperature` der Klimaentität und im bestehenden Sensor
+für den aktuellen Sollwert zur Verfügung. Seit 0.9.3-beta.8 gilt das in jeder
+Betriebsart auch für ein Thermostat, das nur angezeigt wird (`write_lock`,
+eine Regelungsart ohne Regelung hier oder ein nicht schreibbares Ziel): Sein
+bekanntes Ziel, etwa der Kühl-Sollwert eines iCom-Kreises, steht im Attribut
+`temperature`.
 
 Seit 0.9.3-beta.7 werden nach einer bestätigten Änderung der Betriebsart eines
 Kreises (Heizen oder Kühlen), des manuellen oder des vorübergehenden
@@ -1632,53 +1647,104 @@ die erste Lesung angekommen ist, mit der nächsten Aktualisierung, die Home
 Assistant danach zulässt. Eine nicht bestätigte oder abgelehnte Änderung
 liest danach nichts. Die Zonen eines Raumreglers behalten ihre eigene Liste.
 
+### Vorübergehender Sollwert im Automatikbetrieb
+
+Seit 0.9.0 nimmt ein Heizkreis, der einen schreibbaren
+`temporaryRoomSetpoint` mit Grenzen meldet, auch im Automatikbetrieb einen
+Sollwert an. Das ist für Heizkreise ohne Raumregler gedacht; die Zonen eines
+Raumreglers behalten ihre eigenen Klimaentitäten (siehe
+[Raumregler](room-controllers.md)), und ihre Kreise erhalten keine
+Klimaentität für den Heizkreis.
+
+- **Sollwert.** Im Automatikbetrieb schreibt die Klimaentität den Sollwert in
+  `temporaryRoomSetpoint`. Das Programm bleibt gewählt; der Regler ersetzt
+  den Sollwert vorerst. Im manuellen Betrieb schreibt die Klimaentität
+  weiter `manualRoomSetpoint`.
+- **Grenzen und Schrittweite.** Der Sollwert liegt innerhalb der Grenzen, die
+  der Kreis für den vorübergehenden Sollwert meldet, und auf seiner
+  gemeldeten Schrittweite, gezählt ab dem gemeldeten Minimum (0,5 K ohne
+  Schrittweite). Manche Kreise melden -1 oder 0 als Minimum, weil diese Werte
+  den vorübergehenden Sollwert beenden oder den Kreis vorerst ausschalten.
+  Die Klimaentität schreibt sie nie als Sollwert: Ihre Untergrenze ist dann
+  das Minimum des manuellen Sollwerts, und ohne dieses bietet die
+  Klimaentität im Automatikbetrieb keinen Sollwert an. Seit 0.9.2 bleibt
+  diese Untergrenze sichtbar, solange die letzte Lesung des manuellen
+  Sollwerts noch gültig ist; eine einzelne verpasste Lesung blendet den
+  Sollwert also nicht mehr aus. Eine Änderung braucht weiter eine aktuelle
+  Lesung.
+- **Angezeigter Sollwert.** Solange ein vorübergehender Sollwert aktiv ist
+  (ein Wert von 0 oder mehr), zeigt die Klimaentität ihn, und das Attribut
+  `temporary_override` ist `true`. Ein negativer Wert (-1) heißt: keiner;
+  die Klimaentität zeigt dann den Sollwert des Programms aus
+  `currentRoomSetpoint`, und das Attribut ist `false`. Ein Wert von 0
+  (vorerst ausgeschaltet) gilt als aktiv, die Klimaentität zeigt aber den
+  Sollwert des Programms.
+- **Taste zum Aufheben.** Eine Taste **Vorübergehenden Sollwert aufheben**
+  beendet einen aktiven vorübergehenden Sollwert, indem sie -1 schreibt.
+  Schließen die gemeldeten Grenzen -1 ein, muss der Wert auf der gemeldeten
+  Schrittweite liegen. Seit 0.9.2 lege ich die Taste auch an, wenn die
+  Grenzen -1 auslassen (zum Beispiel 5 bis 30), weil -1 den vorübergehenden
+  Sollwert auch dort beendet; diese Taste ist standardmäßig deaktiviert, und
+  jeder negative Wert danach bestätigt, dass kein vorübergehender Sollwert
+  aktiv ist. Die Taste ist nur im Automatikbetrieb verfügbar, solange ein
+  vorübergehender Sollwert aktiv ist. Das Aufheben außerhalb der Grenzen ist
+  erwartet, aber an einem echten Gerät ungetestet.
+- **Schreibregeln.** Jede Änderung liest zuerst die Betriebsart, den
+  vorübergehenden Sollwert und den bekannten Heizkontext an der Anlage und
+  lehnt das Schreiben ab, wenn sich davon etwas geändert hat. Dann sendet sie
+  genau eine Anfrage und bestätigt den Wert durch Rücklesen; sie sendet die
+  Anfrage nie erneut. Ein Kreis mit der Regelungsart `constants` nimmt
+  keinen Sollwert an. Seit 0.9.2 wird die Regelungsart vor jedem Schreiben der
+  Klimaentität (Betriebsart, Sollwert, vorübergehender Sollwert und Taste zum
+  Aufheben) zusammen mit den anderen Werten an der Anlage gelesen; hat sie
+  sich seit der Anzeige geändert, wird nichts gesendet. Mit der Regelungsart
+  `ISRC` nimmt der Kreis keinen vorübergehenden Sollwert an und bietet kein
+  Aufheben; der manuelle Sollwert bleibt, solange keine gelistete Zone zum
+  Kreis gehört (siehe unten).
+- **Keine eigene Entität.** Der vorübergehende Sollwert erhält keine
+  Zahlenentität und keine Zeile im Bedienungsdialog. Der bestehende Sensor
+  des vorübergehenden Sollwerts bleibt, wie er war.
+- **Nach einem Wechsel in den Automatikbetrieb nachgelesen.** Manche Regler
+  bieten `temporaryRoomSetpoint` nur im Automatikbetrieb an; ein K40
+  antwortete im manuellen Betrieb mit „nicht gefunden“ (404). Vor 0.9.4 fand
+  ein Start im manuellen Betrieb ihn deshalb nicht, und die Klimaentität bot
+  im Automatikbetrieb bis zum nächsten Start keinen Sollwert an. Seit 0.9.4
+  lese ich ihn einmal, etwa zehn Sekunden später, wenn die Betriebsart eines
+  Kreises auf automatisch wechselt (hier, in der App oder am Regler) und sein
+  vorübergehender Sollwert unbekannt ist oder mit „nicht gefunden“
+  beantwortet wurde (nur lesen, nichts wird geschrieben). Wird er gefunden,
+  wird er ab dann mit seiner Gruppe gelesen, die Klimaentität nimmt im
+  Automatikbetrieb einen Sollwert an und die Taste zum Aufheben folgt, ohne
+  Neustart. Gelesen wird einmal je Wechsel, nicht erneut, solange die
+  Betriebsart automatisch bleibt, höchstens viermal je Kreis und zwölfmal
+  insgesamt pro Stunde und mindestens eine Minute auseinander; eine
+  Cloud-Pause oder ein Ratenlimit verschiebt das Lesen auf eine spätere
+  Abfrage, und ein Lesen ohne Antwort wird einmal wiederholt. Bisher wurde
+  ein beim Start nicht gefundener vorübergehender Sollwert erst nach dem
+  nächsten Start oder einer neuen Suche der Anlage wieder gelesen. Kreise
+  eines Raumreglers bleiben außen vor. Ohne vorübergehenden Sollwert bietet
+  die Klimaentität im Automatikbetrieb keinen Sollwert an, und Home Assistant
+  selbst lehnt dort einen Sollwert ab; wähle zum Einstellen „Heizen“. Die
+  Diagnose zählt diese Lesungen unter `circuit_temporary_lookup`. Erwartet,
+  aber an einem echten Gerät ungetestet.
+
+Endet ein vorübergehender Sollwert von selbst (zum Beispiel am nächsten
+Schaltpunkt des Programms), zeigt die Klimaentität ihn bis zur nächsten
+regulären Lesung des vorübergehenden Sollwerts. Diese ganze Funktion ist
+erwartet, aber an einem echten Gerät ungetestet; Rückmeldungen sind
+willkommen.
+
 Meldet der Heizkreis die Regelungsart `constants` (`controlType`), behandle
 ich ihn als nicht bedienbaren Kreis. Seit 0.9.0-alpha.6 zeigt die
 Klimaentität den Kreis dann nur an: kein Sollwert, keine andere Betriebsart,
-kein Ausschalten; ein Befehl wird vor jeder Anfrage abgewiesen. Das gilt für
-jedes Gateway, das diese Regelungsart meldet. Ohne aktuelle Lesung von
-`controlType` gilt der zuletzt bekannte Wert; bedienbar wird die
-Klimaentität erst wieder nach einer Lesung einer anderen Regelungsart. Seit
-0.9.2 folgen der manuelle Sollwert, die Betriebsart und ihre Zeilen im
-Bedien-Dialog derselben Regel: Vor jeder Änderung lesen sie die
-Regelungsart und die Einstellung selbst neu, bei `constants` wird nichts
-geändert, und die Grenzen kommen aus dieser Lesung. Erwartet, aber an einem
-echten Gerät ungetestet.
-
-Seit 0.9.2 lese ich `controlType` vor jedem Schreiben der Klimaentität und
-der Taste „Vorübergehenden Sollwert aufheben“ zusammen mit Betriebsart und
-Heizkontext erneut an der Anlage; hat sich die Regelungsart seit der Anzeige
-geändert, wird nichts gesendet. Mit der Regelungsart `ISRC` gibt es keinen
-vorübergehenden Sollwert und kein Aufheben; der manuelle
-Sollwert bleibt, solange keine gelistete Zone zum Kreis gehört (siehe unten).
-Die Untergrenze des vorübergehenden Sollwerts aus dem
-manuellen Sollwert bleibt sichtbar, solange dessen letzte Lesung gültig ist;
-eine Änderung braucht weiter eine aktuelle Lesung. Lassen die gemeldeten
-Grenzen den Wert -1 aus (zum Beispiel 5 bis 30), lege ich die Aufheben-Taste
-trotzdem an, weil -1 den vorübergehenden Sollwert auch dort beendet; diese Taste
-ist standardmäßig deaktiviert, und jeder negative Wert beim Rücklesen
-bestätigt das Aufheben. Erwartet, aber an einem echten Gerät ungetestet.
-
-Manche Regler bieten `temporaryRoomSetpoint` nur im Automatikbetrieb an; ein
-K40 antwortete im manuellen Betrieb mit „nicht gefunden“ (404). Vor
-0.9.4 fand ein Start im manuellen Betrieb ihn deshalb nicht, und die
-Klimaentität bot im Automatikbetrieb bis zum nächsten Start keinen Sollwert
-an. Seit 0.9.4 lese ich ihn einmal, etwa zehn Sekunden nachdem die
-Betriebsart eines Kreises auf automatisch wechselt (hier, in der App oder am
-Regler), wenn er unbekannt ist oder mit „nicht gefunden“ antwortete (nur
-lesen, nichts wird geschrieben). Wird er gefunden, wird er ab dann mit seiner
-Gruppe gelesen, die Klimaentität nimmt im Automatikbetrieb einen Sollwert an
-und die Aufheben-Taste folgt, ohne Neustart. Gelesen wird einmal je Wechsel,
-nicht erneut, solange die Betriebsart automatisch bleibt, höchstens viermal je
-Kreis und zwölfmal insgesamt pro Stunde und mindestens eine Minute
-auseinander; eine Cloud-Pause oder ein Ratenlimit verschiebt das Lesen auf
-eine spätere Abfrage, und ein Lesen ohne Antwort wird einmal wiederholt.
-Bisher wurde ein beim Start nicht gefundener vorübergehender Sollwert erst
-nach dem nächsten Start oder einer neuen Suche der Anlage wieder gelesen.
-Kreise eines Raumreglers bleiben außen vor. Ohne vorübergehenden Sollwert
-bietet die Klimaentität im Automatikbetrieb keinen Sollwert an, und Home
-Assistant selbst lehnt dort einen Sollwert ab; zum Einstellen „Heizen“
-wählen. Die Diagnose zählt diese Lesungen unter `circuit_temporary_lookup`.
+kein Ausschalten; ein Befehl für Betriebsart oder Temperatur wird vor jeder
+Anfrage abgewiesen. Das gilt für jedes Gateway, das diese Regelungsart
+meldet. Ohne aktuelle Lesung von `controlType` gilt der zuletzt bekannte
+Wert; bedienbar wird die Klimaentität erst wieder nach einer Lesung einer
+anderen Regelungsart. Seit 0.9.2 folgen der manuelle Sollwert, die
+Betriebsart und ihre Zeilen im Bedienungsdialog derselben Regel: Vor jeder
+Änderung lesen sie die Regelungsart und die Einstellung selbst neu, bei
+`constants` wird nichts geändert, und die Grenzen kommen aus dieser Lesung.
 Erwartet, aber an einem echten Gerät ungetestet.
 
 Seit 0.9.3-beta.7 werden zwei weitere Arten von Kreisen nur angezeigt, weil
@@ -1708,7 +1774,8 @@ solchen Kreis heute aus Home Assistant bedient, verliert diese Bedienung.
 Die Raumtemperatur stammt ausschließlich aus einem gültigen
 `roomtemperature`-Messwert dieses Kreises. Vorlauftemperaturen werden nicht
 ersatzweise verwendet. Ein aktives Heizen wird nicht aus Temperaturen oder
-der Sommer-/Winterumschaltung abgeleitet. An einem iCom-Gateway ist eine
+der Sommer-/Winterumschaltung abgeleitet, und kein Zustand der Heizaktion
+wird erfunden. An einem iCom-Gateway ist eine
 Raumtemperatur ohne Einheit in °C, und ein Wert außerhalb des plausiblen
 Bereichs oder ein bekannter Platzhalter erscheint wie bei den Sensoren als
 kein Messwert.
@@ -1722,7 +1789,10 @@ und das Thermostat zeigt im Automatikbetrieb kein Ziel (Attribut
 `temperature` leer, `target_state: off`; die Betriebsart bleibt
 automatisch). Dasselbe gilt für Zahlen mit einem solchen Wert, etwa
 Warmwasser-Temperaturstufen; beim Schreiben gelten weiter die gemeldeten
-Grenzen. Eine allgemeine Regel „0 oder weniger heißt aus“ gibt es nicht.
+Grenzen. Seit 0.9.3-beta.8 zählt der Aus-Wert auch, wenn das Gerät ihn als
+Text sendet (`"0"`), und ein Eintrag der Zustandsliste, der sich nicht lesen
+lässt, macht die anderen nicht mehr ungültig; dasselbe gilt für den erklärten
+Wert für geringen Durchfluss eines Volumenstroms. Eine allgemeine Regel „0 oder weniger heißt aus“ gibt es nicht.
 Langzeitstatistiken zeigen in diesen Zeiten eine Lücke statt 0, und eine
 Automation auf „Sollwert unter 15 °C“ löst dann nicht mehr aus.
 
@@ -1954,7 +2024,7 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   (Automatisch), `forced` (Nur Heizbetrieb), `cooling` (Nur Kühlbetrieb)
   und `off` (Aus); andere Codes werden ausgelassen. Die
   zentrale Saisonumschaltung einer K40 bleibt unverändert (siehe
-  [Saisonumschaltung](season-switching.md)). Nach dem Wechsel auf „Nur
+  [Saisonumschaltung](season-switching.de.md)). Nach dem Wechsel auf „Nur
   Kühlbetrieb“ folgt das Thermostat des Kreises der Kühlsaison (siehe
   [Heiz- und Kühlsaison](#heiz--und-kühlsaison)). Ein unbekannter aktueller Code lässt die Auswahl bestehen und wird
   als unbekannt angezeigt; wählbar sind nur bekannte angebotene Codes.
@@ -1966,8 +2036,8 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   *Kühlen: Außentemperaturgrenze* (vorher *Heizbetrieb bis Außentemperatur*
   und *Kühlbetrieb ab Außentemperatur*), ebenso die zentralen Schwellen unten
   (*Heizgrenze Außentemperatur* und *Kühlbeginn Außentemperatur*) und die
-  Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der früheren
-  Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
+  Schwelle eines Raumregler-Kreises; seit 0.9.3-beta.8 folgen die Entitäts-IDs
+  diesen Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
   anderen Kühleinstellungen, damit sie sich von der Kühlschwelle neben der
   Heizgrenze unterscheidet (`suWiCoolingThreshold`, *Kühlbeginn
   Außentemperatur*, unten), falls ein Kreis beide meldet.
@@ -2044,6 +2114,11 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 | Kühlbeginn Außentemperatur (zentral) | `/system/seasonOptimizer/coolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
 | Kühlbeginn Außentemperatur (Kreis) | `suWiCoolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
 
+- **Schalter ohne Liste:** Ein Gateway, das für einen Schalter keine
+  `allowedValues` und einen aktuellen Wert `on` oder `off` meldet, erhält
+  den Schalter mit diesen beiden Werten. Andere gemeldete Werte werden nie als
+  ein oder aus genommen; die Diagnose führt sie auf
+  (`switch.other_advertised_options`).
 - **Boost:** Der Schalter startet und beendet den Boost des Kreises; Dauer
   und Temperatur sind eigene Zahlen. Die Restzeit bleibt ein Messwert. Ein
   Raumregler (TC100.2, CT200) hat einen eigenen Boost (siehe
@@ -2070,7 +2145,7 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
   allgemeinen Kreis-Einstellungen warten sie auf die oben beschriebene
   Raumregler-Prüfung.
 - Die Diagnose zählt je Funktion die gefundenen Pfade, die schreibbaren und
-  die mit Liste oder Grenzen (siehe [Diagnose](diagnostics.md)).
+  die mit Liste oder Grenzen (siehe [Diagnose](diagnostics.de.md)).
 
 ### Heizkurve, Raumeinfluss und Regelungsart eines Kreises
 
@@ -2433,7 +2508,7 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
   gemeldet), beide aktiv;
 - den **Sammelalarm** (`/systemStates/summaryAlarm`): nur der exakte Wert
   `ON` ist eine aktive Störung, eine ohne Code, in den üblichen
-  Störungs-Entitäten (siehe [Störungen](faults.md)); sie endet nach zwei
+  Störungs-Entitäten (siehe [Störungen](faults.de.md)); sie endet nach zwei
   Lesungen ohne Alarm;
 - **Extra-Warmwasser aktiv** (`extraDhw/activationStatus`, `ON`/`OFF` in
   beliebiger Schreibweise, aktiv) und, deaktiviert, dessen
@@ -2522,12 +2597,15 @@ Reiter **Hybrid** von **Anlage bedienen**.
 Jede Änderung wird unmittelbar vor dem Senden auf der Anlage neu gelesen,
 einmal gesendet und durch erneutes Lesen bestätigt; sie wird nie
 wiederholt. Ein Wert, den die Anlage schon hat, wird nicht erneut gesendet.
-Hinweise für Automationen:
+Lehnt die Anlage eine Strategie ab, weil eine Voraussetzung fehlt (HTTP 412),
+sagt die Meldung das: Bei der Hybrid-Regelungsstrategie fehlen dann meist
+Energiepreise, die zuerst in der App eingetragen werden. Hinweise für
+Automationen:
 
 - Nimm die Einheit, die die App zeigt. Zeigt die App Euro je Kilowattstunde,
   sind 30 Cent `0.30`, nicht `30`.
 - Preise unter der unteren Grenze (etwa negative Spotpreise) werden
-  abgelehnt; begrenze sie vorher in der Automation, wie im Beispiel oben.
+  abgelehnt; begrenze sie vorher in der Automation, wie im Beispiel unten.
 - Ein Börsenpreis ohne Abgaben und Gebühren führt zu einer falschen
   Kostenentscheidung; nimm den Preis, den du tatsächlich zahlst.
 - Ändere einen Preis nur, wenn er sich ändert. Wie oft die Anlage Preise
@@ -2538,6 +2616,20 @@ Hinweise für Automationen:
   der Sensor **Energiepreis-Erinnerung: Datum** das Datum nur, solange die
   Erinnerung eingeschaltet und ein Datum gesetzt ist; der Platzhalter
   `0000-00-00` erscheint als unbekannt.
+
+```yaml
+automation:
+  - alias: Hybrid electricity price
+    triggers:
+      - trigger: state
+        entity_id: sensor.my_hourly_price
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.plant_electricity_price
+        data:
+          value: "{{ [states('sensor.my_hourly_price') | float(0.3), 0] | max | round(2) }}"
+```
 
 Die vorhandenen Sensoren **Hybrid-Regelungsstrategie**, die Preissensoren
 und der Bivalenzpunkt bleiben wie sie waren; der Strategie-Sensor zeigt
@@ -2682,29 +2774,25 @@ mit simulierten Daten getestet und bleiben erwartet, ungetestet.
 
 #### Weitere Programmarten
 
-Seit 0.9.2-beta.2 bietet derselbe Dialog auch diese Programme an, wo das
-Gateway sie meldet: Heizprogramme A/B mit Temperaturen (Programmart
-`absolute`, Temperaturen als Text wie `"21.5"`, `"0.0"` ist aus), das
-Kühlprogramm `/heatingCircuits/{hc}/cooling/switchPrograms/A` (`on`/`off`,
-nur mit lesbarer Kühlstufe `on`), die Zonenprogramme
-`/zones/{zone}/switchPrograms/heating` und `.../cooling` (Temperaturen),
-das Lüftungsprogramm `/ventilation/zone1/switchPrograms/cp` (nur die als
-Referenzen von `ventilationLevels` gemeldeten Stufen) und das
-WDDW2-Warmwasserprogramm `/dhwCircuits/dhw1/switchPrograms/program1`
-(ganze Grad als Text oder `off`, Bereich aus `manualSetpoint`). Dazu kommen
-die Programme von Klimageräten an einem PointT-Gateway
-(`/airConditioning/switchPrograms/program1` bis `program9`, Betriebsart,
-Temperatur und Lüfterstufe wie `cool 24.0 auto` oder `off`; siehe
-[Klimageräte am PointT-Gateway](pointt-air-conditioners.md)).
+Seit 0.9.2-beta.2 führt derselbe Dialog auch diese Programme auf, wo das
+Gateway sie meldet:
 
-Änderbar ist ein solches Programm nur mit den gemeldeten Grenzen
-(`maxNbOfSwitchPoints`, `maxNbOfSwitchPointsPerDay`,
-`switchPointTimeRaster`) und, bei Temperaturen, mit gemeldetem Bereich und
-Schritt (`switchPointMin`, `switchPointMax`, `switchPointResolution`).
-Ersatzwerte nehme ich nicht an, mit einer Ausnahme: Ein Heizprogramm A/B mit
-Temperaturen ohne gemeldeten Bereich oder Schritt nimmt 5 bis 30 °C in
-Schritten von 0,5; das Rücklesen nach dem Schreiben bestätigt, was der Kreis
-übernimmt.
+| Programm | Pfad | Sollwerte | Änderbar, wenn |
+|---|---|---|---|
+| Heizprogramm A/B mit Temperaturen | `/heatingCircuits/{hc}/switchPrograms/A` (`B`) mit Programmart `absolute` | Temperatur als Text, etwa `"21.5"`; `"0.0"` ist aus | die Programmart `absolute` lautet; Bereich und Schritt kommen aus `switchPointMin`, `switchPointMax` und `switchPointResolution` oder sind 5 bis 30 °C in Schritten von 0,5, wo sie nicht gemeldet werden |
+| Kühlprogramm | `/heatingCircuits/{hc}/cooling/switchPrograms/A` | `on` oder `off` | die Kühlstufe `cooling/temperatureLevels/on` des Kreises lesbar ist |
+| Zonenprogramme | `/zones/{zone}/switchPrograms/heating` und `.../cooling` | Temperatur als Text (oder als Zahl, wie gelesen) | Bereich und Schritt gemeldet werden |
+| Lüftungsprogramm | `/ventilation/zone1/switchPrograms/cp` | `min`, `red`, `nom`, `max`, `dem`, `off` | die Stufen als Verweise von `ventilationLevels` aufgeführt sind; nur diese werden angeboten |
+| WDDW2-Warmwasserprogramm | `/dhwCircuits/dhw1/switchPrograms/program1` | Ganze Grad als Text oder `off` | `manualSetpoint` seinen Bereich meldet; das Gerät ist eingeschaltet, läuft im Zeitprogrammbetrieb und hat eine Zeitzone |
+| Programme von Klimageräten (PointT-Gateway vom Typ `rac`) | `/airConditioning/switchPrograms/program1` ... `program9` | Betriebsart, Temperatur und Lüfterstufe, etwa `cool 24.0 auto`, oder `off` | die Konfiguration des Programms lesbar ist; siehe [Klimageräte an einem PointT-Gateway](pointt-air-conditioners.md#changing-switch-points) |
+
+Jedes davon braucht außerdem die gemeldeten Grenzen (`maxNbOfSwitchPoints`,
+`maxNbOfSwitchPointsPerDay`, `switchPointTimeRaster`); Standardwerte nehme
+ich dafür nie an. Nur das Programm eines Heizkreises mit Temperaturen nimmt
+5 bis 30 °C in Schritten von 0,5, wenn das Gateway keinen Bereich oder Schritt
+meldet; das Rücklesen nach dem Schreiben bestätigt, was der Kreis übernimmt.
+Ein Programm ohne die Grenzen erscheint als Sensor, wird nicht zum Ändern
+angeboten, und die Diagnose nennt den Grund.
 
 Seit 0.9.3 lese ich Programme tolerant und ändere sie nur in sauberer Form.
 Ein Programm mit weiteren Feldern, Punkten mit weiteren Schlüsseln, einer
@@ -2724,22 +2812,26 @@ je Tag begrenzt, ein leeres Programm erscheint leer und Punkte lassen sich
 hinzufügen, und die Warmwasserstufe `eco_plus` wird gelesen. Die Auswahl des
 aktiven Programms A oder B braucht nur beide Programme als Programme
 gelesen; das Gateway führt das gewählte selbst aus. Ein Punkt, der sich gar
-nicht lesen lässt, verbirgt sein Programm weiterhin. Ohne diese Angaben erscheint das
-Programm nur als Sensor, und die Diagnose nennt den Grund. Temperaturen
-außerhalb des Bereichs oder neben dem Schritt werden abgelehnt, nie
-gerundet; „aus“ (`"0.0"`) bietet ein Heizprogramm mit Temperaturen seit
-0.9.3-beta.7 immer an, ein Zonenprogramm nur, wo es das schon enthält. Das
-WDDW2-Programm und die Klimageräte-Programme gehen als Objekt
-`{"switchPoints": [...]}` hinaus, alle anderen als rohes Array. Beim
-WDDW2-Programm lasse ich ein `off` um 00:00 weg, und ein
-Klimageräte-Tag nach einem Tag, der mit eingeschaltetem Gerät endet, bekommt
-ein ausdrückliches `off` um 00:00 (es zählt zu den Grenzen). Das
-WDDW2-Programm ist nur änderbar, solange das Gerät eingeschaltet ist, im
-Zeitprogrammbetrieb läuft und eine Zeitzone hat.
+nicht lesen lässt, verbirgt sein Programm weiterhin. Eine Temperatur
+außerhalb des Bereichs oder neben dem Schritt wird abgelehnt, nie gerundet.
+„Aus“ (`"0.0"`) bietet ein Heizkreis-Programm mit Temperaturen immer an
+(seit 0.9.3-beta.7), ein Zonenprogramm nur, wo das Programm es schon
+enthält. Das Kühlprogramm wird nur als Programm `A` geschrieben, die Heiz-
+und Kühlprogramme der Zonen getrennt. Das WDDW2-Programm und die
+Klimageräte-Programme gehen als Objekt `{"switchPoints": [...]}` hinaus,
+alle anderen als rohes Array. Ein WDDW2-Tag ohne Punkte hat keinen Sollwert,
+und ein Klimagerät ist vor dem ersten Punkt eines Tages aus; die anderen
+übernehmen den letzten Punkt des Vortags. Diese beiden werden in der Form
+geschrieben, die die Geräte annehmen: Ein WDDW2-`off` um 00:00 wird
+weggelassen, und ein Klimageräte-Tag nach einem Tag, der mit eingeschaltetem
+Gerät endet, bekommt ein ausdrückliches `off` um 00:00 (es zählt zu den
+Grenzen).
 
-Keines dieser Programme wurde an einer echten Anlage gelesen oder geändert;
-ihre Formen, Lesen und Schreiben sind erwartet, ungetestet. Eine Diagnosedatei zeigt die Form (Schlüsselnamen und
-Werttypen, nie Werte).
+Der Sensor eines Programms mit Temperaturen oder eines Zonenprogramms zeigt
+die jetzt geplante Temperatur, ebenso ein WDDW2-Sensor; ein ausgeschalteter
+Punkt zeigt keine Temperatur und das Attribut `scheduled: off`. Die
+Attribute enthalten außerdem `allowed_levels` (Programme mit Stufen) oder
+`min_setpoint`, `max_setpoint` und `setpoint_step`.
 
 Seit 0.9.3-beta.7 lässt sich ein Heizprogramm A/B, das Temperaturstufen und
 Temperaturen (als Text wie `"21.5"`) mischt, ansehen und ändern: Es braucht
@@ -2758,15 +2850,20 @@ Integration keinen Zustand.
 
 Seit 0.9.3-beta.7 lässt sich die Programmart eines Heizkreises
 (Temperaturstufen oder Temperaturen, `switchProgramMode`) im
-Zeitprogramm-Dialog ändern, wie in der App: Die Liste bietet **Programmart
-ändern** an, wo das Gateway die Art als schreibbar meldet und eine Art der
-anderen Sorte listet. Der nächste Schritt verlangt eine ausdrückliche
+Zeitprogramm-Dialog ändern, wie in der App: Die Liste bietet
+**Programmart ändern** an, wo das Gateway die Art als schreibbar meldet und
+eine Art der anderen Sorte listet. Der nächste Schritt verlangt eine ausdrückliche
 Bestätigung: Die Heizungsanlage liest danach jeden Schaltpunkt der Programme
 A und B mit der neuen Art; umgerechnet wird nichts. Gesendet wird nur die
 Art, einmal, vorher frisch gelesen und danach zurückgelesen; dann werden die
 Programme A und B einmal gelesen, und der Dialog öffnet Programm A so, wie
 die Heizungsanlage es meldet. Hat sich die Art inzwischen geändert, wird
 nichts gesendet. Erwartet, an keiner echten Anlage getestet.
+
+Keines dieser Programme wurde an einer echten Anlage gelesen oder geändert:
+Ihre Formen, ihr Lesen und Schreiben sind erwartet, ungetestet. Eine
+Diagnosedatei einer solchen Anlage zeigt die Form (Schlüsselnamen und
+Werttypen, nie Werte) und hilft, sie zu bestätigen.
 
 #### Wochenansicht
 
@@ -2780,11 +2877,12 @@ Uhr der Heizungsanlage.
 
 #### Programmnamen
 
-Die Namen der Programme A und B werden jetzt nach ihrem `valueConfig`
-dekodiert (ein Base64-Name erscheint als Text). Meldet das Gateway einen
-Namen als schreibbar mit vollständiger Kodierung, ändert ihn die
-Text-Entität **Name des Zeitprogramms** (seit 0.9.3-beta.8 standardmäßig
-aktiviert). Der Name
+Die Namen der Programme A und B (`switchPrograms/nameA`, `nameB`) werden
+jetzt nach ihrem `valueConfig` dekodiert, sodass ein Base64-Name als Text
+erscheint. Meldet das Gateway einen Namen als schreibbar mit vollständiger
+Kodierung (`charset`, `codingType` `base64` oder `ascii`, `maxLength`),
+ändert ihn die Text-Entität **Name des Zeitprogramms** (Kategorie
+Konfiguration; seit 0.9.3-beta.8 standardmäßig aktiviert). Der Name
 wird vor dem einzigen Schreiben frisch gelesen und verglichen; zurückgelesen
 wird der dekodierte Name. Zu lange Namen und Zeichen, die die Kodierung nicht
 fasst, werden abgelehnt; ein leerer Name wird nicht gesendet. Programmnamen
@@ -2812,23 +2910,39 @@ Neuladen abgelehnt zu werden.
 #### Aktion `bosch_buderus_heating.set_switch_points`
 
 Die erste Aktion der Integration setzt die Schaltpunkte eines oder mehrerer
-Programm-Sensoren aus Automationen und Skripten (Beispiel im englischen
-Teil). `level` ist eine Stufe (Attribut `allowed_levels`) oder bei
+Programm-Sensoren aus Automationen und Skripten:
+
+```yaml
+action: bosch_buderus_heating.set_switch_points
+target:
+  entity_id: sensor.heating_circuit_1_time_program_a
+data:
+  mode: replace_days  # or replace_week (default)
+  switch_points:
+    - {day: sa, time: "08:00", level: comfort2}
+    - {day: sa, time: "22:30", level: eco}
+  validate_only: false
+response_variable: result
+```
+
+`level` ist eine Stufe (Attribut `allowed_levels`) oder bei
 Programmen mit Temperaturen eine Zahl wie `21.5`. Anführungszeichen sind in
 YAML am sichersten; ein `on`/`off` oder eine Zeit wie `22:00` ohne
 Anführungszeichen, die YAML zu einem Wahrheitswert bzw. einer Zahl macht,
-werden ebenfalls verstanden. Grundlage ist immer eine
-frische Lesung; direkt vor dem einzigen PUT wird das Programm ein zweites
+werden ebenfalls verstanden. `expected` (optional) führt die Schaltpunkte
+auf, die das Programm jetzt enthalten muss; sonst wird nichts gesendet.
+Grundlage jeder Änderung ist eine frische Lesung des Programms; direkt vor dem einzigen PUT wird das Programm ein zweites
 Mal gelesen, eine Änderung dazwischen sendet nichts. Es gelten dieselben
 Regeln wie im Dialog. Die Antwort enthält je Ziel `result` (`sent`,
 `unchanged`, `validated`), `confirmed` sowie die bisherigen und neuen
-Schaltpunkte, nie Pfade oder Kennungen. Eine Heizungs- oder Warmwasserwoche
+Schaltpunkte nach Wochentag, nie Pfade oder Kennungen. Eine Heizungs- oder Warmwasserwoche
 wird wie oben beschrieben geschrieben; die neuen Schaltpunkte sind die
 geschriebenen, und `merged_switch_points` nennt die Anzahl der
 zusammengefassten Punkte (nur, wenn es welche gab). In einem Programm mit
 Stufen und Temperaturen ist `level` eine Stufe oder eine Zahl. Mehrere Ziele werden nacheinander
 bearbeitet; ein Fehler macht einen Erfolg nicht rückgängig. Nichts wird
-automatisch wiederholt.
+automatisch wiederholt; eine Automation, die einen Aufruf wiederholt, tut das
+auf eigene Verantwortung.
 
 Programm-Sensoren schreibbarer Programme sind jetzt beim ersten Anlegen
 standardmäßig aktiviert, damit die Aktion ihre Ziele findet; bestehende
@@ -2841,7 +2955,9 @@ getestet; das Schreiben dahinter ist das des Dialogs.
 
 Während eine Wärmepumpe heizt, liegt ihr Vorlauf oft einige Kelvin über dem
 aktuellen Vorlauf-Sollwert. Der Sensor **Vorlauf über Sollwert
-(berechnet)** zeigt diese Differenz. Bei mildem Wetter ist das meist normal.
+(berechnet)** zeigt diese Differenz (siehe
+[berechnete Werte](calculated-values.de.md#run-time-per-start-and-supply-above-setpoint)).
+Bei mildem Wetter ist das meist normal.
 An einer echten Anlage, einer Luft-Wasser-Wärmepumpe mit einem
 Fußbodenheizkreis und Puffer, zeigten die Messwerte über mehrere milde Tage
 (etwa 4 bis 11 °C außen):

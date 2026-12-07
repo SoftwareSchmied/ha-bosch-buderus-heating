@@ -148,33 +148,6 @@ heating circuit) keep their entity ID, also within these 30 days. An entity ID m
 than the one Home Assistant uses now stays, as Home Assistant only keeps the
 name of the last start.
 
-*Deutsch:* Home Assistant bildet die Entity-ID einer neuen Entität aus
-Gerätenamen und Namen und behält sie danach. Seit 0.9.3-beta.8 bekommt eine
-neue Installation die Entity-IDs der aktuellen Namen; bis 0.9.3-beta.7 behielt
-ein umbenanntes Steuerelement oder eine umbenannte Messung die Entity-ID ihres
-früheren Namens. Eine bestehende Installation bekommt dieselben Entity-IDs
-einmalig beim ersten Start mit 0.9.3-beta.8 oder neuer: Jede Entität, deren
-Entity-ID noch genau die ist, die Home Assistant aus ihrem früheren Namen
-gebildet hat (mit dem Gerätenamen und, wo Home Assistant ihn davorgesetzt hat,
-dem Bereich, sowie ihrer Nummer wie `_2`), wechselt auf die Entity-ID ihres
-aktuellen Namens, auch deaktivierte Entitäten; ein neuer Gerätename der
-Integration kommt dabei mit. Der Registry-Eintrag bleibt derselbe, Einstellungen,
-Bereich, Verlauf und Langzeitstatistik ziehen mit. Selbst gesetzte Entity-IDs
-bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität oder schon
-einen eigenen Verlauf hat (etwa von einer früher entfernten Entität; Home
-Assistant führt zwei Verläufe nicht zusammen). Eine Reparaturmeldung listet jede
-Änderung (alt → neu) und getrennt jede wegen Belegung behaltene Entity-ID; ab
-mehr als 50 Einträgen kommt eine Meldung in nummerierten Teilen. Automationen, Skripte, Dashboards und Vorlagen mit
-einer alten Entity-ID brauchen die neue. Das Energie-Dashboard passt Home
-Assistant bei einer geänderten Entity-ID nicht an: Wähle dort die
-Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und
-Statistik bleiben erhalten. Das läuft einmal je
-Konfigurationseintrag; Entitäten, die innerhalb von 30 Tagen zurückkommen,
-folgen ebenfalls, danach ändert sich nichts mehr. Die nach 0.9.3 benannten
-Cloud-Messwerte (bis dahin deaktivierte Messwerte ohne Namen, etwa die
-Vorlauf-Solltemperatur eines Heizkreises) behalten ihre Entity-ID, auch
-innerhalb dieser 30 Tage.
-
 The live comparison on August 16, 2026 processed all 94 reference-advertised
 readable resources without parser errors. The final entity count is dynamic
 and also includes any available documented status paths that the gateway does
@@ -313,22 +286,6 @@ Open a disabled entity under **Settings → Devices & services → Entities** to
 enable it. An entity deliberately enabled by the user is not disabled again by
 an integration update.
 
-*Deutsch:* Seit 0.9.3-beta.8 sind die Steuerelemente des Alltags standardmäßig
-aktiviert: Einstellungen für die Nutzer der Anlage statt für Installateure
-oder solche, die an einer echten Anlage bestätigt sind, sofern ein falscher
-Wert kein hohes Risiko hat. Einstellungen für
-Installateure und Fachleute, Sicherheitsfunktionen und Werte mit unklarer
-Bedeutung bleiben deaktiviert (Heizkurve und Vorlaufgrenzen, maximale
-Vorlauftemperatur, Ventilkalibrierung, hydraulischer Abgleich,
-Korrekturwerte, Energiepreise und Tarif-Sollwerte, Fenster-offen-Erkennung
-eines Heizkreises, Lastmanagement der Wallbox, Gerät aus, Verbrühschutz und
-Einheiten eines WDDW2). Eine vorhandene Installation bekommt die neu
-aktivierten Steuerelemente einmalig mit dem Update auf 0.9.3-beta.8: Nur von
-der Integration deaktivierte Entitäten werden aktiviert, selbst deaktivierte
-bleiben aus, und ist „Neu hinzugefügte Entitäten aktivieren“ für den Eintrag
-ausgeschaltet, ändert sich nichts. Ein danach deaktiviertes Steuerelement
-bleibt deaktiviert.
-
 **After an update:** Home Assistant applies the default of an entity only when
 it first registers it. An entity the integration created disabled is
 therefore enabled by an update once its default becomes enabled, before the
@@ -337,16 +294,6 @@ of the room controllers). This never happens to an entity you disabled
 yourself, and nothing is enabled while **Enable newly added entities** is
 switched off in the system options of the entry. An update never disables an
 entity whose default becomes disabled; it stays as it is.
-
-*Deutsch:* Home Assistant übernimmt die Voreinstellung einer Entität nur, wenn
-es sie zum ersten Mal einträgt. Eine Entität, die die Integration deaktiviert
-angelegt hat, schaltet ein Update deshalb ein, sobald ihre Voreinstellung
-„aktiviert“ wird, bevor die Entitäten hinzukommen (0.9.3-beta.7 tat das zum
-Beispiel beim Leistungsbedarf der Raumregler). Eine Entität, die du selbst
-deaktiviert hast, bleibt deaktiviert, und solange **Neu hinzugefügte Entitäten
-aktivieren** in den Systemoptionen des Eintrags ausgeschaltet ist, wird nichts
-eingeschaltet. Ein Update deaktiviert nie eine Entität, deren Voreinstellung
-„deaktiviert“ wird; sie bleibt, wie sie ist.
 
 ## Polling rules
 
@@ -620,17 +567,6 @@ the category when the integration loads. **Extra hot water** and **Pool**
 stay as they were, so an area action can still start an extra charge or the
 pool heating; a scene should list the entities it means, or exclude these two.
 
-*Deutsch:* Home Assistant nimmt bei Aktionen auf einen Bereich, eine Etage
-oder ein Gerät alle Entitäten ohne Kategorie mit (etwa eine Szene „alles
-aus“). Damit solche Aufrufe nicht Abwesenheit oder Urlaub starten, sind die
-Schalter **Abwesenheitsmodus**, **Urlaubsmodus** (Warmwasser und
-Wasserenthärter) und **Temperaturabsenkung bei Störung** seit 0.9.3
-Konfigurationsentitäten. Unique-ID, Entity-ID, Name und Aktivierung bleiben;
-eine vorhandene Entität übernimmt die Kategorie beim Laden. **Extra-Warmwasser**
-und **Pool** bleiben unverändert: Eine Bereichsaktion kann also weiterhin eine
-Zusatzladung oder die Poolheizung starten; eine Szene sollte die gemeinten
-Entitäten nennen oder diese beiden ausnehmen.
-
 **Automatic absence (smart function, since 0.9.3-beta.7):** on a ConnectKey
 system that reports `/heatSources/smartFunction/enabled` as writable text
 with exactly `on` and `off` (or without a list and a current `on` or
@@ -638,15 +574,6 @@ with exactly `on` and `off` (or without a list and a current `on` or
 configuration entity, enabled by default since 0.9.3-beta.8; a change reads
 the value first, is sent once and read back. A boolean or another form keeps the reading only,
 which stays as it was. *Expected, untested on a real installation.*
-
-*Deutsch:* Meldet eine ConnectKey-Anlage `/heatSources/smartFunction/enabled`
-als beschreibbaren Text mit genau `on` und `off` (oder ohne Liste mit dem
-aktuellen Wert `on` oder `off`), schaltet der Schalter **Automatische
-Abwesenheit** die Smart Function ein oder aus (seit 0.9.3-beta.7). Er ist
-eine Konfigurationsentität, seit 0.9.3-beta.8 standardmäßig aktiviert; eine Änderung liest
-den Wert zuerst, wird einmal gesendet und zurückgelesen. Ein boolescher Wert
-oder eine andere Form bleibt nur lesbar, der Lesesensor bleibt unverändert.
-*Erwartet, an keiner echten Anlage getestet.*
 
 The system-pressure sensor also receives the six validated limits as numeric
 attributes with the unit in each attribute name:
@@ -1851,13 +1778,10 @@ exists on such a hybrid system also when the gateway's collection reports no
 and auxiliary electricity, #138): it is created when the heat pump's own
 collection of the same mode reports heat and electricity, enabled for the total
 and disabled for heating and hot water as above, under the same unique ID.
-*Deutsch:* Seit 0.9.3-beta.8 entsteht *Gesamt – Umweltenergie (berechnet)* bei
-einer Hybridanlage auch dann, wenn die Sammlung des Gateways nur Wärme, Brenner
-und Strom des Kessels meldet: aus Wärme minus Verdichter der Wärmepumpe
-(`/heatSources/hs2/emon/...`), ohne Wert bei negativer Differenz. A user with a
-heating and cooling heat pump confirmed on 0.9.2-beta.3 (discussion #111) that the heating
-and hot water values equal the user's own calculation to the last digit and that the
-total equals both plus the cooling energy.
+A user with a heating and cooling heat pump confirmed on 0.9.2-beta.3
+(discussion #111) that the heating and hot water values equal the user's own
+calculation to the last digit and that the total equals both plus the cooling
+energy.
 
 The total-electricity entity reports `value_source: direct` when PointT
 provides `electricity`. When it falls back to the complete sum of `compressor`
@@ -1911,11 +1835,6 @@ statistics (see [plant recordings](recordings.md#the-heat-pump-of-a-hybrid-syste
 Unique IDs stay; the entity IDs follow the names, on an existing installation
 once with the update (see [Entity IDs follow the names](#entity-ids-follow-the-names)),
 and a name of your own stays. A boiler alone and a heat pump keep the names.
-*Deutsch:* Bei einer Hybridanlage ist die erzeugte Wärme der
-Gateway-Sammlungen die Wärme des Kessels; die Entitäten heißen seit
-0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme*, ebenso die
-Zeitraum-Entitäten und Statistiken. Unique IDs bleiben; die Entity-IDs folgen
-den Namen, bei einer bestehenden Installation einmalig mit dem Update.
 
 ### Energy estimated from current power
 
@@ -2017,95 +1936,6 @@ I add no entity for these; Home Assistant can work them out from the entities ab
   for it. The heat pump's electricity is part of the grid consumption you
   entered there. A fixed CO2 factor per heat source is not offered; a CO2
   signal source in the energy dashboard reflects the actual grid mix.
-
-### Deutsch: Energie-Dashboard
-
-Welche Entitäten sich für das Energie-Dashboard von Home Assistant eignen
-(**Einstellungen → Dashboards → Energie**):
-
-| Zweck | Entität | Statusklasse |
-|---|---|---|
-| Strom der Wärmepumpe (**Einzelne Geräte**) | **Gesamt – Stromverbrauch**; getrennt nach Heizen und Warmwasser: **Heizung – Stromverbrauch** und **Warmwasser – Stromverbrauch** | `total_increasing` |
-| Elektrischer Zuheizer allein | **… – Stromverbrauch elektrischer Zuheizer** | `total_increasing` |
-| Gas eines Kessels an einem K30/K40-Gateway, dessen Energiezähler einen Brenneranteil melden | **… – Brenner** (unter Gasverbrauch, kWh) | `total_increasing` |
-| Gas, wenn das Gerät nur die aktuelle Leistung meldet | **Energie (geschätzt aus aktueller Leistung)** (siehe oben) | `total_increasing` |
-| Wallbox | **Insgesamt geladene Energie** (siehe [Wallboxen](pointt-wallboxes.md)) | `total_increasing` |
-| Erzeugte Wärme | **… – Erzeugte Wärme** | `total` |
-| Erzeugte Wärme ohne Abtau-Einbrüche | **Netto-Wärme Heizen/Warmwasser/Pool (berechnet)**, standardmäßig deaktiviert (siehe [berechnete Werte](calculated-values.md#net-heat-counters)) | `total_increasing` |
-
-Hinweise:
-
-- Die Wärmezähler haben die Statusklasse `total`, nicht `total_increasing`,
-  weil die erzeugte Wärme beim Abtauen kurz fällt. Mit `total_increasing`
-  würde dieser Einbruch als neuer Zählerzyklus gelten. Home Assistant
-  zeichnet ihn als kleinen negativen Betrag auf, daher kann das Dashboard
-  kleine negative Stundenwerte der Wärme zeigen. Wärme ist kein Strom: Die
-  Netz- und Gasfelder des Dashboards sind dafür nicht gedacht; die
-  Netto-Wärmezähler liefern dieselben Werte ohne die Einbrüche.
-- Fällt der Quellzähler einer `total_increasing`-Entität nach einem Rücksetzen
-  oder Gerätetausch auf einen niedrigeren Wert, beginnt Home Assistant einen
-  neuen Zählerzyklus und zeichnet keinen negativen Verbrauch auf. Bei einer
-  `total`-Entität erscheint ein solches Rücksetzen als ein großer negativer
-  Betrag; korrigiere ihn unter **Entwicklerwerkzeuge → Statistiken** (Summe
-  der Statistik anpassen). Ein einzelner niedriger oder Null-Wert gilt nicht
-  als Rücksetzen (siehe oben).
-- Eine neue oder neu aktivierte Entität erscheint erst nach ihrer ersten
-  Statistik in der Auswahl des Dashboards, das kann bis zu einer Stunde
-  dauern. Frühere Zeiträume lassen sich nicht nachfüllen.
-- Verwende deinen Netzzähler als Netzbezug des Dashboards. Der Strom der
-  Wärmepumpe ist darin enthalten; füge ihn nur als einzelnes Gerät hinzu,
-  nicht als zweite Netzquelle.
-- Gaskessel: nur eine Gasquelle eintragen. Melden die Energiezähler einen
-  Brenneranteil, gehört **… – Brenner** ins Dashboard; die Schätzung aus der
-  aktuellen Leistung gibt es nur ohne einen solchen Zähler. Die
-  Zeitraum-Entitäten *Brennerenergie* der Aufzeichnungen (gestern, Monat,
-  Jahr) haben keine Statusklasse und gehören nicht ins Dashboard. Der
-  Kessel-Hilfsstrom ist Strom, höchstens ein einzelnes Gerät. Den
-  Energieverlauf der Raumregler (`/energy/history`) liest die Integration an
-  K30/K40-Gateways nicht: Keine mir bekannte Anlage meldet ihn dort.
-- Die Energiezähler von K30/K40-Gateways kommen aus der Cloud in ganzen kWh,
-  und die Stundenwerte der Cloud können ein bis zwei Stunden später
-  eintreffen. Die letzten Stunden im Dashboard können deshalb zu niedrig
-  wirken und holen später auf; ein Tag kann um etwa 1 kWh von der Anzeige am
-  Gerät abweichen.
-
-#### Zuheizer-Leistung und -Verbrauch sind berechnet
-
-*Leistung Zuheizer* (`/heatSources/eHeater/powerElecActual`, auch der grobe
-Wert) und die Zähler *Stromverbrauch elektrischer Zuheizer* (`eheater` in
-`/heatSources/emon/…`) sind keine Messwerte. Die Regelung berechnet sie aus
-der eingeschalteten Stufe und der Nennleistung des Heizstabs (Stufe ×
-Nennleistung) und zählt sie auf. Sie zeigen, was die Regelung anfordert, nicht
-was fließt: Sind die Sicherungen oder der Sicherheitstemperaturbegrenzer des
-Heizstabs aus, zeigt die Anlage trotzdem 3, 6 oder 9 kW und zählt weiter
-Energie. Bei meiner Anlage zeigte eine Extra-Warmwasserladung bei
-ausgeschalteten Heizstab-Sicherungen etwa 20 Minuten lang 3 → 6 → 9 kW, und
-der Warmwasserzähler des Zuheizers stieg um 2,62 kWh, während der Speicher
-nicht schneller aufheizte als ohne Heizstab. Die Stromverbrauch-Entitäten mit
-`eheater`-Anteil, die aktuelle Leistungszahl und die Arbeitszahlen enthalten
-denselben berechneten Anteil. Für den echten Verbrauch des Heizstabs hilft nur
-ein Energiezähler in seinem Stromkreis. Namen, Einheiten und Entity-IDs bleiben
-unverändert.
-
-#### Starts pro Tag und CO2 mit den Bordmitteln von Home Assistant
-
-Ich lege dafür keine Entität an; Home Assistant kann beides aus den
-Entitäten oben ableiten.
-
-- **Starts pro Tag:** Lege einen **Utility Meter**-Helfer an
-  (**Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Utility
-  Meter**) mit dem Zähler **Anzahl der Starts** des Wärmeerzeugers als
-  Eingangssensor und täglichem Zurücksetzen. Sein Zustand ist die Zahl der
-  Starts seit Mitternacht, der Wert des letzten Zyklus bleibt als Attribut
-  erhalten. Viele Starts pro Tag mit kurzen Laufzeiten deuten auf Takten hin.
-- **CO2:** Das Energie-Dashboard zeigt den CO2-Anteil des Netzstroms, wenn du
-  in den Netzeinstellungen des Dashboards eine CO2-Signalquelle hinzufügst
-  (zum Beispiel die Integration *Electricity Maps* von Home Assistant). Diese
-  Integration ruft dafür keinen externen Dienst auf und braucht dafür kein
-  Konto und keinen Schlüssel. Der Strom der Wärmepumpe ist im dort
-  eingetragenen Netzbezug enthalten. Einen festen CO2-Faktor je Wärmeerzeuger
-  gibt es nicht; eine CO2-Signalquelle im Energie-Dashboard bildet den
-  tatsächlichen Strommix ab.
 
 <!-- site:catalog-3 -->
 

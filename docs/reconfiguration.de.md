@@ -1,0 +1,131 @@
+# Neukonfiguration und erneute Erkennung der Ressourcen
+
+Bosch/Buderus Home Comfort erkennt die Ressourcen der ausgewählten
+Heizungsanlage dynamisch bei der ersten Einrichtung und bei jedem Neuladen der
+Integration. Eine neue Erkennung ist sinnvoll nach einem Firmware-Update oder
+nach Änderungen an Heizkreisen, Warmwasser, Wärmeerzeugern oder Gateways.
+
+## Anlage bedienen oder Integration neu konfigurieren
+
+Ab **0.8.2-beta.7** öffnet **Konfigurieren > Anlage bedienen** den Dialog für
+die tägliche Bedienung. Er ändert die ausgewählten Gateways nicht und startet
+keine neue Erkennung. **Werte neu laden** in diesem Dialog verwendet die zuletzt
+zwischengespeicherten Abfrageergebnisse; das ist weder ein Neuladen der
+Integration noch eine neue Cloud-Anfrage. Siehe
+[Heizungsbedienung](heating-controls.md).
+
+Ein Eintrag im aktuellen Format (jeder neue Eintrag und jeder seit 0.9.0
+umgestellte Eintrag) verwaltet seine Gateways, Abfragen und Suchen unter dem
+Zahnradsymbol (**Konfigurieren**):
+
+- **Verbindungen →** der Cloud-Zugang **→ Geräte suchen und auswählen** wählt
+  die Gateways und weiteren Cloud-Geräte aus, die über ihn genutzt werden.
+  Abwählen beendet ihre Abfragen und behält ihre Entitäten.
+- **Verbindungen →** der Cloud-Zugang **→ Abfragehäufigkeit** wählt das
+  Abfrageprofil; ein lokaler Zugang hat **Lokale Abfragehäufigkeit und Status**.
+- **Anlage neu durchsuchen** im Hauptmenü durchsucht jede Anlage noch einmal
+  nach Teilen und Werten, ohne Neuladen (siehe unten).
+
+Bei einem solchen Eintrag sagt „Neu konfigurieren“ im Drei-Punkte-Menü nur, wo
+diese Einstellungen liegen (**Konfigurieren → Verbindungen**), und ändert
+nichts. Die normale Erneuerung des Tokens lädt die Integration nicht neu; die
+[Änderungen an der Wiederherstellung aus der
+Entwicklung](connection-recovery.md) behalten den gemeinsamen Token-Manager über
+Wiederholungen der Einrichtung und Neuladen hinweg, solange die Zugangsdaten
+noch übereinstimmen.
+
+## Ältere Einträge: Neu konfigurieren
+
+Ein Eintrag, der seit einem Update von einer Version vor 0.9.0 noch nicht
+eingerichtet wurde (zum Beispiel, weil er deaktiviert ist), hat noch das ältere
+Format. Nur bei einem solchen Eintrag verwaltet das Menü „Neu konfigurieren“ die
+Gateway-Auswahl und das Abfrageprofil und lädt seine Ressourcen neu:
+
+1. Öffne in Home Assistant „Einstellungen → Geräte & Dienste“.
+2. Suche **Bosch/Buderus Home Comfort**.
+3. Öffne das Drei-Punkte-Menü auf der Karte der Integration.
+4. Wähle „Neu konfigurieren“.
+
+Home Assistant lädt zuerst die aktuelle Gateway-Liste aus der PointT-Cloud. Im
+nächsten Dialog prüfst du die App-Marke, die ausgewählten Gateways und das
+Abfrageprofil. Wähle „Absenden“, auch wenn sich keine Einstellung ändern muss:
+Die Integration lädt neu und liest für jedes ausgewählte Gateway den
+vollständigen Ressourcenbaum. Neu hinzugekommene unterstützte Werte werden zu
+Entitäten. Registry-Einträge bewusst abgewählter Gateways werden entfernt. Ein
+Wechsel zwischen Bosch und Buderus erfordert eine neue Anmeldung mit SingleKey
+ID, weil die beiden Marken unterschiedliche OAuth-Konfigurationen verwenden.
+
+Sobald der Eintrag eingerichtet ist, wird er in das aktuelle Format umgestellt,
+und die oben genannten Einstellungen liegen unter
+**Konfigurieren → Verbindungen**.
+
+## Anlage neu durchsuchen
+
+Einträge mit Verbindungen bieten in ihren Optionen **Anlage neu durchsuchen**
+an. Es durchsucht die Anlage noch einmal nach Teilen und Werten, ohne Neuladen:
+Jeder laufende Cloud-Zugang plant mit seiner nächsten regulären Aktualisierung
+eine Erkennung, und jeder laufende lokale Zugang durchsucht seine Ressourcen in
+seinen üblichen Suchfenstern erneut. Eine iCom-Anlage, die vollständig über
+ihren lokalen Zugang gelesen wird (ohne Cloud-Konto oder mit entferntem oder
+ausgeschaltetem Cloud-Zugang), sucht über diesen Zugang: dieselbe Erkennung wie
+über die Cloud, vom Gateway gelesen. Ein iCom-Zugang neben einer laufenden Cloud
+durchsucht seine Kreise erneut und fragt die Werte, die er vorher nicht
+angeboten hat, sofort noch einmal ab: auch die Werte, die nur vorübergehend
+fehlen, und die Werte, die er für die Cloud liest und die er verweigert hat. Die
+Suche hält die üblichen Grenzen für Anfragen ein. Sie entfernt nie eine Entität:
+Ein Wert, den sie nicht wiederfindet, bleibt und wird weiter gelesen, bis seine
+eigene Antwort sagt, dass es ihn nicht mehr gibt. Während Anfragen pausiert sind
+(zum Beispiel nachdem die Cloud um eine Pause gebeten hat oder während das
+lokale Lesebudget pausiert), während bereits eine Suche läuft oder wenn kein
+Zugang bereit ist, sagt der Dialog das und startet nichts.
+
+## Abfrageprofile
+
+| Profil | Betriebswerte | Bedienung und Energie | Langsame Zähler |
+|---|---:|---:|---:|
+| Standard | 1 Minute | 5 Minuten | 15 Minuten |
+| Cloud-schonend | 2 Minuten | 10 Minuten | 30 Minuten |
+
+Statische Informationen werden bei der Einrichtung gelesen und nicht regelmäßig
+abgefragt. Geprüfte ergänzende Einzelwerte haben nach der funktionalen Erkennung
+eine eigene Phase; fehlgeschlagene Lesevorgänge können sich später ohne Neuladen
+erholen. „Einmal“ bedeutet ein angenommener Lesevorgang je Laden der
+Integration. Ein ausdrückliches Neuladen startet eine neue Metadaten-Sitzung,
+während eine automatische Wiederholung einer nicht abgeschlossenen Einrichtung
+sie behält, wenn Konfiguration und Zugangsdaten unverändert sind. Eine
+bestehende Pause wegen eines Ratenlimits des Kontos übersteht beides. Genaue
+Pfade, Wartezeiten bei Wiederholungen und Grenzen stehen unter [Anfrageverhalten
+und Wiederherstellung](request-behavior.md).
+
+Beide Profile verwenden Sammelanfragen, die Behandlung teilweise
+fehlgeschlagener Anfragen, Backoff, negatives Caching und einen Circuit Breaker.
+Das Cloud-schonende Profil ist für Installationen gedacht, bei denen die
+PointT-Cloud wiederholt Ratenlimits meldet.
+
+## Reparaturhinweise
+
+Nach drei von der Cloud gemeldeten Ratenlimits innerhalb von 24 Stunden legt die
+Integration einen Hinweis unter „Einstellungen → System → Reparaturen“ an. Der
+angebotene Reparaturablauf kann das betroffene Konto auf die Cloud-schonende
+Abfrage umstellen und die Integration danach neu laden. Anfragen, die eine
+laufende Pause vor dem Senden zurückgehalten hat, zählen nicht. Ist das
+Cloud-schonende Profil bereits aktiv, wird der Hinweis nicht angelegt, weil die
+Reparatur nichts ändern würde; die Pausen selbst gelten weiterhin.
+
+Ungültige Zugangsdaten werden nicht als Ratenlimit behandelt. Home Assistant
+zeigt den Eintrag dann unter den Integrationen, die Aufmerksamkeit erfordern
+(englisch „Attention required“), mit einer Schaltfläche, die die Anmeldung neu
+startet (nicht das oben beschriebene Menü „Neu konfigurieren“). Dieselbe
+Anmeldung liegt unter **Konfigurieren → Verbindungen →** Cloud-Zugang
+**→ Erneut anmelden**.
+
+Antwortet das Gateway eines lokalen Zugangs unter einer neuen Adresse (zum
+Beispiel nach einem Neustart des Routers), bietet ein Hinweis
+**Lokales Gateway unter neuer Adresse gefunden** an, sie zu verwenden. Das
+Gateway wurde an dem bei der Einrichtung bestätigten Zertifikat erkannt, mit
+einem TLS-Handshake und ohne den Token. Schalte den Schalter ein und bestätige,
+um die Adresse zu speichern; das Zertifikat wird unmittelbar davor noch einmal
+geprüft. Token und Zertifikat bleiben, eine neue Anmeldung ist also nicht nötig.
+Der Hinweis verschwindet von selbst, wenn der Zugang sein Gateway wieder
+erreicht oder Home Assistant neu startet. Details stehen unter [eine neue
+Gateway-Adresse](local-setup-dialogs.md#a-new-gateway-address).

@@ -79,42 +79,79 @@ water softener.
 
 ## Deutsch
 
-Ich habe die Wasserenthärter der zusätzlichen Cloud nur lesend ergänzt, über die
-bestehende [Kontoverbindung](bacon-connection.md). Jedes ausgewählte und
-erkannte Gerät erhält die oben aufgeführten Werte: Salzfüllstand, Salzvorrat
-niedrig, verfügbares Weichwasser, Wasserdurchfluss, gesamter Wasserverbrauch,
-Tage bis zur Regeneration, Regenerationsphase, Regenerationsfortschritt, Ende der
-Regeneration und Urlaubsmodus, als Diagnose die Salz-Warnschwelle, die Uhrzeit der
-Regeneration und die Tage bis zur geplanten Regeneration. Der gesamte
-Wasserverbrauch hat seit 0.9.3-beta.8 die Zustandsklasse `total` und lässt sich
-im Energie-Dashboard als Wasser auswählen; nicht `total_increasing`, weil nicht
-bekannt ist, wie der Zähler zurückgesetzt wird. Es gibt keine
-Bedienung: Urlaubsmodus, Regeneration und Salzalarm lassen sich nicht aus Home
-Assistant ändern. Erwartet, an keinem echten Gerät getestet.
+Ich habe die Wasserenthärter der zusätzlichen Cloud nur lesend ergänzt, über
+die bestehende [Kontoverbindung](bacon-connection.md). Jedes ausgewählte,
+erkannte Gerät erhält die unten aufgeführten Werte. Es gibt keine
+Bedienelemente: Urlaubsmodus, eine Regeneration oder der Salzalarm lassen sich
+nicht aus Home Assistant ändern. Erwartet, an keinem echten Gerät getestet.
 
-Erkannt werden die Gerätetypen Aqua 4000 S, 5000 S und 8000 S, Logawater 400, 500
-und 800i sowie Water Softener Series an den Präfixen der Tabelle oben; ein
-eigener Gerätename zählt nicht. Der Enthärter am Gateway (zum Beispiel ein WE800i
-über PointT) ist ein anderer Weg mit eigener Seite. Ist ein Gerät an beiden
-Stellen ausgewählt, kann es doppelt erscheinen, da es keine gemeinsame Kennung
-gibt.
+Der Wasserenthärter an einem Gateway (zum Beispiel ein WE800i, der über PointT
+verbunden ist) ist ein anderer Weg und hat seine eigene Seite,
+[Wasserenthärter](water-softener.md). Ein Gerät, das sowohl in der
+Gateway-Liste als auch in der zusätzlichen Cloud erscheint, hat keine
+gemeinsame Kennung; es kann deshalb doppelt erscheinen, wenn beide ausgewählt
+sind.
 
-„Salzvorrat niedrig“ ist an, wenn der Salzfüllstand höchstens die
-Salz-Warnschwelle erreicht (beide als ganze Prozent verglichen); ohne gültige
-Schwelle werden seit 0.9.3-beta.7 20 % angenommen, wie bei den Enthärtern der
-anderen Cloud; ohne gültigen Salzfüllstand bleibt der Wert unbekannt. Was
-`regenerationEnabled` bedeutet (automatische Regeneration eingeschaltet oder
-ausgelöste Regeneration), ist offen. Die Entität heißt deshalb neutral
-„Regeneration (Rohwert)“, hat keine Geräteklasse und ist standardmäßig
-deaktiviert.
+### Erkennung
 
-Eine Entität entsteht nur für ein Feld, das das Gerät in seinen Metadaten
-meldet, ein später gemeldetes Feld ohne Neustart. Einheiten kommen aus den
-Metadaten; eine fehlende Einheit ergibt eine reine Zahl, eine andere wird
-unverändert ohne Geräteklasse gezeigt, nichts wird umgerechnet. Ungültige Werte
-(falsche Einheit bei Prozentwerten, außerhalb der gemeldeten Grenzen, negativ,
-als Text, als Wahrheitswert, nicht endlich) bleiben unbekannt, nie 0; eine
-unbekannte Phase ebenso, sie wird in der Diagnose gezählt. Die Diagnose
-`water_softeners` enthält nur Zähler, keine Werte, Kennungen oder Namen. Die
-Tests verwenden zwei synthetische Profile; Bedeutungen, Einheiten und
-Meldehäufigkeit müssen an einem echten Gerät noch bestätigt werden.
+| Gerätetyp | Präfixe von `appliance.type` (Groß-/Kleinschreibung beachtet) |
+| --- | --- |
+| Aqua 4000 S | `Aqua 4000 S`, `aq_4000i_v2` |
+| Aqua 5000 S | `Aqua 5000 S`, `aq_5000i_v2` |
+| Aqua 8000 S | `Aqua 8000 S`, `aq_8000i_v2` |
+| Logawater 400 | `Logawater 400`, `we_400i_v2` |
+| Logawater 500 | `Logawater 500`, `we_500i_v2` |
+| Logawater 800i | `Logawater 800i`, `we_800i_v2` |
+| Water Softener Series | `Water Softener Series`, `ws_midea_unknown_v2` |
+
+Ein eigener Gerätename zählt nicht; „Aqua“ allein ist kein Wasserenthärter.
+
+### Messwerte
+
+| Entität | Feld | Anzeige |
+| --- | --- | --- |
+| Salzfüllstand | `saltLevel` (Messwert) | % von 0 bis 100 |
+| Salzvorrat niedrig | abgeleitet | An, wenn der Salzfüllstand die Salz-Warnschwelle erreicht oder unterschreitet, beide als ganze Prozent verglichen; ohne gültige gemeldete Schwelle werden 20 % angenommen, wie bei den Enthärtern der anderen Cloud (seit 0.9.3-beta.7); unbekannt ohne gültigen Salzfüllstand |
+| Verfügbares Weichwasser | `availableWater` (Messwert) | Volumen in L oder m³ |
+| Wasserdurchfluss | `waterFlow` (Messwert) | Durchfluss in L/min, L/h oder m³/h |
+| Gesamter Wasserverbrauch | `totalWaterConsumption` (Messwert) | Wasservolumen in L oder m³ mit der Zustandsklasse `total` (seit 0.9.3-beta.8), sodass es sich im Energie-Dashboard als Wasser wählen lässt; nicht `total_increasing`: Wie der Gesamtwert zurückgesetzt wird, ist nicht bekannt, deshalb zählt ein niedrigerer Wert als Korrektur |
+| Tage bis zur Regeneration | `daysUntilRegeneration` (Messwert) | Dauer in Tagen |
+| Regenerationsphase | `regenerationPhase` (Messwert) | Einer von `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in beliebiger Schreibweise; angeboten werden die Optionen, die das Gerät deklariert |
+| Regenerationsfortschritt | `regenerationProgress` (Messwert) | % von 0 bis 100 |
+| Ende der Regeneration | `regenerationEndTimestamp` (Messwert) | Zeitpunkt, aus Sekunden seit 1970; 0 oder ein unplausibler Wert ist unbekannt |
+| Urlaubsmodus | `holidayEnabled` (gemeldeter Zustand) | An oder aus |
+| Salz-Warnschwelle (Diagnose) | `lowSaltAlarmLevel` (gemeldeter Zustand) | % von 0 bis 100 |
+| Uhrzeit der Regeneration (Diagnose) | `regenerationTimeOfDay` (gemeldeter Zustand) | Die Zahl mit der Einheit, die das Gerät deklariert, nicht umgerechnet |
+| Tage bis zur geplanten Regeneration (Diagnose) | `daysUntilSingleRegeneration` (gemeldeter Zustand) | Dauer in Tagen |
+| Regeneration (Rohwert) (Diagnose, deaktiviert) | `regenerationEnabled` (gemeldeter Zustand) | Der Wert wie gesendet (`true`, `false` oder eine Zahl) |
+
+Wofür `regenerationEnabled` steht (automatische Regeneration eingeschaltet oder
+eine gestartete Regeneration), ist nicht belegt. Die Entität hat deshalb einen
+neutralen Namen, keine Geräteklasse und ist standardmäßig deaktiviert.
+
+Eine Entität gibt es nur für ein Feld, das das Gerät in seinen Metadaten
+deklariert; ein später deklariertes Feld fügt seine Entität ohne Neustart
+hinzu. Ein Wert wird nur aus aktuellen Metadaten und einem aktuellen Messwert
+oder gemeldeten Zustand gezeigt. Einheiten werden aus den Metadaten gelesen:
+`%`, `L`/`l`/`liter`, `m3`/`m³`, `L/min`, `L/h`, `m3/h`, `d`/`day`/`days` in
+beliebiger Schreibweise. Eine fehlende Einheit ergibt eine reine Zahl; eine
+andere Einheit wird wie gesendet gezeigt, ohne Geräteklasse; nichts wird
+umgerechnet. Ein Prozentwert mit einer anderen Einheit, ein Wert außerhalb des
+deklarierten Minimums und Maximums, eine negative Menge, eine als Text
+gesendete Zahl, ein Wahrheitswert statt einer Zahl oder ein nicht endlicher
+Wert bleibt unbekannt, nie 0. Ein unbekannter Phasencode bleibt unbekannt und
+wird in der Diagnose gezählt. Offline-Geräte sind nicht verfügbar.
+
+### Diagnose
+
+Der Block `water_softeners` der zusätzlichen Cloud zählt erkannte Geräte,
+aktuelle Metadaten, aktuelle Messwerte und Geräte, die einen unbekannten
+Phasencode senden. Er enthält keine Werte, Kennungen oder Namen.
+
+### Prüfung
+
+Die Tests verwenden zwei synthetische Profile (Liter und Kubikmeter,
+Phasencodes in zwei Schreibweisen, mit und ohne optionale Felder). Das sind
+Testeingaben, keine Beobachtungen an einem Gerät. Es war noch kein Gerät dieser
+Art verbunden; Bedeutung der Felder, Einheiten und Meldehäufigkeit müssen an
+einem echten Wasserenthärter noch bestätigt werden.

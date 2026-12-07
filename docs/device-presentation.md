@@ -87,7 +87,7 @@ synthetic lists; not yet confirmed on a real installation.
 ## Deutsch
 
 Die folgende Entscheidung für ein gemeinsames Anlagengerät gilt weiterhin.
-Die mit **Beta.7 eingeführte** [Heizungsbedienung](heating-controls.md) und
+Die mit **Beta.7** eingeführte [Heizungsbedienung](heating-controls.md) und
 [PointT-Warmwasserentität](pointt-hot-water.md) ergänzen gemeinsame Klima- und
 Warmwasserentitäten am selben Gerät. Beschriftungen werden kürzer,
 Zahlenfelder ersetzen Schieberegler. Die ursprünglichen Einzelregler für
@@ -112,7 +112,7 @@ Diese Entscheidung fügt keine Entitäten hinzu, entfernt keine und ordnet
 keine einem anderen Gerät zu. Entitäts-IDs, eindeutige Kennungen, Historie,
 Deaktivierungen, eigene Namen, Bereiche, Labels und Geräteverweise bleiben
 erhalten. Es gibt keine neue Migration und keine zusätzliche Ansichtsoption.
-Vorhandene Kompatibilitätsmigrationen für ältere Vorabstände bleiben bestehen.
+Vorhandene Kompatibilitätsmigrationen für ältere Vorabversionen bleiben bestehen.
 
 Eine Entität kann in Home Assistant weiterhin einen eigenen Bereich erhalten,
 wenn ihr Heizkreis zu einem anderen Bereich als das gemeinsame Gerät gehört.

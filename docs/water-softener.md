@@ -4,13 +4,14 @@
 
 ## Deutsch
 
-Ich ergänze mit v0.8.2-beta.5 die Unterstützung für den Buderus
-Logawater Soft WE800i aus [Issue #60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60).
+Ich ergänze mit v0.8.2-beta.5 die Unterstützung für den Buderus Logawater Soft
+WE800i aus [Issue
+#60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60).
 Grundlage sind v0.8.2-beta.4 und der dort bereitgestellte Diagnoseexport. Die
-Diagnose bestätigt die erfolgreiche
-Anmeldung und das erkannte Modell `watersoftener`, enthält aber noch keine
-Enthärter-Messwerte. Die unten beschriebenen Funktionen sind deshalb noch
-nicht an einem echten WE800i bestätigt.
+Diagnose bestätigt die erfolgreiche Anmeldung und das erkannte Modell
+`watersoftener`, enthält aber noch keine Enthärter-Messwerte. Die unten
+beschriebenen Funktionen sind deshalb noch nicht an einem echten WE800i
+bestätigt.
 
 ### Erkennung und Anzeigen
 
@@ -66,9 +67,9 @@ getestet. Andere Codes wie W006 bleiben ohne Beschreibung.
 ### Regenerationsphasen in P04
 
 Ich vereinheitliche die Groß-/Kleinschreibung der sieben bekannten Codes
-`normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`
-und `end`. Beispielsweise werden `BACKWASH` und `Backwash` als `backwash`
-erkannt und weiterhin als „Rückspülen“ angezeigt. Die vorhandenen Enum-Schlüssel,
+`normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse` und
+`end`. Beispielsweise werden `BACKWASH` und `Backwash` als `backwash` erkannt
+und weiterhin als „Rückspülen“ angezeigt. Die vorhandenen Enum-Schlüssel,
 Übersetzungen und Entitäts-IDs bleiben erhalten.
 
 Die Toleranz gilt ausschließlich für die Schreibweise dieser ASCII-Codes und
@@ -79,10 +80,11 @@ wieder gültige Antwort aktualisiert dieselbe Entität im regulären Polling.
 Die ursprüngliche API-Antwort bleibt unverändert. Für `on`/`off`-Zustände und
 Schreibbefehle gilt weiterhin die bisherige Prüfung.
 
-Die Phasenkorrektur aus P04 ist in v0.8.2-beta.5 enthalten. Eine andere Schreibweise wurde mit
-synthetischen Antworten nachgestellt; in Issue #60 ist sie bislang nicht
-als tatsächliche Geräteantwort belegt. Die Vorbereitung für den Praxistest
-steht in der [WE800i-Prüfanleitung](water-softener-validation.md).
+Die Phasenkorrektur aus P04 ist in v0.8.2-beta.5 enthalten. Eine andere
+Schreibweise wurde mit synthetischen Antworten nachgestellt; in Issue #60 ist
+sie bislang nicht als tatsächliche Geräteantwort belegt. Die Vorbereitung für
+den Praxistest steht in der
+[WE800i-Prüfanleitung](water-softener-validation.md).
 
 ### Vorbereitete Bedienfunktionen
 
@@ -101,21 +103,21 @@ nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 
 Seit 0.9.3-beta.8 nehmen die Salz-Warnschwelle und die Tage bis zur geplanten
 Regeneration nur ganze Zahlen an; ein Wert mit Nachkommastellen wird vor dem
-Senden abgewiesen. Die Grenzen stammen weiter vom Gerät.
-Alle Schreibzugriffe verwenden die vorhandene gemeinsame Prüfung,
-Serialisierung und Rücklesebestätigung. Ein Timeout führt zu keinem zweiten
-Startbefehl. Seit 0.9.3-beta.7 lese ich den Start und die geplante
-Regeneration nach 2, 4 und 8 Sekunden zurück (14 Sekunden statt 3,5), damit
-eine langsamere Bestätigung nicht als „nicht bestätigt“ gemeldet wird; nach
-einer bestätigten geplanten Regeneration wird die Zeit bis zur nächsten
-Regeneration (falls vorhanden) etwa fünf Sekunden später einmal neu gelesen.
-Seit 0.9.3-beta.8 sendet die Taste *Regeneration starten* den Befehl bei
-jedem Druck, auch wenn der Enthärter noch „läuft“ meldet, und liest ihn danach
-zurück; vorher galt ein bereits gemeldetes `on` als erledigt, und es wurde nichts
-gesendet. Die übrigen Bedienelemente senden für einen Wert, den das Gerät
-schon meldet, weiterhin nichts.
-Erwartet, an keiner echten Anlage getestet. Eine Abbruchtaste für die Regeneration ist nicht freigegeben,
-weil ein angebotener Code `off` allein keinen bestätigten Abbruchablauf belegt.
+Senden abgewiesen. Die Grenzen stammen weiter vom Gerät. Alle Schreibzugriffe
+verwenden die vorhandene gemeinsame Prüfung, Serialisierung und
+Rücklesebestätigung. Ein Timeout führt zu keinem zweiten Startbefehl. Seit
+0.9.3-beta.7 lese ich den Start und die geplante Regeneration nach 2, 4 und 8
+Sekunden zurück (14 Sekunden statt 3,5), damit eine langsamere Bestätigung
+nicht als „nicht bestätigt“ gemeldet wird; nach einer bestätigten geplanten
+Regeneration wird die Zeit bis zur nächsten Regeneration (falls vorhanden) etwa
+fünf Sekunden später einmal neu gelesen. Seit 0.9.3-beta.8 sendet die Taste
+*Regeneration starten* den Befehl bei jedem Druck, auch wenn der Enthärter noch
+„läuft“ meldet, und liest ihn danach zurück; vorher galt ein bereits gemeldetes
+`on` als erledigt, und es wurde nichts gesendet. Die übrigen Bedienelemente
+senden für einen Wert, den das Gerät schon meldet, weiterhin nichts. Erwartet,
+an keiner echten Anlage getestet. Eine Abbruchtaste für die Regeneration ist
+nicht freigegeben, weil ein angebotener Code `off` allein keinen bestätigten
+Abbruchablauf belegt.
 
 Ich prüfe für Anzeigen und Bedienelemente dieselbe skalare Datenform.
 Referenzen, Wertelisten oder Objekte sperren die betreffenden Bedienelemente
@@ -124,18 +126,19 @@ Nach einer wieder gültigen Antwort werden dieselben Entitäten wieder bedienbar
 
 ### Diagnose und noch nötige Bestätigung
 
-Das aktuelle Diagnose-Schema 17 enthält die mit Schema 16 ergänzten Angaben
-zum erkannten Geräteprofil und den zusätzlichen
-Abfragen. Pro Enthärterressource zeigt es Schemafehler, Einheit und die
-Gültigkeit des Wertes, aber keinen Messwert oder unbekannten Zustandstext.
-Zusätzlich unterscheide ich registrierte, deaktivierte, nicht geladene,
-unbekannte und nicht verfügbare Entitäten. Namen und Entitäts-IDs werden nicht
-exportiert. Unbekannte dynamische Kreiskennungen werden redigiert. Der Export verursacht
-keine zusätzlichen Cloud-Anfragen.
+Das aktuelle Diagnose-Schema 17 enthält die mit Schema 16 ergänzten Angaben zum
+erkannten Geräteprofil und den zusätzlichen Abfragen. Pro Enthärterressource
+zeigt es Schemafehler, Einheit und die Gültigkeit des Wertes, aber keinen
+Messwert, unbekannten Zustandstext oder Zugangsdaten. Zusätzlich unterscheide
+ich registrierte, deaktivierte, nicht geladene, unbekannte und nicht verfügbare
+Entitäten. Namen und Entitäts-IDs werden nicht exportiert. Unbekannte
+dynamische Kreiskennungen werden redigiert. Der Export verursacht keine
+zusätzlichen Cloud-Anfragen.
 
 Für die Gerätebestätigung werden ein frischer Diagnoseexport aus diesem
-Entwicklungsstand sowie ein Vergleich der verfügbaren Anzeigen mit MyBuderus
-benötigt. Schreibtests sollen anschließend einzeln erfolgen, mit dokumentierter
+Entwicklungsstand, ein Vergleich der verfügbaren Anzeigen mit MyBuderus sowie
+Prüfungen bei Unterbrechung und Wiederherstellung der Verbindung benötigt.
+Schreibtests sollen anschließend einzeln erfolgen, mit dokumentierter
 Einstellung, Ergebnis in MyBuderus und gegebenenfalls wiederhergestelltem
 Ausgangswert. Eine manuell gestartete Regeneration ist ein realer Geräteablauf.
 

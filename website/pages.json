@@ -411,7 +411,7 @@
           "slug": "systems/boilers",
           "en": {
             "title": "Gas and oil boilers in Home Assistant: what works?",
-            "description": "Logamax, Logano and Condens boilers behind an iCom or K30/K40 gateway: burner, temperatures, hot water and heating circuits.",
+            "description": "Logamax and Logano boilers behind an iCom or K30/K40 gateway: burner, temperatures, hot water and heating circuits.",
             "label": "Gas and oil boilers",
             "sources": [
               {
@@ -421,7 +421,7 @@
           },
           "de": {
             "title": "Gas- und Ölkessel in Home Assistant: was funktioniert?",
-            "description": "Kessel wie Logamax, Logano und Condens hinter einem iCom- oder K30/K40-Gateway: Brenner, Temperaturen, Warmwasser und Heizkreise.",
+            "description": "Kessel wie Logamax und Logano hinter einem iCom- oder K30/K40-Gateway: Brenner, Temperaturen, Warmwasser und Heizkreise.",
             "label": "Gas- und Ölkessel",
             "sources": [
               {

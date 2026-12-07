@@ -48,23 +48,11 @@ precedence for that period. The calendar and holiday sensors use the same
 rules, including daylight-saving changes. Named zones are prepared
 asynchronously when resource data changes, without additional cloud requests.
 
-Urlaubszeiten verwenden die Zeitzone der Anlage. Fehlt eine gültige Angabe,
-gilt die in Home Assistant eingestellte Zeitzone. Eine Zeitzone für einen
-einzelnen Zeitraum hat für diesen Vorrang. Kalender und Urlaubssensoren
-berücksichtigen dabei auch die Sommerzeit. Das Laden der Zeitzonen erfolgt
-asynchron und benötigt keine zusätzlichen Cloud-Abfragen.
-
 Holidays lie between 2000 and 2100. The dialog and the calendar refuse a
 holiday with a day outside these years with their own message before anything
 is sent, as such a holiday could not be read back. A stored holiday outside
 these years, for example one with the open end 9999-12-31, counts as
 unreadable; the other holidays of the list stay.
-
-Urlaube liegen zwischen 2000 und 2100. Einen Urlaub mit einem Tag außerhalb
-dieser Jahre lehnen Dialog und Kalender mit eigener Meldung ab, bevor etwas
-gesendet wird, denn er ließe sich nicht zurücklesen. Ein gespeicherter Urlaub
-außerhalb dieser Jahre, etwa mit dem offenen Ende 9999-12-31, gilt als nicht
-lesbar; die übrigen Urlaube der Liste bleiben.
 
 ## Create a holiday period
 
