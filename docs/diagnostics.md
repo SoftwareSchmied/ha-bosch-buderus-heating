@@ -17,11 +17,11 @@ such as `later_access`, never a value of it. Its `phase` is `unsupported`
 while it is switched on and serves a system; switched off it is
 `disabled`, without a system `idle`, as for any access.
 Since 0.9.4 each gateway except a room controller adds
-`circuit_temporary_lookup` (schema stays 53): the lookups of a heating
+`circuit_temporary_lookup` (schema 53): the lookups of a heating
 circuit's temporary setpoint after a change to automatic mode, one read each
 (`series_started`, `setpoints_found`, `series_refused_by_budget`); see
 [heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
-Since 0.9.4 (schema stays 53) each entry of `views_without_cloud[]` adds
+Since 0.9.4 (schema 53) each entry of `views_without_cloud[]` adds
 `entities_without_value` (which entities show no value and why, see the
 description of schema 41 below), each capability of an iCom gateway read in
 full through its local access adds `display` and `device_code` (see
@@ -34,8 +34,8 @@ of the values of its last answer were invalid (see
 read), `restarts` (how often the gateway answered again after an outage and
 the search started again) and `controls_in_notice` (the controls the repair
 notice of missing controls names); its `state` can be `hourly` (parts known
-before searched every hour after the schedule; `daily` and once a day up to
-0.9.4-beta.3) and its `last_result`
+before searched every hour after the schedule; `daily` and once a day in
+0.9.4-beta.1 to beta.3) and its `last_result`
 `expired` (not read within the 30 days of the inventory, no longer
 searched). `runtime` adds `answer_waves`: the requests answered by a wave of
 406 (`not_acceptable`) or, new, of 404 (`not_found`), whose readings kept
@@ -665,18 +665,21 @@ error list alone decides the faults, `local_list_current` whether it is
 current. `entities` and `entities_available` count the enabled entities of the
 plant and those with a state, `active_faults` the active faults. The section
 has no identifiers or values.
-Since 0.9.4 (schema stays 53), `entities_without_value` lists the enabled
+Since 0.9.4 (schema 53), `entities_without_value` lists the enabled
 entities of the plant that are unavailable or unknown (a button, an event or a
 scene only when unavailable): `count` (all of them), `listed_at_most` (100) and
-`entries`, sorted by path template and key. Each entry has `platform`,
+`entries`, sorted by path template and key, entities with a reading first.
+Each entry has `platform`,
 `translation_key`, `key` (the part of its unique ID after the gateway, masked
 like a path: `hc1` becomes `{hc}`, a part that looks like an identifier is
 hidden), `path_template` (the masked path of its reading, `null` for an
 entity without a reading of its own), `state` (`unavailable`, `unknown` or
 `not_loaded`), `reason` and `device_code`. `reason` is `forbidden` (403),
 `not_found` (404), `timeout`, `expired`, `malformed` or `failed` for the last
-failed read, `stale` when the last read did not confirm the value, `not_read`
-for a known reading not read yet, `not_offered` for a reading the gateway does
+failed read, `stale` when the last read did not confirm the value (also a
+reading skipped for the cycle budget, not supplied right now by the local
+access or whose source stopped), `not_read` for a known reading not read yet
+(also one known only from the stored inventory), `not_offered` for a reading the gateway does
 not offer, `no_reading` when no known reading belongs to the entity (a
 calculated value, or a reading neither the search nor the survey of the tree
 names) and, with a current answer, for an iCom gateway read in
@@ -735,8 +738,8 @@ the search for them went:
 
 - `state`: `none` (nothing known before and nothing missing), `complete`
   (nothing missing), `pending`, `hourly` (since 0.9.4: parts known before,
-  searched every hour after the schedule; up to 0.9.4-beta.3 `daily`, once a
-  day), `recovered` or `given_up`;
+  searched every hour after the schedule; in 0.9.4-beta.1 to beta.3 `daily`,
+  once a day), `recovered` or `given_up`;
 - `reference_resources`, `missing_at_start`, `missing` and `recovered`: counts;
 - the parts include the late reads of the last discovery (below refused
   directories, the readings the cloud does not list, the targeted reads)
@@ -847,7 +850,7 @@ how many took at least 400 ms (Home Assistant's threshold for a slow state
 update) and the largest number of entities in one pass. It helps to tell
 whether a slow state update came from Python's garbage collector or from the
 integration. It contains no paths, values or identifiers. Since
-0.9.4 (schema still 53) it also counts the changes of local
+0.9.4 (schema 53) it also counts the changes of local
 readings that waited for a combined update (`local_updates_combined`) and
 those combined updates (`local_combined_passes`), also
 those of a plant shown from its local readings alone; see
@@ -2011,7 +2014,7 @@ defrosts; its decreases are counted apart in
 `produced_heat_decreases_detected`.
 
 <a id="capability-display-codes"></a>
-`display` and `device_code` (since 0.9.4, schema stays 53) appear in the
+`display` and `device_code` (since 0.9.4, schema 53) appear in the
 capability entries of an iCom gateway read in full through its local access
 (cloud access switched off, or no cloud account): why the entity of the
 current answer shows no value, or `shown`, by the same rules and codes as
@@ -2158,12 +2161,12 @@ schema unchanged. Counts, ages and fixed codes only:
   cloud connection supplies the system and nothing is requested;
 - `circuits`: how many heating circuits (`hc`), hot water circuits (`dhw`) and
   heat sources (`hs`) the gateway lists, `discovery_complete` and
-  `identity_check_age_seconds`; since 0.9.4 (still schema 53) also
+  `identity_check_age_seconds`; since 0.9.4 (schema 53) also
   `circuit_directories_missing`: how often in a row a circuit directory that
   listed circuits answered 404 or 403 (its circuits are kept; `0` normally);
 - `resources`: per read path its template, `freshness`, `available`,
   `age_seconds`, `target_interval_seconds`, `problem` and `absent` (the gateway
-  does not offer it); since 0.9.4 (still schema 53) also `transient_not_found`:
+  does not offer it); since 0.9.4 (schema 53) also `transient_not_found`:
   for a path that gave a value and now answers 404 or 403 (missing only for
   now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
   `null`; an unusable answer of the path ends it, a failed request (for
@@ -2191,14 +2194,14 @@ schema unchanged. Counts, ages and fixed codes only:
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
   (such as `http_403`), `age_seconds`, `reads` and, since 0.9.4,
-  `transient_not_found` (as for `resources`). Since 0.9.4 (still
-  schema 53) also `display`: whether the entity shows the last answer
+  `transient_not_found` (as for `resources`). Since 0.9.4 (schema
+  53) also `display`: whether the entity shows the last answer
   (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
   three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry
   "off" of the state list), `error_marker` (an error entry of the state
   list), `invalid_markers`, `placeholder`, `type_mismatch`, `unit_mismatch`
   or `other`. The rules are those of the entity, for the entity this answer
-  gives. Since 0.9.4 (still schema 53) also `device_code`: for `error_marker`
+  gives. Since 0.9.4 (schema 53) also `device_code`: for `error_marker`
   the name of the error entry of the state list (`open`, `short`, `overflow`,
   `underflow`, `invalid`, `na` or `low_flow`), else `null`. Never a value.
 

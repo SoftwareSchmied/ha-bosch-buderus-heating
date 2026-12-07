@@ -208,6 +208,7 @@ def _error_names(value: object) -> tuple[tuple[int | float, str], ...]:
             isinstance(marker, bool)
             or not isinstance(marker, int | float)
             or not math.isfinite(marker)
+            or not isinstance(name, str)
             or name not in ERROR_STATE_NAMES
         ):
             raise _Invalid

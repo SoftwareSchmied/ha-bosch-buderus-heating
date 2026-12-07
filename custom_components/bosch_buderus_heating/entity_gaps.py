@@ -8,8 +8,11 @@ state and a fixed reason:
 
 * the failure of the last read of its reading: ``forbidden`` (403),
   ``not_found`` (404), ``timeout``, ``expired``, ``malformed`` or ``failed``;
-* ``stale``: the last read did not confirm the value;
-* ``not_read``: the reading is known but was not read yet;
+* ``stale``: the last read did not confirm the value (also a reading skipped
+  for the cycle budget, not supplied right now by the local access or whose
+  source stopped);
+* ``not_read``: the reading is known but was not read yet (also one known
+  only from the stored inventory);
 * ``not_offered``: the gateway does not offer the reading (the result of the
   search or of the survey of the tree, if any, gives the failure instead);
 * ``no_reading``: no known reading belongs to the entity (a calculated
@@ -20,8 +23,8 @@ state and a fixed reason:
   those rules would show the value or for another gateway.
 
 Never a value, an entity ID, a name or an identifier. The list is sorted by
-path template and key and holds at most ``MAX_ENTRIES`` entries; ``count``
-counts them all.
+path template and key, entities with a reading first, and holds at most
+``MAX_ENTRIES`` entries; ``count`` counts them all.
 """
 
 from __future__ import annotations
@@ -58,6 +61,15 @@ _FAILURES: Final = {
 FAILED: Final = "failed"
 STALE: Final = "stale"
 NOT_READ: Final = "not_read"
+# Categories of a reading that was not read (yet) or not confirmed, without a
+# failed request: known only from the stored inventory, skipped for the cycle
+# budget, not supplied right now by the local access, or its source stopped.
+_NOT_FAILED: Final = {
+    "startup_inventory": NOT_READ,
+    "poll_deferred": STALE,
+    "local_not_current": STALE,
+    "source_stopped": STALE,
+}
 NOT_OFFERED: Final = "not_offered"
 NO_READING: Final = "no_reading"
 NOT_SHOWN: Final = "not_shown"
@@ -84,6 +96,8 @@ def failure_reason(category: str | None) -> str:
     """The reason of a failure category of a read (a fixed code)."""
     if not category:
         return FAILED
+    if category in _NOT_FAILED:
+        return _NOT_FAILED[category]
     return _FAILURES.get(category.removeprefix(NO_ANSWER_PREFIX), FAILED)
 
 
@@ -247,8 +261,15 @@ def entities_without_value(
                 "device_code": code,
             }
         )
+    # Entities with a reading first, so calculated values never push them
+    # out of the bounded list.
     found.sort(
-        key=lambda item: (item["path_template"] or "", item["key"], item["platform"])
+        key=lambda item: (
+            item["path_template"] is None,
+            item["path_template"] or "",
+            item["key"],
+            item["platform"],
+        )
     )
     return {
         "count": len(found),
