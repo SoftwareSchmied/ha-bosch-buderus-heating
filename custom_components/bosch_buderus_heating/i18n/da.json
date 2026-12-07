@@ -639,6 +639,7 @@
     "Utility power block": "Spærring fra elselskab",
     "Utility power block active (display)": "Elselskabsspærring aktiv (visning)",
     "Values available locally: {available} of {known}.": "Lokalt tilgængelige værdier: {available} af {known}.",
+    "This access reads the whole system at fixed intervals.": "Denne adgang læser hele anlægget med faste intervaller.",
     "Valve adaptation of a radiator thermostat pending": "Ventiltilpasning af en radiatortermostat afventer",
     "Valve of a radiator thermostat in a wrong position": "Ventilen på en radiatortermostat står i en forkert position",
     "Valve of a radiator thermostat moves too stiffly": "Ventilen på en radiatortermostat går for trægt",

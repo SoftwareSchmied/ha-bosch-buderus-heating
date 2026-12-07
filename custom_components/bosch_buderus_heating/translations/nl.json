@@ -855,6 +855,10 @@
           "interval": "Streefinterval voor livewaarden"
         }
       },
+      "local_polling_tree": {
+        "title": "Lokale opvraging",
+        "description": "Deze toegang leest de hele installatie. Bevestigde resources: {known}, nu beschikbaar: {available}. De intervallen liggen hier vast: livewaarden elke twee minuten, tragere waarden minder vaak; de documentatie beschrijft de exacte intervallen. Het interval van deze toegang heeft daarom geen effect en wordt niet getoond; het blijft opgeslagen en geldt zodra een cloudtoegang de installatie leest."
+      },
       "local_values": {
         "title": "Lokale waarden voor bestaande entiteiten",
         "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt. Instellingen en bediening blijven via de cloud lopen, behalve bij een iCom-gateway: met deze optie gaat een wijziging eerst via de lokale toegang, anders eerst via de cloud, en de andere weg neemt het over als de eerste haar niet kan aannemen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",

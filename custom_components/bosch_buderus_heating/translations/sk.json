@@ -855,6 +855,10 @@
           "interval": "Cieľový interval pre živé hodnoty"
         }
       },
+      "local_polling_tree": {
+        "title": "Lokálne dopytovanie",
+        "description": "Tento prístup číta celý systém. Potvrdené prostriedky: {known}, teraz dostupné: {available}. Intervaly sú tu pevné: aktuálne hodnoty každé dve minúty, pomalšie hodnoty menej často; presné intervaly popisuje dokumentácia. Interval tohto prístupu preto nemá žiadny účinok a nezobrazuje sa; zostáva uložený a platí, hneď ako cloudový prístup číta systém."
+      },
       "local_values": {
         "title": "Lokálne hodnoty pre existujúce entity",
         "description": "Kým cloud beží, táto voľba určuje, či existujúce senzory používajú lokálnu hodnotu veličiny, ktorú poskytujú oba prístupy. Bez cloudu sa vždy používajú lokálne hodnoty. Nastavenia a ovládanie naďalej prebiehajú cez cloud, okrem brány iCom: s touto voľbou ide zmena najprv cez lokálny prístup, inak najprv cez cloud, a druhá cesta ju prevezme, keď ju prvá nemôže prijať. ID entít, názvy a história zostávajú nezmenené.",

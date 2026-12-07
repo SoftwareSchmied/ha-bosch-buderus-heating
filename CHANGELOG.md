@@ -9,6 +9,10 @@ Versioning after its first tagged preview.
 
 - **Diagnostics: why an entity shows no value without the cloud (#146, #166):** for each system shown without a running cloud, `views_without_cloud` now lists every entity that is unavailable or unknown, with the masked path of its reading and a fixed reason, such as `forbidden` (403), `not_found` (404), `timeout` or `stale`. For an iCom gateway read in full through its local access (cloud access switched off, or no cloud account), the reason of a current answer is the code of the entity's rules, for example `error_marker` with `device_code` `open` for a sensor that is not connected, and every capability of the gateway carries the same `display` and `device_code`; `local_supplements` beside the cloud adds `device_code` as well. Never a value, an entity ID or a name, at most 100 entries (schema stays 53). I tested this with a simulated KM200 only.
 
+### Fixed
+
+- **Local polling of an iCom access that reads the whole system:** with the cloud access switched off, or without a cloud account, the access menu and the page *Local polling frequency and status* showed 0 confirmed and 0 available values and "none yet" as the last local answer, although every value of the system was current (#166). They now count the readings of the system, and the access menu shows the time of its last reading. The page no longer offers the interval, which has no effect while the system is read at its fixed intervals, and says so; the saved interval stays for a cloud access. I tested this with simulated answers only.
+
 ## [0.9.4-beta.5] - 2026-12-06
 
 > [!IMPORTANT]

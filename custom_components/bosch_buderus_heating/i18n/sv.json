@@ -639,6 +639,7 @@
     "Utility power block": "Elbolagsspärr",
     "Utility power block active (display)": "Elbolagsspärr aktiv (visning)",
     "Values available locally: {available} of {known}.": "Lokalt tillgängliga värden: {available} av {known}.",
+    "This access reads the whole system at fixed intervals.": "Den här åtkomsten läser hela anläggningen med fasta intervall.",
     "Valve adaptation of a radiator thermostat pending": "Ventilanpassning av en radiatortermostat väntar",
     "Valve of a radiator thermostat in a wrong position": "Ventilen på en radiatortermostat står i fel läge",
     "Valve of a radiator thermostat moves too stiffly": "Ventilen på en radiatortermostat går för trögt",
