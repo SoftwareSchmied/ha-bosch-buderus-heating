@@ -84,7 +84,7 @@ plural form is needed. Date format of notifications: `%d/%m/%Y`.
 | bivalence point | σημείο διπλής λειτουργίας |
 | Apply (button) | Εφαρμογή |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Greek |
 | --- | --- |

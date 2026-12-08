@@ -87,7 +87,7 @@ Further terms used in the texts:
 | reduced, setback | verlaagd |
 | leader / follower (wallbox) | leider / volger |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Dutch |
 | --- | --- |
@@ -109,7 +109,7 @@ Room controller terms added in 0.9.0-alpha.5:
 | radio device | radioapparaat |
 | energy statistics, unit not confirmed | (kWh, onbevestigd) |
 
-System component terms added in 0.9.3-beta.6:
+System component terms:
 
 | English | Dutch |
 | --- | --- |

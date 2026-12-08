@@ -1,5 +1,11 @@
 # WE800i: Prüfanleitung / Validation guide
 
+> Entwicklerhinweise: wie die Unterstützung des Wasserenthärters geprüft wurde.
+> Zur Nutzung des Wasserenthärters siehe [Wasserenthärter](water-softener.md).
+>
+> Developer notes: how the water softener support was validated. For using
+> the water softener see [water softener](water-softener.md).
+
 ## Deutsch
 
 Vielen Dank für die bereits bereitgestellte Diagnose und die Angaben zum WE800i.
@@ -8,16 +14,16 @@ Der Melder von [Issue #60](https://github.com/SoftwareSchmied/ha-bosch-buderus-h
 hat inzwischen Salzfüllstand, verfügbare Weichwassermenge, Durchfluss,
 Regenerationsaktivität und Restdauer bis zur nächsten Regeneration mit MyBuderus
 verglichen und bestätigt. Die App zeigt ebenfalls keine Phase oder genauen
-Zeitstempel der letzten beziehungsweise nächsten Regeneration. Nach dem
-Update auf 0.8.3 hat der Melder am 2026-11-04 bestätigt, dass die Salzwarnung
-verfügbar ist und den Ersatz-Schwellenwert nutzt. Die Steuerungen (Regeneration
-starten, Urlaubsmodus) sind standardmäßig deaktiviert und noch nicht geprüft.
+Zeitstempel der letzten beziehungsweise nächsten Regeneration. Am 2026-11-04
+hat der Melder bestätigt, dass die Salzwarnung verfügbar ist und den
+Ersatz-Schwellenwert nutzt. Die Bedienelemente sind noch nicht geprüft;
+Salz-Warnschwelle und Urlaubsmodus sind standardmäßig aktiviert, Regeneration
+planen und Regeneration starten standardmäßig deaktiviert.
 
 ### Anzeigen vergleichen
 
-1. **v0.8.3** in HACS installieren und Home
-   Assistant neu starten. Die tatsächlich installierte Version notieren.
-   Die Enthärterunterstützung und die Phasenkorrektur sind in dieser Version enthalten.
+1. Die aktuelle Version der Integration installieren und Home Assistant neu
+   starten. Die tatsächlich installierte Version notieren.
 2. Beim richtigen Gateway die elf Ressourcen aus der Tabelle unten und die
    zusätzliche Anzeige „Salzvorrat niedrig“ prüfen. Auch deaktivierte Entitäten
    ansehen. Bitte je Anzeige unterscheiden: vorhanden, deaktiviert, unbekannt,
@@ -41,7 +47,8 @@ Schwelle geändert werden. W006 allein bestätigt diese Salzwarnung nicht.
 
 ### Nur bei gesondert vereinbarten Schreibtests
 
-Die vorbereiteten Bedienelemente bleiben standardmäßig deaktiviert. Ein späterer
+Salz-Warnschwelle und Urlaubsmodus sind standardmäßig aktiviert, Regeneration
+planen und Regeneration starten standardmäßig deaktiviert. Ein späterer
 Schreibtest dokumentiert für jede einzelne Funktion: Ausgangswert, gewählten
 Wert, Ergebnis der Rückleseprüfung, Anzeige in MyBuderus und gegebenenfalls die
 Wiederherstellung des Ausgangswertes. Das betrifft Salz-Warnschwelle,
@@ -58,16 +65,16 @@ Thank you for the diagnostics and the details about the WE800i.
 The reporter in [issue #60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60)
 has now confirmed that salt level, available soft water, flow, regeneration
 activity and time until the next regeneration match MyBuderus. The app also
-does not show a phase or exact last/next regeneration timestamps. After the
-update to 0.8.3, the reporter confirmed on 2026-11-04 that the low-salt
-indicator is available and uses the fallback threshold. The controls (start
-regeneration, holiday mode) are disabled by default and not checked yet.
+does not show a phase or exact last/next regeneration timestamps. On
+2026-11-04 the reporter confirmed that the low-salt indicator is available and
+uses the fallback threshold. The controls are not checked yet; the salt
+threshold and holiday mode are enabled by default, the regeneration delay and
+the start button are disabled by default.
 
 ### Compare the readings
 
-1. Install **v0.8.3** through HACS and restart Home Assistant. Record the installed
-   version. This release fixes startup on HA 2026.9.2 and includes the existing
-   low-salt fallback and phase correction.
+1. Install the current version of the integration and restart Home Assistant.
+   Record the installed version.
 2. On the correct gateway, check the eleven resources below and the additional
    “Low salt” indicator. Include disabled entities. Please distinguish between
    present, disabled, unknown, unavailable and missing.
@@ -89,10 +96,11 @@ Missing inputs remain unknown; W006 alone does not establish a low-salt state.
 
 ### Only for separately agreed write tests
 
-Prepared controls stay disabled by default. Any later write test should record
-the original value, chosen value, read-back result, MyBuderus display and, where
-applicable, restoration of the original value for each function. This applies
-to the salt threshold, holiday mode and scheduled regeneration.
+The salt threshold and holiday mode are enabled by default, the regeneration
+delay and the start button are disabled by default. Any later write test should
+record the original value, chosen value, read-back result, MyBuderus display
+and, where applicable, restoration of the original value for each function. This
+applies to the salt threshold, holiday mode and scheduled regeneration.
 
 “Start regeneration” initiates a real appliance process. Restoration of the
 previous state cannot be promised. Starting it requires a separately agreed
@@ -118,17 +126,20 @@ Die Pfade beziehen sich auf den tatsächlich vorhandenen Kreis `/swCircuits/{sw}
 | `holidayMode/enabled` | Urlaubsmodus / Holiday mode | Aktiv oder inaktiv / Active or inactive |
 | Aus beiden Salzressourcen abgeleitet / Derived from both salt resources | Salzvorrat niedrig / Low salt | Füllstand ≤ Schwelle / Level ≤ threshold |
 
-## Offener Verbrauchsumfang / Outstanding consumption scope
+## Verbrauch / Consumption
 
 `availableWater` liefert die noch verfügbare Weichwassermenge. `waterFlow`
-liefert den aktuellen Durchfluss. Daraus berechne ich in diesem Paket weder
-einen Tagesverbrauch noch einen Gesamtverbrauch. Verbrauchsauswertungen
-stammen aus `/recordings`; diesen Ausbau habe ich mit P15 abgewählt.
-Eine erfolgreiche Prüfung der Anzeigen oder der Phasenkorrektur löst daher
-nicht automatisch den gesamten Verbrauchswunsch aus Issue #60.
+liefert den aktuellen Durchfluss. Daraus berechne ich weder einen
+Tagesverbrauch noch einen Gesamtverbrauch. Den Weichwasserverbrauch lese ich
+aus der Anlagenaufzeichnung `/recordings/swCircuits/sw1/sensor/water`
+(standardmäßig deaktivierte Zeitraum-Entitäten, an keinem echten Enthärter
+getestet; siehe [Wasserenthärter](water-softener.md)). Ob das den
+Verbrauchswunsch aus Issue #60 vollständig abdeckt, ist nicht bestätigt.
 
 `availableWater` reports the remaining soft-water volume; `waterFlow` reports
-the current flow. This package calculates neither daily nor total consumption
-from them. Consumption reporting comes from `/recordings`; that work was
-cancelled with P15. Successful reading or phase checks do not automatically
-resolve the complete consumption request in issue #60.
+the current flow. I calculate neither daily nor total consumption from them.
+Soft-water consumption comes from the plant recording
+`/recordings/swCircuits/sw1/sensor/water` (period entities, disabled by
+default, untested on a real softener; see [water softener](water-softener.md)).
+Whether this covers the complete consumption request in issue #60 is not
+confirmed.

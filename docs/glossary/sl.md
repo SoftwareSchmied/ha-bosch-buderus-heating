@@ -96,7 +96,7 @@ dvižnega voda"), so names and group names stand alone in the nominative.
 | on, off (state) | vklopljeno, izklopljeno (HA) |
 | Comfort (preset) | Udobno (HA) |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Slovenian |
 | --- | --- |

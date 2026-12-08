@@ -92,7 +92,7 @@ Further terms used in the texts:
 | utility power block | blokace dodavatelem energie |
 | plan regeneration (water softener) | naplánování regenerace |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Czech |
 | --- | --- |

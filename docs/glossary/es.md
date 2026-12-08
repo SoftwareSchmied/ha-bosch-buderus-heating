@@ -84,7 +84,7 @@ core already has a term, the translation uses it.
 | Apply (button) | Aplicar |
 | Comfort (preset) | Confort |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Spanish (Spain) |
 | --- | --- |
@@ -105,7 +105,7 @@ Room controller terms added in 0.9.0-alpha.5:
 | room influence | influencia de la habitación |
 | energy statistics, unit not confirmed | (kWh, sin confirmar) |
 
-System component terms added in 0.9.3-beta.6:
+System component terms:
 
 | English | Spanish (Spain) |
 | --- | --- |
