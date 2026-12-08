@@ -180,75 +180,125 @@ Rückmeldungen auf GitHub freue ich mich.
 The integration supports the Buderus Logawater Soft WE800i from
 [issue #60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60).
 An owner confirmed the readings on a WE800i (WX100, firmware 01.00.00): salt
-level, available soft water, flow, regeneration state, time until the next
-regeneration, low salt with the fallback threshold of 20 percent, and the
+level, available soft water, water flow, regeneration state, time until the
+next regeneration, low salt with the fallback threshold of 20 percent, and the
 holiday mode state (see
 [confirmed installations](confirmed-installations.md#additional-devices)).
 The controls were not tested there.
 
-Explicit softener models receive the documented `/swCircuits/sw1` probes.
-Additional circuit IDs must be advertised. References retain priority; an
-unreadable parent does not suppress known leaf probes. Shared polling,
-backoff, the 30/512/8 discovery limits and one HA device per gateway remain.
+### Detection and readings
 
-Current capabilities cover salt level and threshold, derived low salt,
-available soft-water volume, flow, regeneration state/phase/progress/time,
-scheduled regeneration and holiday state. Unknown values remain unknown.
-Available water is a volume-storage measurement, not cumulative consumption.
-Unitless next/scheduled regeneration values are interpreted as days.
-Unitless remaining regeneration time uses seconds.
+An explicitly recognised softener model gets the documented probes below
+`/swCircuits/sw1`. The hardware ID WX100 alone is not enough for this.
+Further circuits come only from advertised references. Their paths take
+priority over supplementary probes. The known leaf resources are checked even
+when a parent directory cannot be read. The limits of 30 paths per batch, 512
+paths and eight levels still apply, as do the shared polling and the cloud
+pauses.
+
+All entities stay below the existing gateway device. No extra device is
+created per softener circuit. Existing heating entities and their IDs are not
+renamed.
+
+| Path below `/swCircuits/{sw}/` | Reading | Unit and meaning |
+|---|---|---|
+| `sensor/saltLevel` | Salt level | Percent, only 0 to 100 |
+| `sensor/saltLevelAlarm` | Salt warning threshold | Percent, only 0 to 100 |
+| both salt resources | Low salt | Level at or below the reported threshold; without a threshold resource 20 percent |
+| `sensor/availableWater` | Available soft water | Litres or reported cubic metres; a stored volume, not a consumption counter |
+| `sensor/waterFlow` | Water flow | Litres per minute |
+| `regeneration/enabled` | Regeneration active | Only `on` and `off` become a binary state |
+| `regeneration/phase` | Regeneration phase | Seven known phases, translated into German and English |
+| `regeneration/totalProgressStatus` | Regeneration progress | Percent, only 0 to 100 |
+| `regeneration/totalRemainingTime` | Remaining regeneration time | Reported time unit; without a unit seconds |
+| `regeneration/timeUntilNext` | Time until next regeneration | Reported time unit; without a unit days |
+| `regeneration/singleRegAppoint` | Planned regeneration | Reported time unit; without a unit days |
+| `holidayMode/enabled` | Holiday mode | The softener's own state |
+
+If the salt level, threshold, progress, water volume or flow comes without a
+unit, I use the assignment above. A contradicting unit that is reported
+explicitly is rejected. Missing, invalid and non-finite values never become an
+invented zero. A failed source is not replaced by another one.
+
 Low salt compares the whole-number parts of the level and the threshold of
-the same circuit, so 20.9 percent at a 20 percent threshold already counts as
-low. Without a threshold resource, 20 percent is used; a known but invalid,
-failed or stale source stays unknown. The measured level keeps its decimals.
-W006 is not mapped to E7 or low salt.
+the same circuit, read as floats. At a level of 20.9 percent and a threshold
+of 20 percent it is therefore already on. Without a threshold resource I use
+the fallback of 20 percent. A known but invalid, failed or stale source stays
+unknown. The measured level keeps its decimals. W006 gets no additional
+meaning. The separate code E7 is no evidence of the meaning of W006 and does
+not replace the numeric salt warning.
 
-A water softener's notifications with the display codes
-E1 to E10 get a short, independently worded summary, for example "Salt level
-low, refill salt soon" for E7; the link to the code search stays next to it.
-Expected, untested on a real installation. Other codes such as W006 keep no
-summary.
+A water softener's notifications with the display codes E1 to E10 get a
+short, independently worded summary, for example "Salt level low, refill salt
+soon" for E7; the link to the error-code search stays next to it. Expected,
+untested on a real installation. Other codes such as W006 keep no summary.
 
-I accept lower-, upper- and mixed-case spellings of the seven known
-ASCII phase codes: `normal`, `refill`, `brine_preparation`, `brine_draw`,
-`backwash`, `rinse` and `end`. For example, `BACKWASH` becomes the existing
-`backwash` enum key. Translations and entity IDs stay unchanged.
+### Regeneration phases
 
-Scalar-schema validation runs first. Missing values, objects, arrays and
-references remain invalid. Extra whitespace, different separators, unknown
-codes and non-ASCII lookalikes are not interpreted as known phases. A later
-valid sample recovers on the same entity through regular polling. I preserve
-the raw API response and the existing rules for on/off states and writes.
-Issue #60 does not yet establish different phase casing on a physical
-device. See the
-[WE800i validation guide](water-softener-validation.md) for the pending checks.
+I accept lower-, upper- and mixed-case spellings of the seven known codes
+`normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`
+and `end`. For example, `BACKWASH` and `Backwash` are recognised as
+`backwash` and still shown as "Backwash". The existing enum keys,
+translations and entity IDs stay.
 
-Controls cover the salt threshold, holiday switch, regeneration delay in days
-and a separate regeneration start button. The salt threshold and the holiday
-switch are enabled by default; the regeneration delay and the start button stay
-disabled by default. Device verification is pending. Current rights, options and
-bounds are required. The salt threshold and the days until a planned
-regeneration take whole numbers only; a value with a fraction is refused before
-anything is sent. Writes use the shared transaction and read-back. A timed-out
-command is not resent. The start and the planned regeneration are read back
-after 2, 4 and 8 seconds (14 s in all), so a slower confirmation is not reported
-as not confirmed; after a confirmed planned regeneration the time until the next
-one (when found) is read again once, about five seconds later. The *Start
-regeneration* button sends its command on every press, also while the softener
-still reports it as running, and reads it back. The other controls send nothing
-for a value the device already reports. Expected, untested on a real
-installation. Cancellation is not offered without a verified command contract.
+This tolerance applies only to the spelling of these ASCII codes and only
+after the check of the scalar data form. Extra whitespace, other separators
+and unknown texts are not read as a phase. Missing values, objects, lists and
+references stay invalid. A later valid answer updates the same entity through
+regular polling. The original API response stays unchanged. On/off states and
+writes keep their existing checks.
 
-I use the same scalar-schema checks for readings and controls. References,
-value arrays or objects block entity availability and writes even when the
-advertised permissions and bounds fit. Existing controls recover when the
-resource returns a valid scalar schema again.
+A different spelling was reproduced with synthetic answers; issue #60 does not
+yet show it as a real device answer. The preparation for the practical test is
+in the [WE800i validation guide](water-softener-validation.md).
 
-The current diagnostics schema 17 retains the profiles, local entity registration
-and capability validation introduced in schema 16, without
-measurements, unknown texts, credentials or private dynamic IDs. It adds no
-cloud calls. Interruption/recovery checks and individual write confirmation
-in MyBuderus remain outstanding.
+### Controls
+
+The salt warning threshold and the holiday mode are enabled by default; the
+other controls (plan regeneration, start regeneration) stay disabled by
+default. Confirmation on a real device is still pending. They appear only with
+matching current write rights, options and limits.
+
+| Control | Behaviour |
+|---|---|
+| Salt warning threshold | Number with the offered limits within 0 to 100 percent |
+| Holiday mode | Switch for the offered codes `on` and `off` |
+| Plan regeneration | Number in days; the limits come from the device |
+| Start regeneration | Separate button for the documented command `on` |
+
+The salt warning threshold and the days until a planned regeneration take
+whole numbers only; a value with a fraction is refused before anything is
+sent. The limits still come from the device. All writes use the shared check,
+serialisation and read-back confirmation. A timeout never leads to a second
+start command. The start and the planned regeneration are read back after 2, 4
+and 8 seconds (14 s in all), so a slower confirmation is not reported as not
+confirmed; after a confirmed planned regeneration the time until the next one
+(when found) is read again once, about five seconds later. The *Start
+regeneration* button sends its command on every press, also while the
+softener still reports it as running, and reads it back. The other controls
+send nothing for a value the device already reports. Expected, untested on a
+real installation. A cancel button for the regeneration is not offered,
+because an offered code `off` alone does not prove a confirmed cancellation.
+
+I use the same scalar data form checks for readings and controls. References,
+value lists or objects block the affected controls and their writes even when
+write rights and limits fit. Once the answer is valid again, the same
+entities can be operated again.
+
+### Diagnostics and confirmation still needed
+
+The current diagnostics schema 17 contains the details about the recognised
+device profile and the additional probes added in schema 16. For each
+softener resource it shows schema errors, the unit and the validity of the
+value, but no reading, unknown state text or credentials. It also tells
+registered, disabled, not loaded, unknown and unavailable entities apart.
+Names and entity IDs are not exported. Unknown dynamic circuit IDs are
+redacted. The export makes no additional cloud requests.
+
+Still open are checks of an interrupted and recovered connection and the
+write tests. Write tests are meant to run one at a time, with the setting
+documented, the result in MyBuderus and, where needed, the original value
+restored. A manually started regeneration is a real device cycle.
 
 ### Consumption and last regeneration
 
