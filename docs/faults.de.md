@@ -497,7 +497,7 @@ aufgezeichnet, daher verwenden die Tests (`tests/test_cloud_device_errors.py`)
 die dokumentierten Beispielzeilen, und eine echte Aufzeichnung wird dort
 ergänzt, sobald es eine gibt.
 
-Bis 0.9.0-alpha.3 wurden solche Zeilen allein an ihrer Vorkommens-ID erkannt,
+Vor 0.9.0 wurden solche Zeilen allein an ihrer Vorkommens-ID erkannt,
 und jede Zeile, die nicht als `inactive` markiert war, wurde als Störung
 gelesen. Ein von dieser Version gespeicherter Gerätefehler, der noch aktiv ist,
 behält seine gespeicherte Identität und seine Zeit der ersten Beobachtung, bis

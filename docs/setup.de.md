@@ -10,9 +10,8 @@ kompatible Heizungsanlagen von Bosch und Buderus sowie unterstützte weitere
 Cloud-Geräte mit Home Assistant. Erkannte Geräte und Entitäten werden
 entsprechend ihren gemeldeten Fähigkeiten automatisch angelegt.
 
-Der neue Anzeigename ist in der stabilen Version **0.8.2** enthalten und kam mit
-**0.8.2-beta.7**. Ältere Installationen mit 0.8.1 und 0.8.2-beta.6 zeigen noch
-**Bosch/Buderus Heating**. Beide Namen bezeichnen dasselbe Repository und
+Der Anzeigename **Bosch/Buderus Home Comfort** gilt seit **0.8.2**;
+Installationen mit 0.8.1 oder älter zeigen noch **Bosch/Buderus Heating**. Beide Namen bezeichnen dasselbe Repository und
 dieselbe Integration; aktualisiere den vorhandenen Eintrag. Sein gespeicherter
 Titel und eigene Geräte- und Entitätsnamen bleiben erhalten. Die folgende
 Anleitung verwendet den neuen Projektnamen; nutze den früheren Namen, wo die
@@ -448,9 +447,8 @@ antwortet nicht), bleibt der Hinweis offen, und du kannst ihn selbst schließen.
 
 ## Tägliche Bedienung seit 0.8.2
 
-Die folgenden Bedienelemente sind seit der stabilen Version **0.8.2** enthalten
-und kamen mit Beta.7. Die älteren Pakete 0.8.2-beta.6 und 0.8.1 enthalten diesen
-Dialog nicht. Aktualisiere über den Marketplace oder HACS auf die neueste
+Die folgenden Bedienelemente sind seit **0.8.2** enthalten; 0.8.1 und ältere
+Versionen enthalten diesen Dialog nicht. Aktualisiere über den Marketplace oder HACS auf die neueste
 Version, starte Home Assistant neu und lade den Browser neu.
 
 1. Öffne
@@ -472,7 +470,7 @@ durchsucht (siehe [Neukonfiguration](reconfiguration.de.md)).
 
 ### Bewegen im Dialog Konfigurieren
 
-Seit 0.9.0-alpha.6 endet jedes Menü unterhalb des Hauptmenüs von
+Seit 0.9.0 endet jedes Menü unterhalb des Hauptmenüs von
 **Konfigurieren** mit **← Zurück**, das zum übergeordneten Menü führt:
 **Verbindungen** zurück zum Hauptmenü, eine einzelne Verbindung zurück zu
 **Verbindungen**. Eine abgeschlossene Aktion schließt den Dialog nicht mehr:
@@ -620,8 +618,8 @@ Was das Entfernen bewirkt und was nicht:
 
 - Prüfe die installierte Version der Integration und ihre Versionshinweise. Der
   oben beschriebene PointT-Dialog sowie die Klima- und die Warmwasser-Entität
-  sind seit der stabilen Version **0.8.2** und Beta.7 enthalten. Die
-  veröffentlichten Pakete Beta.6 und 0.8.1 enthalten sie nicht.
+  sind seit **0.8.2** enthalten; 0.8.1 und ältere Versionen enthalten sie
+  nicht.
 - Starte Home Assistant nach der Installation einer Version, die sie enthält,
   neu und lade den Browser neu. Prüfe auch deaktivierte Entitäten.
 - Entitäten richten sich nach den Ressourcen, die jeder Kreis anbietet. Fehlt
@@ -674,7 +672,7 @@ Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 
 ### Ein Gerät, das es nicht mehr gibt
 
-Seit 0.9.0-alpha.6 lässt sich ein Gerät der Integration auf seiner Geräteseite
+Seit 0.9.0 lässt sich ein Gerät der Integration auf seiner Geräteseite
 löschen (**⋮ > Löschen**), sobald es keine Entität mehr hat, zum Beispiel ein am
 Regler entfernter Heizkreis. Eine deaktivierte Entität und eine nicht mehr
 bereitgestellte Entität zählen ebenfalls: Lösche zuerst diese Entitäten (auf der

@@ -461,7 +461,7 @@ list; a cloud answer from a system with radio room devices has not been
 captured yet, so the tests (`tests/test_cloud_device_errors.py`) use the
 documented example rows, and a real capture is added there once one exists.
 
-Up to 0.9.0-alpha.3 such rows were identified by their occurrence ID alone,
+Before 0.9.0 such rows were identified by their occurrence ID alone,
 and any row not marked `inactive` was read as a fault. A device error stored
 by that version that is still active keeps its stored identity and first-seen
 time until it ends, so it is not announced again and a dismissed notification

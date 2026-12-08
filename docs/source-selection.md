@@ -106,7 +106,7 @@ that adds the whole count again to the statistics.
   counter shows the other source if it is not lower, else nothing.
 - Parts must match exactly. Units must be the same spelling, or the established
   unitless kWh of cloud energy counters against local kWh. Since
-  0.9.0-alpha.2 the same applies to the working time of a heat source
+  0.9.0 the same applies to the working time of a heat source
   (`/heatSources/{hs}/workingTime`): its cloud value has no unit and counts
   seconds, the local one reports `s`, so it can now follow the local access
   too. Other runtime counters whose units differ stay on the cloud.

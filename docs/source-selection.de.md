@@ -124,7 +124,7 @@ Zählerrücksetzung, die den ganzen Zählerstand noch einmal zur Statistik addie
   nicht niedriger ist, sonst nichts.
 - Die Teile müssen genau übereinstimmen. Einheiten müssen dieselbe Schreibweise
   haben, oder es stehen die bewährten einheitenlosen kWh der Cloud-Energiezähler
-  den lokalen kWh gegenüber. Seit 0.9.0-alpha.2 gilt dasselbe für die
+  den lokalen kWh gegenüber. Seit 0.9.0 gilt dasselbe für die
   Betriebszeit eines Wärmeerzeugers (`/heatSources/{hs}/workingTime`): Ihr
   Cloud-Wert hat keine Einheit und zählt Sekunden, der lokale meldet `s`, sodass
   sie jetzt auch dem lokalen Zugang folgen kann. Andere Laufzeitzähler mit

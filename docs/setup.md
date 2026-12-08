@@ -10,9 +10,8 @@ compatible Bosch and Buderus heating systems and supported additional cloud
 appliances to Home Assistant. Detected devices and entities are created
 automatically according to their reported capabilities.
 
-The new display name is included in stable **0.8.2** and was introduced in
-**0.8.2-beta.7**. Older 0.8.1 and
-0.8.2-beta.6 installations still show **Bosch/Buderus Heating**. Both
+The display name **Bosch/Buderus Home Comfort** is used since **0.8.2**;
+installations of 0.8.1 or older still show **Bosch/Buderus Heating**. Both
 names refer to the same repository and integration; update the existing entry.
 Its saved title and custom device/entity names are retained. The instructions
 below use the new project name; use the former name where the installed version
@@ -63,11 +62,8 @@ Both use the same catalog and the same releases.
    it, add the integration later as described there. Restart Home
    Assistant only if the Marketplace asks for it.
 
-No GitHub account and no custom repository are needed.
-
-German route: **Einstellungen → Marketplace → Bosch/Buderus Home Comfort →
-Installieren**. The notice is confirmed with **Ich bin mir der Risiken bewusst
-und stimme zu** and **Fortfahren**.
+No GitHub account and no custom repository are needed. With Home Assistant
+in German, the [German guide](setup.de.md) uses the German menu names.
 
 #### Moving from HACS
 
@@ -414,10 +410,9 @@ not answer), the notice stays open and you can dismiss it yourself.
 
 ## Everyday operation since 0.8.2
 
-The following controls are included since stable **0.8.2** and were introduced
-in Beta.7. The older 0.8.2-beta.6 and 0.8.1 packages do not contain this dialog.
-Update to the latest release through the Marketplace or HACS, restart Home
-Assistant and reload the browser.
+The following controls are included since **0.8.2**; 0.8.1 and older do not
+contain this dialog. Update to the latest release through the Marketplace or
+HACS, restart Home Assistant and reload the browser.
 
 1. Open **Settings > Devices & services > Bosch/Buderus Home Comfort > Configure**.
 2. Select **Operate appliance**. With several PointT gateways, select the
@@ -427,15 +422,13 @@ Assistant and reload the browser.
 4. Edit the desired fields and select **Apply**. Wait for confirmation before
    treating an edit as applied. **Discard** or **Escape** discards unsaved edits.
 
-The German route is **Einstellungen > Geräte & Dienste > Bosch/Buderus Home Comfort >
-Konfigurieren > Anlage bedienen**. The dialog follows the profile language.
-This is separate from **Connections**, where the gateway selection and polling
+The dialog follows the profile language. This is separate from **Connections**, where the gateway selection and polling
 of an access are changed, and from **Search the system again**, which searches
 the system once more (see [reconfiguration](reconfiguration.md)).
 
 ### Moving around in Configure
 
-Since 0.9.0-alpha.6 every menu below the main menu of **Configure** ends with
+Since 0.9.0 every menu below the main menu of **Configure** ends with
 **← Back**, which leads to the menu above it: **Connections** back to the
 main menu, a single connection back to **Connections**. A finished action no
 longer closes the dialog: after a saved connection setting, a removed
@@ -564,7 +557,7 @@ What removal does and does not do:
 
 - Check the installed integration version and its release notes. The PointT
   dialog, climate and hot-water entity described above are included since
-  stable **0.8.2** and Beta.7. The published Beta.6 and 0.8.1 packages do not contain them.
+  **0.8.2**; 0.8.1 and older do not contain them.
 - After installing a build that includes them, restart Home Assistant and
   reload the browser. Check disabled entities as well.
 - Entities follow the resources offered by each circuit. A missing valid
@@ -614,7 +607,7 @@ each gateway.
 
 ### A device that no longer exists
 
-Since 0.9.0-alpha.6 a device of the integration can be deleted on its device
+Since 0.9.0 a device of the integration can be deleted on its device
 page (**⋮ > Delete**) once it has no entity left, for example a heating circuit
 removed at the controller. A disabled entity and an entity that is no longer
 provided count as well: delete those entities first (on the entity page or in

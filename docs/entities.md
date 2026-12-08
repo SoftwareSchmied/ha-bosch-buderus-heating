@@ -332,7 +332,7 @@ because their values cover every gateway selected for that account.
 | Cloud requests – last hour | Diagnostic sensor | Actual HTTP attempts in rolling minute buckets | Disabled | None |
 | Cloud response time – last hour | Duration diagnostic sensor | Average successful response time; p95, maximum, latest, and sample count as attributes | Disabled | None |
 
-Up to 0.9.0-alpha.6 these sensors were named "PointT API requests total",
+Before 0.9.0 these sensors were named "PointT API requests total",
 "PointT API requests – last hour" and "PointT API response time – last
 hour". Existing sensors keep their entity IDs (for example
 `sensor.pointt_api_requests_total`) and a name you set yourself; only new
@@ -343,7 +343,7 @@ the HTTP transport. A retry therefore adds another request. The full sanitized
 recent-attempt list is available in downloaded Home Assistant diagnostics, not
 as entity attributes. See [Diagnostics and request metrics](diagnostics.md).
 
-Since 0.9.0-alpha.2 these sensors check their values once a minute and write a
+Since 0.9.0 these sensors check their values once a minute and write a
 new state only when a shown value changed, at most once per minute; the last
 counts are written when Home Assistant stops. The observation time and the
 per-category counters (by category, method, type, status and outcome) are
@@ -588,7 +588,7 @@ range information therefore receive no invented limits.
 The iSRC installation status, the iSRC support status and the season
 switching shown as a read-only sensor show translated states. Device spellings such as `TIMEOUT`, `SUPPORTED` or
 `forcedHeat` become the states `timeout`, `supported` and `forced_heat`; an
-unknown value stays as reported. Since 0.9.0-alpha.2 the state values of these
+unknown value stays as reported. Since 0.9.0 the state values of these
 entities are therefore different: automations and templates that check the
 raw values need the new ones.
 
@@ -639,7 +639,7 @@ without a value until you delete it.
 
 The software update status, the outdoor temperature source, the iSRC
 installation status and the variable-tariff support status rarely change.
-Since 0.9.0-alpha.2 the last two are read at startup only and the first two
+Since 0.9.0 the last two are read at startup only and the first two
 with the long-term values (15 minutes, 30 minutes with the cloud-friendly
 profile). Lists and containers
 that only reveal new devices, zones, solar circuits or ventilation zones and
@@ -929,7 +929,7 @@ no entity; a configured name is added dynamically.
 
 | Entity | HA type | PointT resource | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
-| Active schedule | Sensor; select only with two readable programs (since 0.9.0-alpha.6) | `/heatingCircuits/{hc}/activeSwitchProgram` | Yes | Yes, A/B and since 0.9.3-beta.7 every further value the gateway lists, such as `hp_optimized` ("No time program", expected, untested) | 5 min; read back after change |
+| Active schedule | Sensor; select only with two readable programs (since 0.9.0) | `/heatingCircuits/{hc}/activeSwitchProgram` | Yes | Yes, A/B and since 0.9.3-beta.7 every further value the gateway lists, such as `hp_optimized` ("No time program", expected, untested) | 5 min; read back after change |
 | Control type (select since 0.9.4) | Sensor and select (disabled), not on room controllers | `/heatingCircuits/{hc}/controlType` | Yes | Yes, the advertised values except `ISRC` (expected, untested); see [heating controls](heating-controls.md#heating-curve-room-influence-and-control-type-of-a-circuit) | 5 min; read back after change |
 | Desired temperature | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | No | No | 60 s |
 | Current heating/cooling status | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |
@@ -947,7 +947,7 @@ no entity; a configured name is added dynamically.
 | Operating status | Sensor | `/heatingCircuits/{hc}/overallStatus` | No | No | 60 s |
 | Schedule type | Sensor | `/heatingCircuits/{hc}/switchProgramMode` | Yes | Since 0.9.3-beta.7 in the schedule dialog after a confirmation (expected, untested) | 5 min |
 | Schedule name A | Sensor | `/heatingCircuits/{hc}/switchPrograms/nameA` | Yes | No | 5 min |
-| Time program A (B) | Diagnostic enum sensor; a program with temperatures (`absolute`) is a temperature sensor | `/heatingCircuits/{hc}/switchPrograms/A` | Yes; since 0.9.2-beta.2 enabled when the gateway reports it writable (first registration only) | Yes, under Configure (since 0.9.0-alpha.6) and with the action `set_switch_points` | 15/30 min; scheduled level recalculated locally each minute; read back after change |
+| Time program A (B) | Diagnostic enum sensor; a program with temperatures (`absolute`) is a temperature sensor | `/heatingCircuits/{hc}/switchPrograms/A` | Yes; since 0.9.2-beta.2 enabled when the gateway reports it writable (first registration only) | Yes, under Configure (since 0.9.0) and with the action `set_switch_points` | 15/30 min; scheduled level recalculated locally each minute; read back after change |
 | Time program name A (B) | Text control (enabled by default since 0.9.3-beta.8) | `/heatingCircuits/{hc}/switchPrograms/nameA` | Only with a known `valueConfig` coding, not on iCom | Yes (expected, untested) | 5 min; read back after change |
 | Cooling time program | Diagnostic enum sensor (`on`/`off`) | `/heatingCircuits/{hc}/cooling/switchPrograms/A` | Yes when writable | Yes, when limits and the cooling level `on` are reported (expected, untested) | 15/30 min |
 | Heating temperature (sensor before 0.9.1 *Heating*) | Sensor and number control | `/heatingCircuits/{hc}/temperatureLevels/comfort2` | Yes | Yes | 5 min; read back after change |
@@ -1091,7 +1091,7 @@ set (see [PointT hot water](pointt-hot-water.md)).
 | Start threshold Comfort | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/high` | Yes | Yes | 5 min; read back after change |
 | Start threshold Eco | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/low` | Yes | Yes | 5 min; read back after change |
 | Setpoint level off | Sensor | `/dhwCircuits/{dhw}/temperatureLevels/off` | No | No | 15 min |
-| Time program A | Diagnostic enum sensor | `/dhwCircuits/{dhw}/switchPrograms/A` | Yes; since 0.9.2-beta.2 enabled when the gateway reports it writable (first registration only) | Yes, under Configure (since 0.9.0-alpha.6) and with the action `set_switch_points` | 15/30 min; scheduled level recalculated locally each minute; read back after change |
+| Time program A | Diagnostic enum sensor | `/dhwCircuits/{dhw}/switchPrograms/A` | Yes; since 0.9.2-beta.2 enabled when the gateway reports it writable (first registration only) | Yes, under Configure (since 0.9.0) and with the action `set_switch_points` | 15/30 min; scheduled level recalculated locally each minute; read back after change |
 | Hot water time program (WDDW2) | Diagnostic temperature sensor (`off` → no value, attribute `scheduled: off`) | `/dhwCircuits/dhw1/switchPrograms/program1` | Yes when writable | Yes, with limits and the `manualSetpoint` range (expected, untested) | 15/30 min |
 | Heating / cooling time program (zone) | Diagnostic temperature sensors | `/zones/{zone}/switchPrograms/heating`, `.../cooling` | Yes when writable | Yes, with limits, range and step (expected, untested) | 15/30 min |
 | Ventilation time program | Diagnostic enum sensor | `/ventilation/zone1/switchPrograms/cp` | Yes when writable | Yes, with the levels listed in `ventilationLevels` (expected, untested) | 15/30 min |
@@ -1281,11 +1281,11 @@ stored inventory or from its local readings alone (see
 
 | Enabled | Readings |
 | --- | --- |
-| yes | current supply setpoint, primary flow rate (L/h), compressor and electric heater power (W), refrigerant circuit status, heating circuit pump, thermal disinfection running, silent mode, utility power block; since 0.9.0-alpha.6 also outdoor unit fan (PL3) and primary heating pump (PC0) speed (%), primary supply temperature (TC1), air intake temperature (TL2), hot gas (TR6), liquid line heating (TR3), high-pressure (JR1), low-pressure (JR0) and suction line (TR5) temperatures |
+| yes | current supply setpoint, primary flow rate (L/h), compressor and electric heater power (W), refrigerant circuit status, heating circuit pump, thermal disinfection running, silent mode, utility power block; since 0.9.0 also outdoor unit fan (PL3) and primary heating pump (PC0) speed (%), primary supply temperature (TC1), air intake temperature (TL2), hot gas (TR6), liquid line heating (TR3), high-pressure (JR1), low-pressure (JR0) and suction line (TR5) temperatures |
 | no | cylinder temperature (the same value as the hot water temperature), liquid line cooling (TR4) and compressor temperatures; compressor speed (%, practically the same value as the enabled compressor modulation); a second compressor power reading and a coarse electric heater power; ventilation readings: exhaust, extract, outdoor and supply air temperatures, indoor, outdoor and highest humidity (%), indoor, outdoor and highest air quality (ppm, no device class), exhaust and supply fan power, summer bypass flap and auxiliary heater power (%), exhaust fan speed (rpm), supply fan speed (no device class or statistics), run time (min, from 0.9.0 with long-term statistics) and filter remaining time (min, no statistics) and the exhaust fan level; since 0.9.3-beta.7 which parts a power limitation affects (`/system/powerConstraints/affectedDomain/…`): the auxiliary heater for heating, for the hot water tank and for the primary circuit, and the refrigerant circuit, since 0.9.3-beta.8 also heating, cooling, hot water and pool, each a state (electrical power limitation, power guard, peak shaving; any other state the controller reports is shown as reported, camel case words joined with `_`). The meaning of the states is expected, untested on a real installation. Since 0.9.3-beta.8 also every other power constraint state the controller reports (`/system/powerConstraints/…/status`): hot water reduction on alarm, the auxiliary heater, cooling, hot water and heating blocks, the power limit and the PV input of the external inputs, the source temperature stops for heating and cooling (too high, too low), maintenance mode, electrical power target, electrical power limitation, power guard and the auxiliary heater block by the user, each active or inactive (expected, untested on a real installation) |
 | no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. Identifiers, addresses or keys (for example the energy-management link ID) and free text are never offered. |
 
-The readings enabled in 0.9.0-alpha.6 are what a hydraulic view of the
+The readings enabled in 0.9.0 are what a hydraulic view of the
 heat pump shows: its flow (TC1) and return, the source air (TL2), the fan and
 pump speeds and the refrigerant circuit. On an existing installation they are
 enabled at the next start, unless you disabled them yourself. Their entity
@@ -1295,7 +1295,7 @@ example `…_additional_heater_flow_temperature` and
 
 The controller's signals are offered as follows. Signals reported as true or
 false, also as declared TRUE/FALSE states, are on/off states (`on`/`off`, not
-`true`/`false`, since 0.9.0-alpha.2); compressor, electric heater stages 1 to 3,
+`true`/`false`, since 0.9.0); compressor, electric heater stages 1 to 3,
 drip pan and crankcase heaters, primary heating pump (PC0), cooling, silent
 mode (signal), low heating volume flow and an overheated inverter are enabled. The hot
 water 3-way valve (VW1) and the 4-way valve (VR4) are enabled too and show the
@@ -1401,7 +1401,7 @@ run time that was shown in seconds keeps that unit (choose hours in the entity
 settings if you like); new ones start in hours.
 
 The signal formerly named "Compressor power" is called "Heat output
-(compressor)" since 0.9.0-alpha.2 and "Heat output (thermal)" since 0.9.1: its
+(compressor)" since 0.9.0 and "Heat output (thermal)" since 0.9.1: its
 value matches the heat meter, so it is the thermal heat output, not the
 electric power. Its entity ID stays; a name you set yourself stays as well.
 
@@ -1726,7 +1726,7 @@ IDs depend on your installation):
 | `eev` | Expansion valve VR1 |
 
 The refrigerant circuit temperatures for the details are enabled by default
-since 0.9.0-alpha.6, also on installations from before, unless you disabled
+since 0.9.0, also on installations from before, unless you disabled
 them yourself. TC1 and TL2 keep the entity IDs of their former names
 (`…_additional_heater_flow_temperature`, `…_evaporator_temperature`).
 

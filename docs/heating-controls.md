@@ -248,7 +248,7 @@ of the temporary setpoint. This whole function is expected, untested on a
 real device; reports are welcome.
 
 When the circuit reports the control type `constants` (`controlType`), I
-treat it as a circuit that cannot be controlled. Since 0.9.0-alpha.6 the
+treat it as a circuit that cannot be controlled. Since 0.9.0 the
 climate then only shows the circuit: it offers no target, no other mode and
 no off command, and a mode or temperature call is refused before any request.
 This applies to every gateway that reports this control type. Without a
@@ -1136,7 +1136,7 @@ untested on a real installation.
 
 ### Heating and hot water schedules
 
-Since 0.9.0-alpha.6, **Configure > Heating and hot water schedules** changes
+Since 0.9.0, **Configure > Heating and hot water schedules** changes
 the weekly programs A and B of a heating circuit and program A of the hot
 water. I list a program only when the gateway reports it as writable and
 in use, it is read in its clean form, its type is a level program
@@ -1735,7 +1735,7 @@ erwartet, aber an einem echten Gerät ungetestet; Rückmeldungen sind
 willkommen.
 
 Meldet der Heizkreis die Regelungsart `constants` (`controlType`), behandle
-ich ihn als nicht bedienbaren Kreis. Seit 0.9.0-alpha.6 zeigt die
+ich ihn als nicht bedienbaren Kreis. Seit 0.9.0 zeigt die
 Klimaentität den Kreis dann nur an: kein Sollwert, keine andere Betriebsart,
 kein Ausschalten; ein Befehl für Betriebsart oder Temperatur wird vor jeder
 Anfrage abgewiesen. Das gilt für jedes Gateway, das diese Regelungsart
@@ -2676,7 +2676,7 @@ Erwartet, an einer echten Anlage ungetestet.
 
 ### Zeitprogramme Heizung und Warmwasser
 
-Seit 0.9.0-alpha.6 ändert **Konfigurieren > Zeitprogramme Heizung und
+Seit 0.9.0 ändert **Konfigurieren > Zeitprogramme Heizung und
 Warmwasser** die Wochenprogramme A und B eines Heizkreises und das Programm A
 des Warmwassers. Angeboten wird ein Programm nur, wenn das Gateway es als
 schreibbar und in Gebrauch meldet, es in sauberer Form gelesen wird,

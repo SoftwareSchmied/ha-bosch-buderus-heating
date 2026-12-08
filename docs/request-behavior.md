@@ -239,7 +239,7 @@ postpone recovery. Missed deadlines do not cause a burst of catch-up batches.
 | --- | --- |
 | Valid read-only scalar with the reviewed schema | Cache it with the actual read time. Stop periodic reads for the rest of this load. |
 | Timeout, connection/service failure, malformed response, missing requested item or unusable value, including an empty HTTP 200 | Keep the affected paths pending. The delay after successive failures is **60, 120, 300, 900, then 1800 seconds**. Further failures keep the 1800-second delay; there is no lifetime attempt limit. |
-| HTTP 403, 404 or 406 for an advertised metadata sensor or an existing registered metadata sensor | Retain it as expected and retry no earlier than **1800 seconds** later. After the fifth such answer (since 0.9.0-alpha.6) it counts as unsupported until the next discovery, so a replaced device is not read every 30 minutes for good. These local errors do not fail the complete integration. |
+| HTTP 403, 404 or 406 for an advertised metadata sensor or an existing registered metadata sensor | Retain it as expected and retry no earlier than **1800 seconds** later. After the fifth such answer (since 0.9.0) it counts as unsupported until the next discovery, so a replaced device is not read every 30 minutes for good. These local errors do not fail the complete integration. |
 | HTTP 403, 404 or 406 for diagnostic-only data or an unconfirmed optional candidate | Mark it unsupported for this load. Do not keep requesting an unsupported informational path. A new explicit discovery can reconsider it. |
 | HTTP 406 for every path of a batch of at least three paths, none with data, the others answering a server error or no answer in time (408, 499) (since 0.9.3-beta.7) | A short refusal of the whole gateway, not an answer about the single paths: keep every path pending with the delays above, like a server error. Nothing is marked unsupported at once; each such answer counts towards the five answers, so paths the gateway keeps refusing together are given up after the fifth one until the next discovery. |
 | HTTP 429, including a rate-limited item inside a successful bulk envelope | Respect the account-wide pause before any further PointT read. Use `Retry-After` where supplied, bounded to 60 through 3600 seconds; otherwise pause for 300 seconds. Per-path deadlines still apply afterward. |
@@ -511,7 +511,7 @@ write a cycle sends the same requests in the same order as before. A reading
 the cycle requested before such a write is never shown over what the write
 published. A write waits at most 75 seconds for the gateway (a running read of
 up to 60 seconds, another write, or a discovery or rescan, which does not give
-way); after that it sends nothing and says so. Since 0.9.0-alpha.6 a write
+way); after that it sends nothing and says so. Since 0.9.0 a write
 that has started also has an overall deadline of 60 seconds (180 seconds for a
 holiday change, which may send up to five values) for its fresh reads, its
 requests and the read-backs. A gateway that is read back more slowly gets
@@ -534,7 +534,7 @@ changes no reading. At the deadline after a request it ends as not confirmed:
 the request may already have been sent, so the reading involved is no longer
 shown as current until it is read again, and nothing is sent a second time.
 
-Since 0.9.0-alpha.3, paths of the groups read every 5, 15 or 60 minutes are
+Since 0.9.0, paths of the groups read every 5, 15 or 60 minutes are
 spread over the minutes before their group's deadline where the batch of that
 minute has room left, instead of all falling due together and needing extra
 batches. Each path keeps its group's interval; only the minute within it
@@ -679,12 +679,12 @@ or MB LAN 2) pass every request on to the gateway itself. In one diagnostic I
 evaluated, such a gateway answered about 40 % slower per path than a room
 controller, and during an outage every request ran into the 30 s timeout. The
 cloud then answered with a rate limit after a few failed cycles. Since
-0.9.0-alpha.6 I therefore apply a separate load profile to these gateways
+0.9.0 I therefore apply a separate load profile to these gateways
 only; every other gateway keeps the behaviour described above:
 
 - **Cloud-friendly from the start:** a new cloud connection with an iCom
   gateway starts with the cloud-friendly profile. An existing connection with
-  an iCom gateway is switched to it once, at the first start of 0.9.0-alpha.6
+  an iCom gateway is switched to it once, at the first start of 0.9.0
   or later; the log notes this once at info level, and the connection
   restarts once with the new profile. The profile can be changed in the
   options of the connection like any other profile; a choice made there is
@@ -876,7 +876,7 @@ of its requests and then reads on; a write therefore waits at most for the
 request currently running instead of the whole cycle. Without a waiting
 write, the cycle sends the same requests in the same order as before. A write
 waits at most 75 seconds for the gateway and otherwise sends nothing. Since
-0.9.0-alpha.6 a started write also has an overall deadline of 60 seconds
+0.9.0 a started write also has an overall deadline of 60 seconds
 (holiday changes with up to five values 180 seconds) for the fresh check, the
 requests and the read-back. For a gateway with longer read-back times it
 extends to at least these waiting times plus 30 seconds per step. Directly
@@ -948,10 +948,10 @@ unimportant additional requests abort a working setup. New, previously
 unknown parts of the system still need a new discovery.
 
 For iCom gateways (device type `icom`) an own load profile applies since
-0.9.0-alpha.6; all other gateways stay unchanged: a new cloud connection with
+0.9.0; all other gateways stay unchanged: a new cloud connection with
 an iCom gateway starts with the cloud-friendly profile. The integration
 switches an existing connection with an iCom gateway to it once at the first
-start from 0.9.0-alpha.6 on; the log notes this once at info level, and the
+start from 0.9.0 on; the log notes this once at info level, and the
 connection restarts once for it. The profile can be changed in the options as
 before; a choice made there is kept and never switched again. After a cycle
 with a timeout, the next cycle reads batches half as large, at least 10 paths;
@@ -1045,7 +1045,7 @@ Schreibvorgang wartet so höchstens auf die gerade laufende Anfrage statt auf de
 ganzen Zyklus. Ohne wartenden Schreibvorgang sendet der Zyklus dieselben
 Anfragen in derselben Reihenfolge wie bisher. Ein Schreibvorgang wartet
 höchstens 75 Sekunden auf das Gateway und sendet sonst nichts. Seit
-0.9.0-alpha.6 hat ein begonnener Schreibvorgang
+0.9.0 hat ein begonnener Schreibvorgang
 außerdem eine Gesamtfrist von 60 Sekunden (Urlaubsänderungen mit bis zu fünf
 Werten 180 Sekunden) für die frische Prüfung, die Anfragen und das
 Zurücklesen. Bei einem Gateway mit längeren Rücklesezeiten verlängert sie sich
@@ -1124,11 +1124,11 @@ Die Integration spart wiederholte Metadatenabrufe und lässt unwichtige
 Zusatzabfragen die funktionierende Einrichtung nicht mehr abbrechen. Neue,
 bisher unbekannte Anlagenbestandteile benötigen weiterhin eine neue Discovery.
 
-Für iCom-Gateways (Gerätetyp `icom`) gilt seit 0.9.0-alpha.6 ein eigenes
+Für iCom-Gateways (Gerätetyp `icom`) gilt seit 0.9.0 ein eigenes
 Lastprofil, alle anderen Gateways bleiben unverändert: Eine neue
 Cloud-Verbindung mit einem iCom-Gateway beginnt mit dem cloudschonenden
 Profil. Eine bestehende Verbindung mit einem iCom-Gateway stellt die
-Integration beim ersten Start ab 0.9.0-alpha.6 einmalig darauf um; das Log
+Integration beim ersten Start ab 0.9.0 einmalig darauf um; das Log
 vermerkt das einmal auf Info-Ebene, und die Verbindung startet dafür einmal
 neu. Das Profil lässt sich in den Optionen wie bisher ändern; eine dort
 getroffene Wahl bleibt erhalten und wird nie wieder umgestellt. Nach einem Zyklus
