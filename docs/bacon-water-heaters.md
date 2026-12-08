@@ -149,10 +149,11 @@ the operation. Timeout, rejection, disconnect or ambiguous results do not
 trigger a replay. The central entity becomes unavailable after an unconfirmed
 write until a regular state read resolves uncertainty.
 
-Schema 22 adds counts of identified Midea/RWH devices and devices with current
-metadata or sensor streams. It exports no temperatures, options, names, model
-strings, device identifiers or raw messages. These counts describe received
-data, not the HA entity registry. Diagnostics make no additional requests.
+The diagnostics contain counts of identified Midea/RWH devices and devices with
+current metadata or sensor streams. They export no temperatures, options, names,
+model strings, device identifiers or raw messages. These counts describe
+received data, not the HA entity registry. Diagnostics make no additional
+requests.
 
 ## Validation and remaining device checks
 
@@ -339,8 +340,8 @@ lösen keine Wiederholung aus. Nach einem unbestätigten Schreibzugriff ist die
 zentrale Entität nicht verfügbar, bis ein reguläres Lesen des Zustands die
 Unsicherheit auflöst.
 
-Schema 22 ergänzt Zähler für erkannte Midea-/RWH-Geräte und für Geräte mit
-aktuellen Metadaten oder Sensordatenströmen. Es exportiert keine Temperaturen,
+Die Diagnose enthält Zähler für erkannte Midea-/RWH-Geräte und für Geräte mit
+aktuellen Metadaten oder Sensordatenströmen. Sie exportiert keine Temperaturen,
 Optionen, Namen, Modellbezeichnungen, Gerätekennungen oder Rohmeldungen. Diese
 Zähler beschreiben empfangene Daten, nicht das Entitätsregister von Home
 Assistant. Die Diagnose stellt keine zusätzlichen Anfragen.

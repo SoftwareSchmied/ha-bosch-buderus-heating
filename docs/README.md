@@ -56,7 +56,7 @@ The files below are for development and stay in the repository only.
 ## Privacy, tests and reviews
 
 - [Privacy and fixture policy](privacy-and-fixtures.md)
-- [Start counters: behavior and implementation review](start-counters.md)
+- [Start counters](start-counters.md)
 - [Diagnostics and request metrics](diagnostics.md)
 
 ## Release and repository

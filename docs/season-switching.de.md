@@ -27,11 +27,10 @@ Verdichters. „Automatisch“ gibt die Saisonwahl an den Regler zurück. Diese
 Auswahl schreibt keine Warmwassereinstellungen und ändert keine Heiz- oder
 Kühlschwellen.
 
-Der vorhandene Sensor **Aktueller Heiz-/Kühlstatus** liest
+Der Sensor **Aktueller Heiz-/Kühlstatus** liest
 `/system/globalSeasonOptimizer/currentMode`. Er zeigt den tatsächlichen Status
 `off`, `heating` oder `cooling` getrennt von der angeforderten
-Saisoneinstellung. Vorhandene ältere Statuscodes und Identitäten der Entitäten
-bleiben erhalten. Dieser Diagnosesensor bleibt standardmäßig deaktiviert;
+Saisoneinstellung. Dieser Diagnosesensor ist standardmäßig deaktiviert;
 aktiviere ihn bei Bedarf in den Einstellungen der Entität. Vorhandene
 Entscheidungen zur Aktivierung von Entitäten bleiben erhalten.
 

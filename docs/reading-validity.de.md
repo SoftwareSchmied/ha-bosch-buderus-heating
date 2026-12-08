@@ -107,7 +107,7 @@ die er nicht erreicht hat, behalten ihren Wert innerhalb ihrer Grenze und werden
 im nächsten Zyklus zuerst gelesen. Nach einer Zeitüberschreitung oder einem
 Netzwerkfehler stoppen auch die begrenzten anschließenden Einzelabfragen, statt
 auf jede einzelne zu warten. Nach einem Firmware-Update werden Messwerte, die
-das Gateway nicht sofort meldet, behalten und wie bisher abgefragt; ihre eigenen
+das Gateway nicht sofort meldet, behalten und weiter abgefragt; ihre eigenen
 Antworten entscheiden, ob sie enden.
 
 Der Ablauf wird pünktlich sichtbar: Ein Timer bewertet die betroffenen Entitäten
@@ -170,20 +170,19 @@ Cloud-Familie gelten dieselben Regeln:
   Betriebssaison, die Warmwassersensoren und die Desinfektionszeit, die
   Fensterempfindlichkeit und Ventilprobleme der Funkgeräte, die Auswahl des
   Heizprogramms und der Terminkalender. Die Entitäten der Zonen, Funkgeräte, der
-  Anlage und der Heizkreise blieben bereits durch die Gültigkeitsgrenze oben
-  angezeigt und tun das weiterhin;
+  Anlage und der Heizkreise bleiben durch die Gültigkeitsgrenze oben angezeigt;
 - die Klimageräte und Wallboxen eines PointT-Gateways: alle ihre Sensoren,
   Bedienelemente und der Verlauf der Wallbox;
 - die zusätzlichen Cloud-Geräte der zweiten Cloud (Klimageräte,
   Warmwasserbereiter, Luftentfeuchter, Luftreiniger). Das
-  90-Sekunden-Kulanzfenster einer geplanten Token-Erneuerung ist jetzt Teil
-  dieser Regel (siehe unten).
+  90-Sekunden-Kulanzfenster einer geplanten Token-Erneuerung ist Teil dieser
+  Regel (siehe unten).
 
 Sie zeigen ihre letzten Werte weiter, solange höchstens **drei Aktualisierungen
 in Folge fehlgeschlagen** sind (etwa drei Minuten bei der einminütigen
 Aktualisierung) und der Ausfall vor weniger als **fünf Minuten** begann. Eine
 vierte fehlgeschlagene Aktualisierung oder die fünf Minuten beenden das; die
-Entitäten sind dann wie bisher `unavailable` und kehren mit der ersten
+Entitäten sind dann `unavailable` und kehren mit der ersten
 Aktualisierung zurück, die antwortet. Die berechneten Werte darunter (die
 aktuelle Leistungszahl, die Spreizungen von Primärkreis und Sole, die
 Leistungszahlen und der Kesselwirkungsgrad) bleiben danach verfügbar, solange
@@ -221,17 +220,17 @@ erwartet, an einer echten Anlage noch nicht beobachtet; abgedeckt ist es durch
 Tests, die echte Zyklen mit simulierter Uhr durchlaufen, und durch Tests jeder
 Familie.
 
-Das Zugriffstoken wird zehn Minuten vor seinem Ablauf erneuert (bisher zwei).
+Das Zugriffstoken wird zehn Minuten vor seinem Ablauf erneuert.
 Eine Anfrage, die die Erneuerung fällig vorfindet, läuft mit dem aktuellen Token
 weiter, und die Erneuerung läuft im Hintergrund; schlägt sie fehl oder ist sie
 langsam, folgen die nächsten Versuche nach 30 Sekunden, jeweils verdoppelt, und
 spätestens auf halbem Weg bis zum Ablauf des aktuellen Tokens. Das Refresh-Token
-wird weiterhin nur einmal pro Versuch vorgelegt, die Token-Anfrage hat
+wird nur einmal pro Versuch vorgelegt, die Token-Anfrage hat
 mindestens ihre 90 Sekunden (eine Erneuerung im Hintergrund wartet bis zu fünf
 Minuten, siehe [Erneuerung der
 Anmeldung](connection-recovery.md#token-erneuerung)), und ein Token, das
-die Cloud abgelehnt hat, wird nie wiederverwendet. Nur die letzten 30 Sekunden
-des Tokens warten wie bisher auf die Erneuerung.
+die Cloud abgelehnt hat, wird nie wiederverwendet. Nur in den letzten 30
+Sekunden des Tokens wartet eine Anfrage auf die Erneuerung.
 
 Die Diagnose zeigt in der `runtime` jedes Gateways `cloud_hold` (Grenzen, ob
 gerade Werte gehalten werden, fehlgeschlagene Aktualisierungen in Folge,
@@ -254,8 +253,8 @@ aktuellen Cloud-Zyklus; das gilt auch für den Schalter des Abwesenheitsmodus.
 Bedienelemente und Warmwasserentitäten der allgemeinen Art folgen bei ihrer
 Anzeige der Aussetzer-Regel oben. Andere Familien von Bedienelementen (Entitäten
 der Raumregler, Bedienelemente von Zonen und Klimageräten, Bedienelemente der
-Wallbox) werden nicht gehalten und folgen wie bisher dem letzten Cloud-Zyklus.
-Der Taupunkt und die Warnung bei wenig Salz folgen wie bisher dem letzten
+Wallbox) werden nicht gehalten und folgen dem letzten Cloud-Zyklus.
+Der Taupunkt und die Warnung bei wenig Salz folgen dem letzten
 Cloud-Zyklus und ihren gespeicherten Messwerten, ohne lokale Werte. Nach einem
 Neustart wird nichts als aktueller Messwert wiederhergestellt.
 
@@ -361,13 +360,13 @@ nicht. Ältere Ausreißer in der Statistik bleiben, wie sie sind.
   unbekannt, in ihrer Klimaentität und in ihrem Raumtemperatursensor, statt
   eines möglicherweise veralteten Werts. Die Sperre ihrer Raumregelung bleibt.
   Andere Werte der Zone (Luftfeuchte, Sollwerte) bleiben angezeigt. Ohne
-  Statusmesswert oder mit einem anderen Status wird die Temperatur wie bisher
+  Statusmesswert oder mit einem anderen Status wird die Temperatur normal
   angezeigt.
 - Eine Zahl, die keine Gleitkommazahl aufnehmen kann, ist auf keiner Verbindung
   ein Messwert: NaN, unendlich oder eine ganze Zahl mit Hunderten von Stellen.
   Eine Cloud-Antwort mit einem solchen Wert wird wie eine fehlerhafte abgelehnt;
   als Grenze, Schrittweite oder Zustand zählt sie als nicht gemeldet, und der
-  Wert bleibt. Eine lokale Antwort einer K 40 mit einer solchen Zahl wird
+  Wert bleibt. Eine lokale Antwort einer K40 mit einer solchen Zahl wird
   ebenfalls abgelehnt.
 
 Mit konstruierten Antworten getestet; an einem echten Gateway noch nicht

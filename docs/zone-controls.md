@@ -128,12 +128,11 @@ values `active` and `inactive`. Its reading shows these as **Active** and
 **Inactive** in every shipped language. The lock has exactly two states, so I
 added a switch: **Child lock**, a configuration entity that is created
 **enabled**. It exists only when the controller reports the path as writable,
-advertises exactly the two values `active` and `inactive` and reads one of
-them; without that path nothing is created. Turning it on or off follows the
-write contract of the other controls: a fresh read, exactly one PUT, a
-read-back, no retry. This is a new write function. Confirmed on an MX400 with
-RT10RF zones (reported by petergoris-netizen in #131): the child lock switch
-and the handling of the humidity placeholders.
+advertises exactly the two values `active` and `inactive` and reads one of them;
+without that path nothing is created. Turning it on or off follows the write
+contract of the other controls: a fresh read, exactly one PUT, a read-back, no
+retry. Confirmed on an MX400 with RT10RF zones (reported by petergoris-netizen
+in #131): the child lock switch and the handling of the humidity placeholders.
 
 A zone, a radio device or a heating circuit without a humidity sensor can
 still report the humidity path, with a value that is no humidity: the error
@@ -234,15 +233,15 @@ unless you set them yourself. Existing reading identities and
 default activation remain unchanged. User-defined names and disabled states
 are not migrated or overwritten.
 
-Diagnostics schema 18 uses the existing control section to show eligibility,
-known options, bounds, UI step and rejection reasons. The
-temporary setpoints have a write contract of their own, used only by the
-zone climate and its clear button. The section `zone_climates` shows per zone
-whether its climate is shown and can change the mode and the target, and why
-not, and under `writes` how many changes were refused, sent, confirmed by the
-read-back, unconfirmed or failed (counts and the last step, no values; the
-section `zone_setpoint_recovery` counts the series described above).
-Diagnostics add no cloud requests and expose no readings or unknown mode text.
+In the control section, the diagnostics show eligibility, known options, bounds,
+UI step and rejection reasons. The temporary setpoints have a write contract of
+their own, used only by the zone climate and its clear button. The section
+`zone_climates` shows per zone whether its climate is shown and can change the
+mode and the target, and why not, and under `writes` how many changes were
+refused, sent, confirmed by the read-back, unconfirmed or failed (counts and the
+last step, no values; the section `zone_setpoint_recovery` counts the series
+described above). Diagnostics add no cloud requests and expose no readings or
+unknown mode text.
 
 ## Boundaries and evidence
 
@@ -253,25 +252,18 @@ zone's time program is not readable on the known installation.
 
 RRC paths under `/zones/zn{id}`, pairing and weekly programs are outside
 these controls; the child lock has its own switch (see
-[child lock and humidity](#child-lock-and-humidity)). Identifier selection and polling intervals are
-unchanged; for the discovery on large zone controllers (zone sides first, the
+[child lock and humidity](#child-lock-and-humidity)). For the discovery on large zone controllers (zone sides first, the
 allowance of 400 paths beyond the 512) see
 [discovery on large zone controllers](#discovery-on-large-zone-controllers).
 
-The [synthetic fixture](../tests/fixtures/contracts/connectkey/zone-controls.json)
-describes two zones with different heating/cooling options, bounds and steps.
-[Tests](../tests/test_zone_controls.py) cover individual commands, metadata
-changes, invalid responses, delayed confirmations, concurrency, recovery
-and German/English names and native HA option translations.
+Automated tests with two simulated zones (different heating and cooling options,
+bounds and steps) cover individual commands, metadata changes, invalid
+responses, delayed confirmations, concurrent changes, recovery, and the German
+and English names and option translations. They do not establish compatibility
+with real devices.
 
-Physical-device confirmation is still outstanding. A future permitted test
-should compare each reported zone with MyBuderus, record the original mode and
-setpoint, verify each selected command in that same zone and restore the
-original settings. I made no physical writes for these controls.
-
-The commands, failure cases and recovery are covered by automated tests, with
-Ruff, formatting and strict Mypy. These checks do not establish
-physical-device compatibility.
+Confirmation on a real device is still outstanding for the mode and temperature
+controls.
 
 <!-- site:de -->
 
@@ -411,18 +403,17 @@ Temperatur.
 
 ### Kindersicherung und Luftfeuchte
 
-Die Kindersicherung einer Zone, `/zones/zone<N>/childLock`, ist ein Text mit
-den beiden Werten `active` und `inactive`. Ihre Lesung zeigt sie in allen
+Die Kindersicherung einer Zone, `/zones/zone<N>/childLock`, ist ein Text mit den
+beiden Werten `active` und `inactive`. Ihre Lesung zeigt sie in allen
 ausgelieferten Sprachen als **Aktiv** und **Inaktiv**. Die Sperre kennt genau
 zwei Zustände, deshalb habe ich einen Schalter ergänzt: **Kindersicherung**,
-eine Konfigurations-Entität, die **aktiviert** angelegt wird. Er existiert
-nur, wenn der Regler den Pfad als schreibbar meldet, genau die beiden Werte
-`active` und `inactive` anbietet und einen davon liest; ohne diesen Pfad
-entsteht nichts. Ein- und Ausschalten folgt dem Schreibvertrag der anderen
-Bedienelemente: frisch lesen, genau ein PUT, Rücklesen, keine Wiederholung.
-Das ist eine neue Schreibfunktion. Bestätigt auf einem MX400 mit RT10RF-Zonen
-(gemeldet von petergoris-netizen in #131): der Schalter der Kindersicherung
-und die Behandlung der Feuchte-Platzhalter.
+eine Konfigurations-Entität, die **aktiviert** angelegt wird. Er existiert nur,
+wenn der Regler den Pfad als schreibbar meldet, genau die beiden Werte `active`
+und `inactive` anbietet und einen davon liest; ohne diesen Pfad entsteht nichts.
+Ein- und Ausschalten folgt dem Schreibvertrag der anderen Bedienelemente: frisch
+lesen, genau ein PUT, Rücklesen, keine Wiederholung. Bestätigt auf einem MX400
+mit RT10RF-Zonen (gemeldet von petergoris-netizen in #131): der Schalter der
+Kindersicherung und die Behandlung der Feuchte-Platzhalter.
 
 Eine Zone, ein Funkgerät oder ein Heizkreis ohne Feuchtefühler kann den
 Feuchtepfad trotzdem melden, mit einem Wert, der keine Feuchte ist: dem
@@ -530,23 +521,22 @@ her. Neue Bedienelemente haben eine eigene `:control`-Identität und den
 Namen des Werts, den sie anzeigen und ändern, etwa „Heizen: Manueller
 Sollwert“; die Lesung desselben Werts trägt „(Status)“. Diesen Namen folgen
 die Entitäts-IDs (siehe [Entitäts-IDs folgen den
-Namen](entities.md#entity-ids-follow-the-names)),
+Namen](entities.de.md#entity-ids-folgen-den-namen)),
 außer du hast sie selbst gesetzt. Bestehende Identitäten der Lesungen und die
 Standardaktivierung bleiben unverändert. Selbst vergebene Namen und
 deaktivierte Zustände werden nicht migriert oder überschrieben.
 
-Diagnose-Schema 18 verwendet den vorhandenen Abschnitt für Bedienelemente,
-um Eignung, bekannte Optionen, Grenzen, Schrittweite der Oberfläche und
-Ablehnungsgründe zu zeigen. Die vorübergehenden Sollwerte haben
-einen eigenen Schreibvertrag, den nur das Zonen-Klima und seine Taste zum
-Aufheben verwenden. Der Abschnitt `zone_climates` zeigt je Zone, ob ihr Klima
-angezeigt wird und Betriebsart und Ziel ändern kann, und warum nicht, und
-unter `writes`, wie viele Änderungen abgelehnt, gesendet, durch das Rücklesen
-bestätigt, unbestätigt geblieben oder fehlgeschlagen sind (Zähler und der
-letzte Schritt, keine Werte; der Abschnitt `zone_setpoint_recovery` zählt die
-oben beschriebenen Folgen). Die Diagnose stellt keine zusätzlichen
-Cloud-Anfragen und gibt keine Messwerte und keine unbekannten
-Betriebsart-Texte preis.
+Im Abschnitt für Bedienelemente zeigt die Diagnose Eignung, bekannte Optionen,
+Grenzen, Schrittweite der Oberfläche und Ablehnungsgründe. Die vorübergehenden
+Sollwerte haben einen eigenen Schreibvertrag, den nur das Zonen-Klima und seine
+Taste zum Aufheben verwenden. Der Abschnitt `zone_climates` zeigt je Zone, ob
+ihr Klima angezeigt wird und Betriebsart und Ziel ändern kann, und warum nicht,
+und unter `writes`, wie viele Änderungen abgelehnt, gesendet, durch das
+Rücklesen bestätigt, unbestätigt geblieben oder fehlgeschlagen sind (Zähler und
+der letzte Schritt, keine Werte; der Abschnitt `zone_setpoint_recovery` zählt
+die oben beschriebenen Folgen). Die Diagnose stellt keine zusätzlichen
+Cloud-Anfragen und gibt keine Messwerte und keine unbekannten Betriebsart-Texte
+preis.
 
 ### Grenzen und Nachweise
 
@@ -558,25 +548,17 @@ Anlage nicht lesen lässt.
 
 RRC-Pfade unter `/zones/zn{id}`, Kopplung und Wochenprogramme gehören nicht
 zu diesen Bedienelementen; die Kindersicherung hat ihren eigenen Schalter
-(siehe [Kindersicherung und Luftfeuchte](#kindersicherung-und-luftfeuchte)). Die Auswahl der
-Kennungen und die Abfrageintervalle bleiben unverändert; zur Discovery auf
+(siehe [Kindersicherung und Luftfeuchte](#kindersicherung-und-luftfeuchte)). Zur Discovery auf
 großen Zonenreglern (Zonenseiten zuerst, Kontingent von 400 Pfaden über die
 512 hinaus) siehe
 [Discovery auf großen Zonenreglern](#discovery-auf-großen-zonenreglern).
 
-Die [synthetische Fixture](../tests/fixtures/contracts/connectkey/zone-controls.json)
-beschreibt zwei Zonen mit unterschiedlichen Optionen für Heizen und Kühlen,
-Grenzen und Schrittweiten. Die [Tests](../tests/test_zone_controls.py) decken
-einzelne Befehle, Änderungen der Metadaten, ungültige Antworten, verzögerte
-Bestätigungen, Gleichzeitigkeit, Erholung sowie deutsche und englische Namen
-und die nativen Übersetzungen der Optionen in Home Assistant ab.
+Automatisierte Tests mit zwei simulierten Zonen (unterschiedliche Optionen für
+Heizen und Kühlen, Grenzen und Schrittweiten) decken einzelne Befehle,
+Änderungen der Metadaten, ungültige Antworten, verzögerte Bestätigungen,
+Gleichzeitigkeit, Erholung sowie deutsche und englische Namen und die
+Übersetzungen der Optionen ab. Sie belegen keine Kompatibilität mit echten
+Geräten.
 
-Die Bestätigung an einem echten Gerät steht noch aus. Ein künftiger, erlaubter
-Test sollte jede gemeldete Zone mit MyBuderus vergleichen, Betriebsart und
-Sollwert vorher festhalten, jeden gewählten Befehl in derselben Zone prüfen
-und danach die ursprünglichen Einstellungen wiederherstellen. Ich habe für
-diese Bedienelemente nichts an einem echten Gerät geschrieben.
-
-Befehle, Fehlerfälle und Erholung sind mit automatisierten Tests geprüft,
-dazu Ruff, Formatprüfung und striktes Mypy. Diese Prüfungen belegen keine
-Kompatibilität mit echten Geräten.
+Die Bestätigung an einem echten Gerät steht für die Bedienelemente von
+Betriebsart und Temperatur noch aus.

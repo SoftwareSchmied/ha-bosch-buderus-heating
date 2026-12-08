@@ -121,7 +121,7 @@ counters. The circuits (heating circuits, hot water circuits, heat sources) come
 from the directories of the gateway. A path the gateway does not offer is
 asked again after a week; one that gave a value before is missing only for
 now and is asked again much sooner (see [Gentle access](#gentle-access)). The local access creates no entity of its own, and
-it reads no schedules, holiday settings or recordings in this version (apart
+it reads no schedules, holiday settings or recordings (apart
 from the survey below, which notes only how the gateway answers). It also
 reads the gateway's fault list (see [Faults](#faults)).
 
@@ -173,8 +173,8 @@ the local access surveys the gateway's tree about ten minutes after the gateway
 was first recognised and then every 24 hours. It reads the directories below
 `/heatSources`, `/heatingCircuits`, `/dhwCircuits`, `/solarCircuits`, `/system`,
 `/gateway`, `/application`, `/gservice-tariff`, `/devices` and
-`/systemStates` (roots that public KM200/iCom tree lists name; a 404 is an
-answer too), every path they name, a few paths that some heat pumps answer
+`/systemStates` (the usual iCom roots; a 404 is an answer too), every path
+they name, a few paths that some heat pumps answer
 without listing them (such as `/heatSources/sensors/compressorTemp`,
 `/heatSources/systemPressure` or, per heating circuit, `pumpModulation`), the
 readings the access reads for the cloud (above) and the paths the cloud refused

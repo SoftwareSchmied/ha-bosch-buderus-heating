@@ -123,14 +123,13 @@ Nach einer wieder gültigen Antwort werden dieselben Entitäten wieder bedienbar
 
 ### Diagnose und noch nötige Bestätigung
 
-Das aktuelle Diagnose-Schema 17 enthält die mit Schema 16 ergänzten Angaben zum
-erkannten Geräteprofil und den zusätzlichen Abfragen. Pro Enthärterressource
-zeigt es Schemafehler, Einheit und die Gültigkeit des Wertes, aber keinen
-Messwert, unbekannten Zustandstext oder Zugangsdaten. Zusätzlich unterscheide
-ich registrierte, deaktivierte, nicht geladene, unbekannte und nicht verfügbare
-Entitäten. Namen und Entitäts-IDs werden nicht exportiert. Unbekannte
-dynamische Kreiskennungen werden redigiert. Der Export verursacht keine
-zusätzlichen Cloud-Anfragen.
+Die Diagnose enthält die Angaben zum erkannten Geräteprofil und zu den
+zusätzlichen Abfragen. Pro Enthärterressource zeigt sie Schemafehler, Einheit
+und die Gültigkeit des Wertes, aber keinen Messwert, unbekannten Zustandstext
+oder Zugangsdaten. Zusätzlich unterscheide ich registrierte, deaktivierte, nicht
+geladene, unbekannte und nicht verfügbare Entitäten. Namen und Entitäts-IDs
+werden nicht exportiert. Unbekannte dynamische Kreiskennungen werden redigiert.
+Der Export verursacht keine zusätzlichen Cloud-Anfragen.
 
 Noch offen sind Prüfungen bei Unterbrechung und Wiederherstellung der
 Verbindung und die Schreibtests. Schreibtests sollen einzeln erfolgen, mit
@@ -287,13 +286,12 @@ entities can be operated again.
 
 ### Diagnostics and confirmation still needed
 
-The current diagnostics schema 17 contains the details about the recognised
-device profile and the additional probes added in schema 16. For each
-softener resource it shows schema errors, the unit and the validity of the
-value, but no reading, unknown state text or credentials. It also tells
-registered, disabled, not loaded, unknown and unavailable entities apart.
-Names and entity IDs are not exported. Unknown dynamic circuit IDs are
-redacted. The export makes no additional cloud requests.
+The diagnostics contain the details about the recognised device profile and the
+additional probes. For each softener resource they show schema errors, the unit
+and the validity of the value, but no reading, unknown state text or
+credentials. They also tell registered, disabled, not loaded, unknown and
+unavailable entities apart. Names and entity IDs are not exported. Unknown
+dynamic circuit IDs are redacted. The export makes no additional cloud requests.
 
 Still open are checks of an interrupted and recovered connection and the
 write tests. Write tests are meant to run one at a time, with the setting

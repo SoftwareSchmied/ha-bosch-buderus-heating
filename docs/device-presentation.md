@@ -22,10 +22,10 @@ reported circuit identities and configured circuit names where available.
 Custom entity names in Home Assistant continue to take precedence. Several
 gateways remain separate even if their local circuit numbers are identical.
 
-This decision does not add, remove or move entities. Existing entity IDs,
-unique IDs, history, disabled states, user names, areas, labels and device
-references stay as they are. There is no new registry migration or layout
-option. The existing compatibility migrations for older previews remain.
+This decision does not add, remove or move entities. Existing entity IDs, unique
+IDs, history, disabled states, user names, areas, labels and device references
+stay as they are. There is no new registry migration or layout option. The
+existing compatibility migrations for older installations remain.
 
 An entity can still be assigned to its own Home Assistant area when a circuit
 needs a different area from the shared device. Such an explicit entity area
@@ -108,11 +108,12 @@ gemeldeten Kreiskennungen und vorhandene konfigurierte Kreisnamen.
 Eigene Entitätsnamen in Home Assistant haben weiterhin Vorrang. Mehrere
 Gateways bleiben getrennt, auch wenn ihre lokalen Kreisnummern gleich sind.
 
-Diese Entscheidung fügt keine Entitäten hinzu, entfernt keine und ordnet
-keine einem anderen Gerät zu. Entitäts-IDs, eindeutige Kennungen, Historie,
+Diese Entscheidung fügt keine Entitäten hinzu, entfernt keine und ordnet keine
+einem anderen Gerät zu. Entitäts-IDs, eindeutige Kennungen, Historie,
 Deaktivierungen, eigene Namen, Bereiche, Labels und Geräteverweise bleiben
 erhalten. Es gibt keine neue Migration und keine zusätzliche Ansichtsoption.
-Vorhandene Kompatibilitätsmigrationen für ältere Vorabversionen bleiben bestehen.
+Vorhandene Kompatibilitätsmigrationen für ältere Installationen bleiben
+bestehen.
 
 Eine Entität kann in Home Assistant weiterhin einen eigenen Bereich erhalten,
 wenn ihr Heizkreis zu einem anderen Bereich als das gemeinsame Gerät gehört.

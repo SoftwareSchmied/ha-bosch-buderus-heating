@@ -25,11 +25,10 @@ heat demand. It does not command continuous compressor operation. Automatic
 returns season selection to the controller. This select does not write the
 domestic-hot-water settings or change heating/cooling thresholds.
 
-The existing **Current heating/cooling status** sensor reads
+The **Current heating/cooling status** sensor reads
 `/system/globalSeasonOptimizer/currentMode`. It displays the actual
 `off`, `heating` or `cooling` status separately from the requested season
-setting. Existing legacy status codes and entity identities are preserved.
-This diagnostic sensor remains disabled by default; enable it in the entity
+setting. This diagnostic sensor is disabled by default; enable it in the entity
 settings if desired. Existing user choices about entity activation are kept.
 
 The heating circuit thermostat takes the season of each

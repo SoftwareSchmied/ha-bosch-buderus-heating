@@ -108,10 +108,10 @@ not exclusive ownership of a concurrent external change to the same field.
 
 New capabilities can add entities during operation. Existing IDs, device
 association, user names and disabled settings survive reconnects and reloads.
-Diagnostics schema 25 adds aggregate `dehumidifiers` counts by known family
-for identification, current metadata and current sensor streams. Counts
-describe reception, not the HA entity registry. No values, errors, settings,
-names, raw model strings or identifiers are included.
+The diagnostics contain aggregate `dehumidifiers` counts by known family for
+identification, current metadata and current sensor streams. Counts describe
+reception, not the HA entity registry. No values, errors, settings, names, raw
+model strings or identifiers are included.
 
 ## Validation and physical checks
 
@@ -256,12 +256,11 @@ ausgeschlossen ist.
 
 Neue Fähigkeiten können während des Betriebs Entitäten hinzufügen. Bestehende
 IDs, Gerätezuordnung, eigene Namen und Deaktivierungen überstehen
-Wiederverbindungen und Neuladen. Das Diagnose-Schema 25 ergänzt
-zusammengefasste Zähler `dehumidifiers` je bekannter Familie für Erkennung,
-aktuelle Metadaten und aktuelle Sensordatenströme. Die Zähler beschreiben den
-Empfang, nicht das Entitätsregister von Home Assistant. Werte, Fehler,
-Einstellungen, Namen, rohe Modellbezeichnungen oder Kennungen sind nicht
-enthalten.
+Wiederverbindungen und Neuladen. Die Diagnose enthält zusammengefasste Zähler
+`dehumidifiers` je bekannter Familie für Erkennung, aktuelle Metadaten und
+aktuelle Sensordatenströme. Die Zähler beschreiben den Empfang, nicht das
+Entitätsregister von Home Assistant. Werte, Fehler, Einstellungen, Namen, rohe
+Modellbezeichnungen oder Kennungen sind nicht enthalten.
 
 ### Prüfung und Prüfungen am Gerät
 

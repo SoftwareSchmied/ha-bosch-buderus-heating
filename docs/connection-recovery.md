@@ -4,11 +4,12 @@
 
 ## English
 
-I reviewed token rotation, temporary connection failures and reauthentication
-following [issue #49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49).
-That report contains an earlier rejected refresh token and a later outage that
-also affected MyBuderus. The available evidence does not establish a common
-cause or prove that the corrections below explain either incident.
+This page describes how the integration rotates its tokens, rides out temporary
+connection failures and asks for a new sign-in.
+[Issue #49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49)
+reports a rejected refresh token and a later outage that also affected
+MyBuderus; the available evidence does not establish a common cause for these
+incidents.
 
 ### Changes
 
@@ -25,16 +26,16 @@ cause or prove that the corrections below explain either incident.
   that manager. A new interactive sign-in creates a new manager. A temporary
   connection or service failure remains eligible for a later refresh attempt.
 - An OAuth request limit activates the pause of the sign-in service of that
-  access. The pause also
-  applies during setup retries, with or without retained runtime data. The reported delay is honored in full, from seconds or an HTTP date,
-  with a minimum of 60 seconds and a safety bound of 24 hours. Without a usable
-  value, 300 seconds apply. The pause survives Home Assistant restarts for the
-  same saved cloud access; see [cloud pauses](cloud-pauses.md). The
-  additional cloud devices (Bacon) have their own pause: a
-  rate limit of that cloud never pauses the heating polling, and a rate limit
-  of the heating cloud never pauses those devices. The sign-in service has its
-  own pause too: a rate limit of either cloud never holds back the token
-  renewal, and a rate limit of the sign-in service holds back only the renewal.
+  access. The pause also applies during setup retries, with or without retained
+  runtime data. The reported delay is honored in full, from seconds or an HTTP
+  date, with a minimum of 60 seconds and a safety bound of 24 hours. Without a
+  usable value, 300 seconds apply. The pause survives Home Assistant restarts
+  for the same saved cloud access; see [cloud pauses](cloud-pauses.md). The
+  additional cloud devices (Bacon) have their own pause: a rate limit of that
+  cloud never pauses the heating polling, and a rate limit of the heating cloud
+  never pauses those devices. The sign-in service has its own pause too: a rate
+  limit of either cloud never holds back the token renewal, and a rate limit of
+  the sign-in service holds back only the renewal.
   Both clouds go on with the current access token while it is valid; after
   that their requests wait for the pause without starting their own, and the
   heating polling counts no rate limit and raises no repair for it.
@@ -46,9 +47,8 @@ cause or prove that the corrections below explain either incident.
   Explicit unchanged reconfiguration still runs rediscovery. Repair flows
   schedule one reload, avoiding a second reload from the listener.
 
-I replaced the deprecated reload helper that Home Assistant warned about for
-version 2026.12. A test checks that a renewed sign-in no longer reports the
-deprecated use.
+A renewed sign-in reloads the entry with the reload helper Home Assistant
+expects, so Home Assistant 2026.12 reports no deprecated use.
 
 ### Sign-in renewal
 
@@ -67,9 +67,8 @@ deprecated use.
   the background. If it fails or is slow, the requests are not affected; the
   next attempt follows after the wait above, but at the latest halfway to the
   end of the current token. In the last 30 seconds of the token a request
-  waits for the renewal. A token the cloud refused is never reused, and the
-  rotation of the refresh token and the rule that it is presented once per
-  attempt stay as they were.
+  waits for the renewal. A token the cloud refused is never reused; the refresh
+  token rotates and is presented only once per attempt.
 - The token request is never given up sooner than after 90 seconds. A
   renewal in the background, while the current token still works,
   waits longer: the remaining lifetime less two minutes, at most five minutes.
@@ -114,22 +113,23 @@ deprecated use.
 
 ### Recovery and request cost
 
-I retained the existing polling intervals, bounded read retries, per-resource
-pauses and gateway circuit breaker. A synthetic HTTP fixture exercises both
-503 responses and dropped connections: three failed polling cycles produce
-six HTTP attempts, the five-minute circuit-breaker pause produces none, and
-one subsequent successful request restores the same resource without a reload
-or reauthentication. These counts describe that fixture, not every installation.
+Connection recovery uses the normal polling intervals, bounded read retries,
+per-resource pauses and gateway circuit breaker. A synthetic HTTP fixture
+exercises both 503 responses and dropped connections: three failed polling
+cycles produce six HTTP attempts, the five-minute circuit-breaker pause produces
+none, and one subsequent successful request restores the same resource without a
+reload or reauthentication. These counts describe that fixture, not every
+installation.
 
-Concurrent expired-token calls share one OAuth exchange. The changes add no
-periodic requests or extra discovery pass during ordinary rotation. OAuth
+Concurrent expired-token calls share one OAuth exchange. Ordinary token
+rotation adds no periodic requests or extra discovery pass. OAuth
 request limits suppress repeated setup attempts; an explicit configuration
 change still causes its intended discovery. No appliance writes are performed
 by these recovery tests or by connection recovery itself.
 
 ### Connection state and test
 
-Settings → Connections lists every access with its state, for example
+Configure → Connections lists every access with its state, for example
 "Cloud access (1): connected", "… sign-in required", "… paused until 14:20",
 "… not reachable" or "… disabled". Opening an access shows the last successful
 request and its polling profile, for the LAN access also the values available
@@ -176,13 +176,12 @@ these details.
 
 ## Deutsch
 
-Ich habe Tokenwechsel, vorübergehende Verbindungsfehler und die Wiederanmeldung
-anhand von [Issue
-#49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49)
-geprüft. Dort sind ein früher abgewiesener Refresh-Token und ein späterer
-Ausfall mit ebenfalls betroffener MyBuderus-App beschrieben. Die bisherigen
-Angaben belegen weder eine gemeinsame Ursache noch, dass die folgenden
-Korrekturen diese konkreten Vorfälle erklären.
+Diese Seite beschreibt, wie die Integration ihre Tokens wechselt,
+vorübergehende Verbindungsfehler überbrückt und eine neue Anmeldung anfordert.
+[Issue #49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49)
+beschreibt einen abgewiesenen Refresh-Token und einen späteren Ausfall mit
+ebenfalls betroffener MyBuderus-App; die vorliegenden Angaben belegen keine
+gemeinsame Ursache dieser Vorfälle.
 
 ### Änderungen
 
@@ -202,8 +201,7 @@ Korrekturen diese konkreten Vorfälle erklären.
   vorübergehenden Verbindungs- oder Dienstfehler bleibt ein späterer Versuch
   möglich.
 - Ein Anfragelimit bei der Anmeldung aktiviert die Pause des Anmeldedienstes
-  dieses Zugangs. Sie gilt
-  auch bei Einrichtungswiederholungen und bleibt ohne
+  dieses Zugangs. Sie gilt auch bei Einrichtungswiederholungen und bleibt ohne
   zwischengespeicherte Laufzeitdaten erhalten. Die gemeldete Wartezeit wird als
   Sekundenzahl oder HTTP-Datum vollständig eingehalten, mindestens 60 Sekunden
   und höchstens 24 Stunden. Ohne verwertbare Angabe gelten 300 Sekunden. Die
@@ -226,9 +224,8 @@ Korrekturen diese konkreten Vorfälle erklären.
   Neukonfigurieren startet auch ohne Änderungen eine Discovery. Reparaturen
   planen nur einen Neuladevorgang.
 
-Ich habe die veraltete Neuladefunktion ersetzt, vor der Home Assistant für
-Version 2026.12 gewarnt hat. Ein Test prüft, dass eine erneute Anmeldung keine
-veraltete Nutzung mehr meldet.
+Eine erneute Anmeldung lädt den Eintrag mit der Neuladefunktion neu, die Home
+Assistant erwartet; Home Assistant 2026.12 meldet daher keine veraltete Nutzung.
 
 ### Token-Erneuerung
 
@@ -250,8 +247,8 @@ veraltete Nutzung mehr meldet.
   oben genannten Wartezeit, spätestens aber zur Hälfte der Restlaufzeit des
   aktuellen Tokens. In den letzten 30 Sekunden des Tokens wartet eine Anfrage
   auf die Erneuerung. Ein vom Cloud-Dienst abgewiesener Token wird nie
-  weiterverwendet; der Wechsel des Refresh-Tokens und die Regel, ihn je
-  Versuch nur einmal vorzulegen, bleiben unverändert.
+  weiterverwendet; der Refresh-Token wechselt und wird je Versuch nur einmal
+  vorgelegt.
 - Die Token-Anfrage wird nie vor 90 Sekunden aufgegeben. Eine Erneuerung im
   Hintergrund, solange der aktuelle Token noch gilt, wartet länger:
   Restlaufzeit minus zwei Minuten, höchstens fünf Minuten. Der
@@ -300,16 +297,17 @@ veraltete Nutzung mehr meldet.
 
 ### Wiederherstellung und Abfragelast
 
-Die regulären Abfrageintervalle, begrenzten Leseversuche, Ressourcenpausen und
-die Schutzpause nach wiederholten Gateway-Fehlern bleiben erhalten. Im lokalen
+Die Wiederherstellung nutzt die regulären Abfrageintervalle, begrenzten
+Leseversuche, Ressourcenpausen und die Schutzpause nach wiederholten
+Gateway-Fehlern. Im lokalen
 HTTP-Test führen sowohl 503-Antworten als auch Verbindungsabbrüche nach drei
 fehlgeschlagenen Zyklen mit insgesamt sechs HTTP-Versuchen zur fünfminütigen
 Pause. In dieser Pause wird nichts angefragt. Eine anschließende erfolgreiche
 Antwort stellt dieselbe Ressource ohne Neuladen oder Neuanmeldung wieder her.
 Diese Zahlen gelten für den Testaufbau, nicht für jede Anlage.
 
-Die Änderungen fügen keine regelmäßigen Abfragen oder Discovery-Durchläufe
-beim normalen Tokenwechsel hinzu. Gleichzeitige Erneuerungen teilen eine
+Der normale Tokenwechsel fügt keine regelmäßigen Abfragen oder
+Discovery-Durchläufe hinzu. Gleichzeitige Erneuerungen teilen eine
 OAuth-Anfrage. Bei einem Anfragelimit werden weitere Einrichtungsversuche
 gebremst. Eine ausdrücklich geänderte Konfiguration führt weiterhin zur
 vorgesehenen Discovery. Weder diese Wiederherstellungstests noch die

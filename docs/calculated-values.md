@@ -548,14 +548,14 @@ untested on a real installation.
   Only a plant without TC3, with several TC3 readings or a heat pump
   cascade (where it is unknown which TC3 goes with the common supply and
   return) keeps TC1 (`additionalHeater/flowTemp`, else the signal
-  `SRC.IntFlowTemp`), as before. The attribute `supply_source` says which
-  supply the plant uses (`tc3` or `tc1`), `supply_temperature` shows its
-  value, and `derived_from` lists the reading used. When the local access
-  stops reading TC3 while it still reads the return, the cloud's copy of TC3
-  (read every 15 minutes while the local value is shown) counts until the
-  cloud has read it again, about one cycle. The spread exists on the same
-  plants as before (it needs TC1 to be offered): TC3 alone creates none. During a defrost the spread is negative: heat flows back into
-  the heat pump. TC0 is the return of the heating circuit only while the
+  `SRC.IntFlowTemp`). The attribute `supply_source` says which supply the
+  plant uses (`tc3` or `tc1`), `supply_temperature` shows its value, and
+  `derived_from` lists the reading used. When the local access stops reading
+  TC3 while it still reads the return, the cloud's copy of TC3 (read every 15
+  minutes while the local value is shown) counts until the cloud has read it
+  again, about one cycle. The spread exists only where TC1 is offered; TC3
+  alone creates none. During a defrost the spread is negative: heat flows back
+  into the heat pump. TC0 is the return of the heating circuit only while the
   circuit pump PC1 moves at least as much water as the primary pump PC0;
   with more flow in PC0 the supply mixes into the return through the buffer.
   The attribute `return_is_circuit_return` says which case applies (`null`

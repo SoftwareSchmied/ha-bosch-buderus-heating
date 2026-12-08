@@ -49,7 +49,7 @@ beyond those 15 minutes plus the limit.
   (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
   (also a boolean value, or a value of an answer without a type)
   counts as a reading missing from the response while a good value is stored:
-  it does not replace that value, so the hot water water heater, for example,
+  it does not replace that value, so the hot water entity, for example,
   does not turn unavailable at once. The same holds for an
   answer without any value for a reading that had one (an empty object, or
   one with only references): the reading stays in its polling and shows the
@@ -97,7 +97,7 @@ A cloud cycle stops starting new requests after 50 seconds. Readings it did
 not reach keep their value within its limit and are read first in the next
 cycle. After a timeout or a network failure, the bounded follow-up single reads
 stop as well instead of waiting for each one. After a firmware update, readings
-the gateway does not report right away are kept and polled as before; their own
+the gateway does not report right away are kept and still polled; their own
 answers decide whether they end.
 
 Expiry becomes visible on time: a timer re-evaluates the affected entities
@@ -153,18 +153,17 @@ for a minute. The same rules hold for every cloud family:
   operating season, the hot-water sensors and the disinfection time, the window
   sensitivity and valve problems of the radio devices, the heating program
   selection and the event calendar. The zone, radio device, system and
-  heating circuit entities already stayed shown by the validity limit above and
-  keep doing so;
+  heating circuit entities stay shown by the validity limit above;
 - the air conditioners and wallboxes of a PointT gateway: all their sensors,
   controls and the wallbox history;
 - the additional cloud devices of the second cloud (air conditioners, water
   heaters, dehumidifiers, air purifiers). The 90-second grace window of a planned
-  token renewal is part of this rule now (see below).
+  token renewal is part of this rule (see below).
 
 They keep showing their last values while at most **three refreshes in a row
 failed** (about three minutes with the one-minute refresh) and the outage began
 less than **five minutes** ago. A fourth failed refresh, or the five minutes, ends
-this; the entities are then `unavailable` as before and return with the first
+this; the entities are then `unavailable` and return with the first
 refresh that answers. The calculated values among them (the
 current COP, the primary-circuit and brine spreads, the performance factors and
 the boiler efficiency) stay available after that as long as their own inputs
@@ -196,15 +195,15 @@ Expected, not yet observed on a real installation for the room controllers, air
 conditioners, wallboxes and the additional cloud devices; it is covered by tests
 that run real cycles with a simulated clock and by tests of each family.
 
-The access token is renewed ten minutes before it ends (it was two). A request
+The access token is renewed ten minutes before it ends. A request
 that finds the renewal due goes on with the current token, and the renewal runs
 in the background; if it fails or is slow, the next attempts follow after 30
 seconds, doubling, and at the latest halfway to the end of the current token. The
-refresh token is still presented only once per attempt, the token request
+refresh token is presented only once per attempt, the token request
 has at least its 90 seconds (a renewal in the background waits up to five
 minutes, see [sign-in renewal](connection-recovery.md#sign-in-renewal)),
 and a token the cloud refused is never reused.
-Only the last 30 seconds of the token wait for the renewal as before.
+Only in the last 30 seconds of the token does a request wait for the renewal.
 
 Diagnostics show `cloud_hold` (limits, whether values are held now, failed
 refreshes in a row, holds started and expired) and `last_failed_refresh` (time,
@@ -224,10 +223,9 @@ requires a successful current cloud cycle; this includes the away mode switch.
 Controls and hot-water entities of the generic kind follow the blip rule
 above for their display. Other control families (room controller entities,
 zone and air-conditioner controls, wallbox controls) are not held and follow
-the last cloud cycle as before. The dew point and the low-salt warning
-keep following the last cloud cycle and their stored readings as before,
-without local values. Nothing is restored as a current reading after a
-restart.
+the last cloud cycle. The dew point and the low-salt warning follow the last
+cloud cycle and their stored readings, without local values. Nothing is
+restored as a current reading after a restart.
 
 Diagnostics show the base limits per group as `validity_limits_seconds` and the
 number of readings that are currently past their limit as `resources_expired`
@@ -324,11 +322,11 @@ outliers in the statistics stay as they are.
   unknown, in its climate and in its room temperature sensor, instead of a
   possibly outdated value. The lock of its room control stays. Other values of
   the zone (humidity, setpoints) stay shown. Without a status reading, or with
-  any other status, the temperature is shown as before.
+  any other status, the temperature is shown normally.
 - A number that no float can hold is no reading on any connection: NaN,
   infinity or a whole number of hundreds of digits. A cloud answer with such
   a value is refused like a malformed one; as a limit, a step or a state it
-  counts as not reported and the value stays. A local answer of a K 40 with
+  counts as not reported and the value stays. A local answer of a K40 with
   such a number is refused as well.
 
 Tested with constructed answers; not yet confirmed on a real gateway.

@@ -243,10 +243,10 @@ Old, duplicate or retained sensor messages do not refresh readings. A changed
 model clears cached capabilities and values. The same HA entity identity is
 retained across reconnects and reloads.
 
-Schema 23 adds aggregate `air_conditioners.midea_climate` counts for identified
-devices and current metadata/sensor streams. It includes no temperatures,
-settings, model strings, device IDs or raw messages, and makes no extra
-requests. These are data-reception counts, not HA registry counts.
+The diagnostics contain aggregate `air_conditioners.midea_climate` counts for
+identified devices and current metadata/sensor streams. They include no
+temperatures, settings, model strings, device IDs or raw messages, and make no
+extra requests. These are data-reception counts, not HA registry counts.
 
 ## Validation and open device checks
 
@@ -542,11 +542,11 @@ Sensormeldungen frischen keine Messwerte auf. Ein geändertes Modell löscht
 zwischengespeicherte Fähigkeiten und Werte. Dieselbe Identität der Entität in
 Home Assistant bleibt über Wiederverbindungen und Neuladen erhalten.
 
-Schema 23 ergänzt zusammengefasste Zähler `air_conditioners.midea_climate` für
-erkannte Geräte und aktuelle Metadaten- und Sensordatenströme. Es enthält keine
-Temperaturen, Einstellungen, Modellbezeichnungen, Geräte-IDs oder Rohmeldungen
-und stellt keine zusätzlichen Anfragen. Das sind Zähler empfangener Daten,
-keine Zähler des Registers von Home Assistant.
+Die Diagnose enthält zusammengefasste Zähler `air_conditioners.midea_climate`
+für erkannte Geräte und aktuelle Metadaten- und Sensordatenströme. Sie enthält
+keine Temperaturen, Einstellungen, Modellbezeichnungen, Geräte-IDs oder
+Rohmeldungen und stellt keine zusätzlichen Anfragen. Das sind Zähler empfangener
+Daten, keine Zähler des Registers von Home Assistant.
 
 ### Prüfung und offene Geräteprüfungen
 

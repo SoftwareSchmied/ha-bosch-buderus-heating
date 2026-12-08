@@ -596,15 +596,14 @@ echten Anlage getestet.
   Anlage ohne TC3, mit mehreren TC3-Messwerten oder eine
   Wärmepumpenkaskade (bei der unbekannt ist, welcher TC3 zum gemeinsamen
   Vor- und Rücklauf gehört) behält TC1 (`additionalHeater/flowTemp`, sonst
-  das Signal `SRC.IntFlowTemp`), wie bisher. Das Attribut `supply_source`
-  sagt, welchen Vorlauf die Anlage verwendet (`tc3` oder `tc1`),
-  `supply_temperature` zeigt seinen Wert, und `derived_from` nennt den
-  verwendeten Messwert. Hört der lokale Zugang auf, TC3 zu lesen, während er
-  den Rücklauf noch liest, zählt die Kopie von TC3 aus der Cloud (alle
-  15 Minuten gelesen, solange der lokale Wert angezeigt wird), bis die Cloud
-  ihn erneut gelesen hat, etwa einen Zyklus. Die Spreizung gibt es an
-  denselben Anlagen wie bisher (sie braucht ein Angebot von TC1): TC3 allein
-  erzeugt keine. Während einer Abtauung ist die Spreizung negativ: Wärme
+  das Signal `SRC.IntFlowTemp`). Das Attribut `supply_source` sagt, welchen
+  Vorlauf die Anlage verwendet (`tc3` oder `tc1`), `supply_temperature`
+  zeigt seinen Wert, und `derived_from` nennt den verwendeten Messwert. Hört
+  der lokale Zugang auf, TC3 zu lesen, während er den Rücklauf noch liest,
+  zählt die Kopie von TC3 aus der Cloud (alle 15 Minuten gelesen, solange der
+  lokale Wert angezeigt wird), bis die Cloud ihn erneut gelesen hat, etwa einen
+  Zyklus. Die Spreizung gibt es nur, wo TC1 angeboten wird; TC3 allein erzeugt
+  keine. Während einer Abtauung ist die Spreizung negativ: Wärme
   fließt in die Wärmepumpe zurück. TC0 ist nur dann der Rücklauf des
   Heizkreises, wenn die Heizkreispumpe PC1 mindestens so viel Wasser fördert
   wie die Primärpumpe PC0; bei mehr Durchfluss in PC0 mischt sich der

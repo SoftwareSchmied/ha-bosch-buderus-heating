@@ -158,10 +158,10 @@ Failed or unconfirmed mode writes leave the mode unavailable until recovery
 through regular polling.
 
 New entities can appear during polling when their required data becomes usable.
-Their identity includes the exact gateway and circuit. Existing sensors,
-number controls, select IDs, custom names, disabled states and device
-assignments remain intact. The original mode select moves to Configuration,
-where it remains available for individual use and existing automations.
+Their identity includes the exact gateway and circuit. Existing sensors, number
+controls, select IDs, custom names, disabled states and device assignments
+remain intact. The mode select is under Configuration, where it remains
+available for individual use and automations.
 
 Tests cover exact circuit routing, mode subsets, unknown codes, stale/invalid
 readings, display units, failed writes, recovery and real Home Assistant
@@ -170,15 +170,10 @@ I also tested the native dialog and the tile above in Home Assistant's browser
 frontend in German and English, including a mobile viewport, mode changes,
 updated readings and closing with Escape.
 
-This build then ran on a real installation with Home Assistant 2026.10.3.
-The native hot-water display was checked on desktop and mobile against the
-existing temperature sensors, including the read-only target and the offered
-German mode labels. Existing entity identities and customizations were retained.
-Auto was then changed to Off and back to Auto using the native water-heater
-dialog. Both the new entity and the original mode select confirmed the
-changes, and the manufacturer's app showed both Off and the restored Auto. The original operating mode was restored. A conditional, timed
-restore in Home Assistant protected the test independently of the browser.
-Other modes and other appliances remain covered by synthetic tests only.
+Checked on a real installation: the hot water display on a wide and a narrow
+screen, and switching Auto → Off → Auto with the native dialog, confirmed in the
+manufacturer's app. Other modes and other appliances are covered by synthetic
+tests only.
 
 <!-- site:de -->
 
@@ -351,11 +346,11 @@ Schreibzugriffe auf die Betriebsart lassen die Betriebsart nicht verfügbar, bis
 sie sich beim regulären Polling erholt.
 
 Neue Entitäten können beim Polling erscheinen, sobald ihre benötigten Daten
-nutzbar werden. Ihre Identität enthält das genaue Gateway und den genauen
-Kreis. Bestehende Sensoren, Zahlen-Bedienelemente, IDs der Auswahlfelder,
-eigene Namen, Deaktivierungen und Gerätezuordnungen bleiben erhalten. Das
-ursprüngliche Auswahlfeld der Betriebsart wandert unter Konfiguration und
-bleibt dort für die einzelne Verwendung und bestehende Automationen verfügbar.
+nutzbar werden. Ihre Identität enthält das genaue Gateway und den genauen Kreis.
+Bestehende Sensoren, Zahlen-Bedienelemente, IDs der Auswahlfelder, eigene Namen,
+Deaktivierungen und Gerätezuordnungen bleiben erhalten. Das Auswahlfeld der
+Betriebsart liegt unter Konfiguration und bleibt dort für die einzelne
+Verwendung und Automationen verfügbar.
 
 Die Tests decken die genaue Zuordnung zum Kreis, Teilmengen von Betriebsarten,
 unbekannte Codes, veraltete und ungültige Messwerte, Anzeigeeinheiten,
@@ -366,16 +361,7 @@ oben im Browser-Frontend von Home Assistant auf Deutsch und Englisch geprüft,
 einschließlich einer mobilen Ansicht, Betriebsartenwechseln, aktualisierter
 Werte und Schließen mit Escape.
 
-Danach lief dieser Stand auf einer realen Anlage mit Home Assistant 2026.10.3.
-Die native Warmwasseranzeige habe ich auf großem und schmalem Bildschirm mit
-den vorhandenen Temperatursensoren abgeglichen, einschließlich des nur lesbaren
-Sollwerts und der angebotenen deutschen Beschriftungen der Betriebsarten.
-Bestehende Entitätskennungen und eigene Anpassungen blieben erhalten.
-Anschließend habe ich über den nativen Warmwasserdialog von Auto auf Aus und
-wieder zurück auf Auto geschaltet. Sowohl die neue Entität als auch das
-ursprüngliche Auswahlfeld bestätigten die Änderungen, und die App des
-Herstellers zeigte sowohl Aus als auch das wiederhergestellte Auto. Die
-ursprüngliche Betriebsart ist wiederhergestellt. Eine bedingte, zeitgesteuerte
-Rückstellung direkt in Home Assistant sicherte den Test unabhängig vom Browser
-ab. Andere Betriebsarten und andere Anlagen sind nur durch synthetische Tests
-abgedeckt.
+An einer realen Anlage geprüft: die Warmwasseranzeige auf großem und schmalem
+Bildschirm sowie das Umschalten Auto → Aus → Auto über den nativen Dialog,
+bestätigt in der App des Herstellers. Andere Betriebsarten und andere Anlagen
+sind nur durch synthetische Tests abgedeckt.

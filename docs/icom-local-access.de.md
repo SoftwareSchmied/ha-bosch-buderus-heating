@@ -130,7 +130,7 @@ Verzeichnissen des Gateways. Ein Pfad, den das Gateway nicht anbietet, wird erst
 nach einer Woche wieder abgefragt; einer, der vorher einen Wert geliefert hat,
 fehlt nur vorübergehend und wird viel früher wieder gefragt (siehe
 [Schonender Zugriff](#schonender-zugriff)). Der lokale Zugang legt keine eigene Entität an
-und liest in dieser Version keine Zeitprogramme, Urlaubseinstellungen oder
+und liest keine Zeitprogramme, Urlaubseinstellungen oder
 Aufzeichnungen (abgesehen von der Bestandsaufnahme unten, die nur festhält, wie
 das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 [Störungen](#störungen)).
@@ -185,8 +185,8 @@ der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen des Gateways und
 danach alle 24 Stunden den Baum des Gateways auf. Er liest die Verzeichnisse
 unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`, `/solarCircuits`,
 `/system`, `/gateway`, `/application`, `/gservice-tariff`, `/devices` und
-`/systemStates` (Wurzeln aus öffentlichen KM200/iCom-Baumlisten; auch ein 404
-ist eine Antwort), jeden Pfad, den sie nennen, einige Pfade, die manche
+`/systemStates` (die üblichen iCom-Wurzeln; auch ein 404 ist eine Antwort),
+jeden Pfad, den sie nennen, einige Pfade, die manche
 Wärmepumpen beantworten, ohne sie aufzuführen (etwa
 `/heatSources/sensors/compressorTemp`, `/heatSources/systemPressure` oder je
 Heizkreis `pumpModulation`), die Werte, die der Zugang für die Cloud liest

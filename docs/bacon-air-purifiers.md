@@ -127,9 +127,9 @@ it; independent fresh sensor observations remain usable. The transport has
 no proven compare-and-swap token, so convergence does not establish exclusive
 ownership of a simultaneous external change to the same field.
 
-Diagnostics schema 24 adds aggregate `air_purifiers` counts per known family:
-identified devices, current metadata and current sensor streams. It adds no
-requests and includes no raw model strings, IDs, measured values, settings or
+The diagnostics contain aggregate `air_purifiers` counts per known family:
+identified devices, current metadata and current sensor streams. They add no
+requests and include no raw model strings, IDs, measured values, settings or
 names. These counts describe data reception, not the HA entity registry.
 
 ## Validation and remaining device checks
@@ -296,11 +296,11 @@ bleiben nutzbar. Die Übertragung hat kein belegtes Compare-and-Swap-Token,
 deshalb belegt das Erreichen des Zielzustands nicht, dass eine gleichzeitige
 fremde Änderung desselben Felds ausgeschlossen ist.
 
-Das Diagnose-Schema 24 ergänzt zusammengefasste Zähler `air_purifiers` je
-bekannter Familie: erkannte Geräte, aktuelle Metadaten und aktuelle
-Sensordatenströme. Es stellt keine Anfragen und enthält keine rohen
-Modellbezeichnungen, IDs, Messwerte, Einstellungen oder Namen. Diese Zähler
-beschreiben den Datenempfang, nicht das Entitätsregister von Home Assistant.
+Die Diagnose enthält zusammengefasste Zähler `air_purifiers` je bekannter
+Familie: erkannte Geräte, aktuelle Metadaten und aktuelle Sensordatenströme. Sie
+stellt keine Anfragen und enthält keine rohen Modellbezeichnungen, IDs,
+Messwerte, Einstellungen oder Namen. Diese Zähler beschreiben den Datenempfang,
+nicht das Entitätsregister von Home Assistant.
 
 ### Prüfung und offene Geräteprüfungen
 
