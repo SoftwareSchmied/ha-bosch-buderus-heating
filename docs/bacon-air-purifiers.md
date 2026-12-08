@@ -2,8 +2,8 @@
 
 # Additional cloud air purifiers
 
-I added support in v0.8.2-beta.6 for seven connected Air purifier families
-through the existing [account connection](bacon-connection.md). Each selected,
+The integration supports seven connected Air purifier families through the
+existing [account connection](bacon-connection.md). Each selected,
 identified device receives a native Home Assistant fan. Optional readings and
 controls depend on that device's current metadata and reported values.
 
@@ -38,8 +38,8 @@ prove compatibility. The unconnected Air 4000 is not inferred from Air 4000i.
 | Ambient light in silent mode | `ambientLightOnInSleep` | Independent boolean switch |
 | Ambient light color | `lightMode` | Offered colors: warm/neutral/cool white, blue, purple, orange, red |
 | Ambient light brightness | `lightIntensity` | Integer percentage, only with explicit `%` metadata |
-| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it (since 0.9.3-beta.7); enabled by default since 0.9.3-beta.8 |
-| Reset filter (effect unconfirmed) | `filterReset` | Button that sets the flag once; disabled by default (since 0.9.3-beta.7) |
+| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it; enabled by default |
+| Reset filter (effect unconfirmed) | `filterReset` | Button that sets the flag once; disabled by default |
 
 Fan stage is a discrete setting. The fan has no percentage control or invented
 percentage display. Change the preset to Manual for manual operation; changing
@@ -61,21 +61,19 @@ other light settings. In either of those modes, no color is selected. The
 combined light-ring mode change remains unavailable.
 
 **Timers and filter reset (expected, untested on a real unit).** A timer is
-offered when the purifier declares `onTimer` or `offTimer` writable with
-integer limits within one day (unit omitted or minutes; the minimum defaults
-to 0) and reports a whole number of minutes. A new time must lie on the
-declared grid (for example 0 to 720 in steps of 60); 0 stops the timer, and a
-running timer may show minutes off that grid. The *Reset filter (effect
-unconfirmed)* button exists when the purifier declares `filterReset` writable
-and reports it as on or off. A press sends `filterReset: true` once and waits
-until the purifier reports the flag again; an unconfirmed press is never sent
-again, and its open flag is taken back once. Since 0.9.3-beta.8 a press sends
-the flag also while the purifier still reports it as set (before, such a press
-sent nothing and still showed success); the acknowledgement of the cloud alone
-does not confirm it. Every other control still sends nothing for a value the
-purifier already reports. Whether the
-purifier then resets its remaining filter life is not confirmed, which is why
-the button is disabled by default and says so in its name. If the purifier
+offered when the purifier declares `onTimer` or `offTimer` writable with integer
+limits within one day (unit omitted or minutes; the minimum defaults to 0) and
+reports a whole number of minutes. A new time must lie on the declared grid (for
+example 0 to 720 in steps of 60); 0 stops the timer, and a running timer may
+show minutes off that grid. The *Reset filter (effect unconfirmed)* button
+exists when the purifier declares `filterReset` writable and reports it as on or
+off. A press sends `filterReset: true` once and waits until the purifier reports
+the flag again; an unconfirmed press is never sent again, and its open flag is
+taken back once. A press sends the flag also while the purifier still reports it
+as set; the acknowledgement of the cloud alone does not confirm it. Every other
+control still sends nothing for a value the purifier already reports. Whether
+the purifier then resets its remaining filter life is not confirmed, which is
+why the button is disabled by default and says so in its name. If the purifier
 is also paired with Home Assistant through Matter, the same functions appear
 there a second time.
 
@@ -84,8 +82,8 @@ there a second time.
 | Reading | Sensor field | Interpretation |
 | --- | --- | --- |
 | Air quality | `airQuality` | 1 good, 2 fair, 3 poor, 4 bad; unitless category |
-| PM2.5 | `pm2_5`, alias `pm2.5` | Concentration, also with decimals since 0.9.3-beta.8; explicit µg/m³ or mg/m³, normalized to µg/m³ |
-| TVOC value | `tvoc` | Unscaled number (also with decimals since 0.9.3-beta.8) without a fabricated concentration unit or AQI class |
+| PM2.5 | `pm2_5`, alias `pm2.5` | Concentration, also with decimals; explicit µg/m³ or mg/m³, normalized to µg/m³ |
+| TVOC value | `tvoc` | Unscaled number (also with decimals) without a fabricated concentration unit or AQI class |
 | Room temperature | `roomTemperature` | Floating-point Celsius/Fahrenheit reading, normalized to Celsius |
 | Relative humidity | `relHumidity` | Floating-point value with explicit `%` metadata |
 | Remaining filter life | `filterCapacity` | Remaining percentage, 0..100; not accumulated operating hours |
@@ -148,18 +146,18 @@ real aiomqtt MQTT 5 codec against a local WebSocket broker.
 The account I checked during development contained no such devices, and I
 have not run this support on a real air purifier myself. Each family still
 needs confirmation of identification, actual capabilities, units, message
-frequency, displayed values and the effects of its controls. This support has
-been part of the integration since 0.8.2.
+frequency, displayed values and the effects of its controls. This support is
+part of the integration.
 
 <!-- site:de -->
 
 ## Deutsch
 
-Ich habe in v0.8.2-beta.6 Unterstützung für sieben vernetzte Familien von
-Luftreinigern (Air) über die bestehende [Kontoverbindung](bacon-connection.md)
-ergänzt. Jedes ausgewählte, erkannte Gerät erhält einen nativen Lüfter in Home
-Assistant. Optionale Messwerte und Bedienelemente hängen von den aktuellen
-Metadaten und gemeldeten Werten dieses Geräts ab.
+Die Integration unterstützt sieben vernetzte Familien von Luftreinigern (Air)
+über die bestehende [Kontoverbindung](bacon-connection.md). Jedes ausgewählte,
+erkannte Gerät erhält einen nativen Lüfter in Home Assistant. Optionale
+Messwerte und Bedienelemente hängen von den aktuellen Metadaten und gemeldeten
+Werten dieses Geräts ab.
 
 ### Erkennung
 
@@ -193,8 +191,8 @@ abgeleitet.
 | Ambientebeleuchtung im Ruhemodus | `ambientLightOnInSleep` | Unabhängiger Ein/Aus-Schalter |
 | Farbe der Ambientebeleuchtung | `lightMode` | Angebotene Farben: Warmweiß, Neutralweiß, Kaltweiß, Blau, Violett, Orange, Rot |
 | Helligkeit der Ambientebeleuchtung | `lightIntensity` | Ganzzahliger Prozentwert, nur mit ausdrücklicher `%`-Metadatenangabe |
-| Einschalt-Timer, Ausschalt-Timer | `onTimer`, `offTimer` | Minuten, bis der Luftreiniger ein- oder ausschaltet, 0 stoppt den Timer (seit 0.9.3-beta.7); seit 0.9.3-beta.8 standardmäßig aktiviert |
-| Filter zurücksetzen (Wirkung unbestätigt) | `filterReset` | Taste, die das Kennzeichen einmal setzt; standardmäßig deaktiviert (seit 0.9.3-beta.7) |
+| Einschalt-Timer, Ausschalt-Timer | `onTimer`, `offTimer` | Minuten, bis der Luftreiniger ein- oder ausschaltet, 0 stoppt den Timer; standardmäßig aktiviert |
+| Filter zurücksetzen (Wirkung unbestätigt) | `filterReset` | Taste, die das Kennzeichen einmal setzt; standardmäßig deaktiviert |
 
 Die Lüfterstufe ist eine diskrete Einstellung. Der Lüfter hat keine
 Prozentsteuerung und keine erfundene Prozentanzeige. Für manuellen Betrieb
@@ -229,9 +227,8 @@ zurücksetzen (Wirkung unbestätigt)* gibt es, wenn der Luftreiniger
 `filterReset` als beschreibbar deklariert und als an oder aus meldet. Ein Druck
 sendet `filterReset: true` einmal und wartet, bis der Luftreiniger das
 Kennzeichen wieder meldet; ein unbestätigter Druck wird nie erneut gesendet,
-und sein offenes Kennzeichen nehme ich einmal zurück. Seit 0.9.3-beta.8 sendet
-ein Druck das Kennzeichen auch dann, wenn der Luftreiniger es noch als gesetzt
-meldet (vorher sendete ein solcher Druck nichts und zeigte trotzdem Erfolg);
+und sein offenes Kennzeichen nehme ich einmal zurück. Ein Druck sendet das
+Kennzeichen auch dann, wenn der Luftreiniger es noch als gesetzt meldet;
 die Bestätigung der Cloud allein bestätigt ihn nicht. Alle anderen
 Bedienelemente senden weiterhin nichts für einen Wert, den der Luftreiniger
 bereits meldet. Ob der Luftreiniger danach seine Filterrestlebensdauer
@@ -245,8 +242,8 @@ zweites Mal.
 | Messwert | Sensorfeld | Auslegung |
 | --- | --- | --- |
 | Luftqualität | `airQuality` | 1 gut, 2 mittel, 3 schwach, 4 schlecht; Kategorie ohne Einheit |
-| PM2,5 | `pm2_5`, Alias `pm2.5` | Konzentration, seit 0.9.3-beta.8 auch mit Nachkommastellen; ausdrücklich µg/m³ oder mg/m³, auf µg/m³ normalisiert |
-| TVOC-Wert | `tvoc` | Unskalierte Zahl (seit 0.9.3-beta.8 auch mit Nachkommastellen) ohne erfundene Konzentrationseinheit oder AQI-Klasse |
+| PM2,5 | `pm2_5`, Alias `pm2.5` | Konzentration, auch mit Nachkommastellen; ausdrücklich µg/m³ oder mg/m³, auf µg/m³ normalisiert |
+| TVOC-Wert | `tvoc` | Unskalierte Zahl (auch mit Nachkommastellen) ohne erfundene Konzentrationseinheit oder AQI-Klasse |
 | Raumtemperatur | `roomTemperature` | Gleitkommawert in Celsius/Fahrenheit, auf Celsius normalisiert |
 | Relative Luftfeuchtigkeit | `relHumidity` | Gleitkommawert mit ausdrücklicher `%`-Metadatenangabe |
 | Filterrestlebensdauer | `filterCapacity` | Verbleibender Prozentwert, 0..100; keine aufsummierten Betriebsstunden |
@@ -322,5 +319,5 @@ Das Konto, das ich bei der Entwicklung geprüft habe, enthielt keine solchen
 Geräte, und ich habe diese Unterstützung nicht selbst an einem echten
 Luftreiniger betrieben. Für jede Familie müssen Erkennung, tatsächliche
 Fähigkeiten, Einheiten, Meldehäufigkeit, angezeigte Werte und die Wirkung
-ihrer Bedienelemente noch bestätigt werden. Die Unterstützung ist seit 0.8.2
-Teil der Integration.
+ihrer Bedienelemente noch bestätigt werden. Die Unterstützung ist Teil der
+Integration.

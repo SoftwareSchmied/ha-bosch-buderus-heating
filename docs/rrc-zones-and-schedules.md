@@ -40,10 +40,10 @@ I preserve temperature precision. I accept the reviewed Celsius unit
 spellings `C`, `°C` and `ºC`, without importing other families' conversion
 rules. False or malformed `used`/`available` flags, invalid values, numeric
 error markers and incompatible shapes do not produce a usable reading.
-Since 0.9.3 the measured room temperature (`temperatureActual`) and the
+The measured room temperature (`temperatureActual`) and the
 active target (`temperatureHeatingSetpoint`) are shown also with `used`
 false and outside their reported `minValue`/`maxValue`; error markers,
-`available` false and values outside -50 to 100 °C still give none. A
+`available` false and values outside -50 to 100 °C give none. A
 `userMode` with `used` false is shown and offers no change, and a mode
 that is not known keeps the zone's climate shown without a mode.
 I also accept the exact strings `"true"` and `"false"`, which the
@@ -74,7 +74,7 @@ step uses a 0.5 °C UI increment; it does not prove an additional API rule.
 Changing a manual target does not also change the operating mode.
 Changing the selected program does not switch the zone into scheduled mode.
 A zone can be detached from its heating schedule with the option 0 (no
-schedule), like the app; a zone that already reports 0 now shows this option
+schedule), like the app; a zone that already reports 0 shows this option
 instead of an unknown state (expected, untested). The option is offered when
 the controller reports the selection as writable with a `minValue` of 0, as a
 TC100.2 and a CT200 do, or when the zone reads 0; it is sent as `0.0` and
@@ -112,7 +112,7 @@ point; a different `name` does not stop the change, and it is not sent.
 
 The editor permits the reviewed five-minute time raster and 5 to 30 °C in 0.5
 °C steps. It changes one existing point and preserves the other points of that
-day. Since 0.9.2-beta.2 it also adds a point to a day (default 12:00 and 15 °C;
+day. It also adds a point to a day (default 12:00 and 15 °C;
 five minutes later while the time is taken) and deletes one. A day holds at
 most six points: a fixed limit, not one the controller reports. Several
 switch points of a room controller heating schedule can be deleted at once,
@@ -188,13 +188,13 @@ meaning depends on the heat source). On a room controller with a heat pump
 (not a hybrid system), new hot water switch points can also be set to Eco
 and Eco+, like the app (expected, untested); the dialog then names the levels
 Off, Eco (`low`), Eco+ (`eco`) and Comfort (`high`). With a hybrid system, a
-boiler or an unknown heat source the levels stay as before. A
+boiler or an unknown heat source new points get only `high` or `off`. A
 level as read is kept as read (`Off` stays `Off`). Six points per day (fixed
-limit) and five-minute times. Since 0.9.3-beta.7 a hot water day may be left
-without switch points as well, like the heating schedules: the whole week is
+limit) and five-minute times. A hot water day may be left without switch
+points as well, like the heating schedules: the whole week is
 sent once and read back, and the week view shows such a day with the level of
 the day before, as the app does (expected, untested). A week without any
-switch point is still not sent.
+switch point is not sent.
 
 The hot water program of a room controller can be reset to the controller's
 default program after a confirmation, like the app; the content of the
@@ -238,8 +238,8 @@ I test these contracts with synthetic multi-zone data, simulated errors,
 concurrent edits, native HA dialogs and an actual local HTTP endpoint.
 An anonymized fixture records the read structure observed on a
 TC100.2. On a TC100.2, the mode, the manual setpoint, the temporary
-setpoint and the program selection have been written with the test versions
-of 0.9.0; editing switch points on a physical RRC device remains
+setpoint and the program selection have been written with this integration;
+editing switch points on a physical RRC device remains
 unverified.
 
 ## Room controllers of the RRC 2.0 platform
@@ -262,7 +262,7 @@ On such a controller the discovery behaves as follows:
   are not requested. The setting leaves come last, leaf by leaf over all
   devices, and have a cap of their own of 192 paths outside the 512. On a
   TC100.2 with nine radio devices the device tree used 206 of the 512 reads
-  before this limit existed.
+  without this limit.
 - **Missing paths.** These controllers answer HTTP 500 for a path they do not
   have. A 500 answer to a catalog or optional probe is taken as "missing"
   and does not count towards the three 5xx answers in a row that end the
@@ -389,11 +389,11 @@ Ich erhalte die Genauigkeit der Temperaturen. Ich akzeptiere die geprüften
 Schreibweisen der Einheit Celsius `C`, `°C` und `ºC`, ohne die
 Umrechnungsregeln anderer Familien zu übernehmen. Falsche oder fehlerhafte
 Kennzeichen `used`/`available`, ungültige Werte, numerische Fehlermarker und
-unpassende Formen ergeben keine nutzbare Lesung. Seit 0.9.3 werden die
-gemessene Raumtemperatur (`temperatureActual`) und das aktive Ziel
-(`temperatureHeatingSetpoint`) auch mit `used` falsch und außerhalb ihrer
-gemeldeten `minValue`/`maxValue` angezeigt; Fehlermarker, `available`
-falsch und Werte außerhalb von -50 bis 100 °C ergeben weiterhin keine. Ein
+unpassende Formen ergeben keine nutzbare Lesung. Die gemessene
+Raumtemperatur (`temperatureActual`) und das aktive Ziel
+(`temperatureHeatingSetpoint`) werden auch mit `used` falsch und außerhalb
+ihrer gemeldeten `minValue`/`maxValue` angezeigt; Fehlermarker, `available`
+falsch und Werte außerhalb von -50 bis 100 °C ergeben keine. Ein
 `userMode` mit `used` falsch wird angezeigt und bietet keine Änderung an,
 und mit einer unbekannten Betriebsart bleibt das Klima der Zone ohne
 Betriebsart sichtbar. Ich akzeptiere außerdem die exakten Zeichenketten
@@ -427,7 +427,7 @@ Schritt von 0,5 °C; das belegt keine zusätzliche Regel der API. Das Ändern
 eines manuellen Ziels ändert nicht zugleich die Betriebsart. Das Ändern des
 gewählten Programms schaltet die Zone nicht in den Zeitbetrieb. Mit der
 Option 0 (kein Zeitprogramm) lässt sich eine Zone von ihrem Heizprogramm
-lösen, wie in der App; eine Zone, die schon 0 meldet, zeigt jetzt diese
+lösen, wie in der App; eine Zone, die schon 0 meldet, zeigt diese
 Option statt eines unbekannten Zustands (erwartet, ungetestet). Angeboten
 wird die Option, wenn der Regler die Auswahl als schreibbar mit einem
 `minValue` von 0 meldet, wie es ein TC100.2 und ein CT200 tun, oder wenn die
@@ -466,7 +466,7 @@ abweichendes `name` hält die Änderung nicht auf und wird nicht gesendet.
 
 Der Editor erlaubt das geprüfte Fünf-Minuten-Raster und 5 bis 30 °C in
 Schritten von 0,5 °C. Er ändert einen vorhandenen Punkt und erhält die
-übrigen Punkte dieses Tages. Seit 0.9.2-beta.2 fügt er einem Tag auch einen
+übrigen Punkte dieses Tages. Er fügt einem Tag auch einen
 Punkt hinzu (Vorgabe 12:00 und 15 °C; fünf Minuten später, solange die Zeit
 belegt ist) und löscht einen. Ein Tag hat höchstens sechs Punkte: eine feste
 Grenze, keine vom Regler gemeldete. Mehrere Schaltpunkte eines Heizprogramms
@@ -550,13 +550,13 @@ Raumregler mit Wärmepumpe (keine Hybridanlage) lassen sich neue
 Warmwasser-Schaltpunkte auch auf Eco und Eco+ setzen, wie in der App
 (erwartet, ungetestet); der Dialog nennt die Stufen dann Aus, Eco (`low`),
 Eco+ (`eco`) und Komfort (`high`). Bei einer Hybridanlage, einem Kessel oder
-einer unbekannten Wärmequelle bleiben die Stufen wie bisher. Eine gelesene
-Stufe bleibt, wie sie gelesen wurde (`Off` bleibt `Off`). Sechs Punkte pro
-Tag (feste Grenze) und Fünf-Minuten-Zeiten. Seit 0.9.3-beta.7 darf auch ein
-Warmwassertag ohne Schaltpunkte bleiben, wie bei den Heizprogrammen: Die ganze
-Woche wird einmal gesendet und zurückgelesen, und die Wochenansicht zeigt
+einer unbekannten Wärmequelle erhalten neue Punkte nur `high` oder `off`. Eine
+gelesene Stufe bleibt, wie sie gelesen wurde (`Off` bleibt `Off`). Sechs
+Punkte pro Tag (feste Grenze) und Fünf-Minuten-Zeiten. Auch ein Warmwassertag
+darf ohne Schaltpunkte bleiben, wie bei den Heizprogrammen: Die ganze Woche
+wird einmal gesendet und zurückgelesen, und die Wochenansicht zeigt
 einen solchen Tag mit der Stufe des Vortags, wie die App (erwartet,
-ungetestet). Eine Woche ganz ohne Schaltpunkt wird weiterhin nicht gesendet.
+ungetestet). Eine Woche ganz ohne Schaltpunkt wird nicht gesendet.
 
 Das Warmwasserprogramm eines Raumreglers lässt sich nach einer Rückfrage auf
 das Standardprogramm des Reglers zurücksetzen, wie in der App; was das
@@ -604,8 +604,8 @@ Ich prüfe diese Verträge mit synthetischen Daten mehrerer Zonen, simulierten
 Fehlern, gleichzeitigen Bearbeitungen, nativen HA-Dialogen und einem echten
 lokalen HTTP-Endpunkt. Eine anonymisierte Fixture hält die an einem TC100.2
 beobachtete Lesestruktur fest. An einem TC100.2 wurden Betriebsart, manueller
-Sollwert, vorübergehender Sollwert und Programmauswahl mit den Testversionen
-von 0.9.0 geschrieben; das Bearbeiten von Schaltpunkten an einem echten
+Sollwert, vorübergehender Sollwert und Programmauswahl mit dieser Integration
+geschrieben; das Bearbeiten von Schaltpunkten an einem echten
 RRC-Gerät ist weiterhin nicht bestätigt.
 
 ### Raumregler der Plattform RRC 2.0
@@ -630,7 +630,7 @@ Auf einem solchen Regler verhält sich die Discovery so:
   Gerätefamilien werden nicht abgefragt. Die Einstellungsblätter kommen
   zuletzt, Blatt für Blatt über alle Geräte, und haben eine eigene Obergrenze
   von 192 Pfaden außerhalb der 512. Auf einem TC100.2 mit neun Funkgeräten
-  verbrauchte der Gerätebaum vor dieser Grenze 206 der 512 Lesungen.
+  verbrauchte der Gerätebaum ohne diese Grenze 206 der 512 Lesungen.
 - **Fehlende Pfade.** Diese Regler antworten mit HTTP 500 auf einen Pfad, den
   sie nicht haben. Eine 500-Antwort auf eine Katalog- oder optionale Probe
   gilt als „fehlt“ und zählt nicht zu den drei 5xx-Antworten in Folge, die die

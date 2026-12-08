@@ -114,7 +114,7 @@ least as often as in the cloud. See [local polling](local-polling.md).
 When the local access reads the whole system (an iCom system without a cloud
 account or with its cloud access switched off), the page and the access menu
 count the readings of the system, and the access menu shows the time of its
-last reading (0.9.4, #166). The page then has no interval: the system is read at fixed
+last reading (#166). The page then has no interval: the system is read at fixed
 intervals (see [without a cloud account](icom-local-access.md#without-a-cloud-account)).
 The saved interval stays and applies once a cloud access reads the system.
 

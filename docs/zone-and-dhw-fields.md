@@ -37,9 +37,9 @@ höchstens sechs weitere Pfade je Raumzone und einer je Warmwasserkreis.
 Sie verwenden das bestehende Discovery-Budget und die gemeinsamen Abfragen.
 Der Gerätetyp ist standardmäßig deaktiviert und wird nach der Erkennung nicht
 regelmäßig abgefragt. Diese Anzeigen erzeugen keine zusätzlichen
-Gateway-Geräte. [P05](zone-controls.md) ergänzt getrennt davon Betriebsart und
-manuellen Sollwert als Bedienelemente für Heizen und Kühlen. Vorübergehende
-Sollwerte bleiben Anzeigen.
+Gateway-Geräte. Die [Zonenbedienung](zone-controls.md) ergänzt getrennt davon
+Betriebsart und manuellen Sollwert als Bedienelemente für Heizen und Kühlen.
+Vorübergehende Sollwerte bleiben Anzeigen.
 
 Der erweiterte Ressourcenindex enthält auch die dynamischen RRC-Programm-
 und Zonenpfade. Das belegt deren Pfadaufbau, noch keinen passenden Adapter
@@ -85,8 +85,9 @@ The same readings recover when valid data returns, without reloading the integra
 Only reported components receive optional probes: six additional paths per
 zone and one per DHW circuit, within the existing shared budgets and polling.
 The device type is disabled by default and does not cause regular polling.
-These readings add no extra gateway devices. [P05](zone-controls.md) separately
-adds operating-mode and manual-temperature controls for heating and cooling.
+These readings add no extra gateway devices. The [zone
+controls](zone-controls.md) separately add operating-mode and
+manual-temperature controls for heating and cooling.
 Temporary setpoints remain readings.
 
 The extended resource index also contains the dynamic RRC program and zone

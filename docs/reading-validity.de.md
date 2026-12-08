@@ -45,8 +45,8 @@ nie über diese 15 Minuten plus die Grenze hinaus.
   zu seiner Grenze angezeigt: Zeitüberschreitungen und Verbindungsfehler,
   Anfragelimits (429), Serverfehler (5xx), eine abgelehnte Autorisierung (401),
   eine unbrauchbare oder abgeschnittene Antwort, ein in der Antwort fehlender
-  Messwert und Messwerte, die ein unterbrochener Zyklus nicht erreicht hat. Seit
-  0.9.3-beta.7 zählt eine Antwort mit HTTP 408 oder 499 (die Cloud hat selbst
+  Messwert und Messwerte, die ein unterbrochener Zyklus nicht erreicht hat. Eine
+  Antwort mit HTTP 408 oder 499 (die Cloud hat selbst
   nicht rechtzeitig eine Antwort bekommen) genauso: Die Abfrage wird einmal
   wiederholt (ein einzelner Messwert eines Stapels für sich allein, wenn andere
   Messwerte des Stapels antworten), und der letzte gute Wert bleibt innerhalb
@@ -54,27 +54,23 @@ nie über diese 15 Minuten plus die Grenze hinaus.
   Ein HTTP 409 für einen Wert des variablen Tarifs
   (`/system/variableTariff/...`) behält ebenfalls den letzten Wert, ohne
   Wiederholung. Ein HTTP 200, dessen Text-, Gleitkomma- oder Ganzzahlwert null
-  ist (seit 0.9.3-beta.8 auch ein boolescher Wert oder ein Wert einer Antwort
-  ohne Typ), zählt als in der Antwort fehlender Messwert, solange ein guter Wert
+  ist (auch ein boolescher Wert oder ein Wert einer Antwort ohne Typ), zählt als in der Antwort fehlender Messwert, solange ein guter Wert
   gespeichert ist: Er ersetzt diesen Wert nicht, sodass zum Beispiel die
-  Warmwasserentität nicht sofort nicht verfügbar wird. Seit 0.9.3-beta.7 gilt
-  dasselbe für eine Antwort ganz ohne Wert für einen Messwert, der einen hatte
+  Warmwasserentität nicht sofort nicht verfügbar wird. Dasselbe gilt
+  für eine Antwort ganz ohne Wert für einen Messwert, der einen hatte
   (ein leeres Objekt oder eines nur mit Verweisen): Der Messwert bleibt in
   seiner Abfrage und zeigt die nächste normale Antwort.
-- Seit 0.9.3-beta.8 macht ein fehlerhafter Teil einer Antwort nur noch sich
-  selbst ungültig. Ein Eintrag einer Stapelantwort, der kein Objekt ist,
+- Ein fehlerhafter Teil einer Antwort macht nur sich selbst ungültig. Ein Eintrag einer Stapelantwort, der kein Objekt ist,
   beantwortet keinen Messwert: Die Messwerte, die er beantwortet hätte, zählen
   als in der Antwort fehlend, die übrigen werden wie gewohnt gelesen. Innerhalb
   eines Messwerts zählen ein Typ, der kein Text ist, Werte in einer anderen Form
   als einer Liste oder einem Objekt und ein Verweis, dessen Pfad kein gültiger
   Ressourcenpfad ist, als nicht gemeldet; der Wert und die übrigen Verweise
   bleiben.
-- Seit 0.9.3-beta.8 macht eine Zahl, die kein Messwert haben kann (`NaN`, eine
+- Eine Zahl, die kein Messwert haben kann (`NaN`, eine
   unendliche Zahl oder eine ganze Zahl jenseits des Bereichs einer Dezimalzahl),
-  nur sich selbst ungültig: Ein Wert damit zählt wie ein Nullwert (der letzte
-  gute Wert bleibt), eine Grenze damit zählt als nicht gemeldet. Vorher machte
-  sie die ganze Antwort unbrauchbar, bei einer Stapelantwort jeden Messwert des
-  Stapels.
+  macht nur sich selbst ungültig: Ein Wert damit zählt wie ein Nullwert (der letzte
+  gute Wert bleibt), eine Grenze damit zählt als nicht gemeldet.
 - Eine ausdrückliche Antwort für den Messwert beendet ihn sofort: verboten
   (403), nicht gefunden (404), nicht annehmbar (406), andere Client-Fehler (auch
   409 außerhalb des variablen Tarifs), ungültige oder nicht lesbare Daten für
@@ -82,14 +78,14 @@ nie über diese 15 Minuten plus die Grenze hinaus.
   unbestätigtes Schreiben. Er bleibt beendet, bis der Messwert wieder
   erfolgreich gelesen wird; eine spätere fehlgeschlagene Anfrage bringt den
   alten Wert nicht zurück.
-- Seit 0.9.3-beta.7 ist ein HTTP 406 keine solche Antwort, wenn der ganze Stapel
+- Ein HTTP 406 ist keine solche Antwort, wenn der ganze Stapel
   abgelehnt wird: mindestens drei Messwerte, keiner mit Daten, jeder mit 406,
   einem Serverfehler oder ohne rechtzeitige Antwort (408, 499). Das Gateway
   lehnt dann kurz als Ganzes ab, meist direkt nach einer
   Gateway-Zeitüberschreitung, und die letzten guten Werte bleiben innerhalb
   ihrer Grenze angezeigt wie nach einem Serverfehler (siehe
   [Anfrageverhalten](request-behavior.md#a-reading-that-keeps-answering-a-server-error)).
-- Seit 0.9.4 gilt dasselbe für eine kurze Welle von HTTP 404: ein Stapel ganz
+- Dasselbe gilt für eine kurze Welle von HTTP 404: ein Stapel ganz
   ohne Daten, in dem mindestens drei Messwerte, die noch einen guten Wert
   zeigen, mit 404 antworten (die übrigen mit 404, 406, einem Serverfehler oder
   ohne rechtzeitige Antwort). Das Gateway hatte für einen Moment keine Daten;
@@ -164,12 +160,12 @@ zusätzlich angefragt.
 
 Eine einzelne fehlgeschlagene Aktualisierung (ein langsamer oder nicht
 verfügbarer Anmeldedienst, eine Gateway-Zeitüberschreitung, ein Serverfehler)
-macht die folgenden Entitäten nicht mehr für eine Minute `unavailable`. Für jede
+macht die folgenden Entitäten nicht für eine Minute `unavailable`. Für jede
 Cloud-Familie gelten dieselben Regeln:
 
 - die allgemeinen Bedienelemente (Zahlen, Auswahlen, Schalter, Programmnamen),
   die Warmwasserentität, die aktuelle Leistungszahl (COP), die Spreizung des
-  Primärkreises und die berechneten Leistungszahlen (seit 0.9.2);
+  Primärkreises und die berechneten Leistungszahlen;
 - die Raumregler (TC100.2, CT200): der Boost-Schalter und seine Zahlen, die
   Betriebssaison, die Warmwassersensoren und die Desinfektionszeit, die
   Fensterempfindlichkeit und Ventilprobleme der Funkgeräte, die Auswahl des
@@ -188,9 +184,9 @@ in Folge fehlgeschlagen** sind (etwa drei Minuten bei der einminütigen
 Aktualisierung) und der Ausfall vor weniger als **fünf Minuten** begann. Eine
 vierte fehlgeschlagene Aktualisierung oder die fünf Minuten beenden das; die
 Entitäten sind dann wie bisher `unavailable` und kehren mit der ersten
-Aktualisierung zurück, die antwortet. Seit 0.9.3-beta.8 bleiben die berechneten
-Werte darunter (die aktuelle Leistungszahl, die Spreizungen von Primärkreis und
-Sole, die Leistungszahlen und der Kesselwirkungsgrad) danach verfügbar, solange
+Aktualisierung zurück, die antwortet. Die berechneten Werte darunter (die
+aktuelle Leistungszahl, die Spreizungen von Primärkreis und Sole, die
+Leistungszahlen und der Kesselwirkungsgrad) bleiben danach verfügbar, solange
 ihre eigenen Eingangswerte aktuell sind, zum Beispiel über den lokalen Zugang
 gelesen oder noch innerhalb ihrer Gültigkeitsgrenze, wie die Abtau- und
 Aktivitätswerte. Ein Messwert, der allein fehlschlug, während die Aktualisierung
@@ -233,7 +229,7 @@ spätestens auf halbem Weg bis zum Ablauf des aktuellen Tokens. Das Refresh-Toke
 wird weiterhin nur einmal pro Versuch vorgelegt, die Token-Anfrage hat
 mindestens ihre 90 Sekunden (eine Erneuerung im Hintergrund wartet bis zu fünf
 Minuten, siehe [Erneuerung der
-Anmeldung](connection-recovery.md#sign-in-renewal-since-09)), und ein Token, das
+Anmeldung](connection-recovery.md#token-erneuerung)), und ein Token, das
 die Cloud abgelehnt hat, wird nie wiederverwendet. Nur die letzten 30 Sekunden
 des Tokens warten wie bisher auf die Erneuerung.
 

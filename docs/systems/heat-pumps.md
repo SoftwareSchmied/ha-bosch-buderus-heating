@@ -34,7 +34,7 @@ and it can import the heat pump's own recordings into the long-term statistics.
 - **Energy dashboard:** the electricity counters as individual devices, the
   heat counters, and calculated net heat counters without the defrost dips.
 
-Since 0.9.4 heating circuits also get the heating curve, the room influence and
+Heating circuits also get the heating curve, the room influence and
 the control type as settings where the gateway reports them as writable.
 
 ## What you need

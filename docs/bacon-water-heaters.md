@@ -2,8 +2,8 @@
 
 # Additional cloud water heaters
 
-I added support in v0.8.2-beta.6 for two separately identified Bacon water
-heater families. This builds on the [account connection](bacon-connection.md).
+The integration supports two separately identified Bacon water heater
+families. This builds on the [account connection](bacon-connection.md).
 It does not change PointT DHW circuits or WDDW2 devices.
 
 ## Supported scope
@@ -47,16 +47,16 @@ every changed field. An omitted `ro` is read-only.
   come from `topics/sensor`. Desired state is never displayed as confirmed.
 - Metadata comes from `shadows.state` and `topics.sensor` in `topics/meta`.
   Temperature units must be a spelling of degrees Celsius (`C`, `degC`, `°C`,
-  `ºC`, `Celsius`, also in another letter case). Values are Celsius
-  degrees without a scaling factor; since 0.9.3-beta.8 the current
-  temperature may also come with decimals (48.5), targets stay whole degrees. Home Assistant handles Fahrenheit;
-  the displayed step is converted as an interval too.
+  `ºC`, `Celsius`, also in another letter case). Values are Celsius degrees
+  without a scaling factor; the current temperature may also come with decimals
+  (48.5), targets stay whole degrees. Home Assistant handles Fahrenheit; the
+  displayed step is converted as an interval too.
 - Targets require integer minimum and maximum metadata. An omitted step means
   one degree, as defined by the integer metadata contract. The minimum anchors
   the step grid. A target set in Celsius is never rounded to fit. Home
   Assistant converts a target set in Fahrenheit into Celsius, which rarely
-  lies on the grid; since 0.9.3-beta.7 the nearest step counted from the
-  minimum is written instead.
+  lies on the grid; the nearest step counted from the minimum is written
+  instead.
 - A reported `setTempMax` can only reduce the permitted maximum. Invalid
   limits disable the target control. The local 0..100 °C guard rejects
   implausible temperatures and common integer error patterns; it is not a
@@ -89,7 +89,7 @@ operation mode and target temperature; these additional actions need their
 own complete command and lifecycle evidence. A status indicator is not a
 promise that the corresponding action can be started from Home Assistant.
 
-I checked this again for 0.9.2-beta.3: these water heaters accept commands only
+I checked this again: these water heaters accept commands only
 for operation mode, target temperature, power on/off, card title and history
 export. Holiday, thermal disinfection and boost exist as status only, without a
 command, field value or confirmation field to send. I therefore do not offer
@@ -118,7 +118,7 @@ name followed by the kind, for example *Appliance (…) Electricity hot water (k
   diagnostics.
 - Load: the first cycle 15 minutes after the start, then every 3 hours, at most
   8 requests per device and cycle (months included); a first import is spread
-  over several cycles. Since 0.9.3-beta.8 a month query with more pages than
+  over several cycles. A month query with more pages than
   that goes on in the next cycle with the token of its next page (kept over a
   restart); if the service no longer takes that token, the query starts once
   from its first page again, after the months already read. Requests share the
@@ -127,7 +127,7 @@ name followed by the kind, for example *Appliance (…) Electricity hot water (k
 - If the service answers 403, 404, 405, a second 401 or a schema error to the
   query (for example a validation error), the import of that device stops
   until the next start and is logged once; other devices go on. Other
-  failures, since 0.9.3-beta.8 also any other error answer, wait an hour.
+  failures, also any other error answer, wait an hour.
 - The import runs while the device is selected and assigned to the account,
   also while it is offline (the values are kept in the cloud). Where it stands
   is stored privately and removed with the entry; an empty state continues
@@ -162,18 +162,18 @@ and unconfirmed writes, HA services, DE/EN translations, Fahrenheit,
 reconnection and registry continuity. MQTT tests use the real aiomqtt codec
 against a local WebSocket broker and verify the outgoing family commands.
 
-The actual account had no Bacon devices during the P08 connection check.
+The account I used had no Bacon devices during the connection check.
 There is no physical-device validation for either family. In particular,
 the observed type prefixes, actual metadata units/limits, live-message
 frequency, displayed temperatures and physical write effects still need
-confirmation on each family. No real device settings were changed for P09.
+confirmation on each family. I changed no settings on real devices.
 
 <!-- site:de -->
 
 ## Deutsch
 
-Ich habe in v0.8.2-beta.6 Unterstützung für zwei getrennt erkannte Familien von
-Bacon-Warmwassergeräten ergänzt. Sie baut auf der
+Die Integration unterstützt zwei getrennt erkannte Familien von
+Bacon-Warmwassergeräten. Sie baut auf der
 [Kontoverbindung](bacon-connection.md) auf. PointT-Warmwasserkreise und
 WDDW2-Geräte bleiben davon unverändert.
 
@@ -223,7 +223,7 @@ ausdrücklich `ro=false`. Ein fehlendes `ro` gilt als schreibgeschützt.
   `topics/meta`. Temperatureinheiten müssen eine Schreibweise von Grad Celsius
   sein (`C`, `degC`, `°C`, `ºC`, `Celsius`, auch in anderer
   Groß-/Kleinschreibung). Die Werte sind Grad Celsius ohne Skalierungsfaktor;
-  seit 0.9.3-beta.8 darf die Isttemperatur auch Nachkommastellen haben (48,5),
+  die Isttemperatur darf auch Nachkommastellen haben (48,5),
   Sollwerte bleiben ganze Grad. Fahrenheit übernimmt Home Assistant; die
   angezeigte Schrittweite wird dabei ebenfalls als Intervall umgerechnet.
 - Sollwerte brauchen ganzzahlige Metadaten für Minimum und Maximum. Eine
@@ -232,8 +232,7 @@ ausdrücklich `ro=false`. Ein fehlendes `ro` gilt als schreibgeschützt.
   gesetzter Sollwert wird nie passend gerundet; liegt er zwischen zwei
   Schritten, wird er abgelehnt. Ein in Fahrenheit gesetzter Sollwert wird von
   Home Assistant in Celsius umgerechnet und liegt dann selten auf dem Raster;
-  seit 0.9.3-beta.7 schreibe ich stattdessen den nächsten Schritt, gezählt ab
-  dem Minimum.
+  dann schreibe ich stattdessen den nächsten Schritt, gezählt ab dem Minimum.
 - Ein gemeldetes `setTempMax` kann die erlaubte Obergrenze nur verringern.
   Ungültige Grenzen deaktivieren das Sollwert-Bedienelement. Die eigene
   Schutzgrenze 0..100 °C weist unplausible Temperaturen und übliche ganzzahlige
@@ -271,7 +270,7 @@ weiteren Aktionen brauchen einen eigenen, vollständigen Nachweis für Befehl un
 Ablauf. Eine Statusanzeige ist kein Versprechen, dass sich die zugehörige
 Aktion aus Home Assistant starten lässt.
 
-Ich habe das für 0.9.2-beta.3 erneut geprüft: Diese Warmwassergeräte nehmen
+Ich habe das erneut geprüft: Diese Warmwassergeräte nehmen
 Befehle nur für Betriebsart, Solltemperatur, Ein/Aus, Kartentitel und
 Verlaufsexport an. Urlaub, thermische Desinfektion und Boost gibt es nur als
 Status, ohne Befehl, Feldwert oder Bestätigungsfeld zum Senden. Deshalb biete
@@ -304,19 +303,18 @@ Warmwasser (kWh erwartet)*.
   Diagnose gezählt.
 - Last: der erste Durchlauf 15 Minuten nach dem Start, danach alle 3 Stunden,
   höchstens 8 Anfragen je Gerät und Durchlauf (Monate eingeschlossen); ein
-  erster Import verteilt sich auf mehrere Durchläufe. Seit 0.9.3-beta.8 setzt
-  eine Monatsabfrage mit mehr Seiten als das im nächsten Durchlauf mit dem
-  Token ihrer nächsten Seite fort (auch über einen Neustart hinweg); nimmt der
-  Dienst dieses Token nicht mehr an, beginnt die Abfrage einmal wieder bei
-  ihrer ersten Seite, nach den bereits gelesenen Monaten. Die Anfragen teilen
-  sich das Anmeldetoken und den Anfrageplatz mit den anderen Anfragen des
-  Kontos und die Pause nach einem Anfragelimit mit den anderen Anfragen dieser
-  Cloud.
+  erster Import verteilt sich auf mehrere Durchläufe. Eine Monatsabfrage mit
+  mehr Seiten als das setzt im nächsten Durchlauf mit dem Token ihrer nächsten
+  Seite fort (auch über einen Neustart hinweg); nimmt der Dienst dieses Token
+  nicht mehr an, beginnt die Abfrage einmal wieder bei ihrer ersten Seite, nach
+  den bereits gelesenen Monaten. Die Anfragen teilen sich das Anmeldetoken und
+  den Anfrageplatz mit den anderen Anfragen des Kontos und die Pause nach einem
+  Anfragelimit mit den anderen Anfragen dieser Cloud.
 - Antwortet der Dienst auf die Abfrage mit 403, 404, 405, einem zweiten 401
   oder einem Schemafehler (zum Beispiel einem Validierungsfehler), stoppt der
   Import dieses Geräts bis zum nächsten Start und wird einmal protokolliert;
-  andere Geräte laufen weiter. Andere Fehler, seit 0.9.3-beta.8 auch jede
-  andere Fehlerantwort, warten eine Stunde.
+  andere Geräte laufen weiter. Andere Fehler, auch jede andere
+  Fehlerantwort, warten eine Stunde.
 - Der Import läuft, solange das Gerät ausgewählt und dem Konto zugeordnet ist,
   auch während es offline ist (die Werte liegen in der Cloud). Der Stand wird
   privat gespeichert und mit dem Eintrag entfernt; ein leerer Stand setzt bei
@@ -357,10 +355,10 @@ und den Fortbestand im Register. Die MQTT-Tests verwenden den echten
 aiomqtt-Codec gegen einen lokalen WebSocket-Broker und prüfen die ausgehenden
 Befehle je Familie.
 
-Das tatsächlich genutzte Konto hatte bei der Verbindungsprüfung in P08 keine
+Das von mir genutzte Konto hatte bei der Verbindungsprüfung keine
 Bacon-Geräte. Für keine der beiden Familien gibt es eine Prüfung an einem
 echten Gerät. Insbesondere die beobachteten Typpräfixe, die tatsächlichen
 Einheiten und Grenzen in den Metadaten, die Häufigkeit der Livemeldungen, die
 angezeigten Temperaturen und die tatsächliche Wirkung von Schreibzugriffen
-müssen für jede Familie noch bestätigt werden. Für P09 wurden keine
-Einstellungen an echten Geräten geändert.
+müssen für jede Familie noch bestätigt werden. Einstellungen an echten Geräten
+habe ich nicht geändert.

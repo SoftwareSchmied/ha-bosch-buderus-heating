@@ -35,10 +35,10 @@ bleiben erhalten. Dieser Diagnosesensor bleibt standardmäßig deaktiviert;
 aktiviere ihn bei Bedarf in den Einstellungen der Entität. Vorhandene
 Entscheidungen zur Aktivierung von Entitäten bleiben erhalten.
 
-Seit 0.9.3-beta.7 übernimmt der Thermostat eines Heizkreises die Saison jedes
+Der Thermostat eines Heizkreises übernimmt die Saison jedes
 Kreises aus dem eigenen Status des Kreises (`currentSuWiMode` mit
 `heatCoolMode`), nicht aus diesem zentralen Status; siehe [Heiz- und
-Kühlsaison](heating-controls.md#heating-and-cooling-season). Bei iCom-Gateways
+Kühlsaison](heating-controls.md#heiz--und-kühlsaison). Bei iCom-Gateways
 kennt der Status des Kreises auch den Sommerzustand `idle` (angezeigt als
 „Sommerbetrieb“).
 
@@ -59,8 +59,8 @@ Einstellungen oder unbekannte Optionstexte zu exportieren.
 
 ## Je Heizkreis
 
-Seit 0.9.2 bekommt ein Heizkreis, der seine eigene Sommer-/Winterumschaltung
-meldet (`suWiSwitchMode`), die Auswahl **Sommer-/Winterumschaltung** mit den
+Ein Heizkreis, der seine eigene Sommer-/Winterumschaltung meldet
+(`suWiSwitchMode`), bekommt die Auswahl **Sommer-/Winterumschaltung** mit den
 Codes, die er anbietet, aus `automatic` (Automatisch), `forced` (Nur
 Heizbetrieb), `cooling` (Nur Kühlbetrieb) und `off` (Aus), sowie die Zahl
 **Heizgrenze Außentemperatur** (`suWiThreshold`). iCom- und KM200-Gateways
@@ -68,11 +68,11 @@ melden diese Pfade, ebenso einige K30- und K40-Gateways, manchmal nur für einen
 Heizkreis. Andere K40-Gateways, wie meines, melden nur die zentrale Auswahl
 oben. Die Kreise eines Raumreglers behalten ihre eigenen Einstellungen.
 Schreibregeln, die Kühlschwelle und die Sperren sind unter
-[Heizungsbedienung](heating-controls.md#heating-circuit-settings-summerwinter-cooling-and-temperature-levels)
-beschrieben. Seit 0.9.4 lässt sich der Thermostat eines Kreises, dessen
-Betriebsart kein „Aus“ anbietet, mit dieser Umschaltung ausschalten, aber nur an
+[Heizungsbedienung](heating-controls.md#heizkreis-einstellungen-sommerwinter-kühlen-und-temperaturstufen)
+beschrieben. Der Thermostat eines Kreises, dessen Betriebsart kein „Aus“
+anbietet, lässt sich mit dieser Umschaltung ausschalten, aber nur an
 einer Anlage ohne die zentrale Auswahl; siehe
-[Heizungsbedienung](heating-controls.md#switching-a-circuit-off-with-its-summerwinter-switching).
+[Heizungsbedienung](heating-controls.md#einen-kreis-mit-seiner-sommer-winterumschaltung-ausschalten).
 Erwartet, an einer echten Installation nicht getestet.
 
 ## Belege und Grenzen

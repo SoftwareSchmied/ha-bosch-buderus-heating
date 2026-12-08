@@ -124,10 +124,10 @@ Zählerrücksetzung, die den ganzen Zählerstand noch einmal zur Statistik addie
   nicht niedriger ist, sonst nichts.
 - Die Teile müssen genau übereinstimmen. Einheiten müssen dieselbe Schreibweise
   haben, oder es stehen die bewährten einheitenlosen kWh der Cloud-Energiezähler
-  den lokalen kWh gegenüber. Seit 0.9.0 gilt dasselbe für die
-  Betriebszeit eines Wärmeerzeugers (`/heatSources/{hs}/workingTime`): Ihr
-  Cloud-Wert hat keine Einheit und zählt Sekunden, der lokale meldet `s`, sodass
-  sie jetzt auch dem lokalen Zugang folgen kann. Andere Laufzeitzähler mit
+  den lokalen kWh gegenüber. Dasselbe gilt für die Betriebszeit eines
+  Wärmeerzeugers (`/heatSources/{hs}/workingTime`): Ihr Cloud-Wert hat keine
+  Einheit und zählt Sekunden, der lokale meldet `s`, sodass sie auch dem
+  lokalen Zugang folgen kann. Andere Laufzeitzähler mit
   abweichenden Einheiten bleiben bei der Cloud.
 - Ohne gespeicherten Verlauf, zum Beispiel nach dem Einschalten der Funktion
   oder bei einem nicht lesbaren Speicher, setzt die Cloud den ersten
@@ -135,9 +135,9 @@ Zählerrücksetzung, die den ganzen Zählerstand noch einmal zur Statistik addie
   dem lokalen Zugang eingerichtete Anlage hatte nie einen Cloud-Zählerstand:
   Dort beginnt ein Zähler, den die Cloud für die Anlage nie angeboten hat, mit
   seinem ersten lokalen Messwert, und ab dann gelten dieselben Regeln.
-- Seit 0.9.3-beta.8 setzt ein erster Zählerstand, dessen Teile alle 0 sind (zum
-  Beispiel während eines Neustarts des Gateways gelesen), aus beiden Quellen den
-  ersten Zählerstand erst, wenn die Null 15 Minuten über mindestens drei
+- Ein erster Zählerstand, dessen Teile alle 0 sind (zum Beispiel während eines
+  Neustarts des Gateways gelesen), setzt aus beiden Quellen den ersten
+  Zählerstand erst, wenn die Null 15 Minuten über mindestens drei
   Messwerte angedauert hat, wie eine Zählerrücksetzung. Bis dahin zeigt der
   Zähler keinen Wert, sodass ein echter Messwert nach einer vorübergehenden 0
   nie als Verbrauch gezählt wird.
@@ -314,7 +314,7 @@ Entitäten bestehen:
 - sobald die Cloud wieder antwortet, übernimmt sie ohne neue Entitäten.
 
 Eine iCom-Anlage mit eingeschaltetem lokalem iCom-Zugang ist die Ausnahme
-(0.9.4, #166): Mit ausgeschaltetem Cloud-Zugang wird sie vollständig über den
+(#166): Mit ausgeschaltetem Cloud-Zugang wird sie vollständig über den
 lokalen Zugang gelesen, genau wie eine Anlage, deren Cloud-Zugang entfernt wurde
 ([Ohne Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)): dieselben Geräte
 und Entitäten mit denselben IDs, die Bedienelemente und die Störungsliste über

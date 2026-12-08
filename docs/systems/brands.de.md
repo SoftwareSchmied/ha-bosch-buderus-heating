@@ -46,9 +46,9 @@ Dasselbe wie bei einer Anlage von Bosch oder Buderus; es hängt vom Gateway ab:
 ## Läuft mit
 
 Eine Junkers Supraeco T (STM 120-2), Sole-Wasser-Wärmepumpe mit HPC400 und
-iCom-Gateway: grundlegende Werte über die Cloud und der lokale Zugang
-(0.9.3-beta.8), nachdem das private Passwort mit der App IVT Anywhere auf dem
-Gateway festgelegt worden war. Wenn du eine Anlage einer dieser Marken
+iCom-Gateway: grundlegende Werte über die Cloud und der lokale Zugang,
+nachdem das private Passwort mit der App IVT Anywhere auf dem Gateway
+festgelegt worden war. Wenn du eine Anlage einer dieser Marken
 betreibst, teile sie bitte unter [Share your
 installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 

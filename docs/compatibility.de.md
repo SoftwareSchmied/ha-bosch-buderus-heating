@@ -93,25 +93,25 @@ verweist auf seine Einzelheiten.
   ausschalten und einen Tarif wählen, in der App EasyRemote bzw. IVT Anywhere
   ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Heizsystemart eines Raumreglers:** Eine Änderung setzt die Einstellungen
-  der Heizkurve zurück ([Heizkreis](room-controllers.md#heating-circuit)).
+  der Heizkurve zurück ([Heizkreis](room-controllers.md#heizkreis)).
 - **Räume und Funkgeräte eines Raumreglers:** Räume anlegen, umbenennen und
   löschen, Funkgeräte koppeln und entfernen
-  ([Erkennung und Werte](rrc-zones-and-schedules.md#discovery-and-readings),
-  [Funkgeräte](rrc-zones-and-schedules.md#radio-devices)).
+  ([Erkennung und Werte](rrc-zones-and-schedules.md#discovery-und-lesewerte),
+  [Funkgeräte](rrc-zones-and-schedules.md#funkgeräte)).
 - **PV-Wechselrichter:** Die Verbindung zwischen dem Gateway und einem
   PV-Wechselrichter (seine Adresse und sein Port) wird in der App HomeCom Easy
   oder MyBuderus eingerichtet; die Integration liest nur die Werte des
   PV-Status.
 - **EcoDesign-Export eines Raumreglers**
-  ([Energieverlauf](room-controllers.md#energy-history)).
+  ([Energieverlauf](room-controllers.md#energiehistorie)).
 - **Währung des Strompreises einer Wallbox**
-  ([Bedienelemente der Wallbox](pointt-wallboxes.md#controls-and-additional-readings-092-beta2)).
+  ([Bedienelemente der Wallbox](pointt-wallboxes.md#bedienung-und-zusätzliche-anzeigen)).
 
 **Bewusste Unterschiede zur App:**
 
 - **Jede Meldung wird aufgeführt**, mit ihrer Anzeigestufe, auch eine
   unterhalb der Stufe des Nutzers, und eine Störung auf einer anderen Stufe
-  zählt trotzdem ([aktuelle Einträge und Verlauf](faults.de.md#current-and-history-entries)).
+  zählt trotzdem ([aktuelle Einträge und Verlauf](faults.de.md#aktuelle-einträge-und-verlaufseinträge)).
 - **SmartGrid-Sperre an iCom-Gateways:** Solange die Tarifoptimierung an ist,
   werden Betriebsart und Sollwert eines Heizkreises zu keiner Stunde geändert,
   auch wenn keine optimierten Stunden bekannt sind, und ein Wechsel der
@@ -120,22 +120,22 @@ verweist auf seine Einzelheiten.
   ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
 - **Warmwasser eines Raumreglers:** Jede Warmwasser-Entität folgt den
   Kennzeichen ihres eigenen Werts; das gemeldete Warmwassersystem blendet
-  nichts aus ([Warmwasser](room-controllers.md#hot-water)).
+  nichts aus ([Warmwasser](room-controllers.md#warmwasser)).
 - **Programmnamen an iCom-Gateways** werden nicht zum Ändern angeboten; auch
   HomeCom Easy und MyBuderus bieten das nicht an. An K30/K40-Gateways schon
   ([Programmnamen](heating-controls.md#programmnamen)).
 - **Urlaubszeiten ohne Kreise:** Die Integration ergänzt keine Betriebsarten
   oder Kreise, die das Gateway nicht gemeldet hat
-  ([Urlaubszeiten](holiday-periods.de.md#limitations-and-troubleshooting)).
+  ([Urlaubszeiten](holiday-periods.de.md#grenzen-und-fehlersuche)).
 - **Aktuelle Stufe eines Zeitprogramms:** ermittelt aus der Uhr von Home
   Assistant in der Zeitzone des Gateways, nicht aus der eigenen Uhr des
   Gateways ([Heizkreise](entities.md#heating-circuits)).
 - **Tage der Aufzeichnungen:** Welcher Tag der aktuelle ist, richtet sich nach
-  Uhr und Zeitzone von Home Assistant ([Aufzeichnungen](recordings.de.md#limits)).
+  Uhr und Zeitzone von Home Assistant ([Aufzeichnungen](recordings.de.md#grenzen)).
 - **Keine Bewertung des Feuchtekomforts** an Raumreglern
-  ([System, Störungen und Wartung](room-controllers.md#system-faults-and-maintenance)).
+  ([System, Störungen und Wartung](room-controllers.md#system-störungen-und-wartung)).
 - **Keine aus der Heizwoche abgeleitete Warmwasserwoche** an Raumreglern
-  ([Warmwasser-Wochenprogramm](rrc-zones-and-schedules.md#hot-water-week-program)).
+  ([Warmwasser-Wochenprogramm](rrc-zones-and-schedules.md#warmwasser-wochenprogramm)).
 - **Kein fester CO2-Faktor je Wärmequelle**
   ([Starts pro Tag und CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
 
@@ -144,7 +144,7 @@ verweist auf seine Einzelheiten.
 | System | Gateway-Firmware | Zugang | Nachweis |
 | --- | --- | --- | --- |
 | Wärmepumpen-Gateway K40 (`K40RF_v1`) | 15.00.01 | Cloud und lokal | anonymisierter Cloud-Mitschnitt `tests/fixtures/contracts/captures/k40-cloud-2026-11-05.json`, Praxisprüfungen an einer echten Installation |
-| Raumregler TC100.2 (RRC 2.0) | 05.04.00 | nur Cloud, kein lokaler Zugang | Werte der Zonen, Hand-/Programmbetrieb und manueller Sollwert von einem Nutzer bestätigt (Issue 113); Programmauswahl, vorübergehender Sollwert mit seiner Taste zum Aufheben, Vorziehen des nächsten Schaltpunkts, Fenster-offen-Erkennung einer Zone, eine eintägige Abwesenheit, Warmwasserbetriebsart, Boost und Abwesenheitsmodus vom selben Nutzer bestätigt, und die Funkgeräte mit Batterie- und Ventilzustand sehen richtig aus (Issue 122), alles mit den Testversionen von 0.9.0; die übrigen Funktionen des Raumreglers erwartet, ungetestet, siehe [Raumregler](room-controllers.md) |
+| Raumregler TC100.2 (RRC 2.0) | 05.04.00 | nur Cloud, kein lokaler Zugang | Werte der Zonen, Hand-/Programmbetrieb und manueller Sollwert von einem Nutzer bestätigt (Issue 113); Programmauswahl, vorübergehender Sollwert mit seiner Taste zum Aufheben, Vorziehen des nächsten Schaltpunkts, Fenster-offen-Erkennung einer Zone, eine eintägige Abwesenheit, Warmwasserbetriebsart, Boost und Abwesenheitsmodus vom selben Nutzer bestätigt, und die Funkgeräte mit Batterie- und Ventilzustand sehen richtig aus (Issue 122); die übrigen Funktionen des Raumreglers erwartet, ungetestet, siehe [Raumregler](room-controllers.md) |
 | Raumregler CT200 (RRC 2.0) | – | nur Cloud, erwartet, ungetestet, kein lokaler Zugang | synthetische Testdaten `tests/fixtures/contracts/rrc/ct200-shapes.json`; noch kein Bericht einer Installation |
 
 Raumregler der Plattform RRC 2.0 haben keinen lokalen Zugang: Für sie ist
@@ -152,7 +152,7 @@ keine lokale Schnittstelle dokumentiert, und ihre App verbindet sich nur über
 die Cloud. [Raumregler](room-controllers.md) führt jede Funktion auf, mit dem,
 was bestätigt und was erwartet, aber ungetestet ist; die Einzelheiten der
 Erkennung stehen unter
-[Raumregler der Plattform RRC 2.0](rrc-zones-and-schedules.md#room-controllers-of-the-rrc-20-platform).
+[Raumregler der Plattform RRC 2.0](rrc-zones-and-schedules.md#raumregler-der-plattform-rrc-20).
 
 ### Lokaler Zugang: an einer echten Anlage geprüft und dort nicht prüfbar
 

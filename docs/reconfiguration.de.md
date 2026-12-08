@@ -7,16 +7,16 @@ nach Änderungen an Heizkreisen, Warmwasser, Wärmeerzeugern oder Gateways.
 
 ## Anlage bedienen oder Integration neu konfigurieren
 
-Ab **0.8.2-beta.7** öffnet **Konfigurieren > Anlage bedienen** den Dialog für
-die tägliche Bedienung. Er ändert die ausgewählten Gateways nicht und startet
-keine neue Erkennung. **Werte neu laden** in diesem Dialog verwendet die zuletzt
+**Konfigurieren > Anlage bedienen** öffnet den Dialog für die tägliche
+Bedienung. Er ändert die ausgewählten Gateways nicht und startet keine neue
+Erkennung. **Werte neu laden** in diesem Dialog verwendet die zuletzt
 zwischengespeicherten Abfrageergebnisse; das ist weder ein Neuladen der
 Integration noch eine neue Cloud-Anfrage. Siehe
 [Heizungsbedienung](heating-controls.md).
 
-Ein Eintrag im aktuellen Format (jeder neue Eintrag und jeder seit 0.9.0
-umgestellte Eintrag) verwaltet seine Gateways, Abfragen und Suchen unter dem
-Zahnradsymbol (**Konfigurieren**):
+Ein Eintrag im aktuellen Format (jeder neue Eintrag und jeder aus dem älteren
+Format umgestellte Eintrag) verwaltet seine Gateways, Abfragen und Suchen unter
+dem Zahnradsymbol (**Konfigurieren**):
 
 - **Verbindungen →** der Cloud-Zugang **→ Geräte suchen und auswählen** wählt
   die Gateways und weiteren Cloud-Geräte aus, die über ihn genutzt werden.

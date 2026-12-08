@@ -41,31 +41,29 @@ beyond those 15 minutes plus the limit.
   displayed until its limit: timeouts and connection errors, rate limits (429),
   server errors (5xx), a rejected authorization (401), an unusable or truncated
   response, a reading missing from the response and readings not reached in an
-  interrupted cycle. Since 0.9.3-beta.7 an answer with HTTP 408 or 499 (the
-  cloud got no answer in time itself) counts the same: the read is repeated
+  interrupted cycle. An answer with HTTP 408 or 499 (the cloud got no answer
+  in time itself) counts the same: the read is repeated
   once (a single reading of a batch by itself, when other readings of the
   batch answer), and the last good value stays displayed within its limit; the air conditioners and wallboxes hold it as
   well. An HTTP 409 for a value of the variable tariff
   (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
-  (since 0.9.3-beta.8 also a boolean value, or a value of an answer without a type)
+  (also a boolean value, or a value of an answer without a type)
   counts as a reading missing from the response while a good value is stored:
   it does not replace that value, so the hot water water heater, for example,
-  does not turn unavailable at once. Since 0.9.3-beta.7 the same holds for an
+  does not turn unavailable at once. The same holds for an
   answer without any value for a reading that had one (an empty object, or
   one with only references): the reading stays in its polling and shows the
   next normal answer.
-- Since 0.9.3-beta.8 one malformed part of an answer no longer voids more
-  than itself. An entry of a batch answer that is no object answers for no
+- One malformed part of an answer voids only itself. An entry of a batch answer that is no object answers for no
   reading: the readings it would have answered count as missing from the
   response, the others are read as usual. Within a reading, a type that is
   no text, values of another shape than a list or an object, and a
   reference whose path is no valid resource path count as not reported; the
   value and the other references stay.
-- Since 0.9.3-beta.8 a number no reading can have (`NaN`, an infinite
+- A number no reading can have (`NaN`, an infinite
   number, or a whole number beyond the range of a decimal number) voids only
   itself: a value with it counts like a null value (the last good value
-  stays), a limit with it counts as not reported. Before, it made the whole
-  answer unusable, in a batch answer every reading of the batch.
+  stays), a limit with it counts as not reported.
 - An explicit answer for the reading ends it immediately: forbidden (403), not
   found (404), not acceptable (406), other client errors (also 409 outside the
   variable tariff), invalid or unreadable
@@ -73,13 +71,13 @@ beyond those 15 minutes plus the limit.
   write. It
   stays ended until the reading is read successfully again; a later failed
   request does not bring the old value back.
-- Since 0.9.3-beta.7 an HTTP 406 is not such an answer when the whole batch is
+- An HTTP 406 is not such an answer when the whole batch is
   refused: at least three readings, none with data, every one answering 406, a
   server error or no answer in time (408, 499). The gateway then refuses briefly as a whole, mostly right
   after a gateway timeout, and the last good values stay displayed within their
   limit like after a server error (see
   [Request behavior](request-behavior.md#a-reading-that-keeps-answering-a-server-error)).
-- Since 0.9.4 the same holds for a short wave of HTTP 404: a batch without
+- The same holds for a short wave of HTTP 404: a batch without
   any data in which at least three readings that still show a good value
   answer 404 (the others 404, 406, a server error or no answer in time). The
   gateway had no data for a moment; those readings keep their last good
@@ -145,12 +143,12 @@ nothing is requested for them in addition.
 ## A short cloud blip
 
 A single failed refresh (a slow or unavailable sign-in service, a gateway
-timeout, a server error) no longer turns the following entities `unavailable`
+timeout, a server error) does not turn the following entities `unavailable`
 for a minute. The same rules hold for every cloud family:
 
 - the generic controls (numbers, selects, switches, program names), the
   hot-water entity, the current COP, the primary-circuit spread and the
-  calculated performance factors (since 0.9.2);
+  calculated performance factors;
 - the room controllers (TC100.2, CT200): the boost switch and its numbers, the
   operating season, the hot-water sensors and the disinfection time, the window
   sensitivity and valve problems of the radio devices, the heating program
@@ -167,7 +165,7 @@ They keep showing their last values while at most **three refreshes in a row
 failed** (about three minutes with the one-minute refresh) and the outage began
 less than **five minutes** ago. A fourth failed refresh, or the five minutes, ends
 this; the entities are then `unavailable` as before and return with the first
-refresh that answers. Since 0.9.3-beta.8 the calculated values among them (the
+refresh that answers. The calculated values among them (the
 current COP, the primary-circuit and brine spreads, the performance factors and
 the boiler efficiency) stay available after that as long as their own inputs
 are current, for example read over the local access or still within their
@@ -204,7 +202,7 @@ in the background; if it fails or is slow, the next attempts follow after 30
 seconds, doubling, and at the latest halfway to the end of the current token. The
 refresh token is still presented only once per attempt, the token request
 has at least its 90 seconds (a renewal in the background waits up to five
-minutes, see [sign-in renewal](connection-recovery.md#sign-in-renewal-since-09)),
+minutes, see [sign-in renewal](connection-recovery.md#sign-in-renewal)),
 and a token the cloud refused is never reused.
 Only the last 30 seconds of the token wait for the renewal as before.
 

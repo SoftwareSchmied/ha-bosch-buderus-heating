@@ -10,8 +10,8 @@ kompatible Heizungsanlagen von Bosch und Buderus sowie unterstützte weitere
 Cloud-Geräte mit Home Assistant. Erkannte Geräte und Entitäten werden
 entsprechend ihren gemeldeten Fähigkeiten automatisch angelegt.
 
-Der Anzeigename **Bosch/Buderus Home Comfort** gilt seit **0.8.2**;
-Installationen mit 0.8.1 oder älter zeigen noch **Bosch/Buderus Heating**. Beide Namen bezeichnen dasselbe Repository und
+Installationen mit 0.8.1 oder älter zeigen noch den früheren Namen
+**Bosch/Buderus Heating**. Beide Namen bezeichnen dasselbe Repository und
 dieselbe Integration; aktualisiere den vorhandenen Eintrag. Sein gespeicherter
 Titel und eigene Geräte- und Entitätsnamen bleiben erhalten. Die folgende
 Anleitung verwendet den neuen Projektnamen; nutze den früheren Namen, wo die
@@ -445,11 +445,11 @@ antwortet nicht), bleibt der Hinweis offen, und du kannst ihn selbst schließen.
 
 <a id="everyday-operation-from-beta7"></a>
 
-## Tägliche Bedienung seit 0.8.2
+## Tägliche Bedienung
 
-Die folgenden Bedienelemente sind seit **0.8.2** enthalten; 0.8.1 und ältere
-Versionen enthalten diesen Dialog nicht. Aktualisiere über den Marketplace oder HACS auf die neueste
-Version, starte Home Assistant neu und lade den Browser neu.
+0.8.1 und ältere Versionen enthalten diesen Dialog nicht. Fehlt er, aktualisiere
+über den Marketplace oder HACS auf die neueste Version, starte Home Assistant
+neu und lade den Browser neu.
 
 1. Öffne
    **Einstellungen > Geräte & Dienste > Bosch/Buderus Home Comfort > Konfigurieren**.
@@ -470,20 +470,20 @@ durchsucht (siehe [Neukonfiguration](reconfiguration.de.md)).
 
 ### Bewegen im Dialog Konfigurieren
 
-Seit 0.9.0 endet jedes Menü unterhalb des Hauptmenüs von
-**Konfigurieren** mit **← Zurück**, das zum übergeordneten Menü führt:
-**Verbindungen** zurück zum Hauptmenü, eine einzelne Verbindung zurück zu
-**Verbindungen**. Eine abgeschlossene Aktion schließt den Dialog nicht mehr:
-Nach einer gespeicherten Verbindungseinstellung, einem entfernten Zugang,
-gespeicherten Benachrichtigungseinstellungen, einem gespeicherten, geänderten
-oder gelöschten Urlaub, einem gespeicherten Heiz- oder Warmwasserprogramm, einem
-gespeicherten Schaltpunkt eines Raumreglers oder einer geplanten Suche kehrt der
-Dialog zu seinem Menü zurück und zeigt dort das Ergebnis, sodass sich mehreres
-in einer Sitzung erledigen lässt. Die Einstellungen werden wie bisher sofort
-gespeichert; geschlossen wird der Dialog mit **X**. Eingabeseiten haben
-weiterhin nur ihre Schaltfläche zum Bestätigen und **X**. Dialoge, die an einen
-anderen übergeben (erneut anmelden, Cloud-Zugang hinzufügen, lokalen Zugang
-einrichten), und alle Fehlermeldungen enden wie bisher.
+Jedes Menü unterhalb des Hauptmenüs von **Konfigurieren** endet mit **←
+Zurück**, das zum übergeordneten Menü führt: **Verbindungen** zurück zum
+Hauptmenü, eine einzelne Verbindung zurück zu **Verbindungen**. Eine
+abgeschlossene Aktion schließt den Dialog nicht: Nach einer gespeicherten
+Verbindungseinstellung, einem entfernten Zugang, gespeicherten
+Benachrichtigungseinstellungen, einem gespeicherten, geänderten oder gelöschten
+Urlaub, einem gespeicherten Heiz- oder Warmwasserprogramm, einem gespeicherten
+Schaltpunkt eines Raumreglers oder einer geplanten Suche kehrt der Dialog zu
+seinem Menü zurück und zeigt dort das Ergebnis, sodass sich mehreres in einer
+Sitzung erledigen lässt. Die Einstellungen werden sofort gespeichert;
+geschlossen wird der Dialog mit **X**. Eingabeseiten haben nur ihre Schaltfläche
+zum Bestätigen und **X**. Dialoge, die an einen anderen übergeben (erneut
+anmelden, Cloud-Zugang hinzufügen, lokalen Zugang einrichten), und alle
+Fehlermeldungen beenden den Dialog.
 
 Tippe auf der Geräteseite auf die Klima-Entität des Heizkreises oder auf die
 Warmwasser-Entität, um die eigenen Bedienelemente von Home Assistant zu öffnen.
@@ -616,10 +616,9 @@ Was das Entfernen bewirkt und was nicht:
 
 ### Die neuen Bedienelemente fehlen oder sehen anders aus
 
-- Prüfe die installierte Version der Integration und ihre Versionshinweise. Der
-  oben beschriebene PointT-Dialog sowie die Klima- und die Warmwasser-Entität
-  sind seit **0.8.2** enthalten; 0.8.1 und ältere Versionen enthalten sie
-  nicht.
+- Prüfe die installierte Version der Integration und ihre Versionshinweise.
+  0.8.1 und ältere Versionen enthalten den oben beschriebenen PointT-Dialog
+  sowie die Klima- und die Warmwasser-Entität nicht.
 - Starte Home Assistant nach der Installation einer Version, die sie enthält,
   neu und lade den Browser neu. Prüfe auch deaktivierte Entitäten.
 - Entitäten richten sich nach den Ressourcen, die jeder Kreis anbietet. Fehlt
@@ -658,22 +657,22 @@ Was das Entfernen bewirkt und was nicht:
 - **Einige Entitäten „nicht bereitgestellt“:** Fehlten nach dem Start Teile der
   Anlage, sucht die Integration sie 5, 15 und 60 Minuten später erneut und
   danach alle sechs Stunden, bis ein Tag vergangen ist. Das Protokoll nennt die
-  fehlenden Teile als Pfadvorlagen. Seit 0.9.4 werden Teile, die ein früherer
-  Start gelesen hat, ab der ersten Stunde stündlich gesucht (solange sie
-  innerhalb der letzten 30 Tage gelesen wurden), und erneut in kurzen Abständen,
-  wenn das Gateway nach einem Ausfall antwortet, zum Beispiel nach einem
-  Stromausfall der Heizungsanlage. Ein Bedienelement, das länger als eine Stunde
-  fehlt, zeigt einen Reparaturhinweis mit seinem Namen und der Zeit, seit der es
-  fehlt; der Hinweis verschwindet von selbst, sobald das Bedienelement zurück
-  ist. Neuladen hilft nicht, solange das Gateway den Teil nicht meldet.
+  fehlenden Teile als Pfadvorlagen. Teile, die ein früherer Start gelesen hat,
+  werden ab der ersten Stunde stündlich gesucht (solange sie innerhalb der
+  letzten 30 Tage gelesen wurden), und erneut in kurzen Abständen, wenn das
+  Gateway nach einem Ausfall antwortet, zum Beispiel nach einem Stromausfall der
+  Heizungsanlage. Ein Bedienelement, das länger als eine Stunde fehlt, zeigt
+  einen Reparaturhinweis mit seinem Namen und der Zeit, seit der es fehlt; der
+  Hinweis verschwindet von selbst, sobald das Bedienelement zurück ist. Neuladen
+  hilft nicht, solange das Gateway den Teil nicht meldet.
 
 Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 `discovery_recovery`.
 
 ### Ein Gerät, das es nicht mehr gibt
 
-Seit 0.9.0 lässt sich ein Gerät der Integration auf seiner Geräteseite
-löschen (**⋮ > Löschen**), sobald es keine Entität mehr hat, zum Beispiel ein am
+Ein Gerät der Integration lässt sich auf seiner Geräteseite löschen
+(**⋮ > Löschen**), sobald es keine Entität mehr hat, zum Beispiel ein am
 Regler entfernter Heizkreis. Eine deaktivierte Entität und eine nicht mehr
 bereitgestellte Entität zählen ebenfalls: Lösche zuerst diese Entitäten (auf der
 Entitätsseite oder unter **Einstellungen > Geräte & Dienste > Entitäten**), dann
@@ -933,11 +932,11 @@ hänge die Diagnosedaten an: `cloud_data_access` zeigt die Ablehnungen und, fall
 die Cloud einen geschickt hat, einen kurzen Fehlercode, ohne Passwörter oder
 Kennungen (siehe [Cloud-Datenzugriff](diagnostics.de.md)).
 
-Seit 0.9.3-beta.8 steht bei einem iCom-Gateway, für dessen Kopplung in diesem
-Konto die Gateway-Liste der Cloud kein persönliches Passwort meldet (ein leeres
-Feld oder kein Feld), unter **Reparaturen** stattdessen „Die Cloud gibt die
-Daten dieses iCom-Gateways nicht frei“. Die Kopplung eines iCom-Gateways braucht
-das Gerätepasswort und das persönliche Passwort; die Kopplung ist deshalb
+Bei einem iCom-Gateway, für dessen Kopplung in diesem Konto die Gateway-Liste
+der Cloud kein persönliches Passwort meldet (ein leeres Feld oder kein Feld),
+steht unter **Reparaturen** stattdessen „Die Cloud gibt die Daten dieses
+iCom-Gateways nicht frei“. Die Kopplung eines iCom-Gateways braucht das
+Gerätepasswort und das persönliche Passwort; die Kopplung ist deshalb
 wahrscheinlich unvollständig, oder das persönliche Passwort wurde danach am
 Gateway zurückgesetzt oder geändert: Entferne das Gateway in der App und füge es
 erneut hinzu; die App fragt dabei nach dem persönlichen Passwort. Kennst du es
@@ -946,22 +945,21 @@ andere Konto, das das Gateway mit dem alten Passwort nutzt, muss danach neu
 gekoppelt werden. Die Integration sendet selbst nie ein Passwort,
 Nutzungsbedingungen oder eine Kopplungsanfrage.
 
-Ebenfalls seit 0.9.3-beta.8 liest die Integration, wenn die Cloud alle
-Hauptpfade eines iCom-Gateways mit 428 ablehnt, 15 einzelne Werte der Anlage
-(Außen-, Vorlauf- und Rücklauftemperatur, Druck, den ersten Heiz- und
-Warmwasserkreis) einmal in einer Sammelanfrage, bei jedem neuen Versuch nach der
-Pause. Werte, die mit Daten antworten, werden verwendet: Ihre Entitäten
-erscheinen, und der Hinweis verschwindet. Solange die Integration mit diesen
-einzelnen Werten arbeitet, liest sie die Hauptpfade einmal pro Stunde in einer
-Anfrage erneut; sobald sie mit Daten antworten (eine leere Liste sind keine
-Daten; zum Beispiel nachdem die Kopplung in der App repariert wurde), erkennt
-sie die ganze Anlage von selbst, ohne Neuladen. Lehnt die Cloud diese Erkennung
-erneut mit 428 ab und bekommen die einzelnen Werte keine Antwort (eine
-Zeitüberschreitung, ein Ratenlimit oder nur leere Werte), bleiben die
-verwendeten einzelnen Werte erhalten, es erscheint kein Hinweis, und die
-Hauptpfade werden eine Stunde später erneut geprüft. `cloud_data_access` zeigt,
-was die einzelnen Werte geantwortet haben, und die stündliche Prüfung
-(`leaf_probe`).
+Wenn die Cloud alle Hauptpfade eines iCom-Gateways mit 428 ablehnt, liest die
+Integration 15 einzelne Werte der Anlage (Außen-, Vorlauf- und
+Rücklauftemperatur, Druck, den ersten Heiz- und Warmwasserkreis) einmal in einer
+Sammelanfrage, bei jedem neuen Versuch nach der Pause. Werte, die mit Daten
+antworten, werden verwendet: Ihre Entitäten erscheinen, und der Hinweis
+verschwindet. Solange die Integration mit diesen einzelnen Werten arbeitet,
+liest sie die Hauptpfade einmal pro Stunde in einer Anfrage erneut; sobald sie
+mit Daten antworten (eine leere Liste sind keine Daten; zum Beispiel nachdem die
+Kopplung in der App repariert wurde), erkennt sie die ganze Anlage von selbst,
+ohne Neuladen. Lehnt die Cloud diese Erkennung erneut mit 428 ab und bekommen
+die einzelnen Werte keine Antwort (eine Zeitüberschreitung, ein Ratenlimit oder
+nur leere Werte), bleiben die verwendeten einzelnen Werte erhalten, es erscheint
+kein Hinweis, und die Hauptpfade werden eine Stunde später erneut geprüft.
+`cloud_data_access` zeigt, was die einzelnen Werte geantwortet haben, und die
+stündliche Prüfung (`leaf_probe`).
 
 Die Cloud kann auch mit HTTP 423 (Locked) antworten: Das Passwort des Geräts
 wurde geändert. Dann steht unter **Reparaturen** „Das Gerätepasswort dieses
@@ -974,7 +972,7 @@ Pausen, das Ende des Hinweises und die Diagnosedaten sind dieselben wie bei 428;
 
 ### Die Heizungsanlage wird noch geladen oder wurde nicht erkannt
 
-Seit 0.9.3-beta.7 kann **Einstellungen → System → Reparaturen** für ein
+**Einstellungen → System → Reparaturen** kann für ein
 Cloud-Gateway „Die Heizungsanlage wird noch geladen“ oder „Die Heizungsanlage
 wurde nicht erkannt“ zeigen. Das Gateway meldet, dass es das Laden der Daten der
 Heizungsanlage noch nicht abgeschlossen hat (`/gateway/dataProcessing/status`

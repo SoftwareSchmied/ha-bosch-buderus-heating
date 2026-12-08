@@ -93,7 +93,7 @@ Delete** (the delete resource), with the entity IDs
 sensor shows on or off: `TRUE` or `true` (also `1`) is on, `FALSE` or
 `false` (also `0`) is off, any other value is unknown.
 
-Up to 0.9.3-beta.6 these sensors had the same name in every slot
+Before 0.9.3 these sensors had the same name in every slot
 (**System – Hc Mode**, **System – Dhw Mode**, **System – Fix Temperature**,
 **System – Delete**; the delete sensor showed the raw `true` or `false`), so
 Home Assistant numbered their entity IDs (`…_system_hc_mode`,
@@ -172,8 +172,8 @@ CHLINDE tested two behaviours of a KM200 with iCom in pull request #149:
   holiday disappeared in Home Assistant and in the manufacturer's app, also
   with all five slots taken and after a restart of Home Assistant.
 
-From 0.9.3-beta.7 I handle both as follows. My implementation of these ways
-is expected to work like the tested one, untested on a real installation.
+I handle both as follows. My implementation of these ways is expected to work
+like the tested one, untested on a real installation.
 
 **A new holiday.** The order stays: hot water mode, heating mode, fixed
 temperature, circuits, dates. Only when the gateway answers the circuits of
@@ -268,16 +268,16 @@ physical write tests. Unsupported delete metadata keeps deletion unavailable.
 
 CHLINDE tested pull request #149 on a KM200 with iCom: creating, editing and
 deleting holidays, holidays for heating only and for hot water only, and
-holidays of one day. From it I took over into 0.9.3 the last holiday day as
-the end in the dialog, the repeated read-back after a 404, the slots without
-`fixTemperature`, the form that opens directly for an empty calendar and the
-modes of circuits not chosen. My port of these parts is expected to work the
-same way, untested on a real installation.
+holidays of one day. From it I took over the last holiday day as the end in the
+dialog, the repeated read-back after a 404, the slots without `fixTemperature`,
+the form that opens directly for an empty calendar and the modes of circuits not
+chosen. My port of these parts is expected to work the same way, untested on a
+real installation.
 
 In pull request #156 CHLINDE added the shared date-range calendar with the
-marked days and the fields for the chosen circuits, and checked the dialog on
-a KM200. I took it over into 0.9.3 with one change: the days of another
-holiday stay selectable. This change is untested on a real installation.
+marked days and the fields for the chosen circuits, and checked the dialog on a
+KM200. I took it over with one change: the days of another holiday stay
+selectable. This change is untested on a real installation.
 
 <!-- site:de -->
 
@@ -386,7 +386,7 @@ Diagnosesensoren mit der Nummer des Platzes im Namen: **Anlage – Urlaubszeit 2
 Löschsensor zeigt Ein oder Aus: `TRUE` oder `true` (auch `1`) ist Ein, `FALSE`
 oder `false` (auch `0`) ist Aus, jeder andere Wert ist unbekannt.
 
-Bis 0.9.3-beta.6 hießen diese Sensoren in jedem Platz gleich (**Anlage – Hc
+Vor 0.9.3 hießen diese Sensoren in jedem Platz gleich (**Anlage – Hc
 Mode**, **Anlage – Dhw Mode**, **Anlage – Fix Temperature**, **Anlage –
 Delete**; der Löschsensor zeigte den Rohwert `true` oder `false`); Home
 Assistant hat ihre Entitäts-IDs daher durchnummeriert (`…_anlage_hc_mode`,
@@ -472,8 +472,8 @@ getestet:
   der Urlaub verschwand in Home Assistant und in der App des Herstellers, auch
   mit allen fünf Plätzen belegt und nach einem Neustart von Home Assistant.
 
-Ab 0.9.3-beta.7 gehe ich mit beidem so um. Meine Umsetzung dieser Wege soll wie
-die getestete arbeiten; sie ist erwartet, an keiner echten Anlage getestet.
+Ich gehe mit beidem so um. Meine Umsetzung dieser Wege soll wie die getestete
+arbeiten; sie ist erwartet, an keiner echten Anlage getestet.
 
 **Ein neuer Urlaub.** Die Reihenfolge bleibt: Warmwasser-Betriebsart,
 Heizbetriebsart, konstante Temperatur, Kreise, Zeitraum. Nur wenn das Gateway
@@ -578,15 +578,14 @@ lassen das Löschen nicht verfügbar.
 
 CHLINDE hat den Pull Request #149 an einem KM200 mit iCom getestet: Urlaube
 anlegen, ändern und löschen, Urlaube nur für die Heizung und nur für das
-Warmwasser sowie Urlaube von einem Tag. Daraus habe ich in 0.9.3 übernommen:
-den letzten Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem
-404, die Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem
-Kalender und die Betriebsarten nicht gewählter Kreise. Meine Übernahme dieser
-Teile soll genauso arbeiten; sie ist erwartet, an keiner echten Anlage
-getestet.
+Warmwasser sowie Urlaube von einem Tag. Daraus habe ich übernommen: den letzten
+Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem 404, die
+Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem Kalender
+und die Betriebsarten nicht gewählter Kreise. Meine Übernahme dieser Teile soll
+genauso arbeiten; sie ist erwartet, an keiner echten Anlage getestet.
 
 Im Pull Request #156 hat CHLINDE den gemeinsamen Kalender für den Zeitraum mit
 den markierten Tagen und die Felder für die gewählten Kreise ergänzt und den
-Dialog an einem KM200 geprüft. Ich habe ihn in 0.9.3 mit einer Änderung
-übernommen: Die Tage eines anderen Urlaubs bleiben wählbar. Diese Änderung ist
-an keiner echten Anlage getestet.
+Dialog an einem KM200 geprüft. Ich habe ihn mit einer Änderung übernommen: Die
+Tage eines anderen Urlaubs bleiben wählbar. Diese Änderung ist an keiner echten
+Anlage getestet.

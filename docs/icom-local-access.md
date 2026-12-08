@@ -128,32 +128,31 @@ reads the gateway's fault list (see [Faults](#faults)).
 A value read locally replaces the cloud value only when its type and unit
 agree with the cloud's, and only for readings the pair catalog lists.
 
-**Readings the cloud refuses (0.9.4, #157):** some iCom gateways answer
-readings locally that the cloud refuses (403) or never reaches, because they
-lie below a directory the cloud refuses. For a fixed list of reviewed
-readings (pump modulation of a heating circuit, the heat source's supply
-temperature and setpoint, the low loss header temperature, circuit status,
-operating times, water flow and some disabled technical values, see
-[entities](entities.md)) the local access reads them itself, but only while
-the cloud's last discovery refused them (403, 404) or never reached them;
-operating times and the consumption recording are asked of the cloud first.
-The value feeds the entity the cloud's reading would have (same unique ID,
-name and rules): if the cloud answers the reading later, it continues that
-entity and the local access stops reading it. This is the only case in which
-an iCom access adds entities. The reads go in the access's own turns:
-measured values every minute, texts and operating times every five minutes,
-readings disabled by default every 15 minutes. A reading the gateway refuses
-as well is not asked again until the next survey of the tree answers it; one
-it answered before is asked again after 5 and 15 minutes and then hourly
-(0.9.4, #166).
-Diagnostics: `local_supplements` (path, period, state, code, age and
-`display`: why the entity shows no value, such as `negative`,
-`null` or `off_marker`, with `device_code`, the name of the
-error entry such as `open`; never a value). Expected, untested with values on a real installation.
+**Readings the cloud refuses (#157):** some iCom gateways answer readings
+locally that the cloud refuses (403) or never reaches, because they lie below a
+directory the cloud refuses. For a fixed list of reviewed readings (pump
+modulation of a heating circuit, the heat source's supply temperature and
+setpoint, the low loss header temperature, circuit status, operating times,
+water flow and some disabled technical values, see [entities](entities.md)) the
+local access reads them itself, but only while the cloud's last discovery
+refused them (403, 404) or never reached them; operating times and the
+consumption recording are asked of the cloud first. The value feeds the entity
+the cloud's reading would have (same unique ID, name and rules): if the cloud
+answers the reading later, it continues that entity and the local access stops
+reading it. This is the only case in which an iCom access adds entities. The
+reads go in the access's own turns: measured values every minute, texts and
+operating times every five minutes, readings disabled by default every 15
+minutes. A reading the gateway refuses as well is not asked again until the next
+survey of the tree answers it; one it answered before is asked again after 5 and
+15 minutes and then hourly (#166). Diagnostics: `local_supplements` (path,
+period, state, code, age and `display`: why the entity shows no value, such as
+`negative`, `null` or `off_marker`, with `device_code`, the name of the error
+entry such as `open`; never a value). Expected, untested with values on a real
+installation.
 
-**Readings named in 0.9.4 (#166):** readings without a name before, now
-with names, units and the rules above (placeholders, plausible range, state
-list); their entities keep their unique IDs and entity IDs. Enabled: the
+**Named readings (#166):** these readings have names, units and the rules
+above (placeholders, plausible range, state list); entities created for them
+before without a name keep their unique IDs and entity IDs. Enabled: the
 supply temperature setpoint of a heating circuit
 (`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), the second hot water
 temperature, the current power of the heat source (total, heating, hot
@@ -169,29 +168,28 @@ where it refuses them, the local access reads them as above. See
 For a system without a cloud account the whole tree is read instead (see
 [Without a cloud account](#without-a-cloud-account)).
 
-**Survey of the tree for the diagnostics (0.9.4):** with and without a cloud
-account, the local access surveys the gateway's tree about ten minutes after
-the gateway was first recognised and then every 24 hours. It reads the
-directories below `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
-`/solarCircuits`, `/system` and `/gateway` and, since 0.9.4, `/application`,
-`/gservice-tariff`, `/devices` and `/systemStates` (roots that public
-KM200/iCom tree lists name; a 404 is an answer too), every path they name, a
-few paths that some heat pumps answer without listing them (such as
-`/heatSources/sensors/compressorTemp`, `/heatSources/systemPressure` or, per
-heating circuit, `pumpModulation`), the readings the access reads for the
-cloud (above) and the paths the cloud refused with 403; of `/recordings`
-only the names of its first level. A path read before the directory that
-names it counts as `listed` too (0.9.4). It notes per path only the result (`ok`,
-`http_403`, `http_404` or another code), the type, the unit and whether it is
-writable, never a value. The survey creates no entity, changes no value and
-shows no repair note; it is only shown in the diagnostics of the entry
-(`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It
-uses the same client, gap and turns as the other reads and reads only while
-none of the access's own reads is due and, without a cloud account, while the
-system's view has not read for ten seconds. It reads at most 400 paths and six
-path levels deep and ends early at the first failed connection, after three
-unusable answers in a row or with any pause of the access (an overload answer
-pauses the access as usual); the next survey follows at its next date.
+**Survey of the tree for the diagnostics:** with and without a cloud account,
+the local access surveys the gateway's tree about ten minutes after the gateway
+was first recognised and then every 24 hours. It reads the directories below
+`/heatSources`, `/heatingCircuits`, `/dhwCircuits`, `/solarCircuits`, `/system`,
+`/gateway`, `/application`, `/gservice-tariff`, `/devices` and
+`/systemStates` (roots that public KM200/iCom tree lists name; a 404 is an
+answer too), every path they name, a few paths that some heat pumps answer
+without listing them (such as `/heatSources/sensors/compressorTemp`,
+`/heatSources/systemPressure` or, per heating circuit, `pumpModulation`), the
+readings the access reads for the cloud (above) and the paths the cloud refused
+with 403; of `/recordings` only the names of its first level. A path read before
+the directory that names it counts as `listed` too. It notes per path only the
+result (`ok`, `http_403`, `http_404` or another code), the type, the unit and
+whether it is writable, never a value. The survey creates no entity, changes no
+value and shows no repair note; it is only shown in the diagnostics of the entry
+(`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It uses
+the same client, gap and turns as the other reads and reads only while none of
+the access's own reads is due and, without a cloud account, while the system's
+view has not read for ten seconds. It reads at most 400 paths and six path
+levels deep and ends early at the first failed connection, after three unusable
+answers in a row or with any pause of the access (an overload answer pauses the
+access as usual); the next survey follows at its next date.
 
 ## Gentle access
 
@@ -209,7 +207,7 @@ therefore:
 - stops asking a path that answered 404 or 403 for a week, but only when it
   never gave a value. A path that gave a value since the start (or that the
   survey of the tree answered) and then answers 404 or 403 is missing only for
-  now (0.9.4, #166; such gateways can answer 404 for a path they have when
+  now (#166; such gateways can answer 404 for a path they have when
   they are busy or starting): it is asked again after 5 and 15 minutes and
   then hourly until it answers. Its last value stays until it expires (three
   periods), then the entity is unavailable; once the gateway answers again,
@@ -248,18 +246,18 @@ therefore:
   access checks no ID at all;
 - confirms the gateway at each check only with an answer of that check that
   decrypts with both passwords; a gateway that offers no ID path is asked for
-  one path every iCom gateway answers. If none decrypts and each of those
-  paths refuses the request (401, 403, 404), for example because another
-  device got the gateway's address, the values are withdrawn and the access
-  pauses as if the gateway did not answer, which also starts the search for it
-  (see [Finding the gateway](#finding-the-gateway)). What that device refused
-  does not count for the gateway: once the gateway answers at its address
-  again, its paths and circuits are read at once, and so are the readings it
-  reads for the cloud (0.9.4, not only after the next survey). If a path answers with a
-  server error or an empty answer instead, the gateway may only be busy: the
-  access pauses with the reason `identity_unavailable`, keeps its values
-  through a first pause and looks for no other address. The diagnostics note
-  it (`identity_check.answer_decrypted`);
+  one path every iCom gateway answers. If none decrypts and each of those paths
+  refuses the request (401, 403, 404), for example because another device got
+  the gateway's address, the values are withdrawn and the access pauses as if
+  the gateway did not answer, which also starts the search for it (see [Finding
+  the gateway](#finding-the-gateway)). What that device refused does not count
+  for the gateway: once the gateway answers at its address again, its paths and
+  circuits are read at once, and so are the readings it reads for the cloud (not
+  only after the next survey). If a path answers with a server error or an empty
+  answer instead, the gateway may only be busy: the access pauses with the
+  reason `identity_unavailable`, keeps its values through a first pause and
+  looks for no other address. The diagnostics note it
+  (`identity_check.answer_decrypted`);
 - pauses the same way when the device at the address refuses the check
   otherwise (for example HTTP 400 or 410 on the ID path or, without one, on
   those paths) and tries again after the pause. When three checks in a row end
@@ -298,45 +296,44 @@ app, open the access under **Connections** and choose **Change iCom access
 data**: the new data are checked by the same rule, and only the address and the
 passwords are replaced; the system, its gateway ID and its entities stay.
 
-The system then gets the same devices and entities as with a cloud access,
-with the same names and IDs, so a cloud access added later continues them.
-Adding the cloud access later (**Connect cloud access** in the entry's options)
-joins the system after a comparison of its readings through the running iCom
-access with the cloud's; only a clear contradiction refuses (see
-[adding the cloud later](source-selection.md#adding-the-cloud-later)). The
-integration runs its normal discovery and polling against the gateway's own
-tree, through the local access: one request at a time, with the gap, the pauses
-and the stop described in [Gentle access](#gentle-access); the access itself
-then reads only the gateway's ID. The readings follow the cloud-friendly
-polling profile (live values every two minutes, settings and controls every
-ten minutes, slower values every 30 minutes or hourly), the default rates of
-the cloud access for an iCom gateway as well. The first discovery reads the tree one path
-after the other and can take several minutes; the entities appear step by
-step. While the tree is being discovered, a change can be refused as busy; try
-again later. During the regular readings a change goes first between two
-reads. Faults come from the gateway's own list, by the same rules as with the
-cloud. A single path the gateway refuses (403, 404) is paused as with the
-cloud; when the gateway refuses every reading of a request, among them one it
-answered before (for example another device got its address, or the gateway
-refuses everything for a while), the cycle fails like one without an answer:
-the last values stay shown within their limit, no reading is paused for a day,
-and the readings come back once the gateway answers normally again. What only
-the cloud offers is missing: recordings (energy history), the
-firmware update list, the optimised tariff hours of a heat pump and the cloud's
-request counters. If the cloud connection of a system with an iCom access is
-removed or switched off (switched off: 0.9.4, #166), the system continues in
-the same way, under the same entities. Switched off, the sign-in stays saved:
-switching the cloud connection on again keeps the system read through the
-local access until the cloud has delivered its first values, then the cloud
-takes over the same entities. If the cloud fails or answers only slowly at
-that moment, this lasts as long as needed: the access shows *not reachable*
-while the cloud fails, the entities keep their local values, and the fault
-display stays as it was when the cloud was switched on. A fault that appears
-meanwhile is announced by the cloud when it takes over, not a second time by
-the local view; one that appears and ends again within the failure is not
-announced.
+The system then gets the same devices and entities as with a cloud access, with
+the same names and IDs, so a cloud access added later continues them. Adding the
+cloud access later (**Connect cloud access** in the entry's options) joins the
+system after a comparison of its readings through the running iCom access with
+the cloud's; only a clear contradiction refuses (see [adding the cloud
+later](source-selection.md#adding-the-cloud-later)). The integration runs its
+normal discovery and polling against the gateway's own tree, through the local
+access: one request at a time, with the gap, the pauses and the stop described
+in [Gentle access](#gentle-access); the access itself then reads only the
+gateway's ID. The readings follow the cloud-friendly polling profile (live
+values every two minutes, settings and controls every ten minutes, slower values
+every 30 minutes or hourly), the default rates of the cloud access for an iCom
+gateway as well. The first discovery reads the tree one path after the other and
+can take several minutes; the entities appear step by step. While the tree is
+being discovered, a change can be refused as busy; try again later. During the
+regular readings a change goes first between two reads. Faults come from the
+gateway's own list, by the same rules as with the cloud. A single path the
+gateway refuses (403, 404) is paused as with the cloud; when the gateway refuses
+every reading of a request, among them one it answered before (for example
+another device got its address, or the gateway refuses everything for a while),
+the cycle fails like one without an answer: the last values stay shown within
+their limit, no reading is paused for a day, and the readings come back once the
+gateway answers normally again. What only the cloud offers is missing:
+recordings (energy history), the firmware update list, the optimised tariff
+hours of a heat pump and the cloud's request counters. If the cloud connection
+of a system with an iCom access is removed or switched off (#166), the system
+continues in the same way, under the same entities. Switched off, the sign-in
+stays saved: switching the cloud connection on again keeps the system read
+through the local access until the cloud has delivered its first values, then
+the cloud takes over the same entities. If the cloud fails or answers only
+slowly at that moment, this lasts as long as needed: the access shows *not
+reachable* while the cloud fails, the entities keep their local values, and the
+fault display stays as it was when the cloud was switched on. A fault that
+appears meanwhile is announced by the cloud when it takes over, not a second
+time by the local view; one that appears and ends again within the failure is
+not announced.
 
-**Why an entity shows no value (0.9.4):** the diagnostics of the entry list
+**Why an entity shows no value:** the diagnostics of the entry list
 each entity of such a system that is unavailable or unknown under
 `views_without_cloud` (`entities_without_value`): the masked path of its
 reading and a fixed reason, such as `forbidden` or `not_found` when the
@@ -516,7 +513,7 @@ still reads that list every six hours, and once it answers, it counts again.
 | iCom gateway does not answer as expected at its address (repair note) | A running access was refused at its address in three checks in a row (for example HTTP 400 or 410). Check the address or the passwords via **Change iCom access data**; the note disappears once the gateway is recognised again. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
-| This access reads the whole system at fixed intervals | Access menu of a system read in full through the local access (without a cloud account, or with the cloud access switched off). The counts there and on the page **Local polling frequency and status** are those of the system; its fixed intervals apply, and the page offers no interval (0.9.4, #166). |
+| This access reads the whole system at fixed intervals | Access menu of a system read in full through the local access (without a cloud account, or with the cloud access switched off). The counts there and on the page **Local polling frequency and status** are those of the system; its fixed intervals apply, and the page offers no interval (#166). |
 
 ## Going back to 0.9.2
 

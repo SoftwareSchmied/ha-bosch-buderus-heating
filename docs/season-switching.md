@@ -32,7 +32,7 @@ setting. Existing legacy status codes and entity identities are preserved.
 This diagnostic sensor remains disabled by default; enable it in the entity
 settings if desired. Existing user choices about entity activation are kept.
 
-Since 0.9.3-beta.7 the heating circuit thermostat takes the season of each
+The heating circuit thermostat takes the season of each
 circuit from the circuit's own status (`currentSuWiMode` with
 `heatCoolMode`), not from this central status; see
 [heating and cooling season](heating-controls.md#heating-and-cooling-season).
@@ -54,7 +54,7 @@ settings or unknown option text.
 
 ## Per heating circuit
 
-Since 0.9.2 a heating circuit that reports its own summer/winter switching
+A heating circuit that reports its own summer/winter switching
 (`suWiSwitchMode`) gets the select **Summer/winter switching** with the
 codes it offers among `automatic` (Automatic), `forced` (Heating only),
 `cooling` (Cooling only) and `off` (Off), and the number **Heating limit
@@ -64,7 +64,7 @@ heating circuit only. Other K40 gateways, such as mine, report only the
 central select above. The circuits of a room controller keep their own
 settings. Write rules, the cooling threshold and the locks are described in
 [heating controls](heating-controls.md#heating-circuit-settings-summerwinter-cooling-and-temperature-levels).
-Since 0.9.4 the thermostat of a circuit whose operating mode offers
+The thermostat of a circuit whose operating mode offers
 no "off" can be switched off with this switching, but only on a plant
 without the central select; see
 [heating controls](heating-controls.md#switching-a-circuit-off-with-its-summerwinter-switching).

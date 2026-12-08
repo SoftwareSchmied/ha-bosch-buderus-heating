@@ -82,7 +82,7 @@ und langsamere Informationen alle 15 Minuten; **Cloud-schonend** verdoppelt
 diese Abstände. Bei einem Anfragelimit pausieren die Cloud-Anfragen so lange,
 wie die Cloud verlangt, mindestens eine Minute, auch über einen Neustart
 hinweg. Siehe [Cloud-Pausen](cloud-pauses.md) und [das
-Abfrageprofil](dialogs.md#cloud-polling-profile).
+Abfrageprofil](dialogs.de.md#abfrageprofil-der-cloud).
 
 ## Wo werden die Störungscodes erklärt?
 

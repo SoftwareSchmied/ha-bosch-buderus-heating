@@ -45,11 +45,11 @@ Wärmepumpe der Anlage abtaut. Es werden nur die Standardaktionen verwendet:
 
 | Aktivität | Wann |
 |---|---|
-| `off` | Die Betriebsart des Kreises ist aus, oder sein Heiz-/Kühlstatus (`currentSuWiMode`) ist aus (Sommer). Seit 0.9.3-beta.8 auch ein iCom-Kreis ohne die Betriebsart aus, der mit dem Sollwert 0 seiner Betriebsart ausgeschaltet ist, wie ihn sein Thermostat zeigt. |
+| `off` | Die Betriebsart des Kreises ist aus, oder sein Heiz-/Kühlstatus (`currentSuWiMode`) ist aus (Sommer). Auch ein iCom-Kreis ohne die Betriebsart aus, der mit dem Sollwert 0 seiner Betriebsart ausgeschaltet ist, wie ihn sein Thermostat zeigt. |
 | `defrosting` | Die Wärmepumpe taut ab (siehe unten); nur an einer Anlage, die überhaupt abtaut. |
 | `idle` | Die Wärmequelle läuft nicht, läuft für Warmwasser oder den Pool, oder die Heizkreispumpe ist aus. |
 | `heating` | Die Wärmequelle läuft für die Heizungsseite und die Heizkreispumpe läuft. |
-| `cooling` | Wie Heizen, während ein Kühlsignal, der Verdichterstatus oder die Kühlsaison Kühlen meldet. Seit 0.9.3-beta.8 ist die Saison die, die das Thermostat zeigt, aus `currentSuWiMode` zusammen mit `heatCoolMode` (zum Beispiel ist `forced` mit `cool` Kühlen; siehe [Heiz- und Kühlsaison](heating-controls.md#heiz--und-kühlsaison)). |
+| `cooling` | Wie Heizen, während ein Kühlsignal, der Verdichterstatus oder die Kühlsaison Kühlen meldet. Die Saison ist die, die das Thermostat zeigt, aus `currentSuWiMode` zusammen mit `heatCoolMode` (zum Beispiel ist `forced` mit `cool` Kühlen; siehe [Heiz- und Kühlsaison](heating-controls.md#heiz--und-kühlsaison)). |
 
 Die Eingänge in ihrer Reihenfolge:
 
@@ -157,7 +157,7 @@ Grenzen:
 
 ## Warmwasserladungen
 
-Seit 0.9.3-beta.8 erhält eine Wärmepumpe, die ihre Warmwasserladungen zeigt,
+Eine Wärmepumpe, die ihre Warmwasserladungen zeigt, erhält
 das Ereignis **Ladung (berechnet)** ihres Warmwasserkreises (Ereignistyp
 `dhw_charge_finished`, standardmäßig aktiviert): ein Ereignis je
 abgeschlossener Ladung, mit ihrer Wärme, ihrem Strom und ihrer
@@ -263,8 +263,8 @@ gemeldete Typ der Wärmepumpe. Ohne ihn zählen nur Messwerte, die es nur bei
 einer Art gibt: ein Abtausignal, ein Abtau-Flag oder eine gemeldete
 Abtauung, TL2 oder der Ventilator der Außeneinheit für Luft; ein Messwert
 des Solekreises (Kollektortemperaturen, Solepumpe, Druck, Durchfluss) für
-Sole. Jeder davon zählt nur mit einem aktuellen Wert: Seit 0.9.3-beta.8 ist
-auch ein Abtau-Flag, das das Gateway ohne Wert aufführt, kein Beleg. Namen
+Sole. Jeder davon zählt nur mit einem aktuellen Wert:
+Auch ein Abtau-Flag, das das Gateway ohne Wert aufführt, ist kein Beleg. Namen
 gemeinsam genutzter Signale zählen nie, und widersprüchliche Belege ergeben
 keinen Typ. Das Gateway meldet den Typ als `air_water` oder
 `exhaustAir_water` (beide `air`) oder `liquid_water`, das Sole- und
@@ -308,7 +308,7 @@ Leistung ist die des Verdichters (`compressor/powerElecActual`, sonst
 wandelt seinen Strom eins zu eins in Wärme um, deshalb wird seine Leistung
 auch zur Wärmeleistung addiert. Die Regelung berechnet die Leistung des
 Heizstabs aus Stufe und Nennleistung; gemessen wird sie nicht (siehe
-[Zuheizer-Leistung und -Verbrauch sind berechnet](entities.de.md#zuheizer-leistung-und--verbrauch-sind-berechnet)).
+[Zuheizer-Leistung und -Verbrauch sind berechnet](entities.de.md#zuheizerwerte-sind-berechnet)).
 Bei ausgeschalteten Heizstab-Sicherungen zählt sie trotzdem auf beiden
 Seiten mit.
 
@@ -431,7 +431,7 @@ verrechnet.
   zählt also nie den Verdichter allein. Ebenso wenig ändert sich der Wert
   eines Tages, wenn die Aufzeichnung von gestern nach Mitternacht bestätigt
   wird. Ein Monat, dessen Tage nicht alle bekannt sind, nimmt den Monatswert
-  der Anlage (an manchen Anlagen ganze kWh). Seit 0.9.4 gilt das auch für
+  der Anlage (an manchen Anlagen ganze kWh). Das gilt auch für
   einen abgeschlossenen Monat mit einem Tag, dessen Wärme aus den
   Aufzeichnungen kommt (keine Statistik der Zähler für diesen Tag, zum
   Beispiel bei einer neuen Installation, und bei der Wärmepumpe einer
@@ -455,7 +455,7 @@ verrechnet.
   der zu hoch sein kann. Die Zähler bleiben in den Attributen. Eine
   Hybridanlage erkennt die Integration an den Signalen eines
   Hybrid-Managers, an den Ressourcen der Hybridsteuerung, an einem System-
-  oder Wärmequellentyp, der eine Hybridanlage nennt, und seit 0.9.3-beta.6
+  oder Wärmequellentyp, der eine Hybridanlage nennt, und
   an der [Anlagenart](system-components.md#anlagenart): an einem
   Hybrid-Manager am Hybridplatz der Komponentenliste (Typ 248 ab Version
   06.01 oder Typ 16, auf einem K30-Gateway ab Firmware 08.02.02 oder einem
@@ -499,7 +499,7 @@ verrechnet.
   und `eheater` (sie zählt Wärme, Brenner und Hilfsstrom des Kessels) nimmt
   die Umweltenergie aus den Zählern der Wärmepumpe derselben Betriebsart,
   auch ohne Brenneranteil, und die Entität *Gesamt – Umweltenergie
-  (berechnet)* entsteht daraus (X112, #138). Das Gateway führt außerdem
+  (berechnet)* entsteht daraus (#138). Das Gateway führt außerdem
   Aufzeichnungen der Wärmepumpe unter ihrer Wärmequelle
   (`/recordings/heatSources/hs2/emon/<total|ch|dhw>/<outputProduced|compressor>`,
   siehe [Anlagenaufzeichnungen](recordings.de.md)). Die Arbeitszahlen von
@@ -567,10 +567,10 @@ Methoden gegeneinander: Die integrierte Wärmeleistung und elektrische
 Leistung stimmen mit den Zuwächsen der Zähler an diesem Tag auf 3 % überein
 (etwa +1 % bei der Wärme und −0,5 % beim Strom), ebenso ihr Verhältnis.
 
-Seit 0.9.3-beta.7 tragen in einer Wärmepumpenkaskade (Systemtyp
-`heatpump_cascade`), deren primärer Zuheizer über ein 0–10-V-Signal
-angesteuert wird (`/heatSources/additionalHeater/primary/type`
-`electric_10v_xcu` oder `fossil_10v_xcu`), die Arbeitszahlen und die
+In einer Wärmepumpenkaskade (Systemtyp `heatpump_cascade`), deren
+primärer Zuheizer über ein 0–10-V-Signal angesteuert wird
+(`/heatSources/additionalHeater/primary/type` `electric_10v_xcu` oder
+`fossil_10v_xcu`), tragen die Arbeitszahlen und die
 aufgezeichnete erzeugte Wärme und Heizstab-Energie die Attribute
 `auxiliary_heater_not_included: true` und `auxiliary_heater_type`: Die
 Werte enthalten diesen Zuheizer nicht. Die Werte selbst bleiben unverändert.
@@ -583,7 +583,7 @@ echten Anlage getestet.
 - **Spreizung Primärkreis:** Vorlauf minus Rücklauf TC0
   (`returnTemperature`, sonst das Signal `SRC.CUHP.HP1.ReturnTemp`), nur
   solange die Primärpumpe läuft (ihr Relais, sonst ihre Drehzahl oder ihr
-  Durchfluss über null; sonst `reason: pump_off`). Seit 0.9.4 ist der Vorlauf
+  Durchfluss über null; sonst `reason: pump_off`). Der Vorlauf ist
   der Verflüssigeraustritt TC3 (`/heatSources/{hs}/supplyFlowCondenserTemp`),
   über den die Wärmepumpe ihre eigene Spreizung regelt: TC1 liegt hinter dem
   Zuheizer, trägt also dessen Wärme, und zeigt rund um Warmwasserladungen und

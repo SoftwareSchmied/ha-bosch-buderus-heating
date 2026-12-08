@@ -2,8 +2,8 @@
 
 # Air conditioners on a PointT gateway
 
-Expected, untested on a real installation. I added this support in
-0.9.2-beta.2 and checked it only with simulated data in automated tests. I am happy about feedback from anyone who
+Expected, untested on a real installation. I checked this support only with
+simulated data in automated tests. I am happy about feedback from anyone who
 has such an air conditioner in the Bosch or Buderus app.
 
 Some air conditioners appear in the account's PointT gateway list as their
@@ -30,15 +30,16 @@ matched. A gateway that answers nothing is detected again in the next cycle.
 An air conditioner has no heating discovery, no local access and no
 inventory view while the cloud is unavailable.
 
-Up to 0.9.1 such a unit was set up like a heating system, with fault and
-notification entities and a few disabled readings. They are no longer
-provided and are removed at the first start of this version; one you named,
+**Update from 0.9.1 or older:** there such a unit was set up like a heating
+system, with fault and notification entities and a few disabled readings.
+They are no longer provided and are removed at the first start after the
+update; one you named,
 placed in an area, labelled, hid or switched off stays (as no longer
 provided) until you remove it.
 
 ## Notifications
 
-Since 0.9.3-beta.7 the unit's notification list (`/notifications`) is read in
+The unit's notification list (`/notifications`) is read in
 the same bulk request as the readings; there is no request of its own. Once
 the list has answered, two entities appear on the unit's device: **System
 fault** (a problem sensor, on for a fault or a critical fault) and **System
@@ -81,10 +82,10 @@ untested on a real installation.
 | Entity | Path | Default |
 | --- | --- | --- |
 | Climate (named after the device) | `acControl`, `operationMode`, `temperatureSetpoint`, `roomTemperature`, `fanSpeed`, `airFlowVertical`, `airFlowHorizontal`, `ecoMode` | enabled |
-| Switches Full power, Sleep mode, Frost-protection heating (8 °C for Midea, 10 °C for Sharp), Air purification | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | enabled (since 0.9.3-beta.8) |
-| Select Spot air direction | `quickAirFlows` | enabled (since 0.9.3-beta.8) |
-| Numbers Switch-on timer and Switch-off timer (minutes, 0 stops the timer) | `timers/on`, `timers/off` | enabled (since 0.9.3-beta.8) |
-| Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | enabled (since 0.9.3-beta.8) |
+| Switches Full power, Sleep mode, Frost-protection heating (8 °C for Midea, 10 °C for Sharp), Air purification | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | enabled |
+| Select Spot air direction | `quickAirFlows` | enabled |
+| Numbers Switch-on timer and Switch-off timer (minutes, 0 stops the timer) | `timers/on`, `timers/off` | enabled |
+| Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | enabled |
 | Sensors Schedule 1 to 9 (the mode a program sets now, switch points as attributes) | `switchPrograms/program1` ... `program9` | enabled when the program is writable, else disabled |
 | Binary sensor Solar operation (diagnostic, read only) | `/pv/enable` | disabled |
 | Switch Solar operation (only where the unit reports `/pv/enable` as writable with `on` and `off`; expected, untested) | `/pv/enable` | disabled (it locks the modes auto and heat) |
@@ -196,10 +197,10 @@ numbers or identifiers are included.
 
 ## Deutsch
 
-Erwartet, an einer echten Anlage ungetestet. Ich habe diese Unterstützung in
-0.9.2-beta.2 ergänzt und nur mit simulierten Daten in automatisierten Tests
-geprüft. Über Rückmeldungen von allen, die ein solches Klimagerät in der Bosch-
-oder Buderus-App haben, freue ich mich.
+Erwartet, an einer echten Anlage ungetestet. Ich habe diese Unterstützung nur
+mit simulierten Daten in automatisierten Tests geprüft. Über Rückmeldungen von
+allen, die ein solches Klimagerät in der Bosch- oder Buderus-App haben, freue
+ich mich.
 
 Manche Klimageräte erscheinen in der PointT-Gateway-Liste des Kontos als
 eigenes Gateway mit dem Gerätetyp `rac`. Das ist ein **anderes Backend** als
@@ -226,16 +227,17 @@ nie abgeglichen. Ein Gateway, das nichts beantwortet, wird im nächsten Zyklus
 erneut erkannt. Ein Klimagerät hat keine Heizungs-Discovery, keinen lokalen
 Zugang und keine Bestandsansicht, solange die Cloud nicht verfügbar ist.
 
-Bis 0.9.1 wurde ein solches Gerät wie eine Heizungsanlage eingerichtet, mit
-Störungs- und Meldungs-Entitäten und einigen deaktivierten Messwerten. Diese
-werden nicht mehr bereitgestellt und beim ersten Start dieser Version entfernt;
+**Update von 0.9.1 oder älter:** Dort wurde ein solches Gerät wie eine
+Heizungsanlage eingerichtet, mit Störungs- und Meldungs-Entitäten und einigen
+deaktivierten Messwerten. Diese werden nicht mehr bereitgestellt und beim
+ersten Start nach dem Update entfernt;
 eine Entität, die du umbenannt, einem Bereich zugeordnet, mit einem Label
 versehen, ausgeblendet oder deaktiviert hast, bleibt (als nicht mehr
 bereitgestellt), bis du sie entfernst.
 
 ### Meldungen
 
-Seit 0.9.3-beta.7 wird die Meldungsliste des Geräts (`/notifications`) im
+Die Meldungsliste des Geräts (`/notifications`) wird im
 selben Bündelabruf wie die Messwerte gelesen; eine eigene Anfrage gibt es
 nicht. Sobald die Liste geantwortet hat, erscheinen am Gerät zwei Entitäten:
 **Anlagenstörung** (ein Problemsensor, an bei einer Störung oder kritischen
@@ -273,7 +275,7 @@ gescheitert sind und der Ausfall vor weniger als fünf Minuten begann; eine
 Änderung wird in dieser Zeit abgelehnt und nichts gesendet. Eine Ablehnung der
 Cloud (403, 404), eine abgelehnte Anmeldung, eine gestoppte Quelle und ein
 unerwarteter Fehler werden nie gehalten. Siehe [kurze
-Cloud-Störung](reading-validity.md#a-short-cloud-blip). Erwartet, an einer
+Cloud-Störung](reading-validity.de.md#ein-kurzer-cloud-aussetzer). Erwartet, an einer
 echten Anlage ungetestet.
 
 ### Entitäten
@@ -281,10 +283,10 @@ echten Anlage ungetestet.
 | Entität | Pfad | Standard |
 | --- | --- | --- |
 | Klima (nach dem Gerät benannt) | `acControl`, `operationMode`, `temperatureSetpoint`, `roomTemperature`, `fanSpeed`, `airFlowVertical`, `airFlowHorizontal`, `ecoMode` | aktiviert |
-| Schalter Volllast, Schlafmodus, Frostschutz-Heizen (8 °C bei Midea, 10 °C bei Sharp), Luftreinigung | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | aktiviert (seit 0.9.3-beta.8) |
-| Auswahl Spot-Luftführung | `quickAirFlows` | aktiviert (seit 0.9.3-beta.8) |
-| Zahlen Einschalt-Timer und Ausschalt-Timer (Minuten, 0 stoppt den Timer) | `timers/on`, `timers/off` | aktiviert (seit 0.9.3-beta.8) |
-| Schalter Zeitprogramm aktiv, Auswahl Aktives Zeitprogramm, Taste Temporäre Abweichung beenden | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | aktiviert (seit 0.9.3-beta.8) |
+| Schalter Volllast, Schlafmodus, Frostschutz-Heizen (8 °C bei Midea, 10 °C bei Sharp), Luftreinigung | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | aktiviert |
+| Auswahl Spot-Luftführung | `quickAirFlows` | aktiviert |
+| Zahlen Einschalt-Timer und Ausschalt-Timer (Minuten, 0 stoppt den Timer) | `timers/on`, `timers/off` | aktiviert |
+| Schalter Zeitprogramm aktiv, Auswahl Aktives Zeitprogramm, Taste Temporäre Abweichung beenden | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | aktiviert |
 | Sensoren Zeitprogramm 1 bis 9 (die Betriebsart, die ein Programm gerade setzt, Schaltpunkte als Attribute) | `switchPrograms/program1` ... `program9` | aktiviert, wenn das Programm beschreibbar ist, sonst deaktiviert |
 | Binärsensor Solarbetrieb (Diagnose, nur lesend) | `/pv/enable` | deaktiviert |
 | Schalter Solarbetrieb (nur wo das Gerät `/pv/enable` als beschreibbar mit `on` und `off` meldet; erwartet, ungetestet) | `/pv/enable` | deaktiviert (er sperrt die Betriebsarten Automatik und Heizen) |

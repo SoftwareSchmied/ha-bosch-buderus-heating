@@ -127,7 +127,7 @@ gelesen wie in der Cloud. Siehe [lokale Abfrage](local-polling.md).
 Liest der lokale Zugang die ganze Anlage (eine iCom-Anlage ohne Cloud-Konto oder
 mit ausgeschaltetem Cloud-Zugang), zählen die Seite und das Menü des Zugangs die
 Werte der Anlage, und das Menü des Zugangs zeigt die Uhrzeit seines letzten
-Lesens (0.9.4, #166). Die Seite hat dann kein Intervall: Die Anlage wird in
+Lesens (#166). Die Seite hat dann kein Intervall: Die Anlage wird in
 festen Intervallen gelesen (siehe [ohne
 Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)). Das gespeicherte
 Intervall bleibt erhalten und gilt, sobald ein Cloud-Zugang die Anlage liest.
@@ -156,7 +156,7 @@ der Sprache des Home-Assistant-Servers. **Komponenten als Geräte anzeigen**
 (standardmäßig aus) fügt je Komponente ein Gerät unter dem Gerät des Gateways
 hinzu; es enthält keine Entitäten, und der Eintrag wird nicht neu geladen.
 Ausschalten entfernt diese Geräte wieder; die Ergebnisseite nennt, wie viele.
-Siehe [Anlagenkomponenten](system-components.md#component-devices-optional) und
+Siehe [Anlagenkomponenten](system-components.md#komponenten-geräte-optional) und
 [Darstellung der Geräte](device-presentation.md).
 
 ## Wallbox

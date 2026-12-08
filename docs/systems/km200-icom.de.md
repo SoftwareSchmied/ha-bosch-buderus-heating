@@ -21,8 +21,8 @@ Solange **Lokale Werte für vorhandene Entitäten** eingeschaltet ist (Standard
 bei einem iCom-Zugang), zeigt ein Wert, den beide liefern, den aktuellen
 lokalen Wert, und eine Änderung geht zuerst über den lokalen Zugang, solange er
 bereit ist. Jede Änderung wird direkt vorher gelesen, einmal gesendet und erst
-als erledigt gemeldet, wenn ein späterer Wert den neuen Stand zeigt. Seit 0.9.4
-läuft eine Anlage, deren Cloud-Zugang ausgeschaltet ist, vollständig über ihren
+als erledigt gemeldet, wenn ein späterer Wert den neuen Stand zeigt. Eine
+Anlage, deren Cloud-Zugang ausgeschaltet ist, läuft vollständig über ihren
 lokalen Zugang, mit Bedienung und Störungen.
 
 ## Was du brauchst
@@ -57,16 +57,13 @@ Von Nutzern gemeldet (Einzelheiten unter [bestätigte
 Installationen](../confirmed-installations.de.md)):
 
 - Buderus Logamax plus GB172, Gas-Brennwertkessel mit Logamatic RC310 und
-  Logamatic web KM200: Werte über die Cloud und den lokalen Zugang
-  (0.9.3-beta.5).
+  Logamatic web KM200: Werte über die Cloud und den lokalen Zugang.
 - Bosch Compress 6000 AWM, Luft-Wasser-Wärmepumpe mit iCom-IP-Modul: Die
   Aufzeichnungen von Wärme und Strom stimmten bis auf die Rundung mit der App
-  überein (0.9.3-beta.7).
+  überein.
 - Junkers Supraeco T (STM 120-2), Sole-Wasser-Wärmepumpe mit HPC400 und
-  iCom-Gateway: grundlegende Werte über die Cloud und der lokale Zugang
-  (0.9.3-beta.8).
-- Logamatic web KM200: Urlaube über die Cloud anlegen, ändern und löschen
-  (0.9.3-beta.7).
+  iCom-Gateway: grundlegende Werte über die Cloud und der lokale Zugang.
+- Logamatic web KM200: Urlaube über die Cloud anlegen, ändern und löschen.
 
 ## Häufige Fragen
 

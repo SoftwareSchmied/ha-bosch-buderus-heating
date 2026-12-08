@@ -328,8 +328,8 @@ K40-Wärmepumpe:
 Sie werden für ein iCom-Gateway, dessen Anlagenart `heat_pump` ist (der
 Wärmequellentyp `hs1/type` meldet eine Wärmepumpe, siehe
 [Systemkomponenten](system-components.md)), aus der Cloud gelesen; von den
-drei Kesselpfaden wird dann nur die verbrauchte Energie abgefragt. Seit
-0.9.3-beta.7 werden sie auch für eine iCom-Hybridanlage gelesen, deren
+drei Kesselpfaden wird dann nur die verbrauchte Energie abgefragt. Sie
+werden auch für eine iCom-Hybridanlage gelesen, deren
 Wärmepumpe gemeldet ist (ein Wärmepumpentyp an einer Wärmequelle und ein
 Kesseltyp an einer anderen): Die Anlagenart bleibt `hybrid`, und ihre
 Kesselreihen werden wie an jedem Kessel gelesen. Eine Hybridanlage, die nur
@@ -375,10 +375,10 @@ auch verwechselte W und kW abfängt. Erwartet, an keiner echten Anlage
 getestet.
 
 Verdichter und Elektroheizstab haben eigene Zeitraum-Entitäten,
-*Gesamt – Strom Verdichter* und *Gesamt – Strom Heizstab*, seit
-0.9.3-beta.8 standardmäßig aktiviert. Seit 0.9.3-beta.8 folgt auch die
-Umweltenergie aus diesen Aufzeichnungen: *Gesamt – Umweltenergie gestern
-(berechnet)* und die übrigen vier Zeiträume, die erzeugte Wärme minus den
+*Gesamt – Strom Verdichter* und *Gesamt – Strom Heizstab*, standardmäßig
+aktiviert. Auch die Umweltenergie folgt aus diesen Aufzeichnungen:
+*Gesamt – Umweltenergie gestern (berechnet)* und die übrigen vier
+Zeiträume, die erzeugte Wärme minus den
 Strom (Verdichter plus Heizstab, ein Heizstab ganz ohne Daten im Zeitraum
 wie beim Strom als 0 gezählt, mit `parts_missing`). Sie hat keinen Wert,
 wenn die Differenz negativ ist oder wenn die Wärme oder der Verdichter im
@@ -387,7 +387,7 @@ Installation erhält diese Entitäten mit dem Update einmalig aktiviert,
 außer du hast sie selbst deaktiviert.
 
 Bestätigt an einer echten iCom-Wärmepumpe (Compress 6000 AWM,
-0.9.3-beta.7, #467): Die erzeugte Wärme und der Strom von gestern,
+#467): Die erzeugte Wärme und der Strom von gestern,
 diesem Monat und diesem Jahr stimmten bis auf die Rundung mit den Werten
 der App des Herstellers überein (zum Beispiel 40,17 kWh gegenüber 40,2
 kWh Wärme gestern, 15,07 kWh gegenüber 15,1 kWh Strom gestern). Die
@@ -422,7 +422,7 @@ Stunden liegt, wird im ersten Lauf korrigiert, der das iCom-Gateway kennt
 (`months_corrected`). Ein K30-, K40- oder anderes Gateway liest seine
 Energiesummen genau wie bisher.
 
-Bis 0.9.3-beta.5 wurden die Monate einer solchen Aufzeichnung (der
+Vor 0.9.3 wurden die Monate einer solchen Aufzeichnung (der
 verbrauchten Energie) mit der Summe angenommen, wie sie war, bis zu etwa
 60-mal zu hoch, und die Stunden und Tage nur bei einer Anzahl von bis zu 60
 je Stunde. Beim Laden der Aufzeichnungen wird ein gespeicherter Monat einer
@@ -495,7 +495,7 @@ geantwortet hat. Eine Hybridanlage ohne solche Zähler, deren
 `hs2`-Aufzeichnungen nicht geantwortet haben (zum Beispiel alle mit 404),
 erhält kein solches Attribut.
 
-Seit 0.9.3-beta.8 sind die Zeitraum-Entitäten der Wärme des Gateways
+Die Zeitraum-Entitäten der Wärme des Gateways sind
 (gesamt, Heizung, Warmwasser, auch die *(berechnet)*-Entitäten) und ihre
 Statistiken an jeder erkannten Hybridanlage (ein Hybrid-Manager oder eine
 Hybridanlage ist erkannt, oder die Anlagenart ist `hybrid`) nach dem Kessel

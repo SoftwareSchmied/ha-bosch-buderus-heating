@@ -7,14 +7,13 @@ circuits, domestic hot water, heat generators, or gateways.
 
 ## Operating the appliance or reconfiguring the integration
 
-From **0.8.2-beta.7**, **Configure > Operate appliance**
-opens the everyday controls dialog. It does not change the selected gateways
-or trigger rediscovery. **Reload values** in that dialog uses the latest cached
-polling results; it is not an integration reload or a new cloud request.
-See [Heating controls](heating-controls.md).
+**Configure > Operate appliance** opens the everyday controls dialog. It does
+not change the selected gateways or trigger rediscovery. **Reload values** in
+that dialog uses the latest cached polling results; it is not an integration
+reload or a new cloud request. See [Heating controls](heating-controls.md).
 
-An entry in the current format (every new entry, and every entry converted
-since 0.9.0) manages its gateways, polling and searches under the gear icon
+An entry in the current format (every new entry, and every entry converted from
+the older format) manages its gateways, polling and searches under the gear icon
 (**Configure**):
 
 - **Connections →** the cloud access **→ Search and select devices** selects

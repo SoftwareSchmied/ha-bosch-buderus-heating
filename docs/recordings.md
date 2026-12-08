@@ -297,7 +297,7 @@ monitoring instead of the paths of a K30 or K40 heat pump:
 They are read from the cloud for an iCom gateway whose plant kind is
 `heat_pump` (the heat source type `hs1/type` reports a heat pump, see
 [system components](system-components.md)); of the three boiler paths only
-the consumed energy is then asked. Since 0.9.3-beta.7 they are read as well for
+the consumed energy is then asked. They are read as well for
 an iCom hybrid system whose heat pump is reported (a heat pump type at one
 heat source and a boiler type at another): the plant kind stays `hybrid`,
 and its boiler series are read as on any boiler. A hybrid system known only
@@ -339,8 +339,8 @@ catches W and kW mixed up. Expected, untested on a real installation.
 
 The compressor and the electric heater have period entities of their own,
 *Total – Compressor electricity* and *Total – Electric heater electricity*,
-enabled by default since 0.9.3-beta.8. Since 0.9.3-beta.8 the environmental energy follows from
-these recordings as well: *Total – Environmental energy yesterday
+enabled by default. The environmental energy follows from these recordings
+as well: *Total – Environmental energy yesterday
 (calculated)* and the other four periods, the heat produced minus the
 electricity (compressor plus heater, a heater without any data in the period
 counted as 0 as in the electricity, with `parts_missing`). It has no value
@@ -349,7 +349,7 @@ data in the period, and it is enabled by default. An existing installation
 gets these entities enabled once with the update, unless you disabled them
 yourself.
 
-Confirmed on a real iCom heat pump (Compress 6000 AWM, 0.9.3-beta.7, #467):
+Confirmed on a real iCom heat pump (Compress 6000 AWM, #467):
 the heat produced and the electricity of yesterday, this month and this year
 matched the values of the manufacturer's app to its rounding
 (for example 40.17 kWh against 40.2 kWh heat yesterday, 15.07 kWh against
@@ -380,7 +380,7 @@ whose count is above its hours is corrected in the first run that knows the
 iCom gateway (`months_corrected`). A K30, K40 or other gateway reads its
 energy sums exactly as before.
 
-Up to 0.9.3-beta.5 the months of such a recording (the consumed energy)
+Before 0.9.3 the months of such a recording (the consumed energy)
 were taken with the sum as it was, up to about 60 times too high, and the hours
 and days only for a count of up to 60 per hour. When the recordings are loaded,
 a stored month of such a recording whose count is above its hours (only such
@@ -445,10 +445,9 @@ at least one recording under its heat source has answered. A hybrid system
 without such counters whose `hs2` recordings have not answered (for
 example all with 404) gets no such attribute.
 
-Since 0.9.3-beta.8 the period entities of the gateway's heat (total,
-heating, hot water, also the *(calculated)* ones) and their statistics are
-named after the boiler on every detected hybrid system (a hybrid manager or
-hybrid system is detected, or the plant kind is `hybrid`), for example
+The period entities of the gateway's heat (total, heating, hot water, also
+the *(calculated)* ones) and their statistics are named after the boiler on
+every detected hybrid system (a hybrid manager or hybrid system is detected, or the plant kind is `hybrid`), for example
 *Boiler – Total – Heat produced yesterday (system recording)* (in German
 *Kessel – Gesamt – Erzeugte Wärme gestern (Anlagenaufzeichnung)*), as the live
 entities are. Unique IDs stay; the entity IDs follow the names, on an existing

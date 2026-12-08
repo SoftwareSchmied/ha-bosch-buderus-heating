@@ -13,8 +13,7 @@ The technical details of the zones, schedules and discovery are in
 ## What is confirmed
 
 So far a TC100.2 (controller firmware 05.04.00, a system with five zones) has
-confirmed with this integration, with the test versions of 0.9.0 (issues 113
-and 122):
+confirmed with this integration (issues 113 and 122):
 
 - the zone readings (room temperature, active setpoint, zone names),
   switching a zone between manual mode and the schedule
@@ -69,7 +68,7 @@ diagnostics download (see [diagnostics](diagnostics.md)).
 | Away mode | On and off confirmed on a TC100.2, also the refused zone target while it is on; the away temperature reading looks right |
 | Zone locks for standby, zone or communication errors | Expected, untested |
 | Program selection | Confirmed on a TC100.2, with the program names on every zone |
-| Editing switch points | Expected, untested; the program form of a TC100.2 (with `name`, day programs without the weekday) is accepted from 0.9.0 |
+| Editing switch points | Expected, untested; the program form of a TC100.2 (with `name`, day programs without the weekday) is accepted |
 | Absence calendar | Creating and deleting a one-day absence confirmed on a TC100.2; changing an event and special days expected, untested |
 | Boost | On and off confirmed on a TC100.2; the boost settings readings look right |
 | Fireplace function | Expected, untested |
@@ -205,10 +204,10 @@ unknown and the zone can still be controlled.
   the zone status (idle, heat request, zone error, communication error or
   warning, low battery); the climate entity's action follows the status
   (heat request heating, idle idle). With a low battery or a communication
-  warning the zone goes on heating: since 0.9.3-beta.8 the action is heating
+  warning the zone goes on heating: the action is heating
   while the valve is open or the active setpoint lies above the room
   temperature, otherwise idle, and without these readings the last action
-  stays (before: unknown). The valve opening and the
+  stays. The valve opening and the
   optimum start with its heat-up rate (disabled by default); a binary sensor
   "Window open". The window sensor follows the special function the zone
   list reports for the zone (`window_open`); only where the list does not
@@ -221,8 +220,8 @@ unknown and the zone can still be controlled.
   the other details are expected, untested.*
 - **Open window detection:** a switch per zone and one for the system, and
   the system's open window duration and temperature where the controller
-  allows writing them (the system's settings enabled by default since
-  0.9.3-beta.8). A zone switch is refused while
+  allows writing them (the system's settings enabled by default). A zone
+  switch is refused while
   the controller does not offer the system's open window detection (not
   available). *Turning a zone's detection off and on is confirmed on a
   TC100.2; the system's settings are expected, untested.*
@@ -322,7 +321,7 @@ settings readings look right; everything else is expected, untested.*
   the boost is refused. A boost in a form the integration does not know
   completely is shown but not changed.
 - **Start room boost** (action `bosch_buderus_heating.start_room_boost`,
-  since 0.9.3-beta.7, *expected, untested on a real installation*): starts
+  *expected, untested on a real installation*): starts
   the boost for rooms you choose, with an optional duration in hours and
   temperature in °C. The target is the boost switch, the rooms are the room
   climate entities of the same controller. Before sending, the boost, the
@@ -338,7 +337,7 @@ settings readings look right; everything else is expected, untested.*
   boost is read again with the next cycle. `validate_only: true` only
   checks and answers. The answer lists the rooms, the duration, the
   temperature and `confirmed`. The values kept by the boost numbers are
-  not used by the action. Since 0.9.3-beta.8, with several boost switches,
+  not used by the action. With several boost switches,
   the rooms of every controller are checked first; a room of another
   controller stops the action before any boost starts. Example:
 
@@ -352,7 +351,7 @@ settings readings look right; everything else is expected, untested.*
     duration: 2
     temperature: 23
   ```
-- **Fireplace function:** a switch, enabled by default since 0.9.3-beta.8.
+- **Fireplace function:** a switch, enabled by default.
 
 ## Hot water
 
@@ -366,7 +365,7 @@ is expected, untested.*
   (eco or eco+, the levels of a heat pump), it offers these two as well.
   If the controller reports its heat source as a heat pump alone
   (`/heatSources/type`), all five modes are always offered, so eco can be
-  chosen again after comfort. Since 0.9.3-beta.7 a hybrid system counts like a
+  chosen again after comfort. A hybrid system counts like a
   boiler here: off, comfort and own program, plus the eco levels while the
   controller reports one. On these systems, after you switch away from an
   eco level, it is offered again only once the controller reports it. A controller that sends an empty list of modes
@@ -374,22 +373,19 @@ is expected, untested.*
   count such lists (`operation_mode_options_empty`). Both cases are expected,
   untested. If the controller reports the hot water mode as not available,
   there is no water heater entity.
-- The hot water setpoint (`temperatureLevels/high`) as a number. Since
-  0.9.3-beta.7 it is named **Hot water setpoint**, apart from the measured
-  hot water temperature next to it; from 0.9.0 it was called "Hot water
-  temperature", before that "Comfort start temperature", the name this level
-  has on other gateways. Since 0.9.3-beta.8 its entity ID follows this name
-  (`number.…_hot_water_setpoint`); an entity ID or a name you set yourself
-  stays. It follows the
-  step the controller reports; without one, since 0.9.3-beta.7 it takes 0.5 °C
-  steps from its minimum (expected, untested). Above 60 °C a notice about
-  the risk of scalding follows a confirmed change.
+- The hot water setpoint (`temperatureLevels/high`) as a number, named
+  **Hot water setpoint**, apart from the measured hot water temperature next
+  to it. Its entity ID follows this name (`number.…_hot_water_setpoint`); an
+  entity ID or a name you set yourself stays. It follows the step the
+  controller reports; without one, it takes 0.5 °C steps from its minimum
+  (expected, untested). Above 60 °C a notice about the risk of scalding
+  follows a confirmed change.
 - **Extra hot water:** a switch and its duration in minutes. The switch does
   not turn on while the duration is 0; set the duration first. In
   **Operate appliance** the duration is written before the switch.
 - **Thermal disinfection:** a switch, the weekday, the start time (in
   five-minute steps, unless the controller reports another step) and the
-  result of the last run. Since 0.9.3-beta.7 the switch, the day and the start time
+  result of the last run. The switch, the day and the start time
   are enabled by default for new installations, where the controller reports
   them as writable (a control reported as not writable is not created);
   entities you already have keep their state. Switching the disinfection off
@@ -401,7 +397,7 @@ is expected, untested.*
   the hot water program right now, calculated from its switch points and the
   controller's clock. It shows the levels as the program names them; with a
   boiler, eco and eco+ may mean off. The clock is read as
-  `/gateway/DateTime` or, since 0.9.3-beta.7, as `/gateway/dateTime`,
+  `/gateway/DateTime` or as `/gateway/dateTime`,
   whichever the gateway reports.
 - **Hot water at the appliance:** if the controller reports with the hot
   water mode that hot water is switched off or set to ECO at the appliance
@@ -421,7 +417,7 @@ hot water values without having hot water.
 *Expected, untested.*
 
 - Summer/winter switching by outdoor temperature (off or automatic) with its
-  heating limit, enabled by default since 0.9.3-beta.8, and night setback by
+  heating limit, enabled by default, and night setback by
   outdoor temperature (off or automatic) with its threshold, disabled by
   default.
 - The season mode, only when the controller offers at least two modes and
@@ -432,10 +428,10 @@ hot water values without having hot water.
 - A sensor for the operating season (heating, cooling, idle).
 - **Power demand** (in %) and **Supply temperature setpoint** (in °C) of the
   circuit, enabled by default, and the **Design outdoor temperature** (in
-  °C) as a diagnostic sensor, disabled by default. Before 0.9.3-beta.7 these
-  were disabled diagnostic sensors with technical names; they keep their
-  entity IDs, and on the update the first two are enabled unless you
-  disabled them yourself. A value in another unit is not shown (no
+  °C) as a diagnostic sensor, disabled by default. On an installation set up
+  before 0.9.3 these were disabled diagnostic sensors with technical names;
+  they keep their entity IDs, and on the update the first two are enabled
+  unless you disabled them yourself. A value in another unit is not shown (no
   conversion). They are readings only.
 - **For specialists, disabled by default:** the heating curve (base and end
   point), the minimum and maximum supply temperature and the room influence.
@@ -450,21 +446,19 @@ hot water values without having hot water.
   control. While the circuit uses another control (control strategy other
   than `weather`), a change is refused with a message, and **Operate
   appliance** does not show these settings.
-- **Control strategy** (since 0.9.3-beta.7, *expected, untested on a real
-  installation*): a selection between weather-compensated and
-  room-controlled control, a configuration entity disabled by default. It
-  exists only while the controller reports the leaf as writable and its
-  current value is one of the two; a circuit without a choice (`none`)
-  keeps the reading. **It changes how the heating circuit is controlled**:
-  change it only if you know what your system needs. A change reads the
-  value again, is sent once and read back; after a change to
-  weather-compensated control the heating curve and the other settings
-  above accept changes again without a restart.
-- **Cooling humidity synchronisation** (since 0.9.3-beta.7, *expected,
-  untested on a real installation*): a switch over the strings
-  `true`/`false`, a configuration entity enabled by default since
-  0.9.3-beta.8, only on a controller with cooling that lists the leaf as writable. A controller that
-  does not list it is never asked for it.
+- **Control strategy** (*expected, untested on a real installation*): a
+  selection between weather-compensated and room-controlled control, a
+  configuration entity disabled by default. It exists only while the
+  controller reports the leaf as writable and its current value is one of the
+  two; a circuit without a choice (`none`) keeps the reading. **It changes how
+  the heating circuit is controlled**: change it only if you know what your
+  system needs. A change reads the value again, is sent once and read back;
+  after a change to weather-compensated control the heating curve and the
+  other settings above accept changes again without a restart.
+- **Cooling humidity synchronisation** (*expected, untested on a real
+  installation*): a switch over the strings `true`/`false`, a configuration
+  entity enabled by default, only on a controller with cooling that lists the
+  leaf as writable. A controller that does not list it is never asked for it.
 - Installer settings (heating system type, room control type) are never
   written. Changing the heating system type resets the heating curve
   settings to their defaults, as the EasyControl and MyMode apps warn; change
@@ -473,12 +467,12 @@ hot water values without having hot water.
   written; it is at most a disabled reading.
 - A setting that the controller reports but that gets no control, for
   example because it is not writable, has a single season mode or reports
-  no limits, is shown by its read-only sensor: from 0.9.0 a diagnostic
-  sensor enabled by default. While the control exists, the sensor stays a
-  disabled duplicate. This applies only to entities created from 0.9.0; an
-  existing sensor keeps its setting, and you can enable it under
-  **Settings → Devices & services → Entities**. The same holds for the
-  temperature of the open window detection of the system.
+  no limits, is shown by its read-only sensor: a diagnostic sensor enabled
+  by default. While the control exists, the sensor stays a disabled duplicate.
+  This applies only to entities created with 0.9.0 or later; an existing
+  sensor keeps its setting, and you can enable it under **Settings → Devices &
+  services → Entities**. The same holds for the temperature of the open window
+  detection of the system.
 
 ## System, faults and maintenance
 
@@ -493,13 +487,13 @@ on a TC100.2; everything else is expected, untested.*
   comfortable, too humid) like in the EasyControl and MyMode apps is not
   offered; the humidity and the room temperature are both available for your
   own templates.
-- **Module versions** (since 0.9.3-beta.7): the firmware version and build of the
+- **Module versions:** the firmware version and build of the
   Wi-Fi module and the operating system and application version of the
   HomematicIP module, as diagnostic sensors disabled by default; read once,
   also when the controller does not list them. The network name, addresses
   and the MAC address stay excluded. *Expected, untested.*
-- **Controller temperature offset** (since 0.9.3-beta.7, *expected,
-  untested on a real installation*): a number for the controller's own
+- **Controller temperature offset** (*expected, untested on a real
+  installation*): a number for the controller's own
   temperature offset, a configuration entity disabled by default, only
   while the controller reports it as writable with limits in °C or K. A
   value outside the limits or off the step the controller reports is
@@ -509,7 +503,7 @@ on a TC100.2; everything else is expected, untested.*
   a separate setting with its own name.
 - Binary sensors **Locking fault** (the appliance is locked out until a
   manual reset), **Blocking fault** (clears on its own), **Maintenance due**
-  and **Refill needed**. Since 0.9.3-beta.7 the refill flag is read once per
+  and **Refill needed**. The refill flag is read once per
   discovery also when the controller does not list it; a controller without
   it answers HTTP 500 and gets no sensor. *Expected, untested.*
 - **Heating operation**, **Hot water preparation** and **Electric heater**
@@ -559,7 +553,7 @@ on a TC100.2; everything else is expected, untested.*
 on a TC100.2, nothing was switched or compared against the app.*
 
 - **Automatic absence** and **Notification light** are switches over the
-  strings `true`/`false`, enabled by default since 0.9.3-beta.8. They exist only while the
+  strings `true`/`false`, enabled by default. They exist only while the
   controller offers the leaf as writable with these two values; a plant that
   reports another format gets no switch. The list of users of the automatic
   absence is never read.
@@ -569,20 +563,19 @@ on a TC100.2, nothing was switched or compared against the app.*
 - **Presence sensor setting** (the controller's text value, disabled by
   default, diagnostic): writable on the controller but shown as a reading
   only.
-- **Hydraulic balancing** (since 0.9.3-beta.7, *expected, untested on a
-  real installation*): a switch over the strings `true`/`false`, a
-  configuration entity disabled by default, only while the controller
-  reports the leaf as writable with one of these values. **It acts on every
-  valve of the system**, and a wrong setting may only show much later; there
-  is no extra confirmation step. A change reads the value
-  again, is sent once and read back. The binary sensor **Hydraulic
-  balancing** (disabled by default, diagnostic) stays as it was.
-- **Readings of `true`/`false`** (since 0.9.3-beta.7): the reading of
+- **Hydraulic balancing** (*expected, untested on a real installation*): a
+  switch over the strings `true`/`false`, a configuration entity disabled by
+  default, only while the controller reports the leaf as writable with one of
+  these values. **It acts on every valve of the system**, and a wrong setting
+  may only show much later; there is no extra confirmation step. A change
+  reads the value again, is sent once and read back. The binary sensor
+  **Hydraulic balancing** (disabled by default, diagnostic) exists as well.
+- **Readings of `true`/`false`:** the reading of
   every setting the controller reports with the strings `true`/`false`
   shows on or off, as a switch does: child lock, repeater function, away
   mode, fireplace function, automatic absence, notification light,
   hydraulic balancing and cooling humidity synchronisation, and the
-  read-only whisper mode and valve calibration. Up to 0.9.3-beta.6 the
+  read-only whisper mode and valve calibration. Before 0.9.3 the
   child lock, the away mode and the whisper mode showed the raw value;
   automations that compare them with `true` or `false` need `on` or
   `off`.
@@ -621,8 +614,8 @@ and hot water and the daily mean outdoor temperature.
   controller keeps, page by page from its oldest day, with the same limit
   of eight requests per run; a long history can take more than a day.
   Changed days are recalculated up to 31 days back.
-- **Reading the whole history again once:** after the update to
-  0.9.3-beta.7 an existing import reads the whole history once more, next to
+- **Reading the whole history again once:** after an update from a version
+  before 0.9.3 an existing import reads the whole history once more, next to
   the import of new days and within the same request limit. When it has
   reached the running day, all sums of the statistics are written anew in
   one go: this adds days older than the previous 400-day limit and the gas
@@ -649,9 +642,8 @@ and hot water and the daily mean outdoor temperature.
   are no longer shown. If the controller refuses the hourly
   values (HTTP 400 or 404), they are not asked again until its firmware
   changes. When the requests of a run end between two pages of hourly
-  values, the next run goes on at the page of the unfinished day (since
-  0.9.3-beta.8; before, every run started again at the first page, so days on
-  later pages never got their hours); after the last page the next run
+  values, the next run goes on at the page of the unfinished day; after the
+  last page the next run
   starts at the first page again.
 - **Costs (calculated):** for the electricity and gas values a cost
   statistic is imported next to each value, named "… cost (calculated)",
@@ -661,26 +653,27 @@ and hot water and the daily mean outdoor temperature.
   controller, otherwise the one of Home Assistant. A day is priced when it
   is imported, so a price change applies from the next new day on; a first
   import prices all days with the current price. When the whole history is
-  read again (once after the update to 0.9.3-beta.7, and after a new
+  read again (once after an update from a version before 0.9.3, and after a new
   correction factor), the days of the last 31 days keep their price; older
   days are priced with the current price, so their recorded costs can
   change. If the gas unit has never been read, the controller answers it
   with a server error and the gas price of the energy view depends on it,
   the import waits for it (at most a day) so that no day is stored without
   its gas cost; without such a price (no gas price, or the per-kWh gas
-  tariff of a hybrid system) nothing waits. Since 0.9.3-beta.8 nothing waits
-  either on a controller whose heat source type is a heat pump alone: it
-  burns no gas even if the controller reports a gas price. After the update to
-  0.9.3-beta.7 the first run reads the gas unit again before it prices
-  anything, unless the previous version had already read kWh. The gas price of the
-  energy view is per unit of the selected gas unit, so the kWh are
-  converted first (natural gas or LPG per m³, MBtu, litres); the gas
-  tariff of a hybrid system is a price per kWh and is used as it is. For litres the kWh are converted to litres
-  before the price is applied; the controller's own view multiplies the
-  kWh directly by the litre price, which comes out about ten times higher.
-  An oil hybrid is always priced per litre. Without a valid price there is
-  no cost statistic. Whether the **Energy** dashboard lets you choose such
-  an external cost statistic depends on Home Assistant.
+  tariff of a hybrid system) nothing waits. Nothing waits either on a
+  controller whose heat source type is a heat pump alone: it
+  burns no gas even if the controller reports a gas price. After an update
+  from a version before 0.9.3 the first run reads the gas unit again before it
+  prices anything, unless the previous version had already read kWh. The gas
+  price of the energy view is per unit of the selected gas unit, so the kWh
+  are converted first (natural gas or LPG per m³, MBtu, litres); the gas
+  tariff of a hybrid system is a price per kWh and is used as it is. For
+  litres the kWh are converted to litres before the price is applied; the
+  controller's own view multiplies the kWh directly by the litre price, which
+  comes out about ten times higher. An oil hybrid is always priced per litre.
+  Without a valid price there is no cost statistic. Whether the **Energy**
+  dashboard lets you choose such an external cost statistic depends on Home
+  Assistant.
 - **Environmental energy (calculated):** the heat of the heat pump less its
   electricity, for heating, hot water, cooling and in total
   ("Environmental energy … (calculated, kWh expected)"). Cooling is
@@ -765,13 +758,13 @@ as missing), and they are refreshed with the slow readings. The history paths (`
 ## Radio devices
 
 Every radio device in the controller's device list becomes its own device
-below the controller, with its zone as the suggested area. Since
-0.9.3-beta.8 a new device takes the name its list entry carries (the name
+below the controller, with its zone as the suggested area. A new device
+takes the name its list entry carries (the name
 given in the app, sent in Base64 like the zone names); without one it is
-named after its type and list ID (for example "Radiator thermostat 2"), as
-before. A device created before keeps its name and entity IDs. *On a TC100.2 the
-eight radiator thermostats appear as separate devices in the right areas,
-and their battery and valve state look right.*
+named after its type and list ID (for example "Radiator thermostat 2"). A
+device created by a version before 0.9.3 keeps its name and entity IDs. *On a
+TC100.2 the eight radiator thermostats appear as separate devices in the right
+areas, and their battery and valve state look right.*
 
 - **Read** *(otherwise expected, untested):* "Battery low" (enabled),
   "Radio signal" (disabled by default) and the firmware version; for
@@ -783,13 +776,12 @@ and their battery and valve state look right.*
   error position, or that its adaption waits (for example because the
   thermostat is not mounted correctly); its attribute `valve_problems` names
   the states.
-- **Settings** *(expected, untested):* the child lock (enabled by default
-  since 0.9.3-beta.8), the temperature offset (only while the device uses
+- **Settings** *(expected, untested):* the child lock (enabled by
+  default), the temperature offset (only while the device uses
   it) and the sensitivity of the open window detection (high, medium, low),
   both disabled by default. Where the
   child lock is not writable, there is no switch; its reading shows the
-  child lock as on or off (a diagnostic entity, enabled; up to 0.9.3-beta.6
-  the raw value `true`/`false`). The
+  child lock as on or off (a diagnostic entity, enabled). The
   sensitivity offers only the levels that lie within the limits and on the
   step the device reports; with limits that leave fewer than two levels
   there is no selection, and the diagnostics count it as
@@ -799,26 +791,25 @@ and their battery and valve state look right.*
   confirmed yet. The offset and the sensitivity are temperature differences: limits in
   °C, in K or without a unit count alike, within ±10 K; a device that
   reports them in °F gets no control.
-- **Calibrate valve** (since 0.9.3-beta.7, *expected, untested on a real
-  installation*): a button for each radiator thermostat whose calibration
-  leaf the controller reports as writable, a configuration entity disabled
-  by default. **The valve moves through its whole range**; calibration can
-  take up to a minute. A press reads the valve status first, sends the
-  calibration once and then reads the valve status every 10 seconds for up
-  to one minute. The attribute `calibration_result` shows `running`
-  while the status is read, then `confirmed` (the valve reported a running
-  or newly finished adaption), `problem` (the valve reported a problem
-  state) or `sent_not_confirmed` (no such state within the minute),
-  `calibration_finished_at` the time. A second press before the first one
-  is sent or while the status is still read is refused without sending.
-- **Repeater function** (since 0.9.3-beta.7, *expected, untested on a real
-  installation*): a switch for a plug-in repeater whose repeater leaf the
-  controller reports as writable with the strings `true`/`false`, a
-  configuration entity disabled by default. Where the leaf is not writable,
-  there is no switch; its reading shows the repeater function as on or off
-  (a diagnostic entity, enabled). Other device types are never
-  asked for it; the diagnostics count the device types and the form of the
-  leaf, without identifiers.
+- **Calibrate valve** (*expected, untested on a real installation*): a button
+  for each radiator thermostat whose calibration leaf the controller reports
+  as writable, a configuration entity disabled by default. **The valve moves
+  through its whole range**; calibration can take up to a minute. A press
+  reads the valve status first, sends the calibration once and then reads the
+  valve status every 10 seconds for up to one minute. The attribute
+  `calibration_result` shows `running` while the status is read, then
+  `confirmed` (the valve reported a running or newly finished adaption),
+  `problem` (the valve reported a problem state) or `sent_not_confirmed` (no
+  such state within the minute), `calibration_finished_at` the time. A second
+  press before the first one is sent or while the status is still read is
+  refused without sending.
+- **Repeater function** (*expected, untested on a real installation*): a
+  switch for a plug-in repeater whose repeater leaf the controller reports as
+  writable with the strings `true`/`false`, a configuration entity disabled by
+  default. Where the leaf is not writable, there is no switch; its reading
+  shows the repeater function as on or off (a diagnostic entity, enabled).
+  Other device types are never asked for it; the diagnostics count the device
+  types and the form of the leaf, without identifiers.
 - **Never written:** the whisper mode. Radio devices are paired and removed
   on the controller or in the EasyControl or MyMode app: pairing needs the
   device's radio key, which the integration never reads.
@@ -857,8 +848,8 @@ The integration keeps the load on the cloud bounded:
 - **Never read:** the radio key and radio identifier of each device, user,
   installer, password, location and phone data, and the single event
   entries (`/events/evN`, `/events/activeEvent`): the event lists hold the
-  events, and the entries are only written. An inventory stored by an
-  earlier test version drops them.
+  events, and the entries are only written. A stored inventory that still
+  holds them drops them.
 - **Energy history:** at most eight requests every three hours.
 
 On the large synthetic test controller with all functions active, the setup
@@ -871,20 +862,20 @@ rules.
 ## A short cloud blip
 
 A refresh that fails without an answer (no connection, timeout, server error,
-request limit) no longer turns the room controller entities `unavailable` for a
+request limit) does not turn the room controller entities `unavailable` for a
 minute. The boost switch and its numbers, the operating season, the hot-water
 sensors and the disinfection time, the window sensitivity and valve problems of
 the radio devices, the heating program selection and the event calendar keep
 their last values while at most three refreshes in a row failed and the outage
 began less than five minutes ago, like the generic controls and every other
 cloud family. The zones, the radio device values, the system entities and the
-climate entities already stayed shown within the validity of their readings
-and keep doing so. During that time a change is refused with the message that the
-cloud is not reachable, and nothing is sent; a change always reads the setting
-again first. A rejected sign-in, a stopped source, an unexpected error and an
-explicit answer such as 403 or 404 are never held. See
-[a short cloud blip](reading-validity.md#a-short-cloud-blip). Expected, not yet
-observed on a real controller.
+climate entities stay shown within the validity of their readings. During that
+time a change is refused with the message that the cloud is not reachable, and
+nothing is sent; a change always reads the setting again first. A rejected
+sign-in, a stopped source, an unexpected error and an explicit answer such as
+403 or 404 are never held. See [a short cloud
+blip](reading-validity.md#a-short-cloud-blip). Expected, not yet observed on a
+real controller.
 
 ## Sign-in, local access and older firmware
 
@@ -924,8 +915,7 @@ unter
 ### Was bestätigt ist
 
 Bisher hat ein TC100.2 (Reglerfirmware 05.04.00, eine Anlage mit fünf Zonen)
-mit dieser Integration bestätigt, mit den Testversionen von 0.9.0 (Issues 113
-und 122):
+mit dieser Integration bestätigt (Issues 113 und 122):
 
 - das Lesen der Zonen (Raumtemperatur, aktiver Sollwert, Zonennamen), das
   Umschalten einer Zone zwischen manuellem Betrieb und Zeitprogramm
@@ -983,7 +973,7 @@ Diagnose-Download (siehe [Diagnose](diagnostics.de.md)).
 | Abwesenheitsmodus | Ein und aus bestätigt an einem TC100.2, auch das abgelehnte Zonenziel, solange er an ist; die Abwesenheitstemperatur sieht stimmig aus |
 | Zonensperren bei Standby, Zonen- oder Kommunikationsfehler | Erwartet, ungetestet |
 | Programmauswahl | Bestätigt an einem TC100.2, mit den Programmnamen auf jeder Zone |
-| Schaltpunkte bearbeiten | Erwartet, ungetestet; die Programmform eines TC100.2 (mit `name`, Tagesprogramme ohne Wochentag) wird ab 0.9.0 angenommen |
+| Schaltpunkte bearbeiten | Erwartet, ungetestet; die Programmform eines TC100.2 (mit `name`, Tagesprogramme ohne Wochentag) wird angenommen |
 | Abwesenheitskalender | Anlegen und Löschen einer eintägigen Abwesenheit bestätigt an einem TC100.2; ein Ereignis ändern und Sondertage erwartet, ungetestet |
 | Boost | Ein und aus bestätigt an einem TC100.2; die Werte der Boost-Einstellungen sehen stimmig aus |
 | Kaminfunktion | Erwartet, ungetestet |
@@ -1133,9 +1123,9 @@ unbekannt, und die Zone lässt sich trotzdem bedienen.
   Kommunikationsfehler oder -warnung, Batterie schwach); die Aktion der
   Klimaentität folgt dem Status (Wärmeanforderung heizen, Leerlauf Leerlauf).
   Bei schwacher Batterie oder einer Kommunikationswarnung heizt die Zone
-  weiter: Seit 0.9.3-beta.8 ist die Aktion heizen, solange das Ventil offen
+  weiter: Die Aktion ist heizen, solange das Ventil offen
   ist oder der aktive Sollwert über der Raumtemperatur liegt, sonst Leerlauf,
-  und ohne diese Werte bleibt die letzte Aktion (vorher: unbekannt). Dazu die
+  und ohne diese Werte bleibt die letzte Aktion. Dazu die
   Ventilöffnung und der optimierte Start mit seiner Aufheizrate (standardmäßig
   deaktiviert) sowie ein Binärsensor **Fenster offen**. Der Fenstersensor folgt
   der Sonderfunktion, die die Zonenliste für die Zone meldet
@@ -1148,8 +1138,8 @@ unbekannt, und die Zone lässt sich trotzdem bedienen.
   einem TC100.2 stimmig aus; die übrigen Details sind erwartet, ungetestet.*
 - **Fenster-offen-Erkennung:** ein Schalter je Zone und einer für das System
   sowie Dauer und Temperatur der Fenster-offen-Erkennung des Systems, wo der
-  Regler das Schreiben erlaubt (die Einstellungen des Systems seit
-  0.9.3-beta.8 standardmäßig aktiviert). Ein Zonenschalter wird abgelehnt,
+  Regler das Schreiben erlaubt (die Einstellungen des Systems standardmäßig
+  aktiviert). Ein Zonenschalter wird abgelehnt,
   solange der Regler die Fenster-offen-Erkennung des Systems nicht anbietet
   (nicht verfügbar). *Aus- und Einschalten der Erkennung einer Zone ist an
   einem TC100.2 bestätigt; die Einstellungen des Systems sind erwartet,
@@ -1258,7 +1248,7 @@ ungetestet.*
   nennt, wird der Boost abgelehnt. Ein Boost in einer Form, die die
   Integration nicht vollständig kennt, wird angezeigt, aber nicht geändert.
 - **Raum-Boost starten** (Aktion `bosch_buderus_heating.start_room_boost`,
-  seit 0.9.3-beta.7, *erwartet, an keiner echten Anlage getestet*): startet
+  *erwartet, an keiner echten Anlage getestet*): startet
   den Boost für Räume, die du wählst, mit einer optionalen Dauer in Stunden
   und Temperatur in °C. Ziel ist der Boost-Schalter, die Räume sind die
   Raum-Klimaentitäten desselben Reglers. Vor dem Senden werden Boost,
@@ -1274,7 +1264,7 @@ ungetestet.*
   mit dem nächsten Zyklus erneut gelesen. `validate_only: true` prüft nur
   und antwortet. Die Antwort nennt die Räume, die Dauer, die Temperatur und
   `confirmed`. Die Werte, die die Boost-Zahlen behalten, verwendet die Aktion
-  nicht. Seit 0.9.3-beta.8 werden bei mehreren Boost-Schaltern zuerst die
+  nicht. Bei mehreren Boost-Schaltern werden zuerst die
   Räume jedes Reglers geprüft; ein Raum eines anderen Reglers beendet die
   Aktion, bevor ein Boost startet. Beispiel:
 
@@ -1288,7 +1278,7 @@ ungetestet.*
     duration: 2
     temperature: 23
   ```
-- **Kaminfunktion:** ein Schalter, seit 0.9.3-beta.8 standardmäßig aktiviert.
+- **Kaminfunktion:** ein Schalter, standardmäßig aktiviert.
 
 ### Warmwasser
 
@@ -1302,8 +1292,8 @@ stimmig aus; alles andere ist erwartet, ungetestet.*
   Eco-Stufen meldet (Eco oder Eco+, die Stufen einer Wärmepumpe), bietet er
   auch diese beiden an. Meldet der Regler als Wärmeerzeuger allein eine
   Wärmepumpe (`/heatSources/type`), werden immer alle fünf Betriebsarten
-  angeboten, sodass Eco nach Komfort wieder wählbar ist. Seit 0.9.3-beta.7
-  zählt eine Hybridanlage hier wie ein Kessel: Aus, Komfort und Eigenes
+  angeboten, sodass Eco nach Komfort wieder wählbar ist. Eine Hybridanlage
+  zählt hier wie ein Kessel: Aus, Komfort und Eigenes
   Programm, dazu die Eco-Stufen, solange der Regler eine davon meldet. Auf
   diesen Anlagen wird eine Eco-Stufe, nachdem du von ihr weggeschaltet hast,
   erst wieder angeboten, wenn der Regler sie meldet. Ein Regler, der eine
@@ -1312,14 +1302,12 @@ stimmig aus; alles andere ist erwartet, ungetestet.*
   (`operation_mode_options_empty`). Beide Fälle sind erwartet, ungetestet.
   Meldet der Regler die Warmwasser-Betriebsart als nicht verfügbar, gibt es
   keine Warmwasserbereiter-Entität.
-- Der Warmwasser-Sollwert (`temperatureLevels/high`) als Zahl. Seit
-  0.9.3-beta.7 heißt er **Warmwasser-Sollwert**, getrennt von der gemessenen
-  Warmwassertemperatur daneben; ab 0.9.0 hieß er „Warmwassertemperatur“,
-  davor „Komfort-Starttemperatur“, wie diese Stufe an anderen Gateways heißt.
-  Seit 0.9.3-beta.8 folgt seine Entitäts-ID diesem Namen
+- Der Warmwasser-Sollwert (`temperatureLevels/high`) als Zahl, benannt
+  **Warmwasser-Sollwert**, getrennt von der gemessenen Warmwassertemperatur
+  daneben. Seine Entitäts-ID folgt diesem Namen
   (`number.…_hot_water_setpoint`); eine Entitäts-ID oder ein Name, den du
   selbst gesetzt hast, bleibt. Er folgt der Schrittweite, die der Regler
-  meldet; ohne Angabe nimmt er seit 0.9.3-beta.7 Schritte von 0,5 °C ab
+  meldet; ohne Angabe nimmt er Schritte von 0,5 °C ab
   seinem Minimum (erwartet, ungetestet). Über 60 °C folgt einer bestätigten
   Änderung ein Hinweis auf die Verbrühungsgefahr.
 - **Extra-Warmwasser:** ein Schalter und seine Dauer in Minuten. Der Schalter
@@ -1327,8 +1315,8 @@ stimmig aus; alles andere ist erwartet, ungetestet.*
   In **Anlage bedienen** wird die Dauer vor dem Schalter geschrieben.
 - **Thermische Desinfektion:** ein Schalter, der Wochentag, die Startzeit (in
   Fünf-Minuten-Schritten, sofern der Regler keine andere Schrittweite meldet)
-  und das Ergebnis des letzten Laufs. Seit 0.9.3-beta.7 sind Schalter, Tag
-  und Startzeit bei neuen Installationen standardmäßig aktiviert, wo der
+  und das Ergebnis des letzten Laufs. Schalter, Tag und Startzeit sind
+  bei neuen Installationen standardmäßig aktiviert, wo der
   Regler sie als schreibbar meldet (ein als nicht schreibbar gemeldetes
   Bedienelement wird nicht angelegt); vorhandene Entitäten behalten ihren
   Zustand. Das Ausschalten der Desinfektion schreibt sofort und zeigt danach
@@ -1340,7 +1328,7 @@ stimmig aus; alles andere ist erwartet, ungetestet.*
   Stufe des Warmwasserprogramms in diesem Moment, berechnet aus seinen
   Schaltpunkten und der Uhr des Reglers. Sie zeigt die Stufen so, wie das
   Programm sie nennt; bei einem Kessel können Eco und Eco+ aus bedeuten. Die
-  Uhr wird als `/gateway/DateTime` oder, seit 0.9.3-beta.7, als
+  Uhr wird als `/gateway/DateTime` oder als
   `/gateway/dateTime` gelesen, je nachdem, was das Gateway meldet.
 - **Warmwasser am Gerät:** Meldet der Regler mit der Warmwasser-Betriebsart,
   dass Warmwasser am Gerät ausgeschaltet oder auf ECO gestellt ist (ein kurzer
@@ -1362,7 +1350,7 @@ haben.
 *Erwartet, ungetestet.*
 
 - Sommer-/Winterumschaltung nach Außentemperatur (aus oder automatisch) mit
-  ihrer Heizgrenze, seit 0.9.3-beta.8 standardmäßig aktiviert, und
+  ihrer Heizgrenze, standardmäßig aktiviert, und
   Nachtabsenkung nach Außentemperatur (aus oder automatisch) mit ihrer
   Schwelle, standardmäßig deaktiviert.
 - Der Saisonbetrieb, nur wenn der Regler mindestens zwei Betriebsarten
@@ -1375,7 +1363,8 @@ haben.
 - **Leistungsanforderung** (in %) und **Vorlauf-Sollwert** (in °C) des
   Heizkreises, standardmäßig aktiviert, und die
   **Auslegungs-Außentemperatur** (in °C) als Diagnosesensor, standardmäßig
-  deaktiviert. Vor 0.9.3-beta.7 waren das deaktivierte Diagnosesensoren mit
+  deaktiviert. Bei einer vor 0.9.3 eingerichteten Installation waren das
+  deaktivierte Diagnosesensoren mit
   technischen Namen; sie behalten ihre Entitäts-IDs, und beim Update werden
   die ersten beiden aktiviert, außer du hast sie selbst deaktiviert. Ein Wert
   in einer anderen Einheit wird nicht angezeigt (keine Umrechnung). Es sind
@@ -1394,19 +1383,19 @@ haben.
   Solange der Heizkreis eine andere Regelung verwendet (Regelungsart nicht
   `weather`), wird eine Änderung mit einer Meldung abgelehnt, und
   **Anlage bedienen** zeigt diese Einstellungen nicht.
-- **Regelungsart** (seit 0.9.3-beta.7, *erwartet, an keiner echten Anlage
-  getestet*): eine Auswahl zwischen witterungsgeführter und raumgeführter
-  Regelung, eine standardmäßig deaktivierte Konfigurations-Entität. Sie
-  existiert nur, solange der Regler das Blatt als schreibbar meldet und sein
-  aktueller Wert einer der beiden ist; ein Heizkreis ohne Wahl (`none`)
-  behält die Anzeige. **Sie ändert, wie der Heizkreis geregelt wird.** Ändere
-  sie nur, wenn du weißt, was deine Anlage braucht. Eine Änderung liest den
-  Wert erneut, wird einmal gesendet und zurückgelesen; nach einem Wechsel zur
+- **Regelungsart** (*erwartet, an keiner echten Anlage getestet*): eine
+  Auswahl zwischen witterungsgeführter und raumgeführter Regelung, eine
+  standardmäßig deaktivierte Konfigurations-Entität. Sie existiert nur,
+  solange der Regler das Blatt als schreibbar meldet und sein aktueller Wert
+  einer der beiden ist; ein Heizkreis ohne Wahl (`none`) behält die Anzeige.
+  **Sie ändert, wie der Heizkreis geregelt wird.** Ändere sie nur, wenn du
+  weißt, was deine Anlage braucht. Eine Änderung liest den Wert erneut, wird
+  einmal gesendet und zurückgelesen; nach einem Wechsel zur
   witterungsgeführten Regelung nehmen die Heizkurve und die übrigen
   Einstellungen oben ohne Neustart wieder Änderungen an.
-- **Feuchte-Synchronisation Kühlung** (seit 0.9.3-beta.7, *erwartet, an
-  keiner echten Anlage getestet*): ein Schalter über die Zeichenketten
-  `true`/`false`, eine seit 0.9.3-beta.8 standardmäßig aktivierte
+- **Feuchte-Synchronisation Kühlung** (*erwartet, an keiner echten Anlage
+  getestet*): ein Schalter über die Zeichenketten `true`/`false`, eine
+  standardmäßig aktivierte
   Konfigurations-Entität, nur an einem Regler mit Kühlung, der das Blatt als
   schreibbar auflistet. Ein Regler, der es nicht auflistet, wird nie danach
   gefragt.
@@ -1419,10 +1408,10 @@ haben.
 - Eine Einstellung, die der Regler meldet, die aber kein Bedienelement
   bekommt, zum Beispiel weil sie nicht schreibbar ist, nur einen Saisonbetrieb
   hat oder keine Grenzen meldet, wird von ihrem nur lesenden Sensor gezeigt:
-  ab 0.9.0 ein standardmäßig aktivierter Diagnosesensor. Solange das
+  ein standardmäßig aktivierter Diagnosesensor. Solange das
   Bedienelement existiert, bleibt der Sensor ein deaktiviertes Duplikat. Das
-  gilt nur für Entitäten, die ab 0.9.0 angelegt wurden; ein vorhandener Sensor
-  behält seine Einstellung, und du kannst ihn unter
+  gilt nur für Entitäten, die mit 0.9.0 oder später angelegt wurden; ein
+  vorhandener Sensor behält seine Einstellung, und du kannst ihn unter
   **Einstellungen → Geräte & Dienste → Entitäten** aktivieren. Dasselbe gilt
   für die Temperatur der Fenster-offen-Erkennung des Systems.
 
@@ -1439,13 +1428,13 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   trocken, behaglich, zu feucht) wie in EasyControl und MyMode gibt es
   nicht; Luftfeuchte und Raumtemperatur stehen beide für eigene Vorlagen
   bereit.
-- **Modulversionen (seit 0.9.3-beta.7):** Firmwareversion und Build des
+- **Modulversionen:** Firmwareversion und Build des
   WLAN-Moduls sowie Betriebssystem- und Anwendungsversion des
   HomematicIP-Moduls als standardmäßig deaktivierte Diagnosesensoren; einmal
   gelesen, auch wenn der Regler sie nicht auflistet. Netzwerkname, Adressen
   und MAC-Adresse bleiben ausgeschlossen. *Erwartet, ungetestet.*
-- **Temperatur-Offset des Reglers** (seit 0.9.3-beta.7, *erwartet, an keiner
-  echten Anlage getestet*): eine Zahl für den eigenen Temperatur-Offset des
+- **Temperatur-Offset des Reglers** (*erwartet, an keiner echten Anlage
+  getestet*): eine Zahl für den eigenen Temperatur-Offset des
   Reglers, eine standardmäßig deaktivierte Konfigurations-Entität, nur
   solange der Regler ihn als schreibbar mit Grenzen in °C oder K meldet. Ein
   Wert außerhalb der Grenzen oder neben der Schrittweite, die der Regler
@@ -1455,8 +1444,8 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   Funkgeräts (siehe unten) ist eine eigene Einstellung mit eigenem Namen.
 - Binärsensoren **Verriegelnde Störung** (das Gerät ist bis zu einem
   manuellen Reset gesperrt), **Blockierende Störung** (verschwindet von
-  selbst), **Wartung fällig** und **Nachfüllen erforderlich**. Seit
-  0.9.3-beta.7 wird das Kennzeichen zum Nachfüllen einmal je Discovery
+  selbst), **Wartung fällig** und **Nachfüllen erforderlich**. Das
+  Kennzeichen zum Nachfüllen wird einmal je Discovery
   gelesen, auch wenn der Regler es nicht auflistet; ein Regler ohne dieses
   Kennzeichen antwortet mit HTTP 500 und bekommt keinen Sensor. *Erwartet,
   ungetestet.*
@@ -1511,7 +1500,7 @@ JSON-Typen wurden an einem TC100.2 gesehen, nichts wurde geschaltet oder mit
 der App verglichen.*
 
 - **Auto-Abwesenheit** und **Benachrichtigungslicht** sind Schalter über die
-  Zeichenketten `true`/`false`, seit 0.9.3-beta.8 standardmäßig aktiviert.
+  Zeichenketten `true`/`false`, standardmäßig aktiviert.
   Es gibt sie nur, solange der Regler das Blatt als schreibbar mit diesen
   beiden Werten anbietet; eine Anlage, die ein anderes Format meldet, bekommt
   keinen Schalter. Die Liste der Benutzer der Auto-Abwesenheit wird nie
@@ -1521,21 +1510,21 @@ der App verglichen.*
   standardmäßig deaktiviert).
 - **Einstellung Präsenzsensor** (der Textwert des Reglers, standardmäßig
   deaktiviert, Diagnose): am Regler schreibbar, aber nur als Anzeige gezeigt.
-- **Hydraulischer Abgleich** (seit 0.9.3-beta.7, *erwartet, an keiner echten
-  Anlage getestet*): ein Schalter über die Zeichenketten `true`/`false`, eine
+- **Hydraulischer Abgleich** (*erwartet, an keiner echten Anlage
+  getestet*): ein Schalter über die Zeichenketten `true`/`false`, eine
   standardmäßig deaktivierte Konfigurations-Entität, nur solange der Regler
   das Blatt als schreibbar mit einem dieser Werte meldet. Der Schalter
   **wirkt auf jedes Ventil der Anlage**, und eine falsche Einstellung zeigt
   sich unter Umständen erst viel später; es gibt keinen zusätzlichen
   Bestätigungsschritt. Eine Änderung liest den Wert erneut, wird einmal
   gesendet und zurückgelesen. Der Binärsensor **Hydraulischer Abgleich**
-  (standardmäßig deaktiviert, Diagnose) bleibt, wie er war.
-- **Lesewerte mit `true`/`false` (seit 0.9.3-beta.7):** Der Lesewert jeder
+  (standardmäßig deaktiviert, Diagnose) gibt es ebenfalls.
+- **Lesewerte mit `true`/`false`:** Der Lesewert jeder
   Einstellung, die der Regler mit den Zeichenketten `true`/`false` meldet,
   zeigt ein oder aus, wie ein Schalter: Kindersicherung, Repeater-Funktion,
   Abwesenheitsmodus, Kaminfunktion, Auto-Abwesenheit, Benachrichtigungslicht,
   Hydraulischer Abgleich und Feuchte-Synchronisation Kühlung sowie die nur
-  lesenden Werte Flüstermodus und Ventilkalibrierung. Bis 0.9.3-beta.6 zeigten
+  lesenden Werte Flüstermodus und Ventilkalibrierung. Vor 0.9.3 zeigten
   Kindersicherung, Abwesenheitsmodus und Flüstermodus den Rohwert;
   Automationen, die sie mit `true` oder `false` vergleichen, brauchen `on`
   oder `off`.
@@ -1576,15 +1565,16 @@ des Tages.
   derselben Grenze von acht Anfragen je Lauf; eine lange Historie kann mehr
   als einen Tag dauern. Geänderte Tage werden bis zu 31 Tage zurück neu
   berechnet.
-- **Einmaliges erneutes Lesen der ganzen Historie:** Nach dem Update auf
-  0.9.3-beta.7 liest eine bestehende Übernahme die ganze Historie noch einmal,
-  neben der Übernahme neuer Tage und innerhalb derselben Anfragegrenze. Hat
-  sie den laufenden Tag erreicht, werden alle Summen der Statistiken in einem
-  Zug neu geschrieben: So kommen Tage hinzu, die älter als die bisherige
-  Grenze von 400 Tagen sind, und die Gaswerte, die vorher ausgelassen wurden.
-  Die Statistik-IDs bleiben gleich; jede Summe setzt bei der aufgezeichneten
-  Zeile vor dem ältesten Tag des Reglers fort und läuft daher nie rückwärts.
-  Bis dahin bleiben die aufgezeichneten Statistiken, wie sie sind.
+- **Einmaliges erneutes Lesen der ganzen Historie:** Nach einem Update von
+  einer Version vor 0.9.3 liest eine bestehende Übernahme die ganze Historie
+  noch einmal, neben der Übernahme neuer Tage und innerhalb derselben
+  Anfragegrenze. Hat sie den laufenden Tag erreicht, werden alle Summen der
+  Statistiken in einem Zug neu geschrieben: So kommen Tage hinzu, die älter
+  als die bisherige Grenze von 400 Tagen sind, und die Gaswerte, die vorher
+  ausgelassen wurden. Die Statistik-IDs bleiben gleich; jede Summe setzt bei
+  der aufgezeichneten Zeile vor dem ältesten Tag des Reglers fort und läuft
+  daher nie rückwärts. Bis dahin bleiben die aufgezeichneten Statistiken, wie
+  sie sind.
 - **Korrekturfaktor für Kesselwerte:** Wo der Regler einen Korrekturfaktor
   meldet (`/energy/offset`, in Prozent), werden die Heizgerät-Wärme und das
   Gas für Heizen und Warmwasser damit multipliziert; Werte von Wärmepumpe,
@@ -1606,9 +1596,8 @@ des Tages.
   gezeigt werden. Lehnt der Regler die Stundenwerte ab (HTTP 400 oder 404),
   wird erst wieder danach gefragt, wenn sich seine Firmware ändert. Enden die
   Anfragen eines Laufs zwischen zwei Seiten der Stundenwerte, setzt der
-  nächste Lauf an der Seite des unfertigen Tages fort (seit 0.9.3-beta.8;
-  vorher begann jeder Lauf wieder bei der ersten Seite, sodass Tage auf
-  späteren Seiten nie ihre Stunden bekamen); nach der letzten Seite beginnt
+  nächste Lauf an der Seite des unfertigen Tages fort; nach der letzten Seite
+  beginnt
   der nächste Lauf wieder bei der ersten Seite.
 - **Kosten (berechnet):** Für die Strom- und Gaswerte wird neben jedem Wert
   eine Kostenstatistik übernommen, benannt „… Kosten (berechnet)“, mit den im
@@ -1618,28 +1607,28 @@ des Tages.
   Home Assistant. Ein Tag wird bepreist, wenn er übernommen wird, eine
   Preisänderung gilt also ab dem nächsten neuen Tag; eine erste Übernahme
   bepreist alle Tage mit dem aktuellen Preis. Wird die ganze Historie erneut
-  gelesen (einmal nach dem Update auf 0.9.3-beta.7 und nach einem neuen
-  Korrekturfaktor), behalten die Tage der letzten 31 Tage ihren Preis; ältere
-  Tage werden mit dem aktuellen Preis bepreist, ihre aufgezeichneten Kosten
-  können sich also ändern. Wurde die Gaseinheit noch nie gelesen, beantwortet
-  der Regler sie mit einem Serverfehler und hängt der Gaspreis der
+  gelesen (einmal nach einem Update von einer Version vor 0.9.3 und nach einem
+  neuen Korrekturfaktor), behalten die Tage der letzten 31 Tage ihren Preis;
+  ältere Tage werden mit dem aktuellen Preis bepreist, ihre aufgezeichneten
+  Kosten können sich also ändern. Wurde die Gaseinheit noch nie gelesen,
+  beantwortet der Regler sie mit einem Serverfehler und hängt der Gaspreis der
   Energieansicht von ihr ab, wartet die Übernahme auf sie (höchstens einen
   Tag), damit kein Tag ohne seine Gaskosten gespeichert wird; ohne einen
   solchen Preis (kein Gaspreis, oder der Gastarif je kWh einer Hybridanlage)
-  wartet nichts. Seit 0.9.3-beta.8 wartet auch nichts bei einem Regler, dessen
+  wartet nichts. Ebenso wartet nichts bei einem Regler, dessen
   Wärmeerzeugertyp allein eine Wärmepumpe ist: Sie verbrennt kein Gas, auch
-  wenn der Regler einen Gaspreis meldet. Nach dem Update auf 0.9.3-beta.7
-  liest der erste Lauf die Gaseinheit erneut, bevor er etwas bepreist, außer
-  die vorige Version hatte schon kWh gelesen. Der Gaspreis der Energieansicht
-  gilt je Einheit der gewählten Gaseinheit, deshalb werden die kWh zuerst
-  umgerechnet (Erdgas oder Flüssiggas je m³, MBtu, Liter); der Gastarif einer
-  Hybridanlage ist ein Preis je kWh und wird unverändert verwendet. Bei Litern
-  werden die kWh in Liter umgerechnet, bevor der Preis angewandt wird; die
-  eigene Ansicht des Reglers multipliziert die kWh direkt mit dem Literpreis,
-  was etwa zehnmal höher ausfällt. Eine Öl-Hybridanlage wird immer je Liter
-  bepreist. Ohne gültigen Preis gibt es keine Kostenstatistik. Ob das
-  Energie-Dashboard eine solche externe Kostenstatistik zur Auswahl anbietet,
-  hängt von Home Assistant ab.
+  wenn der Regler einen Gaspreis meldet. Nach einem Update von einer Version
+  vor 0.9.3 liest der erste Lauf die Gaseinheit erneut, bevor er etwas
+  bepreist, außer die vorige Version hatte schon kWh gelesen. Der Gaspreis der
+  Energieansicht gilt je Einheit der gewählten Gaseinheit, deshalb werden die
+  kWh zuerst umgerechnet (Erdgas oder Flüssiggas je m³, MBtu, Liter); der
+  Gastarif einer Hybridanlage ist ein Preis je kWh und wird unverändert
+  verwendet. Bei Litern werden die kWh in Liter umgerechnet, bevor der Preis
+  angewandt wird; die eigene Ansicht des Reglers multipliziert die kWh direkt
+  mit dem Literpreis, was etwa zehnmal höher ausfällt. Eine Öl-Hybridanlage
+  wird immer je Liter bepreist. Ohne gültigen Preis gibt es keine
+  Kostenstatistik. Ob das Energie-Dashboard eine solche externe
+  Kostenstatistik zur Auswahl anbietet, hängt von Home Assistant ab.
 - **Umweltenergie (berechnet):** die Wärme der Wärmepumpe abzüglich ihres
   Stroms, für Heizen, Warmwasser, Kühlen und insgesamt („Umweltenergie …
   (berechnet, kWh erwartet)“). Kühlen ist enthalten, und ein Tag, an dem der
@@ -1728,12 +1717,12 @@ liest nie die Discovery, nur die Übernahme.
 ### Funkgeräte
 
 Jedes Funkgerät in der Geräteliste des Reglers wird ein eigenes Gerät unter
-dem Regler, mit seiner Zone als vorgeschlagenem Bereich. Seit 0.9.3-beta.8
-bekommt ein neues Gerät den Namen, den sein Listeneintrag trägt (den in der
+dem Regler, mit seiner Zone als vorgeschlagenem Bereich. Ein neues Gerät
+bekommt den Namen, den sein Listeneintrag trägt (den in der
 App vergebenen Namen, in Base64 gesendet wie die Zonennamen); ohne Namen wird
-es wie bisher nach seinem Typ und seiner Listen-ID benannt (zum Beispiel
-„Heizkörperthermostat 2“). Ein zuvor angelegtes Gerät behält seinen Namen und
-seine Entitäts-IDs. *Auf einem TC100.2 erscheinen die acht
+es nach seinem Typ und seiner Listen-ID benannt (zum Beispiel
+„Heizkörperthermostat 2“). Ein von einer Version vor 0.9.3 angelegtes Gerät
+behält seinen Namen und seine Entitäts-IDs. *Auf einem TC100.2 erscheinen die acht
 Heizkörperthermostate als eigene Geräte in den richtigen Bereichen, und ihr
 Batterie- und Ventilzustand sieht stimmig aus.*
 
@@ -1747,13 +1736,13 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   Stellbereich zu groß oder zu klein ist, dass es in einer Fehlstellung steht
   oder dass seine Adaption wartet (zum Beispiel, weil das Thermostat nicht
   richtig montiert ist); sein Attribut `valve_problems` nennt die Zustände.
-- **Einstellungen (erwartet, ungetestet):** die Kindersicherung (seit
-  0.9.3-beta.8 standardmäßig aktiviert), der Temperatur-Offset (nur solange
+- **Einstellungen (erwartet, ungetestet):** die Kindersicherung
+  (standardmäßig aktiviert), der Temperatur-Offset (nur solange
   das Gerät ihn nutzt) und die Empfindlichkeit der Fenster-offen-Erkennung
   (hoch, mittel, niedrig), beide standardmäßig deaktiviert. Wo die
   Kindersicherung nicht schreibbar ist, gibt es keinen Schalter; ihr Lesewert
   zeigt die Kindersicherung als ein oder aus (eine Diagnose-Entität,
-  aktiviert; bis 0.9.3-beta.6 der Rohwert `true`/`false`). Die
+  aktiviert). Die
   Empfindlichkeit bietet nur die Stufen an, die innerhalb der Grenzen und auf
   der Schrittweite liegen, die das Gerät meldet; mit Grenzen, die weniger als
   zwei Stufen übrig lassen, gibt es keine Auswahl, und die Diagnose zählt das
@@ -1764,29 +1753,28 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   Empfindlichkeit sind Temperaturdifferenzen: Grenzen in °C, in K oder ohne
   Einheit gelten gleich, innerhalb von ±10 K; ein Gerät, das sie in °F meldet,
   bekommt kein Bedienelement.
-- **Ventil kalibrieren** (seit 0.9.3-beta.7, *erwartet, an keiner echten
-  Anlage getestet*): eine Taste für jedes Heizkörperthermostat, dessen
-  Kalibrierungsblatt der Regler als schreibbar meldet, eine standardmäßig
-  deaktivierte Konfigurations-Entität.
-  **Das Ventil fährt seinen ganzen Weg.** Die Kalibrierung kann bis zu einer
-  Minute dauern. Ein Druck liest
-  zuerst den Ventilstatus, sendet die Kalibrierung einmal und liest dann den
-  Ventilstatus alle 10 Sekunden, bis zu einer Minute lang. Das Attribut
-  `calibration_result` zeigt `running`, solange der Status gelesen wird,
-  dann `confirmed` (das Ventil meldete eine laufende oder gerade beendete
+- **Ventil kalibrieren** (*erwartet, an keiner echten Anlage getestet*): eine
+  Taste für jedes Heizkörperthermostat, dessen Kalibrierungsblatt der Regler
+  als schreibbar meldet, eine standardmäßig deaktivierte
+  Konfigurations-Entität. **Das Ventil fährt seinen ganzen Weg.** Die
+  Kalibrierung kann bis zu einer Minute dauern. Ein Druck liest zuerst den
+  Ventilstatus, sendet die Kalibrierung einmal und liest dann den Ventilstatus
+  alle 10 Sekunden, bis zu einer Minute lang. Das Attribut
+  `calibration_result` zeigt `running`, solange der Status gelesen wird, dann
+  `confirmed` (das Ventil meldete eine laufende oder gerade beendete
   Adaption), `problem` (das Ventil meldete einen Problemzustand) oder
   `sent_not_confirmed` (kein solcher Zustand innerhalb der Minute), und
   `calibration_finished_at` die Uhrzeit. Ein zweiter Druck, bevor der erste
   gesendet ist oder solange der Status noch gelesen wird, wird ohne Senden
   abgelehnt.
-- **Repeater-Funktion** (seit 0.9.3-beta.7, *erwartet, an keiner echten
-  Anlage getestet*): ein Schalter für einen Zwischenstecker-Repeater, dessen
-  Repeater-Blatt der Regler als schreibbar mit den Zeichenketten
-  `true`/`false` meldet, eine standardmäßig deaktivierte
-  Konfigurations-Entität. Wo das Blatt nicht schreibbar ist, gibt es keinen
-  Schalter; sein Lesewert zeigt die Repeater-Funktion als ein oder aus (eine
-  Diagnose-Entität, aktiviert). Andere Gerätetypen werden nie danach gefragt;
-  die Diagnose zählt die Gerätetypen und die Form des Blatts, ohne Kennungen.
+- **Repeater-Funktion** (*erwartet, an keiner echten Anlage getestet*): ein
+  Schalter für einen Zwischenstecker-Repeater, dessen Repeater-Blatt der
+  Regler als schreibbar mit den Zeichenketten `true`/`false` meldet, eine
+  standardmäßig deaktivierte Konfigurations-Entität. Wo das Blatt nicht
+  schreibbar ist, gibt es keinen Schalter; sein Lesewert zeigt die
+  Repeater-Funktion als ein oder aus (eine Diagnose-Entität, aktiviert).
+  Andere Gerätetypen werden nie danach gefragt; die Diagnose zählt die
+  Gerätetypen und die Form des Blatts, ohne Kennungen.
 - **Nie geschrieben:** der Flüstermodus. Funkgeräte werden am Regler oder in
   der App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht
   den Funkschlüssel des Geräts, den die Integration nie liest.
@@ -1827,8 +1815,8 @@ Die Integration hält die Last auf der Cloud begrenzt:
   Installateur-, Passwort-, Standort- und Telefondaten sowie die einzelnen
   Ereigniseinträge (`/events/evN`, `/events/activeEvent`): Die
   Ereignislisten enthalten die Ereignisse, und die Einträge werden nur
-  geschrieben. Ein Bestand, den eine frühere Testversion gespeichert hat,
-  verwirft sie.
+  geschrieben. Ein gespeicherter Bestand, der sie noch enthält, verwirft
+  sie.
 - **Energiehistorie:** höchstens acht Anfragen alle drei Stunden.
 
 Auf dem großen synthetischen Testregler mit allen Funktionen aktiv braucht
@@ -1841,7 +1829,7 @@ allgemeinen Regeln stehen unter [Anfrageverhalten](request-behavior.md).
 ### Ein kurzer Cloud-Aussetzer
 
 Ein Abruf, der ohne Antwort scheitert (keine Verbindung, Zeitüberschreitung,
-Serverfehler, Anfragelimit), macht die Entitäten des Raumreglers nicht mehr
+Serverfehler, Anfragelimit), macht die Entitäten des Raumreglers nicht
 für eine Minute `unavailable`. Der Boost-Schalter und seine Zahlen, die
 Betriebssaison, die Warmwasser-Sensoren und die Desinfektionszeit, die
 Fenster-Empfindlichkeit und die Ventilprobleme der Funkgeräte, die Auswahl des
@@ -1849,8 +1837,8 @@ Heizprogramms und der Ereigniskalender behalten ihre letzten Werte, solange
 höchstens drei Abrufe in Folge gescheitert sind und der Ausfall vor weniger
 als fünf Minuten begann, wie die allgemeinen Bedienelemente und jede andere
 Cloud-Familie. Die Zonen, die Werte der Funkgeräte, die System-Entitäten und
-die Klimaentitäten blieben schon bisher innerhalb der Gültigkeit ihrer
-Lesungen angezeigt und tun das weiterhin. In dieser Zeit wird eine Änderung
+die Klimaentitäten bleiben innerhalb der Gültigkeit ihrer Lesungen
+angezeigt. In dieser Zeit wird eine Änderung
 mit der Meldung abgelehnt, dass die Cloud nicht erreichbar ist, und nichts
 wird gesendet; eine Änderung liest die Einstellung immer zuerst erneut. Eine
 abgelehnte Anmeldung, eine gestoppte Quelle, ein unerwarteter Fehler und eine

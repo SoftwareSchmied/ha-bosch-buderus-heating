@@ -32,10 +32,10 @@ A custom device name does not count; "Aqua" alone is no water softener.
 | Entity | Field | Shown as |
 | --- | --- | --- |
 | Salt level | `saltLevel` (measured value) | % from 0 to 100 |
-| Low salt | derived | On when the salt level is at or below the salt alert threshold, both compared as whole percent; without a valid reported threshold 20 % is assumed, as for the softeners of the other cloud (since 0.9.3-beta.7); unknown without a valid salt level |
+| Low salt | derived | On when the salt level is at or below the salt alert threshold, both compared as whole percent; without a valid reported threshold 20 % is assumed, as for the softeners of the other cloud; unknown without a valid salt level |
 | Available soft water | `availableWater` (measured value) | Volume in L or m³ |
 | Water flow | `waterFlow` (measured value) | Flow in L/min, L/h or m³/h |
-| Total water use | `totalWaterConsumption` (measured value) | Water volume in L or m³ with the state class `total` (since 0.9.3-beta.8), so it can be chosen as water in the Energy dashboard; not `total_increasing`: how the total resets is not known, so a lower value counts as a correction |
+| Total water use | `totalWaterConsumption` (measured value) | Water volume in L or m³ with the state class `total`, so it can be chosen as water in the Energy dashboard; not `total_increasing`: how the total resets is not known, so a lower value counts as a correction |
 | Days until regeneration | `daysUntilRegeneration` (measured value) | Duration in days |
 | Regeneration phase | `regenerationPhase` (measured value) | One of `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in any case; the options are those the device declares |
 | Regeneration progress | `regenerationProgress` (measured value) | % from 0 to 100 |
@@ -111,10 +111,10 @@ Ein eigener Gerätename zählt nicht; „Aqua“ allein ist kein Wasserenthärte
 | Entität | Feld | Anzeige |
 | --- | --- | --- |
 | Salzfüllstand | `saltLevel` (Messwert) | % von 0 bis 100 |
-| Salzvorrat niedrig | abgeleitet | An, wenn der Salzfüllstand die Salz-Warnschwelle erreicht oder unterschreitet, beide als ganze Prozent verglichen; ohne gültige gemeldete Schwelle werden 20 % angenommen, wie bei den Enthärtern der anderen Cloud (seit 0.9.3-beta.7); unbekannt ohne gültigen Salzfüllstand |
+| Salzvorrat niedrig | abgeleitet | An, wenn der Salzfüllstand die Salz-Warnschwelle erreicht oder unterschreitet, beide als ganze Prozent verglichen; ohne gültige gemeldete Schwelle werden 20 % angenommen, wie bei den Enthärtern der anderen Cloud; unbekannt ohne gültigen Salzfüllstand |
 | Verfügbares Weichwasser | `availableWater` (Messwert) | Volumen in L oder m³ |
 | Wasserdurchfluss | `waterFlow` (Messwert) | Durchfluss in L/min, L/h oder m³/h |
-| Gesamter Wasserverbrauch | `totalWaterConsumption` (Messwert) | Wasservolumen in L oder m³ mit der Zustandsklasse `total` (seit 0.9.3-beta.8), sodass es sich im Energie-Dashboard als Wasser wählen lässt; nicht `total_increasing`: Wie der Gesamtwert zurückgesetzt wird, ist nicht bekannt, deshalb zählt ein niedrigerer Wert als Korrektur |
+| Gesamter Wasserverbrauch | `totalWaterConsumption` (Messwert) | Wasservolumen in L oder m³ mit der Zustandsklasse `total`, sodass es sich im Energie-Dashboard als Wasser wählen lässt; nicht `total_increasing`: Wie der Gesamtwert zurückgesetzt wird, ist nicht bekannt, deshalb zählt ein niedrigerer Wert als Korrektur |
 | Tage bis zur Regeneration | `daysUntilRegeneration` (Messwert) | Dauer in Tagen |
 | Regenerationsphase | `regenerationPhase` (Messwert) | Einer von `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in beliebiger Schreibweise; angeboten werden die Optionen, die das Gerät deklariert |
 | Regenerationsfortschritt | `regenerationProgress` (Messwert) | % von 0 bis 100 |

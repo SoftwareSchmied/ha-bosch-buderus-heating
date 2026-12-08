@@ -46,16 +46,15 @@ A maintenance message, warning or information without a text of its own is
 named by its kind, for example "Maintenance message (code 1234)" or
 "Warning (code 5000)", never "Unknown fault". Only a fault or a room
 controller's notification of an unknown class reads "Unknown fault (code …)".
-Since 0.9.3-beta.8 a row of a device's error list that names an error type
-instead of a numeric code reads "Device error (…)" with that type, for
-example "Device error (defectiveTempSensor)", and has no link to the code
-search.
+A row of a device's error list that names an error type instead of a numeric
+code reads "Device error (…)" with that type, for example "Device error
+(defectiveTempSensor)", and has no link to the code search.
 
 ### Notification classes
 
 A notification carries its class (`fc`), either as a name such as `WARNING`
 or `FATAL`, or as a number. Names keep their meaning everywhere. Numbers are
-read per kind of gateway (0.9.3-beta.7):
+read per kind of gateway:
 
 | Class | K30, K40, iCom, WDDW2 and water softeners | Room controllers (RRC 2.0) |
 |---|---|---|
@@ -86,7 +85,7 @@ and does not show in the bell notification. A current notification that turns
 into a history entry raises one `resolved` event; one that is current again
 raises `appeared` again, as a new incident: `first_seen` is when Home
 Assistant saw it current again and `occurred_at` the time of its new entry,
-not those of the entry that ended. Versions before 0.9.3-beta.7 showed
+not those of the entry that ended. Versions before 0.9.3 showed
 history entries as current: after the update, each of them ends once with a
 `resolved` event. When the cloud and the
 [local error list](#local-error-list) both report an entry, it is current while
@@ -235,8 +234,8 @@ automation:
 For verified codes, `summary` already contains a short description. Unknown
 codes are shown without an invented explanation.
 
-Since 0.9.3-beta.7 these codes have a short, independently worded summary
-of their documented meaning, each only on the kind of gateway it belongs to:
+These codes have a short, independently worded summary of their documented
+meaning, each only on the kind of gateway it belongs to:
 
 - 5061 on every gateway: a critical safety fault of the heat pump (leave the
   installation room, do not switch electrical devices there, keep vents
@@ -272,10 +271,9 @@ The appliance display remains authoritative.
 For a fault with a code that has no verified summary, the fault entities carry
 the attribute `code_search_url` with the link of that search: the fault binary
 sensor, the entries of the fault list sensor and the fault event. The
-summaries added in 0.9.3-beta.7 (listed above) keep the link as well, also
-for a warning or maintenance message, and so does a warning whose class is
-unknown. The attribute is missing for the earlier verified codes (such as
-6249) and for other maintenance, warning and information messages. The
+summaries listed above keep the link as well, also for a warning or
+maintenance message, and so does a warning whose class is unknown. The
+attribute is missing for the other verified codes (such as 6249) and for other maintenance, warning and information messages. The
 integration keeps no code table of the manufacturer.
 
 ## Home Assistant bell notifications
@@ -388,8 +386,8 @@ changes nothing, and a local access that is not ready confirms nothing until its
 next new reading. A short pause of the local access (for example after a server
 error of the gateway) does not count as not ready: like the values, the list
 read before stays valid within its maximum age of 15 minutes (at least three
-readings), so without a cloud the fault entities keep their state (0.9.4,
-#168). While one source still reports a fault, the display counts as confirmed.
+readings), so without a cloud the fault entities keep their state
+(#168). While one source still reports a fault, the display counts as confirmed.
 The local list never stands in for an unreadable cloud read: it covers only the
 system-wide error list, not the cloud's other fault sources. If the cloud has
 no fault source of its own, because it has never delivered one (it refuses or
@@ -479,12 +477,12 @@ under `local_error_list` (`not_attached`, `success`, `partial`, `no_answer`,
 
 PointT is checked every five minutes during normal operation and every minute
 while a fault is active (with the cloud-friendly profile every two minutes).
-Since 0.9.3-beta.8 only a real fault counts for this (a fault, a critical or
-an unknown notification); a maintenance, warning or information message
-alone keeps the five minutes, so a lasting maintenance notice no longer
-reads the fault sources every minute for weeks. A new notification is emitted once. An
-existing notification must be absent from two consecutive complete successful
-reads before `resolved` is emitted.
+Only a real fault counts for this (a fault, a critical or an unknown
+notification); a maintenance, warning or information message alone keeps the
+five minutes, so a lasting maintenance notice does not read the fault sources
+every minute for weeks. A new notification is emitted once. An existing
+notification must be absent from two consecutive complete successful reads
+before `resolved` is emitted.
 
 A Home Assistant manual entity refresh makes the coordinator's dynamic groups,
 including notifications, immediately due. Cloud backoff and circuit-breaker
@@ -523,22 +521,19 @@ source whose single read still answered keeps its normal interval, and the
 cycle reads its other readings as usual.
 
 The discovery also reads the fault sources of the components it found (for
-example `/heatSources/hs1/activefailure`). Until 0.9.3-beta.7 such a source
-whose read got no answer (a server error, a timeout or left out of the
-answer) was only read again at the next discovery; only a rate limit read it
-again after its pause. Since 0.9.3-beta.8 it is read again 15 minutes later,
-then after one more hour and after six more hours, and from then on every six
-hours until it answers or the next discovery (a restart, a firmware change or
-a rescan) reads it itself. Up to the third of these later reads, the local
-error list of an iCom gateway does not end a fault alone, since that source
-may still report it. From the third later read without an answer on, the
-local list decides alone again; the six-hourly reads go on but never hold
-back the end of a fault. A source that answers at one of them takes part
-again like any other. A rate limit still reads it right after its pause, and
-an explicit answer such as 403 or 404 keeps the 24-hour pause. The gateway's
-`runtime` in the diagnostics shows `fault_sources_waiting`,
-`fault_sources_retry_in_seconds`, `fault_source_reads_without_answer` and
-`fault_sources_counted_as_waiting`.
+example `/heatSources/hs1/activefailure`). Such a source whose read got no
+answer (a server error, a timeout or left out of the answer) is read again 15
+minutes later, then after one more hour and after six more hours, and from then
+on every six hours until it answers or the next discovery (a restart, a firmware
+change or a rescan) reads it itself. Up to the third of these later reads, the
+local error list of an iCom gateway does not end a fault alone, since that
+source may still report it. From the third later read without an answer on, the
+local list decides alone again; the six-hourly reads go on but never hold back
+the end of a fault. A source that answers at one of them takes part again like
+any other. A rate limit reads it right after its pause, and an explicit
+answer such as 403 or 404 keeps the 24-hour pause. The gateway's `runtime` in
+the diagnostics shows `fault_sources_waiting`, `fault_sources_retry_in_seconds`,
+`fault_source_reads_without_answer` and `fault_sources_counted_as_waiting`.
 
 Baselines saved by older versions have no source evidence. Their existing
 faults remain conservatively retained until reobserved, after which normal
@@ -561,12 +556,9 @@ keep every fault from ending. It is no longer required when:
   client error such as 404) no longer finds it, neither as a resource nor as
   a fault source of the discovered components.
 
-Since 0.9.3-beta.8 a lasting refusal (HTTP 403) of a component's fault
-source, a heat source's `activefailure` or a device's error list, counts like
-404: a run of 403 or 404 answers for at least 24 hours (and at least two
-reads) retires it. Before, such a source stayed required for good, and
-System fault, Active faults and Active notifications stayed unavailable even
-after restarts. A 403 of the system's own list (`/notifications`), a 5xx
+A lasting refusal (HTTP 403) of a component's fault source, a heat source's
+`activefailure` or a device's error list, counts like 404: a run of 403 or
+404 answers for at least 24 hours (and at least two reads) retires it. A 403 of the system's own list (`/notifications`), a 5xx
 answer, a timeout or a discovery that ended early or with such an answer
 never counts. Any successful read of the source
 ends a run of 404 answers. When a source is no longer required, Home
@@ -677,8 +669,7 @@ Historical failure lists are capability-probed at startup but are not polled
 repeatedly because no history entity currently consumes them.
 
 Known code summaries are short and independently worded: for verified cases
-and, since 0.9.3-beta.7, for codes whose meaning is documented (no
-manufacturer wording). Unknown codes remain visible without an invented
+and for codes whose meaning is documented (no manufacturer wording). Unknown codes remain visible without an invented
 interpretation. For
 detailed service information, use the appliance display and the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/).

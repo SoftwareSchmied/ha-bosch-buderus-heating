@@ -2,10 +2,9 @@
 
 # Corrected labels and values
 
-I corrected six confirmed functional errors before the release of
-v0.8.2-beta.6. I also updated the setup wording and corrected the numeric salt
-warning rule. This work adds no new device family and does not
-change existing entity IDs or the selected device layout.
+I corrected six confirmed functional errors. I also updated the setup wording
+and corrected the numeric salt warning rule. This work adds no new device
+family and does not change existing entity IDs or the selected device layout.
 
 | Area | Result |
 |---|---|
@@ -26,7 +25,6 @@ cover out-of-order samples, partial reports, missing fields, field aging,
 connection changes, configuration outages, cancellation and Fahrenheit service
 calls.
 
-The original P16 test figures remain a historical result.
 Final local validation: 3,036 automated cases passed, including separately
 counted parameter variants, with 96.83% combined statement and branch coverage.
 Ruff, format validation, strict Mypy (80 files), reproducible packaging and
@@ -39,7 +37,7 @@ device test was performed for these corrections.
 
 ## Deutsche Einordnung
 
-Ich habe vor der Veröffentlichung von v0.8.2-beta.6 sechs bestätigte
+Ich habe sechs bestätigte
 Funktionsfehler korrigiert und die zugehörigen Gegenbeispiele in die regulären
 Tests übernommen. Außerdem habe ich die Texte der Einrichtung überarbeitet und
 die zahlenbasierte Regel der Salzwarnung korrigiert. Diese Arbeit fügt keine
@@ -73,7 +71,6 @@ Teilmeldungen, fehlende Felder, das Altern von Feldern, Verbindungswechsel,
 Ausfälle während der Konfiguration, Abbrüche und Dienstaufrufe in Fahrenheit
 ab.
 
-Die ursprünglichen Testzahlen von P16 bleiben ein historisches Ergebnis.
 Abschließende lokale Prüfung: 3.036 automatisierte Fälle bestanden,
 einschließlich separat gezählter Parametervarianten, mit 96,83 % kombinierter
 Anweisungs- und Zweigabdeckung. Ruff, Formatprüfung, striktes Mypy (80
@@ -86,6 +83,6 @@ diese Korrekturen wurde kein Test an einem echten Gerät durchgeführt.
 Diese Korrekturen ersetzen keine Geräteprüfung. Liveverhalten, Wiederverbindung
 und Schreibwirkung der neuen Gerätefamilien sind weiterhin an passenden Geräten
 zu bestätigen. Auch die Bedeutung der Aktivmeldung für laufende
-Messwertübermittlung bleibt offen. P15 bleibt abgewählt und P14 behält ein
-Anlagengerät pro PointT-Gateway. Die Korrekturen sind in v0.8.2-beta.6
-enthalten. Ich habe dafür keine realen Schreibbefehle an Geräte gesendet.
+Messwertübermittlung bleibt offen. Jedes PointT-Gateway behält ein
+Anlagengerät. Ich habe für diese Korrekturen keine realen Schreibbefehle an
+Geräte gesendet.

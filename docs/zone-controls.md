@@ -3,7 +3,7 @@
 # ConnectKey zone controls
 
 I added operating-mode and manual-temperature controls for each reported
-ConnectKey zone, separately for heating and cooling. Since 0.9.2 each zone
+ConnectKey zone, separately for heating and cooling. Each zone
 also has a climate entity that combines mode, target, room temperature and
 humidity, and writes the temporary setpoint of the mode `auto` (see
 [zone climate](#zone-climate)). The temporary setpoint itself still has no
@@ -68,7 +68,7 @@ heating mode, also when the mode is read-only; then it only shows the zone.
 - **Attributes:** `zone_side`, `active_setpoint`, `temporary_override`,
   `child_lock` (read only) and `heating_circuit`.
 
-The select and number controls of the zone (below) stay; since 0.9.2 they
+The select and number controls of the zone (below) stay; they
 follow the climate's write rules: the setting, the circuit's season and
 control type are read again before the request, `used`/`available` of the
 current reading decide, and a circuit on constant values sends nothing. The
@@ -125,16 +125,15 @@ not known yet; set the mode first, then the temperature.
 
 The child lock of a zone, `/zones/zone<N>/childLock`, is a text with the two
 values `active` and `inactive`. Its reading shows these as **Active** and
-**Inactive** in every shipped language (it showed the raw text before). The
-lock has exactly two states, so I added a switch: **Child
-lock**, a configuration entity that is created **enabled**. It exists only
-when the controller reports the path as writable, advertises exactly the
-two values `active` and `inactive` and reads one of them; without that path
-nothing is created. Turning it on or off follows the write contract of the
-other controls: a fresh read, exactly one PUT, a read-back, no retry. This is
-a new write function. Confirmed on an MX400 with RT10RF zones (reported by
-petergoris-netizen in #131 with 0.9.3-beta.1): the child lock switch and the
-handling of the humidity placeholders.
+**Inactive** in every shipped language. The lock has exactly two states, so I
+added a switch: **Child lock**, a configuration entity that is created
+**enabled**. It exists only when the controller reports the path as writable,
+advertises exactly the two values `active` and `inactive` and reads one of
+them; without that path nothing is created. Turning it on or off follows the
+write contract of the other controls: a fresh read, exactly one PUT, a
+read-back, no retry. This is a new write function. Confirmed on an MX400 with
+RT10RF zones (reported by petergoris-netizen in #131): the child lock switch
+and the handling of the humidity placeholders.
 
 A zone, a radio device or a heating circuit without a humidity sensor can
 still report the humidity path, with a value that is no humidity: the error
@@ -202,7 +201,7 @@ current permission and metadata rather than borrowing settings from a
 heating circuit or another zone.
 
 The numeric control uses the current `stepSize`, or 0.5 °C when it is
-absent. Invalid advertised steps block the control. Since 0.9.2 the step is
+absent. Invalid advertised steps block the control. The step is
 a rule of the write: a value between two steps, counted from the minimum, is
 refused before anything is sent. Without `stepSize` the step is 0.5 °C.
 The zone climate puts
@@ -228,23 +227,22 @@ Regular polling can add a control when valid metadata arrives later.
 Invalid or stale responses disable its operation. A successful update
 restores the same entity. New controls have their own `:control` identity
 and the name of the value they show and change, such as “Heating: Manual
-setpoint”; the reading of the same value says “(state)”. Since 0.9.3-beta.7
-these names no longer start with “Set”; since 0.9.3-beta.8 the entity IDs
-follow them (see [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)),
+setpoint”; the reading of the same value says “(state)”. The entity IDs follow
+these names (see [Entity IDs follow the
+names](entities.md#entity-ids-follow-the-names)),
 unless you set them yourself. Existing reading identities and
 default activation remain unchanged. User-defined names and disabled states
 are not migrated or overwritten.
 
 Diagnostics schema 18 uses the existing control section to show eligibility,
-known options, bounds, UI step and rejection reasons. Since 0.9.2 the
+known options, bounds, UI step and rejection reasons. The
 temporary setpoints have a write contract of their own, used only by the
-zone climate and its clear button (before: `zone_override_lifecycle_unverified`).
-The section `zone_climates` shows per zone whether its climate is shown and
-can change the mode and the target, and why not, and under `writes` how many
-changes were refused, sent, confirmed by the read-back, unconfirmed or failed
-(counts and the last step, no values; the section `zone_setpoint_recovery`
-counts the series described above). Diagnostics add no cloud
-requests and expose no readings or unknown mode text.
+zone climate and its clear button. The section `zone_climates` shows per zone
+whether its climate is shown and can change the mode and the target, and why
+not, and under `writes` how many changes were refused, sent, confirmed by the
+read-back, unconfirmed or failed (counts and the last step, no values; the
+section `zone_setpoint_recovery` counts the series described above).
+Diagnostics add no cloud requests and expose no readings or unknown mode text.
 
 ## Boundaries and evidence
 
@@ -280,8 +278,8 @@ physical-device compatibility.
 ## Deutsch
 
 Ich habe für jede gemeldete ConnectKey-Zone Bedienelemente für Betriebsart und
-manuellen Sollwert ergänzt, jeweils getrennt für Heizen und Kühlen. Seit 0.9.2
-hat jede Zone außerdem eine Klimaentität, die Betriebsart, Ziel,
+manuellen Sollwert ergänzt, jeweils getrennt für Heizen und Kühlen. Jede Zone
+hat außerdem eine Klimaentität, die Betriebsart, Ziel,
 Raumtemperatur und Luftfeuchte zusammenfasst und im Automatikbetrieb
 (`auto`) den vorübergehenden Sollwert schreibt (siehe
 [Zonen-Klima](#zonen-klima)). Der vorübergehende Sollwert selbst hat weiterhin
@@ -352,8 +350,8 @@ lesbar ist; dann zeigt sie die Zone nur an.
 - **Attribute:** `zone_side`, `active_setpoint`, `temporary_override`,
   `child_lock` (nur lesend) und `heating_circuit`.
 
-Die Auswahl- und Zahl-Bedienelemente der Zone (unten) bleiben; seit 0.9.2
-folgen sie den Schreibregeln des Klimas: Die Einstellung sowie Jahreszeit und
+Die Auswahl- und Zahl-Bedienelemente der Zone (unten) bleiben; sie folgen den
+Schreibregeln des Klimas: Die Einstellung sowie Jahreszeit und
 Regelungsart des Heizkreises werden vor der Anfrage erneut gelesen,
 `used`/`available` der aktuellen Lesung entscheiden, und ein Heizkreis mit
 konstanten Werten sendet nichts. Das Klima ist der einfachere Weg, eine Zone
@@ -415,17 +413,16 @@ Temperatur.
 
 Die Kindersicherung einer Zone, `/zones/zone<N>/childLock`, ist ein Text mit
 den beiden Werten `active` und `inactive`. Ihre Lesung zeigt sie in allen
-ausgelieferten Sprachen als **Aktiv** und **Inaktiv** (vorher stand der
-Rohtext da). Die Sperre kennt genau zwei Zustände, deshalb habe ich einen
-Schalter ergänzt: **Kindersicherung**, eine Konfigurations-Entität, die
-**aktiviert** angelegt wird. Er existiert nur, wenn der Regler den Pfad als
-schreibbar meldet, genau die beiden Werte `active` und `inactive` anbietet
-und einen davon liest; ohne diesen Pfad entsteht nichts. Ein- und Ausschalten
-folgt dem Schreibvertrag der anderen Bedienelemente: frisch lesen, genau ein
-PUT, Rücklesen, keine Wiederholung. Das ist eine neue Schreibfunktion.
-Bestätigt auf einem MX400 mit RT10RF-Zonen (gemeldet von petergoris-netizen
-in #131 mit 0.9.3-beta.1): der Schalter der Kindersicherung und die Behandlung
-der Feuchte-Platzhalter.
+ausgelieferten Sprachen als **Aktiv** und **Inaktiv**. Die Sperre kennt genau
+zwei Zustände, deshalb habe ich einen Schalter ergänzt: **Kindersicherung**,
+eine Konfigurations-Entität, die **aktiviert** angelegt wird. Er existiert
+nur, wenn der Regler den Pfad als schreibbar meldet, genau die beiden Werte
+`active` und `inactive` anbietet und einen davon liest; ohne diesen Pfad
+entsteht nichts. Ein- und Ausschalten folgt dem Schreibvertrag der anderen
+Bedienelemente: frisch lesen, genau ein PUT, Rücklesen, keine Wiederholung.
+Das ist eine neue Schreibfunktion. Bestätigt auf einem MX400 mit RT10RF-Zonen
+(gemeldet von petergoris-netizen in #131): der Schalter der Kindersicherung
+und die Behandlung der Feuchte-Platzhalter.
 
 Eine Zone, ein Funkgerät oder ein Heizkreis ohne Feuchtefühler kann den
 Feuchtepfad trotzdem melden, mit einem Wert, der keine Feuchte ist: dem
@@ -502,8 +499,8 @@ die Metadaten jeder einzelnen Ressource, statt Einstellungen von einem
 Heizkreis oder einer anderen Zone zu übernehmen.
 
 Das Zahl-Bedienelement verwendet die aktuelle `stepSize`, ohne diese Angabe
-0,5 °C. Ungültige angebotene Schrittweiten sperren das Bedienelement. Seit
-0.9.2 ist die Schrittweite eine Regel des Schreibens: Ein Wert zwischen zwei
+0,5 °C. Ungültige angebotene Schrittweiten sperren das Bedienelement. Die
+Schrittweite ist eine Regel des Schreibens: Ein Wert zwischen zwei
 Schritten, gezählt ab dem Minimum, wird abgelehnt, bevor etwas gesendet wird.
 Ohne `stepSize` beträgt die Schrittweite 0,5 °C. Die Zonen-Klimaentität legt
 einen aus °F umgerechneten Wert auf den nächsten Schritt. Fehlermarker,
@@ -531,26 +528,25 @@ Metadaten später eintreffen. Ungültige oder veraltete Antworten sperren seine
 Bedienung. Eine erfolgreiche Aktualisierung stellt dieselbe Entität wieder
 her. Neue Bedienelemente haben eine eigene `:control`-Identität und den
 Namen des Werts, den sie anzeigen und ändern, etwa „Heizen: Manueller
-Sollwert“; die Lesung desselben Werts trägt „(Status)“. Seit 0.9.3-beta.7
-enthalten diese Namen kein „einstellen“ mehr; seit 0.9.3-beta.8 folgen
-ihnen die Entitäts-IDs (siehe
-[Entitäts-IDs folgen den Namen](entities.md#entity-ids-follow-the-names)),
+Sollwert“; die Lesung desselben Werts trägt „(Status)“. Diesen Namen folgen
+die Entitäts-IDs (siehe [Entitäts-IDs folgen den
+Namen](entities.md#entity-ids-follow-the-names)),
 außer du hast sie selbst gesetzt. Bestehende Identitäten der Lesungen und die
 Standardaktivierung bleiben unverändert. Selbst vergebene Namen und
 deaktivierte Zustände werden nicht migriert oder überschrieben.
 
 Diagnose-Schema 18 verwendet den vorhandenen Abschnitt für Bedienelemente,
 um Eignung, bekannte Optionen, Grenzen, Schrittweite der Oberfläche und
-Ablehnungsgründe zu zeigen. Seit 0.9.2 haben die vorübergehenden Sollwerte
+Ablehnungsgründe zu zeigen. Die vorübergehenden Sollwerte haben
 einen eigenen Schreibvertrag, den nur das Zonen-Klima und seine Taste zum
-Aufheben verwenden (vorher: `zone_override_lifecycle_unverified`). Der
-Abschnitt `zone_climates` zeigt je Zone, ob ihr Klima angezeigt wird und
-Betriebsart und Ziel ändern kann, und warum nicht, und unter `writes`, wie
-viele Änderungen abgelehnt, gesendet, durch das Rücklesen bestätigt,
-unbestätigt geblieben oder fehlgeschlagen sind (Zähler und der letzte Schritt,
-keine Werte; der Abschnitt `zone_setpoint_recovery` zählt die oben
-beschriebenen Folgen). Die Diagnose stellt keine zusätzlichen Cloud-Anfragen
-und gibt keine Messwerte und keine unbekannten Betriebsart-Texte preis.
+Aufheben verwenden. Der Abschnitt `zone_climates` zeigt je Zone, ob ihr Klima
+angezeigt wird und Betriebsart und Ziel ändern kann, und warum nicht, und
+unter `writes`, wie viele Änderungen abgelehnt, gesendet, durch das Rücklesen
+bestätigt, unbestätigt geblieben oder fehlgeschlagen sind (Zähler und der
+letzte Schritt, keine Werte; der Abschnitt `zone_setpoint_recovery` zählt die
+oben beschriebenen Folgen). Die Diagnose stellt keine zusätzlichen
+Cloud-Anfragen und gibt keine Messwerte und keine unbekannten
+Betriebsart-Texte preis.
 
 ### Grenzen und Nachweise
 

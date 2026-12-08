@@ -18,12 +18,11 @@ Anhängen an ein öffentliches Issue durchzusehen.
 Trifft ein Teil des Berichts eines Gateways auf eine Antwort unerwarteter
 Form, erscheint dieses Gateway nur als
 `{"label": "gateway_<n>", "error": "unavailable"}` (mit einer Debug-Meldung
-im Log); die anderen Gateways und der Rest des Downloads bleiben vollständig
-(0.9.3-beta.8).
+im Log); die anderen Gateways und der Rest des Downloads bleiben vollständig.
 
 ### Diagnosedaten eines Geräts
 
-Jede Geräteseite bietet ebenfalls **Diagnosedaten herunterladen** an (0.9.3).
+Jede Geräteseite bietet ebenfalls **Diagnosedaten herunterladen** an.
 Der Bericht eines Geräts enthält denselben Block `diagnostics_schema` und
 `privacy` wie der Bericht der Integration, seit Schema 53 einen Hinweis
 `note` (auf Englisch), dass die Einzelheiten nur in den Diagnosedaten des
@@ -37,9 +36,9 @@ ihrer Entitätskategorie, dem Grund, warum sie deaktiviert ist, und der Art
 ihres Zustands. Er enthält keinen Messwert, keinen Namen, keine Entitäts-ID,
 keine eindeutige ID und keine Seriennummer und keinen Firmware-Text außer der
 Softwareversion eines Komponenten-Geräts (unten). Seine Schemanummer ist die
-des Berichts der Integration (52 seit 0.9.3).
+des Berichts der Integration.
 
-Der Bericht eines optionalen Komponenten-Geräts (0.9.3-beta.6, siehe
+Der Bericht eines optionalen Komponenten-Geräts (siehe
 [Anlagenkomponenten](system-components.md#komponenten-geräte-optional))
 ergänzt den Block `component`: `place` (Schlüssel des Platzes),
 `place_number`, `type_number`, `type_name` (aus der Komponententabelle),

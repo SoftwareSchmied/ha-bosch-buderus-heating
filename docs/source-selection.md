@@ -105,21 +105,21 @@ that adds the whole count again to the statistics.
   the device counter becomes visible once it is confirmed. While a drop is held the
   counter shows the other source if it is not lower, else nothing.
 - Parts must match exactly. Units must be the same spelling, or the established
-  unitless kWh of cloud energy counters against local kWh. Since
-  0.9.0 the same applies to the working time of a heat source
-  (`/heatSources/{hs}/workingTime`): its cloud value has no unit and counts
-  seconds, the local one reports `s`, so it can now follow the local access
-  too. Other runtime counters whose units differ stay on the cloud.
+  unitless kWh of cloud energy counters against local kWh. The same applies to
+  the working time of a heat source (`/heatSources/{hs}/workingTime`): its cloud
+  value has no unit and counts seconds, the local one reports `s`, so it can
+  follow the local access too. Other runtime counters whose units differ stay on
+  the cloud.
 - Without stored history, for example after enabling the feature or with an
   unreadable store, the cloud sets the first count; a local count is only used
   after that. A system set up with the local access only never had a cloud
   count: there a counter the cloud never offered for the system starts from
   its first local reading, and from then on the same rules apply.
-- Since 0.9.3-beta.8 a first count whose parts are all 0 (for example read
-  while the gateway restarts), from either source, sets the first count only
-  once the zero has lasted 15 minutes over at least three readings, like a
-  meter reset. Until then the counter shows no value, so a real reading after
-  a passing 0 is never counted as consumption.
+- A first count whose parts are all 0 (for example read while the gateway
+  restarts), from either source, sets the first count only once the zero has
+  lasted 15 minutes over at least three readings, like a meter reset. Until then
+  the counter shows no value, so a real reading after a passing 0 is never
+  counted as consumption.
 - A part missing in one reading keeps its last shown number, so it still binds a
   later source change. If the shown source stops reporting it, the part waits
   like one taken over from the other source: it binds again when it is back.
@@ -273,7 +273,7 @@ local access, its entities stay in place:
   [faults](faults.md#timing-and-reliability));
 - once the cloud answers again, it takes over without new entities.
 
-An iCom system with its iCom local access on is the exception (0.9.4, #166):
+An iCom system with its iCom local access on is the exception (#166):
 with its cloud access switched off it is read in full through the local
 access, exactly like a system whose cloud access was removed
 ([without a cloud account](icom-local-access.md#without-a-cloud-account)):

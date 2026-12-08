@@ -20,8 +20,8 @@ While **Use local values for existing entities** is on (the default for an iCom
 access), a reading that both deliver shows the current local value, and a
 change goes through the local access first while it is ready. Every change is
 read right before, sent once and only reported as done when a later reading
-shows the new value. Since 0.9.4 a system whose cloud access is switched off
-runs fully through its local access, with its controls and faults.
+shows the new value. A system whose cloud access is switched off runs fully
+through its local access, with its controls and faults.
 
 ## What you need
 
@@ -55,16 +55,12 @@ Reported by users (details in [confirmed
 installations](../confirmed-installations.md)):
 
 - Buderus Logamax plus GB172 gas condensing boiler with a Logamatic RC310 and a
-  Logamatic web KM200: readings over the cloud and the local access
-  (0.9.3-beta.5).
+  Logamatic web KM200: readings over the cloud and the local access.
 - Bosch Compress 6000 AWM air-to-water heat pump with an iCom IP module: the
-  heat and electricity recordings matched the app to its rounding
-  (0.9.3-beta.7).
+  heat and electricity recordings matched the app to its rounding.
 - Junkers Supraeco T (STM 120-2) brine-to-water heat pump with an HPC400 and an
-  iCom gateway: basic readings over the cloud and the local access
-  (0.9.3-beta.8).
-- Logamatic web KM200: creating, editing and deleting holidays over the cloud
-  (0.9.3-beta.7).
+  iCom gateway: basic readings over the cloud and the local access.
+- Logamatic web KM200: creating, editing and deleting holidays over the cloud.
 
 ## Common questions
 

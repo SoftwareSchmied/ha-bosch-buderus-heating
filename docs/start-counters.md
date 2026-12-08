@@ -24,13 +24,13 @@ The general resource uses `floatValue`. Source-specific leaves support the
 WDDW2 `floatValue` scalar as well as the ConnectKey `emonValue` format
 with the known parts `total`, `ch`, `cooling`, `dhw` and `pool`. The parser
 retains the existing object or array-of-objects representations of multipart
-values. From 0.9.0 the parts may also come as a list of up to eight objects
+values. The parts may also come as a list of up to eight objects
 in `value`, as a TC100.2 reports them (for example one object with `total`,
 `ch` and `dhw`); a longer or empty list, or a list with something other than
 objects, stays `invalid_structure`. Empty or partial supported responses
 retain stable part entities.
-The WDDW2 addition is included in v0.8.2-beta.5; its mapping and validation are
-documented in [P01: WDDW2 types](wddw2-types.md).
+The mapping and validation of the WDDW2 types are documented in
+[WDDW2 types](wddw2-types.md).
 
 I accept numeric, finite, non-negative whole counts with no unit or the
 dimensionless `other` unit. Integer and whole floating-point representations
@@ -39,14 +39,14 @@ produce the same integer. Strings and booleans are rejected. I do not round
 Counts above `2**53 - 1` are rejected to avoid lossy downstream numeric storage;
 this is an integration precision limit, not an appliance-specific maximum.
 
-From 0.8.2-beta.4, I ignore surrounding whitespace in counter units before
+I ignore surrounding whitespace in counter units before
 checking them. A single space, tabs and non-breaking spaces count as an empty
 unit; surrounding whitespace around `other` is accepted too. Actual units
 such as `C` and `kWh`, and unexpected text are still rejected. This rule
 applies to both the general counter and the supported `emonValue` counters of
 individual heat sources. It does not change unit handling for other sensors.
 
-From 0.9.3-beta.6, a word for a plain count counts as an empty unit as well,
+A word for a plain count counts as an empty unit as well,
 in any letter case: `other`, `count`, `starts`, `1`, `x` and `pcs`. A
 whole count may also come as `integerValue`. A value less than one millionth
 away from a whole number is that whole number (a count written with a rounding
@@ -57,9 +57,8 @@ Tested with constructed answers; not yet confirmed on a real gateway.
 The optional `state` array contributes numeric error markers only for
 `short`, `open`, `overflow`, `underflow` and `invalid`. A matching marker makes
 the reading unknown. Missing, null or empty optional metadata is allowed.
-A `state` that is no list makes counter readings unknown. Since 0.9.3-beta.8
-a longer list no longer does: of a list with more than 256 entries the first
-256 count (before, more than 32 entries made the reading unknown), and a
+A `state` that is no list makes counter readings unknown. A long list does
+not: of a list with more than 256 entries the first 256 count, and a
 single unreadable entry (one that is
 no object, or a marker that holds no number) is left out and the markers of
 the other entries still count; a marker given as a text that holds a number
@@ -81,11 +80,11 @@ source scalar uses `gateway:heatSources:hsN:numberOfStarts`. It never
 reuses the multipart total's identity or statistics. Registry recovery retains
 both identities if a device has reported both formats; only the currently
 matching format can produce a value. Each supported
-source is enabled by default when first created. From 0.9.0 a part that does
+source is enabled by default when first created. A part that does
 not occur in the reading the entity is created from (for example `cooling`
 on a gas boiler) is created disabled, like `pool`; the key decides, not its
 value. Without a usable reading (empty, or a form that is not read), the
-parts keep these defaults. From 0.9.0 the general counter
+parts keep these defaults. The general counter
 `/heatSources/numberOfStarts` is created disabled when the system reports
 exactly one heat source: it then counts the same starts as that source's
 `total`. Existing registry choices,
@@ -174,13 +173,13 @@ formatting and strict Mypy passed. The complete suite also verified repeatable
 archive construction and import from an isolated installation of the ZIP.
 
 CHLINDE confirmed that the initial implementation made the counter visible on
-the affected system. The validation added in beta.2 later rejected that system's
+the affected system. A later, stricter validation rejected that system's
 single-space unit. In [PR #75](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/pull/75),
 CHLINDE corrected the unit check and confirmed that the counter displays its
 value again on a Buderus G125 BE ECO-21. Thank you, CHLINDE, for the detailed
 report, fix, regression tests and appliance test.
 
-## Validation of the beta.4 correction
+## Validation of the unit correction
 
 I extended the regression tests to check both counter formats through parsing,
 sensor creation and diagnostics. They also cover malformed unit types,

@@ -46,9 +46,9 @@ The same as with a Bosch or Buderus system; it depends on the gateway:
 ## Running on
 
 A Junkers Supraeco T (STM 120-2) brine-to-water heat pump with an HPC400 and an
-iCom gateway: basic readings over the cloud and the local access
-(0.9.3-beta.8), after the private password had been set on the gateway with the
-IVT Anywhere app. If you run a system of one of these brands, please share it
+iCom gateway: basic readings over the cloud and the local access,
+after the private password had been set on the gateway with the IVT Anywhere
+app. If you run a system of one of these brands, please share it
 in [Share your
 installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 

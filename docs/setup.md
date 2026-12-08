@@ -10,12 +10,11 @@ compatible Bosch and Buderus heating systems and supported additional cloud
 appliances to Home Assistant. Detected devices and entities are created
 automatically according to their reported capabilities.
 
-The display name **Bosch/Buderus Home Comfort** is used since **0.8.2**;
-installations of 0.8.1 or older still show **Bosch/Buderus Heating**. Both
-names refer to the same repository and integration; update the existing entry.
-Its saved title and custom device/entity names are retained. The instructions
-below use the new project name; use the former name where the installed version
-still displays it.
+Installations of 0.8.1 or older still show the former name
+**Bosch/Buderus Heating**. Both names refer to the same repository and
+integration; update the existing entry. Its saved title and custom
+device/entity names are retained. The instructions below use the new project
+name; use the former name where the installed version still displays it.
 
 <!-- site:install -->
 
@@ -408,11 +407,11 @@ not answer), the notice stays open and you can dismiss it yourself.
 
 <a id="everyday-operation-from-beta7"></a>
 
-## Everyday operation since 0.8.2
+## Everyday operation
 
-The following controls are included since **0.8.2**; 0.8.1 and older do not
-contain this dialog. Update to the latest release through the Marketplace or
-HACS, restart Home Assistant and reload the browser.
+0.8.1 and older do not contain this dialog. If it is missing, update to the
+latest release through the Marketplace or HACS, restart Home Assistant and
+reload the browser.
 
 1. Open **Settings > Devices & services > Bosch/Buderus Home Comfort > Configure**.
 2. Select **Operate appliance**. With several PointT gateways, select the
@@ -428,18 +427,17 @@ the system once more (see [reconfiguration](reconfiguration.md)).
 
 ### Moving around in Configure
 
-Since 0.9.0 every menu below the main menu of **Configure** ends with
-**← Back**, which leads to the menu above it: **Connections** back to the
-main menu, a single connection back to **Connections**. A finished action no
-longer closes the dialog: after a saved connection setting, a removed
-access, saved notification settings, a saved, changed or deleted holiday, a
-saved heating or hot water schedule, a saved room controller switch point or
-a planned search, the dialog returns to its menu and shows the result there,
-so several things can be done in one session. The settings are saved at once,
-as before; the dialog is closed with **X**. Input pages keep only their
-submit button and **X**. A dialog that hands over to another one (signing in
-again, adding a cloud access, setting up the local access) and every error
-message end as before.
+Every menu below the main menu of **Configure** ends with **← Back**, which
+leads to the menu above it: **Connections** back to the main menu, a single
+connection back to **Connections**. A finished action does not close the dialog:
+after a saved connection setting, a removed access, saved notification settings,
+a saved, changed or deleted holiday, a saved heating or hot water schedule, a
+saved room controller switch point or a planned search, the dialog returns to
+its menu and shows the result there, so several things can be done in one
+session. The settings are saved at once; the dialog is closed with **X**. Input
+pages have only their submit button and **X**. A dialog that hands over to
+another one (signing in again, adding a cloud access, setting up the local
+access) and every error message end the dialog.
 
 On the device page, tap the heating-circuit climate or hot-water entity to open
 Home Assistant's native controls. Those controls write immediately. The original
@@ -555,9 +553,9 @@ What removal does and does not do:
 
 ### The new controls are missing or look different
 
-- Check the installed integration version and its release notes. The PointT
-  dialog, climate and hot-water entity described above are included since
-  **0.8.2**; 0.8.1 and older do not contain them.
+- Check the installed integration version and its release notes. 0.8.1 and older
+  do not contain the PointT dialog, climate and hot-water entity described
+  above.
 - After installing a build that includes them, restart Home Assistant and
   reload the browser. Check disabled entities as well.
 - Entities follow the resources offered by each circuit. A missing valid
@@ -591,24 +589,23 @@ What removal does and does not do:
   "not provided". The log shows `Other cloud devices could not sign in during
   start-up`.
 - **Some entities "not provided":** if parts of the system were missing after
-  the start, the integration searches them again 5, 15 and 60 minutes later
-  and then every six hours until one day has passed. The log names the missing
-  parts as path templates. Since 0.9.4 parts that an earlier start read are
-  searched every hour from the first hour on (as long as they were read
-  within the last 30 days), and again with short gaps when the gateway
-  answers after an outage, for example after a power cut of the heating
-  system. A control
-  missing for more than an hour shows a repair notice with its name and the
-  time since when it is missing; it goes away by itself once the control is
-  back. Reloading does not help while the gateway does not report the part.
+  the start, the integration searches them again 5, 15 and 60 minutes later and
+  then every six hours until one day has passed. The log names the missing parts
+  as path templates. Parts that an earlier start read are searched every hour
+  from the first hour on (as long as they were read within the last 30 days),
+  and again with short gaps when the gateway answers after an outage, for
+  example after a power cut of the heating system. A control missing for more
+  than an hour shows a repair notice with its name and the time since when it is
+  missing; it goes away by itself once the control is back. Reloading does not
+  help while the gateway does not report the part.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.
 
 ### A device that no longer exists
 
-Since 0.9.0 a device of the integration can be deleted on its device
-page (**⋮ > Delete**) once it has no entity left, for example a heating circuit
+A device of the integration can be deleted on its device page
+(**⋮ > Delete**) once it has no entity left, for example a heating circuit
 removed at the controller. A disabled entity and an entity that is no longer
 provided count as well: delete those entities first (on the entity page or in
 **Settings > Devices & services > Entities**), then the device. While the
@@ -836,32 +833,30 @@ attach the diagnostics: `cloud_data_access` shows the refusals and, if the
 cloud sent one, a short error code, without passwords or identifiers (see
 [Cloud data access](diagnostics.md#cloud-data-access)).
 
-Since 0.9.3-beta.8, for an iCom gateway whose entry in the gateway list of
-the cloud reports no personal password for the pairing in this account (an
-empty field, or no field), **Repairs** shows "The cloud withholds the data of
-this iCom gateway" instead. The pairing of an iCom gateway needs the device
-password and the personal password, so the pairing is probably incomplete, or
-the personal password was reset or changed on the gateway afterwards: remove
-the gateway in the app and add it again; the app asks for the personal
-password. If you do not know it, it can be reset on the system controller;
-every other app or account that uses the gateway with the old password then
-has to be paired again. The integration never sends a password, terms of use
-or a pairing request itself.
+For an iCom gateway whose entry in the gateway list of the cloud reports no
+personal password for the pairing in this account (an empty field, or no field),
+**Repairs** shows "The cloud withholds the data of this iCom gateway" instead.
+The pairing of an iCom gateway needs the device password and the personal
+password, so the pairing is probably incomplete, or the personal password was
+reset or changed on the gateway afterwards: remove the gateway in the app and
+add it again; the app asks for the personal password. If you do not know it, it
+can be reset on the system controller; every other app or account that uses the
+gateway with the old password then has to be paired again. The integration never
+sends a password, terms of use or a pairing request itself.
 
-Also since 0.9.3-beta.8, when the cloud refuses every main path of an iCom
-gateway with 428, the integration reads 15 single readings of the system
-(outdoor, supply and return temperature, pressure, the first heating and hot
-water circuit) once in one bulk request, with each new attempt after the
-pause. Readings that answer with data are used: their entities appear and the
-notice goes. While the integration runs on these single readings, it reads
-the main paths again once an hour in one request; once they answer with
-data (an empty list is no data; for example after the pairing was fixed in
-the app), it discovers the whole
-system by itself, without a reload. If that discovery is refused with 428
-again and the single readings get no answer (a timeout, a rate limit or only
-empty values), the single readings in use stay, no notice appears and the
-main paths are checked again an hour later. `cloud_data_access` shows what
-the single readings answered and the hourly check (`leaf_probe`).
+When the cloud refuses every main path of an iCom gateway with 428, the
+integration reads 15 single readings of the system (outdoor, supply and return
+temperature, pressure, the first heating and hot water circuit) once in one bulk
+request, with each new attempt after the pause. Readings that answer with data
+are used: their entities appear and the notice goes. While the integration runs
+on these single readings, it reads the main paths again once an hour in one
+request; once they answer with data (an empty list is no data; for example after
+the pairing was fixed in the app), it discovers the whole system by itself,
+without a reload. If that discovery is refused with 428 again and the single
+readings get no answer (a timeout, a rate limit or only empty values), the
+single readings in use stay, no notice appears and the main paths are checked
+again an hour later. `cloud_data_access` shows what the single readings answered
+and the hourly check (`leaf_probe`).
 
 The cloud can also answer with HTTP 423 (locked): the password of the device
 was changed. Then **Repairs** shows "The device password of this gateway was
@@ -874,7 +869,7 @@ end of the notice and the diagnostics are the same as for 428;
 
 ### The heating system is still loading or was not detected
 
-Since 0.9.3-beta.7 **Settings → System → Repairs** may show "The heating
+**Settings → System → Repairs** may show "The heating
 system is still loading" or "The heating system was not detected" for a
 cloud gateway. The gateway reports that it has not finished loading the data
 of the heating system (`/gateway/dataProcessing/status` other than

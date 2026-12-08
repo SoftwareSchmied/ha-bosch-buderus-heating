@@ -2,8 +2,8 @@
 
 # Additional cloud dehumidifiers
 
-I added support in v0.8.2-beta.6 for connected Dry 4000i, 6000i and 8000i
-devices through the existing [account connection](bacon-connection.md).
+The integration supports connected Dry 4000i, 6000i and 8000i devices through
+the existing [account connection](bacon-connection.md).
 An identified, selected device receives a native Home Assistant humidifier
 with the dehumidifier device class. Its actual capabilities determine the
 available modes, target range and additional readings or controls.
@@ -51,7 +51,7 @@ There is no generic write service that bypasses these restrictions.
 
 | Reading | Source | Interpretation |
 | --- | --- | --- |
-| Relative humidity | Sensor `relHumidity` | 0..100 with explicit `%` unit, also with decimals since 0.9.3-beta.8, independent of target |
+| Relative humidity | Sensor `relHumidity` | 0..100 with explicit `%` unit, also with decimals, independent of target |
 | Room temperature | Sensor `roomTemperature` | Numeric Celsius/Fahrenheit reading, normalized to Celsius |
 | Water tank full | Sensor `waterTankFull` | Explicit boolean |
 | Defrosting | Sensor `defrostingActive` | Explicit boolean |
@@ -64,8 +64,7 @@ Temperature accepts `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`, `ºF` a
 Home Assistant handles the selected display unit. The local plausible room
 temperature envelope is -50..70 °C. Missing values, unknown units, invalid
 types and values outside declared bounds remain unavailable. Like the Air
-purifier contract, Dry relative humidity may come with decimals (since
-0.9.3-beta.8; before, only whole numbers counted).
+purifier contract, Dry relative humidity may come with decimals.
 
 The operating-status sensor prioritizes a reported error, full tank and
 defrosting, then power off, then the explicit idle report. Normal operation
@@ -79,8 +78,8 @@ Blocked or unknown states have no normal HA action. When power is explicitly
 off, HA action is `off`; the separate status and binary sensors can still
 show a full tank or reported error. Unknown error codes are not silently
 classified as harmless. Only error presence is stored, not codes or text.
-Missing or malformed error information remains unknown. Since 0.9.3-beta.8
-the stored information the cloud redelivers after a restart counts: it is the
+Missing or malformed error information remains unknown. The stored
+information the cloud redelivers after a restart counts: it is the
 last one the unit sent, so status and fault are shown at once instead of only
 after the unit's next message. An explicit null there means no fault, but it
 never clears a fault that is already known; only a live message does.
@@ -130,14 +129,14 @@ controls of a Bosch Dry 6000i as working (see
 [confirmed installations](confirmed-installations.md#additional-devices)).
 The other families, and the details of each, still need confirmation of
 actual capabilities, message frequency, units, displayed states and control
-effects. This support has been part of the integration since 0.8.2.
+effects. This support is part of the integration.
 
 <!-- site:de -->
 
 ## Deutsch
 
-Ich habe in v0.8.2-beta.6 Unterstützung für vernetzte Geräte Dry 4000i, 6000i
-und 8000i über die bestehende [Kontoverbindung](bacon-connection.md) ergänzt.
+Die Integration unterstützt vernetzte Geräte Dry 4000i, 6000i und 8000i über
+die bestehende [Kontoverbindung](bacon-connection.md).
 Ein erkanntes, ausgewähltes Gerät erhält einen nativen Luftbefeuchter in Home
 Assistant mit der Geräteklasse Entfeuchter. Seine tatsächlichen Fähigkeiten
 bestimmen die verfügbaren Betriebsarten, den Sollwertbereich und zusätzliche
@@ -190,7 +189,7 @@ keinen allgemeinen Schreibdienst, der diese Einschränkungen umgeht.
 
 | Messwert | Quelle | Auslegung |
 | --- | --- | --- |
-| Relative Luftfeuchtigkeit | Sensor `relHumidity` | 0..100 mit ausdrücklicher Einheit `%`, seit 0.9.3-beta.8 auch mit Nachkommastellen, unabhängig vom Sollwert |
+| Relative Luftfeuchtigkeit | Sensor `relHumidity` | 0..100 mit ausdrücklicher Einheit `%`, auch mit Nachkommastellen, unabhängig vom Sollwert |
 | Raumtemperatur | Sensor `roomTemperature` | Zahlenwert in Celsius/Fahrenheit, auf Celsius normalisiert |
 | Wasserbehälter voll | Sensor `waterTankFull` | Ausdrücklicher Ein/Aus-Wert |
 | Abtauen | Sensor `defrostingActive` | Ausdrücklicher Ein/Aus-Wert |
@@ -205,7 +204,7 @@ Assistant. Der eigene plausible Bereich der Raumtemperatur ist -50..70 °C.
 Fehlende Werte, unbekannte Einheiten, ungültige Typen und Werte außerhalb der
 deklarierten Grenzen bleiben nicht verfügbar. Wie beim Vertrag der
 Air-Luftreiniger darf die relative Luftfeuchtigkeit der Dry-Geräte
-Nachkommastellen haben (seit 0.9.3-beta.8; vorher zählten nur ganze Zahlen).
+Nachkommastellen haben.
 
 Der Sensor für den Betriebszustand gewichtet zuerst einen gemeldeten Fehler,
 einen vollen Behälter und das Abtauen, dann das Ausschalten, dann die
@@ -224,12 +223,11 @@ getrennten Status- und Binärsensoren können trotzdem einen vollen Behälter od
 einen gemeldeten Fehler zeigen. Unbekannte Fehlercodes werden nicht
 stillschweigend als harmlos eingestuft. Gespeichert wird nur, ob ein Fehler
 vorliegt, nicht Codes oder Texte. Fehlende oder fehlerhafte Fehlerangaben
-bleiben unbekannt. Seit 0.9.3-beta.8 zählt die gespeicherte
-Informationsmeldung, die die Cloud nach einem Neustart erneut zustellt: Sie ist
-die letzte, die das Gerät gesendet hat, sodass Status und Fehler sofort
-erscheinen statt erst nach der nächsten Meldung des Geräts. Ein ausdrückliches
-null darin bedeutet kein Fehler, löscht aber nie einen bereits bekannten
-Fehler; das kann nur eine Live-Meldung.
+bleiben unbekannt. Die gespeicherte Informationsmeldung, die die Cloud nach
+einem Neustart erneut zustellt, zählt: Sie ist die letzte, die das Gerät
+gesendet hat, sodass Status und Fehler sofort erscheinen statt erst nach der
+nächsten Meldung des Geräts. Ein ausdrückliches null darin bedeutet kein Fehler,
+löscht aber nie einen bereits bekannten Fehler; das kann nur eine Live-Meldung.
 
 ### Aktualität, Schreibzugriffe und Diagnose
 
@@ -285,4 +283,4 @@ funktionierend gemeldet (siehe
 Für die übrigen Familien und die Einzelheiten jeder Familie müssen
 tatsächliche Fähigkeiten, Meldehäufigkeit, Einheiten, angezeigte Zustände und
 die Wirkung der Bedienelemente noch bestätigt werden. Die Unterstützung ist
-seit 0.8.2 Teil der Integration.
+Teil der Integration.

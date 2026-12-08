@@ -109,7 +109,7 @@ its details.
 - **EcoDesign export of a room controller**
   ([energy history](room-controllers.md#energy-history)).
 - **Currency of a wallbox's electricity price**
-  ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings-092-beta2)).
+  ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings)).
 
 **Deliberate differences from the app:**
 
@@ -242,7 +242,7 @@ pinned schema is still rejected.
 | System | Gateway firmware | Access | Evidence |
 | --- | --- | --- | --- |
 | K40 heat pump gateway (`K40RF_v1`) | 15.00.01 | cloud and local | anonymized cloud capture `tests/fixtures/contracts/captures/k40-cloud-2026-11-05.json`, practical checks on a real installation |
-| Room controller TC100.2 (RRC 2.0) | 05.04.00 | cloud only, no local access | zone readings, manual/schedule mode and manual setpoint confirmed by a user (issue 113); program selection, temporary setpoint with its clear button, advancing the next switch point, open window detection of a zone, a one-day absence, hot water mode, boost and away mode confirmed by the same user, and the radio devices with their battery and valve state look right (issue 122), all with the test versions of 0.9.0; the other room controller functions expected, untested, see [room controllers](room-controllers.md) |
+| Room controller TC100.2 (RRC 2.0) | 05.04.00 | cloud only, no local access | zone readings, manual/schedule mode and manual setpoint confirmed by a user (issue 113); program selection, temporary setpoint with its clear button, advancing the next switch point, open window detection of a zone, a one-day absence, hot water mode, boost and away mode confirmed by the same user, and the radio devices with their battery and valve state look right (issue 122); the other room controller functions expected, untested, see [room controllers](room-controllers.md) |
 | Room controller CT200 (RRC 2.0) | – | cloud only, expected, untested, no local access | synthetic fixture `tests/fixtures/contracts/rrc/ct200-shapes.json`; no installation report yet |
 
 Room controllers of the RRC 2.0 platform have no local access: no local

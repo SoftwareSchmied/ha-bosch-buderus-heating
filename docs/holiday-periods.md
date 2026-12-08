@@ -229,12 +229,12 @@ Deletion is also confirmed by reading the holiday list back from PointT.
 
 - Recurring events are not supported. A real recurrence rule or the
   **This and future events** range is rejected without writing anything.
-- A single unreadable entry in the holiday list no longer blocks creating,
+- A single unreadable entry in the holiday list does not block creating,
   editing or deleting the other holidays. Such an entry is kept as it is: it
   is not shown in the calendar and cannot be edited in Home Assistant. A
   deletion is only confirmed once its entry is gone, also as an unreadable
-  one. An entry without an ID of its own, or an ID listed twice, still blocks
-  all changes.
+  one. An entry without an ID of its own, or an ID listed twice, blocks all
+  changes.
 - Location and description are not stored by PointT.
 - A calendar event with clock times on a gateway that stores whole days
   only, and a changed title on a gateway that keeps no holiday name, are

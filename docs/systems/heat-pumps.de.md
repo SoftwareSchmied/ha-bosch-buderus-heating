@@ -35,7 +35,7 @@ kann die eigenen Aufzeichnungen der Wärmepumpe in die Langzeitstatistik
 - **Energie-Dashboard:** die Stromzähler als einzelne Geräte, die Wärmezähler
   und berechnete Netto-Wärmezähler ohne die Abtau-Einbrüche.
 
-Seit 0.9.4 bekommen Heizkreise zusätzlich Heizkurve, Raumeinfluss und
+Heizkreise bekommen zusätzlich Heizkurve, Raumeinfluss und
 Regelungsart als Einstellungen, wo das Gateway sie als schreibbar meldet.
 
 ## Was du brauchst

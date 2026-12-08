@@ -39,7 +39,7 @@ Heizkörperthermostats zu schwergängig“), andere „Störung eines Funkgerät
 niedrig“. Diese Regler bekommen außerdem die binären Sensoren **Verriegelnde
 Störung**, **Blockierende Störung**, **Wartung fällig** und **Nachfüllen
 erforderlich**; siehe
-[Raumregler](room-controllers.md#system-faults-and-maintenance). Die Texte sind
+[Raumregler](room-controllers.md#system-störungen-und-wartung). Die Texte sind
 erwartet, an einem echten Regler nicht getestet.
 
 Der Störungscode 3161 lautet „Batterie eines Funkgeräts schwach (beobachtet an
@@ -49,17 +49,16 @@ Batterien gewechselt, und der Code verschwand aus den aktiven Störungen.
 Eine Wartungsmeldung, Warnung oder Information ohne eigenen Text wird nach ihrer
 Art benannt, zum Beispiel „Wartungsmeldung (Code 1234)“ oder „Warnung (Code
 5000)“, nie „Unbekannte Störung“. Nur eine Störung oder eine Meldung eines
-Raumreglers mit unbekannter Klasse lautet „Unbekannte Störung (Code …)“. Seit
-0.9.3-beta.8 lautet eine Zeile der Fehlerliste eines Geräts, die statt eines
-numerischen Codes einen Fehlertyp nennt, „Gerätefehler (…)“ mit diesem Typ, zum
-Beispiel „Gerätefehler (defectiveTempSensor)“, und hat keinen Link zur
-Codesuche.
+Raumreglers mit unbekannter Klasse lautet „Unbekannte Störung (Code …)“. Eine
+Zeile der Fehlerliste eines Geräts, die statt eines numerischen Codes einen
+Fehlertyp nennt, lautet „Gerätefehler (…)“ mit diesem Typ, zum Beispiel
+„Gerätefehler (defectiveTempSensor)“, und hat keinen Link zur Codesuche.
 
 ### Meldungsklassen
 
 Eine Meldung trägt ihre Klasse (`fc`), entweder als Name wie `WARNING` oder
 `FATAL` oder als Zahl. Namen behalten überall ihre Bedeutung. Zahlen werden je
-nach Art des Gateways gelesen (0.9.3-beta.7):
+nach Art des Gateways gelesen:
 
 | Klasse | K30, K40, iCom, WDDW2 und Wasserenthärter | Raumregler (RRC 2.0) |
 |---|---|---|
@@ -91,7 +90,7 @@ Meldung, die zu einem Verlaufseintrag wird, löst ein `resolved`-Ereignis aus;
 eine, die wieder aktuell ist, löst erneut `appeared` aus, als neuer Vorfall:
 `first_seen` ist der Zeitpunkt, zu dem Home Assistant sie wieder als aktuell
 gesehen hat, und `occurred_at` die Zeit ihres neuen Eintrags, nicht die des
-beendeten Eintrags. Versionen vor 0.9.3-beta.7 zeigten Verlaufseinträge als
+beendeten Eintrags. Versionen vor 0.9.3 zeigten Verlaufseinträge als
 aktuell: Nach dem Update endet jeder von ihnen einmal mit einem
 `resolved`-Ereignis. Melden die Cloud und die [lokale
 Fehlerliste](#lokale-fehlerliste) beide einen Eintrag, ist er aktuell, solange
@@ -244,9 +243,9 @@ automation:
 Bei geprüften Codes enthält `summary` bereits eine kurze Beschreibung.
 Unbekannte Codes werden ohne erfundene Erklärung angezeigt.
 
-Seit 0.9.3-beta.7 haben diese Codes eine kurze, eigenständig formulierte
-Zusammenfassung ihrer dokumentierten Bedeutung, jeweils nur bei der Art von
-Gateway, zu der sie gehören:
+Diese Codes haben eine kurze, eigenständig formulierte Zusammenfassung ihrer
+dokumentierten Bedeutung, jeweils nur bei der Art von Gateway, zu der sie
+gehören:
 
 - 5061 bei jedem Gateway: eine kritische Sicherheitsstörung der Wärmepumpe (den
   Aufstellraum verlassen, dort keine elektrischen Geräte schalten,
@@ -283,10 +282,10 @@ vollständige Liste enthält. Maßgeblich bleibt das Display des Geräts.
 Bei einer Störung mit einem Code ohne geprüfte Zusammenfassung tragen die
 Störungsentitäten das Attribut `code_search_url` mit dem Link dieser Suche: der
 binäre Störungssensor, die Einträge des Sensors der Störungsliste und das
-Störungsereignis. Die in 0.9.3-beta.7 ergänzten Zusammenfassungen (oben
-aufgeführt) behalten den Link ebenfalls, auch bei einer Warnung oder
+Störungsereignis. Die oben aufgeführten Zusammenfassungen
+behalten den Link ebenfalls, auch bei einer Warnung oder
 Wartungsmeldung, und ebenso eine Warnung, deren Klasse unbekannt ist. Bei den
-früher geprüften Codes (etwa 6249) und bei anderen Wartungs-, Warn- und
+übrigen geprüften Codes (etwa 6249) und bei anderen Wartungs-, Warn- und
 Informationsmeldungen fehlt das Attribut. Die Integration führt keine
 Codetabelle des Herstellers.
 
@@ -419,7 +418,7 @@ kurze Pause des lokalen Zugangs (zum Beispiel nach einem Serverfehler des
 Gateways) zählt nicht als nicht bereit: Wie die Werte bleibt die zuvor gelesene
 Liste innerhalb ihres Höchstalters von 15 Minuten gültig (mindestens drei
 Messungen), sodass die Störungsentitäten ohne Cloud ihren Zustand behalten
-(0.9.4, #168). Solange eine Quelle eine Störung noch meldet, gilt die Anzeige
+(#168). Solange eine Quelle eine Störung noch meldet, gilt die Anzeige
 als bestätigt. Die lokale Liste springt nie für eine nicht lesbare Cloud-Abfrage
 ein: Sie deckt nur die anlagenweite Fehlerliste ab, nicht die übrigen
 Störungsquellen der Cloud. Hat die Cloud keine eigene Störungsquelle, weil sie
@@ -517,13 +516,13 @@ unter `local_error_list` (`not_attached`, `success`, `partial`, `no_answer`,
 ## Zeitverhalten und Zuverlässigkeit
 
 PointT wird im Normalbetrieb alle fünf Minuten geprüft und jede Minute, solange
-eine Störung aktiv ist (im Profil Cloud-schonend alle zwei Minuten). Seit
-0.9.3-beta.8 zählt dafür nur eine echte Störung (eine Störung, eine kritische
-oder eine unbekannte Meldung); eine Wartungs-, Warn- oder Informationsmeldung
-allein behält die fünf Minuten, sodass ein anhaltender Wartungshinweis die
-Störungsquellen nicht mehr wochenlang jede Minute liest. Eine neue Meldung wird
-einmal ausgegeben. Eine bestehende Meldung muss in zwei aufeinanderfolgenden
-vollständigen, erfolgreichen Abfragen fehlen, bevor `resolved` ausgegeben wird.
+eine Störung aktiv ist (im Profil Cloud-schonend alle zwei Minuten). Dafür zählt
+nur eine echte Störung (eine Störung, eine kritische oder eine unbekannte
+Meldung); eine Wartungs-, Warn- oder Informationsmeldung allein behält die fünf
+Minuten, sodass ein anhaltender Wartungshinweis die Störungsquellen nicht
+wochenlang jede Minute liest. Eine neue Meldung wird einmal ausgegeben. Eine
+bestehende Meldung muss in zwei aufeinanderfolgenden vollständigen,
+erfolgreichen Abfragen fehlen, bevor `resolved` ausgegeben wird.
 
 Eine manuelle Aktualisierung einer Entität in Home Assistant macht die
 dynamischen Gruppen des Koordinators, einschließlich der Meldungen, sofort
@@ -568,20 +567,18 @@ hat, behält ihr normales Intervall, und der Zyklus liest seine übrigen Messwer
 wie gewohnt.
 
 Die Suche liest auch die Störungsquellen der gefundenen Komponenten (zum
-Beispiel `/heatSources/hs1/activefailure`). Bis 0.9.3-beta.7 wurde eine solche
-Quelle, deren Abfrage keine Antwort bekam (ein Serverfehler, eine
-Zeitüberschreitung oder in der Antwort ausgelassen), erst bei der nächsten Suche
-wieder gelesen; nur ein Anfragelimit las sie nach seiner Pause erneut. Seit
-0.9.3-beta.8 wird sie 15 Minuten später erneut gelesen, dann nach einer weiteren
-Stunde und nach sechs weiteren Stunden und ab dann alle sechs Stunden, bis sie
-antwortet oder die nächste Suche (ein Neustart, eine Firmware-Änderung oder eine
-erneute Suche) sie selbst liest. Bis zur dritten dieser späteren Abfragen
-beendet die lokale Fehlerliste eines iCom-Gateways eine Störung nicht allein, da
-diese Quelle sie noch melden könnte. Ab der dritten späteren Abfrage ohne
-Antwort entscheidet die lokale Liste wieder allein; die sechsstündlichen
+Beispiel `/heatSources/hs1/activefailure`). Eine solche Quelle, deren Abfrage
+keine Antwort bekam (ein Serverfehler, eine Zeitüberschreitung oder in der
+Antwort ausgelassen), wird 15 Minuten später erneut gelesen, dann nach einer
+weiteren Stunde und nach sechs weiteren Stunden und ab dann alle sechs Stunden,
+bis sie antwortet oder die nächste Suche (ein Neustart, eine Firmware-Änderung
+oder eine erneute Suche) sie selbst liest. Bis zur dritten dieser späteren
+Abfragen beendet die lokale Fehlerliste eines iCom-Gateways eine Störung nicht
+allein, da diese Quelle sie noch melden könnte. Ab der dritten späteren Abfrage
+ohne Antwort entscheidet die lokale Liste wieder allein; die sechsstündlichen
 Abfragen gehen weiter, halten aber das Ende einer Störung nie zurück. Eine
 Quelle, die bei einer von ihnen antwortet, ist wieder beteiligt wie jede andere.
-Ein Anfragelimit liest sie weiterhin direkt nach seiner Pause, und eine
+Ein Anfragelimit liest sie direkt nach seiner Pause, und eine
 ausdrückliche Antwort wie 403 oder 404 behält die 24-Stunden-Pause. Die
 `runtime` des Gateways in der Diagnose zeigt `fault_sources_waiting`,
 `fault_sources_retry_in_seconds`, `fault_source_reads_without_answer` und
@@ -610,12 +607,10 @@ nicht mehr erforderlich, wenn:
   Ressource oder einen Client-Fehler wie 404), sie nicht mehr findet, weder als
   Ressource noch als Störungsquelle der gefundenen Komponenten.
 
-Seit 0.9.3-beta.8 zählt eine anhaltende Ablehnung (HTTP 403) der Störungsquelle
-einer Komponente, des `activefailure` eines Wärmeerzeugers oder der Fehlerliste
-eines Geräts, wie 404: Eine Folge von 403- oder 404-Antworten über mindestens 24
-Stunden (und mindestens zwei Abfragen) setzt sie außer Dienst. Vorher blieb eine
-solche Quelle für immer erforderlich, und Anlagenstörung, Aktive Störungen und
-Aktive Meldungen blieben auch nach Neustarts nicht verfügbar. Ein 403 der
+Eine anhaltende Ablehnung (HTTP 403) der Störungsquelle einer Komponente, des
+`activefailure` eines Wärmeerzeugers oder der Fehlerliste eines Geräts, zählt
+wie 404: Eine Folge von 403- oder 404-Antworten über mindestens 24 Stunden (und
+mindestens zwei Abfragen) setzt sie außer Dienst. Ein 403 der
 anlageneigenen Liste (`/notifications`), eine 5xx-Antwort, eine
 Zeitüberschreitung oder eine Suche, die vorzeitig oder mit einer solchen Antwort
 endete, zählt nie. Jede erfolgreiche Abfrage der Quelle beendet eine Folge von
@@ -731,10 +726,10 @@ werden beim Start auf ihre Verfügbarkeit geprüft, aber nicht wiederholt
 abgefragt, weil derzeit keine Verlaufs-Entität sie verwendet.
 
 Bekannte Zusammenfassungen von Codes sind kurz und eigenständig formuliert: für
-geprüfte Fälle und, seit 0.9.3-beta.7, für Codes, deren Bedeutung dokumentiert
-ist (kein Wortlaut des Herstellers). Unbekannte Codes bleiben sichtbar, ohne
-erfundene Deutung. Für ausführliche Serviceinformationen verwende das Display
-des Geräts und die offizielle
+geprüfte Fälle und für Codes, deren Bedeutung dokumentiert ist (kein Wortlaut
+des Herstellers). Unbekannte Codes bleiben sichtbar, ohne erfundene Deutung. Für
+ausführliche Serviceinformationen verwende das Display des Geräts und die
+offizielle
 [Bosch-Fehlercode-Suche](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/).
 
 > Home Assistant ersetzt keinen qualifizierten Fachbetrieb und keine Diagnose

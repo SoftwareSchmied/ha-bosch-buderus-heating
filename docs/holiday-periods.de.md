@@ -131,7 +131,7 @@ bestätigt hat.
 
 Ein neuer Zeitraum des modernen Formats verwendet anfangs vorsichtige Vorgaben
 (ein ICOM-Platz hat eigene, siehe [ICOM dates, slots and
-settings](legacy-holidays.md#icom-dates-slots-and-settings)): alle angebotenen
+settings](legacy-holidays.md#icom-tage-speicherplätze-und-einstellungen)): alle angebotenen
 Kreise, Heizen mit konstanter Temperatur, falls unterstützt, Warmwasser aus,
 Lüftung aus, falls unterstützt, und thermische Desinfektion an, falls
 unterstützt. Die konstante Temperatur ist diejenige, die die
@@ -256,12 +256,12 @@ wird.
 - Wiederkehrende Termine werden nicht unterstützt. Eine echte Wiederholungsregel
   oder der Bereich „dieser und alle folgenden Termine“ wird abgelehnt, ohne
   etwas zu schreiben.
-- Ein einzelner nicht lesbarer Eintrag in der Urlaubsliste blockiert nicht mehr
+- Ein einzelner nicht lesbarer Eintrag in der Urlaubsliste blockiert nicht
   das Anlegen, Bearbeiten oder Löschen der übrigen Urlaube. Ein solcher Eintrag
   bleibt, wie er ist: Er wird im Kalender nicht angezeigt und lässt sich in Home
   Assistant nicht bearbeiten. Ein Löschen gilt erst als bestätigt, wenn sein
   Eintrag verschwunden ist, auch als nicht lesbarer. Ein Eintrag ohne eigene ID
-  oder eine doppelt aufgeführte ID blockiert weiterhin alle Änderungen.
+  oder eine doppelt aufgeführte ID blockiert alle Änderungen.
 - Ort und Beschreibung speichert PointT nicht.
 - Ein Kalendertermin mit Uhrzeiten bei einem Gateway, das nur ganze Tage
   speichert, und ein geänderter Titel bei einem Gateway, das keinen Urlaubsnamen

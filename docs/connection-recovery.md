@@ -4,10 +4,6 @@
 
 ## English
 
-The corrections below are included in stable **0.8.2** and were introduced
-in **0.8.2-beta.7** through PR #86. They are not
-included in the older 0.8.2-beta.6 or 0.8.1 packages.
-
 I reviewed token rotation, temporary connection failures and reauthentication
 following [issue #49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49).
 That report contains an earlier rejected refresh token and a later outage that
@@ -29,12 +25,12 @@ cause or prove that the corrections below explain either incident.
   that manager. A new interactive sign-in creates a new manager. A temporary
   connection or service failure remains eligible for a later refresh attempt.
 - An OAuth request limit activates the pause of the sign-in service of that
-  access (before 0.9.3-beta.8: the shared PointT account pause). The pause also
+  access. The pause also
   applies during setup retries, with or without retained runtime data. The reported delay is honored in full, from seconds or an HTTP date,
   with a minimum of 60 seconds and a safety bound of 24 hours. Without a usable
   value, 300 seconds apply. The pause survives Home Assistant restarts for the
-  same saved cloud access; see [cloud pauses](cloud-pauses.md). Since
-  0.9.3-beta.8 the additional cloud devices (Bacon) have their own pause: a
+  same saved cloud access; see [cloud pauses](cloud-pauses.md). The
+  additional cloud devices (Bacon) have their own pause: a
   rate limit of that cloud never pauses the heating polling, and a rate limit
   of the heating cloud never pauses those devices. The sign-in service has its
   own pause too: a rate limit of either cloud never holds back the token
@@ -54,7 +50,7 @@ I replaced the deprecated reload helper behind the Home Assistant 2026.12
 warning. Tests verify the absence of that warning on the current test version;
 this is not a claim of complete compatibility with an unreleased HA version.
 
-### Sign-in renewal since 0.9
+### Sign-in renewal
 
 - Only a definite answer of the sign-in service ends a sign-in: the OAuth
   errors `invalid_grant`, `invalid_client`, `unauthorized_client` and
@@ -66,14 +62,14 @@ this is not a claim of complete compatibility with an unreleased HA version.
   without contacting the sign-in service. They count as "no connection", not
   as a failure of the gateway or of single readings, so no single-reading
   fallback starts and the remaining batches of the cycle are skipped.
-- The access token is renewed ten minutes before it ends (0.9.2; before: two
-  minutes). A request that finds the renewal due goes on with the current
-  token, and the renewal runs once in the background. If it fails or is slow,
-  the requests are not affected; the next attempt follows after the wait above,
-  but at the latest halfway to the end of the current token. In the last 30
-  seconds of the token a request waits for the renewal as before. A token the
-  cloud refused is never reused, and the rotation of the refresh token and the
-  rule that it is presented once per attempt stay as they were.
+- The access token is renewed ten minutes before it ends. A request that finds
+  the renewal due goes on with the current token, and the renewal runs once in
+  the background. If it fails or is slow, the requests are not affected; the
+  next attempt follows after the wait above, but at the latest halfway to the
+  end of the current token. In the last 30 seconds of the token a request
+  waits for the renewal. A token the cloud refused is never reused, and the
+  rotation of the refresh token and the rule that it is presented once per
+  attempt stay as they were.
 - The token request is never given up sooner than after 90 seconds. A
   renewal in the background, while the current token still works,
   waits longer: the remaining lifetime less two minutes, at most five minutes.
@@ -89,13 +85,12 @@ this is not a claim of complete compatibility with an unreleased HA version.
   manager. A reload of the entry, a new start of the access or a check in its
   dialog tries the stored token once more.
 - A change of account details while a renewal runs, for example choosing the
-  first separate cloud device, no longer discards the new token. Choosing
+  first separate cloud device, does not discard the new token. Choosing
   devices also waits for a running renewal to be saved.
 - When Home Assistant stops, it waits up to 45 seconds for a running renewal,
-  so that a token the sign-in service already replaced is still saved; before,
-  a restart during a slow renewal could leave the old token behind and require
-  a new sign-in after the start. While Home Assistant stops, no new renewal
-  starts in the background; the current access token lasts until the end.
+  so that a token the sign-in service already replaced is still saved. While
+  Home Assistant stops, no new renewal starts in the background; the current
+  access token lasts until the end.
 - A renewal that ends after its access or the whole entry was removed changes
   nothing: it writes no sign-in history and raises no repair note for the
   removed access.
@@ -104,12 +99,12 @@ this is not a claim of complete compatibility with an unreleased HA version.
   with a size limit, a refusal across several chunks keeps its OAuth error
   code.
 - Every new and every renewed sign-in asks for the same full set of
-  permissions as 0.8.x, for both brands. 0.9.0 asked for a smaller set
+  permissions for both brands. 0.9.0 asked for a smaller set
   without `email`; the sign-in service answered that link with its
   "Misconfigured application" page instead of the sign-in form, so new
   sign-ins could not be completed
   ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127)).
-  0.9.1 asks for the full set again. A token renewal sends no permissions, so
+  This is fixed in 0.9.1. A token renewal sends no permissions, so
   existing sign-ins were not affected. The set includes permissions the
   integration never uses; see [stored sign-in data](../SECURITY.md#stored-sign-in-data)
   for what this means for a stored token.
@@ -128,7 +123,7 @@ or reauthentication. These counts describe that fixture, not every installation.
 
 Concurrent expired-token calls share one OAuth exchange. The changes add no
 periodic requests or extra discovery pass during ordinary rotation. OAuth
-request limits now suppress repeated setup attempts; an explicit configuration
+request limits suppress repeated setup attempts; an explicit configuration
 change still causes its intended discovery. No appliance writes are performed
 by these recovery tests or by connection recovery itself.
 
@@ -181,10 +176,6 @@ these details.
 
 ## Deutsch
 
-Die folgenden Korrekturen aus PR #86 sind in Stable **0.8.2** enthalten und
-wurden mit **0.8.2-beta.7** eingeführt.
-Die älteren Pakete 0.8.2-beta.6 und 0.8.1 enthalten sie nicht.
-
 Ich habe Tokenwechsel, vorübergehende Verbindungsfehler und die Wiederanmeldung
 anhand von [Issue
 #49](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/49)
@@ -211,14 +202,14 @@ Korrekturen diese konkreten Vorfälle erklären.
   vorübergehenden Verbindungs- oder Dienstfehler bleibt ein späterer Versuch
   möglich.
 - Ein Anfragelimit bei der Anmeldung aktiviert die Pause des Anmeldedienstes
-  dieses Zugangs (vor 0.9.3-beta.8: die gemeinsame PointT-Pause). Sie gilt
+  dieses Zugangs. Sie gilt
   auch bei Einrichtungswiederholungen und bleibt ohne
   zwischengespeicherte Laufzeitdaten erhalten. Die gemeldete Wartezeit wird als
   Sekundenzahl oder HTTP-Datum vollständig eingehalten, mindestens 60 Sekunden
   und höchstens 24 Stunden. Ohne verwertbare Angabe gelten 300 Sekunden. Die
   Pause bleibt für denselben gespeicherten Cloud-Zugang über Neustarts von Home
   Assistant erhalten; siehe [Cloud-Pausen](cloud-pauses.md).
-  Seit 0.9.3-beta.8 haben die weiteren Cloud-Geräte (Bacon) eine eigene Pause:
+  Die weiteren Cloud-Geräte (Bacon) haben eine eigene Pause:
   Ein Anfragelimit dieser Cloud pausiert nie die Abfrage der Heizung, und ein
   Anfragelimit der Heizungs-Cloud nie diese Geräte. Auch der Anmeldedienst hat
   eine eigene Pause: Ein Anfragelimit einer der beiden Clouds hält die
@@ -240,7 +231,7 @@ Assistant 2026.12 stand. Tests prüfen, dass diese Warnung in der aktuellen
 Testversion nicht mehr erscheint; das ist keine Behauptung vollständiger
 Kompatibilität mit einer noch unveröffentlichten Home-Assistant-Version.
 
-### Token-Erneuerung ab 0.9
+### Token-Erneuerung
 
 - Nur eine eindeutige Antwort des Anmeldedienstes beendet eine Anmeldung: die
   OAuth-Fehler `invalid_grant`, `invalid_client`, `unauthorized_client` und
@@ -253,16 +244,15 @@ Kompatibilität mit einer noch unveröffentlichten Home-Assistant-Version.
   Anmeldedienst zu kontaktieren. Sie zählen als „keine Verbindung“, nicht als
   Fehler des Gateways oder einzelner Werte: Es starten keine Einzelabfragen,
   und die übrigen Abfragen des Zyklus entfallen.
-- Der Zugriffstoken wird zehn Minuten vor seinem Ende erneuert (0.9.2; vorher
-  zwei Minuten). Eine Anfrage, die die Erneuerung fällig findet, läuft mit dem
-  aktuellen Token weiter, die Erneuerung läuft einmalig im Hintergrund.
-  Scheitert sie oder ist sie langsam, bleiben die Anfragen unberührt; der
-  nächste Versuch folgt nach der oben genannten Wartezeit, spätestens aber zur
-  Hälfte der Restlaufzeit des aktuellen Tokens. In den letzten 30 Sekunden des
-  Tokens wartet eine Anfrage wie bisher auf die Erneuerung. Ein vom
-  Cloud-Dienst abgewiesener Token wird nie weiterverwendet; der Wechsel des
-  Refresh-Tokens und die Regel, ihn je Versuch nur einmal vorzulegen, bleiben
-  unverändert.
+- Der Zugriffstoken wird zehn Minuten vor seinem Ende erneuert. Eine Anfrage,
+  die die Erneuerung fällig findet, läuft mit dem aktuellen Token weiter, die
+  Erneuerung läuft einmalig im Hintergrund. Scheitert sie oder ist sie
+  langsam, bleiben die Anfragen unberührt; der nächste Versuch folgt nach der
+  oben genannten Wartezeit, spätestens aber zur Hälfte der Restlaufzeit des
+  aktuellen Tokens. In den letzten 30 Sekunden des Tokens wartet eine Anfrage
+  auf die Erneuerung. Ein vom Cloud-Dienst abgewiesener Token wird nie
+  weiterverwendet; der Wechsel des Refresh-Tokens und die Regel, ihn je
+  Versuch nur einmal vorzulegen, bleiben unverändert.
 - Die Token-Anfrage wird nie vor 90 Sekunden aufgegeben. Eine Erneuerung im
   Hintergrund, solange der aktuelle Token noch gilt, wartet länger:
   Restlaufzeit minus zwei Minuten, höchstens fünf Minuten. Der
@@ -279,14 +269,12 @@ Kompatibilität mit einer noch unveröffentlichten Home-Assistant-Version.
   Neuladen des Eintrags, ein Neustart des Zugangs oder ein Test im Dialog
   versucht den gespeicherten Token noch einmal.
 - Ändern sich Kontoangaben, während eine Erneuerung läuft, etwa bei der Wahl
-  des ersten weiteren Cloud-Geräts, geht der neue Token nicht mehr verloren.
+  des ersten weiteren Cloud-Geräts, geht der neue Token nicht verloren.
   Die Geräteauswahl wartet außerdem, bis eine laufende Erneuerung gespeichert
   ist.
 - Beim Beenden wartet Home Assistant bis zu 45 Sekunden auf eine laufende
   Erneuerung, damit ein Token, den der Anmeldedienst bereits ersetzt hat, noch
-  gespeichert wird; vorher konnte ein Neustart während einer langsamen
-  Erneuerung den alten Token zurücklassen und nach dem Start eine neue
-  Anmeldung erfordern. Während Home Assistant beendet wird, startet keine neue
+  gespeichert wird. Während Home Assistant beendet wird, startet keine neue
   Erneuerung im Hintergrund; der aktuelle Zugriffstoken gilt bis zu seinem
   Ende.
 - Eine Erneuerung, die endet, nachdem ihr Zugang oder der ganze Eintrag
@@ -297,12 +285,12 @@ Kompatibilität mit einer noch unveröffentlichten Home-Assistant-Version.
   begrenzt gelesen; eine in mehreren Teilen gesendete Ablehnung behält ihren
   OAuth-Fehlercode.
 - Jede neue und jede erneute Anmeldung fragt für beide Marken denselben vollen
-  Umfang an Berechtigungen an wie 0.8.x. 0.9.0 fragte einen kleineren Umfang
+  Umfang an Berechtigungen an. 0.9.0 fragte einen kleineren Umfang
   ohne `email` an; der Anmeldedienst beantwortete diesen Link mit seiner Seite
   „Misconfigured application“ statt mit dem Anmeldeformular, sodass sich neue
   Anmeldungen nicht abschließen ließen
   ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127)).
-  0.9.1 fragt wieder den vollen Umfang an. Eine Token-Erneuerung sendet keine
+  Das ist in 0.9.1 behoben. Eine Token-Erneuerung sendet keine
   Berechtigungen; bestehende Anmeldungen waren daher nicht betroffen. Der
   Umfang enthält Berechtigungen, die die Integration nie nutzt; was das für
   einen gespeicherten Token bedeutet, steht unter [gespeicherte

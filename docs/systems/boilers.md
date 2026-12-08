@@ -47,8 +47,7 @@ installations](../confirmed-installations.md)):
 
 - Buderus Logamax plus GB172 (Logaplus M GB172) wall-hung gas condensing boiler
   with a Logamatic RC310, a KM200 and an MX400: readings over the cloud and
-  locally, the local access with the KM200, and boost and changed temperatures
-  (0.9.2).
+  locally, the local access with the KM200, and boost and changed temperatures.
 - Buderus Logamax plus GBH192i.2 (GBH192i.2-25 H) with an MX300: readings,
   energy counters, hot water, faults, holidays (read-only).
 - Buderus Logamax plus GB172i.2 in a hybrid system with an MX300: readings, the

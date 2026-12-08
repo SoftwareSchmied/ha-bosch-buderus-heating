@@ -50,7 +50,7 @@ Installationen](../confirmed-installations.de.md)):
 - Buderus Logamax plus GB172 (Logaplus M GB172), wandhängender
   Gas-Brennwertkessel mit Logamatic RC310, KM200 und MX400: Werte über die
   Cloud und lokal, der lokale Zugang mit dem KM200 sowie Boost und geänderte
-  Temperaturen (0.9.2).
+  Temperaturen.
 - Buderus Logamax plus GBH192i.2 (GBH192i.2-25 H) mit MX300: Werte,
   Energiezähler, Warmwasser, Störungen, Urlaube (nur lesend).
 - Buderus Logamax plus GB172i.2 in einer Hybridanlage mit MX300: Werte,

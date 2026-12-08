@@ -25,13 +25,13 @@ Wärmeerzeuger unterstützen den skalaren `floatValue` von WDDW2 sowie das
 ConnectKey-Format `emonValue` mit den bekannten Teilen `total`, `ch`,
 `cooling`, `dhw` und `pool`. Die Auswertung behält die bestehenden
 Darstellungen mehrteiliger Werte als Objekt oder als Liste von Objekten bei.
-Ab 0.9.0 dürfen die Teile auch als Liste von bis zu acht Objekten in `value`
+Die Teile dürfen auch als Liste von bis zu acht Objekten in `value`
 kommen, wie ein TC100.2 sie meldet (zum Beispiel ein Objekt mit `total`, `ch`
 und `dhw`); eine längere oder leere Liste oder eine Liste mit etwas anderem
 als Objekten bleibt `invalid_structure`. Leere oder unvollständige
 unterstützte Antworten behalten feste Teil-Entitäten.
-Die WDDW2-Erweiterung ist in v0.8.2-beta.5 enthalten; ihre Zuordnung und
-Prüfung sind in [P01: WDDW2-Typen](wddw2-types.md) dokumentiert.
+Zuordnung und Prüfung der WDDW2-Typen sind in
+[WDDW2-Typen](wddw2-types.md) dokumentiert.
 
 Ich akzeptiere numerische, endliche, nicht negative ganze Zählerstände ohne
 Einheit oder mit der einheitenlosen Angabe `other`. Ganzzahlige und ganze
@@ -43,7 +43,7 @@ Zählerstände über `2**53 - 1` werden zurückgewiesen, um verlustbehaftete
 Zahlenspeicherung im weiteren Verlauf zu vermeiden; das ist eine
 Genauigkeitsgrenze der Integration, kein Höchstwert eines bestimmten Geräts.
 
-Ab 0.8.2-beta.4 ignoriere ich umgebende Leerzeichen in Zählereinheiten, bevor
+Ich ignoriere umgebende Leerzeichen in Zählereinheiten, bevor
 ich sie prüfe. Ein einzelnes Leerzeichen, Tabulatoren und geschützte
 Leerzeichen gelten als leere Einheit; auch `other` mit umgebenden
 Leerzeichen wird akzeptiert. Tatsächliche Einheiten wie `C` und `kWh` und
@@ -51,14 +51,14 @@ unerwarteter Text werden weiterhin zurückgewiesen. Diese Regel gilt für den
 allgemeinen Zähler und für die unterstützten `emonValue`-Zähler einzelner
 Wärmeerzeuger. Die Behandlung der Einheiten anderer Sensoren ändert sie nicht.
 
-Ab 0.9.3-beta.6 gilt auch ein Wort für eine reine Anzahl als leere Einheit,
+Auch ein Wort für eine reine Anzahl gilt als leere Einheit,
 unabhängig von Groß- und Kleinschreibung: `other`, `count`, `starts`, `1`,
 `x` und `pcs`. Ein ganzer Zählerstand darf auch als `integerValue` kommen.
 Ein Wert, der weniger als ein Millionstel von einer ganzen Zahl abweicht, ist
 diese ganze Zahl (ein mit Rundungsfehler geschriebener Zählerstand); jeder
 andere Bruchteil bleibt `not_integer`. Ein Einheitenfeld, das kein Text ist,
 gilt als nicht gemeldet (siehe
-[Gültigkeit von Werten](reading-validity.de.md#reported-forms-read-tolerantly)).
+[Gültigkeit von Werten](reading-validity.de.md#tolerant-gelesene-formen)).
 Getestet mit konstruierten Antworten; an einem echten Gateway noch nicht
 bestätigt.
 
@@ -66,9 +66,8 @@ Die optionale Liste `state` liefert numerische Fehlerkennwerte nur für
 `short`, `open`, `overflow`, `underflow` und `invalid`. Ein passender
 Kennwert macht die Lesung unbekannt. Fehlende, leere oder als null gemeldete
 optionale Metadaten sind erlaubt. Ein `state`, der keine Liste ist, macht
-Zählerlesungen unbekannt. Seit 0.9.3-beta.8 gilt das für eine längere Liste
-nicht mehr: Von einer Liste mit mehr als 256 Einträgen zählen die ersten 256
-(vorher machten mehr als 32 Einträge die Lesung unbekannt), und ein einzelner
+Zählerlesungen unbekannt. Für eine lange Liste gilt das nicht: Von einer
+Liste mit mehr als 256 Einträgen zählen die ersten 256, und ein einzelner
 unlesbarer Eintrag (einer, der kein Objekt ist, oder ein Kennwert, der keine
 Zahl enthält) bleibt außen vor, während die Kennwerte der übrigen Einträge
 weiter zählen; ein als Text angegebener Kennwert, der eine Zahl enthält
@@ -93,13 +92,13 @@ Der neue skalare Wert einer Quelle verwendet
 die Statistik des mehrteiligen Gesamtwerts. Die Wiederherstellung aus der
 Registrierung behält beide Identitäten, wenn ein Gerät beide Formate gemeldet
 hat; nur das gerade passende Format kann einen Wert liefern. Jede
-unterstützte Quelle ist beim ersten Anlegen standardmäßig aktiviert. Ab 0.9.0
-wird ein Teil, der in der Lesung, aus der die Entität angelegt wird, nicht
-vorkommt (zum Beispiel `cooling` an einem Gaskessel), deaktiviert angelegt,
+unterstützte Quelle ist beim ersten Anlegen standardmäßig aktiviert. Ein
+Teil, der in der Lesung, aus der die Entität angelegt wird, nicht
+vorkommt (zum Beispiel `cooling` an einem Gaskessel), wird deaktiviert angelegt,
 wie `pool`; es entscheidet der Schlüssel, nicht sein Wert. Ohne brauchbare
 Lesung (leer oder in einer Form, die nicht gelesen wird) behalten die Teile
-diese Standardwerte. Ab 0.9.0 wird der allgemeine Zähler
-`/heatSources/numberOfStarts` deaktiviert angelegt, wenn die Anlage genau
+diese Standardwerte. Der allgemeine Zähler
+`/heatSources/numberOfStarts` wird deaktiviert angelegt, wenn die Anlage genau
 einen Wärmeerzeuger meldet: Er zählt dann dieselben Starts wie dessen
 `total`. Bestehende Entscheidungen in der Registrierung, auch deaktivierte
 Entitäten, bleiben unverändert. Gleiche Werte belegen nicht die gleiche
@@ -208,8 +207,8 @@ vollständige Testreihe prüfte außerdem den reproduzierbaren Bau des Archivs
 und den Import aus einer isolierten Installation des ZIPs.
 
 CHLINDE hat bestätigt, dass die ursprüngliche Umsetzung den Zähler an der
-betroffenen Anlage sichtbar machte. Die in beta.2 ergänzte Prüfung wies
-später die Einheit dieser Anlage zurück, die aus einem einzelnen Leerzeichen
+betroffenen Anlage sichtbar machte. Eine spätere, strengere Prüfung wies
+die Einheit dieser Anlage zurück, die aus einem einzelnen Leerzeichen
 bestand. In
 [PR #75](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/pull/75)
 hat CHLINDE die Prüfung der Einheit korrigiert und bestätigt, dass der Zähler
@@ -217,7 +216,7 @@ an einer Buderus G125 BE ECO-21 wieder seinen Wert anzeigt. Danke, CHLINDE,
 für die genaue Fehlerbeschreibung, die Korrektur, die Regressionstests und
 den Test an der Anlage.
 
-## Prüfung der Korrektur in Beta.4
+## Prüfung der Korrektur der Einheit
 
 Ich habe die Regressionstests erweitert, sodass sie beide Zählerformate über
 das Einlesen, das Anlegen der Sensoren und die Diagnose prüfen. Sie decken

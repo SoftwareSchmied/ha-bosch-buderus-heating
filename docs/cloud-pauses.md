@@ -5,10 +5,10 @@
 When the Bosch cloud answers with HTTP 429, I stop the cloud requests of the
 affected service of that saved cloud access until the requested time has
 passed. For the heating cloud (PointT) this covers regular polling, device
-checks and reconnection. Since 0.9.3-beta.8 each service of an access pauses on
-its own: the heating cloud, the additional cloud devices (Bacon) and the shared
-sign-in service (token renewal). A rate limit of one of them never pauses
-another one of the same access:
+checks and reconnection. Each service of an access pauses on its own: the
+heating cloud, the additional cloud devices (Bacon) and the shared sign-in
+service (token renewal). A rate limit of one of them never pauses another one
+of the same access:
 
 - A rate limit of the heating cloud or of the additional cloud never holds back
   the token renewal; the other cloud renews its token and goes on.
@@ -50,8 +50,8 @@ connection ID and therefore never inherits a pause from an earlier one.
 
 ## Diagnostics
 
-Each cloud connection reports `cloud_pause` (the heating cloud) and, since
-0.9.3-beta.8, `bacon_pause` (the additional cloud) and `auth_pause` (the
+Each cloud connection reports `cloud_pause` (the heating cloud),
+`bacon_pause` (the additional cloud) and `auth_pause` (the
 sign-in service), each with `active`, `remaining_seconds`,
 `restored_after_restart` and `persistence_available`. Diagnostics make no
 cloud request and contain no account identifiers.
@@ -63,8 +63,8 @@ cloud request and contain no account identifiers.
 Antwortet die Bosch-Cloud mit HTTP 429, halte ich die Cloud-Anfragen des
 betroffenen Dienstes dieses gespeicherten Cloud-Zugangs an, bis die verlangte
 Zeit vergangen ist. Bei der Heizungs-Cloud (PointT) betrifft das die
-regelmäßige Abfrage, Geräteprüfungen und die Wiederverbindung. Seit
-0.9.3-beta.8 pausiert jeder Dienst eines Zugangs für sich: die Heizungs-Cloud,
+regelmäßige Abfrage, Geräteprüfungen und die Wiederverbindung. Jeder Dienst
+eines Zugangs pausiert für sich: die Heizungs-Cloud,
 die weiteren Cloud-Geräte (Bacon) und der gemeinsame Anmeldedienst
 (Token-Erneuerung). Ein Anfragelimit eines dieser Dienste pausiert nie einen
 anderen desselben Zugangs:
@@ -115,8 +115,8 @@ die Pause eines früheren.
 
 ### Diagnose
 
-Jede Cloud-Verbindung meldet `cloud_pause` (die Heizungs-Cloud) und seit
-0.9.3-beta.8 `bacon_pause` (die weitere Cloud) und `auth_pause` (den
+Jede Cloud-Verbindung meldet `cloud_pause` (die Heizungs-Cloud),
+`bacon_pause` (die weitere Cloud) und `auth_pause` (den
 Anmeldedienst), jeweils mit `active`, `remaining_seconds`,
 `restored_after_restart` und `persistence_available`. Die Diagnose stellt keine
 Cloud-Anfrage und enthält keine Kontokennungen.

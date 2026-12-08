@@ -41,11 +41,11 @@ defrosts. Only the standard actions are used:
 
 | Activity | When |
 |---|---|
-| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Since 0.9.3-beta.8 also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
+| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
 | `defrosting` | The heat pump defrosts (see below); only on a plant that defrosts at all. |
 | `idle` | The heat source does not run, runs for hot water or the pool, or the circuit pump is off. |
 | `heating` | The heat source runs for the heating side and the circuit pump runs. |
-| `cooling` | As heating, while a cooling signal, the compressor status or the cooling season says cooling. Since 0.9.3-beta.8 the season is the one the thermostat shows, from `currentSuWiMode` together with `heatCoolMode` (for example `forced` with `cool` is cooling; see [heating and cooling season](heating-controls.md#heating-and-cooling-season)). |
+| `cooling` | As heating, while a cooling signal, the compressor status or the cooling season says cooling. The season is the one the thermostat shows, from `currentSuWiMode` together with `heatCoolMode` (for example `forced` with `cool` is cooling; see [heating and cooling season](heating-controls.md#heating-and-cooling-season)). |
 
 The inputs in their order:
 
@@ -147,7 +147,7 @@ Limits:
 
 ## Hot water charges
 
-Since 0.9.3-beta.8 a heat pump that shows its hot water charges gets the event
+A heat pump that shows its hot water charges gets the event
 **Charge (calculated)** of its hot water circuit (event type `dhw_charge_finished`,
 enabled by default): one event per finished charge, with its heat,
 electricity and COP. It needs a hot water circuit, a reading of the side the
@@ -243,7 +243,7 @@ type decides first. Without it only readings that exist on one kind count:
 a defrost signal, defrost flag or reported defrost, TL2 or the outdoor unit's
 fan for air; a reading of the brine circuit (collector temperatures, brine
 pump, pressure, flow) for brine. Each of them counts only with a current
-value: since 0.9.3-beta.8 a defrost flag that the gateway lists without a
+value: a defrost flag that the gateway lists without a
 value is no evidence either. Names of shared signals never count, and
 contradicting evidence gives no type. The gateway reports the type as
 `air_water` or `exhaustAir_water` (both `air`) or `liquid_water`, which
@@ -393,7 +393,7 @@ defrosts, so the heat taken back from the water is netted.
   never counts the compressor alone. Neither does a day's value change when
   the recording of yesterday is confirmed after midnight. A month whose days
   are not all known takes the plant's month value (whole kWh on some
-  plants). Since 0.9.4 so does a finished month with a day whose heat
+  plants). So does a finished month with a day whose heat
   comes from the recordings (no counters' statistics for that day, for
   example on a new installation, and the heat pump of a hybrid system, whose
   own recordings come first): the plant leaves a defrost out of its days, so
@@ -414,7 +414,7 @@ defrosts, so the heat taken back from the water is netted.
   attribute `reason: burner_share` instead of a value that may be too high.
   The counters stay in the attributes. A hybrid system is detected by the
   signals of a hybrid manager, the resources of the hybrid control, a system
-  or heat source type that names a hybrid system, and since 0.9.3-beta.6 by
+  or heat source type that names a hybrid system, and by
   the [plant kind](system-components.md#plant-kind): a hybrid manager at the
   hybrid place of the component list (type 248 from version 06.01 on or
   type 16, on a K30 gateway from firmware 08.02.02 or a K40 gateway from
@@ -456,8 +456,8 @@ defrosts, so the heat taken back from the water is netted.
   `eheater` parts (it counts the boiler's heat, burner and auxiliary
   electricity) takes the environmental energy from the heat pump's counters
   of its mode even without a burner share, and the entity
-  *Total – Environmental energy (calculated)* is created from them (X112,
-  #138). The gateway also
+  *Total – Environmental energy (calculated)* is created from them
+  (#138). The gateway also
   keeps recordings of the heat pump under its heat source
   (`/recordings/heatSources/hs2/emon/<total|ch|dhw>/<outputProduced|compressor>`,
   see [plant recordings](recordings.md)). The factors of yesterday, the
@@ -521,7 +521,7 @@ and electrical power agree with the counters' increments of the day within
 3 % (about +1 % for the heat and −0.5 % for the electricity), and so does
 their ratio.
 
-Since 0.9.3-beta.7, in a heat pump cascade (system type `heatpump_cascade`) whose
+In a heat pump cascade (system type `heatpump_cascade`) whose
 primary auxiliary heater is driven by a 0–10 V signal
 (`/heatSources/additionalHeater/primary/type` `electric_10v_xcu` or
 `fossil_10v_xcu`), the performance factors and the recorded produced heat
@@ -536,7 +536,7 @@ untested on a real installation.
 - **Primary circuit spread:** supply minus return TC0 (`returnTemperature`,
   else the signal `SRC.CUHP.HP1.ReturnTemp`), only while the primary pump
   runs (its relay, else its speed or flow above zero; otherwise `reason:
-  pump_off`). Since 0.9.4 the supply is the condenser outlet TC3
+  pump_off`). The supply is the condenser outlet TC3
   (`/heatSources/{hs}/supplyFlowCondenserTemp`), over which the heat pump
   controls its own spread: TC1 lies behind the auxiliary heater, so it
   carries the heater's heat, and it reads differently from TC3 around hot
