@@ -60,7 +60,7 @@ Warmwasser-Betriebsart, Boost, Abwesenheitsmodus und die Heizkörperthermostate.
 Der CT200 gehört zur selben Plattform und ist eingebaut, aber ein echter CT200
 wurde noch nicht gemeldet. Wenn du einen hast, teile bitte unter [Share your
 installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81)
-mit, wie er läuft, am besten mit den [Diagnosedaten](../diagnostics.de.md).
+mit, wie er läuft, am besten mit den [Diagnosedaten](../diagnostics.de.md#diagnosedaten-herunterladen).
 Kann die Anmeldung ihn nicht lesen, zeigt die Diagnose `access_reason:
 scope_or_permission_denied`.
 
