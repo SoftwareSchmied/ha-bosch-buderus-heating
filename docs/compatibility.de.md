@@ -84,11 +84,11 @@ verweist auf seine Einzelheiten.
 
 - **Koppeln, Passwörter und Nutzungsbedingungen:** ein Gateway zum Konto
   hinzufügen, seine Passwörter festlegen und die Nutzungsbedingungen
-  annehmen ([Einrichtung](setup.md#requirements)).
+  annehmen ([Einrichtung](setup.de.md#voraussetzungen)).
 - **Privates Passwort eines iCom-Gateways:** es festlegen oder ändern
   ([lokaler Zugang für iCom-Gateways](icom-local-access.de.md#nicht-enthalten)).
 - **Ein Firmware-Update installieren:** Home Assistant zeigt ein angebotenes
-  Update, installiert es aber nie ([Firmware-Update](entities.md#firmware-update)).
+  Update, installiert es aber nie ([Firmware-Update](entities.de.md#firmware-update)).
 - **SmartGrid und Tarifwahl an iCom-Gateways:** die Tarifoptimierung ein- oder
   ausschalten und einen Tarif wählen, in der App EasyRemote bzw. IVT Anywhere
   ([variabler Stromtarif](heating-controls.md#variabler-stromtarif)).
@@ -129,7 +129,7 @@ verweist auf seine Einzelheiten.
   ([Urlaubszeiten](holiday-periods.de.md#grenzen-und-fehlersuche)).
 - **Aktuelle Stufe eines Zeitprogramms:** ermittelt aus der Uhr von Home
   Assistant in der Zeitzone des Gateways, nicht aus der eigenen Uhr des
-  Gateways ([Heizkreise](entities.md#heating-circuits)).
+  Gateways ([Heizkreise](entities.de.md#heizkreise)).
 - **Tage der Aufzeichnungen:** Welcher Tag der aktuelle ist, richtet sich nach
   Uhr und Zeitzone von Home Assistant ([Aufzeichnungen](recordings.de.md#grenzen)).
 - **Keine Bewertung des Feuchtekomforts** an Raumreglern
@@ -137,7 +137,7 @@ verweist auf seine Einzelheiten.
 - **Keine aus der Heizwoche abgeleitete Warmwasserwoche** an Raumreglern
   ([Warmwasser-Wochenprogramm](rrc-zones-and-schedules.md#warmwasser-wochenprogramm)).
 - **Kein fester CO2-Faktor je Wärmequelle**
-  ([Starts pro Tag und CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
+  ([Starts pro Tag und CO2](entities.de.md#starts-pro-tag-und-co2-mit-den-bordmitteln-von-home-assistant)).
 
 ## Geprüfte Systeme
 

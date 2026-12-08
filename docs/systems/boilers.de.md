@@ -27,7 +27,7 @@ dieser Leistung.
 ## Was du brauchst
 
 - Ein Gateway: MX300/MX400, K30/K40, ein iCom-Gateway (KM200, KM100, KM50, IP
-  inside, MB LAN 2/LANi) oder einen Raumregler der Plattform RRC 2.0 wie den
+  inside, MB LAN 2/LANi) oder ein Raumregler der Plattform RRC 2.0 wie der
   TC100.2.
 - Die SingleKey ID der App, mit der der Kessel verbunden ist (ein iCom-Gateway
   funktioniert auch ohne Cloud-Konto).
@@ -84,7 +84,7 @@ Fehlercode-Suche. Maßgeblich bleibt die Anzeige am Gerät.
 ## Mehr dazu
 
 - [Störungen und Meldungen](../faults.de.md)
-- [Kesselwirkungsgrad](../calculated-values.de.md) und
+- [Kesselwirkungsgrad](../calculated-values.de.md#kesselwirkungsgrad-k30k40) und
   [Energie-Dashboard](../entities.de.md#energy-dashboard)
 - [Startzähler](../start-counters.de.md)
 - [Heizungsbedienung](../heating-controls.md)
