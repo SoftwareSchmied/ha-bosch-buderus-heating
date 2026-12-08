@@ -8,6 +8,8 @@ knows. It is maintained together with
 [resource contracts](resource-contracts.md) and the
 [specification status](specification-status.md).
 
+<!-- site:user -->
+
 ## Home Assistant
 
 The integration requires Home Assistant 2026.5.0 or newer: from that release a
@@ -21,14 +23,15 @@ gateway also work with a local access only, without the cloud.
 
 ## Supported systems at a glance
 
-The integration uses the cloud interface shared by the Bosch and Buderus
-heating apps. Compatibility depends on the resources exposed for the specific
-account, gateway, controller and heating system.
+The integration uses the cloud interface shared by the heating apps of Bosch,
+Buderus and the other brands of the group. Compatibility depends on the
+resources exposed for the specific account, gateway, controller and heating
+system.
 
 | Status | Systems |
 |---|---|
 | In use | Many installations with heat pumps and gas condensing boilers; see [confirmed installations](confirmed-installations.md) |
-| Brands | Cloud access: systems registered in the Bosch or Buderus app; IVT, Junkers, Nefit, Worcester and Vulcano systems should work, not confirmed. Local access: K40/K40RF gateways of Bosch, Buderus, IVT, Vulcano and Worcester, confirmed with Buderus and Bosch |
+| Brands | Bosch, Buderus, IVT, Junkers, Nefit, Worcester, Vulcano and e.l.m. leblanc use the same gateways and the same cloud. Sign in with the account of MyBuderus (Buderus; select **Buderus** during setup), HomeCom Easy (Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc) or IVT Anywhere II (IVT); for both select **Bosch**. In use with Bosch and Buderus systems and with a Junkers Supraeco T (cloud and local access). Local access: K40/K40RF gateways of Bosch, Buderus, IVT, Vulcano and Worcester, in use with Bosch and Buderus; iCom gateways, in use with Buderus and Junkers |
 | Designed for | Systems with an MX300 or MX400 internet module or a K30 RF/K40 RF Connect-Key, reported by PointT as K30/K30RF or K40/K40RF gateways |
 | K21/K21RF gateways (MX210/MX220) | Recognised by their reported device type and shown as their own gateway class in diagnostics; they use the general heating discovery. Expected, untested: diagnostics from such an installation are welcome |
 | Optional when reported | Solar, pool, ventilation, room zones, room devices, PV status (read only; the PV inverter is coupled in the app), hybrid and tariff resources |
@@ -48,13 +51,23 @@ listed gateway does not by itself guarantee that every entity or control is
 available. Missing capabilities are simply omitted without affecting the rest
 of the integration.
 
-Systems registered in the IVT Anywhere II app, and Junkers, Nefit, Worcester
-or Vulcano systems registered in the Bosch HomeCom Easy app, use the same
-cloud. They should work when you select **Bosch** during setup and sign in
-with the SingleKey ID of that app. The local access also recognises K40/K40RF
-gateways of IVT, Vulcano and Worcester. No IVT, Junkers, Nefit, Worcester or
-Vulcano system has been confirmed yet, neither with the cloud nor with the
-local access; if you use one, please share your experience in
+The brands of the group use the same gateways and the same cloud, so their
+systems work like those of Bosch and Buderus. What decides during setup is the
+app the system is registered in, not the logo on the appliance:
+
+- MyBuderus (Buderus): select **Buderus** and sign in with the SingleKey
+  ID of that app.
+- HomeCom Easy (Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc)
+  and IVT Anywhere II (IVT): select **Bosch** and sign in with
+  the SingleKey ID of that app.
+
+The local access recognises K40/K40RF gateways of Bosch, Buderus, IVT,
+Vulcano and Worcester; the local access for iCom gateways is described in
+[iCom local access](icom-local-access.md). The
+[confirmed installations](confirmed-installations.md) list the systems
+reported so far, among them Bosch and Buderus heat pumps and boilers and a
+Junkers Supraeco T with an iCom gateway, over the cloud and the local access.
+If you use a system of another brand, please share it in
 [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 
 Home Assistant shows a uniquely identified MX300/MX400 internet module as the
@@ -96,7 +109,7 @@ its details.
 - **EcoDesign export of a room controller**
   ([energy history](room-controllers.md#energy-history)).
 - **Currency of a wallbox's electricity price**
-  ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings-092-beta2)).
+  ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings)).
 
 **Deliberate differences from the app:**
 
@@ -128,6 +141,8 @@ its details.
   ([hot water week program](rrc-zones-and-schedules.md#hot-water-week-program)).
 - **No fixed CO2 factor per heat source**
   ([starts per day and CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
+
+<!-- site:end -->
 
 ## Specification
 
@@ -220,12 +235,14 @@ pinned schema is still rejected.
 | any readable resource | a value its pinned schema does not list yet, a unit in a spelling the cloud reads (for example `KWh`, `degC`) | read; such a value is counted as `undeclared_values` (see [local API resources](local-api-resources.md)). The answer of a setting keeps its strict list |
 | recordings | a faulty slot, a group whose end lies before its start | only that slot or group is left out (see [recordings](recordings.md)) |
 
+<!-- site:user-2 -->
+
 ## Checked systems
 
 | System | Gateway firmware | Access | Evidence |
 | --- | --- | --- | --- |
 | K40 heat pump gateway (`K40RF_v1`) | 15.00.01 | cloud and local | anonymized cloud capture `tests/fixtures/contracts/captures/k40-cloud-2026-11-05.json`, practical checks on a real installation |
-| Room controller TC100.2 (RRC 2.0) | 05.04.00 | cloud only, no local access | zone readings, manual/schedule mode and manual setpoint confirmed by a user with 0.9.0-alpha.4 (issue 113); program selection, temporary setpoint with its clear button, open window detection of a zone, a one-day absence, hot water mode, boost and away mode confirmed by the same user with 0.9.0-alpha.5, and the radio devices with their battery and valve state look right (issue 122); the other room controller functions expected, untested, see [room controllers](room-controllers.md) |
+| Room controller TC100.2 (RRC 2.0) | 05.04.00 | cloud only, no local access | zone readings, manual/schedule mode and manual setpoint confirmed by a user (issue 113); program selection, temporary setpoint with its clear button, advancing the next switch point, open window detection of a zone, a one-day absence, hot water mode, boost and away mode confirmed by the same user, and the radio devices with their battery and valve state look right (issue 122); the other room controller functions expected, untested, see [room controllers](room-controllers.md) |
 | Room controller CT200 (RRC 2.0) | – | cloud only, expected, untested, no local access | synthetic fixture `tests/fixtures/contracts/rrc/ct200-shapes.json`; no installation report yet |
 
 Room controllers of the RRC 2.0 platform have no local access: no local
@@ -270,6 +287,8 @@ them show nothing without it.
 Further systems are listed in the [device families](device-support-plan.md)
 with what they show and operate. A documented specification version, a firmware
 version and a checked device are separate facts; one does not imply the others.
+
+<!-- site:end -->
 
 ## How changes are handled
 

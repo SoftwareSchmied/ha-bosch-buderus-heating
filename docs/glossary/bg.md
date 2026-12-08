@@ -84,7 +84,7 @@ Date format of notifications: `%d.%m.%Y`.
 | bivalence point | бивалентна точка |
 | Apply (button) | Приложи |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Bulgarian |
 | --- | --- |

@@ -97,7 +97,7 @@ tsreafa"), so names and group names stand alone in the nominative.
 | on, off (state) | ar siúl, as (HA) |
 | Comfort (preset) | Compord |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Irish |
 | --- | --- |

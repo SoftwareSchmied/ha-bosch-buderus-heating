@@ -839,8 +839,7 @@ notice. This integration release does not patch HACS. **0.8.1 remains Stable/Lat
   **0.8.2-beta.7**. Its SHA-256 is
   `15b1dc3d484da3fc4ffbb7acfaa04552662e1a35944b36e6dc854509ba041b6b`.
 
-The [project status](specification-status.md#added-in-beta7) records the actual
-appliance tests. On a real Buderus system with Home Assistant 2026.10.3,
+The actual appliance tests: on a real Buderus system with Home Assistant 2026.10.3,
 manual heating 19.0 to 18.5 to 19.0 °C and hot water Auto to Off to Auto through
 the new controls were confirmed. Both directions were checked in MyBuderus and all changed
 settings were restored. This does not confirm other devices, modes or real outage recovery.

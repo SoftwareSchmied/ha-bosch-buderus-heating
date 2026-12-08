@@ -297,7 +297,7 @@ monitoring instead of the paths of a K30 or K40 heat pump:
 They are read from the cloud for an iCom gateway whose plant kind is
 `heat_pump` (the heat source type `hs1/type` reports a heat pump, see
 [system components](system-components.md)); of the three boiler paths only
-the consumed energy is then asked. Since 0.9.3-beta.7 they are read as well for
+the consumed energy is then asked. They are read as well for
 an iCom hybrid system whose heat pump is reported (a heat pump type at one
 heat source and a boiler type at another): the plant kind stays `hybrid`,
 and its boiler series are read as on any boiler. A hybrid system known only
@@ -339,8 +339,8 @@ catches W and kW mixed up. Expected, untested on a real installation.
 
 The compressor and the electric heater have period entities of their own,
 *Total – Compressor electricity* and *Total – Electric heater electricity*,
-enabled by default since 0.9.3-beta.8. Since 0.9.3-beta.8 the environmental energy follows from
-these recordings as well: *Total – Environmental energy yesterday
+enabled by default. The environmental energy follows from these recordings
+as well: *Total – Environmental energy yesterday
 (calculated)* and the other four periods, the heat produced minus the
 electricity (compressor plus heater, a heater without any data in the period
 counted as 0 as in the electricity, with `parts_missing`). It has no value
@@ -349,7 +349,7 @@ data in the period, and it is enabled by default. An existing installation
 gets these entities enabled once with the update, unless you disabled them
 yourself.
 
-Confirmed on a real iCom heat pump (Compress 6000 AWM, 0.9.3-beta.7, #467):
+Confirmed on a real iCom heat pump (Compress 6000 AWM, #467):
 the heat produced and the electricity of yesterday, this month and this year
 matched the values of the manufacturer's app to its rounding
 (for example 40.17 kWh against 40.2 kWh heat yesterday, 15.07 kWh against
@@ -357,20 +357,6 @@ matched the values of the manufacturer's app to its rounding
 iCom heat pump, in a unit earlier versions did not take; the diagnostics show
 that unit, also when it is taken. The environmental energy is calculated from
 the confirmed recordings and was not compared with the app.
-
-*Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
-und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
-Verdichter*, *Gesamt – Strom Heizstab*, seit 0.9.3-beta.8 standardmäßig
-aktiviert). Seit
-0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
-(berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
-plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
-oder Verdichter im Zeitraum, standardmäßig aktiviert. Eine vorhandene
-Installation bekommt diese Entitäten mit dem Update einmalig aktiviert,
-außer Sie haben sie selbst deaktiviert. Die Aufzeichnungen der
-Wärme und des Stroms stimmten an einer echten iCom-Wärmepumpe (Compress 6000
-AWM, #467) auf die Rundung der Hersteller-App mit deren Werten überein; die
-Umweltenergie ist daraus berechnet und wurde nicht mit der App verglichen.
 
 ## Samples of the mean power
 
@@ -394,7 +380,7 @@ whose count is above its hours is corrected in the first run that knows the
 iCom gateway (`months_corrected`). A K30, K40 or other gateway reads its
 energy sums exactly as before.
 
-Up to 0.9.3-beta.5 the months of such a recording (the consumed energy)
+Before 0.9.3 the months of such a recording (the consumed energy)
 were taken with the sum as it was, up to about 60 times too high, and the hours
 and days only for a count of up to 60 per hour. When the recordings are loaded,
 a stored month of such a recording whose count is above its hours (only such
@@ -404,8 +390,8 @@ this as `months_corrected`. Days and hours stored before stay as they were
 (they differ only where samples were missing). With the import on, a row of
 the statistics that was made from such a month is imported again when it is
 still among the rows kept for comparison (the last eight days); an older one
-stays in the statistics. To replace it, use **Delete imported statistics** in
-the options and switch the import on again.
+stays in the statistics. To replace it, use **Delete the imported statistics**
+in the options and switch the import on again.
 
 ## The heat pump of a hybrid system
 
@@ -459,20 +445,14 @@ at least one recording under its heat source has answered. A hybrid system
 without such counters whose `hs2` recordings have not answered (for
 example all with 404) gets no such attribute.
 
-Since 0.9.3-beta.8 the period entities of the gateway's heat (total,
-heating, hot water, also the *(calculated)* ones) and their statistics are
-named after the boiler on every detected hybrid system (a hybrid manager or
-hybrid system is detected, or the plant kind is `hybrid`), for example
+The period entities of the gateway's heat (total, heating, hot water, also
+the *(calculated)* ones) and their statistics are named after the boiler on
+every detected hybrid system (a hybrid manager or hybrid system is detected, or the plant kind is `hybrid`), for example
 *Boiler – Total – Heat produced yesterday (system recording)* (in German
 *Kessel – Gesamt – Erzeugte Wärme gestern (Anlagenaufzeichnung)*), as the live
 entities are. Unique IDs stay; the entity IDs follow the names, on an existing
 installation once with the update (see
 [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
-*Deutsch:* Bei einer Hybridanlage zählen die Aufzeichnungen des
-Gateways die Wärme des Kessels; ihre Zeitraum-Entitäten und Statistiken heißen
-deshalb seit 0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme
-gestern (Anlagenaufzeichnung)*; Unique IDs bleiben, die Entity-IDs folgen den
-Namen.
 
 Expected, untested on a real installation: the paths follow the local data
 port's list of recordings for the heat sources hs2 to hs6; an answer of a
@@ -500,11 +480,6 @@ of the month.
   be assigned to it there. If you want costs, use the counter entities of the
   integration in the dashboard instead of the statistics (not both, see
   above).
-  *Deutsch:* Im **Energie**-Dashboard bietet Home Assistant einen festen Preis
-  (oder eine Preis-Entität) nur für Zähler an, die Entitäten sind. Einer
-  importierten externen Statistik lässt sich dort kein Preis zuordnen. Wer
-  Kosten sehen möchte, nimmt im Dashboard die Zähler-Entitäten der Integration
-  statt der Statistiken (nicht beides, siehe oben).
 - An hour is imported once it ended at least 15 minutes ago and two reads
   gave the same value; the hour still running is never imported. Every run
   reads the last 48 hours again; a changed hour is imported again from
@@ -610,9 +585,9 @@ of the month.
   and writes the available history again on top of the sum before it; the
   earlier rows from there on are replaced (a day the plant now only has as
   a day leaves no hourly rows behind).
-- **Delete imported statistics** (with a confirmation) removes the imported
-  statistics of the entry and switches the import off. Removing the entry
-  keeps the imported statistics, as Home Assistant does for every
+- **Delete the imported statistics** (with a confirmation) removes the
+  imported statistics of the entry and switches the import off. Removing the
+  entry keeps the imported statistics, as Home Assistant does for every
   statistic; the integration's own record of the recordings is removed.
   Right after the removal, a repair under **Settings → System → Repairs**
   offers to delete them (until the next restart of Home Assistant). Later,

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+# Built from docs/ by scripts/sync-docs.mjs
+src/content/docs/
+src/assets/icon.svg
+public/docs-images/
+public/favicon.svg
+public/icons/

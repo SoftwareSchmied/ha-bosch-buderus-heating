@@ -1,7 +1,9 @@
+<!-- site:en -->
+
 # Additional cloud dehumidifiers
 
-I added support in v0.8.2-beta.6 for connected Dry 4000i, 6000i and 8000i
-devices through the existing [account connection](bacon-connection.md).
+The integration supports connected Dry 4000i, 6000i and 8000i devices through
+the existing [account connection](bacon-connection.md).
 An identified, selected device receives a native Home Assistant humidifier
 with the dehumidifier device class. Its actual capabilities determine the
 available modes, target range and additional readings or controls.
@@ -49,7 +51,7 @@ There is no generic write service that bypasses these restrictions.
 
 | Reading | Source | Interpretation |
 | --- | --- | --- |
-| Relative humidity | Sensor `relHumidity` | 0..100 with explicit `%` unit, also with decimals since 0.9.3-beta.8, independent of target |
+| Relative humidity | Sensor `relHumidity` | 0..100 with explicit `%` unit, also with decimals, independent of target |
 | Room temperature | Sensor `roomTemperature` | Numeric Celsius/Fahrenheit reading, normalized to Celsius |
 | Water tank full | Sensor `waterTankFull` | Explicit boolean |
 | Defrosting | Sensor `defrostingActive` | Explicit boolean |
@@ -62,8 +64,7 @@ Temperature accepts `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`, `ºF` a
 Home Assistant handles the selected display unit. The local plausible room
 temperature envelope is -50..70 °C. Missing values, unknown units, invalid
 types and values outside declared bounds remain unavailable. Like the Air
-purifier contract, Dry relative humidity may come with decimals (since
-0.9.3-beta.8; before, only whole numbers counted).
+purifier contract, Dry relative humidity may come with decimals.
 
 The operating-status sensor prioritizes a reported error, full tank and
 defrosting, then power off, then the explicit idle report. Normal operation
@@ -77,8 +78,8 @@ Blocked or unknown states have no normal HA action. When power is explicitly
 off, HA action is `off`; the separate status and binary sensors can still
 show a full tank or reported error. Unknown error codes are not silently
 classified as harmless. Only error presence is stored, not codes or text.
-Missing or malformed error information remains unknown. Since 0.9.3-beta.8
-the stored information the cloud redelivers after a restart counts: it is the
+Missing or malformed error information remains unknown. The stored
+information the cloud redelivers after a restart counts: it is the
 last one the unit sent, so status and fault are shown at once instead of only
 after the unit's next message. An explicit null there means no fault, but it
 never clears a fault that is already known; only a live message does.
@@ -107,10 +108,10 @@ not exclusive ownership of a concurrent external change to the same field.
 
 New capabilities can add entities during operation. Existing IDs, device
 association, user names and disabled settings survive reconnects and reloads.
-Diagnostics schema 25 adds aggregate `dehumidifiers` counts by known family
-for identification, current metadata and current sensor streams. Counts
-describe reception, not the HA entity registry. No values, errors, settings,
-names, raw model strings or identifiers are included.
+The diagnostics contain aggregate `dehumidifiers` counts by known family for
+identification, current metadata and current sensor streams. Counts describe
+reception, not the HA entity registry. No values, errors, settings, names, raw
+model strings or identifiers are included.
 
 ## Validation and physical checks
 
@@ -122,46 +123,163 @@ changes, missing/delayed confirmations, cancellation and recovery. Native
 HA services, DE/EN translations and registry continuity are tested. Both
 profiles also use the real aiomqtt MQTT 5 codec with a local WebSocket broker.
 
-The account checked in P08 had no Bacon devices. I have not installed P12 on
-a physical Dry device or changed its settings. Each family still needs
-confirmation of actual capabilities, message frequency, units, displayed
-states and control effects. This package has not been released.
+The account I checked during development had no such devices, and I have not
+run this support on a physical Dry device myself. An owner reported the
+controls of a Bosch Dry 6000i as working (see
+[confirmed installations](confirmed-installations.md#additional-devices)).
+The other families, and the details of each, still need confirmation of
+actual capabilities, message frequency, units, displayed states and control
+effects. This support is part of the integration.
+
+<!-- site:de -->
 
 ## Deutsch
 
-Ich habe Dry 4000i, 6000i und 8000i in v0.8.2-beta.6 mit einem nativen Entfeuchter-
-Bedienelement ergänzt. Ein/Aus, angebotene Betriebsarten und Ziel-Luftfeuchte
-verwenden die aktuellen Rechte und Grenzen des Geräts. Kindersicherung und
-Display erscheinen nur dann als eigene Schalter, wenn das Gerät sie als
-beschreibbar meldet und einen Ein/Aus-Wert liefert. Messfeuchte und
-Sollwert bleiben getrennt.
+Die Integration unterstützt vernetzte Geräte Dry 4000i, 6000i und 8000i über
+die bestehende [Kontoverbindung](bacon-connection.md).
+Ein erkanntes, ausgewähltes Gerät erhält einen nativen Luftbefeuchter in Home
+Assistant mit der Geräteklasse Entfeuchter. Seine tatsächlichen Fähigkeiten
+bestimmen die verfügbaren Betriebsarten, den Sollwertbereich und zusätzliche
+Messwerte oder Bedienelemente.
 
-Raumtemperatur, Feuchte, voller Wasserbehälter, Abtauen, Ruhezustand und
-laufende Kondensatpumpe werden nur aus passenden Meldungen übernommen; die
-Feuchte zählt seit 0.9.3-beta.8 auch mit Nachkommastellen.
-Gerätefehler bleiben auch bei unbekannten Fehlercodes sichtbar. Fehlende
-Angaben werden nicht zu Entwarnungen oder zum vermeintlich erreichten
-Sollwert. Seit 0.9.3-beta.8 zählt nach einem Neustart auch die von der Cloud
-erneut zugestellte gespeicherte Informationsmeldung, denn sie ist die letzte
-Meldung des Geräts: Betriebsstatus und Gerätefehler erscheinen sofort statt
-erst mit der nächsten Meldung. Ein ausdrückliches `null` darin bedeutet kein
-Fehler, löscht aber nie einen bereits bekannten Fehler; das kann nur eine
-Live-Meldung. Normaler Betrieb setzt vollständige, aktuelle Zustandsmeldungen
-voraus und ist kein separater Nachweis eines laufenden Kompressors.
+### Erkennung und Bedienelemente
 
-Zielwerte lassen sich in Automatik und Nachtmodus ändern. Im Wäscheprogramm
-bleibt der gespeicherte Zielwert lesbar. Der Moduswechsel erhält den
-vorhandenen Wäschetimer. Timeränderungen, Zeitprogramme sowie Lüfter- und
-Pumpenbefehle bietet die Integration nicht an. Ein sichtbares
-Zielwertfeld in HA umgeht diese Einschränkungen nicht.
+| Familie | Präfixe von `appliance.type` (Groß-/Kleinschreibung beachtet) |
+| --- | --- |
+| Dry 4000i | `Dry 4000i`, `dry_4000i_v2` |
+| Dry 6000i | `Dry 6000i`, `dry_6000i_v2` |
+| Dry 8000i | `Dry 8000i`, `dry_8000i_v2` |
 
-Ich prüfe vor jedem Befehl den aktuellen Gerätestand erneut und ändere nur
-das angeforderte Feld. Die Bestätigung muss als neuer gemeldeter Zustand
-eintreffen; unbestätigte Befehle werden nicht wiederholt. Diagnose-Schema 25
-ergänzt ausschließlich zusammengefasste Familien- und Aktualitätszähler.
-Bestehende Kennungen und Benutzereinstellungen bleiben erhalten.
+Ein Typpräfix legt einen Vertrag der Familie fest, nicht das Vorhandensein
+jeder optionalen Funktion. Gerätenamen und ähnliche Modellnummern belegen keine
+Kompatibilität. Vorhandene PointT-Feuchtesensoren werden nicht zu Entfeuchtern.
 
-Die Softwareprüfung verwendet synthetische Profile, native HA-Dienste in
-Deutsch und Englisch und einen lokalen MQTT-Broker. Die Bestätigung an
-echten Geräten steht für alle drei Familien aus. Die Implementierung ist
-in Beta.6 enthalten.
+| Bedienelement in Home Assistant | Zustandsfeld | Regeln |
+| --- | --- | --- |
+| Entfeuchter ein/aus | `powerEnabled` | Ein/Aus-Wert; das Schalten erhält Programm und Einstellungen |
+| Betriebsart | `opMode` | Angebotene Auswahl aus `auto`, `night`, `laundry` |
+| Ziel-Luftfeuchte | `humiditySetpoint` | Ganzzahliger Prozentwert innerhalb von aktuellem Minimum, Maximum und Schrittweite |
+| Kindersicherung | `childLockEnabled` | Eigener Schalter, wenn ausdrücklich beschreibbar und aktuell gemeldet |
+| Display | `displayEnabled` | Eigener Schalter, wenn ausdrücklich beschreibbar und aktuell gemeldet |
+
+Jeder Schreibzugriff braucht aktuelle Metadaten und ausdrücklich `ro=false`.
+Fehlende Rechte bedeuten schreibgeschützt. Der Vertrag des Sollwerts legt
+Prozent fest, auch wenn die Einheit fehlt; eine widersprechende Einheit wird
+abgelehnt. Ganzzahlige Grenzen müssen innerhalb von 0..100 % liegen. Eine
+fehlende Schrittweite bedeutet 1. Das Maximum wird auf den letzten gültigen
+Rasterpunkt begrenzt. Anfragen außerhalb des Rasters werden ohne Rundung
+abgelehnt. Gemeldete Sollwerte außerhalb dieses Bereichs bleiben unbekannt.
+
+Sollwertänderungen sind in Automatik und Nachtbetrieb zugelassen.
+Wäschetrocknung ist ein eigenes Programm; sein gespeicherter Sollwert bleibt
+lesbar, lässt sich über diese Anbindung aber nicht ändern. Die Wahl von
+Wäschetrocknung behält den vorhandenen Wäsche-Timer des Geräts. Sie verspricht
+keinen Dauerbetrieb und setzt die Endzeit nicht zurück. Die
+Luftbefeuchter-Plattform von Home Assistant hat keine Funktionskennung, mit der
+sich nur das Sollwert-Bedienelement abschalten ließe; Anfragen werden trotzdem
+geprüft und abgelehnt, wenn die Sollwertänderung nicht verfügbar ist.
+
+Änderungen des Wäsche-Timers, zeitgesteuertes Ein- und Ausschalten sowie
+Lüfter- und Pumpenbefehle werden nicht angeboten. Ein beschreibbares Feld
+allein belegt noch nicht den vollständigen Vertrag einer Aktion. Ablauf der
+Timer und Einschränkungen für die Bedienung brauchen weitere Arbeit. Es gibt
+keinen allgemeinen Schreibdienst, der diese Einschränkungen umgeht.
+
+### Messwerte und Betriebszustand
+
+| Messwert | Quelle | Auslegung |
+| --- | --- | --- |
+| Relative Luftfeuchtigkeit | Sensor `relHumidity` | 0..100 mit ausdrücklicher Einheit `%`, auch mit Nachkommastellen, unabhängig vom Sollwert |
+| Raumtemperatur | Sensor `roomTemperature` | Zahlenwert in Celsius/Fahrenheit, auf Celsius normalisiert |
+| Wasserbehälter voll | Sensor `waterTankFull` | Ausdrücklicher Ein/Aus-Wert |
+| Abtauen | Sensor `defrostingActive` | Ausdrücklicher Ein/Aus-Wert |
+| Kondensatpumpe läuft | Sensor `condensatePumpRunning` | Ausdrücklicher Ein/Aus-Wert, nur Beobachtung |
+| Ruhezustand | Sensor `idleState` | Ausdrücklicher Ein/Aus-Wert, kein Vergleich der Luftfeuchte |
+| Gemeldeter Gerätefehler | Information `error` | Ein Objekt bedeutet gemeldeter Fehler; ausdrücklich null bedeutet keiner |
+
+Die Temperatur akzeptiert `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`,
+`ºF` und `Fahrenheit`, auch in anderer Groß-/Kleinschreibung (`celsius`); ein
+bloßes `F` bleibt unbekannt. Die gewählte Anzeigeeinheit übernimmt Home
+Assistant. Der eigene plausible Bereich der Raumtemperatur ist -50..70 °C.
+Fehlende Werte, unbekannte Einheiten, ungültige Typen und Werte außerhalb der
+deklarierten Grenzen bleiben nicht verfügbar. Wie beim Vertrag der
+Air-Luftreiniger darf die relative Luftfeuchtigkeit der Dry-Geräte
+Nachkommastellen haben.
+
+Der Sensor für den Betriebszustand gewichtet zuerst einen gemeldeten Fehler,
+einen vollen Behälter und das Abtauen, dann das Ausschalten, dann die
+ausdrückliche Meldung des Ruhezustands. Normaler Betrieb setzt aktuelle
+Zustands- und Sensordaten, eine bekannte Betriebsart, eine ausdrückliche
+Entwarnung beim Fehler und ausdrückliche Falsch-Meldungen für vollen Behälter
+und Abtauen voraus. Die Aktion in Home Assistant ist nur unter diesen
+Bedingungen `idle` oder `drying`. `drying` beschreibt den gemeldeten
+Betriebszustand; es ist kein eigener Messwert für Kompressor oder
+Kondensatfluss. Betrieb oder Erreichen des Sollwerts leite ich nie allein aus
+der Luftfeuchte ab.
+
+Blockierte oder unbekannte Zustände haben keine normale Aktion in Home
+Assistant. Ist das Gerät ausdrücklich ausgeschaltet, ist die Aktion `off`; die
+getrennten Status- und Binärsensoren können trotzdem einen vollen Behälter oder
+einen gemeldeten Fehler zeigen. Unbekannte Fehlercodes werden nicht
+stillschweigend als harmlos eingestuft. Gespeichert wird nur, ob ein Fehler
+vorliegt, nicht Codes oder Texte. Fehlende oder fehlerhafte Fehlerangaben
+bleiben unbekannt. Die gespeicherte Informationsmeldung, die die Cloud nach
+einem Neustart erneut zustellt, zählt: Sie ist die letzte, die das Gerät
+gesendet hat, sodass Status und Fehler sofort erscheinen statt erst nach der
+nächsten Meldung des Geräts. Ein ausdrückliches null darin bedeutet kein Fehler,
+löscht aber nie einen bereits bekannten Fehler; das kann nur eine Live-Meldung.
+
+### Aktualität, Schreibzugriffe und Diagnose
+
+Die vorhandenen Informations-, Metadaten-, Sensor- und Shadow-Datenströme
+werden wiederverwendet. Es kommen keine zusätzlichen Cloud-Abfragen oder
+Abfrageintervalle hinzu. Der Online-Status stammt aus der neuesten
+Informationsmeldung (siehe [Grundlage der Verbindung](bacon-connection.md)).
+Zustand und Sensoren müssen unabhängig voneinander aktuell sein; gemeldete
+Zustandsfelder verfallen nach 15 Minuten, Sensorfelder nach einer Stunde. Alte,
+doppelte und gespeicherte (retained) Sensormeldungen können keine Messwerte
+auffrischen. Die Hüllen der Sensormeldungen enthalten Einträge mit Zeitstempel;
+der neueste Eintrag ergänzt die vorhandene Messung um seine Felder ohne
+Nullwerte. Ausgelassene Felder behalten ihr eigenes Alter und verfallen
+unabhängig. Ein Wechsel von Modell oder Verbindung verhindert, dass Felder des
+vorherigen Geräts oder der vorherigen Verbindung weiterverwendet werden.
+
+Jeder Schreibzugriff liest den Zustand frisch unter der Gerätesperre und prüft
+genaues Modell, aktuelle Rechte, Fähigkeiten, Optionen und Bereich erneut. Er
+sendet nur ein angefordertes Feld und verlangt einen neueren, passenden
+gemeldeten Zustand. Eine reine Annahme des gewünschten Zustands reicht nicht.
+Abbruch, Ablehnung, Zeitüberschreitung und Verbindungsabbruch lösen nie eine
+Wiederholung aus. Ein späteres Lesen kann die Unsicherheit auflösen. Es gibt
+kein belegtes Compare-and-Swap-Token; die Bestätigung zeigt das Erreichen des
+Zielzustands, nicht, dass eine gleichzeitige fremde Änderung desselben Felds
+ausgeschlossen ist.
+
+Neue Fähigkeiten können während des Betriebs Entitäten hinzufügen. Bestehende
+IDs, Gerätezuordnung, eigene Namen und Deaktivierungen überstehen
+Wiederverbindungen und Neuladen. Die Diagnose enthält zusammengefasste Zähler
+`dehumidifiers` je bekannter Familie für Erkennung, aktuelle Metadaten und
+aktuelle Sensordatenströme. Die Zähler beschreiben den Empfang, nicht das
+Entitätsregister von Home Assistant. Werte, Fehler, Einstellungen, Namen, rohe
+Modellbezeichnungen oder Kennungen sind nicht enthalten.
+
+### Prüfung und Prüfungen am Gerät
+
+Die Testdaten `dry_4000i` und `dry_8000i` sind synthetische Fähigkeitsprofile,
+keine Mitschnitte von Handelsgeräten. Die Tests decken alle sechs Präfixe,
+unterschiedliche Bereiche und Betriebsarten, gemessene gegenüber gewünschter
+Luftfeuchte, Einheiten, ungültige Daten, unbekannte Fehler, Ruhe- und
+blockierte Zustände, die Prüfung frischer Schreibzugriffe, fremde Änderungen,
+fehlende und verspätete Bestätigungen, Abbruch und Wiederherstellung ab. Native
+Dienste in Home Assistant, die deutschen und englischen Übersetzungen und der
+Fortbestand im Register sind getestet. Beide Profile nutzen außerdem den echten
+aiomqtt-Codec für MQTT 5 mit einem lokalen WebSocket-Broker.
+
+Das Konto, das ich bei der Entwicklung geprüft habe, hatte keine solchen
+Geräte, und ich habe diese Unterstützung nicht selbst an einem echten
+Dry-Gerät betrieben. Ein Besitzer hat die Bedienung eines Bosch Dry 6000i als
+funktionierend gemeldet (siehe
+[bestätigte Installationen](confirmed-installations.de.md#weitere-geräte)).
+Für die übrigen Familien und die Einzelheiten jeder Familie müssen
+tatsächliche Fähigkeiten, Meldehäufigkeit, Einheiten, angezeigte Zustände und
+die Wirkung der Bedienelemente noch bestätigt werden. Die Unterstützung ist
+Teil der Integration.

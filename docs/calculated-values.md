@@ -1,3 +1,5 @@
+<!-- site:cop -->
+
 # Calculated values
 
 Some values have no reading of their own on the appliance. The integration
@@ -39,11 +41,11 @@ defrosts. Only the standard actions are used:
 
 | Activity | When |
 |---|---|
-| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Since 0.9.3-beta.8 also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
+| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
 | `defrosting` | The heat pump defrosts (see below); only on a plant that defrosts at all. |
 | `idle` | The heat source does not run, runs for hot water or the pool, or the circuit pump is off. |
 | `heating` | The heat source runs for the heating side and the circuit pump runs. |
-| `cooling` | As heating, while a cooling signal, the compressor status or the cooling season says cooling. Since 0.9.3-beta.8 the season is the one the thermostat shows, from `currentSuWiMode` together with `heatCoolMode` (for example `forced` with `cool` is cooling; see [heating and cooling season](heating-controls.md#heating-and-cooling-season)). |
+| `cooling` | As heating, while a cooling signal, the compressor status or the cooling season says cooling. The season is the one the thermostat shows, from `currentSuWiMode` together with `heatCoolMode` (for example `forced` with `cool` is cooling; see [heating and cooling season](heating-controls.md#heating-and-cooling-season)). |
 
 The inputs in their order:
 
@@ -74,6 +76,8 @@ the valve can already be back on the heating side while the refrigerant
 circuit still reports hot water or has stopped; contradicting readings count
 as no heat for the circuit (`idle`), so the activity does not show `heating`
 for the minute in between.
+
+<!-- site:defrosts -->
 
 ## Defrosts
 
@@ -139,9 +143,11 @@ Limits:
   reading (the cloud's, read before, while the local access drops out) is
   treated as missing, so it neither ends nor starts a defrost.
 
+<!-- site:cop-2 -->
+
 ## Hot water charges
 
-Since 0.9.3-beta.8 a heat pump that shows its hot water charges gets the event
+A heat pump that shows its hot water charges gets the event
 **Charge (calculated)** of its hot water circuit (event type `dhw_charge_finished`,
 enabled by default): one event per finished charge, with its heat,
 electricity and COP. It needs a hot water circuit, a reading of the side the
@@ -187,27 +193,6 @@ Limits:
   sends it at once.
 - Tested with synthetic readings and real polling cycles of a cloud
   inventory; expected, untested on a real installation over many charges.
-
-*Deutsch:* Seit 0.9.3-beta.8 meldet das Ereignis **Ladung (berechnet)** des
-Warmwasserkreises (Ereignistyp `dhw_charge_finished`, standardmäßig aktiviert)
-jede abgeschlossene Warmwasserladung der Wärmepumpe mit Wärme
-(`heat_kwh`), Strom (`electricity_kwh`) und COP der Ladung (`cop`),
-berechnet aus den Warmwasser-Zählern der Wärmepumpe (`dhwConsumption` des
-Gateways, bei einer Hybridanlage die eigene Sammlung der Wärmepumpe), ohne
-eigene Abfragen. Eine Ladung läuft, solange die Wärmequelle läuft und in den
-Warmwasserbereich liefert; eine Abtauung während der Ladung beendet sie nicht
-und wird gezählt (`defrosts`), ihr Wärmeeinbruch ist verrechnet. Die
-Warmwasser-Stufe einer Abtauung ist keine Ladung, auch nicht die kurze Zeit,
-in der das 3-Wege-Ventil danach noch auf Warmwasser steht (höchstens
-2 Minuten nach dem Ende der Abtauung). Fehlen die
-Zähler zu Beginn oder am Ende, ändern sie sich unplausibel oder gibt es einen
-Brenneranteil ohne Zähler der Wärmepumpe, sind Energie und COP `null` und
-`reason` nennt den Grund. Eine Ladung, die beim Start von Home Assistant
-schon läuft, wird nicht gemeldet, auch nicht ab dem Ende einer Abtauung, die
-sie unterbricht; ebenso wenig eine Ladung direkt nach einer Abtauung, während
-der Home Assistant gestartet ist. Eine Ladung, deren Werte länger als
-15 Minuten fehlen (Ausfall), wird nicht gemeldet. Erwartet, an keiner echten Anlage über
-viele Ladungen getestet.
 
 ## Net heat counters
 
@@ -258,7 +243,7 @@ type decides first. Without it only readings that exist on one kind count:
 a defrost signal, defrost flag or reported defrost, TL2 or the outdoor unit's
 fan for air; a reading of the brine circuit (collector temperatures, brine
 pump, pressure, flow) for brine. Each of them counts only with a current
-value: since 0.9.3-beta.8 a defrost flag that the gateway lists without a
+value: a defrost flag that the gateway lists without a
 value is no evidence either. Names of shared signals never count, and
 contradicting evidence gives no type. The gateway reports the type as
 `air_water` or `exhaustAir_water` (both `air`) or `liquid_water`, which
@@ -408,7 +393,7 @@ defrosts, so the heat taken back from the water is netted.
   never counts the compressor alone. Neither does a day's value change when
   the recording of yesterday is confirmed after midnight. A month whose days
   are not all known takes the plant's month value (whole kWh on some
-  plants). Since 0.9.4 so does a finished month with a day whose heat
+  plants). So does a finished month with a day whose heat
   comes from the recordings (no counters' statistics for that day, for
   example on a new installation, and the heat pump of a hybrid system, whose
   own recordings come first): the plant leaves a defrost out of its days, so
@@ -429,7 +414,7 @@ defrosts, so the heat taken back from the water is netted.
   attribute `reason: burner_share` instead of a value that may be too high.
   The counters stay in the attributes. A hybrid system is detected by the
   signals of a hybrid manager, the resources of the hybrid control, a system
-  or heat source type that names a hybrid system, and since 0.9.3-beta.6 by
+  or heat source type that names a hybrid system, and by
   the [plant kind](system-components.md#plant-kind): a hybrid manager at the
   hybrid place of the component list (type 248 from version 06.01 on or
   type 16, on a K30 gateway from firmware 08.02.02 or a K40 gateway from
@@ -471,8 +456,8 @@ defrosts, so the heat taken back from the water is netted.
   `eheater` parts (it counts the boiler's heat, burner and auxiliary
   electricity) takes the environmental energy from the heat pump's counters
   of its mode even without a burner share, and the entity
-  *Total – Environmental energy (calculated)* is created from them (X112,
-  #138). The gateway also
+  *Total – Environmental energy (calculated)* is created from them
+  (#138). The gateway also
   keeps recordings of the heat pump under its heat source
   (`/recordings/heatSources/hs2/emon/<total|ch|dhw>/<outputProduced|compressor>`,
   see [plant recordings](recordings.md)). The factors of yesterday, the
@@ -536,7 +521,7 @@ and electrical power agree with the counters' increments of the day within
 3 % (about +1 % for the heat and −0.5 % for the electricity), and so does
 their ratio.
 
-Since 0.9.3-beta.7, in a heat pump cascade (system type `heatpump_cascade`) whose
+In a heat pump cascade (system type `heatpump_cascade`) whose
 primary auxiliary heater is driven by a 0–10 V signal
 (`/heatSources/additionalHeater/primary/type` `electric_10v_xcu` or
 `fossil_10v_xcu`), the performance factors and the recorded produced heat
@@ -551,7 +536,7 @@ untested on a real installation.
 - **Primary circuit spread:** supply minus return TC0 (`returnTemperature`,
   else the signal `SRC.CUHP.HP1.ReturnTemp`), only while the primary pump
   runs (its relay, else its speed or flow above zero; otherwise `reason:
-  pump_off`). Since 0.9.4 the supply is the condenser outlet TC3
+  pump_off`). The supply is the condenser outlet TC3
   (`/heatSources/{hs}/supplyFlowCondenserTemp`), over which the heat pump
   controls its own spread: TC1 lies behind the auxiliary heater, so it
   carries the heater's heat, and it reads differently from TC3 around hot
@@ -563,14 +548,14 @@ untested on a real installation.
   Only a plant without TC3, with several TC3 readings or a heat pump
   cascade (where it is unknown which TC3 goes with the common supply and
   return) keeps TC1 (`additionalHeater/flowTemp`, else the signal
-  `SRC.IntFlowTemp`), as before. The attribute `supply_source` says which
-  supply the plant uses (`tc3` or `tc1`), `supply_temperature` shows its
-  value, and `derived_from` lists the reading used. When the local access
-  stops reading TC3 while it still reads the return, the cloud's copy of TC3
-  (read every 15 minutes while the local value is shown) counts until the
-  cloud has read it again, about one cycle. The spread exists on the same
-  plants as before (it needs TC1 to be offered): TC3 alone creates none. During a defrost the spread is negative: heat flows back into
-  the heat pump. TC0 is the return of the heating circuit only while the
+  `SRC.IntFlowTemp`). The attribute `supply_source` says which supply the
+  plant uses (`tc3` or `tc1`), `supply_temperature` shows its value, and
+  `derived_from` lists the reading used. When the local access stops reading
+  TC3 while it still reads the return, the cloud's copy of TC3 (read every 15
+  minutes while the local value is shown) counts until the cloud has read it
+  again, about one cycle. The spread exists only where TC1 is offered; TC3
+  alone creates none. During a defrost the spread is negative: heat flows back
+  into the heat pump. TC0 is the return of the heating circuit only while the
   circuit pump PC1 moves at least as much water as the primary pump PC0;
   with more flow in PC0 the supply mixes into the return through the buffer.
   The attribute `return_is_circuit_return` says which case applies (`null`
@@ -626,159 +611,6 @@ Attributes (not recorded): `period_start`, `period_end` (the last day),
 (the collection with `local` or `cloud`, the recorded paths with
 `recording`) and `reason`.
 
-### Deutsch: Leistungszahl und Arbeitszahlen
-
-Die aktuelle Leistungszahl wird nicht berechnet, solange die Wärmepumpe kühlt
-(`reason: cooling`): Ein Kühllauf wäre sonst keine Heiz-Leistungszahl (die
-Wärmeleistung ist null oder die Kälteleistung) und würde die Statistik
-vermischen. Warmwasser in der Kühlsaison bleibt eine Heiz-Leistungszahl. Über 10
-ist der Wert unplausibel (`reason: implausible`, bisher 15); bleibt sie bei
-laufendem Verdichter zehn Minuten ohne Unterbrechung unter 1, ist sie ebenfalls
-unbekannt (`reason: implausible_low`): Dann entspricht der Wert der Wärmeleistung
-vermutlich einer elektrischen Leistung (die Bedeutung unterscheidet sich je
-Modell und Firmware). Kürzere Einbrüche unter 1 werden unverändert angezeigt.
-Ein unbekannter Wert kommt nicht in die Langzeitstatistik. Die Arbeitszahlen der
-Zeiträume behalten ihre Grenze von 15.
-
-Wärme und Strom eines vergangenen Tages kommen für jeden Modus aus derselben
-Quelle: zuerst aus den Langzeitstatistiken der Zähler, wenn sie beide Werte
-haben, sonst aus den Anlagenaufzeichnungen, wenn diese beide haben. Die Zähler
-sind vollständig und verrechnen das Abtauen. Die Anlage lässt eine Stunde mit
-negativer Energie (beim Abtauen holt die Wärmepumpe Wärme aus dem Warmwasser
-zurück) in ihrer Stundenaufzeichnung aus; ihr Warmwasser ist an solchen Tagen
-zu hoch, und Heizung plus Warmwasser liegt über Gesamt. Ein Tag, den die Anlage
-nur teilweise aufgezeichnet hat (eine Zeit lang aus oder nicht erreichbar), zählt
-aus den Aufzeichnungen nicht (`days_recorded_incomplete` in der Diagnose). Die
-Attribute `heat_source` und `electricity_source` nennen die Quelle.
-Seit 0.9.4 nimmt ein abgeschlossener Monat mit einem Tag, dessen Wärme
-aus den Aufzeichnungen kommt (ohne Zählerstatistik an diesem Tag, etwa bei
-einer neuen Installation, und bei der Wärmepumpe einer Hybridanlage, deren
-eigene Aufzeichnungen zuerst zählen), den Monatswert der Anlage, denn er
-verrechnet das Abtauen. Bis die Anlage ihn bestätigt hat (lokal meist in den ersten
-Stunden des Folgemonats, aus der Cloud nach ein bis zwei Tagen) oder ohne Monatswert
-zählen die Tage, und das Attribut `defrost_not_netted_days` nennt, wie viele
-davon aus den Aufzeichnungen kommen. Ein Monat, dessen Tage alle aus den
-Zählern kommen, behält deren Summe, ebenso ein Monat mit einem nur teilweise
-aufgezeichneten Tag, den die Zähler haben (dem Monatswert fehlen diese
-Stunden).
-
-Die Leistung und der Verbrauch des elektrischen Zuheizers, die in Leistungszahl
-und Arbeitszahlen eingehen, berechnet die Regelung aus Stufe und Nennleistung
-des Heizstabs; gemessen werden sie nicht. Bei ausgeschalteten
-Heizstab-Sicherungen zählen sie trotzdem mit (siehe
-[Entitäten](entities.md#zuheizer-leistung-und--verbrauch-sind-berechnet)).
-
-Meldet die Anlage Brennerenergie über null in der Zähler-Sammlung oder wird
-eine Hybridanlage erkannt, sind Arbeitszahlen und Umweltenergie unbekannt
-(`reason: burner_share`), weil nicht bekannt ist, welcher Wärmeanteil vom Kessel
-stammt. Die Regel betrachtet den Brennerzähler seit der Inbetriebnahme, nicht
-den einzelnen Zeitraum. Eine reine Wärmepumpe ist nicht betroffen. Eine
-Hybridanlage erkennt die Integration an den Signalen eines Hybrid-Managers, an
-den Ressourcen der Hybridsteuerung, an einem System- oder Wärmequellentyp, der
-eine Hybridanlage nennt, und seit 0.9.3-beta.6 an der
-[Anlagenart](system-components.md#anlagenart): an einem Hybrid-Manager am
-Hybridplatz der Komponentenliste (Typ 248 ab Version 06.01 oder Typ 16, auf
-einem K30-Gateway ab Firmware 08.02.02 oder einem K40-Gateway ab Firmware
-11.00.00) oder an einer Wärmequelle, die eine Wärmepumpe meldet, neben einer,
-die einen Kessel meldet. Diese beiden Belege kommen nur hinzu; ein
-Komponentenname zählt nie, und bis die gespeicherte Zeile des Anlagenmodells
-nach einem Start gelesen ist, gelten die bisherigen Belege. Der Systemtyp
-`eHybrid` ist eine Wärmepumpe mit Zusatzheizer und kein Beleg für eine
-Hybridanlage; es entscheidet der Typ ihrer ersten Wärmequelle. Eine Anlage,
-deren erste Wärmequelle einen Kesseltyp meldet, während ihre
-Hybridsteuerung die Außeneinheit als nicht verbunden meldet
-(`NOT_CONNECTED`), ist nie eine Hybridanlage, was sonst auch vorhanden ist.
-Eine solche
-Hybridanlage ohne Brennerzähler erhält die Arbeitszahlen ihrer Wärmepumpe,
-wenn die Wärmepumpe eigene Zähler meldet (siehe unten), sonst aus den eigenen
-Aufzeichnungen der Wärmepumpe; die Aufzeichnungen von `hs2` werden für eine
-Hybridanlage auch ohne Zähler gelesen (siehe
-[Anlagenaufzeichnungen](recordings.md#the-heat-pump-of-a-hybrid-system)).
-Hybridanlage über eine Hybrid-Manager-Komponente: Getestet mit synthetischen
-Komponentenlisten; an einer echten Hybridanlage mit Hybrid-Manager noch nicht
-bestätigt (#138).
-
-Meldet die Wärmepumpe eines Hybridsystems eigene Zähler unter ihrer
-Wärmequelle (zum Beispiel `/heatSources/hs2/emon/totalConsumption` mit
-`outputProduced` und ihrem Strom, ebenso für Heizung und Warmwasser), werden die
-Arbeitszahlen aller Zeiträume (heute, gestern, Monat, Jahr, seit
-Inbetriebnahme) und die Umweltenergie allein aus diesen Zählern berechnet:
-Wärme der Wärmepumpe durch Strom der Wärmepumpe. Die Wärme des Kessels fließt nie
-ein. Das Attribut `basis: heat_pump_counters` zeigt das an, `derived_from` nennt
-die Sammlung der Wärmepumpe. Strom der Wärmepumpe ist ihr Teil `electricity`,
-sonst `compressor` plus `eheater`; meldet ihre Sammlung gar keinen Teil
-`eheater` (die Wärmepumpe eines Hybridsystems hat keinen Heizstab, #138), zählt
-`compressor` allein. Die Sammlungen des Gateways brauchen weiterhin beide Teile,
-außer bei einer solchen Hybridanlage: Meldet die Sammlung des Gateways selbst
-keine Teile `compressor` und `eheater` (sie zählt Wärme, Brenner und Strom des
-Kessels), kommt die Umweltenergie aus den Zählern der Wärmepumpe derselben
-Betriebsart, und die Entität *Gesamt – Umweltenergie (berechnet)* entsteht
-daraus (#138).
-Das Gateway führt außerdem Aufzeichnungen der Wärmepumpe unter ihrer Wärmequelle
-(`/recordings/heatSources/hs2/emon/<total|ch|dhw>/<outputProduced|compressor>`,
-siehe [Anlagenaufzeichnungen](recordings.md)). Die Arbeitszahlen von gestern,
-der Monate und der Jahre nehmen Wärme und Strom (den Verdichter) zuerst aus
-diesen Aufzeichnungen, sodass Monat und Jahr bis zum ersten aufgezeichneten Tag
-vollständig sind; die Langzeitstatistiken der Zähler-Entitäten der Wärmepumpe
-zählen nur, wo diese Aufzeichnungen fehlen. Die eigenen Aufzeichnungen des
-Gateways zählen den Kessel und fließen nie in diese Arbeitszahlen ein. Fehlen die
-Aufzeichnungen der Wärmepumpe, bleibt ein Monat oder ein Jahr allein aus den
-Zählern unbekannt (`reason: partial_period`), solange seine Tage mit Wert
-weniger als die Hälfte der bisherigen Tage des Zeitraums (heute eingeschlossen)
-abdecken; das Attribut `coverage_percent` zeigt diesen Anteil immer. Das
-Attribut `environmental_energy_kwh` nennt die Umweltenergie des Zeitraums
-(Wärme minus Strom; entfällt, wenn negativ, und solange der Zeitraum nur
-teilweise abgedeckt ist). Fehlen solche Zähler (keine eigene Wärmemenge, kein
-Strom oder kein aktueller Wert), bleibt der Wert unbekannt (`reason:
-burner_share`), außer die eigenen Aufzeichnungen der Wärmepumpe antworten: Bei
-einer Hybridanlage, deren Wärmepumpe keine eigenen Zähler meldet, kommen die
-Arbeitszahlen von gestern, der Monate und der Jahre allein aus ihren
-Aufzeichnungen von Wärme und Verdichter unter `hs2` (`basis:
-heat_pump_recordings`; `derived_from` nennt diese Aufzeichnungen,
-`environmental_energy_kwh` die Wärme minus Strom, entfällt wenn negativ). Heute
-nimmt die bisher aufgezeichneten Stunden, soweit sie gelesen wurden (ohne
-zusätzliche Cloud-Abrufe); seit Inbetriebnahme bleibt unbekannt (`reason:
-heat_pump_recordings_only`). Beide Aufzeichnungen des Modus müssen geantwortet
-haben; die Grenzen der Arbeitszahlen gelten wie sonst. Erwartet, an keiner
-echten Anlage getestet. Der Wirkungsgrad des Kessels gehört nicht zu diesen
-Arbeitszahlen (K30/K40-Kessel und Raumregler: siehe unten). Über die
-Cloud liest die Integration nur die Gesamtzähler der Wärmepumpe
-(`/heatSources/hsN/emon/totalConsumption`), nicht ihre Zähler für Heizung und
-Warmwasser. Ein Hybridsystem, das nur über die Cloud angebunden ist, erhält
-daher die Gesamt-Arbeitszahlen und die Umweltenergie der Wärmepumpe; die
-Arbeitszahlen für Heizung und Warmwasser bleiben unbekannt (`reason:
-burner_share`). Ein lokaler Zugang liest auch diese Zähler, sofern das Gateway sie anbietet.
-
-Seit 0.9.3-beta.7 tragen in einer Wärmepumpenkaskade (Systemtyp `heatpump_cascade`)
-mit einem über 0–10 V angesteuerten Zuheizer
-(`/heatSources/additionalHeater/primary/type` `electric_10v_xcu` oder
-`fossil_10v_xcu`) die Arbeitszahlen und die aufgezeichnete erzeugte Wärme und
-Heizstab-Energie die Attribute `auxiliary_heater_not_included: true` und
-`auxiliary_heater_type`: Die Werte enthalten diesen Zuheizer nicht. Die Werte
-selbst bleiben unverändert. Eine einzelne Wärmepumpe, ein anderer
-Zuheizer-Typ, ein unbekannter Systemtyp oder kein gemeldeter Typ ergibt kein
-Attribut. Erwartet, an keiner echten Anlage getestet.
-
-### Deutsch: Kesselwirkungsgrad (K30/K40)
-
-*Erwartet, an keinem echten Kessel getestet.* K30/K40-Gateways, deren
-Energiesammlungen Brennerenergie über null und die erzeugte Wärme melden,
-erhalten einen berechneten Kesselwirkungsgrad je Zeitraum wie die
-Arbeitszahlen (heute, gestern, dieser und letzter Monat, dieses und letztes
-Jahr, seit Inbetriebnahme; gesamt aktiv, Heizung und Warmwasser deaktiviert;
-Namen mit „(berechnet)“). Formel: (Wärme + Solarwärme) / (Brennstoff +
-Kessel-Hilfsstrom) × 100, höchstens 150 %; ein höherer Rechenwert wird als
-150 % angezeigt. Solarwärme zählt nur gesamt und nur, wenn die Anlage sie
-meldet; das Attribut `efficiency_without_solar_percent` zeigt den Wert ohne
-Solar. Unter 0,1 kWh Brennstoff bleibt der Wert unbekannt (`reason:
-too_little_fuel`); fehlt der Kessel-Hilfsstrom, zählt er als 0. Seit
-Inbetriebnahme kommt aus den Zählern, heute aus den Zählern seit Mitternacht,
-die übrigen Zeiträume aus den Aufzeichnungen der Anlage, sonst aus den
-Langzeitstatistiken der Zähler; ein Tag zählt nur mit Wärme und Brennstoff.
-Hybridanlagen erhalten keinen Kesselwirkungsgrad (`reason: hybrid_system`),
-weil ihre Sammlungen auch die Wärme der Wärmepumpe zählen. Raumregler rechnen
-ohne Solar und ohne Obergrenze.
-
 ## Room controllers: values from the energy history
 
 *Expected, untested.* Room controllers (EasyControl, MyMode, CT200, TC100.2)
@@ -823,24 +655,3 @@ only, so there is no value for today. Every name ends with "(calculated)".
   with `reason: history_loading`. They are read again after every import
   run and shortly after midnight. `days` and `missing_days` count the days
   the import covers.
-
-### Deutsch: Werte aus der Energiehistorie der Raumregler
-
-*Erwartet, an keiner echten Anlage getestet.* Raumregler erhalten berechnete
-Werte aus der importierten Energiehistorie, ohne zusätzliche Anfrage an die
-Cloud und für diesen und den letzten Monat sowie dieses und das letzte Jahr;
-alle Namen enden auf „(berechnet)“. Die **Leistungszahl** teilt die Wärme der
-Wärmepumpe durch ihren Strom (gesamt mit Kühlen; der Elektroheizstab zählt
-nicht; unter 0,1 kWh Strom oder über 15 unbekannt). Wie in der App enthält
-der Gesamtwert das Kühlen; für den Wirkungsgrad des Heizens die Werte für
-Heizung und Warmwasser verwenden. Der
-**Kesselwirkungsgrad** teilt die Kesselwärme durch Gas plus Kesselstrom
-(ohne Solar, ohne Obergrenze; unter 0,1 kWh Gas unbekannt); die Ansicht des
-Reglers teilt nur durch das Gas. Der **Wärmepumpenanteil an der Wärme**
-(deaktiviert) gibt es nur mit Kessel- und Wärmepumpenwerten: Wärme der
-Wärmepumpe (Heizen, Warmwasser und Kühlen) geteilt durch Kesselwärme, Wärme
-der Wärmepumpe und den Solarwert der Historie (`pS`, importiert als
-„Solarstrom erzeugt“) zusammen. Die
-**Umweltenergie** ist eine Statistik des Imports: Wärme minus Strom der
-Wärmepumpe, Kühlen eingeschlossen; ein Tag kann negativ sein, die Summe also
-sinken.

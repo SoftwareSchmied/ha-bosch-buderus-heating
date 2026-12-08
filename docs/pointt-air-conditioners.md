@@ -1,7 +1,9 @@
+<!-- site:en -->
+
 # Air conditioners on a PointT gateway
 
-Expected, untested on a real installation. I added this support in
-0.9.2-beta.2 and checked it only with simulated data in automated tests. I am happy about feedback from anyone who
+Expected, untested on a real installation. I checked this support only with
+simulated data in automated tests. I am happy about feedback from anyone who
 has such an air conditioner in the Bosch or Buderus app.
 
 Some air conditioners appear in the account's PointT gateway list as their
@@ -28,15 +30,16 @@ matched. A gateway that answers nothing is detected again in the next cycle.
 An air conditioner has no heating discovery, no local access and no
 inventory view while the cloud is unavailable.
 
-Up to 0.9.1 such a unit was set up like a heating system, with fault and
-notification entities and a few disabled readings. They are no longer
-provided and are removed at the first start of this version; one you named,
+**Update from 0.9.1 or older:** there such a unit was set up like a heating
+system, with fault and notification entities and a few disabled readings.
+They are no longer provided and are removed at the first start after the
+update; one you named,
 placed in an area, labelled, hid or switched off stays (as no longer
 provided) until you remove it.
 
 ## Notifications
 
-Since 0.9.3-beta.7 the unit's notification list (`/notifications`) is read in
+The unit's notification list (`/notifications`) is read in
 the same bulk request as the readings; there is no request of its own. Once
 the list has answered, two entities appear on the unit's device: **System
 fault** (a problem sensor, on for a fault or a critical fault) and **System
@@ -79,10 +82,10 @@ untested on a real installation.
 | Entity | Path | Default |
 | --- | --- | --- |
 | Climate (named after the device) | `acControl`, `operationMode`, `temperatureSetpoint`, `roomTemperature`, `fanSpeed`, `airFlowVertical`, `airFlowHorizontal`, `ecoMode` | enabled |
-| Switches Full power, Sleep mode, Frost-protection heating (8 °C for Midea, 10 °C for Sharp), Air purification | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | enabled (since 0.9.3-beta.8) |
-| Select Spot air direction | `quickAirFlows` | enabled (since 0.9.3-beta.8) |
-| Numbers Switch-on timer and Switch-off timer (minutes, 0 stops the timer) | `timers/on`, `timers/off` | enabled (since 0.9.3-beta.8) |
-| Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | enabled (since 0.9.3-beta.8) |
+| Switches Full power, Sleep mode, Frost-protection heating (8 °C for Midea, 10 °C for Sharp), Air purification | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | enabled |
+| Select Spot air direction | `quickAirFlows` | enabled |
+| Numbers Switch-on timer and Switch-off timer (minutes, 0 stops the timer) | `timers/on`, `timers/off` | enabled |
+| Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | enabled |
 | Sensors Schedule 1 to 9 (the mode a program sets now, switch points as attributes) | `switchPrograms/program1` ... `program9` | enabled when the program is writable, else disabled |
 | Binary sensor Solar operation (diagnostic, read only) | `/pv/enable` | disabled |
 | Switch Solar operation (only where the unit reports `/pv/enable` as writable with `on` and `off`; expected, untested) | `/pv/enable` | disabled (it locks the modes auto and heat) |
@@ -119,15 +122,15 @@ untested on a real installation.
 
 ## Changing switch points
 
-The switch points of a program can be changed in **Configure > Schedules**
-(the same dialog as for the heating programs) and with the action
-`set_switch_points` on a schedule sensor. A switch point holds a mode and,
-depending on the mode, a temperature and a fan speed; in the action its
-level is written as `<mode> [<temperature>] [<fan speed>]`, for example
-`cool 24.0 auto`, `fanOnly low` or `off`. Each setting applies until the
-next switch point of the same day; before the first switch point of a day
-the unit is off. When the previous day ends with the unit on, the written
-week holds an explicit `off` at 00:00 for that day.
+The switch points of a program can be changed in **Configure → Heating and hot
+water schedules** (the same dialog as for the heating programs) and with the
+action `set_switch_points` on a schedule sensor. A switch point holds a mode
+and, depending on the mode, a temperature and a fan speed; in the action its
+level is written as `<mode> [<temperature>] [<fan speed>]`, for example `cool
+24.0 auto`, `fanOnly low` or `off`. Each setting applies until the next switch
+point of the same day; before the first switch point of a day the unit is off.
+When the previous day ends with the unit on, the written week holds an explicit
+`off` at 00:00 for that day.
 
 - A program is offered for changes only when the unit reports it as
   writable and the program configuration (`switchPrograms/configuration`)
@@ -190,83 +193,214 @@ cannot be changed (for example `program_configuration_missing`,
 `confirmed`, `refused`, `failed`). No values, program IDs or names, serial
 numbers or identifiers are included.
 
+<!-- site:de -->
+
 ## Deutsch
 
-Erwartet, ungetestet an einer echten Anlage. Ich habe die Unterstützung in
-0.9.2-beta.2 ergänzt und nur mit simulierten Daten in automatisierten Tests
-geprüft. Über Rückmeldungen von
-Besitzern solcher Klimageräte freue ich mich.
+Erwartet, an einer echten Anlage ungetestet. Ich habe diese Unterstützung nur
+mit simulierten Daten in automatisierten Tests geprüft. Über Rückmeldungen von
+allen, die ein solches Klimagerät in der Bosch- oder Buderus-App haben, freue
+ich mich.
 
-Klimageräte, die in der PointT-Gateway-Liste mit dem Gerätetyp `rac`
-erscheinen, sind ein **eigenes Backend**, getrennt von den
-[Klimageräten der Zweit-Cloud](bacon-air-conditioners.md). Die Erkennung
-liest einmal je Start `/system/bus` und `/system/appliance/model` (Midea,
-Midea mit Gateway-Connector, Sharp über Echonet; alles andere ist kein
-Klimagerät). Ein Bündelabruf je Minute liest eine feste Pfadliste.
-Scheitert ein Abruf ohne Antwort (keine Verbindung, Zeitüberschreitung,
-Serverfehler, Anfragelimit), zeigen die Entitäten wie bei jeder Cloud-Familie
-ihre letzten Werte, solange höchstens drei Zyklen in Folge scheiterten und der
-Ausfall weniger als fünf Minuten zurückliegt; eine Änderung wird in dieser Zeit
-abgelehnt und nichts gesendet. Eine Ablehnung der Cloud (403, 404), eine
-abgelehnte Anmeldung, eine gestoppte Quelle und ein unerwarteter Fehler werden
-nie gehalten, siehe
-[kurze Cloud-Störung](reading-validity.md#a-short-cloud-blip). Erwartet,
-ungetestet an einer echten Anlage.
+Manche Klimageräte erscheinen in der PointT-Gateway-Liste des Kontos als
+eigenes Gateway mit dem Gerätetyp `rac`. Das ist ein **anderes Backend** als
+bei den [Klimageräten der zweiten Cloud](bacon-air-conditioners.md) (Midea
+Climate Series): Das Gerät wird über normale PointT-Ressourcen unterhalb von
+`/airConditioning` gelesen und geschrieben. Dasselbe physische Gerät steht
+entweder hier oder dort, nie in beiden; jedes behält seine eigenen stabilen IDs
+je Gateway.
 
-Die Climate-Entität (aktiv, Name des Geräts) schaltet ein und aus,
-wählt Betriebsart, Solltemperatur, Lüfterstufe, Lamellen und das Preset
-`eco`, alles nur aus den gemeldeten Werten. Zusätzlich gibt es, seit
-0.9.3-beta.8 standardmäßig aktiviert, Schalter für Volllast, Schlafmodus, Frostschutz-Heizen (8 bzw.
-10 °C) und Luftreinigung, die Auswahl Spot-Luftführung, Einschalt- und
-Ausschalt-Timer (30-Minuten-Schritte, 0 stoppt), Zeitprogramm aktiv, aktives
-Zeitprogramm und die Taste "Temporäre Abweichung beenden", sowie den
-standardmäßig deaktivierten, lesenden Sensor Solarbetrieb. Die Schaltpunkte des aktiven Programms stehen nur lesend
-im Attribut `switch_points` der Auswahl "Aktives Zeitprogramm". Je Programm
-gibt es einen Sensor "Zeitprogramm 1" bis "9" mit der Betriebsart, die das
-Programm gerade setzt; er ist aktiv, wenn das Programm schreibbar ist, sonst
-deaktiviert. Ein Wert in °F wird auf den nächsten Schritt gelegt. Ein Gerät
-ohne Ein/Aus-Einstellung wechselt nur die Betriebsart.
+### Erkennung
 
-Schaltpunkte lassen sich unter **Konfigurieren > Zeitprogramme** und mit der
-Aktion `set_switch_points` ändern. Ein Schaltpunkt hat eine Betriebsart und,
-je nach Betriebsart, Temperatur und Lüfterstufe; in der Aktion als
-`cool 24.0 auto`, `fanOnly low` oder `off`. Er gilt bis zum nächsten
-Schaltpunkt desselben Tages, vor dem ersten Schaltpunkt eines Tages ist das
-Gerät aus; endet der Vortag mit eingeschaltetem Gerät, enthält die
-geschriebene Woche dafür ein ausdrückliches `off` um 00:00.
-Bearbeitbar ist ein Programm nur, wenn das Programm als schreibbar
-gemeldet ist und die lesbare Konfiguration die Betriebsarten mit Bereichen
-(ohne Einheit in °C) und Lüfterstufen sowie die Grenzen nennt; ohne
-gemeldeten Schritt gelten ganze Grad. Die
-Änderung liest Programm und Konfiguration frisch, vergleicht das Programm
-direkt vor dem Senden noch einmal, sendet die ganze Woche genau einmal und
-liest sie zurück; nichts wird wiederholt.
+Einmal je Start liest die Integration `/system/bus` und
+`/system/appliance/model`:
 
-Jede Aktion schreibt genau einen Pfad: frisch lesen, genau ein PUT,
-Rücklesen nach 1, 2, 4 und 8 Sekunden, kein zweiter Versand. Ein
-Moduswechsel bei ausgeschaltetem Gerät wird abgelehnt ("zuerst einschalten").
-Im Solarbetrieb sind Automatik und Heizen gesperrt. Meldet das Gerät
-`/pv/enable` als beschreibbar mit `on` und `off`, schaltet der
-standardmäßig deaktivierte Schalter **Solarbetrieb** ihn ein und aus (erwartet,
-an keiner echten Anlage getestet); danach sind Automatik und Heizen wieder
-wählbar, weil ein Moduswechsel den Solarbetrieb immer frisch liest. An einem
-Heizungs-Gateway mit PV-Modul bleibt derselbe Pfad ein Messwert.
+| `/system/bus` | `/system/appliance/model` | Ergebnis |
+| --- | --- | --- |
+| `Midea` | `rac-midea-gatewayconnector` | Midea-Gerät mit Gateway-Connector |
+| `Midea` | alles andere, auch leer | Midea-Gerät |
+| `Echonet` | beliebig | Sharp-Gerät |
+| `No_Bus`, leer oder unbekannt | beliebig | kein Klimagerät, es wird nichts angelegt |
 
-Seit 0.9.3-beta.7 wird die Meldungsliste des Geräts (`/notifications`) im
-selben Bündelabruf wie die Messwerte gelesen, ohne eigene Anfrage. Sobald die
-Liste geantwortet hat, erscheinen am Gerät zwei Entitäten: **Anlagenstörung**
-(ein Problemsensor, an bei einer Störung oder kritischen Störung) und
-**Anlagenmeldungen** (eine Ereignis-Entität mit `appeared` und `resolved`).
-Ein Gerät, das die Liste mit 403 oder 404 beantwortet, bekommt keine von
-beiden und keinen Reparaturhinweis. Die Klassen gelten für diese Geräte so:
-1–12 Störung, 13–16 Warnung, 17 und 18 Wartungsmeldung, ab 19 Störung. Ein
-Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine **kritische**
-Störung mit der Zusammenfassung, dass das Klimagerät ein Kältemittelleck
-meldet und eine Fachkraft verständigt werden soll. Störungen enden nach zwei
-vollständigen Lesungen ohne sie, wie bei einer Heizungsanlage (siehe
-[Störungen](faults.md)). Störungen und kritische Störungen erscheinen auch in
-der Glocken-Benachrichtigung von Home Assistant; sie folgt der Liste des
-Geräts wie bei einer Heizungsanlage, auch nach einem Neustart; Titel und Texte
-nennen das Klimagerät. Bei einem Ausfall behält sie die Störungen und weist
-darauf hin, dass ihr aktueller Status nicht bestätigt ist, bis die Liste wieder
-antwortet. Erwartet, an keiner echten Anlage getestet.
+Allein der gemeldete Gerätetyp des Gateways entscheidet; ein Produktname wird
+nie abgeglichen. Ein Gateway, das nichts beantwortet, wird im nächsten Zyklus
+erneut erkannt. Ein Klimagerät hat keine Heizungs-Discovery, keinen lokalen
+Zugang und keine Bestandsansicht, solange die Cloud nicht verfügbar ist.
+
+**Update von 0.9.1 oder älter:** Dort wurde ein solches Gerät wie eine
+Heizungsanlage eingerichtet, mit Störungs- und Meldungs-Entitäten und einigen
+deaktivierten Messwerten. Diese werden nicht mehr bereitgestellt und beim
+ersten Start nach dem Update entfernt;
+eine Entität, die du umbenannt, einem Bereich zugeordnet, mit einem Label
+versehen, ausgeblendet oder deaktiviert hast, bleibt (als nicht mehr
+bereitgestellt), bis du sie entfernst.
+
+### Meldungen
+
+Die Meldungsliste des Geräts (`/notifications`) wird im
+selben Bündelabruf wie die Messwerte gelesen; eine eigene Anfrage gibt es
+nicht. Sobald die Liste geantwortet hat, erscheinen am Gerät zwei Entitäten:
+**Anlagenstörung** (ein Problemsensor, an bei einer Störung oder kritischen
+Störung) und **Anlagenmeldungen** (eine Ereignis-Entität mit `appeared` und
+`resolved`). Ein Gerät, das die Liste mit 403 oder 404 beantwortet, erhält
+keine von beiden und keinen Reparaturhinweis. Die Klassen werden für diese
+Geräte so gelesen: 1–12 Störung, 13–16 Warnung, 17 und 18 Wartungsmeldung, ab
+19 Störung. Ein Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine
+**kritische** Störung mit der Zusammenfassung, dass das Klimagerät ein
+Kältemittelleck meldet und eine qualifizierte Fachkraft verständigt werden
+soll. Störungen enden nach zwei vollständigen Lesungen ohne sie, wie bei einer
+Heizungsanlage (siehe [Störungen](faults.md)). Störungen und kritische
+Störungen erscheinen auch in der Glocken-Benachrichtigung von Home Assistant;
+sie folgt der Liste des Geräts wie bei einer Heizungsanlage, auch nach einem
+Neustart; Titel und Texte nennen das Klimagerät. Bei einem Ausfall behält sie
+die Störungen und weist darauf hin, dass ihr aktueller Status nicht bestätigt
+ist, bis die Liste wieder antwortet. Erwartet, an einer echten Anlage
+ungetestet.
+
+### Messwerte
+
+Ein Bündelabruf alle 60 Sekunden (120 Sekunden mit dem cloudschonenden Profil)
+liest eine feste Liste: Ein/Aus, Betriebsart, Soll- und Raumtemperatur, Lüfter,
+Lamellen, Spot-Luftführung, die fünf Zusatzfunktionen, beide Timer, die
+Einstellungen der Zeitprogramme und die Programmkonfiguration, die beiden
+Funktionslisten, den Zustand des Solarbetriebs und die Meldungsliste, und ab
+dem zweiten Zyklus jedes Programm, das das Gerät als aktives Programm anbietet
+(höchstens neun, im selben Abruf). Ein Pfad, den das Gerät nicht beantwortet,
+lässt seine Funktion weg. Beantwortet das Gerät gar keinen Pfad (offline),
+werden alle Entitäten nicht verfügbar. Ein Abruf, der ohne Antwort scheitert
+(keine Verbindung, Zeitüberschreitung, Serverfehler, Anfragelimit), wird wie
+bei jeder anderen Cloud-Familie über eine kurze Störung hinweg gehalten: Die
+Entitäten behalten ihre letzten Werte, solange höchstens drei Zyklen in Folge
+gescheitert sind und der Ausfall vor weniger als fünf Minuten begann; eine
+Änderung wird in dieser Zeit abgelehnt und nichts gesendet. Eine Ablehnung der
+Cloud (403, 404), eine abgelehnte Anmeldung, eine gestoppte Quelle und ein
+unerwarteter Fehler werden nie gehalten. Siehe [kurze
+Cloud-Störung](reading-validity.de.md#ein-kurzer-cloud-aussetzer). Erwartet, an einer
+echten Anlage ungetestet.
+
+### Entitäten
+
+| Entität | Pfad | Standard |
+| --- | --- | --- |
+| Klima (nach dem Gerät benannt) | `acControl`, `operationMode`, `temperatureSetpoint`, `roomTemperature`, `fanSpeed`, `airFlowVertical`, `airFlowHorizontal`, `ecoMode` | aktiviert |
+| Schalter Volllast, Schlafmodus, Frostschutz-Heizen (8 °C bei Midea, 10 °C bei Sharp), Luftreinigung | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | aktiviert |
+| Auswahl Spot-Luftführung | `quickAirFlows` | aktiviert |
+| Zahlen Einschalt-Timer und Ausschalt-Timer (Minuten, 0 stoppt den Timer) | `timers/on`, `timers/off` | aktiviert |
+| Schalter Zeitprogramm aktiv, Auswahl Aktives Zeitprogramm, Taste Temporäre Abweichung beenden | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | aktiviert |
+| Sensoren Zeitprogramm 1 bis 9 (die Betriebsart, die ein Programm gerade setzt, Schaltpunkte als Attribute) | `switchPrograms/program1` ... `program9` | aktiviert, wenn das Programm beschreibbar ist, sonst deaktiviert |
+| Binärsensor Solarbetrieb (Diagnose, nur lesend) | `/pv/enable` | deaktiviert |
+| Schalter Solarbetrieb (nur wo das Gerät `/pv/enable` als beschreibbar mit `on` und `off` meldet; erwartet, ungetestet) | `/pv/enable` | deaktiviert (er sperrt die Betriebsarten Automatik und Heizen) |
+
+- **Klima:** Die Betriebsarten `heat_cool` (Automatik), `cool`, `heat`, `dry`
+  und `fan_only` kommen nur aus den `allowedValues` des Geräts;
+  `internalCleaning` wird nie angeboten. `off` schaltet das Gerät über
+  `acControl` aus; die gespeicherte Betriebsart bleibt. Lüfterstufen `auto`,
+  `quiet`, `low`, `medium` (`mid`), `high` und `turbo`, vertikale und
+  horizontale Lamellen mit den eigenen Stellungen des Geräts (bei einem Gerät
+  mit nur Ein/Aus die Standardwerte `on`/`off`) und die Voreinstellung `eco`.
+  Die Solltemperatur verwendet die gemeldeten Grenzen und die Schrittweite (1
+  °C ohne Schrittweite) und wird nur in Celsius angeboten, solange der Wert
+  innerhalb der Grenzen liegt; ein in °F gesetzter Wert wird auf den nächsten
+  Schritt gelegt. Ein Wechsel der Betriebsart braucht ein eingeschaltetes
+  Gerät; ein Gerät ohne Ein/Aus-Einstellung hat nur seine Betriebsarten. Es
+  gibt kein `hvac_action`: Eine Betriebsart zeigt nicht, ob der Kompressor
+  läuft.
+- **Zusätzliche Bedienelemente** gibt es nur, wenn das Gerät ihren Pfad als
+  beschreibbar meldet und, bei den Funktionen, sie in `standardFunctions` oder
+  `advancedFunctions` aufführt. Ionisator und ähnliche Funktionen, die sich
+  über PointT nicht schalten lassen, werden nie angelegt.
+- **Timer:** nur in Schritten von 30 Minuten ab dem gemeldeten Minimum, oder 0
+  zum Stoppen. Ein Timer kann das Gerät später ein- oder ausschalten, ohne dass
+  jemand anwesend ist.
+- **Frostschutz-Heizen** heizt weiter, während das Gerät sonst aus ist.
+- **Zeitprogramme:** das Zeitprogramm ein- oder ausschalten, das aktive
+  Programm wählen und eine temporäre Abweichung beenden. Die Schaltpunkte des
+  aktiven Programms (Tag, Uhrzeit, Betriebsart, Sollwert, Lüfter) stehen im
+  Attribut `switch_points` der Auswahl Aktives Zeitprogramm (vom Recorder
+  ausgenommen); ein fehlerhaftes Programm zeigt keine. Programmnamen sind nicht
+  im Gerät gespeichert, deshalb werden keine gezeigt.
+- **Sensoren der Zeitprogramme:** einer je Programm, das das Gerät anbietet; er
+  zeigt die Betriebsart, die das Programm gerade setzt (`off` vor dem ersten
+  Schaltpunkt eines Tages), mit den Schaltpunkten, der geplanten Temperatur und
+  Lüfterstufe, ob es das aktive Programm ist und ob es sich ändern lässt. Ein
+  Programm mit einem Schaltpunkt in unbekannter Form erhält keinen Sensor.
+
+### Schaltpunkte ändern
+
+Die Schaltpunkte eines Programms lassen sich unter **Konfigurieren →
+Zeitprogramme Heizung und Warmwasser** (derselbe Dialog wie für die
+Heizungsprogramme) und mit der Aktion `set_switch_points` an einem Sensor eines
+Zeitprogramms ändern. Ein Schaltpunkt enthält eine Betriebsart und, je nach
+Betriebsart, eine Temperatur und eine Lüfterstufe; in der Aktion wird seine
+Stufe als `<mode> [<temperature>] [<fan speed>]` geschrieben, zum Beispiel
+`cool 24.0 auto`, `fanOnly low` oder `off`. Jede Einstellung gilt bis zum
+nächsten Schaltpunkt desselben Tages; vor dem ersten Schaltpunkt eines Tages
+ist das Gerät aus. Endet der Vortag mit eingeschaltetem Gerät, enthält die
+geschriebene Woche für diesen Tag ein ausdrückliches `off` um 00:00.
+
+- Ein Programm wird nur zur Änderung angeboten, wenn das Gerät es als
+  beschreibbar meldet und die Programmkonfiguration
+  (`switchPrograms/configuration`) lesbar ist; die Konfiguration beschreibt
+  nur, ihre eigene Schreibkennung spielt keine Rolle. Die Betriebsarten, ihr
+  Temperaturbereich (in °C, wenn keine Einheit angegeben ist) und die
+  Lüfterstufen kommen aus dieser Konfiguration; die Anzahl der Schaltpunkte
+  insgesamt und je Tag sowie das Zeitraster aus dem Programm, sonst aus der
+  Konfiguration. Ohne diese Angaben wird das Programm gezeigt, aber nie
+  geändert.
+- Eine Temperatur ist genau dort nötig, wo eine Betriebsart einen Bereich
+  meldet, innerhalb dieses Bereichs und auf seiner Schrittweite (der
+  konfigurierten Schrittweite, sonst ganze Grad), und nur in Celsius zwischen
+  10 und 40 °C. Eine Lüfterstufe nur aus der Liste der Betriebsart. `off` hat
+  keins von beiden. `internalCleaning` wird nie angeboten. Eine Woche ganz ohne
+  Schaltpunkt wird nicht gesendet; schalte stattdessen das Zeitprogramm aus.
+- Die Änderung liest Programm und Konfiguration frisch, vergleicht das Programm
+  direkt vor dem Senden noch einmal, sendet die ganze Woche einmal als
+  `{"switchPoints": [...]}` und liest sie nach 1, 2, 4 und 8 Sekunden zurück.
+  Nichts wird erneut gesendet; eine verlorene Antwort wird durch Lesen geklärt.
+  Ein zwischenzeitlich geändertes Programm (zum Beispiel in der App) wird
+  abgelehnt.
+- Erwartet, an einer echten Anlage ungetestet: die Form eines Programms; sein
+  Typ wird nicht geprüft, und ein Programm in anderer Form wird mit einem
+  Hinweis in der Diagnose oder gar nicht gezeigt.
+
+### Änderungen
+
+Jede Aktion schreibt genau einen Pfad: ein frisches Lesen dieses Pfads (und bei
+einem Wechsel der Betriebsart auch von Ein/Aus und Solarzustand), genau ein
+PUT, ein Rücklesen nach 1, 2, 4 und 8 Sekunden, nie ein zweites PUT. Werte
+außerhalb der gemeldeten Grenzen, neben der Schrittweite oder nicht in
+`allowedValues` werden abgelehnt, bevor etwas gesendet wird. Eine Einstellung,
+die das Gerät mit `used=false` meldet, wird abgelehnt; `available=false`
+entfernt das Bedienelement.
+
+- **Wechsel der Betriebsart bei ausgeschaltetem Gerät:** wird mit „zuerst
+  einschalten“ abgelehnt. Die Betriebsart wird nie zusammen mit einer Änderung
+  von Ein/Aus gesendet.
+- **Betriebsart mit Temperatur in einem Aufruf:** wird abgelehnt; ändere beides
+  getrennt.
+- **Solarbetrieb:** Solange `/pv/enable` `on` liefert, werden die Betriebsarten
+  Automatik und Heizen abgelehnt. Ohne lesbaren Solarzustand wird nichts
+  gesperrt. Wo das Gerät `/pv/enable` als beschreibbar mit den Werten `on` und
+  `off` meldet, schaltet der deaktivierte Schalter **Solarbetrieb** ihn ein und
+  aus (ein PUT, zurückgelesen wie jede andere Änderung; erwartet, an einem
+  echten Gerät ungetestet). Nach dem Ausschalten lassen sich Automatik und
+  Heizen wieder wählen: Ein Wechsel der Betriebsart liest den Solarzustand
+  immer frisch. Die Details der Solar-Inbetriebnahme werden nie geschrieben. An
+  einem Heizungs-Gateway mit PV-Modul bleibt derselbe Pfad ein Messwert.
+- Eine Änderung, die gesendet, aber nicht rechtzeitig bestätigt wurde, zeigt
+  eine eigene Meldung; sie kann noch wirksam werden und wird nicht erneut
+  gesendet.
+
+### Diagnose
+
+`pointt_air_conditioners` nennt für jedes Gerät die erkannte Familie, den
+Erkennungszustand, die Aktualität, lesbare und fehlende Pfade, beschreibbare
+Pfade, angebotene Bedienelemente, die Anzahl der aufgeführten Funktionen, ob
+das aktive Programm gelesen wurde, und die Anzahl gesendeter und abgelehnter
+Änderungen. `programs_read` zählt die Programme mit aktuellem Messwert,
+`program_edit_issues` nennt, warum sie sich nicht ändern lassen (zum Beispiel
+`program_configuration_missing`, `program_limits_missing`,
+`program_modes_unknown`, `point_out_of_range`, `not_writable`), oder
+`editable`, und `program_writes` zählt die Programmänderungen (`sent`,
+`confirmed`, `refused`, `failed`). Werte, Programm-IDs oder -Namen,
+Seriennummern und Kennungen sind nicht enthalten.

@@ -6,7 +6,7 @@
   "codeowners": ["@SoftwareSchmied"],
   "config_flow": true,
   "dependencies": ["persistent_notification"],
-  "documentation": "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating",
+  "documentation": "https://softwareschmied.github.io/ha-bosch-buderus-heating/",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues",

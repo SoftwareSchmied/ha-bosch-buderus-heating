@@ -1,0 +1,56 @@
+[
+  {
+    "icon": "local",
+    "title": "Local, with fallback",
+    "text": "K40/MX400 and iCom gateways (KM200 …) in your home network – keeps running when the cloud is down.",
+    "de": {
+      "title": "Lokal, mit Rückfallebene",
+      "text": "K40/MX400- und iCom-Gateways (KM200 …) im Heimnetz – läuft weiter, wenn die Cloud ausfällt."
+    }
+  },
+  {
+    "icon": "discovery",
+    "title": "Finds what your system has",
+    "text": "Readings, controls and limits come from what your gateway reports.",
+    "de": {
+      "title": "Findet, was deine Anlage hat",
+      "text": "Werte, Bedienelemente und Grenzen kommen aus dem, was dein Gateway meldet."
+    }
+  },
+  {
+    "icon": "energy",
+    "title": "Energy and COP",
+    "text": "Live COP, defrosts and the heat pump's own recordings as statistics.",
+    "de": {
+      "title": "Energie und Leistungszahl",
+      "text": "Aktuelle Leistungszahl, Abtauungen und die eigenen Aufzeichnungen der Wärmepumpe als Statistik."
+    }
+  },
+  {
+    "icon": "schedules",
+    "title": "Schedules and holidays",
+    "text": "Programs with switch points, holidays in a calendar.",
+    "de": {
+      "title": "Zeitprogramme und Urlaub",
+      "text": "Programme mit Schaltpunkten, Urlaub im Kalender."
+    }
+  },
+  {
+    "icon": "safe",
+    "title": "Safe changes",
+    "text": "Checked against limits, sent once, confirmed by read-back.",
+    "de": {
+      "title": "Sichere Änderungen",
+      "text": "Gegen Grenzen geprüft, einmal gesendet, durch Zurücklesen bestätigt."
+    }
+  },
+  {
+    "icon": "reliable",
+    "title": "Built to be relied on",
+    "text": "Fault notifications, 19 languages, 26,000+ automated tests.",
+    "de": {
+      "title": "Gebaut, um sich darauf zu verlassen",
+      "text": "Störungsmeldungen, 19 Sprachen, über 26.000 automatisierte Tests."
+    }
+  }
+]

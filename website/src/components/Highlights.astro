@@ -1,0 +1,62 @@
+---
+// The six highlights of the README banner as cards (same icons and texts,
+// website/banner/highlights.json).
+import highlights from '../../banner/highlights.json';
+
+interface Props {
+  lang?: 'en' | 'de';
+}
+const { lang = 'en' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="highlights">
+  {
+    highlights.map((item) => {
+      const text = lang === 'de' ? item.de : item;
+      return (
+        <div class="highlight">
+          <img class="icon-light" src={base + '/icons/' + item.icon + '.svg'} alt="" width="28" height="28" />
+          <img class="icon-dark" src={base + '/icons/' + item.icon + '-dark.svg'} alt="" width="28" height="28" />
+          <b>{text.title}</b>
+          <span>{text.text}</span>
+        </div>
+      );
+    })
+  }
+</div>
+
+<style>
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem 2rem;
+  }
+  .highlight {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    padding: 1.1rem 1.2rem;
+    background: var(--sl-color-black);
+    margin: 0 !important;
+  }
+  .highlight b {
+    display: block;
+    margin: 0.5rem 0 0.2rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-lg);
+  }
+  .highlight span {
+    display: block;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+  .highlight img {
+    margin: 0 !important;
+  }
+  :global([data-theme='dark']) .icon-light,
+  :global([data-theme='light']) .icon-dark {
+    display: none;
+  }
+</style>

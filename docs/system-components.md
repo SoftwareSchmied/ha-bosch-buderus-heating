@@ -1,5 +1,7 @@
 # System components
 
+<!-- site:en -->
+
 ## English
 
 A heating system reports a list of its components: the control unit of the
@@ -308,7 +310,7 @@ answers.
 | `heat_pump` | The plant reports a heat pump (heat source type `Heatpump`, a heat pump type such as `air_water`, or the system type `heatpump_single`/`heatpump_cascade`). |
 | `hybrid` | A heat pump and a boiler work together (see the evidence below). |
 | `boiler` | The plant reports a gas, oil or other boiler only (`GasBoiler`, `OilBoiler`, `unknownBoiler`, or `Boiler` of a room controller), or a boiler at the first heat source whose hybrid control reports the outdoor unit as not connected. |
-| `ventilation` | No heat appliance; a ventilation unit (Modbus bus, a component at the ventilation place 81 or, since 0.9.3-beta.7, an EMS 2 bus with a read ventilation value: the exhaust fan level or the operation mode of `/ventilation/zone1`). |
+| `ventilation` | No heat appliance; a ventilation unit (Modbus bus, a component at the ventilation place 81 or an EMS 2 bus with a read ventilation value: the exhaust fan level or the operation mode of `/ventilation/zone1`). |
 | `none` | No heat appliance and no ventilation unit (`No_Appliance`, or `No_Applicance` of a room controller). |
 | `null` | Not known; everything behaves as before. |
 
@@ -346,7 +348,7 @@ Evidence (why the plant has this kind):
 | `heat_source_types_combined` | One heat source reports a heat pump and another one a boiler. |
 | `hybrid_resources` | The resources of a hybrid control are present. |
 | `hybrid_manager_signals` | The signals of a hybrid manager are present. |
-| `ventilation_values` | A ventilation value (exhaust fan level or operation mode of `/ventilation/zone1`) was read on an EMS 2 bus without a heat appliance (since 0.9.3-beta.7; no further request is made for it). |
+| `ventilation_values` | A ventilation value (exhaust fan level or operation mode of `/ventilation/zone1`) was read on an EMS 2 bus without a heat appliance (no further request is made for it). |
 | `stored` | The result rests on a value kept from an earlier reading, for example after a restart before the component list is read again. |
 
 Conflicts (shown in the diagnostics only):
@@ -383,7 +385,7 @@ list, for example an iCom heat pump, gets the sensor too, with the name of
 the component at the heat generator's place as its state. The attributes are
 a versioned interface for cards, see
 [interface for cards (contract 1)](entities.md#interface-for-cards-contract-1).
-Since 0.9.3-beta.7 the attribute `heat_pump_type` names the heat pump type the
+The attribute `heat_pump_type` names the heat pump type the
 heat sources report (`air_water`, `exhaust_air_water`, `brine_water` or
 `water_water`), so an exhaust air heat pump is told apart from an outdoor
 air unit; `heat_source_type` stays `air` for both.
@@ -403,7 +405,7 @@ other path and at most 48 per discovery:
 - no hot water circuit listed on a heating plant: the operation mode of
   `dhw1` and `dhw2`, and the circuit that answers;
 - the system type `heatpump_cascade` with 2 or more refrigerant circuits:
-  the heat pumps `hs1` to `hsN` the gateway does not list, since 0.9.3-beta.7 at
+  the heat pumps `hs1` to `hsN` the gateway does not list, at
   most up to `hs6` (a larger cascade reads its first six; the heat pumps
   the gateway lists are read as before, whatever their number).
 
@@ -435,8 +437,8 @@ seen and, for 30 days, when it disappeared, the reported type values, the
 gateway class and firmware, the inputs of the hybrid manager rule and the
 plant kind with its evidence and conflicts. The row is written only when its
 content changes. After a restart it gives the plant kind at once; an outage
-changes nothing, only a new reading that says something else does. Since
-0.9.3-beta.8 a stored heat source type or heat pump type counts only while
+changes nothing, only a new reading that says something else does.
+A stored heat source type or heat pump type counts only while
 its path is still in the inventory after a discovery in which every path got
 a final answer: a heat source that is gone then (for example a removed
 boiler) no longer counts, while a start from the stored inventory or a
@@ -497,10 +499,12 @@ synthetic lists; not yet confirmed on a real installation.
   row and in the diagnostics (block `plant`, see
   [diagnostics](diagnostics.md#plant-model)), never in the attributes of the
   heat generator sensor or in the log. The diagnostic sensor **Outdoor unit
-  software version** shows the version of the outdoor unit (since 0.9.2).
+  software version** shows the version of the outdoor unit.
   With the optional component devices on, each such device also shows the
   software version of its component.
 - The anonymized inventory keeps only the plant kind.
+
+<!-- site:de -->
 
 ## Deutsch
 
@@ -530,12 +534,191 @@ beschreibt das Schema
 
 ### Komponentennamen
 
-Die vollständige Tabelle der Typnummern steht im englischen Teil unter
-[Component names](#component-names); Nummern, Namen und Grundlagen sind
-dieselben. Typnummer 103 steht für zwei Komponenten; beide Namen werden
-gezeigt. Typnummer 17 hat keinen Namen; sie ist die Zeile des Gateways selbst.
+Typnummer 103 steht für zwei Komponenten; beide Namen werden gezeigt.
+Typnummer 17 hat keinen Namen; sie ist die Zeile des Gateways selbst.
 Typnummer 0 kennzeichnet eine Zeile ohne gültigen Typ. Eine Typnummer, die
 nicht in der Tabelle steht, wird nur mit ihrer Nummer gezeigt.
+
+| Typnummer | Name | Grundlage |
+|---|---|---|
+| 0 | `INVALID` | `name` |
+| 3 | `RT800` | `name` |
+| 4 | `HMI800_3_FOSSIL` | `name` |
+| 5 | `MR100` | `name` |
+| 6 | `EMSMasterGateway` | `name` |
+| 7 | `HMI550_CN` | `name` |
+| 8 | `xCU_THH` | `observed` |
+| 9 | `Hydrogen_burner_module` | `name` |
+| 10 | `XLOW_MULTIPURPOSE` | `name` |
+| 11 | `ACU_LOP23G` | `name` |
+| 12 | `ACU_LOP22D` | `name` |
+| 13 | `ACU_LOE` | `name` |
+| 14 | `EEBUS_GW` | `name` |
+| 15 | `EasyReceiver` | `name` |
+| 16 | `XCU_CS` | `rule` |
+| 17 | – | `observed` |
+| 64 | `UBA3` | `name` |
+| 65 | `BFE1_RC10` | `name` |
+| 66 | `BFE2_RC20` | `name` |
+| 67 | `BFA1_RC30` | `name` |
+| 68 | `BCxx_BC10` | `name` |
+| 69 | `MM10` | `name` |
+| 70 | `GWP` | `name` |
+| 71 | `WM10` | `name` |
+| 72 | `MC10` | `name` |
+| 73 | `SM10` | `name` |
+| 74 | `EM10` | `name` |
+| 75 | `SAFE` | `name` |
+| 76 | `ES73` | `name` |
+| 77 | `M300` | `name` |
+| 78 | `M400` | `name` |
+| 79 | `M100` | `name` |
+| 80 | `M200` | `name` |
+| 81 | `Cascade_KSE` | `name` |
+| 82 | `CM10` | `name` |
+| 83 | `VM10` | `name` |
+| 84 | `Service_key` | `name` |
+| 85 | `DBA` | `name` |
+| 86 | `Easycom` | `name` |
+| 87 | `RC34` | `name` |
+| 88 | `Easycom_Pro` | `name` |
+| 89 | `Gateway` | `name` |
+| 90 | `BC10_USA` | `name` |
+| 91 | `RC10_USA` | `name` |
+| 92 | `RC20_USA` | `name` |
+| 93 | `UM10` | `name` |
+| 94 | `RC20F` | `name` |
+| 95 | `RFM20` | `name` |
+| 96 | `HTIII` | `name` |
+| 97 | `RT10_Fx10` | `name` |
+| 98 | `TD200_Fx100` | `name` |
+| 99 | `AM10` | `name` |
+| 100 | `ZR01` | `name` |
+| 101 | `IPM1` | `name` |
+| 102 | `ISM1` | `name` |
+| 103 | `IPM2`, `ISM2` | `name` |
+| 104 | `IUM1` | `name` |
+| 105 | `FW100_Fx100` | `name` |
+| 106 | `FW200_Fx100` | `name` |
+| 107 | `FR100_Fx100` | `name` |
+| 108 | `FR110_Fx100` | `name` |
+| 109 | `FB10_Fx10` | `name` |
+| 110 | `FB100_Fx100` | `name` |
+| 111 | `FR10_Fx10` | `name` |
+| 112 | `RC10V2` | `name` |
+| 113 | `RC20V2` | `name` |
+| 114 | `BC15` | `name` |
+| 115 | `UBA3_50` | `name` |
+| 116 | `FW500_Fx100` | `name` |
+| 117 | `Modulink250_Receiver` | `name` |
+| 118 | `BRM10` | `name` |
+| 119 | `FR110F_RM` | `name` |
+| 120 | `FR110F_EM` | `name` |
+| 121 | `MCC_ICM` | `name` |
+| 122 | `CBN_CUx_platform` | `name` |
+| 123 | `CBS_CUx_platform` | `name` |
+| 124 | `HIN_CUx_platform` | `name` |
+| 125 | `HIS_Trim_Full_IO_CUx_platform` | `name` |
+| 126 | `UBA_HT_Heatronic_for_Buderus_devices` | `name` |
+| 127 | `IGM1` | `name` |
+| 128 | `Buderus_4000_System` | `name` |
+| 129 | `IEM` | `name` |
+| 130 | `HRU_Heat_Recovery_Unit` | `name` |
+| 131 | `MC100` | `name` |
+| 132 | `MX25_Junkers` | `name` |
+| 133 | `MC110_Buderus` | `name` |
+| 147 | `FR50_Fx100` | `name` |
+| 148 | `eS63_Room_Controller_Sieger` | `name` |
+| 149 | `HKM63_Gateway_EMS_EBV_Modules` | `name` |
+| 150 | `PM10` | `name` |
+| 151 | `RC25` | `name` |
+| 152 | `HIS_Skin_Mid_Combi_Full_CUx_platform` | `name` |
+| 153 | `HIS_Skin_Low_Full_CUx_platform` | `name` |
+| 154 | `CBS_Regular_CUx_platform` | `name` |
+| 155 | `MX15_MC10_Junkers` | `name` |
+| 156 | `eS79_RC35_Sieger` | `name` |
+| 157 | `LOW` | `name` |
+| 158 | `MID` | `observed` |
+| 159 | `HC_ClipIn` | `name` |
+| 160 | `HC_A` | `name` |
+| 161 | `HC_B` | `name` |
+| 162 | `SOLAR_CLIPIN` | `name` |
+| 163 | `SOLAR_A` | `name` |
+| 164 | `SOLAR_B` | `name` |
+| 165 | `xLow` | `name` |
+| 166 | `Bx15_Junkers` | `name` |
+| 167 | `CBS_Hybrid_CUx_platform` | `name` |
+| 168 | `IHM` | `name` |
+| 169 | `BC40_HIS_for_FB` | `name` |
+| 170 | `MC40` | `name` |
+| 171 | `EMS2OT_converter_slave` | `name` |
+| 172 | `CUHP` | `observed` |
+| 189 | `iCOM_KM200_KM50` | `name` |
+| 190 | `HIS_X_Line_CUx_platform` | `name` |
+| 191 | `FR120` | `name` |
+| 192 | `FW120` | `name` |
+| 193 | `HC_Z` | `name` |
+| 194 | `BC100_HMI_of_control_unit_MC100` | `name` |
+| 195 | `ACU_MH` | `name` |
+| 196 | `HMI_Skin_Top_based_on_CU_PL` | `name` |
+| 197 | `HMI_Skin_Mid_based_on_CU_PL` | `name` |
+| 198 | `NSC_Switch_A` | `name` |
+| 199 | `xLow_Sensor_No_HMI` | `name` |
+| 200 | `xLOW_HMDTY` | `name` |
+| 201 | `Connected_Boiler_clip_in_IFP` | `name` |
+| 202 | `RRC_Remote_Room_Controller` | `name` |
+| 203 | `RRC2_Remote_Room_Controller2` | `name` |
+| 204 | `NSC_Pool_Module` | `name` |
+| 205 | `EMS2OT_converter_master` | `name` |
+| 206 | `EMS2IRT_converter_UBA1_UBA1_5` | `name` |
+| 207 | `MID_SOLAR` | `name` |
+| 208 | `CU_DNA_1_0` | `name` |
+| 209 | `HMI_Skin_Low_based_on_CU_DNA_1` | `name` |
+| 210 | `NSC_MHSMC` | `name` |
+| 211 | `EMS2ON_OFF_converter_master` | `name` |
+| 212 | `NSC_BG_Clipin_RF` | `name` |
+| 213 | `NSC_IO_Module` | `name` |
+| 214 | `CR10M_RF` | `name` |
+| 215 | `CR20D_RF` | `name` |
+| 216 | `CR50E_RF` | `name` |
+| 217 | `GHPSC` | `name` |
+| 218 | `NSC_RF_Coordinator` | `name` |
+| 219 | `HDU` | `name` |
+| 220 | `HMI_Xs_belt` | `name` |
+| 221 | `Fuel_Cell_CU` | `name` |
+| 222 | `iCom_prof_Web_KM300` | `name` |
+| 223 | `CMS_burner_module` | `name` |
+| 224 | `DNA1_HMI` | `name` |
+| 225 | `HPC_Florida_Heat_Pump` | `name` |
+| 226 | `EMS_Dongle_EDO` | `name` |
+| 227 | `LOW_RF` | `name` |
+| 228 | `AHSM` | `name` |
+| 229 | `DNA2_HMI_ST` | `name` |
+| 230 | `DNA1_HMI_FB` | `name` |
+| 231 | `HRV_CU` | `name` |
+| 233 | `MID_HRV_Standalone` | `name` |
+| 234 | `ACU_LO_Pneumatic_with_internal_HMI` | `name` |
+| 235 | `TIMER_PLUX` | `name` |
+| 236 | `eQ3_PLUX` | `name` |
+| 237 | `BG_PLUX` | `name` |
+| 238 | `DeltaDore_PLUX` | `name` |
+| 239 | `Pneumatic_burner_module` | `name` |
+| 240 | `HMI800HP_LIGHT` | `rule` |
+| 241 | `HMI300` | `name` |
+| 242 | `CMS_enhanced_burner_module` | `name` |
+| 243 | `EM100_UM100` | `name` |
+| 244 | `DeltaDore_xLow_RF_no_timer` | `name` |
+| 245 | `DeltaDore_xLow_RF_timer_enabled` | `name` |
+| 246 | `DeltaDore_Low_RF` | `name` |
+| 247 | `EMSLEAKS` | `name` |
+| 248 | `HYBRID_MOD_HYBRID_MOD_LIN` | `rule` |
+| 249 | `NextGenControl_xLowRF` | `name` |
+| 250 | `NextGenControl_LowRF` | `name` |
+| 251 | `OIL_BURNER_MODULE` | `name` |
+| 252 | `K30_PLUX` | `name` |
+| 253 | `HMI800_2_HP` | `observed` |
+| 254 | `ACU_HTG` | `name` |
+| 65281 | `XCU_SRH` | `observed` |
 
 ### Plätze
 
@@ -583,9 +766,9 @@ Jeder Eintrag der Tabelle nennt, woher er bekannt ist:
 
 Was die Integration tut, ergibt sich nur aus Einträgen, deren Grundlage nicht
 `name` ist (`rule`, `observed`, `documented` oder `expected`), und aus den
-Meldungen der Geräte, nie aus einem Namen. Die meisten Einträge sind nur über ihren Namen bekannt. Ein
-Diagnose-Download mit Komponentenliste hilft, einen Eintrag auf `observed` zu
-heben.
+Meldungen der Geräte, nie aus einem Namen. Die meisten Einträge sind nur
+über ihren Namen bekannt. Ein Diagnose-Download mit Komponentenliste hilft,
+einen Eintrag auf `observed` zu heben.
 
 Die Tabelle vergibt diese Rollen; eine Rolle auf einem Platz gilt nur dort:
 
@@ -622,17 +805,18 @@ zusätzliche Belege für eine Hybridanlage: Ein Hybrid-Manager am Hybridplatz
 und eine Wärmepumpe neben einem Kessel zählen als Hybridanlage, und danach
 richten sich die Arbeitszahlen, die Umweltenergie und die Aufzeichnungen der
 Wärmepumpe einer Hybridanlage (siehe
-[berechnete Werte](calculated-values.md#deutsch-leistungszahl-und-arbeitszahlen)).
-Die Anlagenart darf außerdem zusätzliche Lesungen auslösen ([gezieltes
-Lesen](#gezieltes-lesen), Aufzeichnungen). Namen und Bedienelemente ändert sie nie;
-Entitäten entstehen nur aus Daten, die die Anlage beantwortet.
+[berechnete Werte](calculated-values.de.md#aktuelle-leistungszahl-arbeitszahlen-und-spreizungen)).
+Die Anlagenart darf außerdem zusätzliche Lesungen auslösen
+([gezieltes Lesen](#gezieltes-lesen), Aufzeichnungen). Namen und
+Bedienelemente ändert sie nie; Entitäten entstehen nur aus Daten, die die
+Anlage beantwortet.
 
 | Wert | Bedeutung |
 |---|---|
 | `heat_pump` | Die Anlage meldet eine Wärmepumpe (Wärmequellentyp `Heatpump`, einen Wärmepumpentyp wie `air_water` oder den Systemtyp `heatpump_single`/`heatpump_cascade`). |
 | `hybrid` | Wärmepumpe und Kessel arbeiten zusammen (siehe Belege unten). |
 | `boiler` | Die Anlage meldet nur einen Gas-, Öl- oder sonstigen Kessel (`GasBoiler`, `OilBoiler`, `unknownBoiler` oder `Boiler` eines Raumreglers), oder einen Kessel an der ersten Wärmequelle, dessen Hybridsteuerung die Außeneinheit als nicht verbunden meldet. |
-| `ventilation` | Kein Wärmeerzeuger; ein Lüftungsgerät (Modbus-Bus, eine Komponente am Lüftungsplatz 81 oder, seit 0.9.3-beta.7, ein EMS-2-Bus mit einem gelesenen Lüftungswert: Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`). |
+| `ventilation` | Kein Wärmeerzeuger; ein Lüftungsgerät (Modbus-Bus, eine Komponente am Lüftungsplatz 81 oder ein EMS-2-Bus mit einem gelesenen Lüftungswert: Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`). |
 | `none` | Weder Wärmeerzeuger noch Lüftungsgerät (`No_Appliance` oder `No_Applicance` eines Raumreglers). |
 | `null` | Nicht bekannt; alles verhält sich wie bisher. |
 
@@ -670,7 +854,7 @@ Belege (warum die Anlage diese Art hat):
 | `heat_source_types_combined` | Eine Wärmequelle meldet eine Wärmepumpe, eine andere einen Kessel. |
 | `hybrid_resources` | Die Ressourcen einer Hybridsteuerung sind vorhanden. |
 | `hybrid_manager_signals` | Die Signale eines Hybrid-Managers sind vorhanden. |
-| `ventilation_values` | Ein Lüftungswert (Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`) wurde an einem EMS-2-Bus ohne Wärmeerzeuger gelesen (seit 0.9.3-beta.7; dafür gibt es keine zusätzliche Anfrage). |
+| `ventilation_values` | Ein Lüftungswert (Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`) wurde an einem EMS-2-Bus ohne Wärmeerzeuger gelesen (dafür gibt es keine zusätzliche Anfrage). |
 | `stored` | Das Ergebnis stützt sich auf einen Wert aus einer früheren Lesung, zum Beispiel nach einem Neustart, bevor die Komponentenliste wieder gelesen ist. |
 
 Widersprüche (nur in der Diagnose):
@@ -707,7 +891,7 @@ in ihrer Liste, zum Beispiel eine iCom-Wärmepumpe, erhält den Sensor ebenfalls
 mit dem Namen der Komponente am Platz des Wärmeerzeugers als Zustand. Die
 Attribute sind eine versionierte Schnittstelle für Karten, siehe
 [Interface for cards (contract 1)](entities.md#interface-for-cards-contract-1)
-(englisch). Seit 0.9.3-beta.7 nennt das Attribut `heat_pump_type` den gemeldeten
+(englisch). Das Attribut `heat_pump_type` nennt den gemeldeten
 Wärmepumpentyp (`air_water`, `exhaust_air_water`, `brine_water` oder
 `water_water`), sodass eine Abluft-Wärmepumpe von einer
 Außenluft-Wärmepumpe unterscheidbar ist; `heat_source_type` bleibt für beide
@@ -728,12 +912,12 @@ Bereichs, nach allen anderen Pfaden und höchstens 48 je Discovery:
 - kein Warmwasserkreis gelistet bei einer Heizungsanlage: die Betriebsart
   von `dhw1` und `dhw2` und der Kreis, der antwortet;
 - der Systemtyp `heatpump_cascade` mit 2 oder mehr Kältekreisen: die
-  Wärmepumpen `hs1` bis `hsN`, die das Gateway nicht listet, seit 0.9.3-beta.7
+  Wärmepumpen `hs1` bis `hsN`, die das Gateway nicht listet,
   höchstens bis `hs6` (eine größere Kaskade liest ihre ersten sechs; die
   vom Gateway gelisteten Wärmepumpen werden wie bisher gelesen, gleich wie
   viele).
 
-Es zählen nur Plätze und Rollen mit einer anderen Basis als `name`; eine
+Es zählen nur Plätze und Rollen mit einer anderen Grundlage als `name`; eine
 nur namentlich bekannte Komponente, eine Fernbedienung (Plätze 56 bis 59)
 und ein Mischermodul führen nie zu einer Lesung. Auf iCom-Gateways,
 Raumreglern und Enthärtern wird nichts gelesen. Ein Fehler einer solchen
@@ -763,8 +947,8 @@ Artikelnummer des Modells), wann jede Komponente zuerst gesehen wurde und, für
 -Firmware, die Eingaben der Hybrid-Manager-Regel sowie die Anlagenart mit
 Belegen und Widersprüchen. Die Zeile wird nur geschrieben, wenn sich ihr Inhalt
 ändert. Nach einem Neustart liefert sie die Anlagenart sofort; ein Ausfall
-ändert nichts, nur eine neue Lesung mit anderer Aussage. Seit 0.9.3-beta.8
-zählt ein gespeicherter Wärmequellen- oder Wärmepumpentyp nur, solange sein
+ändert nichts, nur eine neue Lesung mit anderer Aussage.
+Ein gespeicherter Wärmequellen- oder Wärmepumpentyp zählt nur, solange sein
 Pfad nach einer Erkennung, in der jeder Pfad eine endgültige Antwort bekam,
 noch im Bestand steht: Eine dann fehlende Wärmequelle (zum Beispiel ein
 ausgebauter Kessel) zählt nicht mehr, ein Start aus dem gespeicherten Bestand
@@ -785,8 +969,8 @@ verbunden über das Gerät des Gateways. Ein solches Gerät zeigt den
 Produktnamen, den die Komponente meldet, sonst den Namen ihres Platzes mit
 ihrem Komponentennamen, den Komponentennamen als Modell, die Typnummer als
 Modell-ID und die Softwareversion, die die Komponente meldet, vollständig
-(zum Beispiel `12.11.1` mit ihrem Build-Zusatz). Es hat keine Entitäten: Jede Entität
-bleibt am Gerät des Gateways, Entitäts-IDs, Bereiche, Labels und
+(zum Beispiel `12.11.1` mit ihrem Build-Zusatz). Es hat keine Entitäten:
+Jede Entität bleibt am Gerät des Gateways, Entitäts-IDs, Bereiche, Labels und
 Automationen mit dem Gerät des Gateways als Ziel bleiben unverändert.
 
 - Ein Gerät wird über sein Gateway, seinen Platz und seine Typnummer
@@ -798,9 +982,9 @@ Automationen mit dem Gerät des Gateways als Ziel bleiben unverändert.
 - Gerätenamen folgen beim Anlegen der Sprache des Home-Assistant-Servers;
   ein eigener Name bleibt.
 - Eine Komponente, die nicht mehr gemeldet wird, behält ihr Gerät, bis es
-  gelöscht wird; ein Gerät ohne Entitäten lässt sich jederzeit löschen. Solange die
-  Einstellung an ist und die Komponente weiter gemeldet wird, kommt ein
-  gelöschtes Gerät beim nächsten Start wieder.
+  gelöscht wird; ein Gerät ohne Entitäten lässt sich jederzeit löschen.
+  Solange die Einstellung an ist und die Komponente weiter gemeldet wird,
+  kommt ein gelöschtes Gerät beim nächsten Start wieder.
 - Ausschalten entfernt diese Geräte, auch umbenannte. Home Assistant behält
   ihre Namen, Bereiche und Labels 30 Tage; wird die Einstellung in dieser
   Zeit wieder eingeschaltet, sind sie wieder da.
@@ -829,7 +1013,7 @@ nicht bestätigt.
   gespeicherten Zeile und in der Diagnose (Block `plant`, siehe
   [Diagnose](diagnostics.md#plant-model)), nie in den Attributen des
   Wärmeerzeuger-Sensors oder im Log. Der Diagnosesensor **Außeneinheit –
-  Softwareversion** zeigt die Version der Außeneinheit (seit 0.9.2). Mit
+  Softwareversion** zeigt die Version der Außeneinheit. Mit
   eingeschalteten Komponenten-Geräten zeigt jedes dieser Geräte zusätzlich
   die Softwareversion seiner Komponente.
 - Das anonymisierte Inventar behält nur die Anlagenart.

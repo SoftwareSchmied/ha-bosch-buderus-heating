@@ -96,7 +96,7 @@ polaznog voda"), so names and group names stand alone in the nominative.
 | on, off (state) | uključeno, isključeno |
 | Comfort (preset) | Komfor |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Croatian |
 | --- | --- |
