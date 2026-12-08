@@ -151,6 +151,8 @@ for (const group of CONFIG.groups) {
   }
 }
 
+const ON_GITHUB = Symbol('on GitHub');
+
 /** Which page shows a file (and anchor): per language. */
 function locate(file, anchor, lang) {
   const candidates = [];
@@ -168,6 +170,8 @@ function locate(file, anchor, lang) {
     }
   }
   if (!candidates.length) return null;
+  // A section of the file that no page shows: the link leads to GitHub.
+  if (anchor && !candidates.some((c) => c.has) && readDoc(file)?.fileAnchors.has(anchor)) return ON_GITHUB;
   const pick =
     (anchor && candidates.find((c) => c.has && c.page.lang === lang)) ||
     (anchor && candidates.find((c) => c.has)) ||
@@ -192,9 +196,11 @@ function rewriteTarget(target, fromFile, lang, renderedAnchors) {
   const anchor = rawAnchor ? decodeURIComponent(rawAnchor) : '';
   if (!rawPath) {
     // An anchor of the same file: maybe on another page now.
+    if (anchor && !readDoc(fromFile)?.fileAnchors.has(anchor)) problem('docs/' + fromFile + ': anchor not in the file (GitHub): ' + target);
     const slug = locate(fromFile, anchor, lang);
     if (!slug) return target;
-    return withAnchor(slug, anchor, lang, renderedAnchors);
+    if (slug === ON_GITHUB) return githubBlob('docs/' + fromFile) + '#' + anchor;
+    return withAnchor(slug, anchor, lang, renderedAnchors, fromFile, target);
   }
   const resolved = path.posix.normalize(path.posix.join(path.posix.dirname('docs/' + fromFile), decodeURI(rawPath)));
   if (resolved.startsWith('docs/')) {
@@ -209,8 +215,11 @@ function rewriteTarget(target, fromFile, lang, renderedAnchors) {
       return BASE + '/docs-images/' + docFile;
     }
     if (docFile.endsWith('.md')) {
+      const target_doc = anchor && fs.existsSync(path.join(DOCS, docFile)) ? readDoc(docFile) : null;
+      if (target_doc && !target_doc.fileAnchors.has(anchor)) problem('docs/' + fromFile + ': anchor not in docs/' + docFile + ' (GitHub): ' + target);
       const slug = locate(docFile, anchor, lang);
-      if (slug !== null) return withAnchor(slug, anchor, lang, renderedAnchors);
+      if (slug === ON_GITHUB) return githubBlob('docs/' + docFile) + '#' + anchor;
+      if (slug !== null) return withAnchor(slug, anchor, lang, renderedAnchors, fromFile, target);
       if (!fs.existsSync(path.join(DOCS, docFile))) problem('docs/' + fromFile + ': link to missing ' + resolved);
     }
   }
@@ -221,17 +230,22 @@ function rewriteTarget(target, fromFile, lang, renderedAnchors) {
   return REPO + (isDir ? '/tree/' : '/blob/') + BRANCH + '/' + resolved + (anchor ? '#' + anchor : '');
 }
 
-function withAnchor(slug, anchor, lang, renderedAnchors) {
+function withAnchor(slug, anchor, lang, renderedAnchors, fromFile, target) {
   const url = pageUrl(slug, lang);
   if (!anchor) return url;
   const known = renderedAnchors(slug, lang);
-  return known && known.has(anchor) ? url + '#' + anchor : url;
+  if (known && known.has(anchor)) return url + '#' + anchor;
+  if (titleAnchors.get(lang + ':' + slug)?.has(anchor)) return url;
+  // A link to a section the page of this language does not show (for example
+  // a German text pointing at an English heading) would only reach the page.
+  problem('docs/' + fromFile + ' (' + lang + '): anchor not on the ' + lang + ' page ' + slug + ': ' + target);
+  return url;
 }
 
 // ---------------------------------------------------------------------------
 // Markdown transformation
 
-function extract(source, lang) {
+function extract(source, lang, dropped = []) {
   const doc = readDoc(source.file);
   if (!doc) return [];
   let lines;
@@ -263,6 +277,8 @@ function extract(source, lang) {
     flags.shift();
   }
   if (source.dropHeading !== false && lines.length && !flags[0] && HEADING.test(lines[0])) {
+    // The page title replaces this heading; a link to it reaches the page.
+    dropped.push(new GithubSlugger().slug(plainHeading(lines[0].match(HEADING)[2])));
     lines.shift();
     flags.shift();
   }
@@ -346,14 +362,17 @@ function newestCommit(files) {
 
 // First pass: the anchors each page will have (for links into it).
 const rendered = new Map();
+const titleAnchors = new Map();
 const bodies = new Map();
 for (const page of pages) {
   let items = [];
-  for (const source of page.entry.sources) items.push(...extract(source, page.lang), { line: '', code: false, file: source.file });
+  const dropped = [];
+  for (const source of page.entry.sources) items.push(...extract(source, page.lang, dropped), { line: '', code: false, file: source.file });
   items = convertAlerts(items, page.lang);
   bodies.set(page, items);
   const lines = items.map((item) => item.line);
   rendered.set(page.lang + ':' + page.slug, anchorsOf(lines, items.map((item) => item.code)));
+  titleAnchors.set(page.lang + ':' + page.slug, new Set(dropped));
 }
 const renderedAnchors = (slug, lang) => rendered.get(lang + ':' + slug);
 
