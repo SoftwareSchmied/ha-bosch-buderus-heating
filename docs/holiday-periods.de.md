@@ -130,8 +130,8 @@ zurück. Home Assistant meldet erst dann Erfolg, wenn die Heizungsanlage ihn
 bestätigt hat.
 
 Ein neuer Zeitraum des modernen Formats verwendet anfangs vorsichtige Vorgaben
-(ein ICOM-Platz hat eigene, siehe [ICOM dates, slots and
-settings](legacy-holidays.md#icom-tage-speicherplätze-und-einstellungen)): alle angebotenen
+(ein ICOM-Platz hat eigene, siehe [ICOM: Tage, Speicherplätze und
+Einstellungen](legacy-holidays.md#icom-tage-speicherplätze-und-einstellungen)): alle angebotenen
 Kreise, Heizen mit konstanter Temperatur, falls unterstützt, Warmwasser aus,
 Lüftung aus, falls unterstützt, und thermische Desinfektion an, falls
 unterstützt. Die konstante Temperatur ist diejenige, die die
@@ -216,14 +216,15 @@ gewünschte Wert gespeichert wurde.
 Das Anlegen wird verhindert, wenn die aktuelle Liste bereits einen Urlaub mit
 demselben Beginn und derselben Kreisauswahl enthält, auch einen Eintrag mit
 geändertem Ende. Bleibt das Anlegen unbestätigt, schließt sich der Dialog, statt
-dasselbe Formular erneut zum Absenden anzubieten. Während dieser geladenen
-Sitzung der Integration prüft ein weiterer Versuch, für dasselbe Gateway einen
-Urlaub anzulegen, nur die ungeklärte Anfrage. Das gilt auch beim Wechsel
-zwischen dem Optionsdialog und dem Kalender. Andere Gateways sind nicht
-betroffen. Die Sperre für ungeklärte Anfragen liegt nur im Speicher, nach einem
-Neuladen oder Neustart bleibt also nur die Prüfung auf Duplikate in der
-aktuellen Liste. Prüfe die Hersteller-App, bevor du eine Anfrage wiederholst,
-deren Ergebnis unbekannt ist.
+dasselbe Formular erneut zum Absenden anzubieten. In den nächsten zehn Minuten
+prüft ein weiterer Versuch, für dasselbe Gateway einen Urlaub anzulegen, nur die
+ungeklärte Anfrage; danach endet die Sperre, sobald eine vollständige aktuelle
+Liste keinen Eintrag zeigt, den die Anfrage angelegt haben könnte. Das gilt
+auch beim Wechsel zwischen dem Optionsdialog und dem Kalender. Andere Gateways
+sind nicht betroffen. Die Sperre für ungeklärte Anfragen liegt nur im
+Speicher, nach einem Neuladen oder Neustart bleibt also nur die Prüfung auf
+Duplikate in der aktuellen Liste. Prüfe die Hersteller-App, bevor du eine
+Anfrage wiederholst, deren Ergebnis unbekannt ist.
 
 ## Eine Urlaubszeit löschen
 

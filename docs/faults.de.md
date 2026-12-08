@@ -394,13 +394,9 @@ gemeinsame atomare Transaktion. Fehlender oder nicht lesbarer lokaler Speicher
 verhindert keine neue Störungserkennung über die Cloud, kann aber keine
 Informationen wiederherstellen, die nie gespeichert wurden.
 
-Tests beenden getrennte Linux-Prozesse vor dem Speichern, während des temporären
-Schreibens sowie vor und nach dem Ersetzen. Sie decken außerdem beschädigtes
-JSON, Schreibfehler der Festplatte, normales Herunterfahren, wiederholtes
-Neuladen, abgebrochenen Start und schnelle Änderungen der
-Benachrichtigungsoption ab. Das sind Prozess- und Dateisystemtests; sie
-simulieren keinen physischen Stromausfall und keinen ausfallenden
-Speicher-Controller.
+Geprüft ist das durch Beenden des Prozesses bei jedem Schritt eines Schreibens
+und mit beschädigten oder nicht schreibbaren Dateien, nicht mit einem echten
+Stromausfall oder einem ausfallenden Speicher-Controller.
 
 ## Lokale Fehlerliste
 
@@ -491,21 +487,19 @@ in einer älteren Form) und gehört zu ihrem Gerät: Derselbe Fehlertyp an zwei
 Raumgeräten sind zwei Störungen. Eine Zeile, die aktiv ist, aber keinen
 Fehlertyp nennt, zählt als fehlerhaft und bestätigt daher nie, dass die anderen
 Störungen beendet sind. Diese Regeln folgen der dokumentierten Fehlerliste des
-Gateways; eine Cloud-Antwort einer Anlage mit Funk-Raumgeräten wurde noch nicht
-aufgezeichnet, daher verwenden die Tests (`tests/test_cloud_device_errors.py`)
-die dokumentierten Beispielzeilen, und eine echte Aufzeichnung wird dort
-ergänzt, sobald es eine gibt.
+Gateways; an einer echten Cloud-Antwort einer Anlage mit Funk-Raumgeräten sind
+sie noch nicht geprüft.
 
-Vor 0.9.0 wurden solche Zeilen allein an ihrer Vorkommens-ID erkannt,
-und jede Zeile, die nicht als `inactive` markiert war, wurde als Störung
-gelesen. Ein von dieser Version gespeicherter Gerätefehler, der noch aktiv ist,
-behält seine gespeicherte Identität und seine Zeit der ersten Beobachtung, bis
-er endet; er wird also nicht erneut gemeldet, und eine entfernte
-Benachrichtigung bleibt entfernt; nur sein Name wird korrigiert. Ein
-gespeicherter Ventilstatus oder eine andere Zeile, die keine Störung mehr ist,
-endet nach zwei vollständigen Abfragen mit einem normalen `resolved`-Ereignis.
-Teilten sich zwei Geräte einen gespeicherten Vorfall, bleibt er bei einem von
-ihnen, und der Fehler des anderen Geräts wird einmal als neue Störung gemeldet.
+Vor 0.9.0 wurden solche Zeilen allein an ihrer Vorkommens-ID erkannt, und jede
+Zeile, die nicht als `inactive` markiert war, wurde als Störung gelesen. Ein von
+einer Version vor 0.9.0 gespeicherter Gerätefehler, der noch aktiv ist, behält
+seine gespeicherte Identität und seine Zeit der ersten Beobachtung, bis er
+endet; er wird also nicht erneut gemeldet, und eine entfernte Benachrichtigung
+bleibt entfernt; nur sein Name wird korrigiert. Ein gespeicherter Ventilstatus
+oder eine andere Zeile, die keine Störung mehr ist, endet nach zwei
+vollständigen Abfragen mit einem normalen `resolved`-Ereignis. Teilten sich zwei
+Geräte einen gespeicherten Vorfall, bleibt er bei einem von ihnen, und der
+Fehler des anderen Geräts wird einmal als neue Störung gemeldet.
 
 Für Störungen werden keine WLAN-Listen, Netzwerkdaten, Seriennummern oder
 Update-Protokolle gelesen. Die Diagnose zeigt den Zustand der lokalen Liste

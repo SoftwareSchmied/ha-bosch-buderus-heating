@@ -9,8 +9,8 @@ expected, untested on a real device and therefore disabled by default.
 ## What you get
 
 - [Wallboxes](../pointt-wallboxes.md): charging state, energy and charging
-  history; start and pause, charging current and further settings, disabled by
-  default.
+  history; start and pause, charging current, boost and charging strategy;
+  further settings, disabled by default.
 - Air conditioners: [Climate Series](../bacon-air-conditioners.md) and [air
   conditioners on a PointT gateway](../pointt-air-conditioners.md), with
   on/off, mode, target temperature and fan.
@@ -55,10 +55,13 @@ installations](../confirmed-installations.md#additional-devices)):
 
 ## Common questions
 
-### Why are the wallbox controls disabled?
+### Which wallbox controls are disabled?
 
-They are expected, untested on a real wallbox. You can enable them on the
-device page of the wallbox.
+Load management, phase limits, lock, name, prices and the solar supplement
+are disabled by default; the charging controls (start, pause, charging
+current, boost, charging strategy) are enabled. All of them are expected,
+untested on a real wallbox. You can enable the others on the device page of
+the wallbox.
 
 ### Do these devices have a local access?
 

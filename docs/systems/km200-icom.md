@@ -29,7 +29,9 @@ through its local access, with its controls and faults.
 - The private password of the gateway (4 to 16 characters), set in the old
   device app (for example MyDevice, EasyRemote or IVT Anywhere) with the phone
   in the same Wi-Fi as the gateway, or in the current app (HomeCom Easy,
-  MyBuderus) while pairing it. The integration never sets this password itself.
+  MyBuderus) while pairing it. Pairing in the current app asks for a new one if
+  none is stored, but does not always set it on the gateway, so the old device
+  app is the safer way. The integration never sets this password itself.
 - For the cloud: the SingleKey ID of the app the gateway is connected to.
   Without a cloud account: the gateway ID from the sticker instead.
 - Optionally the gateway's address; left empty, the integration searches the

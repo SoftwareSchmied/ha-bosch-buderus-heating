@@ -9,8 +9,8 @@ Gerät noch erwartet, ungetestet und deshalb standardmäßig deaktiviert.
 ## Was du bekommst
 
 - [Wallboxen](../pointt-wallboxes.md): Ladezustand, Energie und Ladeverlauf;
-  Start und Pause, Ladestrom und weitere Einstellungen, standardmäßig
-  deaktiviert.
+  Start und Pause, Ladestrom, Boost und Ladestrategie; weitere Einstellungen,
+  standardmäßig deaktiviert.
 - Klimageräte: [Climate Series](../bacon-air-conditioners.md) und [Klimageräte
   an einem PointT-Gateway](../pointt-air-conditioners.md), mit Ein/Aus,
   Betriebsart, Zieltemperatur und Lüfter.
@@ -56,10 +56,13 @@ Installationen](../confirmed-installations.de.md)):
 
 ## Häufige Fragen
 
-### Warum sind die Bedienelemente der Wallbox deaktiviert?
+### Welche Bedienelemente der Wallbox sind deaktiviert?
 
-Sie sind an einer echten Wallbox erwartet, ungetestet. Du kannst sie auf der
-Geräteseite der Wallbox aktivieren.
+Lastmanagement, Phasengrenzen, Sperre, Name, Preise und der Solar-Zuschuss
+sind standardmäßig deaktiviert; die Bedienelemente zum Laden (Start, Pause,
+Ladestrom, Boost, Ladestrategie) sind aktiviert. Alle sind an einer echten
+Wallbox erwartet, ungetestet. Du kannst die übrigen auf der Geräteseite der
+Wallbox aktivieren.
 
 ### Haben diese Geräte einen lokalen Zugang?
 

@@ -472,18 +472,16 @@ durchsucht (siehe [Neukonfiguration](reconfiguration.de.md)).
 
 Jedes Menü unterhalb des Hauptmenüs von **Konfigurieren** endet mit **←
 Zurück**, das zum übergeordneten Menü führt: **Verbindungen** zurück zum
-Hauptmenü, eine einzelne Verbindung zurück zu **Verbindungen**. Eine
-abgeschlossene Aktion schließt den Dialog nicht: Nach einer gespeicherten
-Verbindungseinstellung, einem entfernten Zugang, gespeicherten
-Benachrichtigungseinstellungen, einem gespeicherten, geänderten oder gelöschten
-Urlaub, einem gespeicherten Heiz- oder Warmwasserprogramm, einem gespeicherten
-Schaltpunkt eines Raumreglers oder einer geplanten Suche kehrt der Dialog zu
-seinem Menü zurück und zeigt dort das Ergebnis, sodass sich mehreres in einer
-Sitzung erledigen lässt. Die Einstellungen werden sofort gespeichert;
-geschlossen wird der Dialog mit **X**. Eingabeseiten haben nur ihre Schaltfläche
-zum Bestätigen und **X**. Dialoge, die an einen anderen übergeben (erneut
-anmelden, Cloud-Zugang hinzufügen, lokalen Zugang einrichten), und alle
-Fehlermeldungen beenden den Dialog.
+Hauptmenü, eine einzelne Verbindung zurück zu **Verbindungen**.
+Auswahlformulare bieten **← Zurück** als erste Auswahl an. Eine abgeschlossene
+Aktion (eine gespeicherte Einstellung, ein entfernter Zugang, ein geschriebener
+Urlaub oder ein geschriebenes Zeitprogramm, eine geplante Suche, ein
+Verbindungstest) zeigt ihr Ergebnis auf einer eigenen Seite; **OK** führt
+zurück zu dem Menü, aus dem sie kam, sodass sich mehreres in einer Sitzung
+erledigen lässt. Auch die erneute Anmeldung bei der Cloud und das Hinzufügen
+eines Zugangs laufen im selben Dialog. Die Einstellungen werden sofort
+gespeichert; geschlossen wird der Dialog mit **X**. Details stehen unter
+[Der Einstellungsdialog](dialogs.de.md#durch-den-dialog-bewegen).
 
 Tippe auf der Geräteseite auf die Klima-Entität des Heizkreises oder auf die
 Warmwasser-Entität, um die eigenen Bedienelemente von Home Assistant zu öffnen.
@@ -593,8 +591,9 @@ Was das Entfernen bewirkt und was nicht:
   [Energie-Dashboard](entities.md#energy-dashboard).
 - **Ein Cloud-Zugang je Home Assistant.** Einen zweiten Cloud-Zugang, etwa für
   ein zweites Konto oder ein zweites Haus, kannst du noch nicht einrichten, auch
-  nicht in einem weiteren Eintrag: Seine Einrichtung endet nach der Wahl der
-  Marke. Weitere Gateways und Geräte des Kontos wählst du unter
+  nicht in einem weiteren Eintrag: Seine Einrichtung endet, sobald
+  **Cloud-Zugang** oder **Cloud und lokaler Zugang** gewählt ist, noch vor der
+  Frage nach der Marke. Weitere Gateways und Geräte des Kontos wählst du unter
   **Konfigurieren → Verbindungen →** Cloud-Zugang
   **→ Geräte suchen und auswählen** aus.
 - **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration eine
@@ -643,7 +642,8 @@ Was das Entfernen bewirkt und was nicht:
   gespeicherten Bestand, zum Beispiel direkt nach der Installation oder einem
   Upgrade, oder wenn die Anlage mehr als 30 Tage lang nicht erfolgreich
   geantwortet hat. Home Assistant versucht es dann von selbst erneut: Der
-  Cloud-Zugang startet die Anlage etwa jede Minute neu (die Einrichtung älterer
+  Cloud-Zugang startet die Anlage zuerst nach einer Minute neu und wartet dann
+  jedes Mal doppelt so lange, bis zu 30 Minuten (die Einrichtung älterer
   Einträge wiederholt Home Assistant). Verweigert die Cloud die Daten mit HTTP
   428, wird die Wartezeit stattdessen länger, siehe [Die Cloud liefert keine
   Daten für ein
@@ -854,9 +854,7 @@ Zwei verschiedene Meldungen werden leicht verwechselt.
   einer Zeitüberschreitung der Anfrage. Das ist kein Fehler des Gateways, und
   die Integration zählt es nicht für die Schutzpause des Gateways. Die
   Erneuerung wird nach kurzer Wartezeit von selbst wiederholt; solange die
-  gespeicherte Anmeldung noch funktioniert, ist nichts zu tun. Frühere Versionen
-  haben so einen Ausfall als fehlgeschlagene Gateway-Anfrage
-  (`service_unavailable`) protokolliert.
+  gespeicherte Anmeldung noch funktioniert, ist nichts zu tun.
 - **„The sign-in service did not answer the token renewal started at …“** (eine
   Warnung): Die Anfrage zur Erneuerung hat SingleKey ID vielleicht erreicht,
   aber es kam keine Antwort. Die Meldung nennt den Startzeitpunkt, wie lange die

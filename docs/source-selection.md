@@ -49,15 +49,18 @@ The rules below describe the selection whenever local values are used.
 - **Contradictory valid readings** show the local value. Diagnostics count
   differing pairs; there is no automatic reaction.
 - Selecting a source starts no request, never enables a disabled connection
-  and never changes where writes go: writes always use the cloud.
+  and never changes where writes go: writes use the cloud, except on an iCom
+  gateway (see [Writes](#writes)).
 
 ## Cloud reads while local values are shown
 
 While **Use local values for existing entities** is on and an entity shows
 the local value of a paired reading, the cloud reads that reading only every
-15 minutes instead of every minute (in the cloud-friendly profile every 14
-minutes, seven of its two-minute intervals). Readings of groups that the
-cloud reads every 15 minutes or less often anyway keep their interval.
+15 minutes instead of every one or five minutes. In the cloud-friendly
+profile a reading of the two-minute group is read every 14 minutes (seven of
+its intervals), one of the five-minute group every 15 minutes. Readings of
+groups that the cloud reads every ten minutes or less often keep their
+interval.
 
 - **Switching to the cloud value** (the local access is not ready or failed,
   the local reading expired or does not fit, or the option is

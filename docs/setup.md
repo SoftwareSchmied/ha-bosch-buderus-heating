@@ -429,15 +429,14 @@ the system once more (see [reconfiguration](reconfiguration.md)).
 
 Every menu below the main menu of **Configure** ends with **← Back**, which
 leads to the menu above it: **Connections** back to the main menu, a single
-connection back to **Connections**. A finished action does not close the dialog:
-after a saved connection setting, a removed access, saved notification settings,
-a saved, changed or deleted holiday, a saved heating or hot water schedule, a
-saved room controller switch point or a planned search, the dialog returns to
-its menu and shows the result there, so several things can be done in one
-session. The settings are saved at once; the dialog is closed with **X**. Input
-pages have only their submit button and **X**. A dialog that hands over to
-another one (signing in again, adding a cloud access, setting up the local
-access) and every error message end the dialog.
+connection back to **Connections**. Selection forms offer **← Back** as their
+first choice. A finished action (a saved setting, a removed access, a written
+holiday or schedule, a planned search, a connection test) shows its result on
+a page of its own; **OK** returns to the menu it came from, so several things
+can be done in one session. Signing in again to the cloud and adding an access
+also happen in the same dialog. The settings are saved at once; the dialog is
+closed with **X**. Details are in
+[the settings dialog](dialogs.md#moving-through-the-dialog).
 
 On the device page, tap the heating-circuit climate or hot-water entity to open
 Home Assistant's native controls. Those controls write immediately. The original
@@ -534,7 +533,8 @@ What removal does and does not do:
   briefly during a defrost; see [energy dashboard](entities.md#energy-dashboard).
 - **One cloud access per Home Assistant.** A second cloud access, for example
   for a second account or a second house, cannot be set up yet, also not in
-  another entry: its setup stops after the brand is chosen. Select more
+  another entry: its setup stops as soon as **Cloud access** or **Cloud and
+  local access** is chosen, before the brand is asked. Select more
   gateways and devices of the account under **Configure → Connections →** the
   cloud access **→ Search and select devices**.
 - **Shown as cloud polling.** Home Assistant allows one connection class per
@@ -578,8 +578,9 @@ What removal does and does not do:
 - **All entities "not provided":** this happens only without such a saved
   inventory, for example right after installing or upgrading, or if the
   system has not answered successfully for more than 30 days. Home Assistant
-  then retries on its own: the cloud access starts the system again about
-  every minute (the setup of older entries is retried by Home Assistant). If
+  then retries on its own: the cloud access starts the system again first
+  after one minute, then waits twice as long each time, up to 30 minutes (the
+  setup of older entries is retried by Home Assistant). If
   the cloud refuses the data with HTTP 428, the wait grows instead, see
   [The cloud returns no data for a gateway](#the-cloud-returns-no-data-for-a-gateway-http-428).
 - **Other cloud devices** (air conditioners, air purifiers, dehumidifiers or
@@ -765,8 +766,7 @@ Two different messages are easy to mix up.
   request timed out. It is no fault of the gateway and the integration does not
   count it for the gateway protection pause. The renewal repeats by itself after
   a short wait, and as long as the saved sign-in still works, nothing needs to be
-  done. Earlier versions logged such an outage as a failed gateway request
-  (`service_unavailable`).
+  done.
 - **"The sign-in service did not answer the token renewal started at …"** (a
   warning): the renewal request may have reached SingleKey ID, but no answer
   arrived. The message names the start time, how long the integration waited

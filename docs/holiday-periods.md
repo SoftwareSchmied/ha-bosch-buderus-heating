@@ -138,11 +138,11 @@ reports 18 °C), otherwise 17 °C. Review these settings as described below.
 
    | Setting | Meaning |
    |---|---|
-   | Apply for | Heating, hot-water, or ventilation circuits assigned to this holiday |
-   | Central Heating | As Saturday, Constant temperature, OFF, or Setback |
+   | Apply to | Heating, hot-water, or ventilation circuits assigned to this holiday |
+   | Heating | As Saturday, Constant temperature, Off, or Setback |
    | Constant temperature | Room target used only with Constant temperature; the range advertised by this gateway |
-   | Hot Water | As Saturday, OFF, Eco+, Eco, Comfort, or OFF with Thermal Disinfection |
-   | Ventilation | As Saturday, OFF, fan level 1–4, or Demand |
+   | Hot water | As Saturday, Off, Eco+, Eco, Comfort, or Off with thermal disinfection |
+   | Ventilation | As Saturday, Off, Fan level 1–4, or Demand |
    | Thermal disinfection | Whether thermal disinfection remains enabled during the holiday |
 
 7. Select the form’s submit button.
@@ -194,11 +194,13 @@ does not prove that every requested value was stored.
 Creation is blocked when the live list already contains a holiday with the
 same start and circuit selection, including an entry with a changed end time.
 If creation remains unconfirmed, the dialog closes instead of offering another
-submission of the same form. During that loaded integration session, a further
-creation attempt for the same gateway only checks the unresolved request.
-This also applies when switching between the options dialog and calendar.
-Other gateways are unaffected. The unresolved-request guard is kept in memory,
-so after a reload or restart only the current-list duplicate check remains.
+submission of the same form. For the next ten minutes, a further creation
+attempt for the same gateway only checks the unresolved request; after that,
+the guard ends once a complete current list shows no entry the request could
+have created. This also applies when switching between the options dialog
+and calendar. Other gateways are unaffected. The unresolved-request guard is
+kept in memory, so after a reload or restart only the current-list duplicate
+check remains.
 Check the manufacturer app before retrying a request whose result is unknown.
 
 ## Delete a holiday period

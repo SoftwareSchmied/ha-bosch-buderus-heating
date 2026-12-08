@@ -390,8 +390,8 @@ this as `months_corrected`. Days and hours stored before stay as they were
 (they differ only where samples were missing). With the import on, a row of
 the statistics that was made from such a month is imported again when it is
 still among the rows kept for comparison (the last eight days); an older one
-stays in the statistics. To replace it, use **Delete imported statistics** in
-the options and switch the import on again.
+stays in the statistics. To replace it, use **Delete the imported statistics**
+in the options and switch the import on again.
 
 ## The heat pump of a hybrid system
 
@@ -585,9 +585,9 @@ of the month.
   and writes the available history again on top of the sum before it; the
   earlier rows from there on are replaced (a day the plant now only has as
   a day leaves no hourly rows behind).
-- **Delete imported statistics** (with a confirmation) removes the imported
-  statistics of the entry and switches the import off. Removing the entry
-  keeps the imported statistics, as Home Assistant does for every
+- **Delete the imported statistics** (with a confirmation) removes the
+  imported statistics of the entry and switches the import off. Removing the
+  entry keeps the imported statistics, as Home Assistant does for every
   statistic; the integration's own record of the recordings is removed.
   Right after the removal, a repair under **Settings → System → Repairs**
   offers to delete them (until the next restart of Home Assistant). Later,

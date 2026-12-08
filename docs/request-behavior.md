@@ -1,7 +1,7 @@
 # Request behavior and recovery
 
-The later [connection recovery corrections](connection-recovery.md) cover
-cancelled token-refresh waiters, OAuth request limits and reauthentication.
+[Connection recovery](connection-recovery.md) covers cancelled token-refresh
+waiters, OAuth request limits and reauthentication.
 
 This document describes how the integration reads data and recovers from
 failed reads. Nonessential startup data is read so that it disrupts little,
@@ -19,8 +19,9 @@ leaves that discovery attempted.
 The existing profile controls timing: 15 or 30 minutes. These paths share the
 discovery budget and normal batching, authentication and backoff handling.
 Recovering an omitted path can add requests, so unchanged intervals do not
-imply unchanged request counts. The [counter report](start-counters.md#recovery-and-request-cost)
-describes the tested workload, 404 and 403 handling, and remaining limitations.
+imply unchanged request counts. The
+[start counter page](start-counters.md#recovery-and-request-cost) describes the
+request cost, 404 and 403 handling, and remaining limitations.
 
 ## Supplementary startup data
 
@@ -52,13 +53,14 @@ Responses without a usable value are not treated as success.
 | Ordinary access-token refresh | Retain the cache. Rotating tokens during the existing sign-in session does not restart metadata discovery. |
 | Explicit integration reload, including reload while setup is retrying | Start a new metadata session and run discovery again. This also rereads previously successful supplementary values. |
 | Reconfiguration that reloads the integration, changed selected gateways, changed options at the next setup, or replaced credentials | Start a new metadata session. Values are never reused across a changed setup. |
-| Home Assistant restart | All supplementary memory is cleared. The next integration setup reads the data again. |
+| Home Assistant restart | All supplementary memory is cleared. The next integration setup reads the data again. An active pause of the cloud access is kept (see [Cloud pauses](cloud-pauses.md)). |
 
 The cache is held in memory, separately for each config entry and gateway.
-No supplementary cache file is written. The account-wide rate-limit pause is
-retained separately across integration reloads and automatic setup retries.
-Removing the entry clears its pause; restarting Home Assistant clears memory.
-Reloading is therefore not a way to bypass an active cloud rate limit.
+No supplementary cache file is written. The rate-limit pause of the cloud
+access is kept separately across integration reloads, automatic setup retries
+and Home Assistant restarts. Removing the entry clears its pause; restarting
+Home Assistant clears only the supplementary memory. Reloading or restarting is
+therefore not a way to bypass an active cloud rate limit.
 
 ## Startup order and time budgets
 
@@ -241,7 +243,7 @@ postpone recovery. Missed deadlines do not cause a burst of catch-up batches.
 | HTTP 403, 404 or 406 for an advertised metadata sensor or an existing registered metadata sensor | Retain it as expected and retry no earlier than **1800 seconds** later. After the fifth such answer it counts as unsupported until the next discovery, so a replaced device is not read every 30 minutes for good. These local errors do not fail the complete integration. |
 | HTTP 403, 404 or 406 for diagnostic-only data or an unconfirmed optional candidate | Mark it unsupported for this load. Do not keep requesting an unsupported informational path. A new explicit discovery can reconsider it. |
 | HTTP 406 for every path of a batch of at least three paths, none with data, the others answering a server error or no answer in time (408, 499) | A short refusal of the whole gateway, not an answer about the single paths: keep every path pending with the delays above, like a server error. Nothing is marked unsupported at once; each such answer counts towards the five answers, so paths the gateway keeps refusing together are given up after the fifth one until the next discovery. |
-| HTTP 429, including a rate-limited item inside a successful bulk envelope | Respect the account-wide pause before any further PointT read. Use `Retry-After` where supplied, bounded to 60 through 3600 seconds; otherwise pause for 300 seconds. Per-path deadlines still apply afterward. |
+| HTTP 429, including a rate-limited item inside a successful bulk envelope | Respect the pause of the cloud access before any further PointT read. Use `Retry-After` where supplied, at least 60 seconds and at most 24 hours; otherwise pause for 300 seconds. Per-path deadlines still apply afterward. |
 | An expired access token that can be refreshed | Keep the existing single token refresh and repeat the PointT request once. This is distinct from a transport retry. |
 | A 401 for a single item inside an accepted bulk request | Treat it like the regular poll does: a temporary failure of that path only, retried with the delays above. The request itself was accepted with the current token, so no new sign-in is requested. |
 | Authentication of the request still fails | End the metadata session and let Home Assistant request reauthentication. Do not hide an invalid sign-in as an optional-data problem. |
@@ -673,7 +675,7 @@ simulated cloud and gateway answers.
 Gateways that report the device type `icom` (for example KM200, KM100, KM50
 or MB LAN 2) pass every request on to the gateway itself. In one diagnostic I
 evaluated, such a gateway answered about 40 % slower per path than a room
-controller, and during an outage every request ran into the 30 s timeout. The
+controller, and during an outage every request ran into the request timeout. The
 cloud then answered with a rate limit after a few failed cycles. I therefore
 apply a separate load profile to these gateways
 only; every other gateway keeps the behaviour described above:
@@ -699,7 +701,7 @@ only; every other gateway keeps the behaviour described above:
 - **Longer read-back:** a write is read back after 1, 2, 3 and 4 seconds
   (10 s in all) instead of 0.5, 1 and 2 seconds. A write is still sent only
   once. The overall deadline of a write stays 60 seconds; a holiday change
-  gets 200 seconds instead of 180 (five steps of 10 s waits plus 30 s).
+  gets 280 seconds instead of 180 (up to seven steps of 10 s waits plus 30 s).
 - **HTTP 428 on every main path:** the discovery runs
   again only after the growing pause (5, 15, 30, then 60 minutes), each time
   with one bulk request of 15 single readings. While single readings that
@@ -935,7 +937,7 @@ The integration avoids repeated metadata requests and does not let
 unimportant additional requests abort a working setup. New, previously
 unknown parts of the system need a new discovery.
 
-For iCom gateways (device type `icom`) an own load profile applies; all
+For iCom gateways (device type `icom`) a load profile of its own applies; all
 other gateways are not affected: a new cloud connection with
 an iCom gateway starts with the cloud-friendly profile. The integration
 switches an existing connection with an iCom gateway to it once at the first
@@ -947,7 +949,7 @@ after three error-free cycles in a row the size doubles step by step back
 to 30. During an outage the circuit breaker pauses 5, 10, 20 and at most 30
 minutes and starts again at 5 minutes after the first usable cycle. Writes
 are read back after 1, 2, 3 and 4 seconds; the overall deadline of a holiday
-change there is 200 instead of 180 seconds. I checked this with simulated
+change there is 280 instead of 180 seconds. I checked this with simulated
 outages; on a real iCom gateway it is expected, but untested. If the cloud
 refuses all main paths with 428, the discovery runs again
 only after the growing pause (5, 15, 30, then 60 minutes), each time with one
@@ -1079,7 +1081,7 @@ Einzelabruf liefert ebenfalls keinen Wert), statt in jedem Zyklus einzeln
 abgefragt zu werden; ein gültiger Wert beendet die Zählung (Diagnose:
 `malformed_reading_pauses`). Die Störungsquellen werden nur bei einer echten
 Störung (Störung, kritisch, unbekannt) jede Minute gelesen, mit dem
-cloud-schonenden Profil alle zwei Minuten; Wartungs-, Warn- und Infomeldungen
+Cloud-schonenden Profil alle zwei Minuten; Wartungs-, Warn- und Infomeldungen
 allein ändern die 5 Minuten nicht.
 
 Antworten in einem Paket mit mindestens drei Werten alle Werte mit HTTP 406,
@@ -1106,7 +1108,7 @@ bisher unbekannte Anlagenbestandteile benötigen eine neue Discovery.
 
 Für iCom-Gateways (Gerätetyp `icom`) gilt ein eigenes
 Lastprofil, alle anderen Gateways sind nicht betroffen: Eine neue
-Cloud-Verbindung mit einem iCom-Gateway beginnt mit dem cloudschonenden
+Cloud-Verbindung mit einem iCom-Gateway beginnt mit dem Cloud-schonenden
 Profil. Eine bestehende Verbindung mit einem iCom-Gateway stellt die
 Integration beim ersten Start ab 0.9.0 einmalig darauf um; das Log
 vermerkt das einmal auf Info-Ebene, und die Verbindung startet dafür einmal
@@ -1118,7 +1120,7 @@ die Größe schrittweise wieder bis 30. Der Schutzschalter pausiert während
 eines Ausfalls 5, 10, 20 und höchstens 30 Minuten und beginnt nach dem ersten
 brauchbaren Zyklus wieder bei 5 Minuten. Schreibvorgänge werden nach 1, 2, 3
 und 4 Sekunden zurückgelesen; die Gesamtfrist einer Urlaubsänderung beträgt
-dort 200 statt 180 Sekunden. Ich habe das mit simulierten Ausfällen geprüft;
+dort 280 statt 180 Sekunden. Ich habe das mit simulierten Ausfällen geprüft;
 an einem echten iCom-Gateway ist es erwartet, aber ungetestet. Lehnt die
 Cloud alle Hauptpfade mit 428 ab, läuft die Erkennung erst
 nach der wachsenden Pause (5, 15, 30, dann 60 Minuten) erneut, jeweils mit

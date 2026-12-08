@@ -63,13 +63,15 @@ energy sensors disabled by default, the timers enabled by default); they are
 expected to work but untested on a real unit.
 
 Air conditioners that are their own PointT gateway (device type `rac`)
-get one enabled climate entity named after the device and, disabled by
-default, switches for full power, sleep mode, frost-protection heating
-and air purification, the select spot air direction, switch-on and
-switch-off timers, the schedule switch, the active schedule select, the
-button to end a temporary override, the diagnostic binary sensor
-solar operation and one schedule sensor per program (the target of the
-action `set_switch_points`). Unique IDs follow `<gateway>:airConditioning:<path>`
+get one climate entity named after the device and, enabled by default,
+switches for full power, sleep mode, frost-protection heating and air
+purification, the select spot air direction, switch-on and switch-off
+timers, the schedule switch, the active schedule select and the button to
+end a temporary override. The schedule sensor of each program (the target
+of the action `set_switch_points`) is enabled where the program is
+writable. Only solar operation is disabled by default: the diagnostic
+binary sensor and, where the unit reports it writable, the switch.
+Unique IDs follow `<gateway>:airConditioning:<path>`
 (`<gateway>:airConditioning:climate` for the climate entity,
 `<gateway>:pv:enable` for the solar state). Expected, untested on a real
 installation; see [air conditioners on a PointT gateway](pointt-air-conditioners.md).
@@ -366,10 +368,11 @@ turning `unavailable`.
 With both accesses the sensor is on when either one answers, otherwise off when
 either one does not answer, otherwise unknown. The attributes `cloud` and
 `local` show the state of each access (cloud: `reachable`, `not_answering`,
-`sign_in_unavailable`, `sign_in_required`, `paused`, `not_in_use`; local: `ready`,
-`not_ready`, `starting`, `certificate_changed`, `paused`, `sign_in_required`), and `cloud_failure` the category of
-the last failed cloud refresh while the cloud does not answer. The sensor never
-turns `unavailable` itself.
+`sign_in_unavailable`, `sign_in_required`, `paused`, `not_in_use`; local:
+`ready`, `not_ready`, `starting`, `certificate_changed`, `paused`,
+`sign_in_required`, and `not_in_use` when there is no local access), and
+`cloud_failure` the category of the last failed cloud refresh while the
+cloud does not answer. The sensor never turns `unavailable` itself.
 
 It shows the strict state of the last cycle. Other entities keep their last
 values over a failed refresh for a few minutes (see
@@ -511,16 +514,16 @@ counters—not holiday dates, names, or raw configuration data.
 | Further iCom readings the cloud refuses (disabled; as above): *Appliance supply temperature*, *Modulation setpoint* and *Power setpoint* (%), *Fan speed setpoint* (rpm), *Nominal heating power* and *Nominal hot water power* (kW), *Chimney sweeper mode*, a heat source's own *Modulation* and *Heat source active*, *Fast heat-up factor* (%) and *Room setpoint temperature* (°C) per heating circuit, *Minimum outdoor temperature* (°C), *System variant* and *Energy monitoring consumption* (kWh, a recording set on the appliance, no growing total). Settings among them are shown only, never changed. No entity: access data, lists and structures (`delayTimer`, `hs1/info`); the other energy monitoring settings below | Diagnostic sensors | `/system/appliance/actualSupplyTemperature`, `/heatSources/{burnerModulationSetpoint,powerSetpoint,fanSpeed_setpoint,nominalCHPower,nominalDHWPower,ChimneySweeper}`, `/heatSources/<hs>/{actualModulation,flameStatus}`, `/heatingCircuits/<hc>/{fastHeatupFactor,temperatureRoomSetpoint}`, `/system/{minOutdoorTemp,systemType}`, `/heatSources/energyMonitoring/consumption` | No | No | local: 15 min |
 | Named iCom readings (#166; before 0.9.4 disabled readings without a name, such as *Supply Temperature Setpoint*; the entity IDs stay). Enabled: *Supply temperature setpoint* per heating circuit (°C; the states `off_heat` and `off_cool` of a circuit switched off show unknown with `reported_state: off`), *Hot water temperature 2* (°C, the second hot water sensor of a boiler), *Heat source current power* (kW, the total; with a single heat source the same as its own *Current power*), *Current heating power* and *Current hot water power* (kW) and *Heat source flue gas temperature* (°C, beside the system's flue gas reading; `open` and `short` of its state list show unknown). An installation that had one of these disabled by the integration gets it enabled once with the update to 0.9.4, unless *Enable newly added entities* is switched off; one you disabled stays so. Disabled, with an unclear meaning and named after the path, shown in their unit only: *Burner power setpoint* (kW), *Gas air pressure* (Pa, also below 0), *Energy monitoring tank level*, *minimum tank level* and *maximum tank level* (kWh, no growing total), *Energy monitoring correction factor* (no unit) and *Energy monitoring start time* (the text as reported). Settings among them are shown only, never changed. Shown where the cloud offers them; with a local iCom access also read locally where the cloud refuses them (as above), and a system without a cloud reads them with its tree. Expected, untested with values on a real installation | Diagnostic sensors | `/heatingCircuits/<hc>/supplyTemperatureSetpoint`, `/heatSources/{actualPower,actualCHPower,actualDHWPower,chimneyTemperature,burnerPowerSetpoint,gasAirPressure}`, `/heatSources/energyMonitoring/{tankLevel,minTankLevel,maxTankLevel,correctionFactor,startDateTime}`, `/system/sensors/temperatures/hotWater_t2` | No | No | 60 s, like a circuit's supply temperature (the energy monitoring values: 15 min); local: 60 s (enabled), 15 min (disabled) |
 | Power constraint states (only where the cloud answers them): the domains a power limitation affects and every other power constraint state, with the names, states and defaults of the same [local readings](#readings-only-the-local-access-provides) (silent mode and utility power block enabled, all others disabled; the meaning of the states is expected, untested on a real installation); with a local access the existing local entity stays and the cloud reading is its second source | Sensor, state | `/system/powerConstraints/affectedDomain/…`, `/system/powerConstraints/…/status` | No | No | 60 s (`…/status`), 15 min (domains) |
-| Auxiliary-heater status | Sensor | `/heatSources/Source/eHeater/status` | No | No | 60 s |
-| Primary auxiliary-heater status | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
-| Auxiliary-heater operation mode | Diagnostic sensor (disabled) and select | `/heatSources/additionalHeater/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
-| Primary auxiliary-heater type (disabled) | Diagnostic sensor | `/heatSources/additionalHeater/primary/type` | No | No | startup only |
+| Auxiliary heater status | Sensor | `/heatSources/Source/eHeater/status` | No | No | 60 s |
+| Primary auxiliary heater status | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
+| Auxiliary heater operation mode | Diagnostic sensor (disabled) and select | `/heatSources/additionalHeater/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
+| Primary auxiliary heater type (disabled) | Diagnostic sensor | `/heatSources/additionalHeater/primary/type` | No | No | startup only |
 | Emergency mode | Sensor | `/heatSources/currentEmergencyMode` | No | No | 60 s |
 | System supply temperature, with a heat pump *System supply temperature (T0)* | Sensor | `/heatSources/actualSupplyTemperature` | No | No | 60 s |
 | Energy management status | Sensor | `/heatSources/emStatus` | No | No | 60 s |
 | Heat source active (also exists on boilers) | Sensor; on a heat pump created disabled (see [default activation](#maturity-and-default-activation)) | `/heatSources/flameStatus` | No | No | 60 s |
-| Return temperature | Sensor | `/heatSources/returnTemperature` | No | No | 60 s |
-| Passive-cooling inlet temperature | Sensor | `/heatSources/passiveCooling/inflowTemp` | No | No | 60 s |
+| Return to the heat source | Sensor | `/heatSources/returnTemperature` | No | No | 60 s |
+| Passive cooling inlet temperature | Sensor | `/heatSources/passiveCooling/inflowTemp` | No | No | 60 s |
 | PV contact status | Sensor | `/heatSources/pvContactState` | No | No | 60 s |
 | Smart Function active | Sensor or binary sensor | `/heatSources/smartFunction/active` | No | No | 60 s |
 | Smart Function enabled (disabled); switch **Automatic absence** (configuration; enabled by default) | Diagnostic sensor or binary sensor, and switch | `/heatSources/smartFunction/enabled` | Capability-dependent | Yes, only as text `on`/`off` with write permission (expected, untested) | 5 min; read back after change |
@@ -557,8 +560,8 @@ counters—not holiday dates, names, or raw configuration data.
 category along when you call an action on an area, a floor or a device (for
 example a scene "everything off"). To keep such calls from starting the away
 or holiday mode, the switches **Away mode**, the hot water **Holiday mode**
-(`/system/holidayMode`), the water softener **Holiday mode** and **Reduce
-temperature on alarm** are configuration entities. Their unique ID, entity
+(`/system/holidayMode`), the water softener **Holiday mode** and **Temperature
+reduction during fault** are configuration entities. Their unique ID, entity
 ID, name and enabled state do not change; an existing entity takes the
 category when the integration loads. **Extra hot water** and **Pool**
 stay as they were, so an area action can still start an extra charge or the
@@ -923,10 +926,9 @@ no entity; a configured name is added dynamically.
 |---|---|---|:---:|:---:|---:|
 | Active schedule | Sensor; select only with two readable programs | `/heatingCircuits/{hc}/activeSwitchProgram` | Yes | Yes, A/B and every further value the gateway lists, such as `hp_optimized` ("No time program", expected, untested) | 5 min; read back after change |
 | Control type | Sensor and select (disabled), not on room controllers | `/heatingCircuits/{hc}/controlType` | Yes | Yes, the advertised values except `ISRC` (expected, untested); see [heating controls](heating-controls.md#heating-curve-room-influence-and-control-type-of-a-circuit) | 5 min; read back after change |
-| Desired temperature | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | No | No | 60 s |
-| Current heating/cooling status | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |
-| Heating/cooling switching | Sensor | `/heatingCircuits/{hc}/suWiSwitchMode` | No | No | 60 s |
-| Heating/cooling support | Sensor | `/heatingCircuits/{hc}/heatCoolMode` | No | No | 60 s |
+| Target temperature | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | No | No | 60 s |
+| Summer/winter mode | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | No | No | 60 s |
+| Heating/cooling mode | Sensor | `/heatingCircuits/{hc}/heatCoolMode` | No | No | 60 s |
 | Heating system | Diagnostic sensor | `/heatingCircuits/{hc}/heatingType` | No | No | startup only |
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
@@ -1065,10 +1067,10 @@ set (see [PointT hot water](pointt-hot-water.md)).
 
 | Entity | HA type | PointT resource | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
-| Actual hot-water temperature | Sensor | `/dhwCircuits/{dhw}/actualTemp` | No | No | 60 s |
+| Hot water temperature | Sensor | `/dhwCircuits/{dhw}/actualTemp` | No | No | 60 s |
 | Extra hot water | Sensor and switch | `/dhwCircuits/{dhw}/charge` | Yes | Yes | 5 min; read back after change |
-| Extra hot-water duration | Sensor and number control | `/dhwCircuits/{dhw}/chargeDuration` | Yes | Yes; steps of 15 minutes, full hours from a 60-minute minimum or with an HMI800 HP Light | 5 min; read back after change |
-| Extra hot-water remaining time | Sensor | `/dhwCircuits/{dhw}/chargeRemainingTime` | No | No | 60 s |
+| Extra hot water duration | Sensor and number control | `/dhwCircuits/{dhw}/chargeDuration` | Yes | Yes; steps of 15 minutes, full hours from a 60-minute minimum or with an HMI800 HP Light | 5 min; read back after change |
+| Extra hot water remaining time | Sensor | `/dhwCircuits/{dhw}/chargeRemainingTime` | No | No | 60 s |
 | Current setpoint | Sensor; temperature shown by the water heater | `/dhwCircuits/{dhw}/currentSetpoint` | No (on every known gateway) | Only where reported writable: through the water heater and a reset button, disabled by default (expected, untested) | 60 s |
 | Current temperature level | Sensor | `/dhwCircuits/{dhw}/currentTemperatureLevel` | No | No | 60 s |
 | Name | Diagnostic sensor | `/dhwCircuits/{dhw}/name` | Yes | No | 5 min (15 min while all its entities are disabled); startup only when reported read-only |
@@ -1076,8 +1078,8 @@ set (see [PointT hot water](pointt-hot-water.md)).
 | Active schedule | Sensor (disabled) and select (enabled by default) | `/dhwCircuits/{dhw}/activeSwitchProgram` | Where reported (iCom: asked once per circuit) | Yes, A/B (expected, untested) | 5 min; read back after change |
 | Operation mode | Sensor and select | `/dhwCircuits/{dhw}/operationMode` | Yes | Yes | 5 min; read back after change |
 | Operating status | Sensor | `/dhwCircuits/{dhw}/overallStatus` | No | No | 60 s |
-| Reduce temperature on alarm | Sensor and switch | `/dhwCircuits/{dhw}/reduceTempOnAlarm` | Yes | Yes | 5 min; read back after change |
-| Extra hot-water setpoint | Sensor and number control | `/dhwCircuits/{dhw}/singleChargeSetpoint` | Yes | Yes | 5 min; read back after change |
+| Temperature reduction during fault | Sensor and switch | `/dhwCircuits/{dhw}/reduceTempOnAlarm` | Yes | Yes | 5 min; read back after change |
+| Extra hot water setpoint | Sensor and number control | `/dhwCircuits/{dhw}/singleChargeSetpoint` | Yes | Yes | 5 min; read back after change |
 | Thermal disinfection | Sensor | `/dhwCircuits/{dhw}/tdMode` | No | No | 60 s |
 | Start threshold Eco+ | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/eco` | Yes | Yes | 5 min; read back after change |
 | Start threshold Comfort | Sensor and number control | `/dhwCircuits/{dhw}/temperatureLevels/high` | Yes | Yes | 5 min; read back after change |
@@ -1154,23 +1156,23 @@ or its live schema does not match the documented type and unit.
 
 | Entity | HA type | PointT resource / subvalue | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
-| Heat-pump type | Diagnostic sensor; states `air_water`, `brine_water` (a liquid source), `exhaust_air_water` and `water_water`, the names of the attribute `heat_pump_type` of the heat generator sensor | `/heatSources/{hs}/heatPumpType` | No | No | startup only |
+| Heat pump type | Diagnostic sensor; states `air_water`, `brine_water` (a liquid source), `exhaust_air_water` and `water_water`, the names of the attribute `heat_pump_type` of the heat generator sensor | `/heatSources/{hs}/heatPumpType` | No | No | startup only |
 | Current power | Sensor | `/heatSources/{hs}/actualPower` | No | No | 60 s |
 | Current power percentage | Sensor | `/heatSources/{hs}/powerPercentage` | No | No | 60 s |
 | Defrost active | Binary sensor or status sensor | `/heatSources/{hs}/defrostActive` | No | No | 60 s |
 | Brine outlet temperature | Sensor | `/heatSources/{hs}/brineCircuit/collectorInflowTemp` | No | No | 60 s |
 | Brine inlet temperature | Sensor | `/heatSources/{hs}/brineCircuit/collectorOutflowTemp` | No | No | 60 s |
-| Total starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `total` | No | No | 15 min |
-| Heating starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `ch` | No | No | 15 min |
-| Cooling starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `cooling` | No | No | 15 min |
-| Hot-water starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `dhw` | No | No | 15 min |
-| Pool-heating starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `pool` | No | No | 15 min |
+| Number of starts Total | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `total` | No | No | 15 min |
+| Number of starts Heating | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `ch` | No | No | 15 min |
+| Number of starts Cooling | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `cooling` | No | No | 15 min |
+| Number of starts Hot water | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `dhw` | No | No | 15 min |
+| Number of starts Pool heating | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `pool` | No | No | 15 min |
 | Condenser outlet temperature (TC3) | Diagnostic sensor | `/heatSources/{hs}/supplyFlowCondenserTemp` | No | No | 60 s |
 | Heat source type | Diagnostic sensor; also `/heatSources/type` of a room controller, whose `Hybrid_Gas`, `Hybrid_Oil` and `No_Applicance` show as `hybrid_gas`, `hybrid_oil` and `no_appliance` | `/heatSources/{hs}/type` | No | No | startup only |
-| Total operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `total` | No | No | 15 min |
-| Heating operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `ch` | No | No | 15 min |
-| Cooling operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `cooling` | No | No | 15 min |
-| Hot-water operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `dhw` | No | No | 15 min |
+| Operating time Total | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `total` | No | No | 15 min |
+| Operating time Heating | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `ch` | No | No | 15 min |
+| Operating time Cooling | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `cooling` | No | No | 15 min |
+| Operating time Hot water | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `dhw` | No | No | 15 min |
 
 Start-counter entities are registered even when the discovered resource has an
 empty or partial startup payload. Pool-heating starts are always created, but
@@ -1643,11 +1645,11 @@ The [Heat Pump Hydraulic Card](https://github.com/Sturmi77/heatpump-hydraulic-ca
 for Home Assistant (`custom:heatpump-hydraulic-card`) has
 a preset `bosch_buderus_heating`. The preset finds the entities by their
 unique IDs in the entity registry and uses only enabled entities; entity
-names, entity IDs and the language do not matter. Since the card's release
-0.19.0 ([pull request #408](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/408))
-the preset covers installations with only the cloud, with the cloud and a
-local access, and with only a local access; earlier releases of the card
-use only cloud entities. The
+names, entity IDs and the language do not matter. The preset covers
+installations with only the cloud, with the cloud and a local access, and
+with only a local access; this needs version 0.19.0 or newer of the card
+([pull request #408](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/408)).
+Older versions of the card use only cloud entities. The
 updated preset was compared live on a real installation while the heat pump was
 heating, and with recorded states for defrost, hot water and standby. With
 only a local access it is untested on a real installation.
@@ -1703,18 +1705,18 @@ All values are cumulative energy in kWh, not instantaneous power.
 | Entity | HA type | PointT resource / subvalue | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
 | Heating – Heat produced | Sensor | `/heatSources/emon/chConsumption` → `outputProduced` | No | No | 5 min |
-| Heating – Heat-pump electricity consumption | Sensor | `/heatSources/emon/chConsumption` → `compressor` | No | No | 5 min |
-| Heating – Electric auxiliary-heater consumption | Sensor | `/heatSources/emon/chConsumption` → `eheater` | No | No | 5 min |
+| Heating – Heat pump electricity consumption | Sensor | `/heatSources/emon/chConsumption` → `compressor` | No | No | 5 min |
+| Heating – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/chConsumption` → `eheater` | No | No | 5 min |
 | Heating – Electricity consumption | Sensor | `/heatSources/emon/chConsumption` → `electricity`, otherwise `compressor + eheater` | No | No | 5 min |
 | Cooling – Cooling energy produced | Sensor | `/heatSources/emon/coolingConsumption` → `outputProduced` | No | No | 5 min |
-| Cooling – Heat-pump electricity consumption | Sensor | `/heatSources/emon/coolingConsumption` → `compressor` | No | No | 5 min |
+| Cooling – Heat pump electricity consumption | Sensor | `/heatSources/emon/coolingConsumption` → `compressor` | No | No | 5 min |
 | Hot water – Heat produced | Sensor | `/heatSources/emon/dhwConsumption` → `outputProduced` | No | No | 5 min |
-| Hot water – Heat-pump electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | No | No | 5 min |
-| Hot water – Electric auxiliary-heater consumption | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | No | No | 5 min |
+| Hot water – Heat pump electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | No | No | 5 min |
+| Hot water – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | No | No | 5 min |
 | Hot water – Electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `electricity`, otherwise `compressor + eheater` | No | No | 5 min |
 | Total – Heat produced | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced` | No | No | 5 min |
-| Total – Heat-pump electricity consumption | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | No | No | 5 min |
-| Total – Electric auxiliary-heater consumption | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | No | No | 5 min |
+| Total – Heat pump electricity consumption | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | No | No | 5 min |
+| Total – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | No | No | 5 min |
 | Total – Electricity consumption | Sensor | `/heatSources/emon/totalConsumption` → `electricity`, otherwise `compressor + eheater` | No | No | 5 min |
 | Total – Environmental energy (calculated) | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced - compressor - eheater` | No | No | 5 min |
 | Heating – Environmental energy (calculated) | Sensor | `/heatSources/emon/chConsumption` → `outputProduced - compressor - eheater` | No | No | 5 min |
@@ -1761,7 +1763,7 @@ electricity entity created before the first reading shows the compressor
 ### Auxiliary heater values are calculated
 
 *Auxiliary heater power* (`/heatSources/eHeater/powerElecActual`, and its
-coarse reading) and the *Electric auxiliary-heater consumption* counters
+coarse reading) and the *Electric auxiliary heater consumption* counters
 (`eheater` in `/heatSources/emon/…`) are not measured. The controller
 calculates them from the stage it switches on and the rated power of the
 heater (stage × rated power) and adds them up over time. They show the power
@@ -1960,7 +1962,7 @@ an exact value mapping, and a successful write/read-back test.
 
 Three optional resources are released as controls after their live contracts
 were confirmed on a real K40 installation. Silent Mode requires the complete
-`off`, `auto`, `on` value set. Auxiliary-heater operation mode requires
+`off`, `auto`, `on` value set. Auxiliary heater operation mode requires
 `off`, `manual`, `auto`. Maximum supply temperature requires complete numeric
 PointT limits within the broad plausibility range of number controls. Matching read-only sensors remain available as disabled
 diagnostic entities; the maximum-supply-temperature number is also disabled by

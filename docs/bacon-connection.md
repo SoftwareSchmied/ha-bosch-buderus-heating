@@ -19,13 +19,13 @@ manager, including serialized refresh and token persistence.
 Setup offers gateways and additional devices separately. A Bacon-only account
 can be configured. Only returned, explicitly selected identifiers are used.
 Devices are added to the account in the app; the integration only reads the
-account's device list and never pairs a device.
-Entity identities combine a separate namespace with a hash of account subject
-and device identifier. PointT identities and settings remain unchanged. Each
-device shows the appliance type it reports as its model in
-the device list of Home Assistant (never the title given in the app), so
-several units can be told apart.
-New devices require Reconfigure and explicit selection.
+account's device list and never pairs a device. Entity identities combine a
+separate namespace with a hash of account subject and device identifier. PointT
+identities and settings remain unchanged. Each device shows the appliance type
+it reports as its model in the device list of Home Assistant (never the title
+given in the app), so several units can be told apart. Devices added to the
+account later are selected under **Configure → Connections →** the cloud access
+**→ Search and select devices**.
 
 Each selected device receives **Device connection**. An offline status
 received on the current connection shows disconnected, also when it is the
@@ -249,13 +249,13 @@ Assistant write service is exposed.
 
 ## Diagnostics and validation
 
-Schema 21 adds aggregate connection, availability, received-state and metadata
-counts (including `live_report`, `availability` and the `cloud_hold` shared by
-every cloud family, see [diagnostics](diagnostics.md)), error categories and
-unconfirmed-command counts. Planned token renewals are counted as `renewals`,
-apart from `reconnects`. It exports no token, subject, identifier, model, sensor
-contents, network information or device name. Diagnostics cause no cloud
-requests.
+The diagnostics contain aggregate connection, availability, received-state and
+metadata counts (including `live_report`, `availability` and the `cloud_hold`
+shared by every cloud family, see [diagnostics](diagnostics.md)), error
+categories and unconfirmed-command counts. Planned token renewals are counted as
+`renewals`, apart from `reconnects`. They export no token, subject, identifier,
+model, sensor contents, network information or device name. Diagnostics cause no
+cloud requests.
 
 On 24 October 2026 I checked the actual account device-list request
 (HTTP 200, empty list), MQTT authentication, subscription and clean disconnect.
@@ -315,15 +315,15 @@ Seite nennt, was an einem echten Gerät noch nicht getestet ist.
 
 Ich verwende die vorhandene SingleKey-ID-Anmeldung mit passender Berechtigung
 und dieselbe gesicherte Token-Erneuerung. Gateways und weitere Geräte bleiben
-getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich.
-Nur gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen.
-Geräte werden in der App zum Konto hinzugefügt; die Integration liest nur die
-Geräteliste des Kontos und koppelt nie ein Gerät.
-Bestehende PointT-Entitäten behalten ihre Identität. Jedes Gerät
-zeigt den gemeldeten Gerätetyp als Modell in der Geräteliste von Home
-Assistant (nie den in der App vergebenen Namen), damit sich mehrere Geräte
-unterscheiden lassen. Weitere Geräte können
-über Neukonfigurieren ausgewählt werden.
+getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich. Nur
+gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen. Geräte
+werden in der App zum Konto hinzugefügt; die Integration liest nur die
+Geräteliste des Kontos und koppelt nie ein Gerät. Bestehende PointT-Entitäten
+behalten ihre Identität. Jedes Gerät zeigt den gemeldeten Gerätetyp als Modell
+in der Geräteliste von Home Assistant (nie den in der App vergebenen Namen),
+damit sich mehrere Geräte unterscheiden lassen. Später zum Konto hinzugefügte
+Geräte werden unter **Konfigurieren → Verbindungen →** Cloud-Zugang **→ Geräte
+suchen und auswählen** ausgewählt.
 
 Die Verbindung nutzt MQTT 5 über einen TLS-gesicherten WebSocket. Die
 Verbindungskennung besteht aus 64 hexadezimalen Zeichen, gebildet aus
@@ -485,9 +485,9 @@ gleichzeitige Änderungen durch andere Bedienungen nicht vollständig
 ausgeschlossen werden. Es gibt keinen allgemeinen Schreibdienst.
 Die Adapter müssen Verbindungsstand und unbestätigte Ergebnisse beachten.
 
-Diagnose-Schema 21 ergänzt ausschließlich Zähler und Fehlerkategorien.
-Zugangsdaten, Gerätekennungen, Namen, Netzwerkdaten und Anlagenwerte bleiben
-ausgeschlossen. Die Diagnose erzeugt keine zusätzlichen Anfragen.
+Die Diagnose enthält ausschließlich Zähler und Fehlerkategorien. Zugangsdaten,
+Gerätekennungen, Namen, Netzwerkdaten und Anlagenwerte bleiben ausgeschlossen.
+Die Diagnose erzeugt keine zusätzlichen Anfragen.
 
 Am 24.10.2026 habe ich die Geräteliste mit HTTP 200 und anschließend Anmeldung,
 Abonnement und Trennung am echten Broker geprüft. Die Geräteliste war leer.

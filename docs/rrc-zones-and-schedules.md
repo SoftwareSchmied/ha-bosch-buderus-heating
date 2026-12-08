@@ -2,12 +2,14 @@
 
 # RRC zones and heating schedules
 
-I added separate RRC zone readings, controls and an editor for the heating
-and hot water schedules. These functions require compatible resources from
-the selected PointT gateway. They do not establish support for every device
-marketed with an RRC controller. The read structure (flags, types, units and
-limits) has been observed on a TC100.2 with read-only requests;
-writes and other models still need physical confirmation.
+I added separate RRC zone readings, controls and an editor for the heating and
+hot water schedules. These functions require compatible resources from the
+selected PointT gateway. They do not establish support for every device marketed
+with an RRC controller. On a TC100.2, the zone readings, the mode, the manual
+and the temporary setpoint, the program selection and advancing the next switch
+point are confirmed (see [room
+controllers](room-controllers.md#what-is-confirmed)); editing switch points and
+other models still need confirmation on a real device.
 
 ## Discovery and readings
 
@@ -229,10 +231,10 @@ unconfirmed schedule or selection becomes unavailable until a regular
 poll recovers it. There is no documented atomic compare-and-swap mechanism;
 a simultaneous external write after preflight remains possible.
 
-Diagnostics schema 20 reports RRC availability and format eligibility without
-temperatures, schedules, user names or extra cloud requests. Canonical zone
-and program paths remain identifiable; unknown dynamic IDs are redacted.
-The schema distinguishes editing existing points from adding new points.
+The diagnostics report RRC availability and format eligibility without
+temperatures, schedules, user names or extra cloud requests. Canonical zone and
+program paths remain identifiable; unknown dynamic IDs are redacted. They
+distinguish editing existing points from adding new points.
 
 I test these contracts with synthetic multi-zone data, simulated errors,
 concurrent edits, native HA dialogs and an actual local HTTP endpoint.
@@ -280,14 +282,14 @@ On such a controller the discovery behaves as follows:
 ### Radio devices
 
 Every device in `/devices/list` except the controller's own entry becomes its
-own Home Assistant device below the controller (`via_device`). Its identifier
-is the gateway and the list ID (`<gateway>:devices:device<id>`), never a
-radio identifier. A new device is named after its type and list ID, for
-example "Radiator thermostat 2"; its zone name is suggested as its area. The
-model is the functional type: room controller, radiator thermostat, room
-thermostat, battery room thermostat, underfloor heating actuator, radio
-repeater, heat generator link, radio receiver, or radio device for any other
-type.
+own Home Assistant device below the controller (`via_device`). Its identifier is
+the gateway and the list ID (`<gateway>:devices:device<id>`), never a radio
+identifier. A new device takes the name given in the app; without one it is
+named after its type and list ID, for example "Radiator thermostat 2". Its zone
+name is suggested as its area. The model is the functional type: room
+controller, radiator thermostat, room thermostat, battery room thermostat,
+underfloor heating actuator, radio repeater, heat generator link, radio
+receiver, or radio device for any other type.
 
 | Value | Entity | Default |
 |---|---|---|
@@ -349,13 +351,15 @@ budget, the devices and the privacy rules from discovery to the entities.
 
 ## Deutsch
 
-Ich habe eigene Anzeigen und Bedienelemente für RRC-Zonen sowie einen Editor
-für die Heiz- und Warmwasserprogramme ergänzt. Diese Funktionen setzen
-passende Ressourcen am ausgewählten PointT-Gateway voraus. Damit ist keine
-Unterstützung jedes Geräts nachgewiesen, das mit einem RRC-Regler verkauft
-wird. Die gelesene Struktur (Kennzeichen, Typen, Einheiten und Grenzen) wurde
-an einem TC100.2 mit reinen Leseanfragen beobachtet; Schreibzugriffe und
-andere Modelle brauchen noch eine Bestätigung am Gerät.
+Ich habe eigene Anzeigen und Bedienelemente für RRC-Zonen sowie einen Editor für
+die Heiz- und Warmwasserprogramme ergänzt. Diese Funktionen setzen passende
+Ressourcen am ausgewählten PointT-Gateway voraus. Damit ist keine Unterstützung
+jedes Geräts nachgewiesen, das mit einem RRC-Regler verkauft wird. An einem
+TC100.2 sind die Zonenanzeigen, die Betriebsart, der manuelle und der
+vorübergehende Sollwert, die Programmauswahl und das Vorziehen des nächsten
+Schaltpunkts bestätigt (siehe
+[Raumregler](room-controllers.md#was-bestätigt-ist)); das Bearbeiten von
+Schaltpunkten und andere Modelle brauchen noch eine Bestätigung am Gerät.
 
 ### Discovery und Lesewerte
 
@@ -594,11 +598,11 @@ nicht verfügbar, bis eine reguläre Abfrage sie wiederherstellt. Es gibt
 keinen dokumentierten atomaren Vergleichen-und-Tauschen-Mechanismus; ein
 gleichzeitiger fremder Schreibzugriff nach der Vorprüfung bleibt möglich.
 
-Diagnose-Schema 20 meldet die Verfügbarkeit von RRC und die Eignung der
-Formate ohne Temperaturen, Zeitprogramme, Benutzernamen oder zusätzliche
-Cloud-Anfragen. Kanonische Zonen- und Programmpfade bleiben erkennbar,
-unbekannte dynamische IDs werden geschwärzt. Das Schema unterscheidet das
-Bearbeiten vorhandener Punkte vom Hinzufügen neuer Punkte.
+Die Diagnose meldet die Verfügbarkeit von RRC und die Eignung der Formate ohne
+Temperaturen, Zeitprogramme, Benutzernamen oder zusätzliche Cloud-Anfragen.
+Kanonische Zonen- und Programmpfade bleiben erkennbar, unbekannte dynamische IDs
+werden geschwärzt. Sie unterscheidet das Bearbeiten vorhandener Punkte vom
+Hinzufügen neuer Punkte.
 
 Ich prüfe diese Verträge mit synthetischen Daten mehrerer Zonen, simulierten
 Fehlern, gleichzeitigen Bearbeitungen, nativen HA-Dialogen und einem echten
@@ -651,12 +655,13 @@ Auf einem solchen Regler verhält sich die Discovery so:
 Jedes Gerät in `/devices/list` außer dem eigenen Eintrag des Reglers wird ein
 eigenes Home-Assistant-Gerät unter dem Regler (`via_device`). Seine Kennung
 besteht aus Gateway und Listen-ID (`<gateway>:devices:device<id>`), nie aus
-einer Funkkennung. Ein neues Gerät wird nach seinem Typ und seiner Listen-ID
-benannt, zum Beispiel „Heizkörperthermostat 2“; sein Zonenname wird als
-Bereich vorgeschlagen. Das Modell ist der funktionale Typ: Raumregler,
-Heizkörperthermostat, Raumthermostat, Batterie-Raumthermostat,
-Fußbodenheizungs-Stellantrieb, Funk-Repeater, Wärmeerzeuger-Anbindung,
-Funkempfänger oder Funkgerät bei jedem anderen Typ.
+einer Funkkennung. Ein neues Gerät erhält den in der App vergebenen Namen; ohne
+einen solchen wird es nach seinem Typ und seiner Listen-ID benannt, zum Beispiel
+„Heizkörperthermostat 2“. Sein Zonenname wird als Bereich vorgeschlagen. Das
+Modell ist der funktionale Typ: Raumregler, Heizkörperthermostat,
+Raumthermostat, Batterie-Raumthermostat, Fußbodenheizungs-Stellantrieb,
+Funk-Repeater, Wärmeerzeuger-Anbindung, Funkempfänger oder Funkgerät bei jedem
+anderen Typ.
 
 | Wert | Entität | Standard |
 |---|---|---|

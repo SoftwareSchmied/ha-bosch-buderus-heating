@@ -16,7 +16,7 @@ and it can import the heat pump's own recordings into the long-term statistics.
 | Heating circuits and hot water: modes, setpoints, extra hot water | ✓ | ✓ iCom only |
 | Holidays and time programs | ✓ | – |
 | Plant recordings per day, month and year | ✓ | ✓ K40/K40RF |
-| Current COP (calculated) | – | ✓ needs the local heat output reading |
+| Current COP (calculated) | – | ✓ K40/K40RF only, needs the heat output reading of its signal list |
 | Performance factors and defrosts (calculated) | ✓ | ✓ |
 
 - **Current COP:** heat output divided by the electrical power while the
@@ -83,9 +83,9 @@ installations](../confirmed-installations.md)):
 
 ### Why is there no current COP?
 
-It needs the heat output reading of the local access. Without the local access
-there is no current COP; the performance factors work with the cloud's
-counters.
+It needs the heat output reading from the signal list of a K40/K40RF local
+access. Without it (cloud only or an iCom gateway) there is no current COP; the
+performance factors work with the cloud's counters.
 
 ### Why does the heat counter dip during a defrost?
 

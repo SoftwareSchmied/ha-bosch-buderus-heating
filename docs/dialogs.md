@@ -9,7 +9,7 @@ the dialog behaves.
 - Every menu below the main menu ends with **← Back**. Every selection form
   under the main menu (holiday periods, schedules, room controller schedules,
   operating the appliance, the token list of a gateway) offers **← Back** as
-  its first choice, so the whole dialog no longer has to be closed with X.
+  its first choice, so the whole dialog does not have to be closed with X.
 - Forms after which another form follows show **Next**; the form that saves
   shows the button that ends the step.
 - A finished action (a saved setting, a written holiday or schedule, a
@@ -148,10 +148,12 @@ names how many. See
 
 With a wallbox the settings menu has the step **Wallbox**. It allows the
 integration to authenticate before a start (off by default) and takes the
-optional authentication name of the vendor app. Without this permission,
-the start button stays unavailable on a wallbox that requires
-authentication. The form applies to one wallbox only; with more than one
-wallbox the step first asks which. A wallbox added later starts with the
+optional authentication name of the vendor app. Without this permission, the
+start button stays unavailable on a wallbox that requires authentication.
+**Read charging history** (off by default) reads the last charging session and
+this month's grid and solar energy about every 30 minutes (60 minutes with
+cloud-friendly polling). The form applies to one wallbox only; with more than
+one wallbox the step first asks which. A wallbox added later starts with the
 defaults. See [wallboxes](pointt-wallboxes.md).
 
 ## Reconfigure (older entries)

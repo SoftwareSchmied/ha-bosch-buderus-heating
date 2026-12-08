@@ -17,7 +17,7 @@ kann die eigenen Aufzeichnungen der Wärmepumpe in die Langzeitstatistik
 | Heizkreise und Warmwasser: Betriebsarten, Sollwerte, Extra-Warmwasser | ✓ | ✓ nur iCom |
 | Urlaube und Zeitprogramme | ✓ | – |
 | Anlagenaufzeichnung je Tag, Monat und Jahr | ✓ | ✓ K40/K40RF |
-| Aktuelle Leistungszahl (berechnet) | – | ✓ braucht den lokalen Wert der Wärmeleistung |
+| Aktuelle Leistungszahl (berechnet) | – | ✓ nur K40/K40RF, braucht den Wert der Wärmeleistung aus seiner Signalliste |
 | Arbeitszahlen und Abtauungen (berechnet) | ✓ | ✓ |
 
 - **Aktuelle Leistungszahl:** Wärmeleistung geteilt durch die elektrische
@@ -85,9 +85,10 @@ Installationen](../confirmed-installations.de.md)):
 
 ### Warum gibt es keine aktuelle Leistungszahl?
 
-Sie braucht den Wert der Wärmeleistung aus dem lokalen Zugang. Ohne lokalen
-Zugang gibt es keine aktuelle Leistungszahl; die Arbeitszahlen funktionieren
-mit den Zählern der Cloud.
+Sie braucht den Wert der Wärmeleistung aus der Signalliste des lokalen Zugangs
+eines K40/K40RF. Ohne ihn (nur Cloud oder ein iCom-Gateway) gibt es keine
+aktuelle Leistungszahl; die Arbeitszahlen funktionieren mit den Zählern der
+Cloud.
 
 ### Warum fällt der Wärmezähler beim Abtauen?
 

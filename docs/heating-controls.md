@@ -491,10 +491,10 @@ Reports are welcome.
 | --- | --- | --- | --- |
 | Summer/winter switching | `suWiSwitchMode` | select | yes |
 | Heating limit outdoor temperature | `suWiThreshold` | number | yes |
-| Cooling: room setpoint | `cooling/roomTempSetpoint` | number | no |
-| Cooling: outdoor temperature limit | `cooling/outdoorThreshold` | number | no |
+| Cooling: room setpoint | `cooling/roomTempSetpoint` | number | yes |
+| Cooling: outdoor temperature limit | `cooling/outdoorThreshold` | number | yes |
 | Away temperature | `awayTemperature` or `temperatureLevels/awayTemperature` | number | yes |
-| Cooling temperature | `cooling/temperatureLevels/on` | number | no |
+| Cooling temperature | `cooling/temperatureLevels/on` | number | yes |
 | Heating temperature, setback temperature | `temperatureLevels/comfort2`, `eco` | number | yes |
 
 - **Summer/winter switching** of one circuit (iCom/KM200 gateways, some
@@ -684,7 +684,8 @@ heating switch is an ordinary control.
 - **Silent mode: power reduction** (`/system/silentMode/powerReduction`), a
   whole percentage within the limits the gateway reports (both between 0 and
   100). Without a step reported by the gateway the value moves in steps
-  of 10. The silent mode switch itself is a separate entity.
+  of 10. The silent mode itself (*Silent mode*, a selection of *Off*,
+  *Automatic* and *On*) is a separate entity.
 - **Silent mode: start time** and **Silent mode: stop time**
   (`/system/silentMode/startTime` and `stopTime`), numbers in minutes with the
   limits the gateway reports (within one day). The integration does not
@@ -1514,7 +1515,7 @@ Wert bleibt aktuell. Eine Einstellung, deren eigene Lesung in einem sonst
 erfolgreichen Zyklus keine Antwort bekam, bleibt bedienbar, solange ihr
 letzter Wert angezeigt wird (höchstens drei Zyklen): Die Änderung liest sie
 vor dem Senden live am Gateway. Eine Einstellung, die gegen eine andere Lesung
-geprüft wird (etwa den Regelungstyp ihres Kreises), ist nicht verfügbar,
+geprüft wird (etwa die Regelungsart ihres Kreises), ist nicht verfügbar,
 solange diese Lesung nicht aktuell ist, so wie ihre Änderung abgewiesen würde.
 Vor jedem Schreiben prüft der Dialog erneut, ob die Bedienung
 möglich ist; nach einem gescheiterten Zyklus bricht er mit dem Grund ab, wie
@@ -1531,7 +1532,7 @@ folgen diesen Namen (zum Beispiel
 Installation ändert sie einmal mit dem Update (zum Beispiel von
 `number.…_hc_1_boost_duration`), außer du hast die Entitäts-ID selbst
 gesetzt (siehe
-[Entitäts-IDs folgen den Namen](entities.md#entity-ids-follow-the-names)).
+[Entitäts-IDs folgen den Namen](entities.de.md#entity-ids-folgen-den-namen)).
 Eindeutige Kennungen, eigene Namen, Deaktivierungen, Historien und
 Gerätezuordnungen bleiben erhalten. Ein Sensor, der denselben Wert wie eine
 Steuerung seines Geräts liest, trägt *(Status)* hinter seinem Namen, zum
@@ -1970,10 +1971,10 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 | --- | --- | --- | --- |
 | Sommer-/Winterumschaltung | `suWiSwitchMode` | Auswahl | ja |
 | Heizgrenze Außentemperatur | `suWiThreshold` | Zahl | ja |
-| Kühlen: Raum-Solltemperatur | `cooling/roomTempSetpoint` | Zahl | nein |
-| Kühlen: Außentemperaturgrenze | `cooling/outdoorThreshold` | Zahl | nein |
+| Kühlen: Raum-Solltemperatur | `cooling/roomTempSetpoint` | Zahl | ja |
+| Kühlen: Außentemperaturgrenze | `cooling/outdoorThreshold` | Zahl | ja |
 | Abwesenheitstemperatur | `awayTemperature` oder `temperatureLevels/awayTemperature` | Zahl | ja |
-| Kühltemperatur | `cooling/temperatureLevels/on` | Zahl | nein |
+| Kühltemperatur | `cooling/temperatureLevels/on` | Zahl | ja |
 | Heiztemperatur, Absenktemperatur | `temperatureLevels/comfort2`, `eco` | Zahl | ja |
 
 - **Sommer-/Winterumschaltung** eines Kreises (iCom/KM200-Gateways, manche
@@ -2173,8 +2174,8 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
 - **Flüstermodus: Leistungsreduzierung** (`/system/silentMode/powerReduction`),
   ein ganzzahliger Prozentwert innerhalb der Grenzen, die das Gateway meldet
   (beide zwischen 0 und 100). Ohne eine vom Gateway gemeldete Schrittweite
-  geht der Wert in Schritten von 10. Der Schalter für den
-  Flüstermodus selbst ist eine eigene Entität.
+  geht der Wert in Schritten von 10. Der Flüstermodus selbst (*Flüstermodus*,
+  eine Auswahl aus *Aus*, *Automatisch* und *Ein*) ist eine eigene Entität.
 - **Flüstermodus: Startzeit** und **Flüstermodus: Endzeit**
   (`/system/silentMode/startTime` und `stopTime`), Zahlen in Minuten mit den
   Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Integration

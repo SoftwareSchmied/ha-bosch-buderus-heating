@@ -7,10 +7,11 @@ Eine Anlage lässt sich auf zwei Wegen verbinden:
 - **Cloud-Zugang:** die Anmeldung deiner Heizungs-App. Er zeigt die Werte der
   Anlage und lässt dich sie bedienen: Betriebsarten, Sollwerte, Warmwasser,
   Zeitprogramme und Urlaube.
-- **Lokaler Zugang** (K40/K40RF-Gateways): eine direkte Verbindung zum Gateway
-  in deinem Heimnetz. Er **liest nur** und kann nichts ändern, aktualisiert aber
-  viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht
-  bietet, zum Beispiel aus dem Kältekreis oder von Pumpen.
+- **Lokaler Zugang** (K40/K40RF- und iCom-Gateways): eine direkte Verbindung
+  zum Gateway in deinem Heimnetz. Bei einem K40/K40RF **liest er nur**; ein
+  iCom-Gateway nimmt darüber auch Änderungen seiner Bedienelemente an. Er
+  aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die
+  Cloud nicht bietet, zum Beispiel aus dem Kältekreis oder von Pumpen.
 
 Empfohlen ist, **beide** zu nutzen. Ein Wert, den beide liefern, wird einmal
 angezeigt. Läuft die Cloud, kommt er vom lokalen Zugang, solange dessen Wert
@@ -57,7 +58,7 @@ erhalten.
 | Den Cloud-Zugang später hinzufügen | [Cloud später hinzufügen](source-selection.de.md#die-cloud-später-hinzufügen) |
 | Den Cloud-Zugang entfernen | [Cloud-Zugang entfernen](source-selection.de.md#den-cloud-zugang-entfernen) |
 | Längere Zeit ohne Cloud | [mehr als 30 Tage ohne Cloud](source-selection.de.md#länger-als-30-tage-ohne-cloud) |
-| Werte, die nur der lokale Zugang liefert | [Entitäten](entities.md#readings-only-the-local-access-provides) |
+| Werte, die nur der lokale Zugang liefert | [Entitäten](entities.de.md#werte-die-nur-der-lokale-zugang-liefert) |
 | Störungen aus der lokalen Fehlerliste | [Störungen](faults.de.md) |
 | Den lokalen Zugang einrichten | [Einrichtung](setup.de.md), [Dialoge der lokalen Einrichtung](local-setup-dialogs.md) |
 | Welche Gateways und welche Firmware der lokale Zugang unterstützt | [Kompatibilität](compatibility.de.md) |

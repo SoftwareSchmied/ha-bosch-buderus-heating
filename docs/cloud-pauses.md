@@ -26,8 +26,8 @@ Local access to the gateway is independent and keeps running.
   endpoint, PointT and additional cloud devices use the same interpretation.
 - The requested time is honored in full, with a minimum of 60 seconds. A safety
   bound of 24 hours only protects against nonsensical values.
-- Without a usable value, 300 seconds apply. A rate-limited item inside a
-  batch response also uses 300 seconds.
+- Without a usable value, 300 seconds apply (additional cloud devices: 60
+  seconds). A rate-limited item inside a batch response also uses 300 seconds.
 - A new rate limit can extend a running pause but never shortens it.
 
 ## Restarts
@@ -88,8 +88,9 @@ Der lokale Zugang zum Gateway ist davon unabhängig und läuft weiter.
   verwenden dieselbe Auslegung.
 - Die verlangte Zeit wird vollständig eingehalten, mindestens aber 60 Sekunden.
   Eine Sicherheitsgrenze von 24 Stunden schützt nur vor unsinnigen Werten.
-- Ohne verwertbaren Wert gelten 300 Sekunden. Auch ein einzelner Eintrag mit
-  Anfragelimit in einer Sammelantwort verwendet 300 Sekunden.
+- Ohne verwertbaren Wert gelten 300 Sekunden (weitere Cloud-Geräte: 60
+  Sekunden). Auch ein einzelner Eintrag mit Anfragelimit in einer Sammelantwort
+  verwendet 300 Sekunden.
 - Ein neues Anfragelimit kann eine laufende Pause verlängern, verkürzt sie aber
   nie.
 

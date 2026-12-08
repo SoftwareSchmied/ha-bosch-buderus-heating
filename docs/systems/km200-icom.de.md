@@ -31,7 +31,10 @@ lokalen Zugang, mit Bedienung und Störungen.
 - Das private Passwort des Gateways (4 bis 16 Zeichen), festgelegt in der alten
   Geräte-App (zum Beispiel MyDevice, EasyRemote oder IVT Anywhere) mit dem
   Handy im selben WLAN wie das Gateway oder in der aktuellen App (HomeCom Easy,
-  MyBuderus) beim Koppeln. Die Integration setzt dieses Passwort nie selbst.
+  MyBuderus) beim Koppeln. Das Koppeln in der aktuellen App fragt nach einem
+  neuen, wenn keines gespeichert ist, setzt es aber nicht immer auf dem
+  Gateway; der sicherere Weg ist deshalb die alte Geräte-App. Die Integration
+  setzt dieses Passwort nie selbst.
 - Für die Cloud: die SingleKey ID der App, mit der das Gateway verbunden ist.
   Ohne Cloud-Konto stattdessen die Gateway-ID vom Aufkleber.
 - Optional die Adresse des Gateways; bleibt sie leer, sucht die Integration das
@@ -97,5 +100,5 @@ keine Änderung an.
   und Sicherheit](../icom-local-access.de.md#datenschutz-und-sicherheit)
 - [Cloud-Zugang, lokaler Zugang und Betrieb ohne
   Cloud](../operation-without-cloud.de.md)
-- [Integration hinzufügen](../setup.de.md)
+- [Integration hinzufügen](../setup.de.md#integration-hinzufügen)
 - [Unterstützte Systeme](../compatibility.de.md)

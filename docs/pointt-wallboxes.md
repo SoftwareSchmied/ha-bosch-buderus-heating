@@ -10,9 +10,9 @@ transport, with a separate parser for wallbox objects. It does not use the
 additional-device MQTT connection. A device must be returned by the account
 and selected in the integration. Retail names alone do not establish support.
 
-The implemented scope is charge point `cp0`. I have not established discovery
-of additional charge points or a complete list of compatible retail models.
-The selected gateway retains its device identifier; the nine new sensors use
+The implemented scope is charge point `cp0`. I have not established discovery of
+additional charge points or a complete list of compatible retail models. The
+selected gateway retains its device identifier; the nine sensors below use
 stable IDs. Existing heating entities and user settings are preserved.
 
 | Reading | Interpretation |
@@ -68,26 +68,20 @@ twice their section interval; this measures response freshness, not a
 guarantee that an upstream service has uncached device data. Polls are
 serialized, and recovery updates the same entities without a restart.
 
-Schema 26 diagnostics expose section intervals, freshness and valid/invalid
-field counts. They omit readings, dates, gateway and device identifiers,
-account data, labels, serial numbers and unknown text. Product and software
-information are used only in the ordinary HA device information.
+The diagnostics expose section intervals, freshness and valid/invalid field
+counts. They omit readings, dates, gateway and device identifiers, account data,
+labels, serial numbers and unknown text. Product and software information are
+used only in the ordinary HA device information.
 
-### Managed connection preparation
+### Shared cloud connection
 
-I connected the existing wallbox coordinator to the prepared version 4 connection
-owner. It shares authentication, account backoff, request accounting and
-concurrency with heating sources, while keeping its own section polling. A slow
-wallbox does not hold heating discovery or supplementary startup reads. Source
-shutdown immediately makes its readings unavailable, cancels pending polls and
-rejects late replies. Replacement logins must confirm every assigned gateway,
-including disabled wallboxes. Sensor identifiers remain unchanged; the
-controls added later are described below.
-
-This preparation has tests against a local HTTP server, including separate
-wallboxes and mixed heating accounts. Normal version 4 setup now uses this
-adapter with the managed entity platforms and dependent services. These tests
-do not constitute a comparison with a physical wallbox.
+The wallbox shares sign-in, the account-wide pause, request counting and the
+limit on parallel requests with the heating sources of the same account, and
+keeps its own polling per section. A slow wallbox does not hold up heating
+discovery or the supplementary startup reads. When a source is stopped, its
+readings become unavailable at once, pending polls are cancelled and late
+replies are discarded. A new sign-in must confirm every assigned gateway,
+including disabled wallboxes.
 
 ### Remaining work
 
@@ -117,14 +111,14 @@ by default**; enable only what you need.
 | Charging current limit | number (A) | `cmd/limit`, 6 A up to the hardware current limit, whole amperes | the hardware current limit is 6 to 63 A |
 | Boost | switch | `cmd/force/limit` with the hardware current limit, off with `cmd/force/limitReset` | software 4.0.0 or newer and `telemetry/forceActive` answers |
 | Charging mode (software older than 4.0.0) | select | manual, boost, solar; see below | software older than 4.0.0 and `telemetry/forceActive` answers |
-| Charging mode | select | `conf/chargingStrategy`: normal (`default`) or solar (`solar-eco`) | software 4.0.0, writable, an external meter is reported |
+| Charging mode | select | `conf/chargingStrategy`: normal (`default`) or solar (`solar-eco`) | software 4.0.0, writable, an external meter is reported, the wallbox runs standalone (not as leader or follower of a group) |
 | Grid supplement for solar charging, Maximum grid supplement, Minimum solar surplus | switch, number (W) | `conf/solarSurplus/*`; 0 to 11 000 W and 0 to 5 000 W in steps of 100 W | software 5.1.0, writable, external meter |
 | Prefer home battery | switch | `conf/strategy/powerOffset`: on = -100, off = 0; another value shows as unknown | software 5.0.0, writable, external meter |
 | Solar filter time | number (s) | `conf/strategy/filterTime`, 5 to 600 s | as above |
 | Current limiter, Power limiter, Current limit phase L1/L2/L3, Power limit | switch, number | `conf/overloadProtection/*`; phases 16 to 63 A, sent as the whole list of three; power 5 000 W up to 3 × 230 V × the meter's maximum current (43 000 W without it) | software 5.0.0, all four values writable, a connected external meter, a reported brand that has the function |
 | Wallbox locked | switch | `conf/locked` | writable |
 | Display name | text | `conf/label`, 1 to 32 printable characters | writable |
-| Electricity price, Feed-in tariff | number | `conf/price`, `conf/feedinPrice`, 0 to 100 in steps of 0.01 | writable; the feed-in tariff with software 5.0.0 and a connected meter |
+| Electricity price, Feed-in tariff | number | `conf/price`, `conf/feedinPrice`, 0 to 100 in steps of 0.01 | writable, the wallbox runs standalone (not as leader or follower of a group); the feed-in tariff also needs software 5.0.0 and a connected meter |
 
 A reported range or step of a value (`minValue`, `maxValue`, `stepSize`)
 narrows the ranges above; a value outside or between the steps is refused,
@@ -227,7 +221,7 @@ applies here as well. Expected, untested on a real wallbox.
 
 **Authentication:** a wallbox that requires authentication (`conf.auth`
 on) starts only after an `authenticate` command. The integration sends it
-only when allowed under **Settings → Wallbox** (off by default). With
+only when allowed under **Configure → Wallbox** (off by default). With
 software 5.1.0 or newer a start then sends `authenticate` and, five
 seconds later, `start`; with older software it sends `start` alone. After
 an `authenticate` only "Charging" or "Limited" confirms the start
@@ -239,7 +233,7 @@ the entry options and never appears in diagnostics.
 
 **Settings per wallbox:** authentication before a start, the
 authentication name and **Read charging history** apply to one wallbox
-only. With more than one wallbox, **Settings → Wallbox** first asks which
+only. With more than one wallbox, **Configure → Wallbox** first asks which
 wallbox, then shows the same form for it; with a single wallbox the form
 opens directly. Either way the form saves the settings of that wallbox,
 kept in the entry options under an opaque key (never the wallbox ID). A
@@ -280,7 +274,7 @@ what is read.
 
 ### Charging history (opt-in)
 
-Under **Settings → Wallbox** there is the option **Read charging history**
+Under **Configure → Wallbox** there is the option **Read charging history**
 (off by default). Off, nothing is requested and no entity is created. On, the
 integration reads about every 30 minutes (60 minutes in the cloud-friendly
 profile) the charge log of the last 35 days and the energy history of the
@@ -347,7 +341,7 @@ MQTT-Zugang wird hierfür nicht verwendet.
 
 Der Umfang ist auf `cp0` begrenzt. Weitere Ladepunkte und eine vollständige
 Liste kompatibler Verkaufsmodelle sind noch nicht belegt. Die Gerätekennung
-bleibt erhalten. Die neun neuen Sensoren haben stabile IDs; bestehende
+bleibt erhalten. Die neun Sensoren unten haben stabile IDs; bestehende
 Heizungsentitäten und Benutzereinstellungen bleiben bestehen.
 
 | Anzeige | Bedeutung |
@@ -408,29 +402,20 @@ beweist nicht, dass der vorgeschaltete Dienst ungepufferte Gerätedaten liefert.
 Abfragen laufen nacheinander. Nach einer Erholung werden dieselben Entitäten
 ohne Neustart aktualisiert.
 
-Diagnose-Schema 26 enthält Intervalle, Aktualität und Zähler gültiger oder
-ungültiger Felder. Messwerte, Datumsangaben, Kennungen, Kontodaten, Namen,
-Seriennummern und unbekannte Texte bleiben ausgeschlossen. Produkt und
-Software erscheinen ausschließlich in der gewöhnlichen HA-Geräteinformation.
+Die Diagnose enthält Intervalle, Aktualität und Zähler gültiger oder ungültiger
+Felder. Messwerte, Datumsangaben, Kennungen, Kontodaten, Namen, Seriennummern
+und unbekannte Texte bleiben ausgeschlossen. Produkt und Software erscheinen
+ausschließlich in der gewöhnlichen HA-Geräteinformation.
 
-### Vorbereitung der verwalteten Verbindung
+### Gemeinsame Cloud-Verbindung
 
-Ich habe den vorhandenen Wallbox-Koordinator an den vorbereiteten
-Verbindungsverwalter der Version 4 angebunden. Er teilt Anmeldung, Kontosperre,
-Anfragezählung und Nebenläufigkeit mit den Heizungsquellen und behält seine
+Die Wallbox teilt Anmeldung, Kontosperre, Anfragezählung und die Begrenzung
+gleichzeitiger Anfragen mit den Heizungsquellen desselben Kontos und behält ihre
 eigene Abfrage je Abschnitt. Eine langsame Wallbox hält weder die
 Heizungs-Discovery noch die ergänzenden Abfragen beim Start auf. Wird eine
 Quelle beendet, sind ihre Anzeigen sofort nicht verfügbar, ausstehende Abfragen
 werden abgebrochen und späte Antworten verworfen. Eine erneute Anmeldung muss
-jedes zugeordnete Gateway bestätigen, auch deaktivierte Wallboxen. Die
-Kennungen der Sensoren bleiben unverändert; die später ergänzten Bedienelemente
-sind unten beschrieben.
-
-Diese Vorbereitung ist gegen einen lokalen HTTP-Server getestet, auch mit
-getrennten Wallboxen und gemischten Konten mit Heizung. Die normale Einrichtung
-in Version 4 nutzt diese Anbindung jetzt mit den verwalteten
-Entitätsplattformen und den abhängigen Diensten. Diese Tests sind kein
-Abgleich mit einer echten Wallbox.
+jedes zugeordnete Gateway bestätigen, auch deaktivierte Wallboxen.
 
 ### Noch offen
 
@@ -461,14 +446,14 @@ bleiben **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wir
 | Ladestrom-Grenze | Zahl (A) | `cmd/limit`, 6 A bis zur Hardware-Stromgrenze, ganze Ampere | die Hardware-Stromgrenze 6 bis 63 A beträgt |
 | Boost | Schalter | `cmd/force/limit` mit der Hardware-Stromgrenze, aus mit `cmd/force/limitReset` | Software 4.0.0 oder neuer und `telemetry/forceActive` antwortet |
 | Ladebetriebsart (Software älter als 4.0.0) | Auswahl | Manuell, Boost, Solar; siehe unten | Software älter als 4.0.0 und `telemetry/forceActive` antwortet |
-| Ladebetriebsart | Auswahl | `conf/chargingStrategy`: normal (`default`) oder Solar (`solar-eco`) | Software 4.0.0, schreibbar, ein externer Zähler wird gemeldet |
+| Ladebetriebsart | Auswahl | `conf/chargingStrategy`: normal (`default`) oder Solar (`solar-eco`) | Software 4.0.0, schreibbar, ein externer Zähler wird gemeldet, die Wallbox arbeitet eigenständig (nicht führend oder folgend in einem Verbund) |
 | Netzzuschuss beim Solarladen, Höchstleistung Netzzuschuss, Mindest-Solarüberschuss | Schalter, Zahl (W) | `conf/solarSurplus/*`; 0 bis 11 000 W und 0 bis 5 000 W in Schritten von 100 W | Software 5.1.0, schreibbar, externer Zähler |
 | Heimspeicher bevorzugen | Schalter | `conf/strategy/powerOffset`: an = -100, aus = 0; andere Werte erscheinen als unbekannt | Software 5.0.0, schreibbar, externer Zähler |
 | Solar-Filterzeit | Zahl (s) | `conf/strategy/filterTime`, 5 bis 600 s | wie oben |
 | Strombegrenzer, Leistungsbegrenzer, Stromgrenze Phase L1/L2/L3, Leistungsgrenze | Schalter, Zahl | `conf/overloadProtection/*`; Phasen 16 bis 63 A, immer als ganze Liste aus drei Werten gesendet; Leistung 5 000 W bis 3 × 230 V × Höchststrom des Zählers (ohne Angabe 43 000 W) | Software 5.0.0, alle vier Werte schreibbar, ein verbundener externer Zähler, eine gemeldete Marke, die die Funktion hat |
 | Wallbox gesperrt | Schalter | `conf/locked` | schreibbar |
 | Anzeigename | Text | `conf/label`, 1 bis 32 druckbare Zeichen | schreibbar |
-| Strompreis, Einspeisevergütung | Zahl | `conf/price`, `conf/feedinPrice`, 0 bis 100 in Schritten von 0,01 | schreibbar; die Einspeisevergütung mit Software 5.0.0 und verbundenem Zähler |
+| Strompreis, Einspeisevergütung | Zahl | `conf/price`, `conf/feedinPrice`, 0 bis 100 in Schritten von 0,01 | schreibbar, die Wallbox arbeitet eigenständig (nicht führend oder folgend in einem Verbund); die Einspeisevergütung zusätzlich mit Software 5.0.0 und verbundenem Zähler |
 
 Meldet ein Wert eigene Grenzen oder Schritte (`minValue`, `maxValue`,
 `stepSize`), engen sie die Bereiche oben ein; Werte außerhalb oder zwischen

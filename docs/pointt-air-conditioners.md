@@ -122,15 +122,15 @@ untested on a real installation.
 
 ## Changing switch points
 
-The switch points of a program can be changed in **Configure > Schedules**
-(the same dialog as for the heating programs) and with the action
-`set_switch_points` on a schedule sensor. A switch point holds a mode and,
-depending on the mode, a temperature and a fan speed; in the action its
-level is written as `<mode> [<temperature>] [<fan speed>]`, for example
-`cool 24.0 auto`, `fanOnly low` or `off`. Each setting applies until the
-next switch point of the same day; before the first switch point of a day
-the unit is off. When the previous day ends with the unit on, the written
-week holds an explicit `off` at 00:00 for that day.
+The switch points of a program can be changed in **Configure → Heating and hot
+water schedules** (the same dialog as for the heating programs) and with the
+action `set_switch_points` on a schedule sensor. A switch point holds a mode
+and, depending on the mode, a temperature and a fan speed; in the action its
+level is written as `<mode> [<temperature>] [<fan speed>]`, for example `cool
+24.0 auto`, `fanOnly low` or `off`. Each setting applies until the next switch
+point of the same day; before the first switch point of a day the unit is off.
+When the previous day ends with the unit on, the written week holds an explicit
+`off` at 00:00 for that day.
 
 - A program is offered for changes only when the unit reports it as
   writable and the program configuration (`switchPrograms/configuration`)

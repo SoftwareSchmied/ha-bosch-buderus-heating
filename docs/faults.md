@@ -282,8 +282,8 @@ Fault notifications are enabled by default. Open **Configure**, then
 **Notifications** to turn them off for an installation. With multiple
 installations, select those you want notifications for. This local setting
 remains accessible while the integration is offline and takes effect without
-a reload or an additional cloud request. **Holiday periods** remains available
-as a separate configuration menu item.
+a reload or an additional cloud request. **Manage holiday periods** remains
+available as a separate configuration menu item.
 
 Each installation has one notification containing its active faults, critical
 faults and notifications with an unknown class, matching the System fault
@@ -367,11 +367,9 @@ a failed disk write. The two stores are not a single atomic transaction.
 Missing or unreadable local storage does not prevent fresh cloud fault
 detection, but cannot restore information that was never saved.
 
-Tests terminate separate Linux processes before saving, during the temporary
-write, and before and after replacement. They also cover corrupt JSON, disk
-write errors, normal shutdown, repeated reloads, cancelled startup, and rapid
-notification option changes. These are process and filesystem tests; they do
-not simulate physical power loss or a failing storage controller.
+This was checked by stopping the process at every step of a write and with
+corrupt or unwritable files, not with a physical power loss or a failing
+storage controller.
 
 ## Local error list
 
@@ -455,18 +453,17 @@ type (`errorType`, or `type` in an older shape), and it belongs to its device:
 the same error type on two room devices is two faults. A row that is active
 but names no error type counts as malformed, so it never confirms that the
 other faults have ended. These rules follow the gateway's documented error
-list; a cloud answer from a system with radio room devices has not been
-captured yet, so the tests (`tests/test_cloud_device_errors.py`) use the
-documented example rows, and a real capture is added there once one exists.
+list; they have not yet been checked against a real cloud answer from a system
+with radio room devices.
 
-Before 0.9.0 such rows were identified by their occurrence ID alone,
-and any row not marked `inactive` was read as a fault. A device error stored
-by that version that is still active keeps its stored identity and first-seen
-time until it ends, so it is not announced again and a dismissed notification
-stays dismissed; only its name is corrected. A stored valve status or other
-row that is no fault any more ends with a normal `resolved` event after two
-complete reads. Where two devices shared one stored incident, it stays with
-one of them and the other device's error is announced once as a new fault.
+Before 0.9.0 such rows were identified by their occurrence ID alone, and any row
+not marked `inactive` was read as a fault. A device error stored by a version
+before 0.9.0 that is still active keeps its stored identity and first-seen time
+until it ends, so it is not announced again and a dismissed notification stays
+dismissed; only its name is corrected. A stored valve status or other row that
+is no fault any more ends with a normal `resolved` event after two complete
+reads. Where two devices shared one stored incident, it stays with one of them
+and the other device's error is announced once as a new fault.
 
 No Wi-Fi lists, network data, serial numbers
 or update logs are read for faults. Diagnostics show the state of the local list

@@ -75,13 +75,15 @@ standardmäßig aktiviert); sie sollten funktionieren, sind an einem echten
 Gerät aber ungetestet.
 
 Klimageräte, die ihr eigenes PointT-Gateway sind (Gerätetyp `rac`),
-bekommen eine aktivierte Klimaentität mit dem Namen des Geräts und,
-standardmäßig deaktiviert, Schalter für volle Leistung, Schlafmodus,
-Frostschutzheizung und Luftreinigung, die Auswahl der punktuellen
-Luftrichtung, Ein- und Ausschalt-Timer, den Programmschalter, die Auswahl des
-aktiven Programms, die Taste zum Beenden einer vorübergehenden Übersteuerung,
-den Diagnose-Binärsensor für Solarbetrieb und je Programm einen
-Programmsensor (das Ziel der Aktion `set_switch_points`). Eindeutige IDs
+bekommen eine Klimaentität mit dem Namen des Geräts und, standardmäßig
+aktiviert, Schalter für volle Leistung, Schlafmodus, Frostschutzheizung und
+Luftreinigung, die Auswahl der punktuellen Luftrichtung, Ein- und
+Ausschalt-Timer, den Programmschalter, die Auswahl des aktiven Programms und
+die Taste zum Beenden einer vorübergehenden Übersteuerung. Der
+Programmsensor je Programm (das Ziel der Aktion `set_switch_points`) ist
+aktiviert, wenn das Programm beschreibbar ist. Standardmäßig deaktiviert ist
+nur der Solarbetrieb: der Diagnose-Binärsensor und, wo das Gerät ihn als
+beschreibbar meldet, der Schalter. Eindeutige IDs
 folgen `<gateway>:airConditioning:<path>`
 (`<gateway>:airConditioning:climate` für die Klimaentität,
 `<gateway>:pv:enable` für den Solarzustand). Erwartet, an einer echten
@@ -423,7 +425,8 @@ sonst aus, wenn einer von beiden nicht antwortet, sonst unbekannt. Die
 Attribute `cloud` und `local` zeigen den Zustand jedes Zugangs (Cloud:
 `reachable`, `not_answering`, `sign_in_unavailable`, `sign_in_required`,
 `paused`, `not_in_use`; lokal: `ready`, `not_ready`, `starting`,
-`certificate_changed`, `paused`, `sign_in_required`), und `cloud_failure`
+`certificate_changed`, `paused`, `sign_in_required` und `not_in_use`, wenn
+es keinen lokalen Zugang gibt), und `cloud_failure`
 die Kategorie der letzten fehlgeschlagenen Cloud-Aktualisierung, solange die
 Cloud nicht antwortet. Der Sensor wird selbst nie `unavailable`.
 
@@ -593,7 +596,7 @@ rohen Konfigurationsdaten.
 | Vorlauftemperatur Anlage, mit einer Wärmepumpe *Vorlauftemperatur Anlage (T0)* | Sensor | `/heatSources/actualSupplyTemperature` | Nein | Nein | 60 s |
 | Energiemanagement-Status | Sensor | `/heatSources/emStatus` | Nein | Nein | 60 s |
 | Wärmeerzeuger aktiv (gibt es auch bei Kesseln) | Sensor; bei einer Wärmepumpe deaktiviert angelegt (siehe [Standardaktivierung](#maturity-and-default-activation)) | `/heatSources/flameStatus` | Nein | Nein | 60 s |
-| Rücklauftemperatur | Sensor | `/heatSources/returnTemperature` | Nein | Nein | 60 s |
+| Rücklauf zum Wärmeerzeuger | Sensor | `/heatSources/returnTemperature` | Nein | Nein | 60 s |
 | Eintrittstemperatur passive Kühlung | Sensor | `/heatSources/passiveCooling/inflowTemp` | Nein | Nein | 60 s |
 | PV-Kontaktstatus | Sensor | `/heatSources/pvContactState` | Nein | Nein | 60 s |
 | Smart Function aktiv | Sensor oder Binärsensor | `/heatSources/smartFunction/active` | Nein | Nein | 60 s |
@@ -1037,9 +1040,8 @@ hinzugefügt.
 | Aktives Zeitprogramm | Sensor; Auswahl nur mit zwei lesbaren Programmen | `/heatingCircuits/{hc}/activeSwitchProgram` | Ja | Ja, A/B und jeder weitere Wert, den das Gateway aufführt, etwa `hp_optimized` („Kein Zeitprogramm“, erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
 | Regelungsart | Sensor und Auswahl (deaktiviert), nicht bei Raumreglern | `/heatingCircuits/{hc}/controlType` | Ja | Ja, die angebotenen Werte außer `ISRC` (erwartet, ungetestet); siehe [Heizungsbedienung](heating-controls.md#heizkurve-raumeinfluss-und-regelungsart-eines-kreises) | 5 min; Rücklesen nach einer Änderung |
 | Wunschtemperatur | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | Nein | Nein | 60 s |
-| Aktueller Heiz-/Kühlstatus | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | Nein | Nein | 60 s |
-| Heiz-/Kühlumschaltung | Sensor | `/heatingCircuits/{hc}/suWiSwitchMode` | Nein | Nein | 60 s |
-| Unterstützte Betriebsarten (Heizen/Kühlen) | Sensor | `/heatingCircuits/{hc}/heatCoolMode` | Nein | Nein | 60 s |
+| Sommer-/Winterbetrieb | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | Nein | Nein | 60 s |
+| Heiz-/Kühlbetrieb | Sensor | `/heatingCircuits/{hc}/heatCoolMode` | Nein | Nein | 60 s |
 | Heizsystem | Diagnosesensor | `/heatingCircuits/{hc}/heatingType` | Nein | Nein | nur beim Start |
 | Taupunkt (berechnet) | Abgeleiteter Temperatursensor | `roomtemperature` + `actualHumidity` | Nein | Nein | mit beiden 60-s-Eingängen |
 | Manueller Sollwert | Sensor und Zahlen-Bedienelement | `/heatingCircuits/{hc}/manualRoomSetpoint` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
@@ -1049,7 +1051,7 @@ hinzugefügt.
 | Name (nur wenn eingestellt) | Diagnosesensor | `/heatingCircuits/{hc}/name` | Ja | Nein | 5 min (15 min, solange alle seine Entitäten deaktiviert sind); nur beim Start, wenn als nur lesbar gemeldet |
 | Kreisname | Text-Bedienelement (deaktiviert) | `/heatingCircuits/{hc}/name` | Nur bei K30/K40 mit bekannter `valueConfig`-Kodierung | Ja (erwartet, ungetestet) | 5 min (15 min, solange alle seine Entitäten deaktiviert sind); Rücklesen nach einer Änderung |
 | Betriebsart | Sensor und Auswahl | `/heatingCircuits/{hc}/operationMode` | Ja | Ja | 5 min; gestaffeltes Rücklesen nach einer Änderung |
-| Betriebszustand | Sensor | `/heatingCircuits/{hc}/overallStatus` | Nein | Nein | 60 s |
+| Betriebsstatus | Sensor | `/heatingCircuits/{hc}/overallStatus` | Nein | Nein | 60 s |
 | Art des Zeitprogramms | Sensor | `/heatingCircuits/{hc}/switchProgramMode` | Ja | Im Zeitprogrammdialog nach einer Bestätigung (erwartet, ungetestet) | 5 min |
 | Name Zeitprogramm A | Sensor | `/heatingCircuits/{hc}/switchPrograms/nameA` | Ja | Nein | 5 min |
 | Zeitprogramm A (B) | Diagnose-Enum-Sensor; ein Programm mit Temperaturen (`absolute`) ist ein Temperatursensor | `/heatingCircuits/{hc}/switchPrograms/A` | Ja; aktiviert, wenn das Gateway es als beschreibbar meldet (nur bei der ersten Registrierung) | Ja, unter Konfigurieren und mit der Aktion `set_switch_points` | 15/30 min; geplante Stufe jede Minute lokal neu berechnet; Rücklesen nach einer Änderung |
@@ -1201,7 +1203,7 @@ wie eingestellt gespeichert (siehe [PointT-Warmwasser](pointt-hot-water.md)).
 | Kreisname | Text-Bedienelement (deaktiviert) | `/dhwCircuits/{dhw}/name` | Nur bei K30/K40 mit bekannter `valueConfig`-Kodierung | Ja (erwartet, ungetestet) | 5 min (15 min, solange alle seine Entitäten deaktiviert sind); Rücklesen nach einer Änderung |
 | Aktives Zeitprogramm | Sensor (deaktiviert) und Auswahl (standardmäßig aktiviert) | `/dhwCircuits/{dhw}/activeSwitchProgram` | Wo gemeldet (iCom: einmal je Kreis abgefragt) | Ja, A/B (erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
 | Betriebsart | Sensor und Auswahl | `/dhwCircuits/{dhw}/operationMode` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
-| Betriebszustand | Sensor | `/dhwCircuits/{dhw}/overallStatus` | Nein | Nein | 60 s |
+| Betriebsstatus | Sensor | `/dhwCircuits/{dhw}/overallStatus` | Nein | Nein | 60 s |
 | Temperaturabsenkung bei Störung | Sensor und Schalter | `/dhwCircuits/{dhw}/reduceTempOnAlarm` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
 | Solltemperatur Extra-Warmwasser | Sensor und Zahlen-Bedienelement | `/dhwCircuits/{dhw}/singleChargeSetpoint` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
 | Thermische Desinfektion | Sensor | `/dhwCircuits/{dhw}/tdMode` | Nein | Nein | 60 s |
@@ -1837,13 +1839,13 @@ für Home Assistant (`custom:heatpump-hydraulic-card`) hat eine Voreinstellung
 `bosch_buderus_heating`. Die Voreinstellung findet die Entitäten über ihre
 eindeutigen IDs in der Entitätsregistrierung und verwendet nur aktivierte
 Entitäten; Entitätsnamen, Entity-IDs und die Sprache spielen keine Rolle.
-Seit Version 0.19.0 der Karte
-([Pull Request #408](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/408))
-deckt die Voreinstellung Installationen mit nur der Cloud, mit der Cloud und
-einem lokalen Zugang und mit nur einem lokalen Zugang ab; frühere Versionen
-der Karte verwenden nur Cloud-Entitäten. Die aktualisierte Voreinstellung
-wurde an einer echten Installation live verglichen, während die Wärmepumpe
-heizte, und mit aufgezeichneten Zuständen für Abtauen, Warmwasser und
+Die Voreinstellung deckt Installationen mit nur der Cloud, mit der Cloud und
+einem lokalen Zugang und mit nur einem lokalen Zugang ab; dafür braucht sie
+Version 0.19.0 oder neuer der Karte
+([Pull Request #408](https://github.com/Sturmi77/heatpump-hydraulic-card/pull/408)).
+Ältere Versionen der Karte verwenden nur Cloud-Entitäten. Die aktualisierte
+Voreinstellung wurde an einer echten Installation live verglichen, während
+die Wärmepumpe heizte, und mit aufgezeichneten Zuständen für Abtauen, Warmwasser und
 Standby. Mit nur einem lokalen Zugang ist sie an einer echten Installation
 ungetestet.
 

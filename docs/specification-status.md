@@ -31,7 +31,8 @@ answers, and a new writing path is expected, untested on a real installation.
 
 ## Accepted deviations
 
-- Energy data is read every 5 minutes instead of every 10 minutes.
+- Energy data is read every 5 minutes (10 with the cloud-friendly profile)
+  instead of every 10 minutes.
 - Static values are read during discovery only and not again after 24 hours.
 
 Both deviations are accepted for this project. What stays in the Bosch or

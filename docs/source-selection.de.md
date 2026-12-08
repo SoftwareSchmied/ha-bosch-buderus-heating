@@ -60,15 +60,18 @@ werden.
   Diagnose zählt abweichende Paare; eine automatische Reaktion gibt es nicht.
 - Die Auswahl einer Quelle startet keine Anfrage, schaltet nie eine
   ausgeschaltete Verbindung ein und ändert nie, wohin geschrieben wird:
-  Geschrieben wird immer über die Cloud.
+  Geschrieben wird über die Cloud, außer bei einem iCom-Gateway (siehe
+  [Schreiben](#schreiben)).
 
 ## Cloud-Abfragen, während lokale Werte angezeigt werden
 
 Solange **Lokale Werte für vorhandene Entitäten** eingeschaltet ist und eine
 Entität den lokalen Wert eines gepaarten Messwerts zeigt, liest die Cloud diesen
-Messwert nur alle 15 Minuten statt jede Minute (im Profil Cloud-schonend alle 14
-Minuten, sieben seiner Zwei-Minuten-Intervalle). Messwerte aus Gruppen, die die
-Cloud ohnehin alle 15 Minuten oder seltener liest, behalten ihr Intervall.
+Messwert nur alle 15 Minuten statt jede Minute oder alle fünf Minuten. Im Profil
+Cloud-schonend wird ein Messwert der Zwei-Minuten-Gruppe alle 14 Minuten gelesen
+(sieben ihrer Intervalle), einer der Fünf-Minuten-Gruppe alle 15 Minuten.
+Messwerte aus Gruppen, die die Cloud alle zehn Minuten oder seltener liest,
+behalten ihr Intervall.
 
 - **Wechsel zum Cloud-Wert:** Ist der lokale Zugang nicht bereit oder
   fehlgeschlagen, ist der lokale Messwert abgelaufen oder passt er nicht, oder
@@ -398,7 +401,7 @@ bisher gespeichert, ohne Anfrage:
   lokalen Zugangs keinen neuen Cloud-Vergleich braucht. Rein lokale Sensoren von
   Messwerten, die die Cloud jetzt anbietet, laufen als Sensoren der Cloud
   weiter, mit ihrem aufgezeichneten Verlauf, wo das eindeutig ist (siehe
-  [Entitäten](entities.md)).
+  [Entitäten](entities.de.md)).
 
 Eine in einem Eintrag lokal eingerichtete Anlage lässt sich nicht in einem
 anderen Eintrag über die Cloud hinzufügen; füge den Cloud-Zugang in dem Eintrag
@@ -458,7 +461,7 @@ Dann:
 - Messwerte, die die Cloud angeboten hat, behalten ihre Entitäten und IDs,
   sodass ihr Verlauf weiterläuft; die übrigen Messwerte sind eigene rein lokale
   Sensoren, wie unter [Messwerte, die nur der lokale Zugang
-  liefert](entities.md#readings-only-the-local-access-provides) beschrieben;
+  liefert](entities.de.md#werte-die-nur-der-lokale-zugang-liefert) beschrieben;
 - die Entitäten sind schreibgeschützt: Es gibt keine Bedienelemente, nichts wird
   geschrieben, und sie fragen nichts bei der Cloud an (ein eingeschalteter
   Cloud-Zugang versucht wie bisher weiter, sie zu erreichen);

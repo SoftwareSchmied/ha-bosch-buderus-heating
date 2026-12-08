@@ -2,21 +2,20 @@
 
 # Zone and hot water readings / Raumzonen- und Warmwasseranzeigen
 
-Ich habe den vorhandenen Katalog um die ausgeschriebenen Pfadbestandteile
-`heating` und `cooling` der Raumzonen und um die Anzeige des
-Warmwasser-Gerätetyps ergänzt. Die bisherigen kürzeren Varianten `heat`,
-`cool` und `heatCool` bleiben unterstützt und behalten ihre bestehenden
-Kennungen.
+Der Katalog enthält die ausgeschriebenen Pfadbestandteile `heating` und
+`cooling` der Raumzonen und die Anzeige des Warmwasser-Gerätetyps. Die kürzeren
+Varianten `heat`, `cool` und `heatCool` werden ebenfalls unterstützt und
+behalten ihre Kennungen.
 
-| Neue Pfade | Darstellung |
+| Pfade | Darstellung |
 |---|---|
-| `/zones/{zone}/heating/manualRoomSetpoint` | Manueller Heizsollwert |
-| `/zones/{zone}/heating/temporaryRoomSetpoint` | Vorübergehender Heizsollwert |
-| `/zones/{zone}/heating/operationMode` | Heizbetriebsart |
-| `/zones/{zone}/cooling/manualRoomSetpoint` | Manueller Kühlsollwert |
-| `/zones/{zone}/cooling/temporaryRoomSetpoint` | Vorübergehender Kühlsollwert |
-| `/zones/{zone}/cooling/operationMode` | Kühlbetriebsart |
-| `/dhwCircuits/{dhw}/dhwType` | Warmwasser-Gerätetyp, standardmäßig deaktiviert |
+| `/zones/{zone}/heating/manualRoomSetpoint` | Heizen: Manueller Sollwert |
+| `/zones/{zone}/heating/temporaryRoomSetpoint` | Heizen: Vorübergehender Sollwert |
+| `/zones/{zone}/heating/operationMode` | Heizen: Betriebsart |
+| `/zones/{zone}/cooling/manualRoomSetpoint` | Kühlen: Manueller Sollwert |
+| `/zones/{zone}/cooling/temporaryRoomSetpoint` | Kühlen: Vorübergehender Sollwert |
+| `/zones/{zone}/cooling/operationMode` | Kühlen: Betriebsart |
+| `/dhwCircuits/{dhw}/dhwType` | Warmwasser-Gerätetyp (standardmäßig deaktiviert) |
 
 Die Temperaturfelder benötigen `floatValue` mit der Einheit `C`, weil die
 Zonen-Bedienelemente sie in Celsius schreiben und bestätigen (eine Antwort in
@@ -55,20 +54,19 @@ Warmwasser-Gerätetypen steht noch aus.
 
 ## English
 
-I added the explicit `heating` and `cooling` zone resource variants and
-the DHW device-type reading to the existing catalog. The existing shorter
-variants `heat`, `cool` and `heatCool` stay supported and keep their
-entity identities.
+The catalog contains the explicit `heating` and `cooling` zone resource variants
+and the DHW device-type reading. The shorter variants `heat`, `cool` and
+`heatCool` are supported as well and keep their entity identities.
 
-| New paths | Shown as |
+| Paths | Shown as |
 |---|---|
-| `/zones/{zone}/heating/manualRoomSetpoint` | Manual heating setpoint |
-| `/zones/{zone}/heating/temporaryRoomSetpoint` | Temporary heating setpoint |
-| `/zones/{zone}/heating/operationMode` | Heating mode |
-| `/zones/{zone}/cooling/manualRoomSetpoint` | Manual cooling setpoint |
-| `/zones/{zone}/cooling/temporaryRoomSetpoint` | Temporary cooling setpoint |
-| `/zones/{zone}/cooling/operationMode` | Cooling mode |
-| `/dhwCircuits/{dhw}/dhwType` | DHW device type, disabled by default |
+| `/zones/{zone}/heating/manualRoomSetpoint` | Heating: Manual setpoint |
+| `/zones/{zone}/heating/temporaryRoomSetpoint` | Heating: Temporary setpoint |
+| `/zones/{zone}/heating/operationMode` | Heating: Operation mode |
+| `/zones/{zone}/cooling/manualRoomSetpoint` | Cooling: Manual setpoint |
+| `/zones/{zone}/cooling/temporaryRoomSetpoint` | Cooling: Temporary setpoint |
+| `/zones/{zone}/cooling/operationMode` | Cooling: Operation mode |
+| `/dhwCircuits/{dhw}/dhwType` | Hot-water device type (disabled by default) |
 
 Temperature readings require numeric Celsius resources (`floatValue` with
 the unit `C`), as the zone controls write and confirm them in Celsius (a

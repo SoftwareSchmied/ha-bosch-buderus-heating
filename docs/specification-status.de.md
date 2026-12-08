@@ -32,7 +32,8 @@ erwartet, aber an keiner echten Anlage getestet.
 
 ## Akzeptierte Abweichungen
 
-- Energiedaten werden alle 5 Minuten statt alle 10 Minuten gelesen.
+- Energiedaten werden alle 5 Minuten (10 im Cloud-schonenden Profil) statt
+  alle 10 Minuten gelesen.
 - Statische Werte werden nur bei der Erkennung gelesen und nicht erneut nach
   24 Stunden.
 

@@ -83,6 +83,12 @@ Modern and ICOM identifiers remain separate. Equal dates alone do not prove
 that two different source formats refer to the same setting, so they are not
 silently merged.
 
+The delete action is a button in the dialog. It appears only when the slot's
+delete resource reports write permission (on iCom also without a delete
+resource, see below), and opens the confirmation. There is no additional
+action menu. WDDW2 has an on/off switch and a dialog for this mode, because
+the device stores no periods there.
+
 Each slot's settings also show as disabled diagnostic sensors named with
 the number of the slot: **System – Holiday 2 – Heating** (`hcMode`),
 **System – Holiday 2 – Hot water** (`dhwMode`), **System – Holiday 2 –
@@ -370,10 +376,10 @@ Moderne und ICOM-Kennungen bleiben getrennt. Gleiche Tage allein belegen nicht,
 dass zwei verschiedene Quellformate dieselbe Einstellung meinen; sie werden
 deshalb nicht stillschweigend zusammengeführt.
 
-Die Löschaktion bleibt als Button im Dialog. Sie erscheint nur, wenn die
+Die Löschaktion ist ein Button im Dialog. Sie erscheint nur, wenn die
 zugehörige Löschressource Schreibrechte meldet (bei iCom auch ohne
 Löschressource, siehe unten), und öffnet die Bestätigung. Es gibt kein
-zusätzliches Aktionsmenü. WDDW2 erhält einen Ein-/Aus-Schalter und einen Dialog
+zusätzliches Aktionsmenü. WDDW2 hat einen Ein-/Aus-Schalter und einen Dialog
 für diesen Modus, weil das Gerät dort keine Zeiträume speichert.
 
 Die Einstellungen jedes Speicherplatzes erscheinen außerdem als deaktivierte

@@ -29,10 +29,9 @@ dem Zahnradsymbol (**Konfigurieren**):
 Bei einem solchen Eintrag sagt „Neu konfigurieren“ im Drei-Punkte-Menü nur, wo
 diese Einstellungen liegen (**Konfigurieren → Verbindungen**), und ändert
 nichts. Die normale Erneuerung des Tokens lädt die Integration nicht neu; die
-[Änderungen an der Wiederherstellung aus der
-Entwicklung](connection-recovery.md) behalten den gemeinsamen Token-Manager über
-Wiederholungen der Einrichtung und Neuladen hinweg, solange die Zugangsdaten
-noch übereinstimmen.
+[Verbindungswiederherstellung](connection-recovery.md#deutsch) behält den
+gemeinsamen Token-Manager über Wiederholungen der Einrichtung und Neuladen
+hinweg, solange die Zugangsdaten noch übereinstimmen.
 
 ## Ältere Einträge: Neu konfigurieren
 
@@ -48,7 +47,7 @@ Gateway-Auswahl und das Abfrageprofil und lädt seine Ressourcen neu:
 
 Home Assistant lädt zuerst die aktuelle Gateway-Liste aus der PointT-Cloud. Im
 nächsten Dialog prüfst du die App-Marke, die ausgewählten Gateways und das
-Abfrageprofil. Wähle „Absenden“, auch wenn sich keine Einstellung ändern muss:
+Abfrageprofil. Wähle **OK**, auch wenn sich keine Einstellung ändern muss:
 Die Integration lädt neu und liest für jedes ausgewählte Gateway den
 vollständigen Ressourcenbaum. Neu hinzugekommene unterstützte Werte werden zu
 Entitäten. Registry-Einträge bewusst abgewählter Gateways werden entfernt. Ein
@@ -61,23 +60,24 @@ und die oben genannten Einstellungen liegen unter
 
 ## Anlage neu durchsuchen
 
-Einträge mit Verbindungen bieten in ihren Optionen **Anlage neu durchsuchen**
-an. Es durchsucht die Anlage noch einmal nach Teilen und Werten, ohne Neuladen:
-Jeder laufende Cloud-Zugang plant mit seiner nächsten regulären Aktualisierung
-eine Erkennung, und jeder laufende lokale Zugang durchsucht seine Ressourcen in
-seinen üblichen Suchfenstern erneut. Eine iCom-Anlage, die vollständig über
-ihren lokalen Zugang gelesen wird (ohne Cloud-Konto oder mit entferntem oder
-ausgeschaltetem Cloud-Zugang), sucht über diesen Zugang: dieselbe Erkennung wie
-über die Cloud, vom Gateway gelesen. Ein iCom-Zugang neben einer laufenden Cloud
-durchsucht seine Kreise erneut und fragt die Werte, die er vorher nicht
-angeboten hat, sofort noch einmal ab: auch die Werte, die nur vorübergehend
-fehlen, und die Werte, die er für die Cloud liest und die er verweigert hat. Die
-Suche hält die üblichen Grenzen für Anfragen ein. Sie entfernt nie eine Entität:
-Ein Wert, den sie nicht wiederfindet, bleibt und wird weiter gelesen, bis seine
-eigene Antwort sagt, dass es ihn nicht mehr gibt. Während Anfragen pausiert sind
-(zum Beispiel nachdem die Cloud um eine Pause gebeten hat oder während das
-lokale Lesebudget pausiert), während bereits eine Suche läuft oder wenn kein
-Zugang bereit ist, sagt der Dialog das und startet nichts.
+Einträge im aktuellen Format bieten in ihren Optionen
+**Anlage neu durchsuchen** an. Es durchsucht die Anlage noch einmal nach Teilen
+und Werten, ohne Neuladen: Jeder laufende Cloud-Zugang plant mit seiner
+nächsten regulären Aktualisierung eine Erkennung, und jeder laufende lokale
+Zugang durchsucht seine Ressourcen in seinen üblichen Suchfenstern erneut. Eine
+iCom-Anlage, die vollständig über ihren lokalen Zugang gelesen wird (ohne
+Cloud-Konto oder mit entferntem oder ausgeschaltetem Cloud-Zugang), sucht über
+diesen Zugang: dieselbe Erkennung wie über die Cloud, vom Gateway gelesen. Ein
+iCom-Zugang neben einer laufenden Cloud durchsucht seine Kreise erneut und
+fragt die Werte, die er vorher nicht angeboten hat, sofort noch einmal ab: auch
+die Werte, die nur vorübergehend fehlen, und die Werte, die er für die Cloud
+liest und die er verweigert hat. Die Suche hält die üblichen Grenzen für
+Anfragen ein. Sie entfernt nie eine Entität: Ein Wert, den sie nicht
+wiederfindet, bleibt und wird weiter gelesen, bis seine eigene Antwort sagt,
+dass es ihn nicht mehr gibt. Während Anfragen pausiert sind (zum Beispiel
+nachdem die Cloud um eine Pause gebeten hat oder während das lokale Lesebudget
+pausiert), während bereits eine Suche läuft oder wenn kein Zugang bereit ist,
+sagt der Dialog das und startet nichts.
 
 ## Abfrageprofile
 
@@ -106,8 +106,10 @@ PointT-Cloud wiederholt Ratenlimits meldet.
 
 Nach drei von der Cloud gemeldeten Ratenlimits innerhalb von 24 Stunden legt die
 Integration einen Hinweis unter „Einstellungen → System → Reparaturen“ an. Der
-angebotene Reparaturablauf kann das betroffene Konto auf die Cloud-schonende
-Abfrage umstellen und die Integration danach neu laden. Anfragen, die eine
+angebotene Reparaturablauf stellt den betroffenen Cloud-Zugang auf die
+Cloud-schonende Abfrage um; nur dieser Zugang verbindet sich neu, andere
+Verbindungen bleiben aktiv (ein Eintrag im älteren Format wird neu geladen).
+Anfragen, die eine
 laufende Pause vor dem Senden zurückgehalten hat, zählen nicht. Ist das
 Cloud-schonende Profil bereits aktiv, wird der Hinweis nicht angelegt, weil die
 Reparatur nichts ändern würde; die Pausen selbst gelten weiterhin.

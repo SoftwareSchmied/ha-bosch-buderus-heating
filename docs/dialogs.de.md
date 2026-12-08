@@ -9,7 +9,7 @@ Dialog verhält.
 - Jedes Menü unterhalb des Hauptmenüs endet mit **← Zurück**. Jedes
   Auswahlformular unter dem Hauptmenü (Urlaubszeiten, Zeitprogramme,
   Zeitprogramme der Raumregler, die Bedienung der Anlage, die Token-Liste eines
-  Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht mehr der
+  Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht der
   ganze Dialog mit X geschlossen werden muss.
 - Formulare, auf die ein weiteres Formular folgt, zeigen „Weiter“; das Formular,
   das speichert, zeigt die Schaltfläche, die den Schritt beendet.
@@ -165,7 +165,10 @@ Mit einer Wallbox hat das Einstellungsmenü den Schritt **Wallbox**. Er erlaubt
 der Integration, sich vor einem Start zu authentifizieren (standardmäßig aus),
 und nimmt den optionalen Authentifizierungsnamen aus der App des Anbieters auf.
 Ohne diese Erlaubnis bleibt die Start-Schaltfläche an einer Wallbox, die eine
-Authentifizierung verlangt, nicht verfügbar. Das Formular gilt jeweils nur für
+Authentifizierung verlangt, nicht verfügbar. **Ladeverlauf lesen**
+(standardmäßig aus) liest etwa alle 30 Minuten (bei Cloud-schonender Abfrage
+alle 60 Minuten) die letzte Ladung und die Netz- und Solarenergie des
+laufenden Monats. Das Formular gilt jeweils nur für
 eine Wallbox; bei mehr als einer Wallbox fragt der Schritt zuerst, welche. Eine
 später hinzugefügte Wallbox startet mit den Standardwerten. Siehe
 [Wallboxen](pointt-wallboxes.md).

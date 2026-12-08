@@ -30,8 +30,8 @@ Gas-, Hybrid-, Solar-, Pool- und Lüftungsanlagen.
    lokale Zugang als beschäftigt meldet, wird im selben Lauf noch zweimal
    abgefragt, sodass nach dem ersten Lauf alle Zeitraum-Entitäten existieren.
    Danach werden jede Stunde zur Minute 20 die Stunden der letzten zwei Tage
-   erneut gelesen, aber nur für die Aufzeichnungen, die etwas braucht: die
-   der aktivierten Zeitraum-Entitäten und, für die Arbeitszahlen, die neun
+   erneut gelesen, aber nur für die gebrauchten Aufzeichnungen: die der
+   aktivierten Zeitraum-Entitäten und, für die Arbeitszahlen, die neun
    Energie-Aufzeichnungen; bei eingeschalteter Übernahme jede Aufzeichnung.
    Mit den Standard-Entitäten sind das an einer typischen Wärmepumpe etwa
    neun Abrufe je Stunde (etwa 20 mit eingeschalteter Übernahme, etwa 21 mit
@@ -40,8 +40,9 @@ Gas-, Hybrid-, Solar-, Pool- und Lüftungsanlagen.
    gelesen, sobald sie wieder gebraucht wird.
    Etwa fünf Minuten nach dem Start werden die gebrauchten Aufzeichnungen
    noch einmal gelesen (außer der stündliche Lauf kommt früher): Eine
-   vergangene Stunde zählt erst nach zwei Abrufen mit demselben Wert, gestern
-   wird so dann gezeigt statt erst nach dem nächsten stündlichen Lauf.
+   vergangene Stunde zählt erst nach zwei Abrufen mit demselben Wert, so
+   erscheint der gestrige Tag schon dann und nicht erst nach dem nächsten
+   stündlichen Lauf.
    Entitäten, die nach einem Lauf hinzukommen, erhalten ihre Werte sofort aus
    dem bereits Gelesenen. Ein Lauf, der lokal nichts zu lesen hat (zum
    Beispiel nur eine *(berechnet)*-Entität aktiviert), weicht nie auf die
@@ -54,8 +55,7 @@ Gas-, Hybrid-, Solar-, Pool- und Lüftungsanlagen.
    - der Startlauf liest gestern einmal je Aufzeichnung (um sie zu finden),
      ohne zweiten Lauf fünf Minuten später;
    - jede Stunde gestern, bis es bestätigt ist (danach wie ein älterer Tag
-     höchstens zweimal am Tag), nur für die Aufzeichnungen, die etwas
-     braucht;
+     höchstens zweimal am Tag), nur für die gebrauchten Aufzeichnungen;
    - heute nur für eine aktivierte Entität *aktueller Monat* oder *aktuelles
      Jahr* oder bei eingeschalteter Übernahme;
    - den Verlauf (ältere Monate, Jahre und, mit der Übernahme, ältere Tage)
