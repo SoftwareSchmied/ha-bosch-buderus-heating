@@ -47,10 +47,10 @@
   {
     "icon": "reliable",
     "title": "Built to be relied on",
-    "text": "Fault notifications, 19 languages, 21,000+ automated tests.",
+    "text": "Fault notifications, 19 languages, 26,000+ automated tests.",
     "de": {
       "title": "Gebaut, um sich darauf zu verlassen",
-      "text": "Störungsmeldungen, 19 Sprachen, über 21.000 automatisierte Tests."
+      "text": "Störungsmeldungen, 19 Sprachen, über 26.000 automatisierte Tests."
     }
   }
 ]

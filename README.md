@@ -33,7 +33,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png">
-  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 21,000 automated tests.">
+  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 26,000 automated tests.">
 </picture>
 
 - **Local, with fallback** – K40/MX400 and iCom gateways (KM200 …) in your home network – keeps running when the cloud is down.
@@ -41,7 +41,7 @@
 - **Energy and COP** – Live COP, defrosts and the heat pump's own recordings as statistics.
 - **Schedules and holidays** – Programs with switch points, holidays in a calendar.
 - **Safe changes** – Checked against limits, sent once, confirmed by read-back.
-- **Built to be relied on** – Fault notifications, 19 languages, 21,000+ automated tests.
+- **Built to be relied on** – Fault notifications, 19 languages, 26,000+ automated tests.
 
 <table>
   <tr>
