@@ -1,10 +1,10 @@
 name: Documentation site
 
 # Builds the documentation site (website/, pages from docs/) for every change
-# of the documentation and deploys it to GitHub Pages from main and for each
-# release. The deployment runs only once GitHub Pages is switched on for this
-# repository with "GitHub Actions" as its source; until then the build alone
-# checks the pages and their links.
+# of the documentation and deploys it to GitHub Pages from main, after each
+# documentation change or when started by hand. The deployment runs only once
+# GitHub Pages is switched on for this repository with "GitHub Actions" as its
+# source; until then the build alone checks the pages and their links.
 on:
   push:
     branches: [main]
@@ -17,8 +17,6 @@ on:
       - "docs/**"
       - "website/**"
       - ".github/workflows/pages.yml"
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -67,7 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           deploy=false
-          if [ "${EVENT}" = release ] || { [ "${EVENT}" != pull_request ] && [ "${REF}" = refs/heads/main ]; }; then
+          if [ "${EVENT}" != pull_request ] && [ "${REF}" = refs/heads/main ]; then
             source="$(gh api "repos/${REPOSITORY}/pages" --jq .build_type 2>/dev/null)" || source=""
             echo "GitHub Pages source: ${source:-not switched on}"
             [ "${source}" = workflow ] && deploy=true
