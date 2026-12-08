@@ -1567,11 +1567,9 @@ Die Namen folgen dem Wortlaut des Info-Menüs des Reglers (MX400); ein selbst
 gesetzter Name bleibt:
 
 - Deutsch: *Kompressor* statt *Verdichter* in jedem Namen, wie am Regler (zum
-  Beispiel *Kompressorlaufzeit Heizen*), und *HK1* für Heizkreis 1 in den
-  Namen von Signalen (*Volumenstrom HK1 (PC1)*).
+  Beispiel *Kompressorlaufzeit Heizen*).
 - Englisch: *Drip pan temperature (TA4)*, wie der *Drip pan heater (EA0)*;
-  *Flow rate HC1 (PC1)* und *Heating circuit pump HC1 (PC1)*; das *4-way
-  valve* des Hybridmanagers.
+  das *4-way valve* des Hybridmanagers.
 - *Primary flow rate (PC0)* / *Volumenstrom primär (PC0)* für den Durchfluss
   des Wärmeerzeugers (`…/pumpVolumeFlow`), den seine zweite Quelle
   *Volumenstrom primär (PC0, Signal)* wiederholt.
@@ -1807,11 +1805,12 @@ Ein selbst gesetzter Name bleibt.
 | PC0 | Primäre Heizungspumpe und ihr Durchfluss | Volumenstrom primär (PC0), Primäre Heizungspumpe (PC0) |
 | EA0 | Kondensatwannenheizung | Kondensatwannenheizung (EA0) |
 
-Die Entity-ID der primären Vorlauftemperatur endet weiterhin auf
-`…additional_heater_flow_temperature`, obwohl der Wert TC1 ist, der Vorlauf
-der Wärmepumpe; die Entity-ID der Luftansaugtemperatur endet auf
-`…evaporator_temperature`, obwohl der Wert TL2 ist. Die IDs bleiben aus
-Kompatibilitätsgründen. Die Temperaturen der Flüssigkeitsleitung behalten die
+Eine neue Installation bekommt Entity-IDs aus diesen Namen, bei deutscher
+Systemsprache zum Beispiel `…_vorlauftemperatur_primar_tc1` und
+`…_luftansaugtemperatur_tl2`. Bei einer Installation, die von 0.8.x aktualisiert
+wurde, endet die Entity-ID der primären Vorlauftemperatur (TC1) weiterhin auf
+`…additional_heater_flow_temperature` und die der Luftansaugtemperatur (TL2)
+auf `…evaporator_temperature`. Die Temperaturen der Flüssigkeitsleitung behalten die
 Codes TR3 und TR4.
 
 Nicht jede Anlage misst mit demselben Pfad dasselbe. Die Vorlauftemperatur der

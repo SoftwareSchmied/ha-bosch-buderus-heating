@@ -85,8 +85,8 @@ The [Air-family fans](bacon-air-purifiers.md) and
 [Dry-family dehumidifiers](bacon-dehumidifiers.md) are included as well;
 physical checks remain open.
 
-This list documents the state observed on a real installation on August 16,
-2026. The integration creates entities dynamically, so other systems may expose
+This list documents the state observed on a real installation on
+August 16, 2026. The integration creates entities dynamically, so other systems may expose
 more, fewer, or different entities.
 
 `{hc}`, `{dhw}`, and `{hs}` represent the heating circuits, domestic-hot-water
@@ -1397,11 +1397,9 @@ The names follow the wording of the controller's Info menu (MX400); a name
 you set yourself stays:
 
 - German: *Kompressor* instead of *Verdichter* in every name, as on the
-  controller (for example *Kompressorlaufzeit Heizen*), and *HK1* for heating
-  circuit 1 in the names of signals (*Volumenstrom HK1 (PC1)*).
+  controller (for example *Kompressorlaufzeit Heizen*).
 - English: *Drip pan temperature (TA4)*, like the *Drip pan heater (EA0)*;
-  *Flow rate HC1 (PC1)* and *Heating circuit pump HC1 (PC1)*; the hybrid
-  manager's *4-way valve*.
+  the hybrid manager's *4-way valve*.
 - *Primary flow rate (PC0)* / *Volumenstrom primär (PC0)* for the flow of the heat source (`…/pumpVolumeFlow`), which
   its second source *Primary flow rate (PC0, signal)* repeats.
 - The season signal `SC.SeasonOpt.Mode` is *Current heating/cooling status
@@ -1620,11 +1618,11 @@ yourself stays.
 | PC0 | Primary heating pump and its flow | Primary flow rate (PC0), Primary heating pump (PC0) |
 | EA0 | Drip pan heater | Drip pan heater (EA0) |
 
-The entity ID of the primary supply temperature still ends in
-`…additional_heater_flow_temperature` although the reading is TC1, the flow of
-the heat pump; the entity ID of the air intake temperature ends in
-`…evaporator_temperature` although the reading is TL2. The IDs stay for
-compatibility. The liquid line temperatures keep the codes TR3 and TR4.
+A new installation gets entity IDs from these names, for example
+`…_primary_supply_temperature_tc1` and `…_air_intake_temperature_tl2`. On an
+installation updated from 0.8.x the primary supply temperature (TC1) keeps
+an entity ID ending in `…additional_heater_flow_temperature` and the air
+intake temperature (TL2) one ending in `…evaporator_temperature`. The liquid line temperatures keep the codes TR3 and TR4.
 
 Not every plant measures the same with the same path. The system supply
 temperature carries T0 only when a heat source reports itself as a heat pump

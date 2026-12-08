@@ -18,6 +18,12 @@ family and does not change existing entity IDs or the selected device layout.
 | Salt warning | Interpret valid inputs as Float, compare their integer parts and use 20% only when the threshold resource is absent. Known failed, stale or malformed sources remain unknown. |
 | Setup text | German and English now explain that controls depend on the model and reported capabilities. |
 
+Partial reports now add to the last confirmed fields, and each field keeps its
+own age. With valid values the salt warning compares the whole-number parts:
+20.9 percent salt at a threshold of 20 percent already raises a warning.
+Without the threshold resource, 20 percent applies. A known source that failed
+or is stale is not replaced by it. The readings themselves keep their decimals.
+
 The eight BACON fixture files now contain the actual sensor envelope. Their
 values remain synthetic. The tests exercise this format through normal ingest
 and the existing local MQTT/WebSocket transport harness. Additional regressions
@@ -25,13 +31,8 @@ cover out-of-order samples, partial reports, missing fields, field aging,
 connection changes, configuration outages, cancellation and Fahrenheit service
 calls.
 
-Final local validation: 3,036 automated cases passed, including separately
-counted parameter variants, with 96.83% combined statement and branch coverage.
-Ruff, format validation, strict Mypy (80 files), reproducible packaging and
-import from an isolated ZIP installation passed. The separate rule check
-passed all 707 filter cases and all 13 selected salt cases. German and English
-have the same 585 translation keys and matching placeholders. No physical
-device test was performed for these corrections.
+I checked these corrections with automated tests, not on a real device, and
+sent no real write commands to devices for them.
 
 <!-- site:de -->
 
@@ -71,18 +72,5 @@ Teilmeldungen, fehlende Felder, das Altern von Feldern, Verbindungswechsel,
 Ausfälle während der Konfiguration, Abbrüche und Dienstaufrufe in Fahrenheit
 ab.
 
-Abschließende lokale Prüfung: 3.036 automatisierte Fälle bestanden,
-einschließlich separat gezählter Parametervarianten, mit 96,83 % kombinierter
-Anweisungs- und Zweigabdeckung. Ruff, Formatprüfung, striktes Mypy (80
-Dateien), reproduzierbare Paketerstellung und der Import aus einer isolierten
-ZIP-Installation waren erfolgreich. Die separate Regelprüfung bestand alle 707
-Filterfälle und alle 13 ausgewählten Salzfälle. Deutsch und Englisch haben
-dieselben 585 Übersetzungsschlüssel mit übereinstimmenden Platzhaltern. Für
-diese Korrekturen wurde kein Test an einem echten Gerät durchgeführt.
-
-Diese Korrekturen ersetzen keine Geräteprüfung. Liveverhalten, Wiederverbindung
-und Schreibwirkung der neuen Gerätefamilien sind weiterhin an passenden Geräten
-zu bestätigen. Auch die Bedeutung der Aktivmeldung für laufende
-Messwertübermittlung bleibt offen. Jedes PointT-Gateway behält ein
-Anlagengerät. Ich habe für diese Korrekturen keine realen Schreibbefehle an
-Geräte gesendet.
+Diese Korrekturen habe ich mit automatisierten Tests geprüft, nicht an einem
+echten Gerät; reale Schreibbefehle an Geräte habe ich dafür nicht gesendet.

@@ -293,7 +293,7 @@ type.
 |---|---|---|
 | `battery` `low` / `ok` / `unknown` | Binary sensor "Battery low" (on, off, unknown) | enabled, diagnostic |
 | `signal` 0 to 100 | Sensor "Radio signal" in % | disabled, diagnostic |
-| `/devices/device<id>/versionFirmware` | Firmware version of the device and its sensor | as before |
+| `/devices/device<id>/versionFirmware` | Firmware version on the device page and sensor "Firmware version" | disabled, diagnostic |
 
 An entity exists only for a value the device reports. The list is read
 hourly. A temporary failure keeps the last state within its validity; a
@@ -662,7 +662,7 @@ Funkempfänger oder Funkgerät bei jedem anderen Typ.
 |---|---|---|
 | `battery` `low` / `ok` / `unknown` | Binärsensor „Batterie schwach“ (ein, aus, unbekannt) | aktiviert, Diagnose |
 | `signal` 0 bis 100 | Sensor „Funksignal“ in % | deaktiviert, Diagnose |
-| `/devices/device<id>/versionFirmware` | Firmwareversion des Geräts und ihr Sensor | wie bisher |
+| `/devices/device<id>/versionFirmware` | Firmwareversion auf der Geräteseite und Sensor „Firmwareversion“ | deaktiviert, Diagnose |
 
 Eine Entität gibt es nur für einen Wert, den das Gerät meldet. Die Liste wird
 stündlich gelesen. Ein vorübergehender Fehler behält den letzten Zustand

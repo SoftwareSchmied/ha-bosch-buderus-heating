@@ -746,8 +746,9 @@ the daily energy history and imports it as long-term statistics. This comes on
 top of the regular polling. The first cycle runs 15 minutes after the start,
 later cycles at most every 3 hours. A cycle sends at most 8 requests; the
 shared transport may repeat one of them once after a 5xx answer or a timeout,
-so a cycle makes at most 16 HTTP attempts. A first filling reaches back at most
-400 days. While the cloud cannot be used (sign-in, pause, rate limit, outage)
+so a cycle makes at most 16 HTTP attempts. A first filling reads every day the
+controller keeps, page by page from its oldest day, over as many cycles as it
+takes. While the cloud cannot be used (sign-in, pause, rate limit, outage)
 a cycle waits and is tried again after one hour; a rate limit answered to the
 history pauses the whole cloud access like any other. The import position is
 stored, so a restart neither reads the history again nor waits less. The
@@ -942,8 +943,8 @@ start from 0.9.0 on; the log notes this once at info level, and the
 connection restarts once for it. The profile can be changed in the options;
 a choice made there is kept and never switched again. After a cycle
 with a timeout, the next cycle reads batches half as large, at least 10 paths;
-after three error-free cycles in a row the size doubles step by step back to
-30. During an outage the circuit breaker pauses 5, 10, 20 and at most 30
+after three error-free cycles in a row the size doubles step by step back
+to 30. During an outage the circuit breaker pauses 5, 10, 20 and at most 30
 minutes and starts again at 5 minutes after the first usable cycle. Writes
 are read back after 1, 2, 3 and 4 seconds; the overall deadline of a holiday
 change there is 200 instead of 180 seconds. I checked this with simulated

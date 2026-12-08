@@ -46,9 +46,9 @@ cause or prove that the corrections below explain either incident.
   Explicit unchanged reconfiguration still runs rediscovery. Repair flows
   schedule one reload, avoiding a second reload from the listener.
 
-I replaced the deprecated reload helper behind the Home Assistant 2026.12
-warning. Tests verify the absence of that warning on the current test version;
-this is not a claim of complete compatibility with an unreleased HA version.
+I replaced the deprecated reload helper that Home Assistant warned about for
+version 2026.12. A test checks that a renewed sign-in no longer reports the
+deprecated use.
 
 ### Sign-in renewal
 
@@ -226,10 +226,9 @@ Korrekturen diese konkreten Vorfälle erklären.
   Neukonfigurieren startet auch ohne Änderungen eine Discovery. Reparaturen
   planen nur einen Neuladevorgang.
 
-Ich habe die veraltete Neuladefunktion ersetzt, die hinter der Warnung für Home
-Assistant 2026.12 stand. Tests prüfen, dass diese Warnung in der aktuellen
-Testversion nicht mehr erscheint; das ist keine Behauptung vollständiger
-Kompatibilität mit einer noch unveröffentlichten Home-Assistant-Version.
+Ich habe die veraltete Neuladefunktion ersetzt, vor der Home Assistant für
+Version 2026.12 gewarnt hat. Ein Test prüft, dass eine erneute Anmeldung keine
+veraltete Nutzung mehr meldet.
 
 ### Token-Erneuerung
 

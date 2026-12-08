@@ -444,18 +444,12 @@ set up in summer gets the thermostat as well.
 Automated tests include a complete Home Assistant browser flow against a
 simulated gateway, covering repeated applies, retained invalid drafts,
 uncertain writes and recovery through regular polling.
-I installed this build on Home Assistant 2026.10.3 and tested the first
-heating circuit of a real installation in manual mode. Applying 19.0 to 18.5 °C in the controls dialog
-was confirmed by appliance read-back and both the number and climate entities.
-In the repeated test, I used the native climate dialog's plus button to restore
-19.0 °C. The manufacturer's app showed both 18.5 °C and the restored 19.0 °C.
-A conditional, timed restore in Home Assistant also protected both tests
-independently of the browser; it restored the value during the first test.
-This does not confirm mode changes, other circuits or other appliances.
-
-This practical check also caught lost keyboard focus after Apply. I corrected
-it and verified Escape directly after Apply and Reload values in the real
-browser and the automated Home Assistant test, without an extra click.
+I tested the controls dialog on the first heating circuit of a real
+installation in manual mode. Changing 19.0 to 18.5 °C was confirmed by
+read-back from the appliance and by both the number and the climate entity;
+I then restored 19.0 °C with the plus button of the climate dialog. The
+manufacturer's app showed both values. This does not confirm mode changes,
+other circuits or other appliances.
 
 ### Heating-circuit climates in HomeKit
 
@@ -689,8 +683,8 @@ heating switch is an ordinary control.
 
 - **Silent mode: power reduction** (`/system/silentMode/powerReduction`), a
   whole percentage within the limits the gateway reports (both between 0 and
-  100). Without a step reported by the gateway the value moves in steps of
-  10. The silent mode switch itself is a separate entity.
+  100). Without a step reported by the gateway the value moves in steps
+  of 10. The silent mode switch itself is a separate entity.
 - **Silent mode: start time** and **Silent mode: stop time**
   (`/system/silentMode/startTime` and `stopTime`), numbers in minutes with the
   limits the gateway reports (within one day). The integration does not
@@ -1929,20 +1923,12 @@ Die automatisierten Tests enthalten einen vollständigen Browserdurchlauf
 mit Home Assistant und einer simulierten Anlage. Dabei werden wiederholtes
 Übernehmen, der Erhalt fehlerhafter Eingaben, unbestätigte Schreibversuche
 und die Wiederherstellung durch reguläre Abfragen geprüft.
-Ich habe diesen Stand auf Home Assistant 2026.10.3 installiert und den ersten
-Heizkreis einer realen Anlage im manuellen Betrieb geprüft. Die Änderung von 19,0 auf 18,5 °C
-im Bedienungsdialog wurde durch Rücklesen an der Anlage sowie durch Einzelregler
-und Klimaentität bestätigt. Bei der Wiederholung habe ich über die
-Plus-Schaltfläche der nativen Klimaentität wieder 19,0 °C eingestellt.
-Die Hersteller-App zeigte sowohl 18,5 °C als auch die wiederhergestellten
-19,0 °C. Eine zusätzliche bedingte Rückstellung direkt in Home Assistant
-sicherte beide Tests unabhängig vom Browser ab; beim ersten Test stellte sie
-den Wert zurück. Betriebsartenwechsel, andere Kreise und andere Anlagen sind
-damit nicht praktisch bestätigt.
-
-Dabei fiel außerdem ein verlorener Tastaturfokus nach Übernehmen auf. Ich habe
-ihn korrigiert und Escape direkt nach Übernehmen und Werte neu laden im realen
-Browser sowie im automatisierten Home-Assistant-Test ohne weiteren Klick geprüft.
+Ich habe den Bedienungsdialog am ersten Heizkreis einer realen Anlage im
+manuellen Betrieb geprüft. Die Änderung von 19,0 auf 18,5 °C wurde durch
+Rücklesen an der Anlage sowie durch Einzelregler und Klimaentität bestätigt;
+danach habe ich über die Plus-Schaltfläche der Klimaentität wieder 19,0 °C
+eingestellt. Die Hersteller-App zeigte beide Werte. Betriebsartenwechsel,
+andere Kreise und andere Anlagen sind damit nicht bestätigt.
 
 ### Klimaentitäten der Heizkreise in HomeKit
 
