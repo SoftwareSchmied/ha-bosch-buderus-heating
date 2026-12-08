@@ -174,8 +174,8 @@ refresh token still requires interactive sign-in.
 
 If a real outage recurs, the useful evidence remains a fresh diagnostic export
 before reloading, the time of the outage and whether MyBuderus is affected too.
-Tokens and sign-in URLs should not be included. Issue #49 remains open pending
-the corresponding physical-installation feedback.
+Tokens and sign-in URLs should not be included. Please open a new issue with
+these details.
 
 <!-- site:de -->
 
@@ -373,5 +373,5 @@ tatsächlich ungültiger Refresh-Token erfordert weiterhin eine neue Anmeldung.
 
 Bei einem erneuten realen Ausfall helfen ein frischer Diagnoseexport vor dem
 Neuladen, der Zeitpunkt und der gleichzeitige Zustand der MyBuderus-App.
-Tokens und Anmeldelinks gehören nicht in diese Angaben. Issue #49 bleibt bis
-zur entsprechenden Praxisrückmeldung offen.
+Tokens und Anmeldelinks gehören nicht in diese Angaben. Bitte eröffne mit
+diesen Angaben ein neues Issue.

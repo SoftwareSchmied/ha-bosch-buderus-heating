@@ -124,10 +124,13 @@ changes, missing/delayed confirmations, cancellation and recovery. Native
 HA services, DE/EN translations and registry continuity are tested. Both
 profiles also use the real aiomqtt MQTT 5 codec with a local WebSocket broker.
 
-The account checked in P08 had no Bacon devices. I have not installed P12 on
-a physical Dry device or changed its settings. Each family still needs
-confirmation of actual capabilities, message frequency, units, displayed
-states and control effects. This package has not been released.
+The account I checked during development had no such devices, and I have not
+run this support on a physical Dry device myself. An owner reported the
+controls of a Bosch Dry 6000i as working (see
+[confirmed installations](confirmed-installations.md#additional-devices)).
+The other families, and the details of each, still need confirmation of
+actual capabilities, message frequency, units, displayed states and control
+effects. This support has been part of the integration since 0.8.2.
 
 <!-- site:de -->
 
@@ -274,8 +277,12 @@ Dienste in Home Assistant, die deutschen und englischen Übersetzungen und der
 Fortbestand im Register sind getestet. Beide Profile nutzen außerdem den echten
 aiomqtt-Codec für MQTT 5 mit einem lokalen WebSocket-Broker.
 
-Das in P08 geprüfte Konto hatte keine Bacon-Geräte. Ich habe P12 nicht an einem
-echten Dry-Gerät installiert und keine seiner Einstellungen geändert. Für jede
-Familie müssen tatsächliche Fähigkeiten, Meldehäufigkeit, Einheiten, angezeigte
-Zustände und die Wirkung der Bedienelemente noch bestätigt werden. Die
-Implementierung ist in Beta.6 enthalten.
+Das Konto, das ich bei der Entwicklung geprüft habe, hatte keine solchen
+Geräte, und ich habe diese Unterstützung nicht selbst an einem echten
+Dry-Gerät betrieben. Ein Besitzer hat die Bedienung eines Bosch Dry 6000i als
+funktionierend gemeldet (siehe
+[bestätigte Installationen](confirmed-installations.de.md#weitere-geräte)).
+Für die übrigen Familien und die Einzelheiten jeder Familie müssen
+tatsächliche Fähigkeiten, Meldehäufigkeit, Einheiten, angezeigte Zustände und
+die Wirkung der Bedienelemente noch bestätigt werden. Die Unterstützung ist
+seit 0.8.2 Teil der Integration.

@@ -263,12 +263,12 @@ or device targeting. Real aiomqtt encoding is tested with both profiles
 against a local WebSocket broker. The full suite also checks existing PointT
 and water-heater behavior.
 
-The account checked during P08 contained no Bacon devices. I have not installed
-this package on a real climate unit or changed physical device settings.
+The account I checked during development contained no such devices, and I have
+not run this support on a real climate unit myself.
 Each actual model still needs confirmation of identification, metadata,
 message frequency, readings, mode/target behavior and physical write effects.
-The implementation is included in Beta.6; these software tests do not establish
-physical-device compatibility.
+This support has been part of the integration since 0.8.2; these software
+tests do not establish physical-device compatibility.
 
 <!-- site:de -->
 
@@ -568,10 +568,10 @@ und Geräte als Ziel. Die echte aiomqtt-Kodierung wird mit beiden Profilen gegen
 einen lokalen WebSocket-Broker getestet. Die vollständige Testreihe prüft auch
 das bestehende Verhalten von PointT und den Warmwassergeräten.
 
-Das in P08 geprüfte Konto enthielt keine Bacon-Geräte. Ich habe dieses Paket
-nicht an einem echten Klimagerät installiert und keine Einstellungen an echten
-Geräten geändert. Für jedes tatsächliche Modell müssen Erkennung, Metadaten,
+Das Konto, das ich bei der Entwicklung geprüft habe, enthielt keine solchen
+Geräte, und ich habe diese Unterstützung nicht selbst an einem echten
+Klimagerät betrieben. Für jedes tatsächliche Modell müssen Erkennung, Metadaten,
 Meldehäufigkeit, Messwerte, Verhalten von Betriebsart und Sollwert sowie die
-tatsächliche Wirkung von Schreibzugriffen noch bestätigt werden. Die Umsetzung
-ist in Beta.6 enthalten; diese Softwaretests belegen keine Kompatibilität mit
-echten Geräten.
+tatsächliche Wirkung von Schreibzugriffen noch bestätigt werden. Die Unterstützung
+ist seit 0.8.2 Teil der Integration; diese Softwaretests belegen keine
+Kompatibilität mit echten Geräten.

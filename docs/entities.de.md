@@ -382,7 +382,7 @@ ausgewählte Gateway umfassen.
 | Cloud-Anfragen – letzte Stunde | Diagnosesensor | Tatsächliche HTTP-Versuche in gleitenden Minutenabschnitten | Deaktiviert | Keine |
 | Cloud-Antwortzeit – letzte Stunde | Diagnosesensor für eine Dauer | Durchschnittliche erfolgreiche Antwortzeit; p95, Maximum, letzter Wert und Anzahl der Stichproben als Attribute | Deaktiviert | Keine |
 
-Bis 0.9.0-alpha.6 hießen diese Sensoren „PointT API requests total“,
+Vor 0.9.0 hießen diese Sensoren „PointT API requests total“,
 „PointT API requests – last hour“ und „PointT API response time – last
 hour“. Bestehende Sensoren behalten ihre Entity-IDs (zum Beispiel
 `sensor.pointt_api_requests_total`) und einen selbst gesetzten Namen; nur
@@ -394,7 +394,7 @@ Anfrage. Die vollständige, bereinigte Liste der letzten Versuche steht in den
 heruntergeladenen Diagnosedaten von Home Assistant, nicht in
 Entitätsattributen. Siehe [Diagnose und Anfragemetriken](diagnostics.de.md).
 
-Seit 0.9.0-alpha.2 prüfen diese Sensoren ihre Werte einmal pro Minute und
+Seit 0.9.0 prüfen diese Sensoren ihre Werte einmal pro Minute und
 schreiben nur dann einen neuen Zustand, wenn sich ein angezeigter Wert
 geändert hat, höchstens einmal pro Minute; die letzten Zählerstände werden
 geschrieben, wenn Home Assistant stoppt. Der Beobachtungszeitpunkt und die
@@ -668,7 +668,7 @@ Der iSRC-Installationsstatus, der iSRC-Unterstützungsstatus und die als nur
 lesbarer Sensor angezeigte Saisonumschaltung zeigen übersetzte Zustände.
 Geräteschreibweisen wie `TIMEOUT`, `SUPPORTED` oder `forcedHeat` werden zu
 den Zuständen `timeout`, `supported` und `forced_heat`; ein unbekannter
-Wert bleibt wie gemeldet. Seit 0.9.0-alpha.2 sind die Zustandswerte dieser
+Wert bleibt wie gemeldet. Seit 0.9.0 sind die Zustandswerte dieser
 Entitäten daher anders: Automationen und Vorlagen, die die Rohwerte prüfen,
 brauchen die neuen.
 
@@ -721,7 +721,7 @@ Wert, bis du ihn löschst.
 
 Der Status des Softwareupdates, die Quelle der Außentemperatur, der
 iSRC-Installationsstatus und der Unterstützungsstatus des variablen Tarifs
-ändern sich selten. Seit 0.9.0-alpha.2 werden die letzten beiden nur beim
+ändern sich selten. Seit 0.9.0 werden die letzten beiden nur beim
 Start gelesen und die ersten beiden mit den Langzeitwerten (15 Minuten,
 30 Minuten mit dem cloudschonenden Profil). Listen und Container, die nur
 neue Geräte, Zonen, Solarkreise oder Lüftungszonen erkennen lassen und keine
@@ -1041,7 +1041,7 @@ hinzugefügt.
 
 | Entität | HA-Typ | PointT-Ressource | PointT meldet beschreibbar | In HA steuerbar | Abfrage |
 |---|---|---|:---:|:---:|---:|
-| Aktives Zeitprogramm | Sensor; Auswahl nur mit zwei lesbaren Programmen (seit 0.9.0-alpha.6) | `/heatingCircuits/{hc}/activeSwitchProgram` | Ja | Ja, A/B und seit 0.9.3-beta.7 jeder weitere Wert, den das Gateway aufführt, etwa `hp_optimized` („Kein Zeitprogramm“, erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
+| Aktives Zeitprogramm | Sensor; Auswahl nur mit zwei lesbaren Programmen (seit 0.9.0) | `/heatingCircuits/{hc}/activeSwitchProgram` | Ja | Ja, A/B und seit 0.9.3-beta.7 jeder weitere Wert, den das Gateway aufführt, etwa `hp_optimized` („Kein Zeitprogramm“, erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
 | Regelungsart (Auswahl seit 0.9.4) | Sensor und Auswahl (deaktiviert), nicht bei Raumreglern | `/heatingCircuits/{hc}/controlType` | Ja | Ja, die angebotenen Werte außer `ISRC` (erwartet, ungetestet); siehe [Heizungsbedienung](heating-controls.md#heating-curve-room-influence-and-control-type-of-a-circuit) | 5 min; Rücklesen nach einer Änderung |
 | Wunschtemperatur | Sensor | `/heatingCircuits/{hc}/currentRoomSetpoint` | Nein | Nein | 60 s |
 | Aktueller Heiz-/Kühlstatus | Sensor | `/heatingCircuits/{hc}/currentSuWiMode` | Nein | Nein | 60 s |
@@ -1059,7 +1059,7 @@ hinzugefügt.
 | Betriebszustand | Sensor | `/heatingCircuits/{hc}/overallStatus` | Nein | Nein | 60 s |
 | Art des Zeitprogramms | Sensor | `/heatingCircuits/{hc}/switchProgramMode` | Ja | Seit 0.9.3-beta.7 im Zeitprogrammdialog nach einer Bestätigung (erwartet, ungetestet) | 5 min |
 | Name Zeitprogramm A | Sensor | `/heatingCircuits/{hc}/switchPrograms/nameA` | Ja | Nein | 5 min |
-| Zeitprogramm A (B) | Diagnose-Enum-Sensor; ein Programm mit Temperaturen (`absolute`) ist ein Temperatursensor | `/heatingCircuits/{hc}/switchPrograms/A` | Ja; seit 0.9.2-beta.2 aktiviert, wenn das Gateway es als beschreibbar meldet (nur bei der ersten Registrierung) | Ja, unter Konfigurieren (seit 0.9.0-alpha.6) und mit der Aktion `set_switch_points` | 15/30 min; geplante Stufe jede Minute lokal neu berechnet; Rücklesen nach einer Änderung |
+| Zeitprogramm A (B) | Diagnose-Enum-Sensor; ein Programm mit Temperaturen (`absolute`) ist ein Temperatursensor | `/heatingCircuits/{hc}/switchPrograms/A` | Ja; seit 0.9.2-beta.2 aktiviert, wenn das Gateway es als beschreibbar meldet (nur bei der ersten Registrierung) | Ja, unter Konfigurieren (seit 0.9.0) und mit der Aktion `set_switch_points` | 15/30 min; geplante Stufe jede Minute lokal neu berechnet; Rücklesen nach einer Änderung |
 | Name des Zeitprogramms A (B) | Text-Bedienelement (seit 0.9.3-beta.8 standardmäßig aktiviert) | `/heatingCircuits/{hc}/switchPrograms/nameA` | Nur mit bekannter `valueConfig`-Kodierung, nicht bei iCom | Ja (erwartet, ungetestet) | 5 min; Rücklesen nach einer Änderung |
 | Zeitprogramm Kühlen | Diagnose-Enum-Sensor (`on`/`off`) | `/heatingCircuits/{hc}/cooling/switchPrograms/A` | Ja, wenn beschreibbar | Ja, wenn Grenzen und die Kühlstufe `on` gemeldet werden (erwartet, ungetestet) | 15/30 min |
 | Heiztemperatur (Sensor vor 0.9.1 *Heating*) | Sensor und Zahlen-Bedienelement | `/heatingCircuits/{hc}/temperatureLevels/comfort2` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
@@ -1216,7 +1216,7 @@ wie eingestellt gespeichert (siehe [PointT-Warmwasser](pointt-hot-water.md)).
 | Startschwelle Komfort | Sensor und Zahlen-Bedienelement | `/dhwCircuits/{dhw}/temperatureLevels/high` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
 | Startschwelle Eco | Sensor und Zahlen-Bedienelement | `/dhwCircuits/{dhw}/temperatureLevels/low` | Ja | Ja | 5 min; Rücklesen nach einer Änderung |
 | Sollwert Stufe Aus | Sensor | `/dhwCircuits/{dhw}/temperatureLevels/off` | Nein | Nein | 15 min |
-| Zeitprogramm A | Diagnose-Enum-Sensor | `/dhwCircuits/{dhw}/switchPrograms/A` | Ja; seit 0.9.2-beta.2 aktiviert, wenn das Gateway es als beschreibbar meldet (nur bei der ersten Registrierung) | Ja, unter Konfigurieren (seit 0.9.0-alpha.6) und mit der Aktion `set_switch_points` | 15/30 min; geplante Stufe jede Minute lokal neu berechnet; Rücklesen nach einer Änderung |
+| Zeitprogramm A | Diagnose-Enum-Sensor | `/dhwCircuits/{dhw}/switchPrograms/A` | Ja; seit 0.9.2-beta.2 aktiviert, wenn das Gateway es als beschreibbar meldet (nur bei der ersten Registrierung) | Ja, unter Konfigurieren (seit 0.9.0) und mit der Aktion `set_switch_points` | 15/30 min; geplante Stufe jede Minute lokal neu berechnet; Rücklesen nach einer Änderung |
 | Zeitprogramm Warmwasser (WDDW2) | Diagnose-Temperatursensor (`off` → kein Wert, Attribut `scheduled: off`) | `/dhwCircuits/dhw1/switchPrograms/program1` | Ja, wenn beschreibbar | Ja, mit Grenzen und dem Bereich von `manualSetpoint` (erwartet, ungetestet) | 15/30 min |
 | Zeitprogramm Heizen / Kühlen (Zone) | Diagnose-Temperatursensoren | `/zones/{zone}/switchPrograms/heating`, `.../cooling` | Ja, wenn beschreibbar | Ja, mit Grenzen, Bereich und Schrittweite (erwartet, ungetestet) | 15/30 min |
 | Zeitprogramm Lüftung | Diagnose-Enum-Sensor | `/ventilation/zone1/switchPrograms/cp` | Ja, wenn beschreibbar | Ja, mit den in `ventilationLevels` aufgeführten Stufen (erwartet, ungetestet) | 15/30 min |
@@ -1435,11 +1435,11 @@ dem gespeicherten Bestand oder allein aus ihren lokalen Werten kommen (siehe
 
 | Aktiviert | Werte |
 | --- | --- |
-| ja | aktueller Vorlauf-Sollwert, Primärvolumenstrom (L/h), Kompressor- und Heizstableistung (W), Status des Kältekreises, Heizkreispumpe, laufende thermische Desinfektion, Silent-Modus, EVU-Sperre; seit 0.9.0-alpha.6 auch Drehzahl (%) von Ventilator der Außeneinheit (PL3) und primärer Heizungspumpe (PC0), Vorlauftemperatur primär (TC1), Luftansaugtemperatur (TL2), Temperaturen von Heißgas (TR6), Flüssigkeitsleitung Heizen (TR3), Hochdruck (JR1), Niederdruck (JR0) und Saugleitung (TR5) |
+| ja | aktueller Vorlauf-Sollwert, Primärvolumenstrom (L/h), Kompressor- und Heizstableistung (W), Status des Kältekreises, Heizkreispumpe, laufende thermische Desinfektion, Silent-Modus, EVU-Sperre; seit 0.9.0 auch Drehzahl (%) von Ventilator der Außeneinheit (PL3) und primärer Heizungspumpe (PC0), Vorlauftemperatur primär (TC1), Luftansaugtemperatur (TL2), Temperaturen von Heißgas (TR6), Flüssigkeitsleitung Heizen (TR3), Hochdruck (JR1), Niederdruck (JR0) und Saugleitung (TR5) |
 | nein | Speichertemperatur (derselbe Wert wie die Warmwassertemperatur), Temperaturen von Flüssigkeitsleitung Kühlen (TR4) und Kompressor; Kompressordrehzahl (%, praktisch derselbe Wert wie die aktivierte Kompressormodulation); ein zweiter Wert der Kompressorleistung und eine grobe Heizstableistung; Lüftungswerte: Fortluft-, Abluft-, Außenluft- und Zulufttemperatur, Feuchte innen, außen und höchste (%), Luftqualität innen, außen und höchste (ppm, keine Geräteklasse), Leistung von Fortluft- und Zuluftventilator, Sommer-Bypassklappe und Leistung des Zusatzheizregisters (%), Drehzahl des Fortluftventilators (U/min), Drehzahl des Zuluftventilators (keine Geräteklasse oder Statistik), Laufzeit (min, ab 0.9.0 mit Langzeitstatistik) und Filterrestzeit (min, keine Statistik) und die Fortluftventilatorstufe; seit 0.9.3-beta.7, welche Teile eine Leistungsbegrenzung betrifft (`/system/powerConstraints/affectedDomain/…`): der Zuheizer für Heizen, für den Warmwasserspeicher und für den Primärkreis sowie der Kältekreis, seit 0.9.3-beta.8 auch Heizen, Kühlen, Warmwasser und Pool, jeweils ein Zustand (elektrische Leistungsbegrenzung, Leistungswächter, Lastspitzenkappung; jeder andere Zustand, den der Regler meldet, wird wie gemeldet angezeigt, Wörter in Binnenmajuskelschreibung mit `_` verbunden). Die Bedeutung der Zustände ist erwartet, an einer echten Installation ungetestet. Seit 0.9.3-beta.8 außerdem jeder andere Zustand einer Leistungsbeschränkung, den der Regler meldet (`/system/powerConstraints/…/status`): Warmwasserabsenkung bei Störung, die Sperren von Zuheizer, Kühlen, Warmwasser und Heizen, die Leistungsgrenze und der PV-Eingang der externen Eingänge, die Abschaltungen wegen Quelltemperatur für Heizen und Kühlen (zu hoch, zu niedrig), Wartungsbetrieb, elektrisches Leistungsziel, elektrische Leistungsbegrenzung, Leistungswächter und die Sperre des Zuheizers durch den Benutzer, jeweils aktiv oder inaktiv (erwartet, an einer echten Installation ungetestet) |
 | nein, Diagnose | die anderen internen Signale des Reglers (`/signals/…`) mit Zahlenwerten: Einheit aus dem Wert übernommen, Langzeitstatistik, wenn diese Einheit die einer Messgröße ist (nicht für Lauf- und Restzeiten), Bedeutung nicht im Detail dokumentiert. Kennungen, Adressen oder Schlüssel (zum Beispiel die Verknüpfungs-ID des Energiemanagements) und freier Text werden nie angeboten. |
 
-Die in 0.9.0-alpha.6 aktivierten Werte sind das, was eine hydraulische
+Die in 0.9.0 aktivierten Werte sind das, was eine hydraulische
 Ansicht der Wärmepumpe zeigt: ihr Vorlauf (TC1) und Rücklauf, die
 Quellenluft (TL2), die Drehzahlen von Ventilator und Pumpen und der
 Kältekreis. Auf einer bestehenden Installation werden sie beim nächsten Start
@@ -1449,7 +1449,7 @@ sie waren; TC1 und TL2 behalten die IDs ihrer früheren Namen, zum Beispiel
 
 Die Signale des Reglers werden so angeboten: Signale, die als wahr oder
 falsch gemeldet werden, auch als deklarierte Zustände TRUE/FALSE, sind
-An/Aus-Zustände (`on`/`off`, nicht `true`/`false`, seit 0.9.0-alpha.2);
+An/Aus-Zustände (`on`/`off`, nicht `true`/`false`, seit 0.9.0);
 Kompressor, Heizstabstufen 1 bis 3, Kondensatwannen- und
 Kurbelgehäuseheizung, primäre Heizungspumpe (PC0), Kühlung, Silent-Modus
 (Signal), zu geringer Heizvolumenstrom und ein überhitzter Inverter sind
@@ -1566,7 +1566,7 @@ Zustandsklasse kann sich ändern. Eine Laufzeit, die in Sekunden angezeigt
 wurde, behält diese Einheit (wähle bei Bedarf Stunden in den
 Entitätseinstellungen); neue beginnen in Stunden.
 
-Das früher „Compressor power“ genannte Signal heißt seit 0.9.0-alpha.2
+Das früher „Compressor power“ genannte Signal heißt seit 0.9.0
 „Heat output (compressor)“ und seit 0.9.1 „Heat output (thermal)“
 (*Heizleistung (thermisch)*): Sein Wert passt zum Wärmemengenzähler, es ist
 also die thermische Heizleistung, nicht die elektrische Leistung. Seine
@@ -1919,7 +1919,7 @@ ab):
 | `liquid_temp` | Temperatur Flüssigkeitsleitung Heizen (TR3) |
 | `eev` | Expansionsventil VR1 |
 
-Die Temperaturen des Kältekreises für die Details sind seit 0.9.0-alpha.6
+Die Temperaturen des Kältekreises für die Details sind seit 0.9.0
 standardmäßig aktiviert, auch bei Installationen von vorher, außer du hast
 sie selbst deaktiviert. TC1 und TL2 behalten die Entity-IDs ihrer früheren
 Namen (`…_additional_heater_flow_temperature`, `…_evaporator_temperature`).
@@ -2199,8 +2199,8 @@ Bedeutung an echten Geräten bestätigt ist.
 | Solar | `/solarCircuits/{sc}/collectorTemperature`, `dhwTankBottomTemperature`, `dhwTankTemperature`, `maxCylinderTemperature`, `maxTemperatureReached`, `pumpModulation`, `solarYield` | Temperaturen, Pumpenleistung, Grenzzustand und Ertrag; seit 0.9.3-beta.7 wird die Speichertemperatur, die ein Solarkreis meldet (`dhwTankTemperature`), als optionaler Wert gelesen und als *Speichertemperatur Solar* angezeigt (aktiviert, °C; erwartet, an einer echten Installation ungetestet) | 60 s; Ertrag 5 min |
 | Pool | `/pool/currentTemp`, `setpointTemp`, `enabled`, `additionalHeater/poolMode` | Temperatur, Sollwert, Aktivierungszustand und Zuheizer-Betriebsart; eine Sollwert-Zahl (°C, gemeldete Grenzen und Schrittweite) und ein An/Aus-Schalter, wenn die Cloud sie als beschreibbar meldet (der Schalter nur für genau `on`/`off`); ab 0.9.2-beta.3 außerdem eine Auswahl für die Pool-Betriebsart über die Werte, die das Gateway aufführt (seit 0.9.3-beta.8 standardmäßig aktiviert) | 60 s bis 15 min; Rücklesen nach einer Änderung |
 | Lüftung | `/ventilation/operationModes/manual/fanSetpoint`, `/ventilation/{zone}/*` | Lüfterstufen, Filterzeit, Grenzen für Luftqualität/Feuchte, Betriebsart und Zulufttemperatur; seit 0.9.2-beta.3 eine Auswahl für die Betriebsart (standardmäßig aktiviert; nur die Betriebsarten, die das Gerät aufführt, siehe [Lüftung](heating-controls.md#ventilation-operating-mode-and-filter-time)) und eine Zahl für die maximale Filterlaufzeit (deaktiviert), beide, wenn die Cloud sie als beschreibbar meldet; seit 0.9.3-beta.7 ein Schalter für die Freigabe des Sommer-Bypasses (`summerBypass/enable`, die manuelle Freigabe, nicht die Klappenstellung) und eine Zahl für die Dauer des Sommer-Bypasses, beide deaktiviert, erwartet, an einer echten Installation ungetestet; an einem iCom-Gateway oder einem ModBus-Bus wird die Lüftung nur gelesen und hat keines dieser Bedienelemente (siehe [Lüftung](heating-controls.md#ventilation-operating-mode-and-filter-time)); die Abluftventilatorstufe ist ein nur lesbarer Sensor, und die nur lesbaren Werte für Bedarf, Luftqualität, Feuchte und Temperatur sind deaktivierte Diagnosesensoren | 60 s bis 15 min; Rücklesen nach einer Änderung |
-| Raumzonen | `/zones/{zone}/*` | Durchschnittstemperatur/-feuchte, Sollwert, Kindersicherung, Heiz-/Kühlbetrieb und vorübergehender Sollwert; seit 0.9.2 eine Klimaentität je Zone und eine Taste „Vorübergehenden Sollwert aufheben“ (siehe [Zonenbedienung](zone-controls.md#zone-climate)); seit 0.9.3 zeigt die Kindersicherung Aktiv/Inaktiv, ein Schalter **Kindersicherung** (standardmäßig aktiviert, nur wenn der Regler den Pfad als beschreibbar mit genau diesen beiden Werten meldet), und Feuchte-Platzhalter (`0`, `-1`, `255` …) werden als unbekannt angezeigt (siehe [Zonenbedienung](zone-controls.md#child-lock-and-humidity)) | 60 s bis 15 min; Rücklesen nach einer Änderung |
-| Raumgeräte | `/devices/{device}/*` | Raumtemperatur/-feuchte, Batterie, Verbindungszustand, Fehler und statische Geräteinformationen; seit 0.9.2 ein Binärsensor *Batterie schwach* (Diagnose, aktiviert), ein Sensor *Funksignal* in dB (Diagnose, deaktiviert) und ab 0.9.2-beta.3 *Funkverbindung unterbrochen seit* als Zeitstempel (unbekannt, solange der Regler seinen Platzhalter meldet); an einem Zonenregler sind die Entitäten nach der Zone des Geräts benannt (siehe [Zonenbedienung](zone-controls.md#radio-room-devices)) | 60 s bis nur beim Start |
+| Raumzonen | `/zones/{zone}/*` | Durchschnittstemperatur/-feuchte, Sollwert, Kindersicherung, Heiz-/Kühlbetrieb und vorübergehender Sollwert; seit 0.9.2 eine Klimaentität je Zone und eine Taste „Vorübergehenden Sollwert aufheben“ (siehe [Zonenbedienung](zone-controls.md#zonen-klima)); seit 0.9.3 zeigt die Kindersicherung Aktiv/Inaktiv, ein Schalter **Kindersicherung** (standardmäßig aktiviert, nur wenn der Regler den Pfad als beschreibbar mit genau diesen beiden Werten meldet), und Feuchte-Platzhalter (`0`, `-1`, `255` …) werden als unbekannt angezeigt (siehe [Zonenbedienung](zone-controls.md#kindersicherung-und-luftfeuchte)) | 60 s bis 15 min; Rücklesen nach einer Änderung |
+| Raumgeräte | `/devices/{device}/*` | Raumtemperatur/-feuchte, Batterie, Verbindungszustand, Fehler und statische Geräteinformationen; seit 0.9.2 ein Binärsensor *Batterie schwach* (Diagnose, aktiviert), ein Sensor *Funksignal* in dB (Diagnose, deaktiviert) und ab 0.9.2-beta.3 *Funkverbindung unterbrochen seit* als Zeitstempel (unbekannt, solange der Regler seinen Platzhalter meldet); an einem Zonenregler sind die Entitäten nach der Zone des Geräts benannt (siehe [Zonenbedienung](zone-controls.md#funk-raumgeräte)) | 60 s bis nur beim Start |
 | Photovoltaik | `/pv/enable`, `/pv/surplusAvailable` | Zustände für Aktivierung und Überschuss | 60 s bis 15 min |
 
 Das Zurücksetzen des Filters eines Lüftungsgeräts wird nicht als

@@ -4,14 +4,14 @@
 
 ## Deutsch
 
-Ich ergänze mit v0.8.2-beta.5 die Unterstützung für den Buderus Logawater Soft
-WE800i aus [Issue
-#60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60).
-Grundlage sind v0.8.2-beta.4 und der dort bereitgestellte Diagnoseexport. Die
-Diagnose bestätigt die erfolgreiche Anmeldung und das erkannte Modell
-`watersoftener`, enthält aber noch keine Enthärter-Messwerte. Die unten
-beschriebenen Funktionen sind deshalb noch nicht an einem echten WE800i
-bestätigt.
+Seit 0.8.2 unterstützt die Integration den Buderus Logawater Soft WE800i aus
+[Issue #60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60).
+Ein Besitzer hat an einem WE800i (WX100, Firmware 01.00.00) die Werte
+bestätigt: Salzfüllstand, verfügbares Weichwasser, Wasserdurchfluss,
+Regenerationszustand, Zeit bis zur nächsten Regeneration, Salzvorrat niedrig
+mit der Ersatzschwelle von 20 Prozent und den Zustand des Urlaubsmodus (siehe
+[bestätigte Installationen](confirmed-installations.de.md#weitere-geräte)).
+Die Bedienelemente wurden dort nicht getestet.
 
 ### Erkennung und Anzeigen
 
@@ -31,7 +31,7 @@ Kennungen werden nicht umbenannt.
 |---|---|---|
 | `sensor/saltLevel` | Salzfüllstand | Prozent, nur 0 bis 100 |
 | `sensor/saltLevelAlarm` | Salz-Warnschwelle | Prozent, nur 0 bis 100 |
-| beide Salzressourcen | Salzvorrat niedrig | Füllstand kleiner oder gleich der gemeldeten Schwelle |
+| beide Salzressourcen | Salzvorrat niedrig | Füllstand kleiner oder gleich der gemeldeten Schwelle; ohne Schwellenressource 20 Prozent |
 | `sensor/availableWater` | Verfügbares Weichwasser | Liter oder gemeldete Kubikmeter; Vorrat, kein Verbrauchszähler |
 | `sensor/waterFlow` | Wasserdurchfluss | Liter pro Minute |
 | `regeneration/enabled` | Regeneration aktiv | Nur `on` und `off` werden zu einem Binärzustand |
@@ -135,12 +135,10 @@ Entitäten. Namen und Entitäts-IDs werden nicht exportiert. Unbekannte
 dynamische Kreiskennungen werden redigiert. Der Export verursacht keine
 zusätzlichen Cloud-Anfragen.
 
-Für die Gerätebestätigung werden ein frischer Diagnoseexport aus diesem
-Entwicklungsstand, ein Vergleich der verfügbaren Anzeigen mit MyBuderus sowie
-Prüfungen bei Unterbrechung und Wiederherstellung der Verbindung benötigt.
-Schreibtests sollen anschließend einzeln erfolgen, mit dokumentierter
-Einstellung, Ergebnis in MyBuderus und gegebenenfalls wiederhergestelltem
-Ausgangswert. Eine manuell gestartete Regeneration ist ein realer Geräteablauf.
+Noch offen sind Prüfungen bei Unterbrechung und Wiederherstellung der
+Verbindung und die Schreibtests. Schreibtests sollen einzeln erfolgen, mit
+dokumentierter Einstellung, Ergebnis in MyBuderus und gegebenenfalls
+wiederhergestelltem Ausgangswert. Eine manuell gestartete Regeneration ist ein realer Geräteablauf.
 
 ### Verbrauch und letzte Regeneration
 
@@ -175,17 +173,21 @@ unbekannt. Antwortet der Pfad nicht, entsteht keine Entität. Die berechnete
 Entität bleibt als Rückfall. Die Diagnose zeigt nur die Form des Protokolls
 (Anzahl, Art der Einträge, verworfene Einträge), keine Zeitpunkte.
 
-Beides ist erwartet, aber an keinem echten Enthärter getestet. Issue #60 bleibt
-bis zur Rückmeldung offen.
+Beides ist erwartet, aber an keinem echten Enthärter getestet. Über
+Rückmeldungen auf GitHub freue ich mich.
 
 <!-- site:en -->
 
 ## English
 
-I am adding an initial WE800i implementation based on v0.8.2-beta.4 and the
-diagnostics in issue #60. The supplied diagnostics confirm gateway discovery,
-but do not contain softener readings. Synthetic tests do not establish
-physical-device compatibility.
+Since 0.8.2 the integration supports the Buderus Logawater Soft WE800i from
+[issue #60](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/60).
+An owner confirmed the readings on a WE800i (WX100, firmware 01.00.00): salt
+level, available soft water, flow, regeneration state, time until the next
+regeneration, low salt with the fallback threshold of 20 percent, and the
+holiday mode state (see
+[confirmed installations](confirmed-installations.md#additional-devices)).
+The controls were not tested there.
 
 Explicit softener models receive the documented `/swCircuits/sw1` probes.
 Additional circuit IDs must be advertised. References retain priority; an
@@ -198,7 +200,11 @@ scheduled regeneration and holiday state. Unknown values remain unknown.
 Available water is a volume-storage measurement, not cumulative consumption.
 Unitless next/scheduled regeneration values are interpreted as days.
 Unitless remaining regeneration time uses seconds.
-The 20% alarm fallback is not assumed. W006 is not mapped to E7 or low salt.
+Low salt compares the whole-number parts of the level and the threshold of
+the same circuit, so 20.9 percent at a 20 percent threshold already counts as
+low. Without a threshold resource, 20 percent is used; a known but invalid,
+failed or stale source stays unknown. The measured level keeps its decimals.
+W006 is not mapped to E7 or low salt.
 
 Since 0.9.3-beta.7 a water softener's notifications with the display codes
 E1 to E10 get a short, independently worded summary, for example "Salt level
@@ -248,8 +254,8 @@ resource returns a valid scalar schema again.
 The current diagnostics schema 17 retains the profiles, local entity registration
 and capability validation introduced in schema 16, without
 measurements, unknown texts, credentials or private dynamic IDs. It adds no
-cloud calls. Actual display comparison, interruption/recovery checks and
-individual write confirmation in MyBuderus remain outstanding.
+cloud calls. Interruption/recovery checks and individual write confirmation
+in MyBuderus remain outstanding.
 
 ### Consumption and last regeneration
 
@@ -283,8 +289,8 @@ not answer, no entity is created. The calculated entity stays as a fallback.
 Diagnostics show only the form of the log (counts, kind of entries, dropped
 entries), never a time.
 
-Both are expected, but untested on a real softener. Issue #60 stays open until
-there is feedback.
+Both are expected, but untested on a real softener. I would be glad about
+feedback on GitHub.
 
 <!-- site:end -->
 

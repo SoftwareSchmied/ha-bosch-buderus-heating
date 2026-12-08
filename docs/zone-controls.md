@@ -253,8 +253,9 @@ setpoint also takes a single float; whether it is active is shown from its
 reading (0 or more), not compared with the current switch point, because the
 zone's time program is not readable on the known installation.
 
-RRC paths under `/zones/zn{id}`, child locks, pairing and weekly programs are
-outside these controls. Identifier selection and polling intervals are
+RRC paths under `/zones/zn{id}`, pairing and weekly programs are outside
+these controls; the child lock has its own switch (see
+[child lock and humidity](#child-lock-and-humidity)). Identifier selection and polling intervals are
 unchanged; for the discovery on large zone controllers (zone sides first, the
 allowance of 400 paths beyond the 512) see
 [discovery on large zone controllers](#discovery-on-large-zone-controllers).
@@ -559,8 +560,9 @@ ob er aktiv ist, zeigt seine Lesung (0 oder mehr), nicht ein Vergleich mit dem
 aktuellen Schaltpunkt, weil sich das Zeitprogramm der Zone an der bekannten
 Anlage nicht lesen lässt.
 
-RRC-Pfade unter `/zones/zn{id}`, Kindersicherungen, Kopplung und
-Wochenprogramme gehören nicht zu diesen Bedienelementen. Die Auswahl der
+RRC-Pfade unter `/zones/zn{id}`, Kopplung und Wochenprogramme gehören nicht
+zu diesen Bedienelementen; die Kindersicherung hat ihren eigenen Schalter
+(siehe [Kindersicherung und Luftfeuchte](#kindersicherung-und-luftfeuchte)). Die Auswahl der
 Kennungen und die Abfrageintervalle bleiben unverändert; zur Discovery auf
 großen Zonenreglern (Zonenseiten zuerst, Kontingent von 400 Pfaden über die
 512 hinaus) siehe

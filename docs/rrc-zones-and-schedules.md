@@ -238,8 +238,8 @@ I test these contracts with synthetic multi-zone data, simulated errors,
 concurrent edits, native HA dialogs and an actual local HTTP endpoint.
 An anonymized fixture records the read structure observed on a
 TC100.2. On a TC100.2, the mode, the manual setpoint, the temporary
-setpoint and the program selection have been written with 0.9.0-alpha.4 and
-0.9.0-alpha.5; editing switch points on a physical RRC device remains
+setpoint and the program selection have been written with the test versions
+of 0.9.0; editing switch points on a physical RRC device remains
 unverified.
 
 ## Room controllers of the RRC 2.0 platform
@@ -262,7 +262,7 @@ On such a controller the discovery behaves as follows:
   are not requested. The setting leaves come last, leaf by leaf over all
   devices, and have a cap of their own of 192 paths outside the 512. On a
   TC100.2 with nine radio devices the device tree used 206 of the 512 reads
-  before alpha.5.
+  before this limit existed.
 - **Missing paths.** These controllers answer HTTP 500 for a path they do not
   have. A 500 answer to a catalog or optional probe is taken as "missing"
   and does not count towards the three 5xx answers in a row that end the
@@ -330,16 +330,17 @@ SingleKey ID; the setup's "no devices" message says so.
 ### What is confirmed
 
 The zones of a TC100.2 have been read with this integration (issue 113), and
-its manual/schedule mode and manual setpoint have been changed with it. With
-0.9.0-alpha.5 the same TC100.2 also confirmed the program selection on every
-zone, the temporary setpoint with its clear button, the open window
-detection of a zone, a one-day absence, the hot water mode, the boost and the
-away mode, and its radio devices appear with their battery and valve state
-(issue 122); [room controllers](room-controllers.md) lists each function
-with its status. The other functions of alpha.5 and every CT200 are
-untested: they are built on constructed data and the anonymized device tree
-of a TC100.2, and the diagnostics report
-`rrc_profile.confirmation: unconfirmed`. A synthetic
+its manual/schedule mode and manual setpoint have been changed with it. The
+same TC100.2 also confirmed the program selection on every zone, the
+temporary setpoint with its clear button, advancing the next switch point,
+the open window detection of a zone, a one-day absence, the hot water mode,
+the boost and the away mode, and its radio devices appear with their battery
+and valve state (issue 122); [room controllers](room-controllers.md) lists each function
+with its status. The other functions and every CT200 are untested: they are
+built on constructed data and the anonymized device tree of a TC100.2. The
+diagnostics report `rrc_profile.confirmation: partly_confirmed` and mark
+every function group without a confirmed function
+`confirmation: unconfirmed`. A synthetic
 fixture with 11 zones, 12 radio devices and 24 programs
 (`tests/fixtures/contracts/rrc/ct200-shapes.json`) checks the discovery
 budget, the devices and the privacy rules from discovery to the entities.
@@ -603,8 +604,8 @@ Ich prüfe diese Verträge mit synthetischen Daten mehrerer Zonen, simulierten
 Fehlern, gleichzeitigen Bearbeitungen, nativen HA-Dialogen und einem echten
 lokalen HTTP-Endpunkt. Eine anonymisierte Fixture hält die an einem TC100.2
 beobachtete Lesestruktur fest. An einem TC100.2 wurden Betriebsart, manueller
-Sollwert, vorübergehender Sollwert und Programmauswahl mit 0.9.0-alpha.4 und
-0.9.0-alpha.5 geschrieben; das Bearbeiten von Schaltpunkten an einem echten
+Sollwert, vorübergehender Sollwert und Programmauswahl mit den Testversionen
+von 0.9.0 geschrieben; das Bearbeiten von Schaltpunkten an einem echten
 RRC-Gerät ist weiterhin nicht bestätigt.
 
 ### Raumregler der Plattform RRC 2.0
@@ -629,7 +630,7 @@ Auf einem solchen Regler verhält sich die Discovery so:
   Gerätefamilien werden nicht abgefragt. Die Einstellungsblätter kommen
   zuletzt, Blatt für Blatt über alle Geräte, und haben eine eigene Obergrenze
   von 192 Pfaden außerhalb der 512. Auf einem TC100.2 mit neun Funkgeräten
-  verbrauchte der Gerätebaum vor alpha.5 206 der 512 Lesungen.
+  verbrauchte der Gerätebaum vor dieser Grenze 206 der 512 Lesungen.
 - **Fehlende Pfade.** Diese Regler antworten mit HTTP 500 auf einen Pfad, den
   sie nicht haben. Eine 500-Antwort auf eine Katalog- oder optionale Probe
   gilt als „fehlt“ und zählt nicht zu den drei 5xx-Antworten in Folge, die die
@@ -698,16 +699,17 @@ eingerichtet wurde; die Meldung „keine Geräte“ der Einrichtung sagt das.
 
 Die Zonen eines TC100.2 wurden mit dieser Integration gelesen (Issue 113),
 und seine Betriebsart (manuell/Zeitprogramm) und sein manueller Sollwert
-wurden damit geändert. Mit 0.9.0-alpha.5 hat derselbe TC100.2 außerdem die
-Programmauswahl auf jeder Zone, den vorübergehenden Sollwert mit seiner Taste
-zum Aufheben, die Fenster-offen-Erkennung einer Zone, eine eintägige
-Abwesenheit, die Warmwasser-Betriebsart, den Boost und den Abwesenheitsmodus
-bestätigt, und seine Funkgeräte erscheinen mit ihrem Batterie- und
+wurden damit geändert. Derselbe TC100.2 hat außerdem die Programmauswahl auf
+jeder Zone, den vorübergehenden Sollwert mit seiner Taste zum Aufheben, das
+Vorziehen des nächsten Schaltpunkts, die Fenster-offen-Erkennung einer Zone,
+eine eintägige Abwesenheit, die Warmwasser-Betriebsart, den Boost und den
+Abwesenheitsmodus bestätigt, und seine Funkgeräte erscheinen mit ihrem Batterie- und
 Ventilzustand (Issue 122); [Raumregler](room-controllers.md) nennt
-jede Funktion mit ihrem Stand. Die übrigen Funktionen von alpha.5 und jeder
-CT200 sind ungetestet: Sie beruhen auf konstruierten Daten und dem
-anonymisierten Gerätebaum eines TC100.2, und die Diagnose meldet
-`rrc_profile.confirmation: unconfirmed`. Eine synthetische Fixture mit
+jede Funktion mit ihrem Stand. Die übrigen Funktionen und jeder CT200 sind
+ungetestet: Sie beruhen auf konstruierten Daten und dem anonymisierten
+Gerätebaum eines TC100.2. Die Diagnose meldet
+`rrc_profile.confirmation: partly_confirmed` und kennzeichnet jede
+Funktionsgruppe ohne bestätigte Funktion mit `confirmation: unconfirmed`. Eine synthetische Fixture mit
 11 Zonen, 12 Funkgeräten und 24 Programmen
 (`tests/fixtures/contracts/rrc/ct200-shapes.json`) prüft das
 Discovery-Budget, die Geräte und die Datenschutzregeln von der Discovery bis

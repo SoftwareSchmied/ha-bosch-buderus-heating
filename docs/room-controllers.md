@@ -5,21 +5,22 @@
 Room controllers of the RRC 2.0 platform, such as the TC100.2 and the CT200,
 connect only through the cloud. The integration recognises them by their
 resources (device type `rrc2`, product type `RRC 2.0` or RRC zones), never by
-a model name. This page describes what the integration offers for them in
-0.9.0-alpha.5, what has been confirmed on a real controller and what is
-expected but untested. The technical details of the zones, schedules and
-discovery are in [RRC zones and schedules](rrc-zones-and-schedules.md).
+a model name. This page describes what the integration offers for them, what
+has been confirmed on a real controller and what is expected but untested.
+The technical details of the zones, schedules and discovery are in
+[RRC zones and schedules](rrc-zones-and-schedules.md).
 
 ## What is confirmed
 
-So far a TC100.2 has confirmed with this integration:
+So far a TC100.2 (controller firmware 05.04.00, a system with five zones) has
+confirmed with this integration, with the test versions of 0.9.0 (issues 113
+and 122):
 
-- with 0.9.0-alpha.4: the zone readings (room temperature, active setpoint,
-  zone names), switching a zone between manual mode and the schedule
+- the zone readings (room temperature, active setpoint, zone names),
+  switching a zone between manual mode and the schedule
   (`userMode` `manual`/`clock`) and changing the manual setpoint of a zone;
-- with 0.9.0-alpha.5 (controller firmware 05.04.00, a system with five
-  zones), the following changes, each checked in the manufacturer's app and
-  set back afterwards:
+- the following changes, each checked in the manufacturer's app and set back
+  afterwards:
   - switching the program of a zone and back;
   - a temporary setpoint in the schedule mode, and its clear button; Home
     Assistant showed the new target after about a minute;
@@ -31,12 +32,12 @@ So far a TC100.2 has confirmed with this integration:
   - the boost on and off;
   - the away mode on and off; while it was on, a new zone target was refused
     with the message that the away mode is active;
-- with 0.9.0-alpha.5 as well: the discovery completes, and every zone gets
-  its program select with the program names from the controller;
-- with 0.9.0-alpha.6: the **Advance next switch point** button, checked in
+- the discovery completes, and every zone gets its program select with the
+  program names from the controller;
+- the **Advance next switch point** button, checked in
   the manufacturer's app; the follow-up reading after a zone change shows in
   the diagnostics six to eight seconds after each change;
-- readings that look right with 0.9.0-alpha.5: the climate of each zone with
+- readings that look right: the climate of each zone with
   its next setpoint and zone status, the window sensors, the system pressure,
   the outdoor temperature, the humidity, the display and cause code, the
   boost settings, the away temperature, and the hot water mode and
@@ -914,23 +915,24 @@ real controller.
 Raumregler der Plattform RRC 2.0, etwa der TC100.2 und der CT200, sind nur
 über die Cloud angebunden. Die Integration erkennt sie an ihren Ressourcen
 (Gerätetyp `rrc2`, Produkttyp `RRC 2.0` oder RRC-Zonen), nie an einem
-Modellnamen. Diese Seite beschreibt, was die Integration für sie in
-0.9.0-alpha.5 bietet, was an einem echten Regler bestätigt ist und was
-erwartet, aber ungetestet ist. Die technischen Einzelheiten zu Zonen,
-Zeitprogrammen und Discovery stehen unter
+Modellnamen. Diese Seite beschreibt, was die Integration für sie bietet, was
+an einem echten Regler bestätigt ist und was erwartet, aber ungetestet ist.
+Die technischen Einzelheiten zu Zonen, Zeitprogrammen und Discovery stehen
+unter
 [RRC-Zonen und Zeitprogramme](rrc-zones-and-schedules.md).
 
 ### Was bestätigt ist
 
-Bisher hat ein TC100.2 mit dieser Integration bestätigt:
+Bisher hat ein TC100.2 (Reglerfirmware 05.04.00, eine Anlage mit fünf Zonen)
+mit dieser Integration bestätigt, mit den Testversionen von 0.9.0 (Issues 113
+und 122):
 
-- mit 0.9.0-alpha.4: das Lesen der Zonen (Raumtemperatur, aktiver Sollwert,
-  Zonennamen), das Umschalten einer Zone zwischen manuellem Betrieb und
-  Zeitprogramm (`userMode` `manual`/`clock`) und das Ändern des manuellen
-  Sollwerts einer Zone;
-- mit 0.9.0-alpha.5 (Reglerfirmware 05.04.00, eine Anlage mit fünf Zonen) die
-  folgenden Änderungen, jeweils in der App des Herstellers geprüft und danach
-  zurückgestellt:
+- das Lesen der Zonen (Raumtemperatur, aktiver Sollwert, Zonennamen), das
+  Umschalten einer Zone zwischen manuellem Betrieb und Zeitprogramm
+  (`userMode` `manual`/`clock`) und das Ändern des manuellen Sollwerts
+  einer Zone;
+- die folgenden Änderungen, jeweils in der App des Herstellers geprüft und
+  danach zurückgestellt:
   - das Programm einer Zone wechseln und zurück;
   - ein vorübergehender Sollwert im Zeitprogramm und seine Taste zum
     Aufheben; Home Assistant zeigte das neue Ziel nach etwa einer Minute;
@@ -943,12 +945,12 @@ Bisher hat ein TC100.2 mit dieser Integration bestätigt:
   - den Abwesenheitsmodus ein- und ausschalten; während er an war, wurde ein
     neues Zonenziel mit der Meldung abgelehnt, dass der Abwesenheitsmodus
     aktiv ist;
-- ebenfalls mit 0.9.0-alpha.5: Die Discovery läuft vollständig durch, und
-  jede Zone bekommt ihre Programmauswahl mit den Programmnamen des Reglers;
-- mit 0.9.0-alpha.6: die Taste **Nächsten Schaltpunkt vorziehen**, geprüft in
+- die vollständige Discovery, bei der jede Zone ihre Programmauswahl mit den
+  Programmnamen des Reglers bekommt;
+- die Taste **Nächsten Schaltpunkt vorziehen**, geprüft in
   der App des Herstellers; die Nachlesung nach einer Zonenänderung zeigt sich
   in der Diagnose sechs bis acht Sekunden nach jeder Änderung;
-- Messwerte, die mit 0.9.0-alpha.5 stimmig aussehen: das Klima jeder Zone mit
+- Messwerte, die stimmig aussehen: das Klima jeder Zone mit
   seinem nächsten Sollwert und Zonenstatus, die Fenstersensoren, der
   Anlagendruck, die Außentemperatur, die Luftfeuchte, Anzeige- und
   Ursachencode, die Boost-Einstellungen, die Abwesenheitstemperatur sowie

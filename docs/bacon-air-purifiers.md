@@ -145,11 +145,11 @@ Native HA services exercise fan, number, switch and select in German and
 English, translations and registry continuity. Both profiles also use the
 real aiomqtt MQTT 5 codec against a local WebSocket broker.
 
-The account checked in P08 contained no Bacon devices. I have not installed
-P11 on a real air purifier or changed physical settings. Each family still
+The account I checked during development contained no such devices, and I
+have not run this support on a real air purifier myself. Each family still
 needs confirmation of identification, actual capabilities, units, message
-frequency, displayed values and the effects of its controls. This package
-has not been released.
+frequency, displayed values and the effects of its controls. This support has
+been part of the integration since 0.8.2.
 
 <!-- site:de -->
 
@@ -318,9 +318,9 @@ Englisch, die Übersetzungen und den Fortbestand im Register. Beide Profile
 nutzen außerdem den echten aiomqtt-Codec für MQTT 5 gegen einen lokalen
 WebSocket-Broker.
 
-Das in P08 geprüfte Konto enthielt keine Bacon-Geräte. Ich habe P11 nicht an
-einem echten Luftreiniger installiert und keine Einstellungen an echten Geräten
-geändert. Für jede Familie müssen Erkennung, tatsächliche Fähigkeiten,
-Einheiten, Meldehäufigkeit, angezeigte Werte und die Wirkung ihrer
-Bedienelemente noch bestätigt werden. Die Implementierung ist in Beta.6
-enthalten.
+Das Konto, das ich bei der Entwicklung geprüft habe, enthielt keine solchen
+Geräte, und ich habe diese Unterstützung nicht selbst an einem echten
+Luftreiniger betrieben. Für jede Familie müssen Erkennung, tatsächliche
+Fähigkeiten, Einheiten, Meldehäufigkeit, angezeigte Werte und die Wirkung
+ihrer Bedienelemente noch bestätigt werden. Die Unterstützung ist seit 0.8.2
+Teil der Integration.
