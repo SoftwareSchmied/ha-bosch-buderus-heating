@@ -46,7 +46,9 @@ CORE: dict[str, frozenset[str]] = {
             "Submit",
         }
     ),
-    "de": frozenset({"Diagnosedaten herunterladen", "Konfigurieren"}),
+    "de": frozenset(
+        {"Diagnosedaten herunterladen", "Geräte & Dienste", "Konfigurieren"}
+    ),
 }
 _BOLD = re.compile(r"\*\*([^*\n]+?)\*\*")
 _PATH = re.compile(r"\s*(?:→|>)\s*")
