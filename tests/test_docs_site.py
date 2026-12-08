@@ -102,9 +102,7 @@ def test_the_german_pages_have_their_own_sources() -> None:
     for file, _ in german:
         assert file.endswith(".de.md") or file in {name for name, _ in english}
     on_site = {file for file, _ in english | german}
-    translations = {
-        path.relative_to(DOCS).as_posix() for path in DOCS.rglob("*.de.md")
-    }
+    translations = {path.relative_to(DOCS).as_posix() for path in DOCS.rglob("*.de.md")}
     assert translations <= on_site
 
 
@@ -176,7 +174,7 @@ def test_the_readme_highlights_match_the_banner() -> None:
     assert len(highlights) == 6
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for item in highlights:
-        assert f"- **{item['title']}** – {item['text']}" in readme
+        assert f"- **{item['title']}** \N{EN DASH} {item['text']}" in readme
         for variant in ("", "-dark"):
             icon = DOCS / "assets" / "icons" / f"{item['icon']}{variant}.svg"
             assert icon.read_text(encoding="utf-8").startswith("<svg")
