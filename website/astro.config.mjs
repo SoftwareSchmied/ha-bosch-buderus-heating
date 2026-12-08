@@ -45,7 +45,11 @@ export default defineConfig({
       sidebar,
       customCss: ['./src/styles/site.css'],
       components: { Footer: './src/components/Footer.astro' },
-      head: [{ tag: 'meta', attrs: { name: 'theme-color', content: '#3f3d9b' } }],
+      head: [
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#3f3d9b' } },
+        // Google Search Console: confirms that this site belongs to the repository owner.
+        { tag: 'meta', attrs: { name: 'google-site-verification', content: 'Qw0lRgYQwt_FLyfypJXwHuEL2_Nbmh1I-EUvFAr7Lyw' } },
+      ],
       plugins: [starlightLinksValidator({ errorOnRelativeLinks: true, errorOnInvalidHashes: true })],
     }),
   ],
