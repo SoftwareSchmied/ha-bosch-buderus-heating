@@ -543,7 +543,7 @@
           "slug": "systems/air-conditioners",
           "en": {
             "title": "Air conditioners",
-            "description": "Air conditioners and their readings and controls.",
+            "description": "Air conditioners of the same account in Home Assistant: temperatures, modes, fan and the controls they report.",
             "sources": [
               {
                 "file": "bacon-air-conditioners.md",
@@ -555,7 +555,7 @@
           },
           "de": {
             "title": "Klimageräte",
-            "description": "Klimageräte mit ihren Werten und Bedienelementen.",
+            "description": "Klimageräte im selben Konto in Home Assistant: Temperaturen, Betriebsarten, Lüfter und die gemeldeten Bedienelemente.",
             "sources": [
               {
                 "file": "bacon-air-conditioners.md",
@@ -570,7 +570,7 @@
           "slug": "systems/air-conditioners-pointt",
           "en": {
             "title": "Air conditioners on the PointT cloud",
-            "description": "Air conditioners that report through the PointT cloud.",
+            "description": "Air conditioners that report through the PointT cloud, like the heating systems: readings, modes and schedules in Home Assistant.",
             "label": "Air conditioners (PointT)",
             "sources": [
               {
@@ -583,7 +583,7 @@
           },
           "de": {
             "title": "Klimageräte in der PointT-Cloud",
-            "description": "Klimageräte, die über die PointT-Cloud melden.",
+            "description": "Klimageräte, die wie die Heizungen über die PointT-Cloud melden: Werte, Betriebsarten und Zeitprogramme in Home Assistant.",
             "label": "Klimageräte (PointT)",
             "sources": [
               {
@@ -599,7 +599,7 @@
           "slug": "systems/dehumidifiers",
           "en": {
             "title": "Dehumidifiers",
-            "description": "Dehumidifiers and their readings and controls.",
+            "description": "Dehumidifiers of the same account in Home Assistant: humidity, modes, water tank and the controls they report.",
             "sources": [
               {
                 "file": "bacon-dehumidifiers.md",
@@ -611,7 +611,7 @@
           },
           "de": {
             "title": "Luftentfeuchter",
-            "description": "Luftentfeuchter mit ihren Werten und Bedienelementen.",
+            "description": "Luftentfeuchter im selben Konto in Home Assistant: Luftfeuchte, Betriebsarten, Wassertank und die gemeldeten Bedienelemente.",
             "sources": [
               {
                 "file": "bacon-dehumidifiers.md",
@@ -626,7 +626,7 @@
           "slug": "systems/air-purifiers",
           "en": {
             "title": "Air purifiers",
-            "description": "Air purifiers and their readings and controls.",
+            "description": "Air purifiers of the same account in Home Assistant: air quality, fan, filter and the controls they report.",
             "sources": [
               {
                 "file": "bacon-air-purifiers.md",
@@ -638,7 +638,7 @@
           },
           "de": {
             "title": "Luftreiniger",
-            "description": "Luftreiniger mit ihren Werten und Bedienelementen.",
+            "description": "Luftreiniger im selben Konto in Home Assistant: Luftqualität, Lüfter, Filter und die gemeldeten Bedienelemente.",
             "sources": [
               {
                 "file": "bacon-air-purifiers.md",
@@ -653,7 +653,7 @@
           "slug": "systems/water-heaters",
           "en": {
             "title": "Water heaters",
-            "description": "Water heaters and their readings and controls.",
+            "description": "Water heaters of the same account in Home Assistant: temperatures, modes and the controls they report.",
             "sources": [
               {
                 "file": "bacon-water-heaters.md",
@@ -665,7 +665,7 @@
           },
           "de": {
             "title": "Warmwasserbereiter",
-            "description": "Warmwasserbereiter mit ihren Werten und Bedienelementen.",
+            "description": "Warmwasserbereiter im selben Konto in Home Assistant: Temperaturen, Betriebsarten und die gemeldeten Bedienelemente.",
             "sources": [
               {
                 "file": "bacon-water-heaters.md",
@@ -680,7 +680,7 @@
           "slug": "systems/water-softeners",
           "en": {
             "title": "Water softeners",
-            "description": "Water softeners and their readings.",
+            "description": "Water softeners of the same account in Home Assistant: salt, soft water, regeneration and the readings they report.",
             "sources": [
               {
                 "file": "bacon-water-softeners.md",
@@ -692,7 +692,7 @@
           },
           "de": {
             "title": "Wasserenthärter",
-            "description": "Wasserenthärter und ihre Werte.",
+            "description": "Wasserenthärter im selben Konto in Home Assistant: Salz, Weichwasser, Regeneration und die gemeldeten Werte.",
             "sources": [
               {
                 "file": "bacon-water-softeners.md",
@@ -1666,7 +1666,7 @@
           "slug": "reference/zone-and-hot-water-readings",
           "en": {
             "title": "Additional zone and hot water readings",
-            "description": "Further readings of room zones and hot water.",
+            "description": "Further readings of room zones (heating and cooling setpoints and modes) and the hot water device type.",
             "label": "Zone and hot water readings",
             "sources": [
               {
@@ -1679,7 +1679,7 @@
           },
           "de": {
             "title": "Zusätzliche Raumzonen- und Warmwasseranzeigen",
-            "description": "Weitere Anzeigen für Raumzonen und Warmwasser.",
+            "description": "Weitere Anzeigen der Raumzonen (Sollwerte und Betriebsarten für Heizen und Kühlen) und der Warmwasser-Gerätetyp.",
             "label": "Raumzonen- und Warmwasseranzeigen",
             "sources": [
               {
@@ -1754,7 +1754,7 @@
           "slug": "about/roadmap",
           "en": {
             "title": "Roadmap",
-            "description": "Published releases and what comes next.",
+            "description": "Published releases of the integration and the features and improvements planned next.",
             "sources": [
               {
                 "file": "roadmap.md"
@@ -1763,7 +1763,7 @@
           },
           "de": {
             "title": "Roadmap",
-            "description": "Veröffentlichte Versionen und was als Nächstes kommt.",
+            "description": "Veröffentlichte Versionen der Integration und die als Nächstes geplanten Funktionen und Verbesserungen.",
             "sources": [
               {
                 "file": "roadmap.de.md"
