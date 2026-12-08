@@ -48,23 +48,11 @@ precedence for that period. The calendar and holiday sensors use the same
 rules, including daylight-saving changes. Named zones are prepared
 asynchronously when resource data changes, without additional cloud requests.
 
-Urlaubszeiten verwenden die Zeitzone der Anlage. Fehlt eine gültige Angabe,
-gilt die in Home Assistant eingestellte Zeitzone. Eine Zeitzone für einen
-einzelnen Zeitraum hat für diesen Vorrang. Kalender und Urlaubssensoren
-berücksichtigen dabei auch die Sommerzeit. Das Laden der Zeitzonen erfolgt
-asynchron und benötigt keine zusätzlichen Cloud-Abfragen.
-
 Holidays lie between 2000 and 2100. The dialog and the calendar refuse a
 holiday with a day outside these years with their own message before anything
 is sent, as such a holiday could not be read back. A stored holiday outside
 these years, for example one with the open end 9999-12-31, counts as
 unreadable; the other holidays of the list stay.
-
-Urlaube liegen zwischen 2000 und 2100. Einen Urlaub mit einem Tag außerhalb
-dieser Jahre lehnen Dialog und Kalender mit eigener Meldung ab, bevor etwas
-gesendet wird, denn er ließe sich nicht zurücklesen. Ein gespeicherter Urlaub
-außerhalb dieser Jahre, etwa mit dem offenen Ende 9999-12-31, gilt als nicht
-lesbar; die übrigen Urlaube der Liste bleiben.
 
 ## Create a holiday period
 
@@ -150,11 +138,11 @@ reports 18 °C), otherwise 17 °C. Review these settings as described below.
 
    | Setting | Meaning |
    |---|---|
-   | Apply for | Heating, hot-water, or ventilation circuits assigned to this holiday |
-   | Central Heating | As Saturday, Constant temperature, OFF, or Setback |
+   | Apply to | Heating, hot-water, or ventilation circuits assigned to this holiday |
+   | Heating | As Saturday, Constant temperature, Off, or Setback |
    | Constant temperature | Room target used only with Constant temperature; the range advertised by this gateway |
-   | Hot Water | As Saturday, OFF, Eco+, Eco, Comfort, or OFF with Thermal Disinfection |
-   | Ventilation | As Saturday, OFF, fan level 1–4, or Demand |
+   | Hot water | As Saturday, Off, Eco+, Eco, Comfort, or Off with thermal disinfection |
+   | Ventilation | As Saturday, Off, Fan level 1–4, or Demand |
    | Thermal disinfection | Whether thermal disinfection remains enabled during the holiday |
 
 7. Select the form’s submit button.
@@ -206,11 +194,13 @@ does not prove that every requested value was stored.
 Creation is blocked when the live list already contains a holiday with the
 same start and circuit selection, including an entry with a changed end time.
 If creation remains unconfirmed, the dialog closes instead of offering another
-submission of the same form. During that loaded integration session, a further
-creation attempt for the same gateway only checks the unresolved request.
-This also applies when switching between the options dialog and calendar.
-Other gateways are unaffected. The unresolved-request guard is kept in memory,
-so after a reload or restart only the current-list duplicate check remains.
+submission of the same form. For the next ten minutes, a further creation
+attempt for the same gateway only checks the unresolved request; after that,
+the guard ends once a complete current list shows no entry the request could
+have created. This also applies when switching between the options dialog
+and calendar. Other gateways are unaffected. The unresolved-request guard is
+kept in memory, so after a reload or restart only the current-list duplicate
+check remains.
 Check the manufacturer app before retrying a request whose result is unknown.
 
 ## Delete a holiday period
@@ -241,12 +231,12 @@ Deletion is also confirmed by reading the holiday list back from PointT.
 
 - Recurring events are not supported. A real recurrence rule or the
   **This and future events** range is rejected without writing anything.
-- A single unreadable entry in the holiday list no longer blocks creating,
+- A single unreadable entry in the holiday list does not block creating,
   editing or deleting the other holidays. Such an entry is kept as it is: it
   is not shown in the calendar and cannot be edited in Home Assistant. A
   deletion is only confirmed once its entry is gone, also as an unreadable
-  one. An entry without an ID of its own, or an ID listed twice, still blocks
-  all changes.
+  one. An entry without an ID of its own, or an ID listed twice, blocks all
+  changes.
 - Location and description are not stored by PointT.
 - A calendar event with clock times on a gateway that stores whole days
   only, and a changed title on a gateway that keeps no holiday name, are

@@ -1,182 +1,174 @@
-# Startzähler: Änderungen und Prüfung
+# Startzähler
 
-Ich habe die Zählerbehandlung in PR #72 überarbeitet. Der allgemeine Startzähler
-und die Zähler einzelner Wärmeerzeuger behalten jeweils ihre eigene Datenquelle.
-Die ausführlichen technischen Regeln stehen auch in der
-[englischen Dokumentation](start-counters.md).
+Die Integration zeigt den allgemeinen Startzähler
+`/heatSources/numberOfStarts` und die Startzähler der einzelnen
+Wärmeerzeuger. Jeder Zähler bleibt an seine eigene Ressource gebunden: Die
+Integration nimmt nicht an, dass alle Heizungsanlagen austauschbare Zähler
+liefern.
 
-## Was an der bisherigen Lösung problematisch war
+## Unterstützter Vertrag
 
-| Schwäche | Auswirkung | Meine Änderung |
-| --- | --- | --- |
-| Die Integration zeigte den allgemeinen Startzähler bisher nicht an. | Bei Anlagen mit ausschließlich diesem Zähler fehlte der Sensor. | Ich zeige das unterstützte skalare Format als Diagnosesensor an. |
-| Der erste PR-Entwurf blendete ihn bei einem vorhandenen Einzelzähler aus. | Ein anderer Zähler oder ein ungeeignetes Datenformat konnte ihn verdrängen. | Ich prüfe beide Formate getrennt und behalte unterstützte Quellen unabhängig voneinander. |
-| Die Bereinigung löschte den Registrierungseintrag bei fehlender Ressource oder vorhandenem Einzelzähler. | Ein vorübergehender Fehler konnte eigene Namen und Einstellungen des Sensors verlieren lassen. | Ich entferne diese Löschregel und erhalte bestehende Identitäten und Aktivierungszustände. |
-| Die Auswahl berücksichtigte nur gerade verfügbare Ressourcen. | Ein Ausfall konnte während des Betriebs einen zusätzlichen allgemeinen Sensor entstehen lassen. | Ich lege jede unterstützte Quelle unabhängig an und verhindere doppelte Entitäten anhand ihrer festen Identität. |
-| Ganzzahlige und gebrochene Zahlendarstellungen wurden teilweise unterschiedlich behandelt; gemeldete Fehlerkennwerte fehlten. | Ungültige Zahlen konnten erscheinen, gültige Zahlen konnten verschwinden. | Eine gemeinsame Zählerprüfung wertet Datenformat, Zahl und Fehlerkennwerte aus. |
-| Unbekannte Teilfelder konnten Sensoren erzeugen; bei mehrfachen Angaben gewann der erste Wert. | Unerwartete oder widersprüchliche Angaben konnten angezeigt werden. | Ich beschränke die Auswertung auf bekannte Teile und weise widersprüchliche Angaben zurück. |
-| Nach einem fehlgeschlagenen Start fehlte teilweise die regelmäßige Abfrage. | Ein erhaltener Registrierungseintrag allein konnte sich nicht erholen. | Ich berücksichtige registrierte Pfade beim Start und nehme zulässige Wiederherstellungen in die normale Abfrageplanung auf. |
-| Die Wiederherstellung akzeptierte weniger ID-Schreibweisen als die Sensorerstellung. | Ein bereits angelegter Zähler konnte bei einer ID mit Punkt oder Nicht-ASCII-Zeichen nach einem fehlgeschlagenen Start dauerhaft fehlen. | Ich verwende dieselbe Pfadprüfung für Erstellung und Wiederherstellung und prüfe den vollständigen Ablauf mit der tatsächlichen Discovery. |
+Die allgemeine Ressource verwendet `floatValue` und erscheint als
+Diagnosesensor. Die Pfade einzelner Wärmeerzeuger unterstützen den skalaren
+`floatValue` von WDDW2 sowie das ConnectKey-Format `emonValue` mit den
+bekannten Teilen `total`, `ch`, `cooling`, `dhw` und `pool`; die beiden
+Formate werden getrennt geprüft. Mehrteilige Werte dürfen als Objekt oder als
+Liste von Objekten kommen. Die Teile dürfen auch als Liste von bis zu acht
+Objekten in `value` kommen, wie ein TC100.2 sie meldet (zum Beispiel ein
+Objekt mit `total`, `ch` und `dhw`); eine längere oder leere Liste oder eine
+Liste mit etwas anderem als Objekten bleibt `invalid_structure`. Nur bekannte
+Teile werden zu Entitäten. Leere oder unvollständige unterstützte Antworten
+behalten feste Teil-Entitäten. Zuordnung und Prüfung der WDDW2-Typen sind in
+[WDDW2-Typen](wddw2-types.md) dokumentiert.
 
-## Gültige Werte und unveränderte Zuordnung
+Die Integration akzeptiert numerische, endliche, nicht negative ganze
+Zählerstände ohne Einheit oder mit der einheitenlosen Angabe `other`.
+Ganzzahlige und ganze Gleitkomma-Darstellungen ergeben dieselbe ganze Zahl.
+Zeichenketten und Wahrheitswerte werden zurückgewiesen. Die Integration rundet
+nicht (abgesehen vom unten beschriebenen Rundungsfehler), schneidet nicht ab,
+summiert keine Teile, füllt fehlende Werte nicht mit null und ersetzt keine
+Quelle durch eine andere. Zählerstände über `2**53 - 1` werden zurückgewiesen,
+um verlustbehaftete Zahlenspeicherung im weiteren Verlauf zu vermeiden; das ist
+eine Genauigkeitsgrenze der Integration, kein Höchstwert eines bestimmten
+Geräts.
 
-Der allgemeine Pfad `/heatSources/numberOfStarts` verwendet `floatValue`.
-Ab 0.9.0 wird sein Sensor deaktiviert angelegt, wenn die Anlage genau einen
-Wärmeerzeuger meldet: Er zählt dann dieselben Starts wie dessen `total`.
-Bestehende Entitäten behalten ihre Einstellung.
-Die Pfade einzelner Wärmeerzeuger unterstützen einen skalaren `floatValue`
-bei WDDW2 sowie `emonValue` bei ConnectKey mit den bekannten
-Teilen `total`, `ch`, `cooling`, `dhw` und `pool`. Fehlende Teilwerte bleiben
-unbekannt. Ein einfacher Zahlenwert am Einzelpfad wird nicht in mehrere
-Teilzähler umgedeutet. Die WDDW2-Erweiterung ist in v0.8.2-beta.5 enthalten.
-Zuordnung und Prüfung stehen im [Bericht zu P01](wddw2-types.md).
+Umgebende Leerzeichen in Zählereinheiten werden vor der Prüfung ignoriert. Ein
+einzelnes Leerzeichen, Tabulatoren und geschützte Leerzeichen gelten als leere
+Einheit; auch `other` mit umgebenden Leerzeichen wird akzeptiert. Tatsächliche
+Einheiten wie `C` und `kWh` und unerwarteter Text werden zurückgewiesen. Diese
+Regel gilt für den allgemeinen Zähler und für die unterstützten
+`emonValue`-Zähler einzelner Wärmeerzeuger. Die Behandlung der Einheiten
+anderer Sensoren ändert sie nicht.
 
-Ich akzeptiere endliche, nicht negative, ganzzahlige Zahlen ohne Einheit oder
-mit der einheitenlosen Angabe `other`. `1234` und `1234.0` ergeben denselben
-Zählerstand. Zeichenketten, Wahrheitswerte und Bruchteile werden zurückgewiesen
-(bis auf den unten beschriebenen Rundungsfehler).
-Die Obergrenze `2**53 - 1` verhindert Genauigkeitsverluste in nachgelagerter
-Zahlenspeicherung; sie ist keine behauptete Grenze der Heizungsanlage.
-
-Ab 0.8.2-beta.4 entferne ich vor der Einheitenprüfung umgebende Leerzeichen.
-Ein einzelnes Leerzeichen, Tabulatoren und geschützte Leerzeichen gelten als
-leere Einheit. Auch `other` mit umgebenden Leerzeichen wird akzeptiert.
-Tatsächliche Einheiten wie `C` und `kWh` und unbekannte Texte bleiben
-unzulässig. Das gilt für den allgemeinen Zähler und die unterstützten
-`emonValue`-Zähler einzelner Wärmeerzeuger. Die Einheitenprüfung anderer
-Sensoren bleibt unverändert.
-
-Ab 0.9.3-beta.6 gilt auch ein Wort für eine reine Anzahl als leere Einheit,
-unabhängig von Groß- und Kleinschreibung: `other`, `count`, `starts`, `1`,
-`x` und `pcs`. Eine ganze Startzahl darf auch als `integerValue` kommen. Ein
-Wert, der weniger als ein Millionstel von einer ganzen Zahl abweicht, ist diese
-ganze Zahl (eine Startzahl mit Rundungsfehler); jeder andere Bruchteil bleibt
-`not_integer`. Ein Einheitenfeld, das kein Text ist, gilt als nicht gemeldet.
-Getestet mit konstruierten Antworten; an einer echten Anlage noch nicht
+Auch ein Wort für eine reine Anzahl gilt als leere Einheit, unabhängig von
+Groß- und Kleinschreibung: `other`, `count`, `starts`, `1`, `x` und `pcs`.
+Ein ganzer Zählerstand darf auch als `integerValue` kommen. Ein Wert, der
+weniger als ein Millionstel von einer ganzen Zahl abweicht, ist diese ganze
+Zahl (ein mit Rundungsfehler geschriebener Zählerstand); jeder andere
+Bruchteil bleibt `not_integer`. Ein Einheitenfeld, das kein Text ist, gilt als
+nicht gemeldet (siehe
+[Gültigkeit von Werten](reading-validity.de.md#tolerant-gelesene-formen)).
+Getestet mit konstruierten Antworten; an einem echten Gateway noch nicht
 bestätigt.
 
-Die optionalen Metadaten `state` können Zahlen ausdrücklich als Fehlerwerte
-kennzeichnen: `short`, `open`, `overflow`, `underflow` und `invalid`. Solche
-Werte zeige ich nicht als Startzahl an. Deshalb kann `32767` je nach Metadaten
-gültig oder ungültig sein. Eine normale Null bleibt gültig; `off: 0` allein ist
-kein Fehlerkennwert. Ein `state`, der keine Liste ist, führt zu einem
-unbekannten Messwert. Seit 0.9.3-beta.8 gilt das für eine lange Liste nicht
-mehr: Von einer Liste mit mehr als 256 Einträgen zählen die ersten 256 (vorher
-machten mehr als 32 Einträge den Messwert unbekannt), und ein
-einzelner unlesbarer Eintrag (kein Objekt oder ein Kennwert ohne Zahl) außen
-vor, die Kennwerte der übrigen Einträge gelten weiter; ein als Text
-angegebener Zahlenwert (`"-3276.8"`) kennzeichnet diese Zahl. Die Metadaten werden mit jeder Antwort
-ersetzt und nicht unbegrenzt angesammelt.
+Die optionale Liste `state` liefert numerische Fehlerkennwerte nur für
+`short`, `open`, `overflow`, `underflow` und `invalid`. Ein passender
+Kennwert macht die Lesung unbekannt. Fehlende, leere oder als null gemeldete
+optionale Metadaten sind erlaubt. Ein `state`, der keine Liste ist, macht
+Zählerlesungen unbekannt. Für eine lange Liste gilt das nicht: Von einer
+Liste mit mehr als 256 Einträgen zählen die ersten 256, und ein einzelner
+unlesbarer Eintrag (einer, der kein Objekt ist, oder ein Kennwert, der keine
+Zahl enthält) bleibt außen vor, während die Kennwerte der übrigen Einträge
+weiter zählen; ein als Text angegebener Kennwert, der eine Zahl enthält
+(`"-3276.8"`), kennzeichnet diese Zahl. Unbekannte Felder, auch Zustände, die
+keine Fehler bezeichnen, werden nicht zu pauschalen Ausschlüssen von Zahlen.
+Ein erklärtes `off: 0` verwirft deshalb die Null nicht, und ein berechtigtes
+`32767.0` bleibt ein Zählerstand. Nur die begrenzten numerischen Kennwerte
+werden behalten, kein beliebiger Inhalt der Zustände.
 
-Ich berechne keinen Gesamtwert aus Teilzählern und ersetze eine fehlende Quelle
-nicht durch eine andere. Gleiche Zahlen beweisen nicht dieselbe Bedeutung.
-Die Nummer eines Wärmeerzeugers beweist auch nicht, dass es sich um einen
-Kessel oder eine Wärmepumpe handelt.
+Jede Antwort ersetzt die Metadaten der vorherigen. Eine gültige Antwort ohne
+einen alten Kennwert kann die Lesung wiederherstellen. Widersprüchliche Werte
+für denselben bekannten Teil machen diesen Teil unbekannt; andere gültige
+Teile bleiben nutzbar. Gleiche gültige Doppelte werden akzeptiert. Ein
+fehlerhafter Teil einer mehrteiligen Antwort, der sich nicht zuordnen lässt,
+macht die Teilwerte dieser Antwort unbekannt.
 
-Bestehende Sensor-IDs, eigene Namen und Aktivierungszustände bleiben erhalten.
-Der neue Skalar verwendet `gateway:heatSources:hsN:numberOfStarts`.
-Er übernimmt weder die Identität noch die Statistik des strukturierten
-Gesamtfelds `gateway:heatSources:hsN:numberOfStarts:total`. Wenn ein Gerät
-beide Formate gemeldet hat, bleiben beide registrierten Identitäten auch
-nach einem Neustart erhalten. Nur das zur aktuellen Antwort passende Format
-liefert einen Wert.
-Ein erfolgreicher Abruf ohne brauchbare Zahl ergibt `unbekannt`, ein
-fehlgeschlagener Abruf `nicht verfügbar`. Es wird keine künstliche Null
-veröffentlicht. Die Zustandsklasse bleibt `TOTAL_INCREASING`. Einen kleineren
-gültigen Rohwert gebe ich unverändert weiter; Home Assistant verwendet dafür
-seine normale Behandlung von Zählerrücksetzungen.
+## Identität, Verfügbarkeit und Statistik
 
-## Wiederherstellung und Cloud-Anfragen
+Der allgemeine Zähler hat die Identität `gateway:heatSources:numberOfStarts`,
+die Teile einer Quelle haben `gateway:heatSources:hsN:numberOfStarts:part` und
+der skalare Wert einer Quelle `gateway:heatSources:hsN:numberOfStarts`. Der
+skalare Wert übernimmt nie die Identität oder die Statistik des mehrteiligen
+Gesamtwerts. Die Wiederherstellung aus der Registrierung behält beide
+Identitäten, wenn ein Gerät beide Formate gemeldet hat; nur das gerade passende
+Format kann einen Wert liefern. Jede unterstützte Quelle wird für sich angelegt
+und ist beim ersten Anlegen standardmäßig aktiviert; fällt eine Quelle aus,
+entsteht nie eine zusätzliche allgemeine Entität. Ein Teil, der in der Lesung,
+aus der die Entität angelegt wird, nicht vorkommt (zum Beispiel `cooling` an
+einem Gaskessel), wird deaktiviert angelegt, wie `pool`; es entscheidet der
+Schlüssel, nicht sein Wert. Ohne brauchbare Lesung (leer oder in einer Form,
+die nicht gelesen wird) behalten die Teile diese Standardwerte. Der allgemeine
+Zähler `/heatSources/numberOfStarts` wird deaktiviert angelegt, wenn die
+Anlage genau einen Wärmeerzeuger meldet: Er zählt dann dieselben Starts wie
+dessen `total`. Bestehende Entscheidungen in der Registrierung, auch
+deaktivierte Entitäten, bleiben unverändert, auch wenn die Erkennung einen
+Zähler eine Zeit lang nicht findet. Gleiche Werte belegen nicht die gleiche
+Bedeutung. Eine Quellnummer allein kennzeichnet keinen Kessel und keine
+Wärmepumpe.
 
-Ich ordne vorhandene Entitäten ausschließlich ihrem Konfigurationseintrag und
-Gateway zu. Ihre exakten Ressourcenpfade werden bei der begrenzten Discovery
-berücksichtigt. Die Registrierung ersetzt keine aktuelle Antwort der Anlage.
-Die Schreibweise einer bereits akzeptierten Wärmeerzeuger-ID bleibt erhalten,
-einschließlich Punkten und Nicht-ASCII-Zeichen. Pfadwechsel über `..`, leere
-IDs, Abfrageparameter und mehrdeutige Entitätskennungen werden weiterhin
-abgewiesen. Die Varianten in den Tests sind synthetisch und belegen keine
-bestimmte ID-Schreibweise auf einer realen Anlage.
+Eine erfolgreiche Antwort mit unbrauchbarer Lesung ergibt `unknown`. Ein
+gescheitertes Lesen ergibt `unavailable`. In keinem der beiden Fälle wird
+eine künstliche Null veröffentlicht. Der letzte erfolgreiche Inhalt kann für
+die Buchführung der Wiederherstellung im Speicher bleiben, ein nicht
+verfügbarer Zähler gibt ihn aber nicht als aktuelle Lesung aus.
 
-Registrierte Pfade und ausdrücklich gemeldete, bereits versuchte Referenzen
-können anschließend über die normale langsame Abfragegruppe wiederhergestellt
-werden: alle 15 Minuten im Standardprofil oder alle 30 Minuten im sparsamen
-Profil. Fehlgeschlagene optionale Suchpfade werden dadurch nicht dauerhaft
-abgefragt. Grenzen bleiben 512 unterschiedliche Pfade, acht Discovery-Ebenen
-und höchstens 30 Pfade pro Sammelabruf.
+Die Zustandsklasse ist `TOTAL_INCREASING`. Ein kleinerer gültiger Rohwert
+wird unverändert weitergegeben, sodass Home Assistant seine normale Behandlung
+von Rücksetzungen anwendet. Die Integration legt keine Versätze an und
+schreibt keine bestehenden Statistiken um. Eine kleinere Lesung allein belegt
+nicht, ob ein Gerät seinen Zähler tatsächlich zurückgesetzt hat. Zum Beispiel
+ergeben die Zählerstände 100, 105 und 110 eine Summe von 10, auch mit einem
+erklärten Fehlerkennwert und einer nicht verfügbaren Lesung dazwischen; ein
+anschließender Zählerstand von 3 ergibt über die Rücksetzungsbehandlung von
+Home Assistant eine Summe von 13.
 
-Ein bereits bestätigter oder registrierter Zähler kann nach einer 404 beim
-nächsten fälligen Abruf wieder erscheinen. Für eine erstmals gemeldete, bisher
-nie erfolgreich gelesene Ressource bleibt die bestehende 24-Stunden-Pause
-nach einer 404 erhalten. Berechtigungsfehler, Dienstausfälle und Anfragelimits
-behalten die vorgesehenen Pausen. Zusätzliche Wiederholungstimer entstehen nicht.
+## Wiederherstellung und Anfragekosten
 
-Die Wiederherstellung eines bisher ausgelassenen Pfads kann zusätzliche
-Abfrageeinträge und gegebenenfalls zusätzliche Sammelanfragen verursachen.
-Ich behaupte deshalb nicht, dass die Änderung grundsätzlich keine weiteren
-Cloud-Anfragen erzeugt. Die Tests prüfen Fälligkeit und Paketgrößen ausdrücklich.
+Genau die unterstützten Identitäten werden wiederhergestellt, und nur
+innerhalb ihres Konfigurationseintrags und Gateways. Wiederhergestellte Pfade
+kommen zu den begrenzten Wurzeln der Erkennung hinzu. Ein
+Registrierungseintrag liefert die Form der Entität, nie eine frische Lesung.
+Aktuelle Schema- und Zählerdaten kommen nur aus tatsächlich erfolgreichen
+Antworten.
 
-## Diagnose und Aussagekraft der Tests
+Akzeptierte Quell-IDs behalten ihre genaue Schreibweise, auch mit Punkten und
+Nicht-ASCII-Zeichen; Anlegen und Wiederherstellung prüfen sie gleich. Segmente,
+die das Verzeichnis verlassen, leere IDs, Abfrage- oder Fragmentanteile und
+mehrdeutige Entitätskennungen werden zurückgewiesen.
 
-Diagnoseschema 15 zeigt die Prüfung des Datenformats, Ablehnungsgründe für
-Messwerte und den Wiederherstellungsstatus. Aktuelle Zählerstände, konkrete
-Fehlerkennzahlen und unbekannte Feldinhalte werden dabei nicht exportiert.
+Registrierte Pfade und ausdrücklich verwiesene Pfade, die die Erkennung
+versucht hat, bleiben für die Wiederherstellung geeignet. Gescheiterte
+optionale Suchen und Verweise, die wegen der Grenzen der Erkennung nicht
+versucht wurden, werden nicht aufgenommen. Alle Wiederherstellungspfade
+teilen sich das Budget von 512 verschiedenen Pfaden. Es gelten die Grenze von
+acht Ebenen bei der Erkennung und höchstens 30 Pfade je Sammelanfrage.
 
-Ich habe zunächst 20 gezielte Regressionstests am ursprünglichen PR-Stand
-ausgeführt. Davon schlugen 17 fehl. Damit sind die Ausgangsfehler konkret
-reproduziert. Die erweiterten Tests prüfen zusätzlich unter anderem
-Neustarts, zwei Gateways, die tatsächlichen Home-Assistant-Zustände,
-Registrierungseinträge, Profilintervalle, Anfragenlimits und Fehlerpausen.
-Die verwendeten Gerätedaten sind synthetisch.
+Die Wiederherstellung nutzt die langsame Gruppe: 15 Minuten im
+Standardprofil und 30 Minuten im Cloud-schonenden Profil. Ein bestätigter oder
+registrierter Zähler kann sich nach einer 404 beim nächsten fälligen Lesen
+seiner Gruppe erholen. Ein neu angekündigter Zähler, der noch nie erfolgreich
+gelesen wurde, behält die 24-Stunden-Pause nach „nicht gefunden“. Verbotene
+Antworten und Dienstausfälle folgen den normalen Pausen und Wartezeiten der
+Abfrage. Eine erste verbotene Antwort ohne einen erfolgreichen Stand nutzt die
+24-Stunden-Pause; eine früher erfolgreiche Ressource nutzt die Schwelle für
+wiederholte verbotene Antworten, während andere fällige Ressourcen weiter
+gelesen werden. Die Wiederherstellung legt keinen eigenen Wiederholungstimer
+an.
 
-Im erneuten Review habe ich zusätzlich die unterschiedliche Behandlung von
-IDs nachgewiesen. Fünf Fälle scheiterten vor der Korrektur. Die ergänzten
-Tests prüfen erzeugte Sensoridentitäten, unveränderte Pfadgrenzen und die
-Wiederherstellung nach 403, 404 und 406 mit der tatsächlichen Discovery.
-Die 403-Pause bleibt dabei wirksam; andere fällige Ressourcen werden weiter
-abgefragt.
+Die zusätzlichen Anfragen sind durch die zusätzlich aufgenommenen Pfade
+begrenzt. Ein wiederhergestellter Pfad fügt je fälligem Lesen seiner Gruppe
+einen Eintrag hinzu; eine zusätzliche Sammelanfrage über HTTP entsteht nur,
+wenn ein weiteres Paket nötig ist. Die normalen Wiederholungen der Übertragung
+gelten. Zum Beispiel gehen 65 fällige Pfade als Sammelanfragen mit 30, 30 und
+5 Einträgen hinaus, und erfolgreiche Abfragezyklen stellen keine einzelnen
+GET-Anfragen.
 
-Ein zusätzlicher Test verwendet den Home-Assistant-Recorder mit einer
-Datenbank im Arbeitsspeicher. Die Werte 100, 105 und 110 ergeben trotz eines
-zwischenzeitlichen Fehlerkennwerts und Ausfalls einen Zuwachs von 10. Nach
-einem Rücksprung auf 3 ergibt die normale Rücksetzungsbehandlung einen
-gesamten Zuwachs von 13. Damit prüfe ich die tatsächlich gespeicherte Statistik.
+## Diagnose und Prüfung
 
-Die lokale Gesamtprüfung am 21.10.2026 besteht mit 1.460 Testfällen und
-96,64 % kombinierter Code- und Verzweigungsabdeckung unter Python 3.14.2.
-Gegenüber dem ursprünglichen PR sind das 100 zusätzliche Fälle einschließlich
-separat gezählter Testvarianten. Das neue Modul für die Zählerauswertung erreicht
-100 % Code- und Verzweigungsabdeckung. Ruff, Formatprüfung und striktes Mypy
-bestehen. Die Tests prüfen außerdem den reproduzierbaren Paketbau und den
-Import aus einer isolierten Installation des erzeugten ZIPs.
+Die Diagnose enthält `start_counter` in den betroffenen Einträgen der
+Fähigkeiten und `start_counter_recovery` je Gateway. Diese Abschnitte
+beschreiben die Unterstützung des Schemas, die Gründe für abgewiesene
+Lesungen, die Zahl der Kennwerte, ausstehende Lesungen und den Stand der
+Ressourcengrenzen. Sie exportieren keine Zählerstände, keine rohen Kennwerte
+und keinen Text unbekannter Felder. Die Bewertung der Fähigkeiten beschreibt
+die aktuelle Ressource, nicht die tatsächlichen Einstellungen des Nutzers in
+der Entitätsregistrierung.
 
-CHLINDE hat die Sichtbarkeit des Zählers mit der ursprünglichen Umsetzung
-bestätigt. Die in beta.2 ergänzte Prüfung wies später die Einheit der Anlage von CHLINDE
-zurück, weil sie aus einem einzelnen Leerzeichen bestand. In
-[PR #75](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/pull/75)
-hat CHLINDE die Prüfung korrigiert und bestätigt, dass der Zähler der
-Buderus G125 BE ECO-21 wieder einen Wert anzeigt. Vielen Dank, CHLINDE, für
-die genaue Fehlerbeschreibung, die Korrektur, die Regressionstests und den
-Test an deiner Anlage.
+CHLINDE hat an einer Buderus G125 BE ECO-21 bestätigt, dass der Zähler mit
+einer Einheit aus einem einzelnen Leerzeichen seinen Wert anzeigt. Jeden Fall
+der Wiederherstellung und Anlagen mit mehreren Wärmeerzeugern decken bisher
+nur Tests mit synthetischen Antworten ab, noch keine echten Installationen.
 
-## Prüfung der Korrektur in Beta.4
-
-Ich habe die Regressionstests für beide Zählerformate erweitert. Sie prüfen
-das Einlesen, die Sensorerstellung und die Diagnose sowie falsche Datentypen
-im Einheitenfeld. Weitere Fälle kombinieren Leerzeichen mit ungültigen Zahlen
-oder Gerätefehlerwerten. Die Tests wechseln zwischen gültigen und ungültigen
-Einheiten, simulieren eine 404-Antwort und prüfen die anschließende Erholung
-derselben Entitäten. Einrichtung und erneutes Laden prüfen außerdem die
-tatsächlichen Home-Assistant-Zustände und Registrierungseinträge mit
-Leerzeichen-Einheiten und zwei synthetischen Gateways.
-
-Die Einheitenkorrektur erzeugt keine zusätzlichen Anfragen, Wiederholungen oder
-Schreibzugriffe. Discovery-Grenzen, Abfrageintervalle und Fehlerpausen bleiben
-erhalten. Ein erfolgreicher Abruf ohne gültigen Zählerstand bleibt `unbekannt`,
-ein fehlgeschlagener Abruf `nicht verfügbar`. Eine künstliche Null entsteht
-in keinem dieser Fälle.
-
-CHLINDEs Anlagentest bestätigt den gemeldeten Zähler. Die verschiedenen
-Wiederherstellungsfälle und mehrere Wärmeerzeuger habe ich nicht an realen
-Anlagen geprüft. Die Testdaten sind synthetisch. Die abschließenden lokalen
-Prüfergebnisse stehen in der PR-Beschreibung; GitHub-Prüfungen gelten jeweils
-für den dort tatsächlich geprüften Commit.
+Danke, CHLINDE, für die ursprüngliche Umsetzung in PR #72 und für die
+Korrektur der Einheit, ihre Regressionstests und den Test an der Anlage in
+[PR #75](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/pull/75).

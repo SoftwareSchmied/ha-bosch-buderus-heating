@@ -2,8 +2,10 @@
 
 Reads the changed paths, one per line as ``git diff --name-only`` prints
 them, and prints ``code=false`` for $GITHUB_OUTPUT when every path is
-documentation or a GitHub form, otherwise ``code=true``. No path at all
-counts as code, so an unknown change never skips a suite.
+documentation, the documentation site or a GitHub form, otherwise
+``code=true``. No path at all counts as code, so an unknown change never
+skips a suite. The documentation site (website/) has its own build in
+.github/workflows/pages.yml; the tests that read documentation still run.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from fnmatch import fnmatchcase
 # "*" also matches "/" here: docs/* covers every file below docs/.
 DOCUMENTATION = (
     "docs/*",
+    "website/*",
     "*.md",
     ".github/ISSUE_TEMPLATE/*",
     ".github/DISCUSSION_TEMPLATE/*",

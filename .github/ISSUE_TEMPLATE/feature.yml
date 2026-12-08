@@ -12,7 +12,30 @@ body:
     id: brand
     attributes:
       label: Brand
-      options: [Bosch, Buderus, Junkers, IVT, Other]
+      options:
+        - Bosch
+        - Buderus
+        - IVT
+        - Junkers
+        - Nefit
+        - Worcester
+        - Vulcano
+        - e.l.m. leblanc
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: gateway
+    attributes:
+      label: Gateway
+      description: The box that connects your system to the internet or your home network. The app or the type plate shows it.
+      options:
+        - K40/K40RF (MX400)
+        - K30/K30RF (MX300)
+        - iCom (KM200, KM100, KM50, IP inside, MB LAN 2, IP module)
+        - Room controller (TC100.2, CT200)
+        - Other device
+        - I don't know
     validations:
       required: true
   - type: input

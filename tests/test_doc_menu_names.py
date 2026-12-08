@@ -23,10 +23,12 @@ PACKAGE = ROOT / "custom_components" / "bosch_buderus_heating"
 # The docs that describe the dialogs of the integration, with their language.
 DOCS: dict[str, str] = {
     "docs/dialogs.md": "en",
+    "docs/dialogs.de.md": "de",
     "docs/icom-local-access.md": "en",
     "docs/icom-local-access.de.md": "de",
     "docs/local-setup-dialogs.md": "en",
     "docs/reconfiguration.md": "en",
+    "docs/reconfiguration.de.md": "de",
 }
 # Names Home Assistant shows itself (menus, buttons and pages of the core).
 CORE: dict[str, frozenset[str]] = {
@@ -44,7 +46,9 @@ CORE: dict[str, frozenset[str]] = {
             "Submit",
         }
     ),
-    "de": frozenset({"Diagnosedaten herunterladen", "Konfigurieren"}),
+    "de": frozenset(
+        {"Diagnosedaten herunterladen", "Geräte & Dienste", "Konfigurieren"}
+    ),
 }
 _BOLD = re.compile(r"\*\*([^*\n]+?)\*\*")
 _PATH = re.compile(r"\s*(?:→|>)\s*")

@@ -7,10 +7,11 @@ A system can be connected in two ways:
 - **Cloud access:** the sign-in of the manufacturer's app. It shows the
   system's readings and lets you operate it: modes, setpoints, hot water,
   time programs and holidays.
-- **Local access** (K40/K40RF gateways): a direct connection to the gateway
-  in your home network. It **only reads** and cannot change anything, but it
-  updates many readings more often and can add technical readings the cloud
-  does not offer, for example from the refrigerant circuit or pumps.
+- **Local access** (K40/K40RF and iCom gateways): a direct connection to the
+  gateway in your home network. On a K40/K40RF it **only reads**; an iCom
+  gateway also takes changes of its controls through it. It updates many
+  readings more often and can add technical readings the cloud does not offer,
+  for example from the refrigerant circuit or pumps.
 
 Using **both** is recommended. A reading that both deliver is shown once. With
 the cloud running, it comes from the local access while its value is current

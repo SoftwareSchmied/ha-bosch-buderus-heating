@@ -83,7 +83,7 @@ Further terms used in the texts:
 | low-noise (operation) | niskohałasowy |
 | on / off (states) | włączony / wyłączony |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Polish |
 | --- | --- |

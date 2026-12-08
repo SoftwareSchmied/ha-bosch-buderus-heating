@@ -118,7 +118,7 @@ die Cloud zuerst. Willst du die Cloud-Werte behalten, schalte unter dem Zugang
 bleibt. Ein mit einer früheren Version eingerichteter iCom-Zugang, bei dem
 keine Wahl gespeichert wurde, verwendet seine lokalen Werte ebenfalls. Ohne
 nutzbare Cloud werden lokale Werte trotzdem verwendet (siehe
-[Quellenwahl](source-selection.md)).
+[Quellenwahl](source-selection.de.md)).
 
 ## Was gelesen wird
 
@@ -127,8 +127,10 @@ Cloud für Außentemperatur, Kreis- und Warmwasserstatus, Sollwerte, Modulation,
 Flamme, Druck, Vor- und Rücklauftemperatur sowie Energie- und Betriebszähler
 bietet. Die Kreise (Heizkreise, Warmwasserkreise, Wärmeerzeuger) stammen aus den
 Verzeichnissen des Gateways. Ein Pfad, den das Gateway nicht anbietet, wird erst
-nach einer Woche wieder abgefragt. Der lokale Zugang legt keine eigene Entität an
-und liest in dieser Version keine Zeitprogramme, Urlaubseinstellungen oder
+nach einer Woche wieder abgefragt; einer, der vorher einen Wert geliefert hat,
+fehlt nur vorübergehend und wird viel früher wieder gefragt (siehe
+[Schonender Zugriff](#schonender-zugriff)). Der lokale Zugang legt keine eigene Entität an
+und liest keine Zeitprogramme, Urlaubseinstellungen oder
 Aufzeichnungen (abgesehen von der Bestandsaufnahme unten, die nur festhält, wie
 das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 [Störungen](#störungen)).
@@ -136,33 +138,33 @@ das Gateway antwortet). Er liest auch die Störungsliste des Gateways (siehe
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
 dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt.
 
-**Werte, die die Cloud sperrt (0.9.4, #157):** manche iCom-Gateways liefern
-lokal Werte, die die Cloud sperrt (403) oder nie erreicht, weil sie unter
-einem gesperrten Verzeichnis liegen. Eine feste Liste geprüfter Werte
-(Pumpenmodulation eines Heizkreises, Vorlauftemperatur und -Solltemperatur
-des Wärmeerzeugers, Temperatur der hydraulischen Weiche, Kreisstatus,
-Betriebszeiten, Wasserdurchfluss und einige deaktivierte technische Werte,
-siehe [Entitäten](entities.md)) liest der lokale Zugang selbst, aber nur,
-solange die letzte Erkennung der Cloud sie mit 403 oder 404 abgelehnt oder
-nie erreicht hat; Betriebszeiten und die Verbrauchserfassung fragt die
-Integration zuerst bei der Cloud an. Der Wert speist die Entität, die der
-Cloud-Wert hätte (dieselbe eindeutige ID, derselbe Name, dieselben Regeln):
-liefert die Cloud den Wert später, führt sie diese Entität fort, und der
-lokale Zugang liest ihn nicht mehr. Nur in diesem Fall legt ein iCom-Zugang
-Entitäten an. Die Abfragen laufen in den eigenen Runden des Zugangs:
-Messwerte jede Minute, Texte und Betriebszeiten alle fünf Minuten,
-standardmäßig deaktivierte Werte alle 15 Minuten. Einen Wert, den auch das
-Gateway ablehnt, fragt der Zugang erst wieder ab, wenn die nächste
-Bestandsaufnahme des Baums ihn beantwortet. Diagnose: `local_supplements`
-(Pfad, Takt, Zustand, Code, Alter und `display`: warum die
-Entität keinen Wert zeigt, etwa `negative`, `null` oder `off_marker`,
-mit `device_code`, dem Namen des Fehlereintrags wie `open`; nie ein
-Wert). Erwartet, mit Werten auf
-einer echten Anlage noch ungetestet.
+**Werte, die die Cloud sperrt (#157):** manche iCom-Gateways liefern lokal
+Werte, die die Cloud sperrt (403) oder nie erreicht, weil sie unter einem
+gesperrten Verzeichnis liegen. Eine feste Liste geprüfter Werte
+(Pumpenmodulation eines Heizkreises, Vorlauftemperatur und -Solltemperatur des
+Wärmeerzeugers, Temperatur der hydraulischen Weiche, Kreisstatus,
+Betriebszeiten, Wasserdurchfluss und einige deaktivierte technische Werte, siehe
+[Entitäten](entities.md)) liest der lokale Zugang selbst, aber nur, solange die
+letzte Erkennung der Cloud sie mit 403 oder 404 abgelehnt oder nie erreicht hat;
+Betriebszeiten und die Verbrauchserfassung fragt die Integration zuerst bei der
+Cloud an. Der Wert speist die Entität, die der Cloud-Wert hätte (dieselbe
+eindeutige ID, derselbe Name, dieselben Regeln): liefert die Cloud den Wert
+später, führt sie diese Entität fort, und der lokale Zugang liest ihn nicht
+mehr. Nur in diesem Fall legt ein iCom-Zugang Entitäten an. Die Abfragen laufen
+in den eigenen Runden des Zugangs: Messwerte jede Minute, Texte und
+Betriebszeiten alle fünf Minuten, standardmäßig deaktivierte Werte alle 15
+Minuten. Einen Wert, den auch das Gateway ablehnt, fragt der Zugang erst wieder
+ab, wenn die nächste Bestandsaufnahme des Baums ihn beantwortet; einen, den es
+vorher beantwortet hat, fragt er nach 5 und 15 Minuten und danach stündlich
+wieder ab (#166). Diagnose: `local_supplements` (Pfad, Takt, Zustand, Code,
+Alter und `display`: warum die Entität keinen Wert zeigt, etwa `negative`,
+`null` oder `off_marker`, mit `device_code`, dem Namen des Fehlereintrags wie
+`open`; nie ein Wert). Erwartet, mit Werten auf einer echten Anlage noch
+ungetestet.
 
-**Seit 0.9.4 benannte Werte (#166):** vorher Werte ohne Namen, jetzt mit
-Namen, Einheiten und den Regeln oben (Platzhalter, plausibler Bereich,
-Zustandsliste); ihre Entitäten behalten eindeutige ID und Entitäts-ID.
+**Benannte Werte (#166):** Diese Werte haben Namen, Einheiten und die Regeln
+oben (Platzhalter, plausibler Bereich, Zustandsliste); Entitäten, die vorher
+ohne Namen für sie angelegt wurden, behalten eindeutige ID und Entitäts-ID.
 Aktiv: die Vorlauf-Solltemperatur eines Heizkreises
 (`/heatingCircuits/<hc>/supplyTemperatureSetpoint`), die zweite
 Warmwassertemperatur, die aktuelle Leistung des Wärmeerzeugers (gesamt,
@@ -178,21 +180,20 @@ wie oben. Siehe [Entitäten](entities.md).
 Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
 [Ohne Cloud-Konto](#ohne-cloud-konto)).
 
-**Bestandsaufnahme des Baums für die Diagnose (0.9.4):** mit und ohne
-Cloud-Konto nimmt der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen
-des Gateways und danach alle 24 Stunden den Baum des Gateways auf. Er liest die
-Verzeichnisse unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`,
-`/solarCircuits`, `/system` und `/gateway` und seit 0.9.4 `/application`,
-`/gservice-tariff`, `/devices` und `/systemStates` (Wurzeln aus öffentlichen
-KM200/iCom-Baumlisten; auch ein 404 ist eine Antwort), jeden Pfad, den sie
-nennen, einige Pfade, die manche Wärmepumpen beantworten, ohne sie
-aufzuführen (etwa `/heatSources/sensors/compressorTemp`,
-`/heatSources/systemPressure` oder je Heizkreis `pumpModulation`), die Werte,
-die der Zugang für die Cloud liest (oben), und die Pfade, die die Cloud mit
-403 ablehnte; von `/recordings` nur die Namen der ersten Ebene. Ein Pfad, der
-vor dem Verzeichnis gelesen wird, das ihn nennt, gilt ebenfalls als
-`listed` (0.9.4). Je Pfad hält er nur das Ergebnis fest (`ok`, `http_403`,
-`http_404` oder einen anderen Code), den Typ, die Einheit und ob er
+**Bestandsaufnahme des Baums für die Diagnose:** mit und ohne Cloud-Konto nimmt
+der lokale Zugang etwa zehn Minuten nach dem ersten Erkennen des Gateways und
+danach alle 24 Stunden den Baum des Gateways auf. Er liest die Verzeichnisse
+unter `/heatSources`, `/heatingCircuits`, `/dhwCircuits`, `/solarCircuits`,
+`/system`, `/gateway`, `/application`, `/gservice-tariff`, `/devices` und
+`/systemStates` (die üblichen iCom-Wurzeln; auch ein 404 ist eine Antwort),
+jeden Pfad, den sie nennen, einige Pfade, die manche
+Wärmepumpen beantworten, ohne sie aufzuführen (etwa
+`/heatSources/sensors/compressorTemp`, `/heatSources/systemPressure` oder je
+Heizkreis `pumpModulation`), die Werte, die der Zugang für die Cloud liest
+(oben), und die Pfade, die die Cloud mit 403 ablehnte; von `/recordings` nur die
+Namen der ersten Ebene. Ein Pfad, der vor dem Verzeichnis gelesen wird, das ihn
+nennt, gilt ebenfalls als `listed`. Je Pfad hält er nur das Ergebnis fest (`ok`,
+`http_403`, `http_404` oder einen anderen Code), den Typ, die Einheit und ob er
 beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
 ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
 Diagnosedaten des Eintrags (`tree_inventory`, siehe
@@ -219,7 +220,19 @@ wird. Der lokale Zugang
   alle fünf, Zähler und Firmware alle 15, beschreibende Werte stündlich und
   Kennungen täglich (die **lokale Abfragefrequenz** des Zugangs kann das nur
   verlangsamen; Werte unter zwei Minuten gelten als zwei Minuten);
-- fragt einen Pfad, der mit 404 oder 403 antwortet, eine Woche lang nicht mehr ab;
+- fragt einen Pfad, der mit 404 oder 403 antwortet, eine Woche lang nicht mehr
+  ab, aber nur, wenn er nie einen Wert geliefert hat. Ein Pfad, der seit dem
+  Start einen Wert geliefert hat (oder den die Bestandsaufnahme des Baums
+  beantwortet hat) und dann mit 404 oder 403 antwortet, fehlt nur vorübergehend
+  (#166; solche Gateways können für einen vorhandenen Pfad 404 antworten, wenn
+  sie ausgelastet sind oder starten): Er wird nach 5 und 15 Minuten und danach
+  stündlich wieder gefragt, bis er antwortet. Sein letzter Wert bleibt, bis er
+  abläuft (drei Zeiträume), dann ist die Entität nicht verfügbar; sobald das
+  Gateway wieder antwortet, ist der Wert sofort zurück. Ein Kreisverzeichnis,
+  das Kreise aufgeführt hat und mit 404 oder 403 antwortet, behält seine Kreise
+  auf dieselbe Weise. Diagnose: `transient_not_found` je Pfad; eine unbrauchbare
+  Antwort des Pfads beendet das, eine gescheiterte Anfrage (etwa eine
+  Zeitüberschreitung) behält es;
 - wertet einen Pfad, den das Gateway unbrauchbar beantwortet (ein Serverfehler,
   eine leere Antwort, ein Text, der kein JSON-Objekt ist, etwa null, eine
   Zahl, eine Liste oder ein abgeschnittener Text, oder einer, der mehr als 64
@@ -263,7 +276,9 @@ wird. Der lokale Zugang
   pausiert, als würde das Gateway nicht antworten; damit startet auch die Suche
   danach (siehe [Gateway finden](#gateway-finden)). Was dieses Gerät abgelehnt
   hat, zählt nicht für das Gateway: Sobald das Gateway an seiner Adresse
-  wieder antwortet, werden seine Pfade und Kreise sofort wieder gelesen.
+  wieder antwortet, werden seine Pfade und Kreise sofort wieder gelesen,
+  ebenso die Werte, die der Zugang für die Cloud liest (nicht erst nach der
+  nächsten Bestandsaufnahme).
   Antwortet ein Pfad stattdessen mit einem Serverfehler oder einer leeren
   Antwort, ist das Gateway womöglich nur ausgelastet: Der Zugang pausiert mit
   dem Grund `identity_unavailable`, behält seine Werte über eine erste Pause
@@ -312,42 +327,46 @@ Gateway-ID und ihre Entitäten bleiben.
 
 Die Anlage bekommt dann dieselben Geräte und Entitäten wie mit einem
 Cloud-Zugang, mit denselben Namen und IDs, sodass ein später hinzugefügter
-Cloud-Zugang sie fortführt. Die Integration lässt ihre normale Erkennung und
-Abfrage über den lokalen Zugang auf den eigenen Baum des Gateways laufen: immer
-nur eine Anfrage, mit der Pause, den Pausen und dem Anhalten aus
-[Schonender Zugriff](#schonender-zugriff); der Zugang selbst liest dann nur noch
-die Kennung des Gateways. Die Werte folgen dem cloudschonenden Abfrageprofil
-(Livewerte alle zwei Minuten, Einstellungen und Bedienelemente alle zehn
-Minuten, langsamere Werte alle 30 Minuten oder stündlich), denselben Takten, mit
-denen auch der Cloud-Zugang ein iCom-Gateway standardmäßig abfragt. Die erste Erkennung liest den
-Baum Pfad für Pfad und kann einige Minuten dauern; die Entitäten erscheinen
-nach und nach. Solange der Baum erkannt wird, kann eine Änderung als belegt
-abgelehnt werden; versuche es später erneut. Bei den regelmäßigen Abfragen hat
-eine Änderung zwischen zwei Lesungen Vorrang. Störungen kommen aus der eigenen Liste des Gateways, nach
-denselben Regeln wie mit der Cloud. Einen einzelnen Pfad, den das Gateway
-ablehnt (403, 404), pausiert die Abfrage wie bei der Cloud; lehnt das Gateway
-dagegen jede Lesung einer Anfrage ab, darunter eine, die es vorher beantwortet
-hat (etwa weil ein anderes Gerät seine Adresse bekommen hat oder das Gateway
-eine Zeit lang alles ablehnt), scheitert der Zyklus wie einer ohne Antwort: Die
-letzten Werte bleiben innerhalb ihrer Grenze angezeigt, keine Lesung wird für
-einen Tag pausiert, und die Werte kommen zurück, sobald das Gateway wieder
-normal antwortet. Es fehlt, was nur die Cloud bietet:
-Aufzeichnungen (Energieverlauf), die Liste der Firmware-Updates, die optimierten
-Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
-Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt oder ausgeschaltet
-(ausgeschaltet: 0.9.4, #166), läuft die Anlage auf dieselbe Weise unter
-denselben Entitäten weiter. Ausgeschaltet bleibt die Anmeldung gespeichert:
-Wird die Cloud-Verbindung wieder eingeschaltet, liest der lokale Zugang die
-Anlage weiter, bis die Cloud ihre ersten Werte geliefert hat; dann übernimmt
-die Cloud dieselben Entitäten. Ist die Cloud in diesem Moment gestört oder
-nur langsam, dauert das so lange wie nötig: Der Zugang zeigt *nicht
-erreichbar*, solange die Cloud gestört ist, die Entitäten behalten ihre
-lokalen Werte, und die Störungsanzeige bleibt so, wie sie beim Einschalten
-war. Eine Störung, die in der Zwischenzeit auftritt, meldet die Cloud, wenn
-sie übernimmt, und nicht zusätzlich die lokale Ansicht; eine, die während der
-Störung auftritt und wieder endet, wird nicht gemeldet.
+Cloud-Zugang sie fortführt. Wird der Cloud-Zugang später hinzugefügt
+(**Cloud-Zugang verbinden** in den Optionen des Eintrags), kommt die Anlage
+dazu, nachdem ihre Werte über den laufenden iCom-Zugang mit denen der Cloud
+verglichen wurden; nur ein eindeutiger Widerspruch führt zur Ablehnung (siehe
+[Cloud später hinzufügen](source-selection.de.md#die-cloud-später-hinzufügen)). Die
+Integration lässt ihre normale Erkennung und Abfrage über den lokalen Zugang auf
+den eigenen Baum des Gateways laufen: immer nur eine Anfrage, mit der Pause, den
+Pausen und dem Anhalten aus [Schonender Zugriff](#schonender-zugriff); der
+Zugang selbst liest dann nur noch die Kennung des Gateways. Die Werte folgen dem
+cloudschonenden Abfrageprofil (Livewerte alle zwei Minuten, Einstellungen und
+Bedienelemente alle zehn Minuten, langsamere Werte alle 30 Minuten oder
+stündlich), denselben Takten, mit denen auch der Cloud-Zugang ein iCom-Gateway
+standardmäßig abfragt. Die erste Erkennung liest den Baum Pfad für Pfad und kann
+einige Minuten dauern; die Entitäten erscheinen nach und nach. Solange der Baum
+erkannt wird, kann eine Änderung als belegt abgelehnt werden; versuche es später
+erneut. Bei den regelmäßigen Abfragen hat eine Änderung zwischen zwei Lesungen
+Vorrang. Störungen kommen aus der eigenen Liste des Gateways, nach denselben
+Regeln wie mit der Cloud. Einen einzelnen Pfad, den das Gateway ablehnt (403,
+404), pausiert die Abfrage wie bei der Cloud; lehnt das Gateway dagegen jede
+Lesung einer Anfrage ab, darunter eine, die es vorher beantwortet hat (etwa weil
+ein anderes Gerät seine Adresse bekommen hat oder das Gateway eine Zeit lang
+alles ablehnt), scheitert der Zyklus wie einer ohne Antwort: Die letzten Werte
+bleiben innerhalb ihrer Grenze angezeigt, keine Lesung wird für einen Tag
+pausiert, und die Werte kommen zurück, sobald das Gateway wieder normal
+antwortet. Es fehlt, was nur die Cloud bietet: Aufzeichnungen (Energieverlauf),
+die Liste der Firmware-Updates, die optimierten Tarifstunden einer Wärmepumpe
+und die Anfragezähler der Cloud. Wird die Cloud-Verbindung einer Anlage mit
+iCom-Zugang entfernt oder ausgeschaltet (#166), läuft die Anlage auf dieselbe
+Weise unter denselben Entitäten weiter. Ausgeschaltet bleibt die Anmeldung
+gespeichert: Wird die Cloud-Verbindung wieder eingeschaltet, liest der lokale
+Zugang die Anlage weiter, bis die Cloud ihre ersten Werte geliefert hat; dann
+übernimmt die Cloud dieselben Entitäten. Ist die Cloud in diesem Moment gestört
+oder nur langsam, dauert das so lange wie nötig: Der Zugang zeigt *nicht
+erreichbar*, solange die Cloud gestört ist, die Entitäten behalten ihre lokalen
+Werte, und die Störungsanzeige bleibt so, wie sie beim Einschalten war. Eine
+Störung, die in der Zwischenzeit auftritt, meldet die Cloud, wenn sie übernimmt,
+und nicht zusätzlich die lokale Ansicht; eine, die während der Störung auftritt
+und wieder endet, wird nicht gemeldet.
 
-**Warum eine Entität keinen Wert zeigt (0.9.4):** Die Diagnose des Eintrags
+**Warum eine Entität keinen Wert zeigt:** Die Diagnose des Eintrags
 nennt jede Entität einer solchen Anlage, die nicht verfügbar oder unbekannt
 ist, unter `views_without_cloud` (`entities_without_value`): den maskierten
 Pfad ihres Werts und einen festen Grund, etwa `forbidden` oder `not_found`,
@@ -548,7 +567,7 @@ antwortet, zählt sie wieder.
 | iCom-Gateway antwortet unter seiner Adresse nicht wie erwartet (Reparaturhinweis) | Ein laufender Zugang wurde bei drei Prüfungen hintereinander unter seiner Adresse abgelehnt (etwa HTTP 400 oder 410). Prüfe Adresse oder Passwörter über **iCom-Zugangsdaten ändern**; der Hinweis verschwindet, sobald das Gateway wieder erkannt ist. |
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
-| Dieser Zugang liest die ganze Anlage in festen Abständen | Zugangsmenü einer Anlage, die ganz über den lokalen Zugang gelesen wird (ohne Cloud-Konto oder mit ausgeschaltetem Cloud-Zugang). Die Zahlen dort und auf der Seite **Lokale Abfragehäufigkeit und Status** sind die der Anlage; es gelten ihre festen Abstände, und die Seite bietet kein Intervall an (0.9.4, #166). |
+| Dieser Zugang liest die ganze Anlage in festen Abständen | Zugangsmenü einer Anlage, die ganz über den lokalen Zugang gelesen wird (ohne Cloud-Konto oder mit ausgeschaltetem Cloud-Zugang). Die Zahlen dort und auf der Seite **Lokale Abfragehäufigkeit und Status** sind die der Anlage; es gelten ihre festen Abstände, und die Seite bietet kein Intervall an (#166). |
 
 ## Zurück auf 0.9.2
 

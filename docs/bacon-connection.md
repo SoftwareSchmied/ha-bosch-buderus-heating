@@ -1,16 +1,14 @@
 # Additional cloud devices: connection foundation
 
 I added a separate Bacon connection for devices listed by the account's
-claiming service. The implementation in v0.8.2-beta.6 supplies device
-selection, MQTT status and a diagnostic connection entity. Midea/RWH controls and readings are now described in the separate
-[water-heater package](bacon-water-heaters.md). Beta.6 also covers
-[Midea Climate Series](bacon-air-conditioners.md) and
-[seven Air purifier families](bacon-air-purifiers.md) and
-[three Dry dehumidifier families](bacon-dehumidifiers.md), with individual scope
-and outstanding physical-device checks. Water softeners of this cloud are shown
-read only ([water softeners](bacon-water-softeners.md)).
-Water heaters, air conditioners, air purifiers and dehumidifiers are not yet
-advertised as fully supported.
+claiming service. It supplies device selection, MQTT status and a diagnostic
+connection entity. The integration supports these device families of this
+cloud: [Midea/RWH water heaters](bacon-water-heaters.md),
+[Midea Climate Series air conditioners](bacon-air-conditioners.md),
+[seven Air purifier families](bacon-air-purifiers.md),
+[three Dry dehumidifier families](bacon-dehumidifiers.md) and
+[water softeners](bacon-water-softeners.md), which are shown read only. Each
+page names what is not yet tested on a real device.
 
 ## Setup and separation
 
@@ -21,13 +19,13 @@ manager, including serialized refresh and token persistence.
 Setup offers gateways and additional devices separately. A Bacon-only account
 can be configured. Only returned, explicitly selected identifiers are used.
 Devices are added to the account in the app; the integration only reads the
-account's device list and never pairs a device.
-Entity identities combine a separate namespace with a hash of account subject
-and device identifier. PointT identities and settings remain unchanged. Since
-0.9.3-beta.8 each device shows the appliance type it reports as its model in
-the device list of Home Assistant (never the title given in the app), so
-several units can be told apart.
-New devices require Reconfigure and explicit selection.
+account's device list and never pairs a device. Entity identities combine a
+separate namespace with a hash of account subject and device identifier. PointT
+identities and settings remain unchanged. Each device shows the appliance type
+it reports as its model in the device list of Home Assistant (never the title
+given in the app), so several units can be told apart. Devices added to the
+account later are selected under **Configure → Connections →** the cloud access
+**→ Search and select devices**.
 
 Each selected device receives **Device connection**. An offline status
 received on the current connection shows disconnected, also when it is the
@@ -67,13 +65,13 @@ device list is. Only a second refusal or another authentication error requests
 renewed sign-in. A refused subscription counts as the connection failure
 `subscription_rejected`. Connection failures back off (5 seconds, doubling up
 to 300), and so do unexpected errors, which are logged once by their type.
-Since 0.9.3-beta.8 a connection that worked for at least a minute starts the
-backoff from the beginning: a short drop after a longer outage no longer waits
+A connection that worked for at least a minute starts the
+backoff from the beginning: a short drop after a longer outage does not wait
 the 300 seconds the outage reached, so the short hold below keeps the devices.
 A connection dropped sooner keeps the growing wait. Quota errors wait at least 60
 seconds; a longer Retry-After in seconds or as an HTTP date is honored up to
-24 hours and pauses every request of this cloud of the access. Since
-0.9.3-beta.8 this pause is its own: a rate limit here never pauses the heating
+24 hours and pauses every request of this cloud of the access. This
+pause is its own: a rate limit here never pauses the heating
 cloud (PointT) of the same access, and a rate limit of the heating cloud never
 pauses this one. The shared sign-in service has a pause of its own as well: a
 limit of either cloud never holds back the token renewal, and a limit of the
@@ -98,33 +96,32 @@ a history or total value with it is left out.
 
 ## State and write rules for family adapters
 
-The P08 foundation stores metadata and sensor objects without assigning units
-or controls; P09 interprets the admitted water-heater families and P10 adds
-[identified Midea Climate Series devices](bacon-air-conditioners.md). The family adapter must establish their meanings and validate
-requested fields against current metadata.
+The connection foundation stores metadata and sensor objects without assigning
+units or controls; the family adapters, such as those for the
+[water heaters](bacon-water-heaters.md) and the
+[Midea Climate Series](bacon-air-conditioners.md), interpret them. The family
+adapter must establish their meanings and validate requested fields against
+current metadata.
 
 The information timestamp is used only for ordering. Its epoch unit is not
-established by P08. The newest information message sets the online or
-offline status; an explicit offline message takes effect immediately. An
-offline status cannot come with a sign of life of the device, so it stays
-shown once received on the current connection, also from a retained message.
-Information without a device type keeps the known model. A changed type clears
-state, measurements and metadata of the previous model and requests the
-device's metadata and state again without reconnecting. Devices
-send information only on change and some stay silent for hours, so the
-online status of the newest information message is enough for availability.
-The stored message redelivered on a new connection counts.
-There is no limit on its age. The state read every five minutes and the
+established. The newest information message sets the online or offline status;
+an explicit offline message takes effect immediately. An offline status cannot
+come with a sign of life of the device, so it stays shown once received on the
+current connection, also from a retained message. Information without a device
+type keeps the known model. A changed type clears state, measurements and
+metadata of the previous model and requests the device's metadata and state
+again without reconnecting. Devices send information only on change and some
+stay silent for hours, so the online status of the newest information message is
+enough for availability. The stored message redelivered on a new connection
+counts. There is no limit on its age. The state read every five minutes and the
 per-field limits (measurements one hour, reported state 15 minutes) decide how
 current values are. Messages from the device itself are still recorded as the
-last sign of life, but only for diagnostics: information, a new sensor sample
-or a state update with newly reported fields. Retained messages, duplicate
+last sign of life, but only for diagnostics: information, a new sensor sample or
+a state update with newly reported fields. Retained messages, duplicate
 timestamps, metadata, desired-only acknowledgements and the responses to the
-integration's own state reads never count as a sign of life. Before this
-change a sign of life at most one hour old was required; real units that send
-nothing on their own for hours then turned unavailable although the cloud
-reported them online. A membership loss or an offline message still makes the device
-unavailable; a lost connection only after the short hold described below. A re-added device starts without earlier
+integration's own state reads never count as a sign of life. A membership loss
+or an offline message still makes the device unavailable; a lost connection only
+after the short hold described below. A re-added device starts without earlier
 readings. A re-added device, or one that returns to the account, takes its
 online status from the redelivered information even if its timestamp is
 unchanged.
@@ -145,27 +142,24 @@ a membership loss, an offline message or an unexpected error makes them
 unavailable at once. Expected, not yet observed on a real installation beyond
 the planned renewal.
 
-While the connection stands and a device is selected, I report the account as
-an active client with a `POST` (JSON content type, body `{}`) to
+While the connection stands and a device is selected, I report the account as an
+active client with a `POST` (JSON content type, body `{}`) to
 `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live` (no region in the
-address), right after
-subscribing and then every 300 seconds, as an open client does.
-It uses the same token, the shared request slot and the pause of this cloud. A
-429 starts that pause without ending the connection. Since
-0.9.3-beta.7 a 404 or 405 of that address is followed once by the same report
-to the claiming service of the account's region
+address), right after subscribing and then every 300 seconds, as an open client
+does. It uses the same token, the shared request slot and the pause of this
+cloud. A 429 starts that pause without ending the connection. A 404 or 405 of
+that address is followed once by the same report to the claiming service of the
+account's region
 (`https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/live` for the EU,
 `use1` for the US); when that address takes it, the report stays there for the
 session, and the diagnostics show `host: regional` instead of `regionless`
-(never the address). A 404 or 405 of both stops
-the report for the rest of that connection. Since 0.9.3-beta.8 a 401 renews the
-token once, as for every other request of this cloud (before, a single 401
-stopped the report); a 403 or a second 401 stops it for the rest of the
-session; each is logged once;
-a 415 (unsupported media type) is logged once as a warning and the report is
-tried again; other failures never end the connection.
-This report is expected to make the devices send measurements more often. It is
-untested on a real unit; the effect has to be confirmed with a real device.
+(never the address). A 404 or 405 of both stops the report for the rest of that
+connection. A 401 renews the token once, as for every other request of this
+cloud; a 403 or a second 401 stops it for the rest of the session; each is
+logged once; a 415 (unsupported media type) is logged once as a warning and the
+report is tried again; other failures never end the connection. This report is
+expected to make the devices send measurements more often. It is untested on a
+real unit; the effect has to be confirmed with a real device.
 
 Sensor envelopes contain an optional deviceType and an items array. Each
 item has its own integer timestamp. The newest unambiguous item extends
@@ -179,32 +173,31 @@ current measurement.
 
 The cloud service has an EU region (`euc1`) and a US region (`use1`). This
 applies to every device kind of this cloud: air conditioners, water heaters, air
-purifiers, dehumidifiers and water softeners. The device list names the region of
-each device; the region most of the selected devices name is used for the broker
-and the history service (since 0.9.3-beta.8; before, devices not in use voted
-too; when no selected device names a usable region, all devices vote) (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), like the
-HomeCom Easy app does. A list without a usable region means the EU. If a later
-device list names another region, the connection is set up again once with the
-new broker, like a token renewal, without a sign-in error. If the new list is not
-offered (404 or 405) or cannot be read before it has answered once in the
-session, the earlier EU list is used and the new list is asked again after an
-hour. Once the new list has answered, such an answer counts as a failed request
-like a server error: the region and the last device list stay. If it still
-answers so an hour after the first such answer, without a valid answer in
+purifiers, dehumidifiers and water softeners. The device list names the region
+of each device; the region most of the selected devices name is used for the
+broker and the history service (when no selected device names a usable region,
+all devices vote) (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`),
+like the HomeCom Easy app does. A list without a usable region means the EU. If
+a later device list names another region, the connection is set up again once
+with the new broker, like a token renewal, without a sign-in error. If the new
+list is not offered (404 or 405) or cannot be read before it has answered once
+in the session, the earlier EU list is used and the new list is asked again
+after an hour. Once the new list has answered, such an answer counts as a failed
+request like a server error: the region and the last device list stay. If it
+still answers so an hour after the first such answer, without a valid answer in
 between, the new list counts as no longer offered: the earlier EU list is used
-again, and the new list is asked again after an hour. A server error,
-a request limit or a rejected sign-in is never a reason for the fallback. If
-the new list names none of the selected devices, the earlier list is asked
-until it has answered once in the session; a check without an answer (a server
-error, no connection, a request limit) is made again an hour later at the
-earliest. If the earlier list names one of the selected devices, it is used for
-the rest of the session (region EU). Diagnostics show the region (`eu` or `us`), which list
-gave it (`v2` or `v1_fallback`) and how often the region changed, never device
-data from the list. On 25 November 2026 I read the new list once with my own
-account: HTTP 200 with a JSON list, empty because the account has no such
-device. The records and the choice of the region are tested with synthetic data
-only. US accounts are expected to work but are not yet confirmed on a real
-system.
+again, and the new list is asked again after an hour. A server error, a request
+limit or a rejected sign-in is never a reason for the fallback. If the new list
+names none of the selected devices, the earlier list is asked until it has
+answered once in the session; a check without an answer (a server error, no
+connection, a request limit) is made again an hour later at the earliest. If the
+earlier list names one of the selected devices, it is used for the rest of the
+session (region EU). Diagnostics show the region (`eu` or `us`), which list gave
+it (`v2` or `v1_fallback`) and how often the region changed, never device data
+from the list. On 25 November 2026 I read the new list once with my own account:
+HTTP 200 with a JSON list, empty because the account has no such device. The
+records and the choice of the region are tested with synthetic data only. US
+accounts are expected to work but are not yet confirmed on a real system.
 
 Shadows require integer version and timestamp fields and an object state.
 A full get response replaces the reported snapshot; update responses merge
@@ -218,16 +211,15 @@ combine partial reports with cached fields from the previous connection.
 
 Each internal write acquires a device lock, reads state and checks current
 connectivity. A pending desired change of a field the command touches makes it
-wait (`busy`); since 0.9.3-beta.8 a pending change of another field no longer
-blocks it. Numbers compare by
-value, so 22 and 22.0 are equal; a boolean never equals a number. A mandatory family
-validator checks permitted options and limits. An already reported requested
-value causes no further command.
+wait (`busy`); a pending change of another field does not block it. Numbers
+compare by value, so 22 and 22.0 are equal; a boolean never equals a number. A
+mandatory family validator checks permitted options and limits. An already
+reported requested value causes no further command.
 
 A PUBACK or accepted desired value is insufficient. A newer reported state
 must match the request on the same connection. Rejection, removal, offline
 status, cancellation or timeout leaves the outcome unconfirmed. No blind
-retransmission follows. Since 0.9.3-beta.8 each field of an unconfirmed command
+retransmission follows. Each field of an unconfirmed command
 that the reported state does not show is taken back once with `null` in
 `state.desired` (never after a rejection or without the connection; counted
 as `withdrawn_commands`). A field the unit did not take, for example Turbo while
@@ -235,11 +227,11 @@ Eco is on, then no longer blocks later commands of that field and is not carried
 out much later. Expected, untested on a real unit. Before an unload (also the
 one of a reload) or a stop of Home Assistant ends the connection, the open
 fields of a running command are taken back once with `null` while the
-connection still sends (X134b; best effort, at most about two seconds
+connection still sends (best effort, at most about two seconds
 altogether, never holding up the stop). When that does not get through, or a
 lost connection stops a command, its open fields are kept per account and
 device (not over a restart of Home Assistant), and the next command of such a
-field replaces the own open request instead of waiting as `busy` (X134). When
+field replaces the own open request instead of waiting as `busy`. When
 the unit already shows the new value, the own open request is taken back once
 with `null`. The next command to a device also takes back the device's other
 own open requests kept this way, for example Turbo. An open request that
@@ -257,13 +249,13 @@ Assistant write service is exposed.
 
 ## Diagnostics and validation
 
-Schema 21 adds aggregate connection, availability, received-state and metadata
-counts (0.9.2 adds `live_report` and `availability` and the 90-second `renewal_grace`,
-which is the `cloud_hold` of every cloud family since 0.9.3, see
-[diagnostics](diagnostics.md)), error categories and unconfirmed-command counts. Planned token renewals
-are counted as `renewals`, apart from `reconnects`. It exports no token,
-subject, identifier, model, sensor contents, network information or device name.
-Diagnostics cause no cloud requests.
+The diagnostics contain aggregate connection, availability, received-state and
+metadata counts (including `live_report`, `availability` and the `cloud_hold`
+shared by every cloud family, see [diagnostics](diagnostics.md)), error
+categories and unconfirmed-command counts. Planned token renewals are counted as
+`renewals`, apart from `reconnects`. They export no token, subject, identifier,
+model, sensor contents, network information or device name. Diagnostics cause no
+cloud requests.
 
 On 24 October 2026 I checked the actual account device-list request
 (HTTP 200, empty list), MQTT authentication, subscription and clean disconnect.
@@ -312,25 +304,26 @@ Local product access remains separate and disabled.
 ## Deutsch
 
 Ich habe eine getrennte Bacon-Verbindung für weitere Cloud-Geräte ergänzt.
-Die Umsetzung in v0.8.2-beta.6 bietet Geräteauswahl, Verbindung
-und **Geräteverbindung** als Diagnoseentität. Midea/RWH-Anzeigen und Bedienung
-sind inzwischen im [Warmwasserpaket](bacon-water-heaters.md) ergänzt.
-Die Wasserenthärter dieser Cloud erscheinen nur lesend
-([Wasserenthärter](bacon-water-softeners.md)). Weitere Familien bleiben offen.
-Warmwassergeräte, Klimageräte, Luftreiniger
-und Luftentfeuchter sind dadurch noch nicht vollständig unterstützt.
+Sie bietet Geräteauswahl, Verbindung und **Geräteverbindung** als
+Diagnoseentität. Die Integration unterstützt diese Gerätefamilien dieser Cloud:
+[Midea/RWH-Warmwassergeräte](bacon-water-heaters.md),
+[Klimageräte der Midea Climate Series](bacon-air-conditioners.md),
+[sieben Luftreiniger-Familien](bacon-air-purifiers.md),
+[drei Dry-Luftentfeuchter-Familien](bacon-dehumidifiers.md) und
+[Wasserenthärter](bacon-water-softeners.md), die nur lesend erscheinen. Jede
+Seite nennt, was an einem echten Gerät noch nicht getestet ist.
 
 Ich verwende die vorhandene SingleKey-ID-Anmeldung mit passender Berechtigung
 und dieselbe gesicherte Token-Erneuerung. Gateways und weitere Geräte bleiben
-getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich.
-Nur gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen.
-Geräte werden in der App zum Konto hinzugefügt; die Integration liest nur die
-Geräteliste des Kontos und koppelt nie ein Gerät.
-Bestehende PointT-Entitäten behalten ihre Identität. Seit 0.9.3-beta.8 zeigt
-jedes Gerät den gemeldeten Gerätetyp als Modell in der Geräteliste von Home
-Assistant (nie den in der App vergebenen Namen), damit sich mehrere Geräte
-unterscheiden lassen. Weitere Geräte können
-über Neukonfigurieren ausgewählt werden.
+getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich. Nur
+gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen. Geräte
+werden in der App zum Konto hinzugefügt; die Integration liest nur die
+Geräteliste des Kontos und koppelt nie ein Gerät. Bestehende PointT-Entitäten
+behalten ihre Identität. Jedes Gerät zeigt den gemeldeten Gerätetyp als Modell
+in der Geräteliste von Home Assistant (nie den in der App vergebenen Namen),
+damit sich mehrere Geräte unterscheiden lassen. Später zum Konto hinzugefügte
+Geräte werden unter **Konfigurieren → Verbindungen →** Cloud-Zugang **→ Geräte
+suchen und auswählen** ausgewählt.
 
 Die Verbindung nutzt MQTT 5 über einen TLS-gesicherten WebSocket. Die
 Verbindungskennung besteht aus 64 hexadezimalen Zeichen, gebildet aus
@@ -344,12 +337,12 @@ anderes Konto beendet sie. Lehnt der Broker die Anmeldung ab (Code 134 oder
 135), versuche ich es zuerst einmal mit einem frisch erneuerten Token. Ein
 abgelehntes Abonnement gilt als Verbindungsfehler und wird mit wachsender
 Wartezeit wiederholt (5 Sekunden, verdoppelt bis 300), ebenso ein unerwarteter
-Fehler, dessen Typ einmal im Protokoll erscheint. Seit 0.9.3-beta.8 beginnt
-diese Wartezeit nach einer Verbindung, die mindestens eine Minute stand, wieder
-von vorn: Ein kurzer Abbruch nach einem längeren Ausfall wartet nicht mehr die
+Fehler, dessen Typ einmal im Protokoll erscheint. Nach einer Verbindung, die
+mindestens eine Minute stand, beginnt diese Wartezeit wieder von vorn: Ein
+kurzer Abbruch nach einem längeren Ausfall wartet nicht die
 300 Sekunden des Ausfalls, die kurze Haltezeit behält die Geräte also. Eine
 früher abgebrochene Verbindung behält die wachsende Wartezeit. Ein Anfragelimit pausiert alle Anfragen dieser Cloud des Zugangs;
-seit 0.9.3-beta.8 ist das eine eigene Pause: Ein Limit hier pausiert nie die
+das ist eine eigene Pause: Ein Limit hier pausiert nie die
 Heizungs-Cloud (PointT) desselben Zugangs und ein Limit der Heizungs-Cloud nie
 diese. Auch der gemeinsame Anmeldedienst hat eine eigene Pause: Ein Limit
 einer der beiden Clouds hält die Token-Erneuerung nie an, und ein Limit des
@@ -380,9 +373,7 @@ bestimmen die Zustandsabfrage alle fünf Minuten und die Fristen je Wert (Messwe
 eine Stunde, gemeldeter Zustand 15 Minuten). Meldungen des Geräts selbst
 speichere ich weiter als letztes Lebenszeichen, aber nur für die Diagnose. Antworten
 auf meine eigenen Zustandsabfragen, gespeicherte Meldungen und Metadaten zählen
-dabei nicht. Früher verlangte ich ein höchstens eine Stunde altes Lebenszeichen;
-reale Geräte, die stundenlang nichts von selbst senden, wurden dadurch nicht
-verfügbar, obwohl die Cloud sie als online führte. Geräteentfernung oder eine
+dabei nicht. Geräteentfernung oder eine
 Offline-Meldung machen das Gerät weiterhin nicht verfügbar, ein
 Verbindungsverlust erst nach der unten beschriebenen kurzen Haltezeit. Nach einer
 Geräteentfernung oder einem erneut hinzugefügten Gerät beginnt die Anzeige ohne
@@ -411,13 +402,13 @@ als aktiven Client mit einem `POST` (JSON-Inhaltstyp, Körper `{}`) an
 `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live`, direkt nach dem
 Abonnement und dann alle 300 Sekunden, wie ein geöffneter Client. Dabei
 gelten dasselbe Token, der gemeinsame Anfrageplatz und die Pause dieser Cloud.
-Seit 0.9.3-beta.7 folgt auf ein 404 oder 405 dieser Adresse einmal dieselbe
+Auf ein 404 oder 405 dieser Adresse folgt einmal dieselbe
 Meldung an den Dienst der Region des Kontos (`claiming.euc1…` bzw.
 `claiming.use1…`); nimmt diese Adresse sie an, bleibt die Meldung für die
 Sitzung dort, und die Diagnose zeigt `host: regional` statt `regionless`.
 Erst wenn beide mit 404 oder 405 antworten, endet die Meldung für die Verbindung.
-Seit 0.9.3-beta.8 erneuert ein 401 das Token einmal, wie bei jeder anderen
-Anfrage dieser Cloud (vorher stoppte schon ein einzelnes 401 die Meldung). Ein
+Ein 401 erneuert das Token einmal, wie bei jeder anderen
+Anfrage dieser Cloud. Ein
 429 startet diese Pause ohne die Verbindung zu beenden; ein 403 oder ein
 zweites 401 stoppt die Meldung für den Rest der Sitzung (einmal im Protokoll
 vermerkt); andere Fehler
@@ -432,10 +423,10 @@ so nie als aktuelle Messung.
 
 Der Cloud-Dienst hat eine EU-Region (`euc1`) und eine US-Region (`use1`). Das
 gilt für alle Gerätearten dieser Cloud: Klimageräte, Warmwassergeräte,
-Luftreiniger, Luftentfeuchter und Wasserenthärter. Die Geräteliste kommt jetzt von
+Luftreiniger, Luftentfeuchter und Wasserenthärter. Die Geräteliste kommt von
 `https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices` (ohne Region in der
 Adresse) und nennt je Gerät die Region; die Region der meisten ausgewählten Geräte
-(seit 0.9.3-beta.8; nennt keines eine verwertbare Region, zählen alle Geräte)
+(nennt keines eine verwertbare Region, zählen alle Geräte)
 bestimmt Broker (`broker.<euc1|use1>.bacon.bosch-tt-cw.com:443`) und Verlaufsdienst
 (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), wie in der App
 HomeCom Easy. Ohne verwertbare Region gilt die EU. Nennt eine spätere Geräteliste
@@ -464,13 +455,13 @@ Einträge und Regionswahl sind nur mit synthetischen Daten getestet; US-Konten
 sollten funktionieren, sind aber an keiner echten Anlage bestätigt.
 
 Die interne Schreibgrundlage prüft Zustand, offene Änderungen und eine
-verpflichtende Prüfung durch den jeweiligen Geräteadapter. Seit 0.9.3-beta.8
-lässt nur eine offene Änderung eines Felds, das der Befehl selbst setzt, ihn
-warten (`busy`); eine offene Änderung eines anderen Felds sperrt nicht mehr. Erst ein neuerer
+verpflichtende Prüfung durch den jeweiligen Geräteadapter. Nur eine offene
+Änderung eines Felds, das der Befehl selbst setzt, lässt ihn warten (`busy`);
+eine offene Änderung eines anderen Felds sperrt nicht. Erst ein neuerer
 gemeldeter Zustand mit den gewünschten Werten bestätigt das Ergebnis.
 Eine reine Empfangsbestätigung genügt nicht. Bei unklarem Ausgang erfolgt
 kein zweiter Befehl, sondern sofort eine reine Zustandsabfrage, deren Antwort
-die Unsicherheit auflöst. Seit 0.9.3-beta.8 nehme ich davor jedes Feld eines
+die Unsicherheit auflöst. Davor nehme ich jedes Feld eines
 unbestätigten Befehls, das der gemeldete Zustand nicht zeigt, einmal mit `null`
 in `state.desired` zurück (nie nach einer Ablehnung oder ohne Verbindung;
 Diagnose `withdrawn_commands`). Ein Feld, das das Gerät nicht übernommen hat,
@@ -478,12 +469,12 @@ etwa Turbo bei aktivem Eco, sperrt so keine späteren Befehle dieses Felds mehr
 und wird nicht viel später doch noch ausgeführt. Erwartet, an keinem echten
 Gerät getestet. Bevor ein Entladen (auch beim Neuladen) oder ein Stopp von Home
 Assistant die Verbindung beendet, nehme ich die offenen Felder eines laufenden
-Befehls einmal mit `null` zurück, solange die Verbindung noch sendet (X134b;
-nach bestem Bemühen, insgesamt höchstens etwa zwei Sekunden, der Stopp wartet
+Befehls einmal mit `null` zurück, solange die Verbindung noch sendet
+(nach bestem Bemühen, insgesamt höchstens etwa zwei Sekunden, der Stopp wartet
 nie länger). Kommt das nicht durch oder stoppt eine verlorene Verbindung einen
 Befehl, merke ich mir seine offenen Felder je Konto und Gerät (nicht über einen
 Neustart von Home Assistant hinweg). Der nächste Befehl eines solchen Felds
-ersetzt dann die eigene offene Anforderung, statt als `busy` zu warten (X134).
+ersetzt dann die eigene offene Anforderung, statt als `busy` zu warten.
 Zeigt das Gerät den neuen Wert bereits, nehme ich die eigene offene Anforderung
 einmal mit `null` zurück. Der nächste Befehl an ein Gerät nimmt auch die
 übrigen so gemerkten eigenen offenen Anforderungen dieses Geräts zurück, etwa
@@ -494,9 +485,9 @@ gleichzeitige Änderungen durch andere Bedienungen nicht vollständig
 ausgeschlossen werden. Es gibt keinen allgemeinen Schreibdienst.
 Die Adapter müssen Verbindungsstand und unbestätigte Ergebnisse beachten.
 
-Diagnose-Schema 21 ergänzt ausschließlich Zähler und Fehlerkategorien.
-Zugangsdaten, Gerätekennungen, Namen, Netzwerkdaten und Anlagenwerte bleiben
-ausgeschlossen. Die Diagnose erzeugt keine zusätzlichen Anfragen.
+Die Diagnose enthält ausschließlich Zähler und Fehlerkategorien. Zugangsdaten,
+Gerätekennungen, Namen, Netzwerkdaten und Anlagenwerte bleiben ausgeschlossen.
+Die Diagnose erzeugt keine zusätzlichen Anfragen.
 
 Am 24.10.2026 habe ich die Geräteliste mit HTTP 200 und anschließend Anmeldung,
 Abonnement und Trennung am echten Broker geprüft. Die Geräteliste war leer.

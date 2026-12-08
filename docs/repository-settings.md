@@ -11,11 +11,14 @@ document.
 - HACS archive: `bosch_buderus_heating.zip`.
 - GitHub description:
 
-  > Home Assistant integration for compatible Bosch and Buderus (also IVT, Junkers, Worcester, Nefit, e.l.m. leblanc and Vulcano) heating and hot water: gateways K30/K40/K40RF, internet modules MX300/MX400, iCom gateways (KM200, KM100, KM50, MB LAN 2), RRC room controllers (TC100.2, CT200), plus local access (K40, iCom).
+  > Home Assistant integration for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano heat pumps, boilers and hot water – cloud (MyBuderus, HomeCom Easy, IVT Anywhere II) and local. K30/K40/K40RF, MX300/MX400, KM200/KM100/KM50, IP inside, MB LAN 2, TC100.2, CT200. COP, defrosts, schedules, holidays.
 
-The description is updated directly in GitHub. From 0.9.3 on it no longer
-calls the project unofficial and names the local access for K40 and iCom
-gateways (see the
+- GitHub topics: `bosch`, `buderus`, `ct200`, `easycontrol`, `elm-leblanc`, `hacs`, `hacs-integration`, `heat-pump`, `heating`, `home-assistant`, `home-assistant-integration`, `homeassistant`, `ivt`, `junkers`, `k40`, `km200`, `mx400`, `nefit`, `vulcano`, `worcester`.
+
+The description and the topics are updated directly in GitHub; this list
+shows their state on 2026-12-08. From 0.9.3 on the description no longer
+calls the project unofficial and names the cloud and the local access (see
+the
 [wording amendment](adr/0001-project-identity-and-license.md#wording-amendment-2026-11-30)).
 The display-name change
 is included in stable 0.8.2, following its introduction in Beta.7. The repository,

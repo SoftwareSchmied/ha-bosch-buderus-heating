@@ -1,0 +1,20 @@
+/* Own neutral accent (indigo); no manufacturer colours. */
+:root {
+  --sl-color-accent-low: #1e1d4a;
+  --sl-color-accent: #6366f1;
+  --sl-color-accent-high: #c7d2fe;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #1e1b4b;
+}
+.star-line {
+  margin-top: 1rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+.hero img {
+  border-radius: 0.75rem;
+  box-shadow: var(--sl-shadow-lg);
+}

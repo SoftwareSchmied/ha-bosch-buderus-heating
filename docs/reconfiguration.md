@@ -7,14 +7,13 @@ circuits, domestic hot water, heat generators, or gateways.
 
 ## Operating the appliance or reconfiguring the integration
 
-From **0.8.2-beta.7**, **Configure > Operate appliance**
-opens the everyday controls dialog. It does not change the selected gateways
-or trigger rediscovery. **Reload values** in that dialog uses the latest cached
-polling results; it is not an integration reload or a new cloud request.
-See [Heating controls](heating-controls.md).
+**Configure > Operate appliance** opens the everyday controls dialog. It does
+not change the selected gateways or trigger rediscovery. **Reload values** in
+that dialog uses the latest cached polling results; it is not an integration
+reload or a new cloud request. See [Heating controls](heating-controls.md).
 
-An entry in the current format (every new entry, and every entry converted
-since 0.9.0) manages its gateways, polling and searches under the gear icon
+An entry in the current format (every new entry, and every entry converted from
+the older format) manages its gateways, polling and searches under the gear icon
 (**Configure**):
 
 - **Connections →** the cloud access **→ Search and select devices** selects
@@ -27,9 +26,9 @@ since 0.9.0) manages its gateways, polling and searches under the gear icon
 
 For such an entry **Reconfigure** in the three-dot menu only says where these
 settings are (**Configure → Connections**) and changes nothing. Ordinary token
-renewal does not reload the integration; the
-[development recovery changes](connection-recovery.md) retain the shared
-token manager across setup retries and reloads when credentials still match.
+renewal does not reload the integration;
+[connection recovery](connection-recovery.md) keeps the shared token manager
+across setup retries and reloads when credentials still match.
 
 ## Older entries: Reconfigure
 
@@ -57,7 +56,8 @@ settings above are under **Configure → Connections**.
 
 ## Search the system again
 
-Entries with connections offer **Search the system again** in their options.
+Entries in the current format offer **Search the system again** in their
+options.
 It searches the system once more for parts and readings without a reload:
 every running cloud access plans one discovery with its next regular update,
 and every running local access searches its resources again in its usual
@@ -99,8 +99,9 @@ installations where the PointT cloud repeatedly reports rate limits.
 
 After three rate limits that the cloud reported within 24 hours, the
 integration creates a notification under **Settings → System → Repairs**. The
-offered repair flow can switch the affected account to cloud-friendly polling
-and then reload the integration. Requests that a running pause held back
+offered repair flow switches the affected cloud access to cloud-friendly
+polling; only that access reconnects, other connections stay active (an entry
+in the older format reloads). Requests that a running pause held back
 before they were sent do not count. With the cloud-friendly profile already in
 use, the notification is not created, because the repair would change
 nothing; the pauses themselves still apply.

@@ -90,7 +90,7 @@ notifications: `%d. %m. %Y`.
 | plan regeneration (water softener) | naplánovanie regenerácie ("Naplánovanie regenerácie") |
 | requested supply temperature (signal) | vyžiadaná výstupná teplota ("Vyžiadaná výstupná teplota okruhu 1 (signál)") |
 
-Room controller terms added in 0.9.0-alpha.5:
+Room controller terms:
 
 | English | Slovak |
 | --- | --- |

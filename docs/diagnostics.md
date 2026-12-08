@@ -4,7 +4,7 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
-Schema 53 (0.9.4) adds `write_traces` to each gateway, to each entry of
+Schema 53 adds `write_traces` to each gateway, to each entry of
 `wallboxes[]` and `pointt_air_conditioners[]` and to the `bacon` block of
 the additional cloud: a trace of the last changes since the start of Home
 Assistant, with the requests each sent, the answers and the read-backs (see
@@ -16,12 +16,12 @@ up by a later version, see
 such as `later_access`, never a value of it. Its `phase` is `unsupported`
 while it is switched on and serves a system; switched off it is
 `disabled`, without a system `idle`, as for any access.
-Since 0.9.4 each gateway except a room controller adds
-`circuit_temporary_lookup` (schema 53): the lookups of a heating
-circuit's temporary setpoint after a change to automatic mode, one read each
-(`series_started`, `setpoints_found`, `series_refused_by_budget`); see
+Each gateway except a room controller adds `circuit_temporary_lookup`: the
+lookups of a heating circuit's temporary setpoint after a change to automatic
+mode, one read each (`series_started`, `setpoints_found`,
+`series_refused_by_budget`); see
 [heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
-Since 0.9.4 (schema 53) each entry of `views_without_cloud[]` adds
+Each entry of `views_without_cloud[]` adds
 `entities_without_value` (which entities show no value and why, see the
 description of schema 41 below), each capability of an iCom gateway read in
 full through its local access adds `display` and `device_code` (see
@@ -34,8 +34,8 @@ of the values of its last answer were invalid (see
 read), `restarts` (how often the gateway answered again after an outage and
 the search started again) and `controls_in_notice` (the controls the repair
 notice of missing controls names); its `state` can be `hourly` (parts known
-before searched every hour after the schedule; `daily` and once a day in
-0.9.4-beta.1 to beta.3) and its `last_result`
+before searched every hour after the schedule; in some earlier reports of
+schema 53 `daily`, once a day) and its `last_result`
 `expired` (not read within the 30 days of the inventory, no longer
 searched). `runtime` adds `answer_waves`: the requests answered by a wave of
 406 (`not_acceptable`) or, new, of 404 (`not_found`), whose readings kept
@@ -55,7 +55,7 @@ The logs keep masking every unknown name. A device's own diagnostics start
 with a `note` that points to the diagnostics of the entry (see
 [Diagnostics of one device](#diagnostics-of-one-device)).
 
-Schema 52 (0.9.3) adds `system_update_logs` for a gateway whose software
+Schema 52 adds `system_update_logs` for a gateway whose software
 update report was read: its last log lines, reduced by an allowlist (described
 below). The paths of the auxiliary heater power
 (`/heatSources/eHeater/powerElecActual`) and the fallback operation
@@ -63,7 +63,7 @@ below). The paths of the auxiliary heater power
 as `/heatSources/{hs}/...`; other names below `/heatSources` stay hidden
 (until schema 53, see above).
 
-Schema 51 (0.9.3-beta.8) adds further fields, again only counts, flags and
+Schema 51 adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
 
 - cloud access: `leaf_probe` in `cloud_data_access[]` of an iCom gateway
@@ -93,7 +93,7 @@ fixed codes, never readings, names, addresses or identifiers:
   `errorId` with a long number, a long hexadecimal run or a network address
   show as `other`.
 
-Schema 50 (0.9.3-beta.7) adds further fields, again only counts, flags and
+Schema 50 adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
 
 - faults: `history` and `below_user_display_level` (see [faults](faults.md));
@@ -121,7 +121,7 @@ fixed codes, never readings, names, addresses or identifiers:
 - wallboxes: `connection` and `chargelog_field_names` (see
   [wallboxes](pointt-wallboxes.md)).
 
-Schema 49 (0.9.3) adds `gateways[].plant` and the same block in
+Schema 49 adds `gateways[].plant` and the same block in
 `views_without_cloud[]`: the plant model with the components of the module
 list (type number, place, version, hardware type, product name, update type,
 software identifier, article number of the model), the reported type values,
@@ -129,7 +129,7 @@ the plant kind with its evidence and conflicts, and the stored plant row
 (see [plant model](#plant-model)). Serial numbers are never part of it. The
 anonymized inventory keeps only `plant_kind` of it.
 
-Schema 48 (0.9.2) adds, again without readings, names or identifiers:
+Schema 48 adds, again without readings, names or identifiers:
 
 - `cloud_data_access`: for each gateway whose cloud data were refused or
   partly refused, how the cloud answered and what the gateway list reports
@@ -155,7 +155,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `cloud_hold` (the limits `grace_cycles` 3 and `grace_max_seconds` 300,
   `holding`, `failed_cycles_in_a_row`, `holds_started`, `holds_expired` and
   `carried_over_expired`: how often the hold ran out with a device still carried
-  over; it replaces `renewal_grace` of 0.9.2, whose 90-second window of a planned
+  over; it replaces the former `renewal_grace`, whose 90-second window of a planned
   token renewal is part of the same hold now),
   `live_report` (`reports_sent`; `errors` by class `4xx`, `5xx`, `network`,
   `paused`, `other`; `disabled_for_connection`, `disabled_total`;
@@ -167,7 +167,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   of devices per age class (`under_5_min`, `under_15_min`, `under_1_h`,
   `under_6_h`, `6_h_or_more`, `never`). The schema number stays 48. See
   [the connection foundation](bacon-connection.md).
-  0.9.3-beta.7 adds `region` (`eu` or `us`), `device_list` (`v2` or
+  Schema 50 adds `region` (`eu` or `us`), `device_list` (`v2` or
   `v1_fallback`, the list that named it) and `region_changes`, and
   `water_softeners` with the counts `identified`, `metadata_current`,
   `sensor_current` and `unknown_phase` (see
@@ -177,7 +177,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `days_behind`, `last_cycle_requests` and the categories `stopped`, `waiting`
   and `reasons`, never values, dates or names (see
   [air conditioners](bacon-air-conditioners.md)).
-  0.9.3-beta.8 adds `connections[].bacon_pause` (the pause of the additional
+  Schema 51 adds `connections[].bacon_pause` (the pause of the additional
   cloud, apart from `cloud_pause` of the heating cloud) and
   `connections[].auth_pause` (the pause of the sign-in service; see
   [cloud pauses](cloud-pauses.md)), `withdrawn_commands` (unconfirmed commands whose open
@@ -226,7 +226,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `direct_probe_paths_discovered`, `direct_probe_paths_over_limit`,
   `direct_probes`), described under
   [missing controls](#missing-controls).
-- `gateways[].activity_inputs_missing` (since 0.9.2-beta.3): per heating
+- `gateways[].activity_inputs_missing`: per heating
   circuit (`hc1`, `hc2` …) the inputs of the calculated activity that the
   plant does not offer, today `["pump"]` when the circuit has no pump value.
   Such a circuit has no **Activity (calculated)** sensor. Circuits with all
@@ -240,7 +240,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   zone has a heating circuit (`heating_circuit_assigned`), whether its
   calculated action is known (`hvac_action_known`) and a `rejection_reason`
   (`season_unknown`, `circuit_unknown_cooling`, `mode_invalid`, `mode_not_writable`,
-  `control_type_read_only` or `null`). Since 0.9.2-beta.3 each zone also has
+  `control_type_read_only` or `null`). Each zone also has
   `writes`: the counts of the changes made through its climate and clear
   button (`writes_rejected`, `writes_sent`, `writes_confirmed`,
   `writes_unconfirmed`, `writes_failed`), the `last_step` (`kind` mode,
@@ -267,20 +267,20 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   of heating circuit temperature levels with a name that is not operated
   (no names), `extra_settings`, per function (boost mode, duration and
   temperature, cooling operation mode, heating and cooling thresholds,
-  setpoint optimization, open window detection, and since 0.9.4 the
+  setpoint optimization, open window detection, and since schema 53 the
   heating curve points, the room influence and the control type) four counts: `present`,
   `writable`, `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#boost-cooling-mode-and-further-circuit-settings)),
   `variable_tariff`, for the two tariff paths of an iCom
   gateway only their type, `missing` or `not_probed` (no values), and
-  `optimised_hours` (iCom only, since 0.9.3-beta.7), the last request for the
+  `optimised_hours` (iCom only, since schema 50), the last request for the
   optimised hours of the tariff: `outcome` (`ok`, `refused`,
   `sign_in_required`, `rate_limited`, `no_answer`, `server_error`,
   `unexpected_status`, `unexpected_form` or `error`), `status` (the HTTP
   status, if any), `hours` (the number of hours in the last answer) and
   `attempts`; never prices, tariff names or the tariff number (see
   [heating controls](heating-controls.md#variable-electricity-tariff)),
-  and `setpoint_transitions` (not on iCom gateways, since 0.9.4), the room
+  and `setpoint_transitions` (not on iCom gateways, since schema 53), the room
   setpoints of 0 °C in automatic mode since the start: `zero_runs` (runs of
   such readings), `held` (runs shown with the last value), `ended_within_hold`
   (held runs that ended with a new value), `shown_off` (runs shown as "off")
@@ -339,7 +339,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
 
 The anonymized inventory keeps dropping all of these sections.
 
-Schema 47 (0.9.1) adds `gateways[].heat_generator` and the same block in
+Schema 47 adds `gateways[].heat_generator` and the same block in
 `views_without_cloud[]`: the heat generator modules of the module list with
 their product names and hardware types, never serial numbers (see
 [heat generator modules](#heat-generator-modules)). It also adds a second
@@ -351,7 +351,7 @@ section, which holds no values, paths, names or identifiers:
   a hybrid manager), `hybrid_resources` (resources of the hybrid control),
   `system_type` or `heat_source_type` (the reported type names a hybrid
   system; the system type `eHybrid`, a heat pump with an additional heater,
-  does not), and since 0.9.3-beta.6 `hybrid_manager_component` and
+  does not), and since schema 49 `hybrid_manager_component` and
   `heat_source_types_combined` from the plant kind (see
   [plant model](#plant-model)). A boiler type of the first heat source
   (`hs1` or `/heatSources/type`) with the outdoor status
@@ -427,7 +427,7 @@ The comparison reasons, in both lists:
   on both sides; a serial number given as a number beyond 2^53 or with a
   fraction is left out on both sides, because it may be a rounded double).
 
-Schema 46 (0.9.0) adds fields, again without values, names or identifiers:
+Schema 46 adds fields, again without values, names or identifiers:
 
 - `starts` in each entry under `connections[]` and `sources[]`: why the
   access or the source started since the integration started. `total`
@@ -455,7 +455,7 @@ Schema 46 (0.9.0) adds fields, again without values, names or identifiers:
   `all_series_empty` with the count `records_seen` (see
   [RRC room controller functions](#rrc-room-controller-functions)).
 
-Schema 45 (0.9.0-alpha.6) adds sections and fields, again without values,
+Schema 45 adds sections and fields, again without values,
 names, times or identifiers:
 
 - `gateways[].firmware_updates`: the reads of the firmware update list (see
@@ -628,7 +628,7 @@ identifiers:
   and `deferred_reasons` (reads not sent, by reason, for example `busy` or
   `paused`). `undeclared_values` appears once a readable resource answered
   with a value its pinned schema does not list yet; it counts such readings,
-  never the values. `server_errors_by_template` (0.9.4, #168) appears once the
+  never the values. `server_errors_by_template` (#168) appears once the
   gateway answered a server error (HTTP 5xx): the number per path template
   (for example `/devices/{deviceId}/rfErrorCause`), never an ID or a value,
   for at most 32 templates (the rest as `other`). A path that never gave a
@@ -665,7 +665,7 @@ error list alone decides the faults, `local_list_current` whether it is
 current. `entities` and `entities_available` count the enabled entities of the
 plant and those with a state, `active_faults` the active faults. The section
 has no identifiers or values.
-Since 0.9.4 (schema 53), `entities_without_value` lists the enabled
+Since schema 53, `entities_without_value` lists the enabled
 entities of the plant that are unavailable or unknown (a button, an event or a
 scene only when unavailable): `count` (all of them), `listed_at_most` (100) and
 `entries`, sorted by path template and key, entities with a reading first.
@@ -715,7 +715,7 @@ requests and changes no availability.
   (free text), `multipart` or `unsupported_shape`;
 - `counts`, `matching`, `only_local` (entities only the local access could
   give), `needs_cloud` (entities that need the cloud, such as controls, with
-  `needs_cloud_domains`), `supplemented` (since 0.9.4: on an iCom
+  `needs_cloud_domains`), `supplemented` (since schema 53: on an iCom
   gateway, the entities the local access feeds for readings the cloud refuses,
   see `local_supplements`),
   `local_only_with_cloud_path` (readings of paths the
@@ -737,9 +737,9 @@ that were discovered before were missing after the start-up discovery and how
 the search for them went:
 
 - `state`: `none` (nothing known before and nothing missing), `complete`
-  (nothing missing), `pending`, `hourly` (since 0.9.4: parts known before,
-  searched every hour after the schedule; in 0.9.4-beta.1 to beta.3 `daily`,
-  once a day), `recovered` or `given_up`;
+  (nothing missing), `pending`, `hourly` (since schema 53: parts known
+  before, searched every hour after the schedule; in some earlier reports of
+  schema 53 `daily`, once a day), `recovered` or `given_up`;
 - `reference_resources`, `missing_at_start`, `missing` and `recovered`: counts;
 - the parts include the late reads of the last discovery (below refused
   directories, the readings the cloud does not list, the targeted reads)
@@ -754,14 +754,13 @@ the search for them went:
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
   HTTP 5xx got an answer and uses an attempt. `postponed` counts the
-  postponements in a row; an answered search sets it back to 0 (0.9.4).
+  postponements in a row; an answered search sets it back to 0.
   In the state `hourly` it counts only rate limits in a row, so a search
   without an answer sets it back to 0 as well. After 24 postponements in a row
   the series ends with `state` `given_up` and `last_result` `unanswered`; unlike
   a series that used up its attempts, the parts stay expected at the next
-  start. Since 0.9.4 parts known before go on with `hourly` instead, in both
-  cases. While parts known before are missing, `next_attempt_in_seconds` is
-  never more than 3600 after the first hour, also between the steps of the
+  start. Parts known before go on with `hourly` instead, in both cases. While
+  parts known before are missing, `next_attempt_in_seconds` is never more than 3600 after the first hour, also between the steps of the
   schedule: those searches look only for the parts known before and count in
   `attempts`, not in the steps of `attempts_planned`.
 
@@ -794,7 +793,7 @@ from before the last restart), `installed_version`, `update_version`,
 ID or a link; a version that does not look like one shows as `other`. The
 request metrics count these reads as `firmware_updates`.
 
-`cloud_signals` (schema 53, 0.9.4) appears for a gateway of the K30/K40
+`cloud_signals` (schema 53) appears for a gateway of the K30/K40
 family (K30 RF, K40 RF, MX300, MX400). The local access of a K40 lists
 internal values of the controller below `/signals`; this block shows whether
 the cloud offers them too. Ten minutes after the start and then once a day,
@@ -813,7 +812,7 @@ optimisation states, and only as a number, true/false or a text the signal
 offers; never for any other signal. No entity is created from it. The request
 metrics count these reads as `signals`.
 
-`system_update_logs` (schema 52, 0.9.3) appears for a gateway
+`system_update_logs` (schema 52) appears for a gateway
 whose software update report (`/system/update/report`) was read. It holds
 the last 50 log lines of the report, at most 200 characters each:
 `log_lines` with `module` (the position of the module in the report, never
@@ -835,7 +834,7 @@ their number.
 The discovered resources are kept per gateway in
 `.storage/bosch_buderus_heating.discovery_inventory.<entry>`, only on the Home
 Assistant host and deleted together with the integration entry. The file is
-not part of diagnostics. Since 0.9.0-alpha.6 it keeps no values of private or
+not part of diagnostics. It keeps no values of private or
 identifier resources (for example the gateway serial number, the UUID or the
 module serial numbers of `/system/info`), only their description; an older
 file loses those values the next time it is saved. After a start from this
@@ -850,7 +849,7 @@ how many took at least 400 ms (Home Assistant's threshold for a slow state
 update) and the largest number of entities in one pass. It helps to tell
 whether a slow state update came from Python's garbage collector or from the
 integration. It contains no paths, values or identifiers. Since
-0.9.4 (schema 53) it also counts the changes of local
+schema 53 it also counts the changes of local
 readings that waited for a combined update (`local_updates_combined`) and
 those combined updates (`local_combined_passes`), also
 those of a plant shown from its local readings alone; see
@@ -893,10 +892,10 @@ entity sources use the local or the cloud value. See
 [observation pairs](observation-pairs.md).
 
 Schema 31 adds `authentication` for investigating repeated sign-in requests. It
-was introduced as schema 28 in 0.8.4-beta.1. Managed entries report it per
-cloud connection; legacy entries and entries without a running setup report a
-list of their saved cloud accesses. It is built from memory and local storage, without a cloud request,
-so it does not depend on a working sign-in. It contains:
+was introduced with schema 28. Managed entries report it per cloud connection;
+legacy entries and entries without a running setup report a list of their
+saved cloud accesses. It is built from memory and local storage, without a
+cloud request, so it does not depend on a working sign-in. It contains:
 
 - `current`: remaining access-token lifetime in seconds, whether a refresh
   token exists, its relation to the recorded history, the granted scope names
@@ -923,10 +922,10 @@ Refresh tokens are recognized through an HMAC fingerprint whose random key
 stays in Home Assistant's local `.storage` folder. Neither the key, the
 fingerprints nor any token are exported. Long opaque strings and anything
 resembling an e-mail address are removed from the service description. The
-original cloud access keeps `.storage/bosch_buderus_heating.auth_history.<entry>`
-from 0.8.4-beta.1, so its history continues; further accesses use
-`auth_history.<entry>.<connection>`. Removing an access or the entry deletes its
-history. It survives restarts, so the
+original cloud access keeps its existing
+`.storage/bosch_buderus_heating.auth_history.<entry>`, so its history
+continues; further accesses use `auth_history.<entry>.<connection>`. Removing
+an access or the entry deletes its history. It survives restarts, so the
 history starts with the first version that records it.
 
 A rejected renewal is also written to the Home Assistant log as a warning that
@@ -968,7 +967,7 @@ failed because the sign-in service did not answer has the category
 failure, so it neither counts for the gateway protection pause nor starts the
 fallback request.
 
-Also without a new schema number (0.9.3):
+Also without a new schema number:
 
 - each local access under `connections[].local[]` adds `pauses_total`,
   `pauses_by_reason` (fixed reason codes, at most 12, the rest as `other`) and
@@ -1057,6 +1056,8 @@ It contains no local values, credentials or system module identities and perform
 no extra requests. See [managed local access](local-runtime.md).
 
 
+<!-- site:user -->
+
 ## Download diagnostics
 
 1. Open **Settings → Devices & services**.
@@ -1075,11 +1076,11 @@ attaching it to a public issue.
 If one part of a gateway's report meets an answer of an unexpected shape, that
 gateway appears only as `{"label": "gateway_<n>", "error": "unavailable"}`
 (with a debug message in the log); the other gateways and the rest of the
-download stay complete (0.9.3-beta.8).
+download stay complete.
 
 ### Diagnostics of one device
 
-Each device page also offers **Download diagnostics** (0.9.3). The report of a
+Each device page also offers **Download diagnostics**. The report of a
 device holds the same `diagnostics_schema` and `privacy` block as the report
 of the integration, since schema 53 a `note` (in English) that the details
 are only in the diagnostics of the entry and how to download them, and, for
@@ -1091,9 +1092,9 @@ entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 entity category, why it is disabled and the kind of its state. It contains no
 reading, name, entity ID, unique ID or serial number, and no firmware text
 except the software version of a component device (below). Its schema number
-is the one of the report of the integration (52 since 0.9.3).
+is the one of the report of the integration.
 
-The report of an optional component device (0.9.3-beta.6, see
+The report of an optional component device (see
 [System components](system-components.md#component-devices-optional)) adds
 the block `component`: `place` (place key), `place_number`, `type_number`,
 `type_name` (from the component table), `role`, `basis` (of the type),
@@ -1144,6 +1145,8 @@ values. It also excludes raw notification payloads and installation-specific
 component IDs. Error codes remain visible because they are required to match a
 diagnostic report with the appliance display.
 
+<!-- site:end -->
+
 ## Start counters
 
 Schema 15 adds `start_counter` to start-counter capability entries. It reports
@@ -1158,9 +1161,9 @@ the reading without values: `reason` (`item_not_object`), `value` and
 `values` as types, list lengths and key names (for example
 `list[2]<dict{ch:int,total:int}|int>`; a key that does not look like a plain
 name shows as `?`), and `values_count`. It helps to learn a counter form
-that the integration does not read yet. Since 0.9.0 a list of up to eight
-objects in `value` is read as the parts of the counter, so this form no
-longer shows as `invalid_structure`.
+that the integration does not read yet. A list of up to eight objects in
+`value` is read as the parts of the counter, so this form does not show as
+`invalid_structure`.
 
 The per-gateway `start_counter_recovery` section reports registered-path count,
 paths waiting for their first response and whether the shared path budget
@@ -1202,13 +1205,13 @@ fields were removed. Non-finite bounds are exported as `null`. These fields
 never include the current setpoint.
 
 For the hybrid control strategy and the energy prices (`/heatSources/hybrid/controlStrategy`,
-`/system/energyTariff/*`; 0.9.2-beta.3) `control` has a further block `hybrid`,
+`/system/energyTariff/*`) `control` has a further block `hybrid`,
 without any price or the current strategy. For a price it holds `unit_class`
 (`none`, `empty`, `text` for a plain reported unit or `other`), `step_size` and
 `step_size_valid` as reported, and `minimum` and `maximum`. For the strategy it
 holds `advertised_options` (the reported values that are plain tokens, at most
 16), `advertised_option_count` and `known_strategies`. The schema number stays 48.
-Since 0.9.3-beta.7 the block also holds `gateway_update_required`: `true` for an XCU
+Since schema 50 the block also holds `gateway_update_required`: `true` for an XCU
 hybrid manager on a K30/K40 with a gateway firmware older than 14.00.00,
 `false` otherwise and `null` while the firmware is not known.
 
@@ -1276,7 +1279,7 @@ polling group still determines the next read. A previously discovered resource
 returning 404 is unavailable but has no local 24-hour pause. It is tried again
 at its next group poll and recovers on a valid response. Pauses for repeated
 403 responses, gateway timeouts, and never-successful optional fault probes
-remain visible here. Since 0.9.4 a 403 or 404 pause of a resource read before
+remain visible here. A 403 or 404 pause of a resource read before
 (in this run, or within the 30 days of the stored inventory) lasts at most
 3600 seconds; one never read keeps 24 hours. Static resources have no recurring polling group.
 
@@ -1398,7 +1401,7 @@ rest of the report stays complete.
   `gates`), `heat_source_types_combined` (a heat pump type and a boiler type
   in the same plant), `hybrid_resources` and `hybrid_manager_signals` (the
   resources of a hybrid control or the signals of a hybrid manager are
-  present), `ventilation_values` (since 0.9.3-beta.7: a ventilation value read on
+  present), `ventilation_values` (since schema 50: a ventilation value read on
   an EMS 2 bus without a heat appliance; `inputs.ventilation_values` shows
   whether one was read), `stored` (the result rests on a value kept from an
   earlier reading);
@@ -1468,7 +1471,7 @@ of the block is [`schemas/diagnostics-plant.v1.json`](schemas/diagnostics-plant.
 
 `gateways[].rrc_programs` explains for the zones of an RRC room controller,
 such as the TC100.2, why the heating schedule selection is offered or not.
-It was added in 0.9.0-alpha.5 within schema 44. The section contains counts
+It was added with schema 44. The section contains counts
 and fixed codes only, never program names or current values:
 
 - `program_selections`: zones with a selected program (`clockProgram`);
@@ -1591,7 +1594,7 @@ because the cloud refused the same leaf on an identical device.
 `gateways[].rrc_features` appears only for a room controller of the RRC 2.0
 platform; other gateways keep their report. It contains counts, fixed codes
 and metadata flags only, never values, names, dates, zone or device numbers.
-It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
+It was added with schema 44. The functions are described in
 [room controllers](room-controllers.md).
 
 - `confirmation`: `partly_confirmed` while some functions are confirmed on a
@@ -1652,7 +1655,7 @@ It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
 | `circuit` | `circuits` and per setting `present`, `writable`, `unavailable`, `with_limits` (and `offered_modes` for the season mode) |
 | `system` | no counts of its own, only `confirmation` and `writes` |
 | `devices` | `device_settings_read`, `leaves`, `settings_not_offered`, `valve_status_shapes`, `valves_with_problem`, `unknown_valve_states`, `window_sensitivity_levels` |
-| `hybrid_low_noise` | `low_noise`: `present`, `shape` (`ok`, `other_mode`, `missing`, `no_list`, `empty_list`, `no_object`, `no_mode` or `no_whole_duration`) and `writable` (since 0.9.3-beta.7; see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) |
+| `hybrid_low_noise` | `low_noise`: `present`, `shape` (`ok`, `other_mode`, `missing`, `no_list`, `empty_list`, `no_object`, `no_mode` or `no_whole_duration`) and `writable` (since schema 50; see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) |
 
 ## Fault parser status
 
@@ -1663,7 +1666,7 @@ valid notifications; and `partial` means invalid entries were encountered.
 Unrelated temperature, energy, or settings reads preserve this result.
 
 `resource_results` holds the last result of each fault source by its masked
-path. Since 0.9.3-beta.8, when several sources share one masked path (the
+path. Since schema 51, when several sources share one masked path (the
 error lists of several radio devices, `/devices/{device}/errors`), it holds
 the number of each result instead, for example `{"403": 1, "success": 2}`.
 
@@ -1676,7 +1679,7 @@ These fault-parser fields retain their existing meanings in schema 15.
 `/heatSources/{hs}/activefailure` and `failurelist` are probed only for heat
 sources found during discovery. A 404 or 403 counts as "not supported": that
 path pauses for 24 hours, a source read before (in this run or within the 30
-days of the stored inventory) for at most an hour since 0.9.4 (counted in the
+days of the stored inventory) for at most an hour (counted in the
 gateway `runtime` as `negative_pauses_active`), and a 403 or 404 never clears a known fault by
 itself; a source that was read once and then keeps answering 403 or 404 for
 a day is no longer required (see
@@ -1887,7 +1890,7 @@ These fields are separate from the `plant` block:
   `limit` (48), `planned`, `over_limit`, `never_read`; per rule (`R1` to
   `R6`) in `rules` its `area`, the `evidence` (`outdoor_status_connected`,
   `tok83_id248`, `tok83_id16`, `tok17`, `tok48`, `tok81`,
-  `no_hot_water_circuit_listed`, `system_type_cascade:<N>`, since 0.9.3
+  `no_hot_water_circuit_listed`, `system_type_cascade:<N>`, since schema 50
   with more than six circuits also `capped_at:6`),
   `planned`, `found`, `results` (count per result class) and
   `over_limit`; `conflicts` (`outdoor_status_not_connected`: a hybrid hint
@@ -1993,7 +1996,7 @@ Possible outcomes include `success`, `not_found`, `forbidden`, `timeout`,
 `malformed` and `request_failed`. Intentionally paused or not-yet-due
 capabilities are not counted as failed reads.
 
-Since 0.9.3-beta.8 an answer the integration could not read (HTTP 200 with
+Since schema 51 an answer the integration could not read (HTTP 200 with
 data that is no valid reading, or a reading the bulk answer left out) counts
 as `malformed`, never as `success`, as in the discovery. For data that
 could not be read, the capability's `last_error_category` is `malformed`
@@ -2014,7 +2017,7 @@ defrosts; its decreases are counted apart in
 `produced_heat_decreases_detected`.
 
 <a id="capability-display-codes"></a>
-`display` and `device_code` (since 0.9.4, schema 53) appear in the
+`display` and `device_code` (since schema 53) appear in the
 capability entries of an iCom gateway read in full through its local access
 (cloud access switched off, or no cloud account): why the entity of the
 current answer shows no value, or `shown`, by the same rules and codes as
@@ -2024,7 +2027,7 @@ and for `error_marker` the name of the error entry of the state list (such as
 (not available, or not confirmed by the last read).
 Never the value.
 
-`humidity_reading` (since 0.9.3) appears only in the capability entries of the
+`humidity_reading` appears only in the capability entries of the
 measured humidity paths of zones, radio devices and heating circuits: `valid`,
 `error_marker` (the value is a declared error marker), `implausible` (zero or less,
 or above 100), `not_numeric` or `missing`. It names the kind of the
@@ -2065,7 +2068,7 @@ other kinds and gateways without anything to report are left out. The entries
 are numbered (`gateway`) by their order in the report, without the gateway ID.
 
 - `precondition`: `active` (the last answered request ended in a refusal),
-  `status` (`428` or `423` while active, otherwise `null`; 0.9.3-beta.7),
+  `status` (`428` or `423` while active, otherwise `null`; since schema 50),
   `refusals_in_a_row` and `next_request_in_seconds`. After a refusal the
   integration asks again after 5, 15 and 30 minutes and then once an hour;
   an answer with data ends it, as does reloading the integration. A
@@ -2092,10 +2095,10 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   gateway list of the cloud reports the fields `userPassword` and
   `gatewayPassword` as set (`true`, `false`, or `null` if the list does not
   report the field or the gateway was not read from the list). Only this
-  flag is kept, never a value. Since 0.9.3-beta.8 an iCom gateway whose
+  flag is kept, never a value. An iCom gateway whose
   flag `user_password_set` is not `true` gets the 428 notice that names the
   personal password of the pairing.
-- `leaf_probe` (since 0.9.3-beta.8, only after it ran): when the cloud
+- `leaf_probe` (since schema 51, only after it ran): when the cloud
   refuses every root of the discovery of an iCom gateway with 428, the
   integration reads 15 single readings of the system (outdoor, supply and
   return temperature, pressure, the first heating and hot water circuit) once
@@ -2161,12 +2164,12 @@ schema unchanged. Counts, ages and fixed codes only:
   cloud connection supplies the system and nothing is requested;
 - `circuits`: how many heating circuits (`hc`), hot water circuits (`dhw`) and
   heat sources (`hs`) the gateway lists, `discovery_complete` and
-  `identity_check_age_seconds`; since 0.9.4 (schema 53) also
+  `identity_check_age_seconds`; since schema 53 also
   `circuit_directories_missing`: how often in a row a circuit directory that
   listed circuits answered 404 or 403 (its circuits are kept; `0` normally);
 - `resources`: per read path its template, `freshness`, `available`,
   `age_seconds`, `target_interval_seconds`, `problem` and `absent` (the gateway
-  does not offer it); since 0.9.4 (schema 53) also `transient_not_found`:
+  does not offer it); since schema 53 also `transient_not_found`:
   for a path that gave a value and now answers 404 or 403 (missing only for
   now, #166) its `stage` (such answers in a row) and `next_in_seconds`, else
   `null`; an unusable answer of the path ends it, a failed request (for
@@ -2187,26 +2190,27 @@ schema unchanged. Counts, ages and fixed codes only:
   paths a directory names), `listed` (named by a directory), `candidate` (read
   although perhaps not listed) and `cloud_forbidden` (the cloud's discovery of
   this system refused it with 403). Never a value, an ID, a serial number or a
-  name. Since 0.9.4 `listed` is also true for a path read before the
+  name. Since schema 53 `listed` is also true for a path read before the
   directory that names it;
-- `local_supplements` (0.9.4, schema 53): the readings the cloud refuses that
+- `local_supplements` (schema 53): the readings the cloud refuses that
   the access reads for the cloud's entities (see
   [iCom local access](icom-local-access.md#what-it-reads)): per path `path`,
   `period_seconds`, `state` (`current`, `refused` or `waiting`), `problem`
-  (such as `http_403`), `age_seconds`, `reads` and, since 0.9.4,
-  `transient_not_found` (as for `resources`). Since 0.9.4 (schema
-  53) also `display`: whether the entity shows the last answer
-  (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
+  (such as `http_403`), `age_seconds`, `reads`,
+  `transient_not_found` (as for `resources`) and `display`: whether the entity
+  shows the last answer (`shown`) or why not, as a fixed code: `no_answer`, `expired` (older than
   three periods), `null`, `negative`, `out_of_range`, `off_marker` (the entry
   "off" of the state list), `error_marker` (an error entry of the state
   list), `invalid_markers`, `placeholder`, `type_mismatch`, `unit_mismatch`
   or `other`. The rules are those of the entity, for the entity this answer
-  gives. Since 0.9.4 (schema 53) also `device_code`: for `error_marker`
+  gives. Also `device_code`: for `error_marker`
   the name of the error entry of the state list (`open`, `short`, `overflow`,
   `underflow`, `invalid`, `na` or `low_flow`), else `null`. Never a value.
 
 Never part of it: a password or key, the address, the gateway ID, any value
 read.
+
+<!-- site:user-2 -->
 
 ## Excluded information
 

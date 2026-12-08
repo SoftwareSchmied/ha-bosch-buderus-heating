@@ -1,6 +1,8 @@
+<!-- site:en -->
+
 # Additional cloud air conditioners
 
-I added support in v0.8.2-beta.6 for the Bacon **Midea Climate Series**.
+The integration supports the Bacon **Midea Climate Series**.
 Each selected, identified device receives one native Home Assistant `climate`
 entity through the existing [account connection](bacon-connection.md).
 This is separate from PointT heating-circuit cooling and the
@@ -57,11 +59,11 @@ below. The fan speed named `turbo` is distinct from the comfort function
 
 ## Comfort functions (expected, untested on a real unit)
 
-Since 0.9.3-beta.7 each comfort function the unit reports as a boolean
-`*Enabled` field of its state becomes a switch once the unit declares it
-writable (`ro=false`). Since 0.9.3-beta.8 the known functions in the table
-below are enabled by default; another field stays disabled by default. Power and both swing directions stay
-part of the climate entity. Known functions carry the names of the app:
+Each comfort function the unit reports as a boolean `*Enabled` field of its
+state becomes a switch once the unit declares it writable (`ro=false`). The
+known functions in the table below are enabled by default; another field stays
+disabled by default. Power and both swing directions stay part of the climate
+entity. Known functions carry the names of the app:
 
 | Field | Switch |
 | --- | --- |
@@ -91,11 +93,11 @@ this with simulated messages only.
 
 ## Timers and energy totals (expected, untested on a real unit)
 
-I added these in 0.9.2-beta.3 from documented and observed device behavior. I
-have not run them against a real unit.
+I added these from documented and observed device behavior. I have not run
+them against a real unit.
 
 **Timers.** Two number entities, *Switch-on timer* and *Switch-off timer*
-(minutes, 0 stops the timer), both enabled by default since 0.9.3-beta.8. The unit stores each
+(minutes, 0 stops the timer), both enabled by default. The unit stores each
 timer as an absolute time (`onTimestamp`, `offTimestamp`, whole seconds since
 the epoch, 0 for none); the entity shows the minutes that remain (rounded up,
 at most 1440) and sends one minute-aligned absolute time. A timer is offered
@@ -113,42 +115,41 @@ automations can replace them.
 **Energy totals.** Six sensors in kWh per unit, all disabled by default: total
 electrical energy for heating, cooling, dehumidifying and fan only, and total
 thermal output for heating and cooling. They come from one read-only query to
-the history service of the same cloud (`history` host, `/graphql`). Since
-0.9.3-beta.7 they have the state class `total` and can be chosen in the
-Energy dashboard. Not `total_increasing`: that a total never falls is not
-established, so a lower value counts as a correction instead of a new start.
-For the Energy dashboard use either these totals or the daily statistics
-below for a mode, never both, or the same energy counts twice. The daily
-statistics reach back further; the totals follow within 30 minutes.
-Request budget: at most one query per unit every 30 minutes, none while no
-energy entity of that unit is enabled and none while the unit is offline. The
-query uses the same sign-in token and request limit as every other request of
-the account, and the pause after a rate limit (429) of this cloud (since
-0.9.3-beta.8 apart from the heating cloud's pause). If the service answers 404,
-405, 403 or a second 401, I stop the query for the rest of the session and log
-it once; the sensors stay unavailable. After other failures the query waits 5
-minutes, then longer each time, at most 30 minutes. Values older than two hours become
-unavailable. Water heaters and air purifiers get no energy sensors; water
-heaters get [daily statistics](bacon-water-heaters.md#daily-statistics-expected-untested-on-a-real-device).
+the history service of the same cloud (`history` host, `/graphql`). They have
+the state class `total` and can be chosen in the Energy dashboard. Not
+`total_increasing`: that a total never falls is not established, so a lower
+value counts as a correction instead of a new start. For the Energy dashboard
+use either these totals or the daily statistics below for a mode, never both, or
+the same energy counts twice. The daily statistics reach back further; the
+totals follow within 30 minutes. Request budget: at most one query per unit
+every 30 minutes, none while no energy entity of that unit is enabled and none
+while the unit is offline. The query uses the same sign-in token and request
+limit as every other request of the account, and the pause after a rate limit
+(429) of this cloud (apart from the heating cloud's pause). If the service
+answers 404, 405, 403 or a second 401, I stop the query for the rest of the
+session and log it once; the sensors stay unavailable. After other failures the
+query waits 5 minutes, then longer each time, at most 30 minutes. Values older
+than two hours become unavailable. Water heaters and air purifiers get no energy
+sensors; water heaters get [daily
+statistics](bacon-water-heaters.md#daily-statistics-expected-untested-on-a-real-device).
 
 ## Live values (expected, untested on a real unit)
 
-Since 0.9.3-beta.7 three sensors per unit, all disabled by default, show the
-newest extended record the unit sent to the history service: *Electrical
-power* (W), *Outdoor temperature* (°C) and *Compressor frequency* (Hz), each
-with the attribute `measured_at` (the time of the record). The units are
-taken as named; that is expected, not confirmed on a real unit. One query
-every five minutes reads the records of the last two hours, only while one of
-these sensors is enabled and the unit is online, with the same token and
-request slot as the other requests of the account and the pause of this cloud. A record older than two
-hours is not shown as current: the sensors are then unavailable. A value
-outside a plausible range (power 0 to 20,000 W, outdoor temperature -50 to
-70 °C, frequency 0 to 300 Hz) is left out, never shown as 0. If the service
-answers 404, 405, 403, a second 401 or does not know the query (a schema
-error, for example a validation error), the live values stop for the rest of
-the session and this is logged once; other failures, since 0.9.3-beta.8 also
-any other error answer, wait 5 minutes, then longer. These values are not energy and are not meant for
-the Energy dashboard.
+Three sensors per unit, all disabled by default, show the newest extended record
+the unit sent to the history service: *Electrical power* (W), *Outdoor
+temperature* (°C) and *Compressor frequency* (Hz), each with the attribute
+`measured_at` (the time of the record). The units are taken as named; that is
+expected, not confirmed on a real unit. One query every five minutes reads the
+records of the last two hours, only while one of these sensors is enabled and
+the unit is online, with the same token and request slot as the other requests
+of the account and the pause of this cloud. A record older than two hours is not
+shown as current: the sensors are then unavailable. A value outside a plausible
+range (power 0 to 20,000 W, outdoor temperature -50 to 70 °C, frequency 0 to 300
+Hz) is left out, never shown as 0. If the service answers 404, 405, 403, a
+second 401 or does not know the query (a schema error, for example a validation
+error), the live values stop for the rest of the session and this is logged
+once; other failures, also any other error answer, wait 5 minutes, then longer.
+These values are not energy and are not meant for the Energy dashboard.
 
 ## Daily and monthly statistics (expected, untested on a real unit)
 
@@ -172,7 +173,7 @@ name followed by the kind, for example *Appliance (…) Electricity heating (kWh
   diagnostics.
 - Load: the first cycle 15 minutes after the start, then every 3 hours, at most
   8 requests per device and cycle (months included); a first import is spread
-  over several cycles. Since 0.9.3-beta.8 a month query with more pages than
+  over several cycles. A month query with more pages than
   that goes on in the next cycle with the token of its next page (kept over a
   restart); if the service no longer takes that token, the query starts once
   from its first page again, after the months already read. Requests share the
@@ -181,7 +182,7 @@ name followed by the kind, for example *Appliance (…) Electricity heating (kWh
 - If the service answers 403, 404, 405, a second 401 or a schema error to the
   query (for example a validation error), the import of that device stops
   until the next start and is logged once; other devices go on. Other
-  failures, since 0.9.3-beta.8 also any other error answer, wait an hour.
+  failures, also any other error answer, wait an hour.
 - The import runs while the device is selected and assigned to the account,
   also while it is offline (the values are kept in the cloud). Where it stands
   is stored privately and removed with the entry; an empty state continues
@@ -206,17 +207,16 @@ metadata declaration is not enabled without a separately verified contract.
 Home Assistant may display and accept Fahrenheit; absolute temperatures and
 the target step are converted separately using current HA conversion APIs.
 
-Targets require integer limits and step. The integer metadata default is
-step 1 when omitted. The minimum anchors the grid; the upper endpoint is
-restricted to that grid. Values outside the grid are rejected, never rounded.
-Only negligible floating-point conversion noise is tolerated. Since
-0.9.3-beta.8 a target set while Home Assistant shows Fahrenheit is the
-exception: Home Assistant converts it into Celsius (72 °F is 22.22 °C), and the
-nearest step counted from the minimum is written (22 °C), as for the water
-heaters. A target set in Celsius is written as set. The local
-target guard is 0..50 °C and the room-reading guard is -50..70 °C. These are
-implementation plausibility checks, not manufacturer specifications.
-Null, malformed, missing and incompatible values stay unknown.
+Targets require integer limits and step. The integer metadata default is step 1
+when omitted. The minimum anchors the grid; the upper endpoint is restricted to
+that grid. Values outside the grid are rejected, never rounded. Only negligible
+floating-point conversion noise is tolerated. A target set while Home Assistant
+shows Fahrenheit is the exception: Home Assistant converts it into Celsius
+(72 °F is 22.22 °C), and the nearest step counted from the minimum is written (22
+°C), as for the water heaters. A target set in Celsius is written as set. The
+local target guard is 0..50 °C and the room-reading guard is -50..70 °C. These
+are implementation plausibility checks, not manufacturer specifications. Null,
+malformed, missing and incompatible values stay unknown.
 
 Every command reads fresh state under the device lock, rechecks the exact
 model, metadata, rights, limits, options and connectivity, and sends only
@@ -243,10 +243,10 @@ Old, duplicate or retained sensor messages do not refresh readings. A changed
 model clears cached capabilities and values. The same HA entity identity is
 retained across reconnects and reloads.
 
-Schema 23 adds aggregate `air_conditioners.midea_climate` counts for identified
-devices and current metadata/sensor streams. It includes no temperatures,
-settings, model strings, device IDs or raw messages, and makes no extra
-requests. These are data-reception counts, not HA registry counts.
+The diagnostics contain aggregate `air_conditioners.midea_climate` counts for
+identified devices and current metadata/sensor streams. They include no
+temperatures, settings, model strings, device IDs or raw messages, and make no
+extra requests. These are data-reception counts, not HA registry counts.
 
 ## Validation and open device checks
 
@@ -261,160 +261,312 @@ or device targeting. Real aiomqtt encoding is tested with both profiles
 against a local WebSocket broker. The full suite also checks existing PointT
 and water-heater behavior.
 
-The account checked during P08 contained no Bacon devices. I have not installed
-this package on a real climate unit or changed physical device settings.
+The account I checked during development contained no such devices, and I have
+not run this support on a real climate unit myself.
 Each actual model still needs confirmation of identification, metadata,
 message frequency, readings, mode/target behavior and physical write effects.
-The implementation is included in Beta.6; these software tests do not establish
-physical-device compatibility.
+This support is part of the integration; these software tests do not
+establish physical-device compatibility.
+
+<!-- site:de -->
 
 ## Deutsch
 
-Ich habe die Midea Climate Series in v0.8.2-beta.6 als eigene Klimaentität ergänzt.
-Sie zeigt die gemeldete Raumtemperatur, den Sollwert und die Betriebsart.
-Ein/Aus, Betriebsarten, Lüfterstufen und beide Schwenkrichtungen richten sich
-nach den Optionen und Schreibrechten des jeweiligen Geräts. Andere Familien
-wie Sharp sind damit noch nicht abgedeckt. Die vorhandene Heizkreis-Kühlung
-bleibt getrennt.
+Die Integration unterstützt die Bacon-Geräte der **Midea Climate Series**. Jedes
+ausgewählte, erkannte Gerät erhält über die bestehende
+[Kontoverbindung](bacon-connection.md) eine native `climate`-Entität in Home
+Assistant. Das ist getrennt von der Kühlung der PointT-Heizkreise und von den
+[Midea/RWH-Warmwassergeräten](bacon-water-heaters.md). Klimageräte, die in der
+PointT-Gateway-Liste als eigenes Gateway erscheinen (Gerätetyp `rac`), nutzen
+ein anderes Backend; sie sind unter [Klimageräte an einem
+PointT-Gateway](pointt-air-conditioners.md) beschrieben.
 
-Die Betriebsart allein belegt keinen laufenden Kompressor. Deshalb gibt es
-keine daraus abgeleitete Anzeige für tatsächliches Heizen oder Kühlen.
-In Automatik, Heizen und Kühlen ist der gültige Sollwert einstellbar, auch
-bei ausgeschaltetem Gerät mit einer dieser gespeicherten Betriebsarten.
-Bei Lüften und Entfeuchten blende ich diesen Regler als eigene Bedienregel
-aus. Für einen anschließenden Temperaturwechsel ist zuerst die Betriebsart
-umzustellen. Meldet das Gerät `ecoEnabled` als beschreibbar und liefert einen
-Ein/Aus-Wert, kannst du Eco über die Voreinstellung `eco` oder `none` der
-Klimaentität schalten. Dabei sende ich nur dieses Feld; die Lüfterstufe Turbo
-bleibt unverändert. Programme bietet die Integration nicht an; Timer,
-Gesamtverbrauch und Tages- und Monatsstatistik stehen unten.
+### Erkennung und unterstützte Funktionen
 
-### Komfortfunktionen (erwartet, am echten Gerät ungetestet)
+Die Präfixe von `appliance.type` (Groß-/Kleinschreibung beachtet) sind
+`Climate Series`, `ac_186i3`, `ac_midea_unknown`, `ae_700`, `ae_midea_unknown`,
+`cl_7000i`, `cl_7100i`, `cl_midea_unknown`, `ui_midea_unknown`,
+`rac_midea_unknown_v2` und `climate_series`. Das sind Kennungen einer Familie,
+keine Liste physisch getesteter Handelsmodelle. Gerätetitel belegen keine
+Kompatibilität. Sharp und andere Familien brauchen eine eigene, belegte
+Verbindung und einen eigenen Vertrag.
 
-Seit 0.9.3-beta.7 wird jede Komfortfunktion, die das Gerät als Ein/Aus-Feld
-`*Enabled` meldet, zu einem Schalter, sobald das Gerät sie als beschreibbar
-(`ro=false`) meldet: Turbo, Ionisator, Schlafmodus, 8° Heizen, Eco
-(dasselbe Feld wie die Voreinstellung der Klimaentität), Save +, Luftstrom
-weg von mir, Display und Kindersicherung, seit 0.9.3-beta.8 standardmäßig
-aktiviert; weitere Felder erhalten einen neutralen Namen aus dem Feldnamen
-und bleiben standardmäßig deaktiviert. Ein/Aus und
-die Schwenkrichtungen bleiben in der Klimaentität. Im ausgeschalteten Zustand
-und etwa 5 bis 60 Sekunden nach dem Einschalten meldet das Gerät die Felder
-als nicht beschreibbar: Der Schalter zeigt dann weiter den Zustand mit dem
-Attribut `writable: false` und lehnt eine Änderung mit einer Meldung ab,
-statt sie zu senden. Lässt ein Gerät die Felder im ausgeschalteten Zustand
-weg, bleibt der Schalter bestehen und ist bis zur nächsten Meldung nicht
-verfügbar, auch nach einem Neustart. Gegenseitige Ausschlüsse (etwa Turbo,
-Eco, Schlafmodus) entscheidet das Gerät; eine Änderung gilt erst mit dem
-gemeldeten Zustand und wird nie erneut gesendet. Getestet habe ich das nur
-mit simulierten Nachrichten.
+| Funktion | Gemeldetes Feld | Befehl oder Auslegung |
+| --- | --- | --- |
+| Isttemperatur | Sensor `roomTemperature` | Gleitkommawert, ausdrückliche Einheit; kein Skalierungsfaktor |
+| Solltemperatur | Zustand `tempSetpoint` | Ganzzahliger Celsiuswert; angebotenes Minimum, Maximum und Schrittweite |
+| Ein/Aus | Zustand `powerEnabled` | Nur diesen Ein/Aus-Wert schreiben; die gespeicherte Betriebsart bleibt |
+| Betriebsart | Zustand `opMode` | `auto`, `heat`, `cool`, `dry`, `fan`; der letzte entspricht `fan_only` in Home Assistant |
+| Lüfterstufe | Zustand `fanSpeed` | `auto`, `quiet`, `low`, `medium`, `high`, `turbo` |
+| Vertikales Schwenken | Zustand `vSwingEnabled` | Unabhängiger Ein/Aus-Wert; Schwenken `on` oder `off` in Home Assistant |
+| Horizontales Schwenken | Zustand `hSwingEnabled` | Unabhängiger Ein/Aus-Wert; horizontales Schwenken `on` oder `off` in Home Assistant |
+| Eco | Zustand `ecoEnabled` | Unabhängiger Ein/Aus-Wert; Voreinstellung `eco` oder `none` der Klimaentität |
 
-### Timer und Gesamtverbrauch (erwartet, am echten Gerät ungetestet)
+Nur bekannte Optionen, die in den Metadaten dieses Geräts stehen, werden zu
+beschreibbaren Auswahlmöglichkeiten. Optionale Funktionen brauchen eine eigene
+Felddeklaration, einen gültigen aktuellen Wert und ausdrücklich `ro=false`. Ein
+fehlendes `ro` bedeutet schreibgeschützt. Fähigkeiten werden ohne Neustart
+aktualisiert; verschwindende Fähigkeiten erzeugen keine Ersatz-IDs. Der
+Sollwert des Thermostats ist in Automatik, Heizen und Kühlen einstellbar, auch
+wenn eine dieser Betriebsarten bei ausgeschaltetem Gerät gespeichert ist. Bei
+nur Lüften und Entfeuchten blende ich ihn als eigene Bedienregel aus. Um aus
+einer dieser Betriebsarten zu wechseln und eine Temperatur einzustellen, stelle
+zuerst die Betriebsart um.
 
-Ich habe beides in 0.9.2-beta.3 nach dokumentiertem und beobachtetem
-Geräteverhalten ergänzt. Gegen ein echtes Gerät habe ich es nicht laufen lassen.
+Ein/Aus und Betriebsart sind getrennte Gerätebefehle. Die Wahl einer
+Betriebsart außer Aus in Home Assistant verbindet bewusst `powerEnabled=true`
+mit dem gewünschten `opMode`. Reines Einschalten behält eine bekannte,
+angebotene gespeicherte Betriebsart. Die Wahl von Aus ändert nur den
+Ein/Aus-Zustand. Eine kombinierte Anfrage aus Sollwert und Betriebsart in Home
+Assistant prüft jedes Feld, bevor ein einziger Patch gesendet wird. Diese
+Zusammensetzung ist synthetisch getestet; ihre Wirkung am Gerät muss noch
+bestätigt werden.
+
+Die gewählte Betriebsart belegt keinen laufenden Kompressor. Ich veröffentliche
+weder `hvac_action` noch einen erfundenen Leerlaufzustand oder eine Anzeige für
+tatsächliches Heizen oder Kühlen. Eco erscheint als Voreinstellung `eco` in
+Home Assistant (mit `none` für den Normalbetrieb), aber nur, wenn das Gerät
+`ecoEnabled` mit `ro=false` deklariert und einen Ein/Aus-Wert meldet. Ein
+Wechsel der Voreinstellung sendet nur `ecoEnabled` und braucht die übliche
+gemeldete Bestätigung. Die übrigen Komfortfunktionen sind Schalter (siehe
+unten); Zeitprogramme werden nicht angeboten; Timer, Gesamtverbrauch und
+Tagesstatistiken sind unten beschrieben. Die Lüfterstufe `turbo` ist etwas
+anderes als die Komfortfunktion *Turbo* (`fullPowerEnabled`) und wird von der
+Eco-Voreinstellung nie verändert.
+
+### Komfortfunktionen (erwartet, an einem echten Gerät ungetestet)
+
+Jede Komfortfunktion, die das Gerät als Ein/Aus-Feld `*Enabled` seines
+Zustands meldet, wird zu einem Schalter, sobald das Gerät sie als beschreibbar
+(`ro=false`) deklariert. Die bekannten Funktionen der Tabelle unten sind
+standardmäßig aktiviert; ein anderes Feld bleibt
+standardmäßig deaktiviert. Ein/Aus und beide Schwenkrichtungen bleiben Teil der
+Klimaentität. Bekannte Funktionen tragen die Namen aus der App:
+
+| Feld | Schalter |
+| --- | --- |
+| `fullPowerEnabled` | Turbo |
+| `ionizerEnabled` | Ionisator |
+| `sleepEnabled` | Schlafmodus |
+| `setbackEnabled` | 8° Heizen |
+| `ecoEnabled` | Eco (dasselbe Feld wie die Eco-Voreinstellung der Klimaentität) |
+| `savePlusEnabled` | Save + |
+| `breezeAwayEnabled` | Luftstrom weg von mir |
+| `displayEnabled` | Display (Konfiguration) |
+| `childLockEnabled` | Kindersicherung (Konfiguration) |
+
+Ein anderes `*Enabled`-Feld erhält einen neutralen Namen aus dem Feldnamen, zum
+Beispiel *Foo bar* für `fooBarEnabled`. Solange das Gerät ausgeschaltet ist und
+etwa 5 bis 60 Sekunden nach dem Einschalten deklariert es diese Felder als
+schreibgeschützt. Der Schalter zeigt dann weiter den gemeldeten Zustand mit dem
+Attribut `writable: false`, und eine Änderung wird mit einer Meldung abgelehnt,
+statt sie zu senden. Manche Geräte lassen die Felder im ausgeschalteten Zustand
+weg: Der Schalter bleibt dann registriert und ist nicht verfügbar, bis das
+Gerät das Feld wieder meldet, auch nach einem Neustart von Home Assistant.
+Funktionen, die sich gegenseitig ausschließen (zum Beispiel Turbo, Eco und
+Schlafmodus), entscheidet das Gerät: Eine Änderung zählt erst, wenn das Gerät
+sie meldet, und eine Änderung, die das Gerät nicht übernimmt, wird als nicht
+bestätigt gemeldet und nie erneut gesendet. Jede Änderung liest den Zustand
+frisch, sendet nur dieses Feld und wartet auf den gemeldeten Wert, wie bei den
+anderen Bedienelementen. Getestet habe ich das nur mit simulierten Nachrichten.
+
+### Timer und Gesamtverbrauch (erwartet, an einem echten Gerät ungetestet)
+
+Ich habe beides nach dokumentiertem und beobachtetem Geräteverhalten ergänzt.
+Gegen ein echtes Gerät habe ich es nicht laufen lassen.
 
 **Timer.** Zwei Zahlen-Entitäten, *Einschalt-Timer* und *Ausschalt-Timer*
-(Minuten, 0 stoppt den Timer), beide seit 0.9.3-beta.8 standardmäßig
-aktiviert. Das Gerät
-speichert jeden Timer als absolute Zeit (`onTimestamp`, `offTimestamp`, ganze
-Sekunden seit der Epoche, 0 für keinen). Die Entität zeigt die verbleibenden
-Minuten (aufgerundet, höchstens 1440) und sendet eine auf die Minute gerundete
-absolute Zeit. Ein Timer wird nur angeboten, wenn das Gerät das Feld als
-beschreibbar (`ro=false`) meldet, einen gültigen Wert liefert und keine andere
-Schrittweite als 60 Sekunden angibt; sonst entsteht keine Entität. Ich
-lehne eine Zeit in der Vergangenheit, mehr als einen Tag Vorlauf und gleiche
-Minute für Ein- und Ausschalten ab. Eine Zeit mit weniger als 10 Sekunden
-Vorlauf rutscht auf die nächste Minute, damit sie beim Gerät nicht schon
-vergangen ist. Ein Timer kann das Gerät später ohne
-Anwesenheit ein- oder ausschalten. Jeder Schreibvorgang liest den Zustand
-frisch, sendet genau einen Befehl, wartet auf den gemeldeten Wert und
-wiederholt nie. Zeitpläne (`racSchedule`) biete ich nicht an; Automationen in
-Home Assistant können sie ersetzen.
+(Minuten, 0 stoppt den Timer), beide standardmäßig aktiviert.
+Das Gerät speichert jeden Timer als absolute Zeit (`onTimestamp`,
+`offTimestamp`, ganze Sekunden seit der Epoche, 0 für keinen); die Entität
+zeigt die verbleibenden Minuten (aufgerundet, höchstens 1440) und sendet eine
+auf die Minute ausgerichtete absolute Zeit. Ein Timer wird nur angeboten, wenn
+das Gerät das Feld als beschreibbar (`ro=false`) deklariert, einen gültigen
+Wert meldet und keine andere Schrittweite als 60 Sekunden angibt. Sonst gibt es
+keine Entität. Die Integration lehnt eine Zeit in der Vergangenheit, eine Zeit
+mehr als einen Tag voraus und eine Ein- und Ausschaltzeit in derselben Minute
+ab. Eine Zeit weniger als 10 Sekunden voraus rückt auf die nächste Minute,
+damit sie nicht schon vergangen ist, wenn sie beim Gerät ankommt. Ein Timer
+kann das Gerät später ein- oder ausschalten, ohne dass jemand anwesend ist.
+Jeder Schreibzugriff liest den Zustand frisch, sendet genau einen Befehl,
+wartet auf den gemeldeten Wert und wiederholt nie. Zeitpläne (`racSchedule`)
+werden nicht angeboten; Automationen in Home Assistant können sie ersetzen.
 
 **Gesamtverbrauch.** Sechs Sensoren in kWh je Gerät, alle standardmäßig
-deaktiviert: elektrische Gesamtenergie für Heizen, Kühlen, Entfeuchten und
-nur Lüfter sowie abgegebene Wärme gesamt für Heizen und Kühlen. Sie kommen aus
-einer rein lesenden Abfrage beim Verlaufsdienst derselben Cloud (Host
-`history`, `/graphql`). Seit 0.9.3-beta.7 haben sie die Zustandsklasse
-`total` und lassen sich im Energie-Dashboard wählen (nicht
-`total_increasing`, weil nicht belegt ist, dass ein Gesamtwert nie sinkt).
-Je Betriebsart gehört entweder dieser Gesamtwert oder die Tagesstatistik
-unten ins Energie-Dashboard, nie beides, sonst zählt dieselbe Energie doppelt.
-Anfragebudget: höchstens eine Abfrage je Gerät alle 30 Minuten,
-keine, solange keine Energie-Entität dieses Geräts aktiviert ist, und keine,
-solange das Gerät offline ist. Die Abfrage nutzt dasselbe Anmelde-Token und die
-Anfragebegrenzung wie alle anderen Anfragen des Kontos und die Pause nach einer
-Ratenbegrenzung (429) dieser Cloud (seit 0.9.3-beta.8 getrennt von der Pause der
-Heizungs-Cloud). Antwortet der Dienst mit 404, 405, 403
-oder einem zweiten 401, beende ich die Abfrage für den Rest der Sitzung und
-schreibe das einmal ins Protokoll; die Sensoren bleiben nicht verfügbar. Werte
-älter als zwei Stunden werden nicht verfügbar. Warmwassergeräte und
-Luftreiniger erhalten keine Energiesensoren; Warmwassergeräte erhalten eine
-Tagesstatistik.
+deaktiviert: elektrische Gesamtenergie für Heizen, Kühlen, Entfeuchten und nur
+Lüfter sowie abgegebene Wärme gesamt für Heizen und Kühlen. Sie stammen aus
+einer rein lesenden Abfrage beim Verlaufsdienst derselben Cloud (Host `history`,
+`/graphql`). Sie haben die Zustandsklasse `total` und lassen sich im
+Energie-Dashboard wählen. Nicht `total_increasing`: Dass ein Gesamtwert nie
+sinkt, ist nicht belegt, deshalb zählt ein niedrigerer Wert als Korrektur statt
+als Neubeginn. Verwende im Energie-Dashboard für eine Betriebsart entweder diese
+Gesamtwerte oder die Tagesstatistiken unten, nie beides, sonst zählt dieselbe
+Energie doppelt. Die Tagesstatistiken reichen weiter zurück; die Gesamtwerte
+folgen innerhalb von 30 Minuten. Anfragebudget: höchstens eine Abfrage je Gerät
+alle 30 Minuten, keine, solange keine Energie-Entität dieses Geräts aktiviert
+ist, und keine, solange das Gerät offline ist. Die Abfrage nutzt dasselbe
+Anmeldetoken und dieselbe Anfragebegrenzung wie jede andere Anfrage des Kontos
+und die Pause nach einem Anfragelimit (429) dieser Cloud (getrennt von der Pause
+der Heizungs-Cloud). Antwortet der Dienst mit 404, 405, 403 oder einem zweiten
+401, beende ich die Abfrage für den Rest der Sitzung und protokolliere das
+einmal; die Sensoren bleiben nicht verfügbar. Nach anderen Fehlern wartet die
+Abfrage 5 Minuten, dann jedes Mal länger, höchstens 30 Minuten. Werte, die älter
+als zwei Stunden sind, werden nicht verfügbar. Warmwassergeräte und Luftreiniger
+erhalten keine Energiesensoren; Warmwassergeräte erhalten
+[Tagesstatistiken](bacon-water-heaters.md#tagesstatistiken-erwartet-an-keinem-echten-gerät-getestet).
 
-**Livewerte (erwartet, am echten Gerät ungetestet).** Seit 0.9.3-beta.7
-zeigen drei standardmäßig deaktivierte Sensoren je Gerät den neuesten
-erweiterten Datensatz des Verlaufsdienstes: *Elektrische Leistung* (W),
-*Außentemperatur* (°C) und *Verdichterfrequenz* (Hz), jeweils mit dem Attribut
-`measured_at` (Zeit des Datensatzes). Die Einheiten sind angenommen, nicht an
-einem Gerät bestätigt. Eine Abfrage alle fünf Minuten liest die Datensätze der
-letzten zwei Stunden, nur solange einer dieser Sensoren aktiviert und das
-Gerät online ist. Ein Datensatz, der älter als zwei Stunden ist, gilt nicht
-als aktuell; die Sensoren sind dann nicht verfügbar. Unplausible Werte bleiben
-weg, nie 0. Kennt der Dienst die Abfrage nicht (404, 405, 403, zweites 401
-oder ein Schemafehler zur Abfrage, etwa ein Validierungsfehler), enden die
-Livewerte für die Sitzung (einmal im Protokoll); andere Fehler, seit
-0.9.3-beta.8 auch jede andere Fehlerantwort, warten 5 Minuten, dann länger.
+### Livewerte (erwartet, an einem echten Gerät ungetestet)
 
-**Tages- und Monatsstatistik (erwartet, am echten Gerät ungetestet).** Den
-Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des Kontos
-als Langzeitstatistik von Home Assistant, je Betriebsart (Heizen, Kühlen,
-Entfeuchten, nur Lüften) eine. Das sind keine Entitäten: Sie erscheinen in
-Statistik-Diagrammen (Tag, Woche, Monat) und lassen sich im Energie-Dashboard
-auswählen (kWh, mit Summe). Je abgeschlossenem Tag eine Zeile zu lokaler
-Mitternacht, der Tageswert als Zustand und die laufende Summe; heute wird nie
-geschrieben. Der erste Import reicht 400 Tage zurück, ab dem Ersten dieses
-Monats; ältere Monate kommen einmal als je eine Zeile am Monatsersten vor den
-Tagen in derselben Statistik, nie ein Monat doppelt. Eine Statistik beginnt
-mit ihrem ersten Wert über null. Die letzten 31 Tage lese ich in jedem Durchlauf
-erneut; ein später geänderter Tag wird ersetzt, die Summen danach folgen.
-Fehlende, negative, ungültige oder über 1.000 kWh je Tag (31.000 je Monat)
-liegende Werte bleiben weg, nie 0, und werden in der Diagnose gezählt. Last:
-erster Durchlauf 15 Minuten nach dem Start, dann alle 3 Stunden, höchstens 8
-Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token und
-Anfrageplatz wie die anderen Anfragen des Kontos und der Pause dieser Cloud. Seit
-0.9.3-beta.8 setzt eine Monatsabfrage mit mehr Seiten im nächsten Durchlauf mit
-dem Token ihrer nächsten Seite fort (auch über einen Neustart); nimmt der Dienst
-dieses Token nicht mehr an, beginnt sie einmal neu ab der ersten Seite, nach den
-schon gelesenen Monaten. Bei 403,
-404, 405, einem zweiten 401 oder einem Schemafehler zur Abfrage (etwa einem
-Validierungsfehler) endet der Import dieses Geräts bis zum nächsten Start
-(einmal im Protokoll), andere Geräte laufen weiter; andere Fehler, seit
-0.9.3-beta.8 auch jede andere Fehlerantwort, warten eine Stunde. Der Stand wird privat
-gespeichert und mit dem Eintrag gelöscht; ein leerer Stand setzt an den schon
-aufgezeichneten Zeilen fort. Der Dienst fasst Tage mit dem Zeitversatz zum
-Zeitpunkt der Anfrage zusammen; um eine Zeitumstellung kann ein Tag um eine
-Stunde verschoben sein. Die Mengen werden als kWh angenommen;
-das ist erwartet, an keinem echten Gerät bestätigt.
+Drei Sensoren je Gerät, alle standardmäßig deaktiviert, zeigen den neuesten
+erweiterten Datensatz, den das Gerät an den Verlaufsdienst gesendet hat:
+*Elektrische Leistung* (W), *Außentemperatur* (°C) und *Kompressorfrequenz*
+(Hz), jeweils mit dem Attribut `measured_at` (Zeitpunkt des Datensatzes). Die
+Einheiten werden wie benannt übernommen; das ist erwartet, nicht an einem echten
+Gerät bestätigt. Eine Abfrage alle fünf Minuten liest die Datensätze der letzten
+zwei Stunden, nur solange einer dieser Sensoren aktiviert und das Gerät online
+ist, mit demselben Token und Anfrageplatz wie die anderen Anfragen des Kontos
+und der Pause dieser Cloud. Ein Datensatz, der älter als zwei Stunden ist, wird
+nicht als aktuell gezeigt: Die Sensoren sind dann nicht verfügbar. Ein Wert
+außerhalb eines plausiblen Bereichs (Leistung 0 bis 20.000 W, Außentemperatur
+-50 bis 70 °C, Frequenz 0 bis 300 Hz) wird weggelassen, nie als 0 gezeigt.
+Antwortet der Dienst mit 404, 405, 403, einem zweiten 401 oder kennt er die
+Abfrage nicht (ein Schemafehler, zum Beispiel ein Validierungsfehler), enden die
+Livewerte für den Rest der Sitzung, und das wird einmal protokolliert; andere
+Fehler, auch jede andere Fehlerantwort, warten 5 Minuten, dann länger. Diese
+Werte sind keine Energie und nicht für das Energie-Dashboard gedacht.
 
-Jeder Schreibzugriff prüft die aktuellen Fähigkeiten erneut und ändert nur
-die angeforderten Felder. Die Rückmeldung muss den neuen Zustand bestätigen.
-Bei unklarem Ausgang wird der Befehl nicht wiederholt. Die gleichzeitige
-Änderung desselben Felds durch einen anderen Client lässt sich dem Protokoll
-nach nicht eindeutig zuordnen.
+### Tages- und Monatsstatistiken (erwartet, an einem echten Gerät ungetestet)
 
-Isttemperaturen dürfen mit belegter Celsius- oder Fahrenheit-Einheit kommen.
-Für den Gerätesollwert sind derzeit ganze Celsiusgrade mit gültigen Grenzen
-und Schrittweiten erforderlich. Home Assistant übernimmt eine gewünschte
-Fahrenheit-Anzeige und Eingabe. Seit 0.9.3-beta.8 schreibe ich einen in
-Fahrenheit gesetzten Sollwert, den Home Assistant in Celsius umrechnet (72 °F
-sind 22,22 °C), als nächstgelegene Stufe ab dem Minimum (22 °C), wie bei den
-Warmwassergeräten. Ein in Celsius gesetzter Sollwert wird unverändert
-geschrieben. Ungültige Werte werden nicht gerundet oder durch Null ersetzt. Die genannten Schutzgrenzen sind keine Herstellerangaben.
+Den Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des
+Kontos als Langzeitstatistik von Home Assistant, je Betriebsart eine: Heizen,
+Kühlen, Entfeuchten und nur Lüften. Das sind keine Entitäten: Sie erscheinen in
+Statistik-Diagrammen (Tag, Woche, Monat) und lassen sich zum Energie-Dashboard
+hinzufügen (Einheit kWh, mit Summe). Der Name besteht aus dem Gerätenamen und
+der Art, zum Beispiel *Gerät (…) Strom Heizen (kWh erwartet)*.
 
-Beide Testprofile sind ausdrücklich synthetisch. Ich habe die HA-Bedienung,
-DE/EN-Texte, die MQTT-Nachrichten und die Wiederherstellung geprüft.
-Die tatsächlichen Modellfähigkeiten und Schreibwirkungen müssen weiterhin
-an einem Klimagerät bestätigt werden. Die Implementierung ist in Beta.6 enthalten;
-die Softwaretests bestätigen noch keine Kompatibilität am realen Gerät.
+- Eine Zeile je abgeschlossenem Tag um lokale Mitternacht, mit dem Tageswert
+  als Zustand und der laufenden Summe als Summe. Der heutige Tag wird nie
+  geschrieben.
+- Der erste Import reicht 400 Tage zurück, ab dem ersten Tag dieses Monats.
+  Ältere Monate kommen einmalig als je eine Zeile an ihrem ersten Tag, vor den
+  Tagen, in derselben Statistik; ein Monat hat nie beides.
+- Eine Statistik beginnt mit ihrem ersten Wert über null, Betriebsarten, die
+  nie genutzt werden, erhalten also keine.
+- Die letzten 31 Tage werden in jedem Durchlauf erneut gelesen; ein Tag, der
+  sich später in der Cloud geändert hat, wird ersetzt, und die folgenden Summen
+  ziehen nach.
+- Ein Wert, der fehlt, negativ ist, keine Zahl ist oder über 1.000 kWh pro Tag
+  (31.000 pro Monat) liegt, wird weggelassen, nie als 0 übernommen und in der
+  Diagnose gezählt.
+- Last: der erste Durchlauf 15 Minuten nach dem Start, danach alle 3 Stunden,
+  höchstens 8 Anfragen je Gerät und Durchlauf (Monate eingeschlossen); ein
+  erster Import verteilt sich auf mehrere Durchläufe. Eine Monatsabfrage mit
+  mehr Seiten als das setzt im nächsten Durchlauf mit dem Token ihrer nächsten
+  Seite fort (auch über einen Neustart hinweg); nimmt der
+  Dienst dieses Token nicht mehr an, beginnt die Abfrage einmal wieder bei
+  ihrer ersten Seite, nach den bereits gelesenen Monaten. Die Anfragen teilen
+  sich das Anmeldetoken und den Anfrageplatz mit den anderen Anfragen des
+  Kontos und die Pause nach einem Anfragelimit mit den anderen Anfragen dieser
+  Cloud.
+- Antwortet der Dienst auf die Abfrage mit 403, 404, 405, einem zweiten 401
+  oder einem Schemafehler (zum Beispiel einem Validierungsfehler), stoppt der
+  Import dieses Geräts bis zum nächsten Start und wird einmal protokolliert;
+  andere Geräte laufen weiter. Andere Fehler, auch jede andere
+  Fehlerantwort, warten eine Stunde.
+- Der Import läuft, solange das Gerät ausgewählt und dem Konto zugeordnet ist,
+  auch während es offline ist (die Werte liegen in der Cloud). Der Stand wird
+  privat gespeichert und mit dem Eintrag entfernt; ein leerer Stand setzt bei
+  den bereits aufgezeichneten Zeilen fort, sodass keine Summe rückwärts läuft.
+- Der Dienst gruppiert die Tage mit dem Zeitzonenversatz zum Zeitpunkt der
+  Anfrage; rund um eine Sommerzeitumstellung kann ein Tag um eine Stunde
+  versetzt gruppiert sein. Nach einer Änderung der Zeitzone von Home Assistant
+  bleiben die bereits geschriebenen Tage, wie sie sind.
+
+Die Mengen werden als kWh übernommen; das ist erwartet und an keinem echten
+Gerät bestätigt.
+
+### Einheiten, Gültigkeit und Bestätigung von Befehlen
+
+Die Metadaten werden aus `shadows.state` und `topics.sensor` in `topics/meta`
+gelesen. Als Celsius gelten `C`, `degC`, `Celsius`, `ºC` und die
+Standardschreibweise `°C`, auch in anderer Groß-/Kleinschreibung (`celsius`).
+Die Sensoreinheiten `degF`, `°F`, `ºF` und `Fahrenheit` (auch in anderer
+Groß-/Kleinschreibung) werden intern in Celsius umgerechnet; ein bloßes `F`
+bleibt unbekannt. Der Befehlsvertrag für den Sollwert verwendet ganze Grad
+Celsius. Eine Deklaration des Sollwerts in Fahrenheit in den Metadaten wird
+ohne gesondert geprüften Vertrag nicht freigegeben. Home Assistant darf
+Fahrenheit anzeigen und annehmen; absolute Temperaturen und die Schrittweite
+des Sollwerts werden getrennt mit den aktuellen Umrechnungsfunktionen von Home
+Assistant umgerechnet.
+
+Sollwerte brauchen ganzzahlige Grenzen und eine ganzzahlige Schrittweite. Fehlt
+die Schrittweite, gilt laut Metadatenvertrag für Ganzzahlen 1. Das Minimum ist
+der Ausgangspunkt des Rasters; der obere Endpunkt wird auf dieses Raster
+beschränkt. Werte außerhalb des Rasters werden abgelehnt, nie gerundet. Nur
+vernachlässigbares Gleitkomma-Rauschen aus der Umrechnung wird toleriert. Eine
+Ausnahme gibt es für einen Sollwert, der gesetzt wird,
+während Home Assistant Fahrenheit anzeigt: Home Assistant rechnet ihn in
+Celsius um (72 °F sind 22,22 °C), und geschrieben wird der nächste Schritt,
+gezählt ab dem Minimum (22 °C), wie bei den Warmwassergeräten. Ein in Celsius
+gesetzter Sollwert wird so geschrieben, wie er gesetzt wurde. Die eigene
+Schutzgrenze für den Sollwert ist 0..50 °C, die für die Raumtemperatur -50..70
+°C. Das sind Plausibilitätsprüfungen der Umsetzung, keine Herstellerangaben.
+Leere (null), fehlerhafte, fehlende und unpassende Werte bleiben unbekannt.
+
+Jeder Befehl liest den Zustand frisch unter der Gerätesperre, prüft genaues
+Modell, Metadaten, Rechte, Grenzen, Optionen und Verbindung erneut und sendet
+nur die angeforderten Felder. Er sendet nie eine veraltete Kopie des ganzen
+Zustands. Fremde Änderungen aus der App, eigene Namen, Timer und erweiterte
+Schalter bleiben erhalten. Ausstehende gewünschte Änderungen blockieren einen
+weiteren Schreibzugriff. Erst ein neuerer, passender gemeldeter Zustand
+bestätigt den Erfolg; eine Annahme des gewünschten Zustands reicht nicht.
+Unbestätigte Schreibzugriffe machen die Entität nicht verfügbar, bis ein
+reguläres Lesen die Unsicherheit auflöst. Verbindungsabbrüche, Ablehnungen und
+Zeitüberschreitungen lösen nie eine Wiederholung aus. Das Protokoll hat kein
+geprüftes Compare-and-Swap-Token: Das Erreichen des Zielzustands wird
+bestätigt, aber gleichzeitige fremde Schreibzugriffe auf dasselbe Feld lassen
+sich nicht ausschließlich diesem Client zuordnen.
+
+Verfügbarkeit und Aktualität folgen der Grundlage der Verbindung: Die neueste
+Informationsmeldung setzt den Online-Status, und der reicht für die
+Verfügbarkeit (siehe [Grundlage der Verbindung](bacon-connection.md)).
+Gemeldete Zustandsfelder altern nach 15 Minuten, Sensorfelder nach einer
+Stunde; das eigene Lesen des Zustands alle fünf Minuten hält den Zustand
+aktuell. Ein Gerät, das länger als eine Stunde keinen Messwert sendet, zeigt
+seine Raumtemperatur als unbekannt, bleibt aber verfügbar, solange sein Zustand
+aktuell ist. Nach einem Wiederverbinden der Integration bleiben frühere
+Messwerte innerhalb dieser Grenzen sichtbar; nach dem Verlust der
+Gerätezuordnung oder einem erneut hinzugefügten Gerät müssen alle benötigten
+Datenströme erneut eintreffen. Alte, doppelte oder gespeicherte (retained)
+Sensormeldungen frischen keine Messwerte auf. Ein geändertes Modell löscht
+zwischengespeicherte Fähigkeiten und Werte. Dieselbe Identität der Entität in
+Home Assistant bleibt über Wiederverbindungen und Neuladen erhalten.
+
+Die Diagnose enthält zusammengefasste Zähler `air_conditioners.midea_climate`
+für erkannte Geräte und aktuelle Metadaten- und Sensordatenströme. Sie enthält
+keine Temperaturen, Einstellungen, Modellbezeichnungen, Geräte-IDs oder
+Rohmeldungen und stellt keine zusätzlichen Anfragen. Das sind Zähler empfangener
+Daten, keine Zähler des Registers von Home Assistant.
+
+### Prüfung und offene Geräteprüfungen
+
+Ich habe zwei synthetische Profile mit den Bezeichnungen `ac_186i3` und
+`cl_7000i` getestet, mit unterschiedlichen angebotenen Betriebsarten,
+Lüfteroptionen, Sollwertrastern und Schwenkfähigkeiten. Ihre Unterschiede sind
+bewusst gewählte Testeingaben, keine Aussagen über diese Handelsmodelle. Die
+Tests decken fehlerhafte Metadaten, wechselnde Rechte und Grenzen, gemischte
+Einheiten, gleichzeitige Änderungen, fehlende, doppelte und verspätete
+Bestätigungen, unabhängige Aktualität, Wiederverbindungen und eine stabile
+Registrierung ab. Echte Dienstaufrufe in Home Assistant prüfen Deutsch mit
+Celsius und Englisch mit Fahrenheit, beide Übersetzungskataloge sowie Entitäten
+und Geräte als Ziel. Die echte aiomqtt-Kodierung wird mit beiden Profilen gegen
+einen lokalen WebSocket-Broker getestet. Die vollständige Testreihe prüft auch
+das bestehende Verhalten von PointT und den Warmwassergeräten.
+
+Das Konto, das ich bei der Entwicklung geprüft habe, enthielt keine solchen
+Geräte, und ich habe diese Unterstützung nicht selbst an einem echten
+Klimagerät betrieben. Für jedes tatsächliche Modell müssen Erkennung, Metadaten,
+Meldehäufigkeit, Messwerte, Verhalten von Betriebsart und Sollwert sowie die
+tatsächliche Wirkung von Schreibzugriffen noch bestätigt werden. Die Unterstützung
+ist Teil der Integration; diese Softwaretests belegen keine Kompatibilität mit
+echten Geräten.

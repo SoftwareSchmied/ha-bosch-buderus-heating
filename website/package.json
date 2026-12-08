@@ -1,0 +1,17 @@
+{
+  "name": "bosch-buderus-home-comfort-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "dev": "node scripts/sync-docs.mjs && astro dev",
+    "build": "node scripts/sync-docs.mjs && astro build",
+    "preview": "astro preview",
+    "check": "node scripts/sync-docs.mjs --check"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.14",
+    "starlight-links-validator": "0.27.1"
+  }
+}
