@@ -79,11 +79,19 @@ function codeFlags(lines) {
   return flags;
 }
 
+/** The text of a heading as GitHub slugs it: code spans keep their
+ * underscores (`hvac_action`), emphasis markers outside them go. */
 function plainHeading(text) {
   return text
     .replace(/<[^>]+>/g, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_\x60]/g, '');
+    .split(/(\x60[^\x60]*\x60)/)
+    .map((piece) =>
+      piece.length > 1 && piece.startsWith('\x60') && piece.endsWith('\x60')
+        ? piece.slice(1, -1)
+        : piece.replace(/\*+/g, '').replace(/(^|[^\p{L}\p{N}])_+|_+(?=[^\p{L}\p{N}]|$)/gu, '$1'),
+    )
+    .join('');
 }
 
 /** Anchors GitHub gives the headings and <a id> of these lines. */
