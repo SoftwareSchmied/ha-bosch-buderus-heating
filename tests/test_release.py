@@ -568,19 +568,26 @@ def test_release_ignores_changes_outside_the_integration(
 GALLERY = ("hydraulic.png", "timeline.png", "controls.png", "energy.png")
 
 
-def test_the_readme_gallery_shows_four_linked_images() -> None:
-    """Each image of the gallery is a thumbnail that links to the full image
-    under docs/images; none of them lies in the integration directory."""
+def test_the_readme_gallery_shows_the_four_screenshots() -> None:
+    """The README shows one gallery image (light and dark) that the banner
+    script builds from the four screenshots under docs/images; none of the
+    images lies in the integration directory."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    shown = re.findall(
-        r'<a href="(docs/images/[\w.-]+)"><img src="\1" width="380" alt="[^"]+"></a>',
-        readme,
+    script = (ROOT / "website" / "banner" / "render-banner.mjs").read_text(
+        encoding="utf-8"
     )
-    assert [Path(path).name for path in shown] == list(GALLERY)
-    for path in shown:
-        assert (ROOT / path).read_bytes().startswith(b"\x89PNG")
+    images = ROOT / "docs" / "images"
+    galleries = tuple(f"gallery-{theme}.png" for theme in ("light", "dark"))
+    for name in galleries:
+        assert (images / name).read_bytes().startswith(b"\x89PNG")
+        assert f"docs/images/{name}" in readme
+    for name in GALLERY:
+        assert (images / name).read_bytes().startswith(b"\x89PNG")
+        assert f"'{name}'" in script
     component = ROOT / COMPONENT_PATH
-    assert [path for name in GALLERY for path in component.rglob(name)] == []
+    assert [
+        path for name in (*GALLERY, *galleries) for path in component.rglob(name)
+    ] == []
 
 
 def test_the_release_archive_leaves_the_docs_images_out(

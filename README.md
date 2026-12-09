@@ -32,28 +32,13 @@
   <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano heat pumps and boilers. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 26,000 automated tests.">
 </picture>
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/images/hydraulic.png"><img src="docs/images/hydraulic.png" width="380" alt="Live heat pump schematic with outdoor unit, indoor unit, hot water cylinder, measured values at each sensor and live COP"></a><br>
-      <sub>Live values at every measuring point</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" width="380" alt="6-hour timeline of compressor, pumps and valves with two defrosts, above a flow and return temperature chart"></a><br>
-      <sub>Compressor, pumps, valves and defrosts over time</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/images/controls.png"><img src="docs/images/controls.png" width="380" alt="Thermostat card for heating circuit 1 next to tiles for operating mode, season mode, maximum flow temperature, hot water mode and holiday status"></a><br>
-      <sub>Heating, hot water and holidays from Home Assistant</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/images/energy.png"><img src="docs/images/energy.png" width="380" alt="Bar chart of daily heat produced and electricity used, with tiles for live COP and performance factors"></a><br>
-      <sub>Energy per day, live COP and performance factors</sub>
-    </td>
-  </tr>
-</table>
+<a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/use/dashboards/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/gallery-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/gallery-light.png">
+    <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/gallery-light.png" width="100%" alt="Four dashboard screenshots: a live heat pump schematic with values at every measuring point and live COP; a timeline of compressor, pumps, valves and defrosts above a flow and return chart; a thermostat card with tiles for operating mode, season mode, hot water and holidays; daily heat produced and electricity used with live COP and performance factors.">
+  </picture>
+</a>
 
 <sub>From my own dashboard: two standard Home Assistant cards and two cards of my own, all built on this integration's entities. More in <a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/use/dashboards/">dashboards</a>.</sub>
 
@@ -84,26 +69,27 @@
 
 ## Install
 
+**1. Install** it from the Marketplace (Home Assistant 2026.11 or newer). On Home Assistant 2026.5 to 2026.10, install it from [HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=SoftwareSchmied&repository=ha-bosch-buderus-heating&category=integration).
+
 <!-- ha-marketplace:exclude-start -->
 [![Open this repository in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SoftwareSchmied&repository=ha-bosch-buderus-heating&category=integration)
-[![Open this repository in HACS (Home Assistant 2026.5 to 2026.10).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=SoftwareSchmied&repository=ha-bosch-buderus-heating&category=integration)
 
 <!-- ha-marketplace:exclude-end -->
-1. **Install** it from the Marketplace (Home Assistant 2026.11 or newer) or from HACS (2026.5 to 2026.10).
-2. **Add it:** Settings → Devices & services → Add integration → **Bosch/Buderus**.
-3. **Connect:** choose *Cloud access*, *Cloud and local access* or *Local access only* and sign in with the SingleKey ID of your app. Home Assistant never sees that password.
+**2. Add it:** Settings → Devices & services → Add integration → **Bosch/Buderus**.
 
 [![Add the integration to your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=bosch_buderus_heating)
+
+**3. Connect:** choose *Cloud access*, *Cloud and local access* or *Local access only* and sign in with the SingleKey ID of your app. Home Assistant never sees that password.
 
 Every step with screenshots: [setup guide](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/install/). Updating from 0.8.x? Make a full backup first – see [updating](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/updating/).
 
 ## Documentation
 
-| | |
-|---|---|
-| [Get started](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/install/) – install, sign in, choose the connection | [Your system](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/) – one page per gateway, controller and device |
-| [Local access](https://softwareschmied.github.io/ha-bosch-buderus-heating/local/) – K40/K40RF and iCom in your home network | [Energy and COP](https://softwareschmied.github.io/ha-bosch-buderus-heating/energy/cop/) – calculated values, recordings, defrosts |
-| [Everyday use](https://softwareschmied.github.io/ha-bosch-buderus-heating/use/heating/) – heating, hot water, schedules, holidays | [Help](https://softwareschmied.github.io/ha-bosch-buderus-heating/help/faq/) – FAQ, troubleshooting, faults, diagnostics |
+<table>
+  <tr><td><a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/install/">Get started</a> – install, sign in, choose the connection</td><td><a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/">Your system</a> – one page per gateway, controller and device</td></tr>
+  <tr><td><a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/local/">Local access</a> – K40/K40RF and iCom in your home network</td><td><a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/energy/cop/">Energy and COP</a> – calculated values, recordings, defrosts</td></tr>
+  <tr><td><a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/use/heating/">Everyday use</a> – heating, hot water, schedules, holidays</td><td><a href="https://softwareschmied.github.io/ha-bosch-buderus-heating/help/faq/">Help</a> – FAQ, troubleshooting, faults, diagnostics</td></tr>
+</table>
 
 The documentation is also [in German](https://softwareschmied.github.io/ha-bosch-buderus-heating/de/). What changed in each version: [release notes](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/releases) and [changelog](CHANGELOG.md).
 

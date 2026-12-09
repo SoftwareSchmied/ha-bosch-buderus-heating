@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>README gallery</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 936px; overflow: hidden; }
+body {
+  font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+  position: relative;
+}
+body.dark {
+  color: #fff;
+  background:
+    radial-gradient(900px 500px at 88% 0%, rgba(37, 141, 224, .20), transparent 60%),
+    radial-gradient(700px 420px at 100% 115%, rgba(236, 75, 80, .16), transparent 60%),
+    linear-gradient(135deg, #121821 0%, #18212d 60%, #1b2533 100%);
+  --muted: #b4c2d1; --card: rgba(255, 255, 255, .045); --line: rgba(255, 255, 255, .13);
+  --accent: #4493f8;
+}
+body.light {
+  color: #1f2328;
+  background:
+    radial-gradient(900px 500px at 88% 0%, rgba(37, 141, 224, .10), transparent 60%),
+    radial-gradient(700px 420px at 100% 115%, rgba(236, 75, 80, .08), transparent 60%),
+    linear-gradient(135deg, #ffffff 0%, #f6f8fa 100%);
+  --muted: #59636e; --card: #ffffff; --line: #d1d9e0;
+  --accent: #2f81f7;
+}
+.grid {
+  position: absolute; left: 56px; right: 56px; top: 32px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
+}
+.shot {
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 14px 12px;
+}
+body.light .shot { box-shadow: 0 1px 2px rgba(31, 35, 40, .06); }
+.shot .img {
+  height: 360px; border-radius: 9px; background: #fff; border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.shot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.shot span { display: block; font-size: 17px; text-align: center; margin-top: 10px; color: var(--muted); }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #258de0, #9363bf, #ec4b50); }
+</style>
+</head>
+<body class="{{THEME}}">
+<div class="grid">
+{{SHOTS}}
+</div>
+<div class="bar"></div>
+</body>
+</html>
