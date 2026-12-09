@@ -158,6 +158,10 @@ PATH_FAILURES_BEFORE_PAUSE = 6
 # Answers that cannot be decrypted in a row that stop the access for good;
 # a single one (after a restart too) is looked at again after RETRY_SECONDS.
 UNDECRYPTABLE_BEFORE_STOP = 2
+# Paths whose answer no iCom gateway decrypts with its passwords (all
+# surveyed gateways, while their other answers decrypt): a fault of the path,
+# never counted for the stop above.
+UNDECRYPTABLE_PATHS = frozenset({"/gateway/firmware"})
 IDENTITY_PERIOD = 3600.0
 # Checks of the gateway in a row that the device at the address refuses
 # (failure_kind ADDRESS, for example 400 or 410) before a repair note names
@@ -518,7 +522,7 @@ class IcomSource:
         try:
             reply = await client.get(path)
         except IcomError as error:
-            self._tree_failed(error)
+            self._tree_failed(error, path)
             raise
         finally:
             self._view_reads -= 1
@@ -528,14 +532,14 @@ class IcomSource:
             self._pauses = 0
         return reply
 
-    def _tree_failed(self, error: IcomError) -> None:
+    def _tree_failed(self, error: IcomError, path: str | None = None) -> None:
         if not self.current():
             return
         if error.problem in PATH_PROBLEMS:
             # The gateway answered, only not for this path.
             self._succeeded()
             return
-        verdict = self._failed(error)
+        verdict = self._failed(error, path=path)
         if verdict is not _OK and self._pending is None:
             self._pending = verdict
             self._wake.set()
@@ -978,9 +982,17 @@ class IcomSource:
     def _grown_pause(self) -> float:
         return PAUSES[min(self._pauses, len(PAUSES) - 1)]
 
-    def _failed(self, error: IcomError, *, first_check: bool = False) -> _Verdict:
-        """Judge a failed request: a verdict, or _OK to go on with the next."""
+    def _failed(
+        self, error: IcomError, *, first_check: bool = False, path: str | None = None
+    ) -> _Verdict:
+        """Judge a failed request: a verdict, or _OK to go on with the next.
+
+        An undecryptable answer of a path in UNDECRYPTABLE_PATHS is a fault
+        of that path: it neither counts for the stop nor resets the count.
+        """
         problem = error.problem
+        if problem is IcomProblem.UNDECRYPTABLE and path in UNDECRYPTABLE_PATHS:
+            return _OK
         if problem is IcomProblem.UNDECRYPTABLE:
             self._note_undecryptable(error)
             self._undecryptable += 1
@@ -1496,6 +1508,10 @@ class IcomSource:
             self._succeeded()
             inventory.refused(path, code)
             return _OK
+        if error.problem is IcomProblem.UNDECRYPTABLE and path in UNDECRYPTABLE_PATHS:
+            # A fault of this path alone: shown with its code, no failure.
+            inventory.refused(path, code)
+            return _OK
         series = inventory.failed(path, code)
         if error.problem in (IcomProblem.BUSY, IcomProblem.UNDECRYPTABLE):
             verdict = self._failed(error)
@@ -1644,7 +1660,7 @@ class IcomSource:
                 self.supplements.refused(path, result_code(error), started)
                 return _OK
             self.supplements.failed(path, result_code(error), started)
-            return self._failed(error)
+            return self._failed(error, path=path)
         if not self.current():
             return _STOP
         self._succeeded()
@@ -1794,7 +1810,7 @@ class IcomSource:
         record.failures += 1
         record.last_failure = error.problem.value
         record.due = started + min(RETRY_SECONDS, float(self.period(record.request)))
-        return self._failed(error)
+        return self._failed(error, path=record.request.path)
 
     async def close(self) -> None:
         self._closed = True
