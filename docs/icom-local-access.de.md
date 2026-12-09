@@ -205,7 +205,9 @@ Heizkreis `pumpModulation`), die Werte, die der Zugang für die Cloud liest
 Namen der ersten Ebene. Ein Pfad, der vor dem Verzeichnis gelesen wird, das ihn
 nennt, gilt ebenfalls als `listed`. Je Pfad hält er nur das Ergebnis fest (`ok`,
 `http_403`, `http_404` oder einen anderen Code), den Typ, die Einheit und ob er
-beschreibbar ist, nie einen Wert. Die Bestandsaufnahme legt keine Entität an,
+beschreibbar ist, nie einen Wert; von `/heatSources/{hs}/info` und
+`/heatSources/delayTimer` außerdem die Feldnamen der Einträge und wie viele
+Einträge welcher Art es gibt (`entry_structure`). Die Bestandsaufnahme legt keine Entität an,
 ändert keinen Wert und zeigt keine Reparaturmeldung; sie steht nur in den
 Diagnosedaten des Eintrags (`tree_inventory`, siehe
 [Diagnose](diagnostics.md#icom-local-access)). Sie nutzt denselben Client,

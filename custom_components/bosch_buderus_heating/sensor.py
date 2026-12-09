@@ -123,6 +123,7 @@ from .faults import (
 from .gateway_clock import track_clock_deviation_sensor
 from .given_entity_ids import move_given_entity_ids, reading_name
 from .heat_generator_sensor import track_heat_generator_sensor
+from .heat_source_list_sensor import track_heat_source_list_sensors
 from .holidays import (
     HolidayPeriod,
     HolidayState,
@@ -712,6 +713,7 @@ def _setup_entities(
         track_heat_generator_sensor(entry, coordinator, async_add_entities)
         track_outdoor_unit_software_sensor(entry, coordinator, async_add_entities)
         track_tariff_sensor(entry, coordinator, async_add_entities)
+        track_heat_source_list_sensors(entry, coordinator, async_add_entities)
         track_clock_deviation_sensor(entry, coordinator, async_add_entities)
         track_radio_devices(entry, coordinator, async_add_entities, RadioSignalSensor)
         track_zone_radio_devices(

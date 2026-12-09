@@ -24,7 +24,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
-from . import rrc_platforms
+from . import entry_reloads, rrc_platforms
 from .access_precondition import forget_entry_access
 from .aircon import AirconCoordinator, is_aircon_gateway
 from .auth_diagnostics import async_load_auth_histories
@@ -158,6 +158,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     install_local_support(hass)
     install_update_load(hass)
+    # GA96 (Q9): an enabled entity is why Home Assistant reloads an entry.
+    entry_reloads.async_listen_entity_changes(hass)
     from .store_cleanup import async_sweep_orphaned_stores
 
     # STORE-5: files left by entries removed earlier, before any entry starts.
@@ -186,6 +188,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: BoschBuderusConfigEntry
 ) -> bool:
     """Dispatch the entry only after HA has checked its storage version."""
+    # GA96 (Q9): why and when the entry is set up, for the diagnostics.
+    entry_reloads.note_setup(hass, entry.entry_id)
     # Sign-in histories must be loaded before any token manager starts.
     await async_load_auth_histories(hass, entry)
     if entry.version == 4:
@@ -453,17 +457,26 @@ async def _async_setup_legacy_entry(
         nonlocal reload_scheduled
         if reload_scheduled:
             return
+        tokens_changed = False
         try:
             current = EntryConfiguration(updated)
+            tokens_changed = current.tokens() != token_manager.tokens
             changed = (
                 current.setup_parameters() != setup_data
                 or current.polling_profile() != setup_profile
-                or current.tokens() != token_manager.tokens
+                or tokens_changed
             )
         except ValueError:
             changed = True
         if changed:
             reload_scheduled = True
+            # GA96 (Q9): a renewed sign-in noted by the flow stays the reason.
+            entry_reloads.note_cause(
+                hass,
+                updated.entry_id,
+                entry_reloads.REAUTH if tokens_changed else entry_reloads.OPTIONS,
+                replace=False,
+            )
             hass.config_entries.async_schedule_reload(updated.entry_id)
             return
         # Ordinary token rotation has already updated this manager. It must
@@ -508,6 +521,7 @@ async def async_remove_entry(
     except LocalEnrollmentError:
         _LOGGER.warning("Pending local setup storage could not be cleared")
     counter_source_store(hass).discard_owner(entry.entry_id)
+    entry_reloads.forget(hass, entry.entry_id)
     from .local_setup_history import async_forget_local_setup_history
 
     try:

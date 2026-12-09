@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Temperatura di ritorno (sonda di sistema)",
     "Supply temperature T1": "Temperatura di mandata T1",
     "Supply setpoint T1": "Setpoint di mandata T1",
-    "Tariff optimization active": "Ottimizzazione tariffaria attiva"
+    "Tariff optimization active": "Ottimizzazione tariffaria attiva",
+    "Heat source info (entries)": "Info fonte di calore (voci)",
+    "Heat source delay timers (entries)": "Timer di ritardo fonte di calore (voci)"
   }
 }

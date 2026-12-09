@@ -192,7 +192,9 @@ readings the access reads for the cloud (above) and the paths the cloud refused
 with 403; of `/recordings` only the names of its first level. A path read before
 the directory that names it counts as `listed` too. It notes per path only the
 result (`ok`, `http_403`, `http_404` or another code), the type, the unit and
-whether it is writable, never a value. The survey creates no entity, changes no
+whether it is writable, never a value; of `/heatSources/{hs}/info` and
+`/heatSources/delayTimer` also the field names of the entries and how many
+entries of each kind there are (`entry_structure`). The survey creates no entity, changes no
 value and shows no repair note; it is only shown in the diagnostics of the entry
 (`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It uses
 the same client, gap and turns as the other reads and reads only while none of

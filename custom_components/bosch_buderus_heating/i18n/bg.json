@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Температура на връщане (системен датчик)",
     "Supply temperature T1": "Температура на подаване T1",
     "Supply setpoint T1": "Зададена температура на подаване T1",
-    "Tariff optimization active": "Тарифната оптимизация е активна"
+    "Tariff optimization active": "Тарифната оптимизация е активна",
+    "Heat source info (entries)": "Информация за топлоизточника (записи)",
+    "Heat source delay timers (entries)": "Таймери за забавяне на топлоизточника (записи)"
   }
 }

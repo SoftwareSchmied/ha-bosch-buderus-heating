@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Vratná teplota (systémový snímač)",
     "Supply temperature T1": "Výstupná teplota T1",
     "Supply setpoint T1": "Požadovaná výstupná teplota T1",
-    "Tariff optimization active": "Optimalizácia tarify aktívna"
+    "Tariff optimization active": "Optimalizácia tarify aktívna",
+    "Heat source info (entries)": "Informácie o zdroji tepla (položky)",
+    "Heat source delay timers (entries)": "Časovače oneskorenia zdroja tepla (položky)"
   }
 }

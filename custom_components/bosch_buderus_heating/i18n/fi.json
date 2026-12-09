@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Paluulämpötila (järjestelmäanturi)",
     "Supply temperature T1": "Menolämpötila T1",
     "Supply setpoint T1": "Menolämpötilan asetusarvo T1",
-    "Tariff optimization active": "Tariffioptimointi käytössä"
+    "Tariff optimization active": "Tariffioptimointi käytössä",
+    "Heat source info (entries)": "Lämmönlähteen tiedot (merkinnät)",
+    "Heat source delay timers (entries)": "Lämmönlähteen viiveajastimet (merkinnät)"
   }
 }

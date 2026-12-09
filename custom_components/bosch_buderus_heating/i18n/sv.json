@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Returtemperatur (systemgivare)",
     "Supply temperature T1": "Framledningstemperatur T1",
     "Supply setpoint T1": "Börvärde framledning T1",
-    "Tariff optimization active": "Tariffoptimering aktiv"
+    "Tariff optimization active": "Tariffoptimering aktiv",
+    "Heat source info (entries)": "Värmekällans info (poster)",
+    "Heat source delay timers (entries)": "Värmekällans fördröjningstimrar (poster)"
   }
 }

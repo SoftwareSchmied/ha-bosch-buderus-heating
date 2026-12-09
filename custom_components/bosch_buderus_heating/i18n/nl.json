@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Retourtemperatuur (systeemvoeler)",
     "Supply temperature T1": "Aanvoertemperatuur T1",
     "Supply setpoint T1": "Instelwaarde aanvoer T1",
-    "Tariff optimization active": "Tariefoptimalisatie actief"
+    "Tariff optimization active": "Tariefoptimalisatie actief",
+    "Heat source info (entries)": "Warmtebroninfo (items)",
+    "Heat source delay timers (entries)": "Vertragingstimers warmtebron (items)"
   }
 }

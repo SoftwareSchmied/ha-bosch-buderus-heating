@@ -1311,6 +1311,8 @@ dokumentierten Typ und zur dokumentierten Einheit passt.
 | Betriebszeit Heizung | Diagnosesensor | `/heatSources/{hs}/workingTime` → `ch` | Nein | Nein | 15 min |
 | Betriebszeit Kühlung | Diagnosesensor | `/heatSources/{hs}/workingTime` → `cooling` | Nein | Nein | 15 min |
 | Betriebszeit Warmwasser | Diagnosesensor | `/heatSources/{hs}/workingTime` → `dhw` | Nein | Nein | 15 min |
+| Wärmeerzeuger-Info (Einträge) (deaktiviert) | Diagnosesensor; nur die Anzahl der Einträge der Liste, kein Inhalt und keine Attribute; ein Wärmeerzeuger außer dem ersten hängt seine Nummer an | `/heatSources/{hs}/info` | Nein | Nein | 15 min; 30 min mit cloudschonendem Profil |
+| Verzögerungszeiten Wärmeerzeuger (Einträge) (deaktiviert) | Diagnosesensor; nur die Anzahl der Einträge der Liste, kein Inhalt und keine Attribute | `/heatSources/delayTimer` | Nein | Nein | 15 min; 30 min mit cloudschonendem Profil |
 
 Startzähler-Entitäten werden auch dann registriert, wenn die erkannte
 Ressource beim Start leere oder unvollständige Daten liefert. Die Starts der
@@ -1337,6 +1339,12 @@ das Medium, das die Wärmepumpe zum Erdkollektor verlässt, während
 `collectorOutflowTemp` das Medium ist, das zur Wärmepumpe zurückkommt.
 Pfade je Wärmeerzeuger werden nur für IDs abgefragt, die tatsächlich unter
 `/heatSources` gemeldet werden.
+
+Was die Einträge von `/heatSources/{hs}/info` und `/heatSources/delayTimer`
+bedeuten, ist noch nicht bekannt. Ihre Sensoren zeigen deshalb nur, wie viele
+Einträge die Liste hat; die [Diagnosedaten](diagnostics.de.md) ergänzen die
+Feldnamen der Einträge und wie viele Einträge welcher Art es gibt, nie einen
+Wert. Keine der beiden Listen wird zu einer generischen Entität.
 
 ## Werte, die nur der lokale Zugang liefert
 
