@@ -17,7 +17,8 @@
       "pending": "As alterações só são gravadas quando selecionar Aplicar.",
       "reopen": "Feche e volte a abrir a caixa de diálogo.",
       "reloadFailed": "Não foi possível recarregar os valores.",
-      "hybrid": "Híbrido"
+      "hybrid": "Híbrido",
+      "off": "Desligado"
     },
     "holiday": {
       "date": "Data",
@@ -932,6 +933,17 @@
     "Maintenance request": "Pedido de manutenção",
     "First maintenance request": "Primeiro pedido de manutenção",
     "Locking fault": "Avaria com bloqueio",
-    "set up by a newer version, not used here": "configurado por uma versão mais recente, não utilizado aqui"
+    "set up by a newer version, not used here": "configurado por uma versão mais recente, não utilizado aqui",
+    "Holiday active (device report)": "Férias ativas (segundo o equipamento)",
+    "Installer access": "Acesso do instalador",
+    "Installer write access": "Acesso de escrita do instalador",
+    "Logging accepted": "Registo aceite",
+    "Flue gas temperature (system sensor)": "Temperatura dos gases de combustão (sensor do sistema)",
+    "Return temperature (system sensor)": "Temperatura de retorno (sensor do sistema)",
+    "Supply temperature T1": "Temperatura de ida T1",
+    "Supply setpoint T1": "Valor de referência de ida T1",
+    "Tariff optimization active": "Otimização tarifária ativa",
+    "Heat source info (entries)": "Informações da fonte de calor (entradas)",
+    "Heat source delay timers (entries)": "Temporizadores de atraso da fonte de calor (entradas)"
   }
 }

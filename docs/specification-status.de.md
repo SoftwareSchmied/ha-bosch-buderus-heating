@@ -27,7 +27,7 @@ erwartet, aber an keiner echten Anlage getestet.
 | Zeitprogramme und Urlaub | Editor für Wochenprogramme, Urlaubskalender, ältere Urlaubsformate von iCom und WDDW2 (siehe [Urlaubszeiträume](holiday-periods.de.md)) | Bearbeiten von Schaltpunkten an einem echten Raumregler |
 | Raumregler | Alltagsfunktionen an einem TC100.2 bestätigt (siehe [Raumregler](room-controllers.md)) | CT200 und die übrigen Funktionen an echten Reglern |
 | Weitere Geräte | Wallboxen, Klimageräte, Luftentfeuchter, Luftreiniger, Warmwasserbereiter und Wasserenthärter (siehe [Gerätefamilien](device-support-plan.de.md)) | Mehrere Bedienelemente sind an echten Geräten ungetestet |
-| Diagnose | Automatisch geschwärzter Download je Eintrag und je Gerät, Schema 53 (siehe [Diagnose](diagnostics.de.md)) | Weitere echte Supportfälle beobachten |
+| Diagnose | Automatisch geschwärzter Download je Eintrag und je Gerät, Schema 54 (siehe [Diagnose](diagnostics.de.md)) | Weitere echte Supportfälle beobachten |
 | Tests und Prüfungen | Mindestens 95 Prozent Abdeckung; HACS, hassfest und CodeQL; die vollständige Testreihe unter Home Assistant 2026.5.4, 2026.9.2 und der aktuellen Version | – |
 
 ## Akzeptierte Abweichungen

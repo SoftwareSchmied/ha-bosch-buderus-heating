@@ -10,8 +10,16 @@ feeds the entity the cloud's reading would have (the same unique ID, name and
 rules), so a cloud that offers the reading later continues the same entity.
 
 * The reads go through the access's own queue, one request at a time with
-  its gap: measured values every minute, counters and texts every five
-  minutes, the readings that are disabled by default every 15 minutes.
+  its gap: measured values every two minutes (the shortest period of the
+  local access, ``icom_source.MIN_INTERVAL``), counters and texts every
+  five minutes, the readings that are disabled by default every 15 minutes,
+  and so are the installer access and logging readings of the gateway. The
+  holiday state each circuit reports is read as well (its own binary
+  sensor, disabled by default). GA96 (Q5): once Home Assistant knows the
+  entities of a path, its use decides (``paced``): a path an enabled
+  entity shows is read at the period of its kind, also one disabled by
+  default that was enabled; one only disabled entities show every 15
+  minutes (the calculated values still need it).
 * A reading the gateway refuses as well (403, 404) is not asked again until
   the next survey of the tree (``icom_inventory``) answers it; one the
   survey answers with 403 or 404 is not read at all until a later survey
@@ -35,16 +43,19 @@ Pure logic: no Home Assistant import, no clock, no request.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+import re
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final
 
+from .legacy_holidays import reported_holiday
 from .pointt import Resource
 from .read_contracts import assess_runtime, is_runtime_path
 from .reading_placeholders import is_placeholder, outside_icom_range
 from .resource_catalog import (
     GAP_READINGS,
+    HOLIDAY_REPORTED_PATTERN,
     ICOM_LOCAL_READINGS,
     GapReading,
     icom_local_reading,
@@ -53,8 +64,10 @@ from .resource_catalog import (
 from .setpoint_off import reported_off
 from .unit_contracts import canonical_unit, implied_unit, read_types
 
-# The periods of the readings, in seconds.
-LIVE: Final = 60.0
+# The periods of the readings, in seconds. GA96 (Q5): a measured value every
+# two minutes, never faster than the local access reads anything
+# (``icom_source.MIN_INTERVAL``).
+LIVE: Final = 120.0
 SLOW: Final = 300.0
 RARE: Final = 900.0
 # A reading is shown this many of its periods after its last answer.
@@ -84,8 +97,11 @@ _CIRCUITS: Final = (
 
 
 def cadence(reading: GapReading) -> float:
-    """The period of a reading: a disabled one slowly, a counter or a text
-    every five minutes, a measured value every minute."""
+    """The period of a reading: its own one if it has one, a disabled one
+    slowly, a counter or a text every five minutes, a measured value every
+    minute."""
+    if reading.period is not None:
+        return reading.period
     if not reading.enabled:
         return RARE
     if reading.resource_types <= _TEXTS or (
@@ -95,17 +111,65 @@ def cadence(reading: GapReading) -> float:
     return LIVE
 
 
+# The holiday state each circuit reports (``…/holidayMode/activated``): the
+# cloud never reaches it (its directory is refused); its binary sensor is
+# disabled by default.
+HOLIDAY_TEMPLATES: Final = (
+    "/heatingCircuits/*/holidayMode/activated",
+    "/dhwCircuits/*/holidayMode/activated",
+)
+_HOLIDAY_REPORTED: Final = re.compile(HOLIDAY_REPORTED_PATTERN)
+
 #: The templates of the list with their period ("*" for one circuit).
 TEMPLATES: Final[tuple[tuple[str, float], ...]] = (
     *((reading.template, cadence(reading)) for reading in ICOM_LOCAL_READINGS),
     (PRIMARY_PUMP, LIVE),
+    *((template, RARE) for template in HOLIDAY_TEMPLATES),
 )
+
+
+def _used_period(path: str, period: float) -> float:
+    """The period of a path an enabled entity shows: its own fixed one, else
+    the one of its kind (``cadence`` as if enabled by default)."""
+    reading = icom_local_reading(path)
+    if reading is None:
+        # The primary pump, a measured value, and the holiday state (fixed).
+        return LIVE if path == PRIMARY_PUMP else period
+    return cadence(replace(reading, enabled=True))
+
+
+def paced(
+    paths: Mapping[str, float],
+    *,
+    unused: Collection[str],
+    noted: Collection[str],
+) -> dict[str, float]:
+    """GA96 (Q5): the period of each path by its use in Home Assistant.
+
+    ``unused``: the paths only disabled entities show (``entity_use``),
+    read every 15 minutes; ``noted``: the paths of the entities Home
+    Assistant knows. A noted path an enabled entity shows is read at the
+    period of its kind; a path no entity shows yet keeps its default period
+    (``cadence``)."""
+    found: dict[str, float] = {}
+    for path, period in paths.items():
+        if path in unused:
+            found[path] = max(RARE, period)
+        elif path in noted:
+            found[path] = _used_period(path, period)
+        else:
+            found[path] = period
+    return found
 
 
 def listed(path: str) -> bool:
     """Whether a path is a reading of the list (P72: its entity is fed by
     the local access while the cloud does not offer it)."""
-    return path == PRIMARY_PUMP or icom_local_reading(path) is not None
+    return (
+        path == PRIMARY_PUMP
+        or icom_local_reading(path) is not None
+        or _HOLIDAY_REPORTED.fullmatch(path) is not None
+    )
 
 
 def expand(circuits: Mapping[str, Iterable[str]]) -> dict[str, float]:
@@ -219,6 +283,9 @@ def display(resource: Resource) -> str:
     rules themselves stay where they are.
     """
     path = resource.path
+    if _HOLIDAY_REPORTED.fullmatch(path) is not None:
+        # Its own binary sensor: on, off or unknown (``reported_holiday``).
+        return SHOWN if reported_holiday(resource) is not None else OTHER
     unit = implied_unit(path, resource.metadata.unit, icom=True)
     if is_runtime_path(path):
         assessment = assess_runtime(resource)
@@ -343,7 +410,9 @@ class SupplementReadings:
 
     def plan(self, paths: Mapping[str, float], now: float) -> None:
         """Read these paths from now on; a new one is due at once, one that
-        left the list is forgotten with its answer."""
+        left the list is forgotten with its answer. GA96 (Q5): a shorter
+        period counts from the last answer (an entity just enabled is read
+        at once if that is longer ago); a longer one from the next read."""
         for path in tuple(self._items):
             if path not in paths:
                 del self._items[path]
@@ -351,8 +420,11 @@ class SupplementReadings:
             item = self._items.get(path)
             if item is None:
                 self._items[path] = _Item(period, now)
-            else:
-                item.period = period
+                continue
+            if period < item.period and item.absent is None and not item.transient:
+                since = item.observed if item.observed is not None else now
+                item.due = min(item.due, since + period)
+            item.period = period
 
     def clear(self) -> None:
         self._items.clear()

@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Comfort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Follow Heating Program"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Cooling energy produced"
       },
       "tariff_id": {
-        "name": "Tariff ID"
+        "name": "Tariff number (tariff optimization)"
       },
       "cooling_switch_program": {
         "name": "Cooling time program",
@@ -4986,7 +4987,7 @@
         "name": "Heating circuit 1 flow below measuring range (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variable tariff active"
+        "name": "Tariff optimization active"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid optimised hour"

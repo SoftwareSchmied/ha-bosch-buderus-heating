@@ -17,7 +17,8 @@
       "pending": "Zmiany są zapisywane dopiero po wybraniu Zastosuj.",
       "reopen": "Zamknij okno i otwórz je ponownie.",
       "reloadFailed": "Nie udało się ponownie wczytać wartości.",
-      "hybrid": "Hybryda"
+      "hybrid": "Hybryda",
+      "off": "Wyłączony"
     },
     "holiday": {
       "date": "Data",
@@ -932,6 +933,17 @@
     "Maintenance request": "Żądanie konserwacji",
     "First maintenance request": "Pierwsze żądanie konserwacji",
     "Locking fault": "Usterka ryglująca",
-    "set up by a newer version, not used here": "skonfigurowany przez nowszą wersję, tutaj nieużywany"
+    "set up by a newer version, not used here": "skonfigurowany przez nowszą wersję, tutaj nieużywany",
+    "Holiday active (device report)": "Urlop aktywny (wg urządzenia)",
+    "Installer access": "Dostęp instalatora",
+    "Installer write access": "Dostęp instalatora do zapisu",
+    "Logging accepted": "Rejestrowanie zaakceptowane",
+    "Flue gas temperature (system sensor)": "Temperatura spalin (czujnik systemowy)",
+    "Return temperature (system sensor)": "Temperatura powrotu (czujnik systemowy)",
+    "Supply temperature T1": "Temperatura zasilania T1",
+    "Supply setpoint T1": "Wartość zadana zasilania T1",
+    "Tariff optimization active": "Optymalizacja taryfy aktywna",
+    "Heat source info (entries)": "Informacje o źródle ciepła (wpisy)",
+    "Heat source delay timers (entries)": "Timery opóźnienia źródła ciepła (wpisy)"
   }
 }

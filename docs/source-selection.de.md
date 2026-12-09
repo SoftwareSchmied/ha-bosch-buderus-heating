@@ -511,4 +511,8 @@ Cloud und ihrer ersten Antwort ändert, wird einmal gemeldet, von der Cloud.
 
 Jede Zeile ist durch einen Test abgedeckt. Die Diagnose zeigt je Anlage, wie
 viele geeignete Entitätsquellen lokale oder Cloud-Werte verwenden und warum
-Cloud-Werte verwendet werden (`cloud_reasons`).
+Cloud-Werte verwendet werden (`cloud_reasons`). Eine lokale Antwort, die die
+Kennung eines fehlenden Fühlers ist (ein offener Eingang, `open` oder sein
+Zehntel wie -3276,8, und `na` des Anlagendrucks), zählt als `sensor_missing`
+(Fühler fehlt) statt `local_invalid`: eine erwartete Antwort einer Anlage ohne
+diesen Fühler, kein Fehler und keine Warnung.

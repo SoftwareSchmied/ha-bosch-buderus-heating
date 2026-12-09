@@ -77,6 +77,7 @@ from .configuration import (
 )
 from .connection_runtime import ConnectionRuntime, SourceContext
 from .const import DOMAIN
+from .entity_use import entity_use
 from .gateway_identity import GatewayNamespace
 from .icom_access import (
     IDENTITY_UNVERIFIED,
@@ -116,6 +117,7 @@ from .icom_supplements import (
     SupplementReading,
     SupplementReadings,
     expand,
+    paced,
     wanted,
 )
 from .icom_write import LocalWriteStats
@@ -158,6 +160,10 @@ PATH_FAILURES_BEFORE_PAUSE = 6
 # Answers that cannot be decrypted in a row that stop the access for good;
 # a single one (after a restart too) is looked at again after RETRY_SECONDS.
 UNDECRYPTABLE_BEFORE_STOP = 2
+# Paths whose answer no iCom gateway decrypts with its passwords (all
+# surveyed gateways, while their other answers decrypt): a fault of the path,
+# never counted for the stop above.
+UNDECRYPTABLE_PATHS = frozenset({"/gateway/firmware"})
 IDENTITY_PERIOD = 3600.0
 # Checks of the gateway in a row that the device at the address refuses
 # (failure_kind ADDRESS, for example 400 or 410) before a repair note names
@@ -352,6 +358,8 @@ class IcomSource:
         self._view_read_at: float | None = None
         # P69: the readings the cloud refuses, read here for its entities.
         self.supplements = SupplementReadings()
+        # GA96 (Q5): the entity use the plan of the supplements followed.
+        self._supplement_use: tuple[frozenset[str], frozenset[str]] | None = None
         self._supplement_plan_at: float | None = None
         self._surveys_seen = 0
         # X153: circuit directories missing in a row after they listed circuits.
@@ -518,7 +526,7 @@ class IcomSource:
         try:
             reply = await client.get(path)
         except IcomError as error:
-            self._tree_failed(error)
+            self._tree_failed(error, path)
             raise
         finally:
             self._view_reads -= 1
@@ -528,14 +536,14 @@ class IcomSource:
             self._pauses = 0
         return reply
 
-    def _tree_failed(self, error: IcomError) -> None:
+    def _tree_failed(self, error: IcomError, path: str | None = None) -> None:
         if not self.current():
             return
         if error.problem in PATH_PROBLEMS:
             # The gateway answered, only not for this path.
             self._succeeded()
             return
-        verdict = self._failed(error)
+        verdict = self._failed(error, path=path)
         if verdict is not _OK and self._pending is None:
             self._pending = verdict
             self._wake.set()
@@ -978,9 +986,17 @@ class IcomSource:
     def _grown_pause(self) -> float:
         return PAUSES[min(self._pauses, len(PAUSES) - 1)]
 
-    def _failed(self, error: IcomError, *, first_check: bool = False) -> _Verdict:
-        """Judge a failed request: a verdict, or _OK to go on with the next."""
+    def _failed(
+        self, error: IcomError, *, first_check: bool = False, path: str | None = None
+    ) -> _Verdict:
+        """Judge a failed request: a verdict, or _OK to go on with the next.
+
+        An undecryptable answer of a path in UNDECRYPTABLE_PATHS is a fault
+        of that path: it neither counts for the stop nor resets the count.
+        """
         problem = error.problem
+        if problem is IcomProblem.UNDECRYPTABLE and path in UNDECRYPTABLE_PATHS:
+            return _OK
         if problem is IcomProblem.UNDECRYPTABLE:
             self._note_undecryptable(error)
             self._undecryptable += 1
@@ -1496,6 +1512,10 @@ class IcomSource:
             self._succeeded()
             inventory.refused(path, code)
             return _OK
+        if error.problem is IcomProblem.UNDECRYPTABLE and path in UNDECRYPTABLE_PATHS:
+            # A fault of this path alone: shown with its code, no failure.
+            inventory.refused(path, code)
+            return _OK
         series = inventory.failed(path, code)
         if error.problem in (IcomProblem.BUSY, IcomProblem.UNDECRYPTABLE):
             verdict = self._failed(error)
@@ -1569,15 +1589,35 @@ class IcomSource:
             results = inventory.results()
             self.supplements.survey(results, now)
             self._survey_records(results, now)
+        use = self._entity_use()
         if (
             self._supplement_plan_at is not None
             and now - self._supplement_plan_at < SUPPLEMENT_PLAN_PERIOD
+            and _same_use(use, self._supplement_use)
         ):
             return
         self._supplement_plan_at = now
         view = self._cloud_view()
-        if view is not None:
-            self.supplements.plan(wanted(expand(self._circuits), view), now)
+        if view is None:
+            return
+        # GA96 (Q5): the use in Home Assistant is part of the plan; a change
+        # (an entity enabled or disabled) plans again at once.
+        self._supplement_use = use
+        paths = wanted(expand(self._circuits), view)
+        if use is not None:
+            paths = paced(paths, unused=use[0], noted=use[1])
+        self.supplements.plan(paths, now)
+
+    def _entity_use(self) -> tuple[frozenset[str], frozenset[str]] | None:
+        """The paths of this gateway only disabled entities show and the ones
+        of the entities Home Assistant knows (``entity_use``); None before
+        the gateway is known."""
+        access = self._access
+        if access is None:
+            return None
+        factory = self.connection.factory
+        use = entity_use(factory.hass, factory.entry)
+        return use.disabled_paths(access.gateway_id), use.noted_paths(access.gateway_id)
 
     def _survey_records(self, results: Mapping[str, str], now: float) -> None:
         """X153: a path of the own reads that a survey of the tree answered
@@ -1644,7 +1684,7 @@ class IcomSource:
                 self.supplements.refused(path, result_code(error), started)
                 return _OK
             self.supplements.failed(path, result_code(error), started)
-            return self._failed(error)
+            return self._failed(error, path=path)
         if not self.current():
             return _STOP
         self._succeeded()
@@ -1794,7 +1834,7 @@ class IcomSource:
         record.failures += 1
         record.last_failure = error.problem.value
         record.due = started + min(RETRY_SECONDS, float(self.period(record.request)))
-        return self._failed(error)
+        return self._failed(error, path=record.request.path)
 
     async def close(self) -> None:
         self._closed = True
@@ -1823,6 +1863,17 @@ class IcomSource:
                 )
         # X105: the check cache of the published states is not needed any more.
         forget_validated(self.binding.connection_id)
+
+
+def _same_use(
+    use: tuple[frozenset[str], frozenset[str]] | None,
+    before: tuple[frozenset[str], frozenset[str]] | None,
+) -> bool:
+    """Whether the entity use is the one the plan followed (``entity_use``
+    replaces its sets on a change, so their identity tells it)."""
+    if use is None or before is None:
+        return use is before
+    return use[0] is before[0] and use[1] is before[1]
 
 
 def _transient(stage: int, due: float, now: float) -> dict[str, int] | None:

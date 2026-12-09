@@ -399,7 +399,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
 # Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9) or a backlog entry (X97, X112.B).
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
-    r"|X\d+(?:\.[A-Za-z0-9]+)?"
+    r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -2436,16 +2436,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             }
         ),
         (
+            # Their readings say "(state)" behind the name GA96.Q7 gives them.
             Allow("new_entity", P90_CURVE + ":control", platform="number"),
-            Allow(
-                "changed_entity",
-                P90_CURVE,
-                "original_name",
-                _p90_before,
-                _p90_after,
-                platform="sensor",
-                pair=_p90_state_twin,
-            ),
         ),
         "The heating curve and the room influence of a circuit are settings.",
     ),
@@ -2564,6 +2556,206 @@ NAMED_EXCEPTIONS += (
             *_x67_enabled(P98_SETPOINT),
         ),
         "The supply temperature setpoint of a circuit is named and enabled.",
+    ),
+)
+
+
+# GA96 (Q7): readings the cloud offered without a name have the names of the
+# app now; a new installation gets the entity IDs of these names, an existing
+# one keeps its entity IDs (N15, ``entity_id_names.NAMED_AFTER_094``). The
+# heating curve and room influence readings say "(state)" next to their
+# controls (P90.1), without it in the entity ID.
+def _ga96_renamed(old: str, new: str) -> Any:
+    """The end of the name or entity ID is the new one, the rest stays."""
+
+    def check(before: Any, after: Any) -> bool:
+        return (
+            isinstance(before, str)
+            and before.endswith(old)
+            and after == before[: -len(old)] + new
+        )
+
+    return check
+
+
+def _ga96_rows(
+    pattern: str, names: tuple[str, str], slugs: tuple[str, str] | None, shown: bool
+) -> tuple[Allow, ...]:
+    """The changes of one renamed reading: its name, its entity ID (where the
+    words change) and the name it shows (an enabled reading)."""
+    rows = [
+        Allow(
+            "changed_entity",
+            pattern,
+            "original_name",
+            _is_text,
+            _is_text,
+            platform="sensor",
+            pair=_ga96_renamed(*names),
+        )
+    ]
+    if slugs is not None:
+        rows.append(
+            Allow(
+                "changed_entity",
+                pattern,
+                "entity_id",
+                _is_text,
+                _is_text,
+                platform="sensor",
+                pair=_ga96_renamed(*slugs),
+            )
+        )
+    if shown:
+        rows.append(
+            Allow(
+                "changed_attribute",
+                pattern,
+                "friendly_name",
+                _is_text,
+                _is_text,
+                platform="sensor",
+                pair=_ga96_renamed(*names),
+            )
+        )
+    return tuple(rows)
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+GA96_CIRCUIT = r"gateway-one:heatingCircuits:hc[12]:"
+GA96_SYSTEM = r"gateway-one:system:sensors:temperatures:"
+GA96_TBSO = r"gateway-one:application:tbso:"
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "GA96.Q7",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_circuit",
+            }
+        ),
+        (
+            *_ga96_rows(
+                GA96_CIRCUIT + "heatCurveMin",
+                ("Heat Curve Min", "Heating curve base point" + K_E3_SUFFIX),
+                ("heat_curve_min", "heating_curve_base_point"),
+                False,
+            ),
+            *_ga96_rows(
+                GA96_CIRCUIT + "heatCurveMax",
+                ("Heat Curve Max", "Heating curve end point" + K_E3_SUFFIX),
+                ("heat_curve_max", "heating_curve_end_point"),
+                False,
+            ),
+            *_ga96_rows(
+                GA96_CIRCUIT + "roomInfluence",
+                ("Room Influence", "Room influence" + K_E3_SUFFIX),
+                None,
+                False,
+            ),
+        ),
+        "The heating curve and room influence readings have the app's names.",
+    ),
+    GoldenException(
+        "GA96.Q7s",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        tuple(
+            row
+            for leaf, names, slugs in (
+                (
+                    "chimney",
+                    ("Chimney", "Flue gas temperature (system sensor)"),
+                    ("chimney", "flue_gas_temperature_system_sensor"),
+                ),
+                (
+                    "return",
+                    ("Return", "Return temperature (system sensor)"),
+                    ("return", "return_temperature_system_sensor"),
+                ),
+                (
+                    "supply_t1",
+                    ("Supply t1", "Supply temperature T1"),
+                    ("supply_t1", "supply_temperature_t1"),
+                ),
+                (
+                    "supply_t1_setpoint",
+                    ("Supply t1 setpoint", "Supply setpoint T1"),
+                    ("supply_t1_setpoint", "supply_setpoint_t1"),
+                ),
+            )
+            for row in _ga96_rows(GA96_SYSTEM + leaf, names, slugs, True)
+        ),
+        "The temperatures of the system sensors have the app's names.",
+    ),
+    # GA96 (Q3, Q7): the tariff optimization and its tariff number are named
+    # like in the app and enabled by default; the generic reading of the
+    # switch is named too and stays disabled.
+    GoldenException(
+        "GA96.Q3",
+        frozenset({"icom_tbso"}),
+        (
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "enable",
+                "original_name",
+                "Variable tariff active",
+                "Tariff optimization active",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "enable",
+                "entity_id",
+                "binary_sensor.icom_variable_tariff_active",
+                "binary_sensor.icom_tariff_optimization_active",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "electricity:tariffID",
+                "original_name",
+                "Tariff ID",
+                "Tariff number (tariff optimization)",
+                platform="sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "electricity:tariffID",
+                "entity_id",
+                "sensor.icom_tariff_id",
+                "sensor.icom_tariff_number_tariff_optimization",
+                platform="sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "enable",
+                "original_name",
+                f"System{_DASH}Enable",
+                f"System{_DASH}Tariff optimization active",
+                platform="sensor",
+            ),
+            Allow(
+                "changed_entity",
+                GA96_TBSO + "enable",
+                "entity_id",
+                "sensor.icom_system_enable",
+                "sensor.icom_system_tariff_optimization_active",
+                platform="sensor",
+            ),
+            *_x67_enabled(GA96_TBSO + "(?:enable|electricity:tariffID)"),
+        ),
+        "The tariff optimization and its tariff number are named and enabled.",
     ),
 )
 

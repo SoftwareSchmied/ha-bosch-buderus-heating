@@ -17,7 +17,8 @@
       "pending": "Ændringer skrives først, når du vælger Anvend.",
       "reopen": "Luk dialogen, og åbn den igen.",
       "reloadFailed": "Værdierne kunne ikke indlæses igen.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Fra"
     },
     "holiday": {
       "date": "Dato",
@@ -932,6 +933,17 @@
     "Maintenance request": "Anmodning om vedligeholdelse",
     "First maintenance request": "Første anmodning om vedligeholdelse",
     "Locking fault": "Låsende fejl",
-    "set up by a newer version, not used here": "oprettet af en nyere version, bruges ikke her"
+    "set up by a newer version, not used here": "oprettet af en nyere version, bruges ikke her",
+    "Holiday active (device report)": "Ferie aktiv (ifølge enheden)",
+    "Installer access": "Installatøradgang",
+    "Installer write access": "Installatørens skriveadgang",
+    "Logging accepted": "Logning accepteret",
+    "Flue gas temperature (system sensor)": "Røggastemperatur (systemføler)",
+    "Return temperature (system sensor)": "Returtemperatur (systemføler)",
+    "Supply temperature T1": "Fremløbstemperatur T1",
+    "Supply setpoint T1": "Sætpunkt for fremløb T1",
+    "Tariff optimization active": "Tarifoptimering aktiv",
+    "Heat source info (entries)": "Varmekildeinfo (poster)",
+    "Heat source delay timers (entries)": "Varmekildens forsinkelsestimere (poster)"
   }
 }

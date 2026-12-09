@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Compord",
           "ownprogram": "Uathoibríoch",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Lean an sceideal téimh"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Fuinneamh fuaraithe a ghintear"
       },
       "tariff_id": {
-        "name": "ID taraife"
+        "name": "Uimhir taraife (barrfheabhsú taraife)"
       },
       "cooling_switch_program": {
         "name": "Clár ama fuaraithe",
@@ -4986,7 +4987,7 @@
         "name": "Sreabhadh an chiorcaid téimh 1 faoi bhun an raoin tomhais (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Taraif athraitheach gníomhach"
+        "name": "Barrfheabhsú taraife gníomhach"
       },
       "tbso_optimised_hour": {
         "name": "Uair optamaithe SmartGrid"

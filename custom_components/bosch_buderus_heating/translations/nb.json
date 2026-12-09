@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Følger tidsprogrammet for oppvarming"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Produsert kjøleenergi"
       },
       "tariff_id": {
-        "name": "Tariff-ID"
+        "name": "Tariffnummer (tariffoptimalisering)"
       },
       "cooling_switch_program": {
         "name": "Tidsprogram for kjøling",
@@ -4986,7 +4987,7 @@
         "name": "Strømning varmekrets 1 under måleområdet (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variabel tariff aktiv"
+        "name": "Tariffoptimalisering aktiv"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-optimalisert time"

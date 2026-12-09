@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Mukavuus",
           "ownprogram": "Automaattinen",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Seuraa lämmitysohjelmaa"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Tuotettu jäähdytysenergia"
       },
       "tariff_id": {
-        "name": "Tariffitunnus"
+        "name": "Tariffin numero (tariffioptimointi)"
       },
       "cooling_switch_program": {
         "name": "Jäähdytyksen aikaohjelma",
@@ -4986,7 +4987,7 @@
         "name": "Lämmityspiirin 1 virtaama mittausalueen alapuolella (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Muuttuva tariffi käytössä"
+        "name": "Tariffioptimointi käytössä"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-optimoitu tunti"

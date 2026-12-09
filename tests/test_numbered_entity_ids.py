@@ -385,6 +385,11 @@ async def test_no_entity_gets_a_numbered_entity_id(
                 ok = result == old and bool(
                     entity_id_names._NAMED_READINGS.fullmatch(row["unique_id"])
                 )
+            if not ok and row["platform"] == "binary_sensor":
+                # GA96 (Q7): the renamed tariff optimization keeps its entity ID.
+                ok = result == old and bool(
+                    entity_id_names._NAMED_BINARY_SENSORS.fullmatch(row["unique_id"])
+                )
             if not ok:
                 problems.append(
                     f"{language} update: {old} -> "

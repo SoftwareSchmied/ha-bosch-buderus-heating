@@ -17,7 +17,8 @@
       "pending": "Muutokset kirjoitetaan vasta, kun valitset Käytä.",
       "reopen": "Sulje ikkuna ja avaa se uudelleen.",
       "reloadFailed": "Arvoja ei voitu ladata uudelleen.",
-      "hybrid": "Hybridi"
+      "hybrid": "Hybridi",
+      "off": "Pois"
     },
     "holiday": {
       "date": "Päivämäärä",
@@ -932,6 +933,17 @@
     "Maintenance request": "Huoltopyyntö",
     "First maintenance request": "Ensimmäinen huoltopyyntö",
     "Locking fault": "Lukitseva vika",
-    "set up by a newer version, not used here": "uudemman version määrittämä, ei käytössä tässä"
+    "set up by a newer version, not used here": "uudemman version määrittämä, ei käytössä tässä",
+    "Holiday active (device report)": "Loma käytössä (laitteen ilmoittama)",
+    "Installer access": "Asentajan pääsy",
+    "Installer write access": "Asentajan kirjoitusoikeus",
+    "Logging accepted": "Lokitus hyväksytty",
+    "Flue gas temperature (system sensor)": "Savukaasun lämpötila (järjestelmäanturi)",
+    "Return temperature (system sensor)": "Paluulämpötila (järjestelmäanturi)",
+    "Supply temperature T1": "Menolämpötila T1",
+    "Supply setpoint T1": "Menolämpötilan asetusarvo T1",
+    "Tariff optimization active": "Tariffioptimointi käytössä",
+    "Heat source info (entries)": "Lämmönlähteen tiedot (merkinnät)",
+    "Heat source delay timers (entries)": "Lämmönlähteen viiveajastimet (merkinnät)"
   }
 }

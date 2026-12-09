@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Confort",
           "ownprogram": "Automático",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Seguir el programa de calefacción"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Energía de refrigeración producida"
       },
       "tariff_id": {
-        "name": "ID de tarifa"
+        "name": "Número de tarifa (optimización de tarifa)"
       },
       "cooling_switch_program": {
         "name": "Programa horario de refrigeración",
@@ -4986,7 +4987,7 @@
         "name": "Caudal del circuito de calefacción 1 por debajo del rango de medición (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Tarifa variable activa"
+        "name": "Optimización de tarifa activa"
       },
       "tbso_optimised_hour": {
         "name": "Hora optimizada SmartGrid"

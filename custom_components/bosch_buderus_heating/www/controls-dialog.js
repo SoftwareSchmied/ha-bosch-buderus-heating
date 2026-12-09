@@ -357,7 +357,9 @@ class BoschBuderusControls extends HTMLElement {
                 : "any";
             input.inputMode = "decimal";
             input.required = true;
-            input.value = value;
+            input.value = value ?? "";
+            // A room influence of 0: "off", not a number below the minimum.
+            if (row.off && value === null) input.placeholder = this._text("off");
             const unit = document.createElement("span");
             unit.className = "unit";
             unit.textContent = row.unit;

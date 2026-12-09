@@ -164,6 +164,16 @@ def room_influence_unit(unit: str | None) -> str | None:
     return None
 
 
+def room_influence_off(resource: Resource) -> bool:
+    """GA96 (Q6): a room influence of 0 means "no room influence" (the apps
+    name it so), shown as "off" like a setpoint off; whether 0 can be
+    written is left to the gateway's limits."""
+    return (
+        re.match(ROOM_INFLUENCE_PATTERN, resource.path) is not None
+        and _number(resource) == 0
+    )
+
+
 def _number(resource: Resource) -> float | None:
     value = resource.value
     if (

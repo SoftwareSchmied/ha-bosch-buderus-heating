@@ -140,9 +140,20 @@ consumption recording are asked of the cloud first. The value feeds the entity
 the cloud's reading would have (same unique ID, name and rules): if the cloud
 answers the reading later, it continues that entity and the local access stops
 reading it. This is the only case in which an iCom access adds entities. The
-reads go in the access's own turns: measured values every minute, texts and
-operating times every five minutes, readings disabled by default every 15
-minutes. A reading the gateway refuses as well is not asked again until the next
+reads go in the access's own turns: measured values every two minutes, texts
+and operating times every five minutes, readings disabled by default every 15
+minutes. Once Home Assistant knows the entities of a reading, their use
+decides: a reading an enabled entity shows is read at the period of its kind,
+also one that is disabled by default and that you enabled; a reading only
+disabled entities show is read every 15 minutes (the calculated values still
+use it). Enabling or disabling an entity changes this within a minute,
+without a restart. Every 15 minutes it also reads the gateway's installer access,
+installer write access and logging consent (`/gateway/instAccess`,
+`/gateway/instWriteAccess`, `/gateway/logging/userAcceptance`; enabled
+diagnostic sensors, only shown, `/gateway` is never written) and the holiday
+state each heating and hot water circuit reports
+(`…/holidayMode/activated`, the disabled binary sensor *Holiday active
+(device report)*). A reading the gateway refuses as well is not asked again until the next
 survey of the tree answers it; one it answered before is asked again after 5 and
 15 minutes and then hourly (#166). Diagnostics: `local_supplements` (path,
 period, state, code, age and `display`: why the entity shows no value, such as
@@ -181,7 +192,9 @@ readings the access reads for the cloud (above) and the paths the cloud refused
 with 403; of `/recordings` only the names of its first level. A path read before
 the directory that names it counts as `listed` too. It notes per path only the
 result (`ok`, `http_403`, `http_404` or another code), the type, the unit and
-whether it is writable, never a value. The survey creates no entity, changes no
+whether it is writable, never a value; of `/heatSources/{hs}/info` and
+`/heatSources/delayTimer` also the field names of the entries and how many
+entries of each kind there are (`entry_structure`). The survey creates no entity, changes no
 value and shows no repair note; it is only shown in the diagnostics of the entry
 (`tree_inventory`, see [diagnostics](diagnostics.md#icom-local-access)). It uses
 the same client, gap and turns as the other reads and reads only while none of
