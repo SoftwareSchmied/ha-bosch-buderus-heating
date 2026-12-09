@@ -3,8 +3,9 @@
 A path the cloud also offers is read as its entity shows it: the local
 reading first while it is current, otherwise the cloud reading within its
 validity limit. A path only the local access offers is read from the local
-access alone. An expired, failed or missing reading is no input at all, so a
-calculation never works with a value that is not current.
+access alone; so is a reading an iCom cloud refuses that the local access
+answers (``icom_supplements``). An expired, failed or missing reading is no
+input at all, so a calculation never works with a value that is not current.
 
 ``Trace`` records which inputs a calculation used and where each came from;
 the entities show it as the attribute ``derived_from``.
@@ -20,7 +21,7 @@ from math import isfinite
 from typing import TYPE_CHECKING, Protocol, cast
 from weakref import WeakKeyDictionary
 
-from .coordinator import Freshness, SnapshotSource
+from .coordinator import Freshness, ResourceSnapshot, SnapshotSource
 from .energy_contracts import assess_energy, is_energy_collection
 from .local_only import definition_for, flag_state, native_value, state_key
 from .read_contracts import assess_runtime, is_runtime_path
@@ -96,6 +97,22 @@ def _data(coordinator: object) -> Mapping[str, object]:
     return data if isinstance(data, Mapping) else {}
 
 
+def _supplement_answers(coordinator: object) -> Mapping[str, object]:
+    """The current local answers of the readings an iCom cloud refuses
+    (``icom_supplements``); none without a local iCom access. As
+    ``icom_supplement`` of the coordinator, a path the cloud has is read
+    from the cloud's entity instead."""
+    selection = getattr(coordinator, "local_selection", None)
+    method = getattr(selection, "supplement_snapshots", None)
+    found = method() if callable(method) else None
+    return found if isinstance(found, Mapping) else {}
+
+
+def _supplements(coordinator: object) -> tuple[str, ...]:
+    data = _data(coordinator)
+    return tuple(path for path in _supplement_answers(coordinator) if path not in data)
+
+
 def local_only_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozenset[str]:
     """The paths the local access currently reads beyond the cloud's."""
     if (plant := _plant_view(coordinator)) is not None:
@@ -117,7 +134,15 @@ _MAX_KNOWN = 64
 
 
 def _all_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozenset[str]:
-    return frozenset((*_data(coordinator), *local_only_paths(coordinator)))
+    return frozenset(
+        (
+            *_data(coordinator),
+            *local_only_paths(coordinator),
+            # A reading the cloud refuses that the local iCom access answers
+            # (for example a circuit's pump modulation) counts as well.
+            *_supplements(coordinator),
+        )
+    )
 
 
 def known_paths(
@@ -141,6 +166,19 @@ def known_paths(
     return found
 
 
+def _supplement_snapshot(coordinator: object, path: str) -> ResourceSnapshot | None:
+    """The current local answer of a reading the iCom cloud refuses."""
+    snapshot = _supplement_answers(coordinator).get(path)
+    if (
+        path in _data(coordinator)
+        or not isinstance(snapshot, ResourceSnapshot)
+        or not snapshot.available
+        or snapshot.freshness is not Freshness.FRESH
+    ):
+        return None
+    return snapshot
+
+
 def read(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> Input | None:
     """The current reading of a path, or ``None``."""
     if path in _data(coordinator):
@@ -158,6 +196,17 @@ def read(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> Input | N
             resource.value,
             origin,
             snapshot.last_success,
+            resource,
+            resource.metadata.unit,
+        )
+    supplement = _supplement_snapshot(coordinator, path)
+    if supplement is not None:
+        resource = supplement.resource
+        return Input(
+            path,
+            resource.value,
+            LOCAL,
+            supplement.last_success,
             resource,
             resource.metadata.unit,
         )
