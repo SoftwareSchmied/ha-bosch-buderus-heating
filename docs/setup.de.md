@@ -375,7 +375,9 @@ Firmware pausiert den lokalen Zugang (siehe
    Netzwerk (Subnetz) wie das Gateway, zum Beispiel in einem anderen VLAN. Hole
    dann den Token auf einem Computer im Netzwerk des Gateways und gib ihn mit
    **Vorhandenen Token verwenden** ein; das Lesen funktioniert aus jedem
-   Netzwerk, und der Token läuft nicht ab.
+   Netzwerk, und der Token läuft nicht ab. Antwortet das Gateway mit einem
+   Fehler (HTTP 500), oft direkt nach einem Firmware-Update, mach es etwa
+   30 Sekunden stromlos und beginne wieder mit den Tasten.
 7. Bestätige das Zertifikat noch einmal. Das Gateway hat ein eigenes Zertifikat
    für den Anmeldeport 9442 und für den Datenport 9443, deshalb kann diese Seite
    zweimal erscheinen.
