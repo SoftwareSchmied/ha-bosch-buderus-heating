@@ -4593,7 +4593,7 @@
         "name": "Énergie de rafraîchissement produite"
       },
       "tariff_id": {
-        "name": "ID du tarif"
+        "name": "Numéro de tarif (optimisation tarifaire)"
       },
       "cooling_switch_program": {
         "name": "Programme horaire du rafraîchissement",
@@ -4987,7 +4987,7 @@
         "name": "Débit du circuit de chauffage 1 sous la plage de mesure (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Tarif variable actif"
+        "name": "Optimisation tarifaire active"
       },
       "tbso_optimised_hour": {
         "name": "Heure optimisée SmartGrid"

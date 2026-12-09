@@ -176,7 +176,8 @@ async def test_entities_show_state_and_number(hass, key, state, number, chosen):
     sensor = TariffIdSensor(coordinator)
     for entity in (binary, sensor):
         assert entity.entity_category is EntityCategory.DIAGNOSTIC
-        assert not entity.entity_registry_enabled_default
+        # Enabled: the tariff optimization belongs to the plant's own view.
+        assert entity.entity_registry_enabled_default
     assert binary.translation_key == "variable_tariff_active"
     assert sensor.translation_key == "tariff_id"
     assert binary.unique_id == "gateway:application:tbso:enable"

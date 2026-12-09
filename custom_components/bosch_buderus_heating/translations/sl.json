@@ -4593,7 +4593,7 @@
         "name": "Proizvedena energija hlajenja"
       },
       "tariff_id": {
-        "name": "ID tarife"
+        "name": "Številka tarife (optimizacija tarife)"
       },
       "cooling_switch_program": {
         "name": "Časovni program hlajenja",
@@ -4987,7 +4987,7 @@
         "name": "Pretok ogrevalnega kroga 1 pod merilnim območjem (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Spremenljiva tarifa aktivna"
+        "name": "Optimizacija tarife aktivna"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid: optimizirana ura"

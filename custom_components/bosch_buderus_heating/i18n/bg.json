@@ -932,6 +932,15 @@
     "Maintenance request": "Заявка за поддръжка",
     "First maintenance request": "Първа заявка за поддръжка",
     "Locking fault": "Повреда със заключване",
-    "set up by a newer version, not used here": "настроен от по-нова версия, тук не се използва"
+    "set up by a newer version, not used here": "настроен от по-нова версия, тук не се използва",
+    "Holiday active (device report)": "Ваканция активна (по данни на уреда)",
+    "Installer access": "Достъп за монтажник",
+    "Installer write access": "Право на запис за монтажник",
+    "Logging accepted": "Записването на данни е разрешено",
+    "Flue gas temperature (system sensor)": "Температура на димните газове (системен датчик)",
+    "Return temperature (system sensor)": "Температура на връщане (системен датчик)",
+    "Supply temperature T1": "Температура на подаване T1",
+    "Supply setpoint T1": "Зададена температура на подаване T1",
+    "Tariff optimization active": "Тарифната оптимизация е активна"
   }
 }

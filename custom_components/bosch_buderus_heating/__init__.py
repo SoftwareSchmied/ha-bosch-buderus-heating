@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+from collections.abc import Collection
 from contextlib import suppress
 from time import monotonic
 from typing import TYPE_CHECKING, Any, cast
@@ -1099,10 +1101,32 @@ def _remove_retired_entities(
             entity.unique_id in retired_unique_ids
             # The exhaust fan level select of earlier versions (a sensor now).
             or is_retired_fan_level_select(entity.domain, entity.unique_id, gateway_ids)
+            # The generic sensor of a circuit's own holiday state: a binary
+            # sensor of its own now (``ReportedHolidayBinarySensor``).
+            or _retired_holiday_reading(entity, gateway_ids)
             or entity.unique_id in observed_resource_paths
             or _former_field_entity(entity.unique_id, field_structures, present)
         ):
             entity_registry.async_remove(entity.entity_id)
+
+
+_RETIRED_HOLIDAY_READING = re.compile(
+    r"(?P<gateway>[^:]+):(?:heatingCircuits:hc[1-9][0-9]{0,2}|dhwCircuits:dhw[1-9][0-9]{0,2})"
+    r":holidayMode:activated(?::source_[^:]+)?"
+)
+
+
+def _retired_holiday_reading(
+    entity: er.RegistryEntry, gateway_ids: Collection[str]
+) -> bool:
+    """The generic sensor earlier versions created for the holiday state a
+    circuit reports (``…/holidayMode/activated``), of one of these gateways."""
+    match = _RETIRED_HOLIDAY_READING.fullmatch(entity.unique_id)
+    return (
+        entity.domain == "sensor"
+        and match is not None
+        and match.group("gateway") in gateway_ids
+    )
 
 
 def _hand_over_former_alias(

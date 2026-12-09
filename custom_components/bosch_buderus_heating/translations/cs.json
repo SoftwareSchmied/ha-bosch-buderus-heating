@@ -4593,7 +4593,7 @@
         "name": "Vyrobená chladicí energie"
       },
       "tariff_id": {
-        "name": "ID tarifu"
+        "name": "Číslo tarifu (optimalizace tarifu)"
       },
       "cooling_switch_program": {
         "name": "Časový program chlazení",
@@ -4987,7 +4987,7 @@
         "name": "Průtok topného okruhu 1 pod rozsahem měření (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variabilní tarif aktivní"
+        "name": "Optimalizace tarifu aktivní"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid: optimalizovaná hodina"

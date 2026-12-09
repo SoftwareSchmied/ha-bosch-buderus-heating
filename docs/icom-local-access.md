@@ -142,7 +142,13 @@ answers the reading later, it continues that entity and the local access stops
 reading it. This is the only case in which an iCom access adds entities. The
 reads go in the access's own turns: measured values every minute, texts and
 operating times every five minutes, readings disabled by default every 15
-minutes. A reading the gateway refuses as well is not asked again until the next
+minutes. Every 15 minutes it also reads the gateway's installer access,
+installer write access and logging consent (`/gateway/instAccess`,
+`/gateway/instWriteAccess`, `/gateway/logging/userAcceptance`; enabled
+diagnostic sensors, only shown, `/gateway` is never written) and the holiday
+state each heating and hot water circuit reports
+(`…/holidayMode/activated`, the disabled binary sensor *Holiday active
+(device report)*). A reading the gateway refuses as well is not asked again until the next
 survey of the tree answers it; one it answered before is asked again after 5 and
 15 minutes and then hourly (#166). Diagnostics: `local_supplements` (path,
 period, state, code, age and `display`: why the entity shows no value, such as

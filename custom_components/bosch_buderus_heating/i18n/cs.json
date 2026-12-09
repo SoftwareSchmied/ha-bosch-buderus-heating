@@ -932,6 +932,15 @@
     "Maintenance request": "Požadavek na údržbu",
     "First maintenance request": "První požadavek na údržbu",
     "Locking fault": "Porucha s uzamčením",
-    "set up by a newer version, not used here": "nastaveno novější verzí, zde se nepoužívá"
+    "set up by a newer version, not used here": "nastaveno novější verzí, zde se nepoužívá",
+    "Holiday active (device report)": "Dovolená aktivní (podle zařízení)",
+    "Installer access": "Přístup servisního technika",
+    "Installer write access": "Přístup servisního technika k zápisu",
+    "Logging accepted": "Protokolování povoleno",
+    "Flue gas temperature (system sensor)": "Teplota spalin (systémové čidlo)",
+    "Return temperature (system sensor)": "Vratná teplota (systémové čidlo)",
+    "Supply temperature T1": "Výstupní teplota T1",
+    "Supply setpoint T1": "Požadovaná výstupní teplota T1",
+    "Tariff optimization active": "Optimalizace tarifu aktivní"
   }
 }

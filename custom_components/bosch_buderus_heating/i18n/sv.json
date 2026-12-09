@@ -932,6 +932,15 @@
     "Maintenance request": "Underhållsbegäran",
     "First maintenance request": "Första underhållsbegäran",
     "Locking fault": "Låsande fel",
-    "set up by a newer version, not used here": "konfigurerad av en nyare version, används inte här"
+    "set up by a newer version, not used here": "konfigurerad av en nyare version, används inte här",
+    "Holiday active (device report)": "Semester aktiv (enligt enheten)",
+    "Installer access": "Installatörsåtkomst",
+    "Installer write access": "Installatörens skrivåtkomst",
+    "Logging accepted": "Loggning godkänd",
+    "Flue gas temperature (system sensor)": "Rökgastemperatur (systemgivare)",
+    "Return temperature (system sensor)": "Returtemperatur (systemgivare)",
+    "Supply temperature T1": "Framledningstemperatur T1",
+    "Supply setpoint T1": "Börvärde framledning T1",
+    "Tariff optimization active": "Tariffoptimering aktiv"
   }
 }

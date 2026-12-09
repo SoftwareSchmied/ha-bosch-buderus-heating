@@ -63,6 +63,16 @@ from custom_components.bosch_buderus_heating.sensor import build_sensor_descript
 from tests.helpers.write_contract import ContractGateway, contract_coordinator
 
 CIRCUITS = {"hc": ("hc1",), "dhw": ("dhw1",), "hs": ("hs1",)}
+GATEWAY_READINGS = (
+    "/gateway/instAccess",
+    "/gateway/instWriteAccess",
+    "/gateway/logging/userAcceptance",
+)
+# The holiday state each circuit reports: a binary sensor of its own.
+HOLIDAY = {
+    "/heatingCircuits/hc1/holidayMode/activated",
+    "/dhwCircuits/dhw1/holidayMode/activated",
+}
 PUMP = "/heatingCircuits/hc1/pumpModulation"
 SUPPLY = "/heatSources/applianceSupplyTemperature"
 HEATING_TIME = "/heatSources/workingTime/centralHeating"
@@ -85,6 +95,9 @@ ENABLED = {
     HEATING_TIME,
     "/heatSources/workingTime/secondBurner",
     PRIMARY_PUMP,
+    # The installer access and logging readings of the gateway, every 15
+    # minutes.
+    *GATEWAY_READINGS,
 }
 DISABLED = {
     "/system/appliance/actualSupplyTemperature",
@@ -138,13 +151,17 @@ def _only(resource: Resource):
 def test_the_list_holds_every_row_of_the_report() -> None:
     paths = expand(CIRCUITS)
     # P98: the readings named in 0.9.4 belong to the list (their own tests).
-    named = set(expand(CIRCUITS)) - ENABLED - DISABLED
+    named = set(expand(CIRCUITS)) - ENABLED - DISABLED - HOLIDAY
     assert all(
         any(re.fullmatch(reading.pattern, path) for reading in ICOM_NAMED_READINGS)
         for path in named
     )
     assert len(named) == len(ICOM_NAMED_READINGS)
-    assert set(paths) == ENABLED | DISABLED | named
+    assert set(paths) == ENABLED | DISABLED | named | HOLIDAY
+    for path in HOLIDAY:
+        assert paths[path] == RARE
+        assert capability_maturity(path) is CapabilityMaturity.UNDERSTOOD, path
+        assert not supports_entity(_text(path, "hm1")), path
     for path in ENABLED:
         assert entity_enabled_by_default(path), path
     for path in DISABLED:
@@ -161,6 +178,8 @@ def test_the_periods() -> None:
     assert paths[PUMP] == paths[SUPPLY] == paths[PRIMARY_PUMP] == LIVE
     assert paths["/dhwCircuits/dhw1/waterFlow"] == LIVE
     assert paths[STATUS] == paths[HEATING_TIME] == paths[DHW_TIME] == SLOW
+    # Enabled, yet every 15 minutes: the gateway's access readings.
+    assert {paths[path] for path in GATEWAY_READINGS} == {RARE}
     assert (LIVE, SLOW, RARE) == (60.0, 300.0, 900.0)
 
 

@@ -932,6 +932,15 @@
     "Maintenance request": "Zahtjev za održavanje",
     "First maintenance request": "Prvi zahtjev za održavanje",
     "Locking fault": "Smetnja sa zaključavanjem",
-    "set up by a newer version, not used here": "postavila novija verzija, ovdje se ne koristi"
+    "set up by a newer version, not used here": "postavila novija verzija, ovdje se ne koristi",
+    "Holiday active (device report)": "Godišnji odmor aktivan (prema uređaju)",
+    "Installer access": "Pristup instalatera",
+    "Installer write access": "Pristup instalatera za pisanje",
+    "Logging accepted": "Bilježenje prihvaćeno",
+    "Flue gas temperature (system sensor)": "Temperatura dimnih plinova (senzor sustava)",
+    "Return temperature (system sensor)": "Temperatura povratnog voda (senzor sustava)",
+    "Supply temperature T1": "Temperatura polaznog voda T1",
+    "Supply setpoint T1": "Zadana vrijednost polaznog voda T1",
+    "Tariff optimization active": "Optimizacija tarife aktivna"
   }
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -55,9 +56,11 @@ from .holidays import (
     parse_holiday_state,
 )
 from .i18n import localize
+from .legacy_holidays import reported_holiday
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import (
+    HOLIDAY_REPORTED_PATTERN,
     CapabilityMaturity,
     capability_maturity,
     entity_enabled_by_default,
@@ -140,6 +143,7 @@ def _setup_entities(
             partial(BoschBuderusHolidayActiveBinarySensor, coordinator),
         )
         _track_circuit_holidays(entry, coordinator, async_add_entities)
+        _track_reported_holidays(entry, coordinator, async_add_entities)
     async_add_entities(entities)
     if account is not None:
         track_status(entry, account, async_add_entities)
@@ -229,6 +233,99 @@ def _track_circuit_holidays(
 
     discover()
     entry.async_on_unload(coordinator.async_add_listener(discover))
+
+
+_HOLIDAY_REPORTED = re.compile(HOLIDAY_REPORTED_PATTERN)
+
+
+def _track_reported_holidays(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """The holiday state each circuit reports (``…/holidayMode/activated``),
+    once a reading of it is known: from the cloud's discovery, a system read
+    through its local iCom access, or the local reads beside a cloud."""
+    seen: set[str] = set()
+
+    @callback
+    def discover() -> None:
+        paths = {
+            *coordinator.resources,
+            *(coordinator.data or {}),
+            *coordinator.icom_supplement_resources(),
+        }
+        additions = []
+        for path in sorted(paths):
+            if path in seen or _HOLIDAY_REPORTED.fullmatch(path) is None:
+                continue
+            seen.add(path)
+            additions.append(ReportedHolidayBinarySensor(coordinator, path))
+        if additions:
+            async_add_entities(additions)
+
+    discover()
+    entry.async_on_unload(coordinator.async_add_listener(discover))
+
+
+class ReportedHolidayBinarySensor(
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], BinarySensorEntity
+):
+    """The holiday state one circuit reports itself, as the gateway reports
+    it (``reported_holiday``). A second source beside ``Holiday mode
+    active`` of the circuit, which stays the main display: disabled by
+    default."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(
+        self, coordinator: BoschBuderusDataUpdateCoordinator, path: str
+    ) -> None:
+        super().__init__(coordinator)
+        self._path = path
+        self._attr_unique_id = (
+            f"{coordinator.gateway.gateway_id}:{path.strip('/').replace('/', ':')}"
+        )
+        self._attr_name = grouped_entity_name(
+            coordinator,
+            path,
+            localize(
+                coordinator.hass.config.language,
+                "Urlaub aktiv (laut Gerät)",
+                "Holiday active (device report)",
+            ),
+        )
+
+    @property
+    def resource_path(self) -> str:
+        """The reading this entity shows (``entity_use``)."""
+        return self._path
+
+    @property
+    def available(self) -> bool:
+        return self._snapshot is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        snapshot = self._snapshot
+        return reported_holiday(snapshot.resource) if snapshot is not None else None
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, self._path)
+
+    @property
+    def _snapshot(self) -> ResourceSnapshot | None:
+        snapshot = self.coordinator.display_snapshot(self._path)
+        if (
+            snapshot is None
+            or not snapshot.available
+            or snapshot.freshness is not Freshness.FRESH
+        ):
+            return None
+        return snapshot
 
 
 def _track_binary_sensors(
