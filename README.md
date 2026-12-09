@@ -1,8 +1,4 @@
 <!-- ha-marketplace:exclude-start -->
-<p align="center">
-  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/custom_components/bosch_buderus_heating/brand/icon.png" width="112" height="112" alt="Bosch/Buderus Home Comfort icon">
-</p>
-
 <h1 align="center">Bosch/Buderus Home Comfort</h1>
 
 <p align="center">
@@ -33,15 +29,8 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png">
-  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 26,000 automated tests.">
+  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano heat pumps and boilers. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 26,000 automated tests.">
 </picture>
-
-- **Local, with fallback** – K40/MX400 and iCom gateways (KM200 …) in your home network – keeps running when the cloud is down.
-- **Finds what your system has** – Readings, controls and limits come from what your gateway reports.
-- **Energy and COP** – Live COP, defrosts and the heat pump's own recordings as statistics.
-- **Schedules and holidays** – Programs with switch points, holidays in a calendar.
-- **Safe changes** – Checked against limits, sent once, confirmed by read-back.
-- **Built to be relied on** – Fault notifications, 19 languages, 26,000+ automated tests.
 
 <table>
   <tr>
@@ -74,10 +63,10 @@
 
 | Your app | Brands | Choose at setup |
 |---|---|---|
-| MyBuderus, MyMode | Buderus | Buderus |
-| HomeCom Easy, EasyControl | Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc | Bosch |
-| IVT Anywhere II | IVT | Bosch |
-| no app account | any brand with an iCom or K40/K40RF gateway | Local access only |
+| MyBuderus, MyMode | Buderus | [Buderus](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/sign-in/) |
+| HomeCom Easy, EasyControl | Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc | [Bosch](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/sign-in/) |
+| IVT Anywhere II | IVT | [Bosch](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/sign-in/) |
+| no app account | any brand with an iCom or K40/K40RF gateway | [Local access only](https://softwareschmied.github.io/ha-bosch-buderus-heating/local/) |
 
 **What works on which gateway:**
 
@@ -86,10 +75,10 @@
 | **K40/K40RF** – MX400 internet module, K40 RF Connect-Key | ✅ | ✅ | via the cloud | ✅ readings |
 | **iCom** – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module | ✅ | ✅ | ✅ | ✅ |
 | **K30/K30RF** – MX300 internet module, K30 RF Connect-Key | ✅ | – | – | – |
-| **Room controllers** – TC100.2, CT200¹ | ✅ | – | – | – |
+| **Room controllers** – TC100.2, CT200 | ✅ | – | – | – |
 | **More devices** – wallboxes, air conditioners, dehumidifiers, air purifiers, water heaters, WE800i water softener | ✅ | – | – | – |
 
-<sub>Local access on K40/K40RF needs gateway firmware 15.00.01 or newer. ¹ The CT200 is built in; I would be glad about a first report from a real system.</sub>
+<sub>Local access on K40/K40RF needs gateway firmware 15.00.01 or newer.</sub>
 
 **Running on, among others:** Buderus Logatherm WLW176i, WLW186i, WLW196i and WLW MB AR · Bosch Compress 5800i AW, 6000 AWM and 7800i LW · Junkers Supraeco T · Buderus Logamax plus GB172, GB172i.2 and GBH192i.2 · Logano plus GB212 – see [confirmed installations](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/confirmed-installations/).
 
