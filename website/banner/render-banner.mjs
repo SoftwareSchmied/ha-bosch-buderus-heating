@@ -2,7 +2,7 @@
 // banner-dark.png) from banner.html and the highlight icons in
 // docs/assets/icons. Uses Playwright from the repository root
 // (npm ci in the root, then: node website/banner/render-banner.mjs).
-// The highlights are the same six points as the list in the README.
+// The README names the six highlights in the alternative text of the banner.
 
 import fs from 'node:fs';
 import path from 'node:path';
