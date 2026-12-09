@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Development
+
+- CI counts a change of the test files that check documentation alone (the documentation site, the menu names in the docs and the public wording) as documentation, so such a pull request runs only the documentation tests, now with formatting and lint; a change of any other test file, of the integration, a workflow or the change check still runs the full suites. I tested the change check with its unit tests and a local run of the CI step only.
+
 ## [0.9.4] - 2026-12-07
 
 > [!IMPORTANT]

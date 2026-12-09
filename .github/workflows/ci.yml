@@ -21,10 +21,10 @@ concurrency:
 # checks the parts, and counts as passed when the change does not need them.
 jobs:
   changes:
-    # code: false when only documentation or GitHub forms changed since the
-    # target of a pull request or, on a work branch, since the last commit
-    # whose run passed (scripts/ci_changes.py). full: false for a push to a
-    # work branch.
+    # code: false when only documentation, GitHub forms or test files that
+    # check documentation alone changed since the target of a pull request
+    # or, on a work branch, since the last commit whose run passed
+    # (scripts/ci_changes.py). full: false for a push to a work branch.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -279,7 +279,8 @@ jobs:
           python -m coverage report --show-missing
 
   quality-docs:
-    # Documentation alone: the tests that read it (tests/helpers/ci_selection.py).
+    # Documentation alone: the tests that read it (tests/helpers/ci_selection.py),
+    # with formatting and lint for the test files among them.
     needs: [changes]
     if: needs.changes.outputs.code == 'false'
     runs-on: ubuntu-24.04
@@ -299,6 +300,10 @@ jobs:
             .github/workflows/*.yml
       - name: Install development dependencies
         run: python -m pip install -e ".[test]"
+      - name: Check formatting
+        run: ruff format --check .
+      - name: Lint
+        run: ruff check .
       - name: Run the tests that read documentation
         run: pytest -n auto --no-cov --docs-tests
 
@@ -325,7 +330,7 @@ jobs:
             [ "${COVERAGE}" = success ] || fail "Coverage: ${COVERAGE}"
           else
             [ "${DOCS}" = success ] || fail "The documentation tests: ${DOCS}"
-            echo "Only documentation or forms changed; their tests passed."
+            echo "Only documentation, forms or their tests changed; their tests passed."
           fi
 
   compatibility-tests:
