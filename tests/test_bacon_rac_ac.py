@@ -565,9 +565,38 @@ async def run_feeds(account, serials, interval, duration):
     return feeds, releases, tasks, logged
 
 
+class _Intervals:
+    """``asyncio`` for the energy module: a feed's pause between two queries
+    ends at once and is recorded; from pause ``rounds`` on the feed waits
+    until it is released. No real time passes, so the count of queries does
+    not depend on how fast the test machine is."""
+
+    def __init__(self, rounds: int, feeds: int) -> None:
+        self.rounds, self.feeds = rounds, feeds
+        self.delays: list[float] = []
+        self.parked = asyncio.Event()
+        self._slept: dict[asyncio.Task, int] = {}
+
+    def __getattr__(self, name):
+        return getattr(asyncio, name)
+
+    async def sleep(self, delay, result=None):
+        self.delays.append(delay)
+        task = asyncio.current_task()
+        slept = self._slept[task] = self._slept.get(task, 0) + 1
+        if slept < self.rounds:
+            return await asyncio.sleep(0, result)
+        if sum(count >= self.rounds for count in self._slept.values()) >= self.feeds:
+            self.parked.set()
+        await asyncio.Event().wait()
+        return result
+
+
 @pytest.mark.usefixtures("socket_enabled")
 async def test_budget_is_one_query_per_device_and_interval(monkeypatch):
-    monkeypatch.setattr(rac_energy, "RETRY_AFTER_FAILURE", 0.05)
+    # FLK: three intervals per device without real waiting (CI made 2 of 3).
+    clock = _Intervals(rounds=3, feeds=2)
+    monkeypatch.setattr(rac_energy, "asyncio", clock)
     server = Server()
     async with (
         serve([("POST", "/graphql", server.graphql)]) as url,
@@ -575,13 +604,24 @@ async def test_budget_is_one_query_per_device_and_interval(monkeypatch):
     ):
         account = live_account(BaconClient(http, provider(), url=url + "/devices"))
         # Six entities per device share one feed.
-        feeds, releases, _tasks, _ = await run_feeds(
-            account, ["serial-A", "serial-B"], 0.2, 0.5
+        feeds, releases, tasks, _ = await run_feeds(
+            account, ["serial-A", "serial-B"], 0.2, 0
         )
-        for release in releases:
-            release()
-        await asyncio.sleep(0)
-    # Intervals at 0, 0.2 and 0.4 s: three per device, never six.
+        try:
+            async with asyncio.timeout(10):
+                await clock.parked.wait()
+            for release in releases:
+                release()
+            # The last release ends the feed (one task each, never six).
+            assert all(task.cancelling() for task in tasks)
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+    # One task per device; a query at the start and after each of two
+    # intervals: three per device, never six.
+    assert len(tasks) == 2
+    assert clock.delays == [0.2] * 6
     for serial in ("serial-A", "serial-B"):
         assert server.serials.count(serial) == 3
     assert all(feed.requests == 3 for feed in feeds)
@@ -602,9 +642,12 @@ async def test_no_subscriber_means_no_request(monkeypatch):
         await asyncio.sleep(0.2)
         assert server.serials == []
         # The last release stops the refresh task.
-        _feeds, releases, tasks, _ = await run_feeds(account, ["serial-A"], 0.05, 0.12)
+        _feeds, releases, tasks, _ = await run_feeds(account, ["serial-A"], 0.05, 0)
+        # FLK: two queries, however slow the machine (no fixed time window).
+        async with asyncio.timeout(10):
+            while len(server.serials) < 2:  # noqa: ASYNC110
+                await asyncio.sleep(0.01)
         count = len(server.serials)
-        assert count >= 2
         for release in releases:
             release()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -682,8 +725,10 @@ async def test_an_unavailable_device_is_not_asked(monkeypatch):
         _feeds, releases, _tasks, _ = await run_feeds(account, ["serial-A"], 0.05, 0.2)
         assert server.serials == []
         emit(account, "topics/info", {"online": True, "timestamp": 10})
-        await asyncio.sleep(0.15)
-        assert server.serials
+        # FLK: asked once it is online, however slow the machine.
+        async with asyncio.timeout(10):
+            while not server.serials:  # noqa: ASYNC110
+                await asyncio.sleep(0.01)
         for release in releases:
             release()
 

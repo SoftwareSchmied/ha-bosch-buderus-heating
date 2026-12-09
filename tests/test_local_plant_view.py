@@ -682,6 +682,11 @@ CURRENT = "/heatingCircuits/hc2/currentRoomSetpoint"
 RETURN = "/heatSources/returnTemperature"
 
 
+def _idle(owner) -> bool:
+    """No platform still attaches or adds entities of a source."""
+    return all(not item._jobs for item in owner.platforms._platforms.values())
+
+
 def _publish(owner, observations) -> None:
     runtime = owner.connections
     context = runtime._contexts["local"]
@@ -701,7 +706,12 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
 
     hass.config.components.add(DOMAIN)
     backend = ReadingBackend()
-    sensor_id = f"{GATEWAY}:heatingCircuits:hc2:currentRoomSetpoint"
+    # FLK: the account has a second system of the same product (its IDs end
+    # in _2); it attaches in its own background job.
+    currents = [
+        f"{gateway}:heatingCircuits:hc2:currentRoomSetpoint"
+        for gateway in backend.gateways
+    ]
     async with running(hass, backend, configure=local_values()) as (
         entry,
         _,
@@ -709,7 +719,7 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
         _,
     ):
         await owner.start_platforms()
-        await eventually(lambda: native(owner, "sensor", sensor_id))
+        await eventually(lambda: all(native(owner, "sensor", u) for u in currents))
         passes_at_once(source_for(owner, GATEWAY))  # P71
         _publish(
             owner,
@@ -720,6 +730,14 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
                 local("/gateway/eth/ip/ipv4", "stringValue", "192.0.2.10"),
                 local("/system/variableTariff/tariffId", "stringValue", "tariff-4711"),
             ],
+        )
+        # The local-only sensor is in place and no platform still adds
+        # entities: only the diagnostics could change the snapshot now.
+        await eventually(
+            lambda: (
+                native(owner, "sensor", local_only_unique_id(GATEWAY, SETPOINT))
+                and _idle(owner)
+            )
         )
         await hass.async_block_till_done()
         registry = er.async_get(hass)
