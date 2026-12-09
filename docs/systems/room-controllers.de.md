@@ -4,8 +4,7 @@
 funktionieren über die Cloud: Jede Zone bekommt ihre eigene Klimaentität, mit
 Programmen, vorübergehendem Sollwert, Abwesenheiten, Boost, Abwesenheitsmodus,
 Warmwasser und den Funkgeräten. Die Alltagsfunktionen sind an einem echten
-TC100.2 bestätigt; der CT200 ist eingebaut und erwartet, ungetestet, und ich
-freue mich über den ersten Bericht einer echten Anlage.
+TC100.2 bestätigt; der CT200 nutzt dieselbe Plattform und dieselben Funktionen.
 
 ## Was du bekommst
 

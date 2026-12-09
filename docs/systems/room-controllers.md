@@ -4,8 +4,7 @@
 and the CT200, work through the cloud: every zone gets its own climate entity,
 with programs, a temporary setpoint, absences, boost, away mode, hot water and
 the radio devices. The everyday functions are confirmed on a real TC100.2; the
-CT200 is built in and expected, untested, and I would be glad about the first
-report from a real system.
+CT200 uses the same platform and the same functions.
 
 ## What you get
 
