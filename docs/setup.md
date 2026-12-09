@@ -341,7 +341,9 @@ pauses the local access (see [compatibility](compatibility.md#checked-systems)).
    Assistant may not be in the same network (subnet) as the gateway, for
    example in another VLAN. Then get the token on a computer in the gateway's
    network and enter it with **Use an existing token**; reading works from
-   any network, and the token does not expire.
+   any network, and the token does not expire. If the gateway answers with
+   an error (HTTP 500), often right after a firmware update, disconnect it
+   from power for about 30 seconds and start again with the buttons.
 7. Confirm the certificate once more. The gateway has its own certificate for
    the sign-in port 9442 and for the data port 9443, so this page can appear
    twice.

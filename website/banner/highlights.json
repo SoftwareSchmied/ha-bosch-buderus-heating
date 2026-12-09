@@ -10,7 +10,7 @@
   },
   {
     "icon": "discovery",
-    "title": "Finds what your system has",
+    "title": "Auto-detects everything",
     "text": "Readings, controls and limits come from what your gateway reports.",
     "de": {
       "title": "Findet, was deine Anlage hat",
