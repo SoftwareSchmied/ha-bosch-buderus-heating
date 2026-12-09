@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Compord",
           "ownprogram": "Uathoibríoch",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Lean an sceideal téimh"
         }
       },
       "season_switching": {

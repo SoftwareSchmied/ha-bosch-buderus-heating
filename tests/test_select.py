@@ -127,6 +127,57 @@ def test_hot_water_operation_mode_is_dynamic() -> None:
     assert description.options == ["off", "low", "high", "ownprogram", "eco"]
 
 
+def test_hot_water_mode_follow_heating_program_is_a_known_option() -> None:
+    """A KM200 advertises "HCprogram" (follow the heating program): a known
+    option with its own state in every language, none unrecognized."""
+    import json
+    from pathlib import Path
+
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        _control_diagnostics,
+    )
+
+    path = "/dhwCircuits/dhw1/operationMode"
+    resource = Resource(
+        path=path,
+        value="HCprogram",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue",
+            allowed_values=("Off", "high", "HCprogram", "ownprogram"),
+            writable=True,
+        ),
+    )
+
+    description = build_select_descriptions({path: resource})[0]
+
+    assert description.translation_key == "hot_water_operation_mode"
+    assert description.options == [
+        "off",
+        "high",
+        "ownprogram",
+        "follow_heating_program",
+    ]
+    report = _control_diagnostics(resource)
+    assert report["unrecognized_option_count"] == 0
+    assert "HCprogram" in report["advertised_known_options"]
+    component = Path(__file__).parents[1] / "custom_components/bosch_buderus_heating"
+    for name in (
+        "strings.json",
+        *sorted(
+            str(item.relative_to(component))
+            for item in (component / "translations").glob("*.json")
+        ),
+    ):
+        texts = json.loads((component / name).read_text(encoding="utf-8"))
+        entity = texts["entity"]
+        select = entity["select"]["hot_water_operation_mode"]["state"]
+        sensor = entity["sensor"]["hot_water_operation_mode"]["state"]
+        assert select["follow_heating_program"] == sensor["follow_heating_program"], (
+            name
+        )
+
+
 def test_silent_mode_select_requires_exact_live_capability() -> None:
     resource = Resource(
         path=SILENT_MODE_PATH,

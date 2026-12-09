@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Комфорт",
           "ownprogram": "Авто",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Следва програмата за отопление"
         }
       },
       "season_switching": {
