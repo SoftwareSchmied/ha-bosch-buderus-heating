@@ -153,7 +153,13 @@ später, führt sie diese Entität fort, und der lokale Zugang liest ihn nicht
 mehr. Nur in diesem Fall legt ein iCom-Zugang Entitäten an. Die Abfragen laufen
 in den eigenen Runden des Zugangs: Messwerte jede Minute, Texte und
 Betriebszeiten alle fünf Minuten, standardmäßig deaktivierte Werte alle 15
-Minuten. Einen Wert, den auch das Gateway ablehnt, fragt der Zugang erst wieder
+Minuten. Alle 15 Minuten liest er außerdem Fachmannzugang,
+Fachmann-Schreibzugriff und Freigabe der Protokollierung des Gateways
+(`/gateway/instAccess`, `/gateway/instWriteAccess`,
+`/gateway/logging/userAcceptance`; aktivierte Diagnosesensoren, nur angezeigt,
+`/gateway` wird nie geschrieben) und den Urlaubszustand, den jeder Heiz- und
+Warmwasserkreis meldet (`…/holidayMode/activated`, der deaktivierte
+Binärsensor *Urlaub aktiv (laut Gerät)*). Einen Wert, den auch das Gateway ablehnt, fragt der Zugang erst wieder
 ab, wenn die nächste Bestandsaufnahme des Baums ihn beantwortet; einen, den es
 vorher beantwortet hat, fragt er nach 5 und 15 Minuten und danach stündlich
 wieder ab (#166). Diagnose: `local_supplements` (Pfad, Takt, Zustand, Code,

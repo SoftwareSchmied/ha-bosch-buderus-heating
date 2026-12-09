@@ -4593,7 +4593,7 @@
         "name": "Energia di raffrescamento prodotta"
       },
       "tariff_id": {
-        "name": "ID tariffa"
+        "name": "Numero tariffa (ottimizzazione tariffaria)"
       },
       "cooling_switch_program": {
         "name": "Programma orario raffrescamento",
@@ -4987,7 +4987,7 @@
         "name": "Portata circuito di riscaldamento 1 sotto il campo di misura (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Tariffa variabile attiva"
+        "name": "Ottimizzazione tariffaria attiva"
       },
       "tbso_optimised_hour": {
         "name": "Ora ottimizzata SmartGrid"

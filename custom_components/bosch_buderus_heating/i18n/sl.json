@@ -932,6 +932,15 @@
     "Maintenance request": "Zahteva za vzdrževanje",
     "First maintenance request": "Prva zahteva za vzdrževanje",
     "Locking fault": "Blokirna napaka",
-    "set up by a newer version, not used here": "nastavila novejša različica, tukaj ni v uporabi"
+    "set up by a newer version, not used here": "nastavila novejša različica, tukaj ni v uporabi",
+    "Holiday active (device report)": "Počitnice aktivne (po podatkih naprave)",
+    "Installer access": "Dostop inštalaterja",
+    "Installer write access": "Dostop inštalaterja za pisanje",
+    "Logging accepted": "Beleženje sprejeto",
+    "Flue gas temperature (system sensor)": "Temperatura dimnih plinov (sistemsko tipalo)",
+    "Return temperature (system sensor)": "Temperatura povratnega voda (sistemsko tipalo)",
+    "Supply temperature T1": "Temperatura dvižnega voda T1",
+    "Supply setpoint T1": "Nastavljena temperatura dvižnega voda T1",
+    "Tariff optimization active": "Optimizacija tarife aktivna"
   }
 }

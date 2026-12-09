@@ -932,6 +932,15 @@
     "Maintenance request": "Demande de maintenance",
     "First maintenance request": "Première demande de maintenance",
     "Locking fault": "Défaut verrouillant",
-    "set up by a newer version, not used here": "configuré par une version plus récente, non utilisé ici"
+    "set up by a newer version, not used here": "configuré par une version plus récente, non utilisé ici",
+    "Holiday active (device report)": "Vacances actives (selon l'appareil)",
+    "Installer access": "Accès installateur",
+    "Installer write access": "Accès en écriture installateur",
+    "Logging accepted": "Journalisation acceptée",
+    "Flue gas temperature (system sensor)": "Température des fumées (sonde système)",
+    "Return temperature (system sensor)": "Température de retour (sonde système)",
+    "Supply temperature T1": "Température de départ T1",
+    "Supply setpoint T1": "Consigne de départ T1",
+    "Tariff optimization active": "Optimisation tarifaire active"
   }
 }

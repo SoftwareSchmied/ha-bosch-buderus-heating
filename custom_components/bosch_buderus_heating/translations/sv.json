@@ -4593,7 +4593,7 @@
         "name": "Producerad kylenergi"
       },
       "tariff_id": {
-        "name": "Tariff-ID"
+        "name": "Tariffnummer (tariffoptimering)"
       },
       "cooling_switch_program": {
         "name": "Tidsprogram kyla",
@@ -4987,7 +4987,7 @@
         "name": "Flöde värmekrets 1 under mätområdet (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Rörlig tariff aktiv"
+        "name": "Tariffoptimering aktiv"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-optimerad timme"

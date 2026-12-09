@@ -128,6 +128,17 @@ Namen N ist.
 | `/heatSources/energyMonitoring/maxTankLevel` | Energie-Monitoring maximaler Tankstand | Energy monitoring maximum tank level |
 | `/heatSources/energyMonitoring/correctionFactor` | Energie-Monitoring Korrekturfaktor | Energy monitoring correction factor |
 | `/heatSources/energyMonitoring/startDateTime` | Energie-Monitoring Startzeit | Energy monitoring start time |
+| `/gateway/instAccess` | Fachmannzugang | Installer access |
+| `/gateway/instWriteAccess` | Fachmann-Schreibzugriff | Installer write access |
+| `/gateway/logging/userAcceptance` | Protokollierung freigegeben | Logging accepted |
+| `/system/sensors/temperatures/chimney` | Abgastemperatur (Systemfühler) | Flue gas temperature (system sensor) |
+| `/system/sensors/temperatures/return` | Rücklauftemperatur (Systemfühler) | Return temperature (system sensor) |
+| `/system/sensors/temperatures/supply_t1` | Vorlauftemperatur T1 | Supply temperature T1 |
+| `/system/sensors/temperatures/supply_t1_setpoint` | Vorlauf-Sollwert T1 | Supply setpoint T1 |
+| `/application/tbso/enable` | Tarifoptimierung aktiv | Tariff optimization active |
+| `/heatingCircuits/*/heatCurveMin` | Heizkurve Fußpunkt | Heating curve base point |
+| `/heatingCircuits/*/heatCurveMax` | Heizkurve Endpunkt | Heating curve end point |
+| `/heatingCircuits/*/roomInfluence` | Raumeinfluss | Room influence |
 | `/heatingCircuits/*/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/temperatureLevels/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/cooling/outdoorThreshold` | Kühlen: Außentemperaturgrenze | Cooling: outdoor temperature limit |

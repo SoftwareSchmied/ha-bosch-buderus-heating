@@ -11,7 +11,10 @@ rules), so a cloud that offers the reading later continues the same entity.
 
 * The reads go through the access's own queue, one request at a time with
   its gap: measured values every minute, counters and texts every five
-  minutes, the readings that are disabled by default every 15 minutes.
+  minutes, the readings that are disabled by default every 15 minutes, and
+  so are the installer access and logging readings of the gateway. The
+  holiday state each circuit reports is read as well (its own binary
+  sensor, disabled by default).
 * A reading the gateway refuses as well (403, 404) is not asked again until
   the next survey of the tree (``icom_inventory``) answers it; one the
   survey answers with 403 or 404 is not read at all until a later survey
@@ -35,16 +38,19 @@ Pure logic: no Home Assistant import, no clock, no request.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final
 
+from .legacy_holidays import reported_holiday
 from .pointt import Resource
 from .read_contracts import assess_runtime, is_runtime_path
 from .reading_placeholders import is_placeholder, outside_icom_range
 from .resource_catalog import (
     GAP_READINGS,
+    HOLIDAY_REPORTED_PATTERN,
     ICOM_LOCAL_READINGS,
     GapReading,
     icom_local_reading,
@@ -84,8 +90,11 @@ _CIRCUITS: Final = (
 
 
 def cadence(reading: GapReading) -> float:
-    """The period of a reading: a disabled one slowly, a counter or a text
-    every five minutes, a measured value every minute."""
+    """The period of a reading: its own one if it has one, a disabled one
+    slowly, a counter or a text every five minutes, a measured value every
+    minute."""
+    if reading.period is not None:
+        return reading.period
     if not reading.enabled:
         return RARE
     if reading.resource_types <= _TEXTS or (
@@ -95,17 +104,31 @@ def cadence(reading: GapReading) -> float:
     return LIVE
 
 
+# The holiday state each circuit reports (``…/holidayMode/activated``): the
+# cloud never reaches it (its directory is refused); its binary sensor is
+# disabled by default.
+HOLIDAY_TEMPLATES: Final = (
+    "/heatingCircuits/*/holidayMode/activated",
+    "/dhwCircuits/*/holidayMode/activated",
+)
+_HOLIDAY_REPORTED: Final = re.compile(HOLIDAY_REPORTED_PATTERN)
+
 #: The templates of the list with their period ("*" for one circuit).
 TEMPLATES: Final[tuple[tuple[str, float], ...]] = (
     *((reading.template, cadence(reading)) for reading in ICOM_LOCAL_READINGS),
     (PRIMARY_PUMP, LIVE),
+    *((template, RARE) for template in HOLIDAY_TEMPLATES),
 )
 
 
 def listed(path: str) -> bool:
     """Whether a path is a reading of the list (P72: its entity is fed by
     the local access while the cloud does not offer it)."""
-    return path == PRIMARY_PUMP or icom_local_reading(path) is not None
+    return (
+        path == PRIMARY_PUMP
+        or icom_local_reading(path) is not None
+        or _HOLIDAY_REPORTED.fullmatch(path) is not None
+    )
 
 
 def expand(circuits: Mapping[str, Iterable[str]]) -> dict[str, float]:
@@ -219,6 +242,9 @@ def display(resource: Resource) -> str:
     rules themselves stay where they are.
     """
     path = resource.path
+    if _HOLIDAY_REPORTED.fullmatch(path) is not None:
+        # Its own binary sensor: on, off or unknown (``reported_holiday``).
+        return SHOWN if reported_holiday(resource) is not None else OTHER
     unit = implied_unit(path, resource.metadata.unit, icom=True)
     if is_runtime_path(path):
         assessment = assess_runtime(resource)

@@ -201,6 +201,12 @@ _OPT_IN_DIAGNOSTIC_PATHS = frozenset(
     }
 )
 
+# The holiday state a heating or hot water circuit reports itself
+# (``…/holidayMode/activated``), shown by ``holiday_reported``.
+HOLIDAY_REPORTED_PATTERN: Final = (
+    r"^/(?:heatingCircuits/hc[1-9][0-9]{0,2}|dhwCircuits/dhw[1-9][0-9]{0,2})"
+    r"/holidayMode/activated$"
+)
 _NO_ENTITY_PATHS = frozenset(
     {
         "/notifications",
@@ -249,6 +255,8 @@ _NO_ENTITY_PATTERNS = tuple(
         r"^/solarCircuits/[^/]+$",
         r"^/ventilation/zone[^/]+$",
         r"^/zones/zone[^/]+$",
+        # The holiday state of a circuit: its own binary sensor.
+        HOLIDAY_REPORTED_PATTERN,
     )
 )
 
@@ -325,6 +333,9 @@ class GapReading:
     resource_types: frozenset[str]
     units: frozenset[str] = frozenset()
     enabled: bool = True
+    # A fixed period of the local reads in seconds (``icom_supplements``),
+    # whatever the kind of the reading; None: the period of its kind.
+    period: float | None = None
 
     @property
     def pattern(self) -> str:
@@ -661,6 +672,26 @@ ICOM_LOCAL_READINGS: tuple[GapReading, ...] = (
         frozenset({"kWh"}),
         enabled=False,
     ),
+    # The installer access and the consent to the logging of the gateway,
+    # shown only (``/gateway`` is never written), every 15 minutes.
+    GapReading(
+        "/gateway/instAccess",
+        ("Fachmannzugang", "Installer access"),
+        _TEXT,
+        period=900.0,
+    ),
+    GapReading(
+        "/gateway/instWriteAccess",
+        ("Fachmann-Schreibzugriff", "Installer write access"),
+        _TEXT,
+        period=900.0,
+    ),
+    GapReading(
+        "/gateway/logging/userAcceptance",
+        ("Protokollierung freigegeben", "Logging accepted"),
+        _TEXT,
+        period=900.0,
+    ),
     *ICOM_NAMED_READINGS,
 )
 ENERGY_MONITORING_PATH: Final = "/heatSources/energyMonitoring/consumption"
@@ -870,6 +901,9 @@ _UNDERSTOOD_PATTERNS = tuple(
         *(reading.pattern for reading in GAP_READINGS),
         # P69: the readings an iCom gateway answers locally.
         *(reading.pattern for reading in ICOM_LOCAL_READINGS),
+        # The holiday state a circuit reports itself: a binary sensor of its
+        # own (``holiday_reported``), never a generic entity.
+        HOLIDAY_REPORTED_PATTERN,
     )
 )
 
@@ -1547,6 +1581,40 @@ _APP_PATH_NAMES = {
     ),
     # X123: the readings of the gap analysis.
     **{reading.template: reading.names for reading in GAP_READINGS},
+    # The system sensors of an iCom system; the flue gas and the return
+    # temperature are told apart from those of the heat source.
+    "/system/sensors/temperatures/chimney": (
+        "Abgastemperatur (Systemfühler)",
+        "Flue gas temperature (system sensor)",
+    ),
+    "/system/sensors/temperatures/return": (
+        "Rücklauftemperatur (Systemfühler)",
+        "Return temperature (system sensor)",
+    ),
+    "/system/sensors/temperatures/supply_t1": (
+        "Vorlauftemperatur T1",
+        "Supply temperature T1",
+    ),
+    "/system/sensors/temperatures/supply_t1_setpoint": (
+        "Vorlauf-Sollwert T1",
+        "Supply setpoint T1",
+    ),
+    # The tariff optimisation of an iCom gateway, as its binary sensor.
+    "/application/tbso/enable": (
+        "Tarifoptimierung aktiv",
+        "Tariff optimization active",
+    ),
+    # The readings of the heating curve and the room influence of a circuit,
+    # named like their controls (``control_presentation``).
+    "/heatingCircuits/*/heatCurveMin": (
+        "Heizkurve Fußpunkt",
+        "Heating curve base point",
+    ),
+    "/heatingCircuits/*/heatCurveMax": (
+        "Heizkurve Endpunkt",
+        "Heating curve end point",
+    ),
+    "/heatingCircuits/*/roomInfluence": ("Raumeinfluss", "Room influence"),
     "/heatingCircuits/*/awayTemperature": (
         "Abwesenheitstemperatur",
         "Away temperature",
@@ -1982,9 +2050,17 @@ def is_identifier_path(path: str) -> bool:
     return _identifier_path(path)
 
 
+# The number of the tariff an iCom tariff optimisation chose names a tariff,
+# not a person, a device or an address: it is no identifier. Only this path;
+# every other "ID" stays one.
+_NOT_IDENTIFIER_PATHS: Final = frozenset({"/application/tbso/electricity/tariffID"})
+
+
 def _identifier_path(path: str) -> bool:
     """An identifier in a path: the leaf by every rule, its parents only by
     the earlier ones, so a newer word never retires a whole subtree."""
+    if path in _NOT_IDENTIFIER_PATHS:
+        return False
     *parents, leaf = path.strip("/").split("/")
     return identifier_name(leaf) or any(
         _earlier_identifier_name(part) for part in parents

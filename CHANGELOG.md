@@ -5,6 +5,16 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **iCom: holiday state reported by each circuit:** where the gateway reports the holiday state of a heating or hot water circuit (`…/holidayMode/activated`), each circuit gets the diagnostic binary sensor *Holiday active (device report)*, disabled by default; *Holiday mode active* stays the main display. It replaces the unnamed reading *Activated* of earlier versions. With a local iCom access it is read every 15 minutes where the cloud refuses it. I tested this with simulated answers.
+- **iCom: installer access and logging consent of the gateway:** the diagnostic sensors *Installer access*, *Installer write access* and *Logging accepted*, enabled, read every 15 minutes by the local access and only shown (`/gateway` is never written). I tested this with simulated answers.
+
+### Changed
+
+- **iCom: names like in the app:** the system sensors are named *Flue gas temperature (system sensor)*, *Return temperature (system sensor)*, *Supply temperature T1* and *Supply setpoint T1*, the heating curve and room influence readings *Heating curve base point*, *Heating curve end point* and *Room influence*, in every language. An existing installation keeps their entity IDs; a new one gets entity IDs of the new names.
+- **iCom tariff optimization:** *Variable tariff active* is now *Tariff optimization active* and *Tariff ID* is *Tariff number (tariff optimization)*; both are enabled by default and an installation that had them disabled by the integration gets them enabled once (unless *Enable newly added entities* is switched off). An existing installation keeps their entity IDs. The tariff number is no longer treated as an identifier; every other ID stays one. I tested this with simulated answers.
+
 ### Fixed
 
 - **Hot water mode "follow the heating program":** a KM200 that offers the hot water mode `HCprogram` now shows it in the selection *Hot water operation mode* with its own name in every language, as the sensor and the water heater already did; the diagnostics no longer count it as an unknown option. I tested this with simulated answers.

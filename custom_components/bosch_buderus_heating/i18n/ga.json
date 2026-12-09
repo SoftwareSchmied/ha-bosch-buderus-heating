@@ -932,6 +932,15 @@
     "Maintenance request": "Iarratas cothabhála",
     "First maintenance request": "An chéad iarratas cothabhála",
     "Locking fault": "Locht glasála",
-    "set up by a newer version, not used here": "socraithe ag leagan níos nuaí, gan úsáid anseo"
+    "set up by a newer version, not used here": "socraithe ag leagan níos nuaí, gan úsáid anseo",
+    "Holiday active (device report)": "Laethanta saoire gníomhach (de réir an ghléis)",
+    "Installer access": "Rochtain an suiteálaí",
+    "Installer write access": "Rochtain scríofa an suiteálaí",
+    "Logging accepted": "Logáil glactha",
+    "Flue gas temperature (system sensor)": "Teocht gháis múcháin (braiteoir an chórais)",
+    "Return temperature (system sensor)": "Teocht fillte (braiteoir an chórais)",
+    "Supply temperature T1": "Teocht an tsreafa T1",
+    "Supply setpoint T1": "Socphointe an tsreafa T1",
+    "Tariff optimization active": "Barrfheabhsú taraife gníomhach"
   }
 }

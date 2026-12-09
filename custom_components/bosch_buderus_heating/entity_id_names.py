@@ -40,7 +40,9 @@ list of ``resource_catalog.GAP_READINGS``) keep the entity ID of their
 unnamed reading (N15): at every start they leave the list, also when the
 round of 0.9.3 is still running, so their new name never moves them. The
 same holds for the iCom readings named in 0.9.4 (P98,
-``resource_catalog.ICOM_NAMED_READINGS``).
+``resource_catalog.ICOM_NAMED_READINGS``) and for the readings named after
+0.9.4 (``NAMED_AFTER_094``), with the binary sensor of the tariff
+optimisation.
 """
 
 from __future__ import annotations
@@ -106,22 +108,47 @@ Word = tuple[str | None, str | None]
 # N15: the unique IDs of the sensors of the readings named after 0.9.3
 # (X123): "<gateway>:<path with colons>", for a paired reading also with
 # its local and cloud sensors (":source_<source>").
+# The readings named after 0.9.4: the system sensors and the gateway
+# readings of an iCom system, the tariff optimisation and the readings of the
+# heating curve and the room influence of a circuit.
+NAMED_AFTER_094: Final = (
+    "/system/sensors/temperatures/chimney",
+    "/system/sensors/temperatures/return",
+    "/system/sensors/temperatures/supply_t1",
+    "/system/sensors/temperatures/supply_t1_setpoint",
+    "/application/tbso/enable",
+    "/application/tbso/electricity/tariffID",
+    "/heatingCircuits/*/heatCurveMin",
+    "/heatingCircuits/*/heatCurveMax",
+    "/heatingCircuits/*/roomInfluence",
+    "/gateway/instAccess",
+    "/gateway/instWriteAccess",
+    "/gateway/logging/userAcceptance",
+)
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"
     + "|".join(
-        re.escape(reading.template.strip("/").replace("/", ":")).replace(r"\*", "[^:]+")
-        for reading in (*GAP_READINGS, *ICOM_NAMED_READINGS)
+        re.escape(template.strip("/").replace("/", ":")).replace(r"\*", "[^:]+")
+        for template in (
+            *(reading.template for reading in (*GAP_READINGS, *ICOM_NAMED_READINGS)),
+            *NAMED_AFTER_094,
+        )
     )
     + r")(?::source_[^:]+)?$"
 )
+# The binary sensor of the tariff optimisation, renamed after 0.9.4.
+_NAMED_BINARY_SENSORS: Final = re.compile(r"^.+?:application:tbso:enable$")
 
 
 def _named_reading(item: er.RegistryEntry | None) -> bool:
     """A sensor of a reading named after 0.9.3 (X123), which keeps its
     entity ID (N15)."""
+    if item is None:
+        return False
+    if item.domain == "binary_sensor":
+        return _NAMED_BINARY_SENSORS.fullmatch(item.unique_id) is not None
     return (
-        item is not None
-        and item.domain == "sensor"
+        item.domain == "sensor"
         and _NAMED_READINGS.fullmatch(item.unique_id) is not None
     )
 

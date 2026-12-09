@@ -932,6 +932,15 @@
     "Maintenance request": "Onderhoudsverzoek",
     "First maintenance request": "Eerste onderhoudsverzoek",
     "Locking fault": "Vergrendelende storing",
-    "set up by a newer version, not used here": "ingesteld door een nieuwere versie, hier niet gebruikt"
+    "set up by a newer version, not used here": "ingesteld door een nieuwere versie, hier niet gebruikt",
+    "Holiday active (device report)": "Vakantie actief (volgens het toestel)",
+    "Installer access": "Installateurstoegang",
+    "Installer write access": "Schrijftoegang installateur",
+    "Logging accepted": "Logging geaccepteerd",
+    "Flue gas temperature (system sensor)": "Rookgastemperatuur (systeemvoeler)",
+    "Return temperature (system sensor)": "Retourtemperatuur (systeemvoeler)",
+    "Supply temperature T1": "Aanvoertemperatuur T1",
+    "Supply setpoint T1": "Instelwaarde aanvoer T1",
+    "Tariff optimization active": "Tariefoptimalisatie actief"
   }
 }
