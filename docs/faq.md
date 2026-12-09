@@ -88,6 +88,14 @@ link to the official error-code search; the installation and service manual of
 your appliance has the complete list, and the appliance display remains
 authoritative. See [faults and notifications](faults.md#decoding-codes).
 
+## Bosch Smart Home thermostats change my boiler. What does Home Assistant show?
+
+Comfort heat and the energy saving function of Bosch Smart Home change the
+temporary room setpoint of heating circuit 1, shown as the sensor **Heating
+circuit 1 – Temporary room setpoint**; -1 means that the time program applies.
+They only work while the circuit follows its time program, so leave it on
+automatic. See [Bosch Smart Home thermostats](bosch-smart-home.md).
+
 ## Is it an official integration?
 
 No. It is an independent community project under the MIT License, not
