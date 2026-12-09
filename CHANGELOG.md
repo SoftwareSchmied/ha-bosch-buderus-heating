@@ -8,6 +8,8 @@ Versioning after its first tagged preview.
 ### Fixed
 
 - **Hot water mode "follow the heating program":** a KM200 that offers the hot water mode `HCprogram` now shows it in the selection *Hot water operation mode* with its own name in every language, as the sensor and the water heater already did; the diagnostics no longer count it as an unknown option. I tested this with simulated answers.
+- **iCom with cloud and local access: activity of a heating circuit:** the calculated values did not see the readings the local access reads because the cloud refuses them, so a heating circuit whose pump modulation only the local access delivers had no *Activity (calculated)* and the diagnostics listed its pump as missing (`activity_inputs_missing`). They now use these local readings as well; the activity sensor appears as soon as the first local answer is there, without a reload, so **a new entity can show up** on such systems. A reading the cloud delivers still goes first. I tested this with simulated answers.
+- **iCom local access: the firmware answer no longer counts as a wrong password:** `/gateway/firmware` answers with content that cannot be decrypted on every iCom gateway whose survey I could look at, while all other answers decrypt. That answer now counts as a fault of this one path and never towards the stop of the local access for wrong passwords (two undecryptable answers in a row); two such answers of other paths still stop it. I tested this with a simulated gateway.
 
 ## [0.9.4] - 2026-12-07
 

@@ -93,7 +93,10 @@ def _read_error(path: str, error: IcomError) -> PointTError:
         return ResourceForbidden(path, status or 403)
     if problem is IcomProblem.TIMEOUT:
         return RequestTimeout(request_sent=True)
-    if problem in (IcomProblem.EMPTY, IcomProblem.UNUSABLE):
+    if problem in (IcomProblem.EMPTY, IcomProblem.UNUSABLE) or (
+        problem is IcomProblem.UNDECRYPTABLE and path in icom_source.UNDECRYPTABLE_PATHS
+    ):
+        # An answer no gateway decrypts for this path is its fault alone.
         return InvalidPayload("The gateway's answer is no resource")
     if problem is IcomProblem.HTTP_ERROR and status is not None:
         return UnexpectedHttpStatus(status)
