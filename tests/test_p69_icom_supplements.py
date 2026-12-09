@@ -172,15 +172,16 @@ def test_the_list_holds_every_row_of_the_report() -> None:
 
 
 def test_the_periods() -> None:
-    """Measured values every minute, counters and texts every five minutes,
-    the readings disabled by default every 15 minutes."""
+    """Measured values every two minutes (GA96 Q5: never faster than the
+    local access reads anything), counters and texts every five minutes, the
+    readings disabled by default every 15 minutes."""
     paths = expand(CIRCUITS)
     assert paths[PUMP] == paths[SUPPLY] == paths[PRIMARY_PUMP] == LIVE
     assert paths["/dhwCircuits/dhw1/waterFlow"] == LIVE
     assert paths[STATUS] == paths[HEATING_TIME] == paths[DHW_TIME] == SLOW
     # Enabled, yet every 15 minutes: the gateway's access readings.
     assert {paths[path] for path in GATEWAY_READINGS} == {RARE}
-    assert (LIVE, SLOW, RARE) == (60.0, 300.0, 900.0)
+    assert (LIVE, SLOW, RARE) == (120.0, 300.0, 900.0)
 
 
 def test_circuits_come_from_the_gateway() -> None:
@@ -234,8 +235,8 @@ def test_a_reading_is_read_in_its_period_and_shown_three_periods() -> None:
     assert readings.due(2.0) == [NOMINAL]
     assert readings.next_due() == 0.0
     readings.answered(NOMINAL, _number(NOMINAL, 12, "kW"), 2.0, NOW)
-    assert readings.due(60.0) == []
-    assert readings.due(61.0) == [PUMP]
+    assert readings.due(LIVE) == []
+    assert readings.due(1.0 + LIVE) == [PUMP]
     assert set(readings.current(100.0)) == {PUMP, NOMINAL}
     assert set(readings.current(1.0 + EXPIRY_PERIODS * LIVE)) == {NOMINAL}
     assert readings.expiries(1.0) == [EXPIRY_PERIODS * LIVE, 2.0 + 3 * RARE - 1.0]

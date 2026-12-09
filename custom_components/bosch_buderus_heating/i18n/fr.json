@@ -17,7 +17,8 @@
       "pending": "Les modifications ne sont écrites que lorsque vous sélectionnez Appliquer.",
       "reopen": "Veuillez fermer puis rouvrir la boîte de dialogue.",
       "reloadFailed": "Impossible de recharger les valeurs.",
-      "hybrid": "Hybride"
+      "hybrid": "Hybride",
+      "off": "Arrêt"
     },
     "holiday": {
       "date": "Date",

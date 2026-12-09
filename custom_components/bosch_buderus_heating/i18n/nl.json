@@ -17,7 +17,8 @@
       "pending": "Wijzigingen worden pas geschreven wanneer je Toepassen selecteert.",
       "reopen": "Sluit het dialoogvenster en open het opnieuw.",
       "reloadFailed": "De waarden konden niet opnieuw worden geladen.",
-      "hybrid": "Hybride"
+      "hybrid": "Hybride",
+      "off": "Uit"
     },
     "holiday": {
       "date": "Datum",

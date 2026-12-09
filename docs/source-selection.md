@@ -458,4 +458,7 @@ first answer is announced once, by the cloud.
 
 Each row is covered by a test. Diagnostics show per installation how many
 eligible entity sources use local or cloud values and why cloud values are
-used (`cloud_reasons`).
+used (`cloud_reasons`). A local answer that is the marker of a sensor that is
+not there (an open input, `open` or its tenth such as -3276.8, and `na` of
+the system pressure) counts as `sensor_missing` instead of `local_invalid`:
+an expected answer of a plant without that sensor, no fault and no warning.

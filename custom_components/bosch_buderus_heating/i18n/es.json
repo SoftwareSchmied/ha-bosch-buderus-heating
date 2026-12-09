@@ -17,7 +17,8 @@
       "pending": "Los cambios solo se escriben cuando seleccionas Aplicar.",
       "reopen": "Cierra y vuelve a abrir el cuadro de diálogo.",
       "reloadFailed": "No se pudieron volver a cargar los valores.",
-      "hybrid": "Híbrido"
+      "hybrid": "Híbrido",
+      "off": "Apagado"
     },
     "holiday": {
       "date": "Fecha",

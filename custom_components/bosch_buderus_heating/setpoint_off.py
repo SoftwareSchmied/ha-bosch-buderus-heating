@@ -19,6 +19,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
+from .hc_controls_extra import room_influence_off
 from .numbers import finite
 from .pointt import Resource
 
@@ -85,8 +86,13 @@ def icom_circuit_off(resource: Resource, mode: Resource | None) -> bool:
 def reported_off(
     resource: Resource, *, icom: bool = False, mode: Resource | None = None
 ) -> bool:
-    """Whether the reading is the setpoint "off" (either rule)."""
-    return declared_off(resource) or (icom and icom_circuit_off(resource, mode))
+    """Whether the reading is the setpoint "off" (either rule), or a room
+    influence of 0 (GA96 Q6: no room influence)."""
+    return (
+        declared_off(resource)
+        or (icom and icom_circuit_off(resource, mode))
+        or room_influence_off(resource)
+    )
 
 
 # The setpoint the off command writes in each operating mode.

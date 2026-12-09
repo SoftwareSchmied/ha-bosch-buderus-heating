@@ -17,7 +17,8 @@
       "pending": "Spremembe se zapišejo šele, ko izberete Uporabi.",
       "reopen": "Zaprite pogovorni okvir in ga znova odprite.",
       "reloadFailed": "Vrednosti ni bilo mogoče znova naložiti.",
-      "hybrid": "Hibrid"
+      "hybrid": "Hibrid",
+      "off": "Izklopljeno"
     },
     "holiday": {
       "date": "Datum",

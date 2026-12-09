@@ -17,7 +17,8 @@
       "pending": "As alterações só são gravadas quando selecionar Aplicar.",
       "reopen": "Feche e volte a abrir a caixa de diálogo.",
       "reloadFailed": "Não foi possível recarregar os valores.",
-      "hybrid": "Híbrido"
+      "hybrid": "Híbrido",
+      "off": "Desligado"
     },
     "holiday": {
       "date": "Data",

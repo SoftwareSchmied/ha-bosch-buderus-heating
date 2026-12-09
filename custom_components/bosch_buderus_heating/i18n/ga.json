@@ -17,7 +17,8 @@
       "pending": "Ní scríobhtar athruithe ach nuair a roghnaíonn tú Cuir i bhfeidhm.",
       "reopen": "Dún an dialóg agus oscail arís í.",
       "reloadFailed": "Níorbh fhéidir na luachanna a athlódáil.",
-      "hybrid": "Hibrideach"
+      "hybrid": "Hibrideach",
+      "off": "As"
     },
     "holiday": {
       "date": "Dáta",

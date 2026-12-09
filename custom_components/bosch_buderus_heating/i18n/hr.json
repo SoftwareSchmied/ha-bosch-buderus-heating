@@ -17,7 +17,8 @@
       "pending": "Promjene se zapisuju tek kada odaberete Primijeni.",
       "reopen": "Zatvorite i ponovno otvorite dijalog.",
       "reloadFailed": "Vrijednosti se nisu mogle ponovno učitati.",
-      "hybrid": "Hibrid"
+      "hybrid": "Hibrid",
+      "off": "Isključeno"
     },
     "holiday": {
       "date": "Datum",

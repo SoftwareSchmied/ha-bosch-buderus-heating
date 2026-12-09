@@ -77,6 +77,7 @@ from .configuration import (
 )
 from .connection_runtime import ConnectionRuntime, SourceContext
 from .const import DOMAIN
+from .entity_use import entity_use
 from .gateway_identity import GatewayNamespace
 from .icom_access import (
     IDENTITY_UNVERIFIED,
@@ -116,6 +117,7 @@ from .icom_supplements import (
     SupplementReading,
     SupplementReadings,
     expand,
+    paced,
     wanted,
 )
 from .icom_write import LocalWriteStats
@@ -356,6 +358,8 @@ class IcomSource:
         self._view_read_at: float | None = None
         # P69: the readings the cloud refuses, read here for its entities.
         self.supplements = SupplementReadings()
+        # GA96 (Q5): the entity use the plan of the supplements followed.
+        self._supplement_use: tuple[frozenset[str], frozenset[str]] | None = None
         self._supplement_plan_at: float | None = None
         self._surveys_seen = 0
         # X153: circuit directories missing in a row after they listed circuits.
@@ -1585,15 +1589,35 @@ class IcomSource:
             results = inventory.results()
             self.supplements.survey(results, now)
             self._survey_records(results, now)
+        use = self._entity_use()
         if (
             self._supplement_plan_at is not None
             and now - self._supplement_plan_at < SUPPLEMENT_PLAN_PERIOD
+            and _same_use(use, self._supplement_use)
         ):
             return
         self._supplement_plan_at = now
         view = self._cloud_view()
-        if view is not None:
-            self.supplements.plan(wanted(expand(self._circuits), view), now)
+        if view is None:
+            return
+        # GA96 (Q5): the use in Home Assistant is part of the plan; a change
+        # (an entity enabled or disabled) plans again at once.
+        self._supplement_use = use
+        paths = wanted(expand(self._circuits), view)
+        if use is not None:
+            paths = paced(paths, unused=use[0], noted=use[1])
+        self.supplements.plan(paths, now)
+
+    def _entity_use(self) -> tuple[frozenset[str], frozenset[str]] | None:
+        """The paths of this gateway only disabled entities show and the ones
+        of the entities Home Assistant knows (``entity_use``); None before
+        the gateway is known."""
+        access = self._access
+        if access is None:
+            return None
+        factory = self.connection.factory
+        use = entity_use(factory.hass, factory.entry)
+        return use.disabled_paths(access.gateway_id), use.noted_paths(access.gateway_id)
 
     def _survey_records(self, results: Mapping[str, str], now: float) -> None:
         """X153: a path of the own reads that a survey of the tree answered
@@ -1839,6 +1863,17 @@ class IcomSource:
                 )
         # X105: the check cache of the published states is not needed any more.
         forget_validated(self.binding.connection_id)
+
+
+def _same_use(
+    use: tuple[frozenset[str], frozenset[str]] | None,
+    before: tuple[frozenset[str], frozenset[str]] | None,
+) -> bool:
+    """Whether the entity use is the one the plan followed (``entity_use``
+    replaces its sets on a change, so their identity tells it)."""
+    if use is None or before is None:
+        return use is before
+    return use[0] is before[0] and use[1] is before[1]
 
 
 def _transient(stage: int, due: float, now: float) -> dict[str, int] | None:

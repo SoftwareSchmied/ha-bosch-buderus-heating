@@ -47,6 +47,7 @@ from .observations import (
     from_cloud_snapshot,
     from_local_observation,
     is_working_time,
+    missing_sensor_marker,
     pair_for_path,
 )
 
@@ -1195,6 +1196,10 @@ def _local_value(
     if item.status is ValueStatus.UNSUPPORTED:
         return None, "shape_differs"  # a shape this reading cannot take
     if item.status is not ValueStatus.VALID:
+        # GA96 (F5): the marker of a sensor that is not there is told apart
+        # (``sensor_missing``): expected on such a plant, no fault.
+        if missing_sensor_marker(observation.data, observation.request.path):
+            return None, "sensor_missing"
         return None, "local_invalid"
     if item.parts:
         return None, "shape_differs"

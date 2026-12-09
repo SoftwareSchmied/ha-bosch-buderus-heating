@@ -17,7 +17,8 @@
       "pending": "Ændringer skrives først, når du vælger Anvend.",
       "reopen": "Luk dialogen, og åbn den igen.",
       "reloadFailed": "Værdierne kunne ikke indlæses igen.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Fra"
     },
     "holiday": {
       "date": "Dato",

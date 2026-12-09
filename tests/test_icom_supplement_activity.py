@@ -126,7 +126,8 @@ async def test_without_a_local_answer_the_pump_stays_missing(hass) -> None:
 async def test_a_cloud_reading_of_the_pump_goes_first(hass) -> None:
     coordinator = _coordinator(hass, {PUMP: _pump(40.0)})
     cloud = _pump(55.0).resource
-    coordinator.data[PUMP] = ResourceSnapshot(cloud, True, NOW)
+    # Read now (a cloud reading past its validity limit would not count).
+    coordinator.data[PUMP] = ResourceSnapshot(cloud, True, datetime.now(UTC))
     reading = read(coordinator, PUMP)
     assert reading is not None and reading.value == 55.0
 
