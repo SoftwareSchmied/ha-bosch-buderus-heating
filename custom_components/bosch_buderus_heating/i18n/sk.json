@@ -17,7 +17,8 @@
       "pending": "Zmeny sa zapíšu až po výbere Použiť.",
       "reopen": "Zatvorte a znova otvorte okno.",
       "reloadFailed": "Hodnoty sa nepodarilo znova načítať.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Vypnuté"
     },
     "holiday": {
       "date": "Dátum",
@@ -932,6 +933,17 @@
     "Maintenance request": "Požiadavka na údržbu",
     "First maintenance request": "Prvá požiadavka na údržbu",
     "Locking fault": "Porucha s uzamknutím",
-    "set up by a newer version, not used here": "nastavené novšou verziou, tu sa nepoužíva"
+    "set up by a newer version, not used here": "nastavené novšou verziou, tu sa nepoužíva",
+    "Holiday active (device report)": "Dovolenka aktívna (podľa zariadenia)",
+    "Installer access": "Prístup servisného technika",
+    "Installer write access": "Prístup servisného technika na zápis",
+    "Logging accepted": "Protokolovanie povolené",
+    "Flue gas temperature (system sensor)": "Teplota spalín (systémový snímač)",
+    "Return temperature (system sensor)": "Vratná teplota (systémový snímač)",
+    "Supply temperature T1": "Výstupná teplota T1",
+    "Supply setpoint T1": "Požadovaná výstupná teplota T1",
+    "Tariff optimization active": "Optimalizácia tarify aktívna",
+    "Heat source info (entries)": "Informácie o zdroji tepla (položky)",
+    "Heat source delay timers (entries)": "Časovače oneskorenia zdroja tepla (položky)"
   }
 }

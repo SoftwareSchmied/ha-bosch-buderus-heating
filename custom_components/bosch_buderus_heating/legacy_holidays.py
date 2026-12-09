@@ -29,6 +29,29 @@ ICOM_EMPTY_PERIODS = frozenset(
 ICOM_ACTIVE_PATTERN = re.compile(
     r"/(?:heatingCircuits/hc[1-9][0-9]*|dhwCircuits/dhw[1-9][0-9]*)/holidayMode/activated"
 )
+_REPORTED_ON = re.compile(r"hm[1-9][0-9]{0,2}|on", re.IGNORECASE)
+
+
+def reported_holiday(resource: Resource | None) -> bool | None:
+    """The holiday state a circuit reports itself (``…/holidayMode/activated``):
+    on for a holiday slot (``hmN``) or "on" (a circuit on a CAN bus, within
+    or outside its period), off for an empty text or "off", in any case;
+    anything else is unknown."""
+    if (
+        resource is None
+        or not resource.has_value
+        or resource.has_values
+        or not isinstance(resource.value, str)
+    ):
+        return None
+    token = resource.value.strip()
+    if _REPORTED_ON.fullmatch(token):
+        return True
+    if token.casefold() in ("", "off"):
+        return False
+    return None
+
+
 # P17b (P17.2 k): the holiday period of a heating circuit on a CAN bus.
 CAN_PERIOD_PATTERN = re.compile(r"/heatingCircuits/hc[1-9][0-9]*/holidayMode/startStop")
 _CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]*")

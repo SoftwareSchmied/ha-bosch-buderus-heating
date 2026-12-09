@@ -17,7 +17,8 @@
       "pending": "Ändringar skrivs först när du väljer Tillämpa.",
       "reopen": "Stäng och öppna dialogrutan igen.",
       "reloadFailed": "Värdena kunde inte läsas in igen.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Av"
     },
     "holiday": {
       "date": "Datum",
@@ -932,6 +933,17 @@
     "Maintenance request": "Underhållsbegäran",
     "First maintenance request": "Första underhållsbegäran",
     "Locking fault": "Låsande fel",
-    "set up by a newer version, not used here": "konfigurerad av en nyare version, används inte här"
+    "set up by a newer version, not used here": "konfigurerad av en nyare version, används inte här",
+    "Holiday active (device report)": "Semester aktiv (enligt enheten)",
+    "Installer access": "Installatörsåtkomst",
+    "Installer write access": "Installatörens skrivåtkomst",
+    "Logging accepted": "Loggning godkänd",
+    "Flue gas temperature (system sensor)": "Rökgastemperatur (systemgivare)",
+    "Return temperature (system sensor)": "Returtemperatur (systemgivare)",
+    "Supply temperature T1": "Framledningstemperatur T1",
+    "Supply setpoint T1": "Börvärde framledning T1",
+    "Tariff optimization active": "Tariffoptimering aktiv",
+    "Heat source info (entries)": "Värmekällans info (poster)",
+    "Heat source delay timers (entries)": "Värmekällans fördröjningstimrar (poster)"
   }
 }

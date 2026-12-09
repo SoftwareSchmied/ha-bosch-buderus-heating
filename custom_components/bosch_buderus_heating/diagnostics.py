@@ -55,8 +55,10 @@ from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
 from .entity_gaps import entities_without_value
+from .entry_reloads import diagnostics as entry_setup_diagnostics
 from .firmware_updates import existing_tracker
 from .heat_generator_sensor import heat_generator_diagnostics
+from .heat_source_lists import resource_structure
 from .holidays import (
     parse_holiday_state,
     parse_holiday_write_configuration,
@@ -143,7 +145,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 53
+DIAGNOSTICS_SCHEMA_VERSION = 54
 # X147: the first field of a device's diagnostics (English, like the rest).
 DEVICE_DIAGNOSTICS_NOTE = (
     "This file covers one device only. The paths, the answers of the gateway "
@@ -214,6 +216,9 @@ async def async_get_config_entry_diagnostics(
         "cloud_sign_in_attempts": await _local_setup_attempts(
             hass, entry.entry_id, cloud=True
         ),
+        # Schema 54 (GA96, Q9): the setups of the entry since Home Assistant
+        # started, each with its time and a fixed reason.
+        "entry_setups": entry_setup_diagnostics(hass, entry.entry_id),
     }
     if isinstance(runtime, ManagedEntry):
         return _managed_diagnostics(base, runtime)
@@ -1451,6 +1456,13 @@ def _capability_diagnostics(
             else {}
         ),
         "values_count": len(resource.values),
+        # GA96 (Q4): of the lists of a heat source the field names and the
+        # number of entries per kind, never a value.
+        **(
+            {"entry_structure": shape}
+            if (shape := resource_structure(resource)) is not None
+            else {}
+        ),
         "references_count": len(resource.references),
         "allowed_values_count": len(resource.metadata.allowed_values),
         "has_minimum": resource.metadata.minimum is not None,

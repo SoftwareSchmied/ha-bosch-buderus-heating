@@ -6,7 +6,9 @@ in 0.9.3-beta.8 (X67) and the period sensors of an iCom heat pump (X113)
 therefore stay disabled on an installation that registered them before. So
 do the supply temperature setpoint of an iCom heating circuit, the power and
 flue gas temperature of its heat source and the second hot water temperature,
-unnamed disabled readings before 0.9.4 (P98, #166).
+unnamed disabled readings before 0.9.4 (P98, #166), and the installer access
+and logging readings of an iCom gateway with its tariff optimisation, after
+0.9.4.
 
 At the first start of a config entry with a version that brings a round,
 every entity of the entry whose unique ID matches the fixed list of that
@@ -167,10 +169,22 @@ P98_PROMOTED: Final[Mapping[str, tuple[str, ...]]] = {
         _GW + r"system:sensors:temperatures:hotWater_t2",
     ),
 }
+# The round after 0.9.4: the installer access and logging readings of an
+# iCom gateway and its tariff optimisation (on or off, the tariff number),
+# disabled or unnamed readings before.
+ICOM_ACCESS_ROUND: Final = "icom_access_tariff"
+ICOM_ACCESS_PROMOTED: Final[Mapping[str, tuple[str, ...]]] = {
+    "sensor": (
+        _GW + r"gateway:(?:instAccess|instWriteAccess|logging:userAcceptance)",
+        _GW + r"application:tbso:electricity:tariffID",
+    ),
+    "binary_sensor": (_GW + r"application:tbso:enable",),
+}
 # Each round with its list, in the order they run.
 ROUNDS: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
     ROUND: PROMOTED,
     P98_ROUND: P98_PROMOTED,
+    ICOM_ACCESS_ROUND: ICOM_ACCESS_PROMOTED,
 }
 _COMPILED: Final = {
     name: {

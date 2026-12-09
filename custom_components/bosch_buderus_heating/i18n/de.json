@@ -17,7 +17,8 @@
       "pending": "Änderungen werden erst mit Übernehmen geschrieben.",
       "reopen": "Bitte schließe den Dialog und öffne ihn erneut.",
       "reloadFailed": "Die Werte konnten nicht neu geladen werden.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Aus"
     },
     "holiday": {
       "date": "Datum",

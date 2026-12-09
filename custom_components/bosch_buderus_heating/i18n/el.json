@@ -17,7 +17,8 @@
       "pending": "Οι αλλαγές εγγράφονται μόνο όταν επιλέξετε Εφαρμογή.",
       "reopen": "Κλείστε και ανοίξτε ξανά το παράθυρο.",
       "reloadFailed": "Δεν ήταν δυνατή η επαναφόρτωση των τιμών.",
-      "hybrid": "Υβριδικό"
+      "hybrid": "Υβριδικό",
+      "off": "Ανενεργό"
     },
     "holiday": {
       "date": "Ημερομηνία",
@@ -932,6 +933,17 @@
     "Maintenance request": "Αίτημα συντήρησης",
     "First maintenance request": "Πρώτο αίτημα συντήρησης",
     "Locking fault": "Βλάβη με κλείδωμα",
-    "set up by a newer version, not used here": "ρυθμίστηκε από νεότερη έκδοση, δεν χρησιμοποιείται εδώ"
+    "set up by a newer version, not used here": "ρυθμίστηκε από νεότερη έκδοση, δεν χρησιμοποιείται εδώ",
+    "Holiday active (device report)": "Διακοπές ενεργές (κατά τη συσκευή)",
+    "Installer access": "Πρόσβαση τεχνικού",
+    "Installer write access": "Πρόσβαση εγγραφής τεχνικού",
+    "Logging accepted": "Καταγραφή αποδεκτή",
+    "Flue gas temperature (system sensor)": "Θερμοκρασία καυσαερίων (αισθητήρας συστήματος)",
+    "Return temperature (system sensor)": "Θερμοκρασία επιστροφής (αισθητήρας συστήματος)",
+    "Supply temperature T1": "Θερμοκρασία προσαγωγής T1",
+    "Supply setpoint T1": "Τιμή ρύθμισης προσαγωγής T1",
+    "Tariff optimization active": "Βελτιστοποίηση τιμολογίου ενεργή",
+    "Heat source info (entries)": "Πληροφορίες πηγής θερμότητας (εγγραφές)",
+    "Heat source delay timers (entries)": "Χρονοδιακόπτες καθυστέρησης πηγής θερμότητας (εγγραφές)"
   }
 }

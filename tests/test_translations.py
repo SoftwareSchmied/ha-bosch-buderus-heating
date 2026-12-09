@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating import (
     control_presentation,
     fault_texts,
     faults,
+    heat_source_lists,
     i18n,
     local_only,
     name_translations,
@@ -130,6 +131,8 @@ def code_texts() -> dict[str, str]:
     pairs.extend(rrc_devices.TYPE_LABELS.values())
     pairs.extend(rrc_contracts.texts())
     pairs.append(rrc_devices.UNKNOWN_TYPE_LABEL)
+    # GA96 (Q4): the counts of the lists of a heat source.
+    pairs.extend((heat_source_lists.INFO_NAMES, heat_source_lists.DELAY_TIMER_NAMES))
     pairs.extend(
         entity.names
         for entity in (

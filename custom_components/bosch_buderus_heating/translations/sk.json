@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Podľa programu vykurovania"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Vyrobená energia chladenia"
       },
       "tariff_id": {
-        "name": "ID tarify"
+        "name": "Číslo tarify (optimalizácia tarify)"
       },
       "cooling_switch_program": {
         "name": "Časový program chladenia",
@@ -4986,7 +4987,7 @@
         "name": "Prietok vykurovacieho okruhu 1 pod rozsahom merania (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variabilná tarifa aktívna"
+        "name": "Optimalizácia tarify aktívna"
       },
       "tbso_optimised_hour": {
         "name": "Optimalizovaná hodina SmartGrid"

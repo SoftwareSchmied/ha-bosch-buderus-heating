@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Comfort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Verwarmingstijdprogramma volgen"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Opgewekte koelenergie"
       },
       "tariff_id": {
-        "name": "Tarief-ID"
+        "name": "Tariefnummer (tariefoptimalisatie)"
       },
       "cooling_switch_program": {
         "name": "Koeltijdprogramma",
@@ -4986,7 +4987,7 @@
         "name": "Debiet verwarmingscircuit 1 onder het meetbereik (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variabel tarief actief"
+        "name": "Tariefoptimalisatie actief"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-geoptimaliseerd uur"

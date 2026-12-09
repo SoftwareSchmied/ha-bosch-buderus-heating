@@ -630,7 +630,7 @@ welcome.
 | --- | --- | --- | --- | --- |
 | Heating curve base point | `heatCurveMin` | number | enabled | writable, minimum and maximum, a temperature unit |
 | Heating curve end point | `heatCurveMax` | number | enabled | writable, minimum and maximum, a temperature unit |
-| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C |
+| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C; 0 is "off" (no room influence), also below the minimum, and is written only within the limits |
 | Control type | `controlType` | select | **disabled** | writable, at least two advertised values besides `ISRC` |
 
 - **Limits and steps:** the limits and the step come from the gateway;
@@ -774,8 +774,12 @@ refuses the action (see [iCom local access](icom-local-access.md#writing)).
 An iCom gateway is asked during discovery whether its tariff
 optimisation (SmartGrid, TBSO) is on (`/application/tbso/enable`) and for the
 number of its tariff (`/application/tbso/electricity/tariffID`). If it
-answers, the diagnostic entities **Variable tariff active** and **Tariff ID**
-appear, both disabled by default. Both are read every hour, so a
+answers, the diagnostic entities **Tariff optimization active** and **Tariff
+number (tariff optimization)** appear, both enabled by default (an
+installation that had them disabled by the integration gets them enabled
+once, unless *Enable newly added entities* is switched off; their entity IDs
+stay). The tariff number is a number, not an identifier. Both are read every
+hour, so a
 change made in the app shows without a restart; a reading not renewed within
 three hours is not shown. The state is recognised in any upper or lower case
 (for example `On` or `OFF`). The number 0 is the factory setting and means
@@ -2117,7 +2121,7 @@ automatisierten Tests. Rückmeldungen sind willkommen.
 | --- | --- | --- | --- | --- |
 | Heizkurve Fußpunkt | `heatCurveMin` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
 | Heizkurve Endpunkt | `heatCurveMax` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
-| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C |
+| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C; 0 ist „aus“ (kein Raumeinfluss), auch unter dem Minimum, und wird nur innerhalb der Grenzen geschrieben |
 | Regelungsart | `controlType` | Auswahl | **deaktiviert** | schreibbar, mindestens zwei gemeldete Werte außer `ISRC` |
 
 - **Grenzen und Schritte:** Grenzen und Schrittweite kommen vom Gateway;
@@ -2270,8 +2274,12 @@ Die Integration fragt ein iCom-Gateway bei der Erkennung, ob seine
 Tarifoptimierung (SmartGrid, TBSO) eingeschaltet ist
 (`/application/tbso/enable`), und nach der Nummer seines Tarifs
 (`/application/tbso/electricity/tariffID`). Antwortet es, erscheinen die
-Diagnose-Entitäten **Variabler Tarif aktiv** und **Tarif-ID**, beide
-standardmäßig deaktiviert. Beide werden stündlich gelesen, sodass
+Diagnose-Entitäten **Tarifoptimierung aktiv** und **Tarifnummer
+(Tarifoptimierung)**, beide standardmäßig aktiviert (eine Installation, bei
+der die Integration sie deaktiviert hatte, bekommt sie einmalig aktiviert,
+außer „Neu hinzugefügte Entitäten aktivieren“ ist ausgeschaltet; ihre
+Entity-IDs bleiben). Die Tarifnummer ist eine Nummer, keine Kennung. Beide
+werden stündlich gelesen, sodass
 eine Änderung in der App ohne Neustart sichtbar wird; eine Lesung, die drei
 Stunden lang nicht erneuert wurde, wird nicht angezeigt. Der Zustand wird
 unabhängig von Groß- und Kleinschreibung erkannt (etwa `On` oder `OFF`). Die

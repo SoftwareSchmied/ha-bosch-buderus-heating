@@ -26,7 +26,7 @@ answers, and a new writing path is expected, untested on a real installation.
 | Schedules and holidays | Weekly schedule editor, holiday calendar, older holiday formats of iCom and WDDW2 (see [holiday periods](holiday-periods.md)) | Editing switch points on a real room controller |
 | Room controllers | Everyday functions confirmed on a TC100.2 (see [room controllers](room-controllers.md)) | CT200 and the other functions on real controllers |
 | Further devices | Wallboxes, air conditioners, dehumidifiers, air purifiers, water heaters and water softeners (see [device families](device-support-plan.md)) | Several controls are untested on real devices |
-| Diagnostics | Automatically redacted download per entry and per device, schema 53 (see [diagnostics](diagnostics.md)) | Observe more real support cases |
+| Diagnostics | Automatically redacted download per entry and per device, schema 54 (see [diagnostics](diagnostics.md)) | Observe more real support cases |
 | Tests and checks | At least 95 percent coverage; HACS, hassfest and CodeQL; the full suite on Home Assistant 2026.5.4, 2026.9.2 and the current release | – |
 
 ## Accepted deviations

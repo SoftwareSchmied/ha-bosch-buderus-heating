@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfor",
           "ownprogram": "Automatski",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Prema programu grijanja"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Proizvedena energija hlađenja"
       },
       "tariff_id": {
-        "name": "ID tarife"
+        "name": "Broj tarife (optimizacija tarife)"
       },
       "cooling_switch_program": {
         "name": "Vremenski program hlađenja",
@@ -4986,7 +4987,7 @@
         "name": "Protok kruga grijanja 1 ispod mjernog područja (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Promjenjiva tarifa aktivna"
+        "name": "Optimizacija tarife aktivna"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid optimirani sat"

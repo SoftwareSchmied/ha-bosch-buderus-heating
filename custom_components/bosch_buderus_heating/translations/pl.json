@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Automatyczny",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Zgodnie z programem grzania"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Wytworzona energia chłodnicza"
       },
       "tariff_id": {
-        "name": "Identyfikator taryfy"
+        "name": "Numer taryfy (optymalizacja taryfy)"
       },
       "cooling_switch_program": {
         "name": "Program czasowy chłodzenia",
@@ -4986,7 +4987,7 @@
         "name": "Przepływ w obiegu grzewczym 1 poniżej zakresu pomiarowego (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Taryfa zmienna aktywna"
+        "name": "Optymalizacja taryfy aktywna"
       },
       "tbso_optimised_hour": {
         "name": "Godzina zoptymalizowana SmartGrid"

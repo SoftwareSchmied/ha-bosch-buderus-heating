@@ -17,7 +17,8 @@
       "pending": "Le modifiche vengono scritte solo quando selezioni Applica.",
       "reopen": "Chiudi e riapri la finestra di dialogo.",
       "reloadFailed": "Non è stato possibile ricaricare i valori.",
-      "hybrid": "Ibrido"
+      "hybrid": "Ibrido",
+      "off": "Spento"
     },
     "holiday": {
       "date": "Data",
@@ -932,6 +933,17 @@
     "Maintenance request": "Richiesta di manutenzione",
     "First maintenance request": "Prima richiesta di manutenzione",
     "Locking fault": "Anomalia con interblocco",
-    "set up by a newer version, not used here": "configurato da una versione più recente, non usato qui"
+    "set up by a newer version, not used here": "configurato da una versione più recente, non usato qui",
+    "Holiday active (device report)": "Vacanza attiva (secondo il dispositivo)",
+    "Installer access": "Accesso installatore",
+    "Installer write access": "Accesso in scrittura installatore",
+    "Logging accepted": "Registrazione accettata",
+    "Flue gas temperature (system sensor)": "Temperatura fumi (sonda di sistema)",
+    "Return temperature (system sensor)": "Temperatura di ritorno (sonda di sistema)",
+    "Supply temperature T1": "Temperatura di mandata T1",
+    "Supply setpoint T1": "Setpoint di mandata T1",
+    "Tariff optimization active": "Ottimizzazione tariffaria attiva",
+    "Heat source info (entries)": "Info fonte di calore (voci)",
+    "Heat source delay timers (entries)": "Timer di ritardo fonte di calore (voci)"
   }
 }

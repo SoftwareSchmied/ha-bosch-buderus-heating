@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Auto",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Wie Zeitprogramm für Heizung"
         }
       },
       "season_switching": {
@@ -4592,7 +4593,7 @@
         "name": "Erzeugte Kühlenergie"
       },
       "tariff_id": {
-        "name": "Tarif-ID"
+        "name": "Tarifnummer (Tarifoptimierung)"
       },
       "cooling_switch_program": {
         "name": "Zeitprogramm Kühlung",
@@ -4986,7 +4987,7 @@
         "name": "Heizkreis 1 – Durchfluss unter Messbereich (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Variabler Tarif aktiv"
+        "name": "Tarifoptimierung aktiv"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid: optimierte Stunde"
