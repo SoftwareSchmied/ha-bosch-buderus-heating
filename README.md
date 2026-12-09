@@ -29,7 +29,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png">
-  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 26,000 automated tests.">
+  <img src="https://raw.githubusercontent.com/SoftwareSchmied/ha-bosch-buderus-heating/main/docs/images/banner-light.png" width="100%" alt="Bosch/Buderus Home Comfort for Bosch, Buderus, IVT, Junkers, Nefit, Worcester, e.l.m. leblanc and Vulcano heat pumps and boilers. Six highlights: local access with fallback through K40/MX400 and iCom gateways such as the KM200; readings, controls and limits from what the gateway reports; energy and live COP with defrosts and the heat pump's recordings; schedules and holidays; safe changes checked against limits and confirmed by read-back; fault notifications, 19 languages and more than 26,000 automated tests.">
 </picture>
 
 <table>
@@ -63,10 +63,10 @@
 
 | Your app | Brands | Choose at setup |
 |---|---|---|
-| MyBuderus, MyMode | Buderus | Buderus |
-| HomeCom Easy, EasyControl | Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc | Bosch |
-| IVT Anywhere II | IVT | Bosch |
-| no app account | any brand with an iCom or K40/K40RF gateway | Local access only |
+| MyBuderus, MyMode | Buderus | [Buderus](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/sign-in/) |
+| HomeCom Easy, EasyControl | Bosch, Junkers, Nefit, Worcester, Vulcano, e.l.m. leblanc | [Bosch](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/sign-in/) |
+| IVT Anywhere II | IVT | [Bosch](https://softwareschmied.github.io/ha-bosch-buderus-heating/get-started/sign-in/) |
+| no app account | any brand with an iCom or K40/K40RF gateway | [Local access only](https://softwareschmied.github.io/ha-bosch-buderus-heating/local/) |
 
 **What works on which gateway:**
 
