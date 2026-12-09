@@ -5,6 +5,24 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+## [0.9.5-beta.1] - 2026-12-09
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - Pre-release for testing; 0.9.4 stays the stable release. Make a backup before the update. The Marketplace offers this version once beta versions are shown for the integration (*Show beta versions*).
+> - **Holiday state of an iCom circuit:** the unnamed sensor *Activated* (`…/holidayMode/activated`) is removed; each circuit gets the binary sensor *Holiday active (device report)* instead, disabled by default. Automations that used the old sensor need the new one or *Holiday mode active*.
+> - **Room influence 0:** a heating circuit with a room influence of 0 now shows it as unknown with `reported_state: off` instead of 0.
+> - **iCom names and defaults:** several iCom readings get the names of the app; existing entities keep their entity IDs. *Tariff optimization active* and *Tariff number (tariff optimization)* are enabled once, unless *Enable newly added entities* is switched off.
+> - **iCom local access:** the measured values it reads because the cloud refuses them are read every two minutes instead of every minute; readings that only disabled entities show every 15 minutes.
+> - The diagnostics use schema 54. The new fields hold the reasons and times of the setups of the entry and, for the lists of a heat source, field names and counts, never a value.
+
+This beta is mostly about iCom gateways: readings the cloud offers without a name get the names of the app, the gateway reports its installer access, logging consent and the holiday state of each circuit, the local access reads by use and no longer stops on the firmware answer, and the calculated activity of a heating circuit also uses the local readings. A room influence of 0 shows as off, and the hot water mode "follow the heating program" can be selected on a KM200.
+
+**Where I would appreciate help:** if you use an iCom gateway (KM200, KM100, KM50, MB LAN 2) with the local access, please let it run for a day and attach the diagnostics of the entry to an issue (**⋮** next to the entry under "Hubs" → **Download diagnostics**, file name `config_entry-…`). Its `entry_structure` shows the field names of the heat source lists, and `entry_setups` shows when and why the entry was set up again.
+
+Unless an item says otherwise, I tested it with simulated gateways and answers only.
+
 ### Added
 
 - **iCom: holiday state reported by each circuit:** where the gateway reports the holiday state of a heating or hot water circuit (`…/holidayMode/activated`), each circuit gets the diagnostic binary sensor *Holiday active (device report)*, disabled by default; *Holiday mode active* stays the main display. It replaces the unnamed reading *Activated* of earlier versions. With a local iCom access it is read every 15 minutes where the cloud refuses it. I tested this with simulated answers.
