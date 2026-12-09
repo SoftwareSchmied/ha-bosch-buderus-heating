@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfort",
           "ownprogram": "Automatyczny",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Zgodnie z programem grzania"
         }
       },
       "season_switching": {

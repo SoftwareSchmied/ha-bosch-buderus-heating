@@ -168,7 +168,8 @@ HEATING_CIRCUIT_OPERATION_MODE_POLICY = circuit_controls.OPERATION_MODE_POLICY
 DHW_OPERATION_MODE_POLICY = EnumWritePolicy(
     r"^/dhwCircuits/[^/]+/operationMode$",
     frozenset({"stringValue"}),
-    frozenset({"Off", "low", "high", "ownprogram", "eco"}),
+    # "HCprogram": the hot water follows the heating program (KM200).
+    frozenset({"Off", "low", "high", "ownprogram", "eco", "HCprogram"}),
     equivalent_reads=MappingProxyType(
         {"Off": frozenset({"off"}), "off": frozenset({"Off"})}
     ),

@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Komfor",
           "ownprogram": "Automatski",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Prema programu grijanja"
         }
       },
       "season_switching": {

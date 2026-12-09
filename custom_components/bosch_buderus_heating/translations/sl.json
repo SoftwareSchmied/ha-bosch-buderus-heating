@@ -2935,7 +2935,8 @@
           "low": "Eco",
           "high": "Udobno",
           "ownprogram": "Samodejno",
-          "eco": "Eco+"
+          "eco": "Eco+",
+          "follow_heating_program": "Sledi programu ogrevanja"
         }
       },
       "season_switching": {

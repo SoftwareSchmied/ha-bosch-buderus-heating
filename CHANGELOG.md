@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hot water mode "follow the heating program":** a KM200 that offers the hot water mode `HCprogram` now shows it in the selection *Hot water operation mode* with its own name in every language, as the sensor and the water heater already did; the diagnostics no longer count it as an unknown option. I tested this with simulated answers.
+
 ## [0.9.4] - 2026-12-07
 
 > [!IMPORTANT]
