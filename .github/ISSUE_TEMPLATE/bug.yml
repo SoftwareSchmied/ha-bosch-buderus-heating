@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Integration version
-      placeholder: "0.9.4"
+      placeholder: "0.9.5-beta.1"
     validations:
       required: true
   - type: input
