@@ -71,10 +71,10 @@ async def add_without_device(hass, sensor) -> None:
 def device_info_dict(info: Any) -> dict[str, Any]:
     """The set fields of a device info as a plain dictionary.
 
-    Up to Home Assistant 2026.11 a device info is a TypedDict, a dictionary.
-    From 2026.12 it is a dataclass; reading it like a dictionary is deprecated
-    there and fails a test. Its ``as_dict`` leaves out the unset fields, as
-    the TypedDict did.
+    Up to Home Assistant 2026.10 a device info is a TypedDict, a dictionary.
+    From 2026.11 it is a dataclass; from 2026.12 reading it like a dictionary
+    is deprecated and fails a test (``tests/helpers/deprecation_guard.py``).
+    Its ``as_dict`` leaves out the unset fields, as the TypedDict did.
     """
     as_dict = getattr(info, "as_dict", None)
     return as_dict() if callable(as_dict) else dict(info)
