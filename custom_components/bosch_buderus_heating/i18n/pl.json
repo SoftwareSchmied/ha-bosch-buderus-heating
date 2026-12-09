@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Temperatura powrotu (czujnik systemowy)",
     "Supply temperature T1": "Temperatura zasilania T1",
     "Supply setpoint T1": "Wartość zadana zasilania T1",
-    "Tariff optimization active": "Optymalizacja taryfy aktywna"
+    "Tariff optimization active": "Optymalizacja taryfy aktywna",
+    "Heat source info (entries)": "Informacje o źródle ciepła (wpisy)",
+    "Heat source delay timers (entries)": "Timery opóźnienia źródła ciepła (wpisy)"
   }
 }

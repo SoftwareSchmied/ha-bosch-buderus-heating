@@ -6,7 +6,19 @@ cloud requests.
 
 Schema 54 counts a local answer that is the marker of a sensor that is not
 there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
-[source selection](source-selection.md)).
+[source selection](source-selection.md)). It adds `entry_structure` to the
+resource of `/heatSources/{hs}/info` and `/heatSources/delayTimer` and to
+their paths in `tree_inventory`: the number of entries, the number per kind
+(`object`, `string`, ...), the field names of the entries (plain words with
+at most two digits, at most 32) and how many other field names there are,
+never a value. And it adds `entry_setups`: how often the entry was set up
+since Home Assistant started, and the last five setups, each with its time
+(UTC) and a fixed reason: `start` (the first setup while Home Assistant
+starts), `entity_change` (an entity of the entry was enabled; Home Assistant
+reloads the entry about 30 seconds later), `options` (the settings of the
+entry were changed), `reauth` (the cloud sign-in was renewed) or `unknown`
+(any other reload, for example one started in the user interface). A short
+outage of every entity at the time of a setup is that reload.
 
 Schema 53 adds `write_traces` to each gateway, to each entry of
 `wallboxes[]` and `pointt_air_conditioners[]` and to the `bacon` block of

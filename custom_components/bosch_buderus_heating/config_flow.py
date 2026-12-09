@@ -82,6 +82,9 @@ from .coordinator import (
     holiday_today,
 )
 from .data import tokens_to_data
+from .entry_reloads import OPTIONS as RELOAD_OPTIONS
+from .entry_reloads import REAUTH as RELOAD_REAUTH
+from .entry_reloads import note_cause
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
     notification_gateways,
@@ -1122,6 +1125,12 @@ class BoschBuderusConfigFlow(
             arguments["unique_id"] = unique_id
         if title is not None:
             arguments["title"] = title
+        # GA96 (Q9): why the entry is set up anew, for the diagnostics.
+        note_cause(
+            self.hass,
+            entry.entry_id,
+            RELOAD_REAUTH if reason == "reauth_successful" else RELOAD_OPTIONS,
+        )
         result = self.async_update_and_abort(entry, **arguments)
         if (
             not changed

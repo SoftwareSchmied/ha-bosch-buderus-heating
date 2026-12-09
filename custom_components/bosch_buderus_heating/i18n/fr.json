@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Température de retour (sonde système)",
     "Supply temperature T1": "Température de départ T1",
     "Supply setpoint T1": "Consigne de départ T1",
-    "Tariff optimization active": "Optimisation tarifaire active"
+    "Tariff optimization active": "Optimisation tarifaire active",
+    "Heat source info (entries)": "Infos de la source de chaleur (entrées)",
+    "Heat source delay timers (entries)": "Temporisations de la source de chaleur (entrées)"
   }
 }

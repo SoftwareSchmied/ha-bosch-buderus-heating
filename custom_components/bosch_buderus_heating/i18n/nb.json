@@ -942,6 +942,8 @@
     "Return temperature (system sensor)": "Returtemperatur (systemføler)",
     "Supply temperature T1": "Turtemperatur T1",
     "Supply setpoint T1": "Settpunkt for tur T1",
-    "Tariff optimization active": "Tariffoptimalisering aktiv"
+    "Tariff optimization active": "Tariffoptimalisering aktiv",
+    "Heat source info (entries)": "Varmekildeinfo (oppføringer)",
+    "Heat source delay timers (entries)": "Forsinkelsestidtakere for varmekilde (oppføringer)"
   }
 }

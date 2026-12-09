@@ -1176,6 +1176,8 @@ or its live schema does not match the documented type and unit.
 | Operating time Heating | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `ch` | No | No | 15 min |
 | Operating time Cooling | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `cooling` | No | No | 15 min |
 | Operating time Hot water | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `dhw` | No | No | 15 min |
+| Heat source info (entries) (disabled) | Diagnostic sensor; only the number of entries of the list, no content and no attributes; a heat source other than the first adds its number | `/heatSources/{hs}/info` | No | No | 15 min; 30 min with cloud-friendly profile |
+| Heat source delay timers (entries) (disabled) | Diagnostic sensor; only the number of entries of the list, no content and no attributes | `/heatSources/delayTimer` | No | No | 15 min; 30 min with cloud-friendly profile |
 
 Start-counter entities are registered even when the discovered resource has an
 empty or partial startup payload. Pool-heating starts are always created, but
@@ -1199,6 +1201,12 @@ The brine names use the heating-system perspective: `collectorInflowTemp` is
 the fluid leaving the heat pump for the ground collector, while
 `collectorOutflowTemp` is the fluid returning to the heat pump. Per-source
 paths are probed only for IDs actually reported below `/heatSources`.
+
+What the entries of `/heatSources/{hs}/info` and `/heatSources/delayTimer`
+mean is not known yet. Their sensors therefore show only how many entries the
+list has; the [diagnostics](diagnostics.md) add the field names of the
+entries and how many entries of each kind there are, never a value. Neither
+list becomes a generic entity.
 
 ## Readings only the local access provides
 

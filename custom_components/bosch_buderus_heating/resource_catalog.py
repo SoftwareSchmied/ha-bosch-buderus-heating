@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
+from .heat_source_lists import ENTRY_LIST_PATTERN
 from .i18n import localize
 from .legacy_bus_controls import (
     APPLIANCE_TYPE_PATH,
@@ -257,6 +258,9 @@ _NO_ENTITY_PATTERNS = tuple(
         r"^/zones/zone[^/]+$",
         # The holiday state of a circuit: its own binary sensor.
         HOLIDAY_REPORTED_PATTERN,
+        # GA96 (Q4): the lists of a heat source; only their number of
+        # entries is a sensor of its own (``heat_source_lists``).
+        ENTRY_LIST_PATTERN,
     )
 )
 
@@ -904,6 +908,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         # The holiday state a circuit reports itself: a binary sensor of its
         # own (``holiday_reported``), never a generic entity.
         HOLIDAY_REPORTED_PATTERN,
+        # GA96 (Q4): the lists of a heat source: a count of their entries.
+        ENTRY_LIST_PATTERN,
     )
 )
 

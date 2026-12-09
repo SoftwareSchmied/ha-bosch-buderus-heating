@@ -9,6 +9,8 @@ Versioning after its first tagged preview.
 
 - **iCom: holiday state reported by each circuit:** where the gateway reports the holiday state of a heating or hot water circuit (`…/holidayMode/activated`), each circuit gets the diagnostic binary sensor *Holiday active (device report)*, disabled by default; *Holiday mode active* stays the main display. It replaces the unnamed reading *Activated* of earlier versions. With a local iCom access it is read every 15 minutes where the cloud refuses it. I tested this with simulated answers.
 - **iCom: installer access and logging consent of the gateway:** the diagnostic sensors *Installer access*, *Installer write access* and *Logging accepted*, enabled, read every 15 minutes by the local access and only shown (`/gateway` is never written). I tested this with simulated answers.
+- **Heat source lists: number of entries:** where the gateway reports `/heatSources/{hs}/info` or `/heatSources/delayTimer`, the diagnostic sensors *Heat source info (entries)* and *Heat source delay timers (entries)*, disabled by default, show how many entries the list has, without content and without attributes; what the entries mean is not known yet. The diagnostics add their field names and the number of entries per kind, never a value. I tested this with simulated answers.
+- **Diagnostics: setups of the entry:** the diagnostics name the last setups of the entry since Home Assistant started, each with its time and a reason (start, enabled entity, changed settings, renewed sign-in or unknown), so a short outage of all entities can be told apart from a reload. Thanks to Geomo for the history of such short outages. I tested this with simulated answers.
 
 ### Changed
 
