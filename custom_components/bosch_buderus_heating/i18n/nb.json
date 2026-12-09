@@ -17,7 +17,8 @@
       "pending": "Endringer skrives først når du velger Bruk.",
       "reopen": "Lukk og åpne dialogen på nytt.",
       "reloadFailed": "Verdiene kunne ikke lastes på nytt.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Av"
     },
     "holiday": {
       "date": "Dato",

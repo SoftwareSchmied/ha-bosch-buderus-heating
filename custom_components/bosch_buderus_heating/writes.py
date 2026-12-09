@@ -1466,7 +1466,11 @@ def assess_control(
                 and _live_step(resource) is not None
                 else number_policy.step
             ),
-            current_value_issue=_number_value_rejection_reason(
+            # GA96 (Q6): a room influence of 0 is "off", a current value of
+            # its own even below the reported minimum (writing keeps them).
+            current_value_issue=None
+            if hc_controls_extra.room_influence_off(resource)
+            else _number_value_rejection_reason(
                 resource, resource.value if resource.has_value else None
             ),
         )

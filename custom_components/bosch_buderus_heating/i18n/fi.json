@@ -17,7 +17,8 @@
       "pending": "Muutokset kirjoitetaan vasta, kun valitset Käytä.",
       "reopen": "Sulje ikkuna ja avaa se uudelleen.",
       "reloadFailed": "Arvoja ei voitu ladata uudelleen.",
-      "hybrid": "Hybridi"
+      "hybrid": "Hybridi",
+      "off": "Pois"
     },
     "holiday": {
       "date": "Päivämäärä",

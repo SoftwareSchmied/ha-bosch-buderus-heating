@@ -635,6 +635,33 @@ def _local_error_marker(data: ScalarValue, path: str = "") -> bool:
     )
 
 
+# GA96 (F5): the markers of a sensor that is not there: an open input (also as
+# its tenth, see above) and, where the cloud knows it, "na" (not available).
+_MISSING_SENSOR_MARKERS = frozenset({"open"})
+
+
+def missing_sensor_marker(data: object, path: str = "") -> bool:
+    """Whether a local answer is the marker of a sensor that is not there
+    (not connected or not fitted): an expected answer of such a plant, no
+    fault (``_local_error_marker`` decides that it is no reading at all)."""
+    if not isinstance(data, ScalarValue) or not (
+        type(data.value) is int or isinstance(data.value, Decimal)
+    ):
+        return False
+    markers = (
+        _MISSING_SENSOR_MARKERS | {NOT_AVAILABLE_STATE}
+        if path in NOT_AVAILABLE_PATHS
+        else _MISSING_SENSOR_MARKERS
+    )
+    if markers.intersection(data.matched_states):
+        return True
+    value = Decimal(str(data.value))
+    return any(
+        state.name in markers and value == Decimal(str(state.value)) / Decimal(10)
+        for state in data.states
+    )
+
+
 # Unit spellings reported by either interface; anything else stays anonymous.
 _KNOWN_UNITS = frozenset(
     {

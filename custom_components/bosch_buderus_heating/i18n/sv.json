@@ -17,7 +17,8 @@
       "pending": "Ändringar skrivs först när du väljer Tillämpa.",
       "reopen": "Stäng och öppna dialogrutan igen.",
       "reloadFailed": "Värdena kunde inte läsas in igen.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Av"
     },
     "holiday": {
       "date": "Datum",

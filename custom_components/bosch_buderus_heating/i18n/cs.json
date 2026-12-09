@@ -17,7 +17,8 @@
       "pending": "Změny se zapíší až po výběru možnosti Použít.",
       "reopen": "Zavřete prosím dialog a znovu jej otevřete.",
       "reloadFailed": "Hodnoty se nepodařilo znovu načíst.",
-      "hybrid": "Hybrid"
+      "hybrid": "Hybrid",
+      "off": "Vypnuto"
     },
     "holiday": {
       "date": "Datum",

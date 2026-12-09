@@ -17,7 +17,8 @@
       "pending": "Zmiany są zapisywane dopiero po wybraniu Zastosuj.",
       "reopen": "Zamknij okno i otwórz je ponownie.",
       "reloadFailed": "Nie udało się ponownie wczytać wartości.",
-      "hybrid": "Hybryda"
+      "hybrid": "Hybryda",
+      "off": "Wyłączony"
     },
     "holiday": {
       "date": "Data",

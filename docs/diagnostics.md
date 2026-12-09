@@ -4,6 +4,10 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 54 counts a local answer that is the marker of a sensor that is not
+there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
+[source selection](source-selection.md)).
+
 Schema 53 adds `write_traces` to each gateway, to each entry of
 `wallboxes[]` and `pointt_air_conditioners[]` and to the `bacon` block of
 the additional cloud: a trace of the last changes since the start of Home

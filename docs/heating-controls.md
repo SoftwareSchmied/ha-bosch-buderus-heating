@@ -630,7 +630,7 @@ welcome.
 | --- | --- | --- | --- | --- |
 | Heating curve base point | `heatCurveMin` | number | enabled | writable, minimum and maximum, a temperature unit |
 | Heating curve end point | `heatCurveMax` | number | enabled | writable, minimum and maximum, a temperature unit |
-| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C |
+| Room influence | `roomInfluence` | number | enabled | writable, minimum and maximum; unit K, none or °C; 0 is "off" (no room influence), also below the minimum, and is written only within the limits |
 | Control type | `controlType` | select | **disabled** | writable, at least two advertised values besides `ISRC` |
 
 - **Limits and steps:** the limits and the step come from the gateway;
@@ -2121,7 +2121,7 @@ automatisierten Tests. Rückmeldungen sind willkommen.
 | --- | --- | --- | --- | --- |
 | Heizkurve Fußpunkt | `heatCurveMin` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
 | Heizkurve Endpunkt | `heatCurveMax` | Zahl | aktiviert | schreibbar, Minimum und Maximum, eine Temperatureinheit |
-| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C |
+| Raumeinfluss | `roomInfluence` | Zahl | aktiviert | schreibbar, Minimum und Maximum; Einheit K, keine oder °C; 0 ist „aus“ (kein Raumeinfluss), auch unter dem Minimum, und wird nur innerhalb der Grenzen geschrieben |
 | Regelungsart | `controlType` | Auswahl | **deaktiviert** | schreibbar, mindestens zwei gemeldete Werte außer `ISRC` |
 
 - **Grenzen und Schritte:** Grenzen und Schrittweite kommen vom Gateway;

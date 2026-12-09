@@ -17,7 +17,8 @@
       "pending": "Le modifiche vengono scritte solo quando selezioni Applica.",
       "reopen": "Chiudi e riapri la finestra di dialogo.",
       "reloadFailed": "Non è stato possibile ricaricare i valori.",
-      "hybrid": "Ibrido"
+      "hybrid": "Ibrido",
+      "off": "Spento"
     },
     "holiday": {
       "date": "Data",
