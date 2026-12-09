@@ -88,3 +88,4 @@ Fehlercode-Suche. Maßgeblich bleibt die Anzeige am Gerät.
   [Energie-Dashboard](../entities.de.md#energy-dashboard)
 - [Startzähler](../start-counters.de.md)
 - [Heizungsbedienung](../heating-controls.md)
+- [Bosch-Smart-Home-Thermostate](../bosch-smart-home.de.md) an einem Kessel mit iCom-Gateway

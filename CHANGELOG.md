@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Documentation
+
+- I added a page on Bosch Smart Home radiator thermostats with an iCom boiler: how comfort heat and the energy saving function show up in the temporary room setpoint of heating circuit 1, why the circuit has to stay on its time program, and an example template binary sensor "Smart Home requests heat". The FAQ, the KM200 page and the boiler page link to it.
+
 ## [0.9.4] - 2026-12-07
 
 > [!IMPORTANT]

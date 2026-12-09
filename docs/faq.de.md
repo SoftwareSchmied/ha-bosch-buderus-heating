@@ -92,6 +92,14 @@ Installations- und Wartungsanleitung deines Geräts enthält die vollständige
 Liste, und maßgeblich bleibt die Anzeige am Gerät. Siehe [Störungen und
 Meldungen](faults.de.md).
 
+## Bosch-Smart-Home-Thermostate verändern meinen Kessel. Was zeigt Home Assistant?
+
+Komfortwärme und Energiesparfunktion von Bosch Smart Home ändern den
+vorübergehenden Raum-Sollwert von Heizkreis 1, angezeigt als Sensor **Heizkreis
+1 – Vorübergehender Raum-Sollwert**; -1 bedeutet, dass das Zeitprogramm gilt.
+Sie wirken nur, solange der Kreis seinem Zeitprogramm folgt, lass ihn also auf
+Automatik. Siehe [Bosch-Smart-Home-Thermostate](bosch-smart-home.de.md).
+
 ## Ist es eine offizielle Integration?
 
 Nein. Es ist ein unabhängiges Community-Projekt unter der MIT-Lizenz, nicht
