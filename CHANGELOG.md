@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **iCom: adding the cloud to a system set up locally (#179):** adding a cloud access to an iCom system that was set up with its local access first could fail with the message that the local access is switched off, not running, unreachable or paused, although it was running. The gateway is compared with the cloud by a few values; when a slow gateway answered one of them busy or not in time, the whole comparison was refused. Such a value is now left out like one the gateway does not offer, the other values still have to agree and a contradiction still refuses. The comparison reads before the regular reads of the local access, and values not read within 30 seconds are left out as well. Only when the gateway gives none of the values does the dialog say that the local access is busy (try again in a moment) or unreachable. The diagnostics and the log name the reason of such a refusal, never a value. Thanks to rainerblum for the detailed report with diagnostics. I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]

@@ -391,7 +391,7 @@ async def test_a_pause_asked_for_holds_a_change_before_it_begins(
     src.count_write_request(IcomError(IcomProblem.BUSY, 429), reading=False)
     for _ in range(3):
         src.count_write_request(IcomError(IcomProblem.NOT_FOUND, 404), reading=True)
-    assert src.write_ready() is not None
+    assert src.write_ready() is not None and src.write_block() is None
     src.count_write_request(timeout, reading=True)
     src.count_write_request(None, reading=True)
     src.count_write_request(timeout, reading=True)
@@ -399,6 +399,8 @@ async def test_a_pause_asked_for_holds_a_change_before_it_begins(
     src.count_write_request(timeout, reading=False)
     # At once, without giving the run loop a turn.
     assert src.write_ready() is None
+    # #179: and why, for the diagnostics of a refused cloud comparison.
+    assert src.write_block() == "pausing"
     assert not IcomWriteClient(src).ready()
     await until(hass, lambda: src.pause_reason == "connection")
 

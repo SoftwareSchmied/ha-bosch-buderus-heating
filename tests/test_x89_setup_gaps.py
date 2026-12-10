@@ -8,6 +8,7 @@ without a cloud joins a cloud added later after a comparison of its values.
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -26,10 +27,12 @@ from custom_components.bosch_buderus_heating.configuration_access import (
 )
 from custom_components.bosch_buderus_heating.icom_client import IcomError, IcomProblem
 from custom_components.bosch_buderus_heating.icom_identity import (
+    FALLBACK_PATHS,
     FIRMWARE_PATH,
     HARDWARE_PATH,
     OUTDOOR_PATH,
     PRESSURE_PATH,
+    STARTS_PATH,
 )
 from custom_components.bosch_buderus_heating.icom_setup import (
     IcomVerification,
@@ -210,14 +213,22 @@ class _Reply:
         self.document = {"value": value}
 
 
+# A read the gateway never answers.
+HANG = object()
+
+
 class _Client:
     def __init__(self, values):
         self.values = values
         self.paths: list[str] = []
+        self.first: list[bool] = []
 
-    async def get(self, path):
+    async def get(self, path, *, first=False):
         self.paths.append(path)
+        self.first.append(first)
         value = self.values.get(path)
+        if value is HANG:
+            await asyncio.Event().wait()
         if isinstance(value, IcomError):
             raise value
         if value is None:
@@ -315,12 +326,183 @@ async def test_an_icom_system_whose_access_does_not_run_cannot_join(hass) -> Non
     assert not cloud.paths
 
 
-async def test_an_icom_gateway_that_stops_answering_cannot_join(hass) -> None:
+@pytest.mark.parametrize("problem", [IcomProblem.CONNECT, IcomProblem.TIMEOUT])
+async def test_an_icom_gateway_that_stops_answering_cannot_join(hass, problem) -> None:
     snapshot = _icom_snapshot()
-    client = _Client({**SAME, HARDWARE_PATH: IcomError(IcomProblem.CONNECT)})
+    # #179: no answer to any value (one missing answer is left out).
+    client = _Client({path: IcomError(problem) for path in FALLBACK_PATHS})
     _owner(hass, snapshot, client)
-    with pytest.raises(ConfigurationError, match="cloud_local_first_local_unavailable"):
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_unavailable"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == "local_unreachable"
+    assert client.paths == list(FALLBACK_PATHS) and not cloud.paths
+
+
+# #179: an iCom gateway (MC110, slow under its system's view) answered some
+# of the compared values busy (503) or not in time; the whole comparison was
+# refused as "local access unavailable", although the access ran.
+@pytest.mark.parametrize(
+    "failure",
+    [
+        IcomError(IcomProblem.BUSY, 503),
+        IcomError(IcomProblem.BUSY, 429),
+        IcomError(IcomProblem.TIMEOUT),
+        IcomError(IcomProblem.CONNECT),
+    ],
+)
+async def test_179_a_value_answered_busy_or_late_is_left_out(hass, failure) -> None:
+    snapshot = _icom_snapshot()
+    client = _Client({**SAME, PRESSURE_PATH: failure, STARTS_PATH: failure})
+    _owner(hass, snapshot, client)
+    cloud = _Cloud(SAME)
+    proofs = await _verify(hass, snapshot, cloud)
+    assert set(proofs) == {GATEWAY}
+    # Every value is asked once, none again; the cloud only for the answered.
+    assert client.paths == list(FALLBACK_PATHS)
+    assert set(cloud.paths) == {HARDWARE_PATH, FIRMWARE_PATH, OUTDOOR_PATH}
+
+
+async def test_179_a_contradiction_still_refuses_with_values_left_out(hass) -> None:
+    snapshot = _icom_snapshot()
+    busy = IcomError(IcomProblem.BUSY, 503)
+    _owner(hass, snapshot, _Client({**SAME, PRESSURE_PATH: busy}))
+    cloud = _Cloud({**SAME, HARDWARE_PATH: "other", OUTDOOR_PATH: 30.0})
+    with pytest.raises(ConfigurationError, match="cloud_local_first_conflict"):
+        await _verify(hass, snapshot, cloud)
+
+
+async def test_179_the_comparison_reads_before_the_waiting_reads(hass) -> None:
+    # The system's view reads all the time through the same gateway queue:
+    # the comparison the user waits for goes first, like the reads of a change.
+    snapshot = _icom_snapshot()
+    client = _Client(SAME)
+    _owner(hass, snapshot, client)
+    await _verify(hass, snapshot, _Cloud(SAME))
+    assert client.first and all(client.first)
+
+
+async def test_179_a_slow_gateway_joins_with_the_values_read_in_time(
+    hass, monkeypatch
+) -> None:
+    monkeypatch.setattr(local_identity, "ICOM_COMPARE_SECONDS", 0.2, raising=False)
+    snapshot = _icom_snapshot()
+    client = _Client({**SAME, OUTDOOR_PATH: HANG})
+    _owner(hass, snapshot, client)
+    cloud = _Cloud(SAME)
+    proofs = await _verify(hass, snapshot, cloud)
+    assert set(proofs) == {GATEWAY}
+    assert set(cloud.paths) == {HARDWARE_PATH, FIRMWARE_PATH}
+
+
+async def test_179_a_gateway_answering_only_busy_asks_to_wait(hass) -> None:
+    snapshot = _icom_snapshot()
+    busy = IcomError(IcomProblem.BUSY, 503)
+    client = _Client({**SAME, **dict.fromkeys(FALLBACK_PATHS, busy)})
+    _owner(hass, snapshot, client)
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_busy"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == "local_busy"
+    assert not cloud.paths
+
+
+async def test_179_a_gateway_without_an_answer_in_time_cannot_join(
+    hass, monkeypatch
+) -> None:
+    monkeypatch.setattr(local_identity, "ICOM_COMPARE_SECONDS", 0.2, raising=False)
+    snapshot = _icom_snapshot()
+    _owner(hass, snapshot, _Client({HARDWARE_PATH: HANG}))
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_unavailable"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == "local_unreachable"
+    assert not cloud.paths
+
+
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [
+        (IcomProblem.UNDECRYPTABLE, "local_passwords_refused"),
+        (IcomProblem.INVALID_RESPONSE, "local_invalid_answer"),
+    ],
+)
+async def test_179_an_answer_not_of_the_gateway_refuses_at_once(
+    hass, problem, reason
+) -> None:
+    snapshot = _icom_snapshot()
+    client = _Client({**SAME, FIRMWARE_PATH: IcomError(problem)})
+    _owner(hass, snapshot, client)
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_unavailable"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == reason
+    assert client.paths == [HARDWARE_PATH, FIRMWARE_PATH] and not cloud.paths
+
+
+@pytest.mark.parametrize(
+    "block", ["stopped", "unconfirmed", "not_ready", "paused", "pausing"]
+)
+async def test_179_why_the_access_cannot_compare_is_kept(hass, block) -> None:
+    snapshot = _icom_snapshot()
+    _, _, source = _owner(hass, snapshot, None)
+    source.write_block = lambda: block
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_unavailable"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == f"local_access_{block}"
+    assert not cloud.paths
+
+
+async def test_179_a_switched_off_access_is_named_as_such(hass) -> None:
+    snapshot = _icom_snapshot(enabled=False)
+    _owner(hass, snapshot, _Client(SAME))
+    with pytest.raises(ConfigurationError) as raised:
         await _verify(hass, snapshot, _Cloud(SAME))
+    assert str(raised.value) == "cloud_local_first_local_unavailable"
+    assert raised.value.reason == "local_access_off"
+
+
+async def test_179_the_reason_is_noted_with_the_attempt(hass) -> None:
+    from custom_components.bosch_buderus_heating.cloud_options_flow import (
+        CloudOptionsFlow,
+    )
+    from custom_components.bosch_buderus_heating.local_identity import (
+        LocalAccessRefused,
+    )
+    from custom_components.bosch_buderus_heating.local_setup_history import (
+        cloud_sign_in_history,
+    )
+
+    error = LocalAccessRefused("local_busy", "cloud_local_first_local_busy")
+    dialog = SimpleNamespace(
+        _auth_checking=True,
+        _auth_detail=None,
+        hass=hass,
+        _entry=SimpleNamespace(entry_id="entry"),
+    )
+    # In the sign-in dialog: the detail of the attempt it notes anyway.
+    CloudOptionsFlow._note_comparison(dialog, "cloud_select", error)
+    assert dialog._auth_detail == "local_busy"
+    # On an existing cloud access: an attempt of its own.
+    dialog._auth_checking = False
+    CloudOptionsFlow._note_comparison(dialog, "connection_discover", error)
+    (attempt,) = await cloud_sign_in_history(hass, "entry").async_attempts()
+    assert (attempt["step"], attempt["error"], attempt.get("detail")) == (
+        "connection_discover",
+        "cloud_local_first_local_busy",
+        "local_busy",
+    )
 
 
 async def test_a_cloud_limit_during_the_comparison_is_left_to_the_dialog(
