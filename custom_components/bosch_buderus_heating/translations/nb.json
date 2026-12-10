@@ -3775,6 +3775,19 @@
           "pool_heat": "Bassengoppvarming"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dag for termisk desinfeksjon",
+        "state": {
+          "monday": "Mandag",
+          "tuesday": "Tirsdag",
+          "wednesday": "Onsdag",
+          "thursday": "Torsdag",
+          "friday": "Fredag",
+          "saturday": "Lørdag",
+          "sunday": "Søndag",
+          "daily": "Hver dag"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Avtrekksviftetrinn",
         "state": {

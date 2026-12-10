@@ -29,6 +29,25 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         )
     },
     "compressor_status": {"poolHeat": "pool_heat"},
+    # G1: the refrigerant circuit status of the cloud in the spellings of the
+    # local reading; the day of the thermal disinfection (Mo to Su, Ed: every
+    # day) as on a room controller.
+    "refrigerant_status": {
+        "passiveDefrost": "passive_defrost",
+        "testMode": "test_mode",
+        "poolHeat": "pool_heat",
+        "shutOff": "shutoff",
+    },
+    "thermal_disinfection_weekday": {
+        "Mo": "monday",
+        "Tu": "tuesday",
+        "We": "wednesday",
+        "Th": "thursday",
+        "Fr": "friday",
+        "Sa": "saturday",
+        "Su": "sunday",
+        "Ed": "daily",
+    },
     # P17.2: the modes of an iCom system on an EMS1 or CAN bus.
     "legacy_bus_hc_operation_mode": {
         "permanentlyFrost": "permanently_frost",

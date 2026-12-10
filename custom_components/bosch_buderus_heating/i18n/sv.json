@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Börvärde framledning T1",
     "Tariff optimization active": "Tariffoptimering aktiv",
     "Heat source info (entries)": "Värmekällans info (poster)",
-    "Heat source delay timers (entries)": "Värmekällans fördröjningstimrar (poster)"
+    "Heat source delay timers (entries)": "Värmekällans fördröjningstimrar (poster)",
+    "Ventilation level: moisture protection (min)": "Ventilationssteg: fuktskydd (min)",
+    "Ventilation level: reduced (red)": "Ventilationssteg: reducerat (red)",
+    "Ventilation level: nominal (nom)": "Ventilationssteg: nominellt (nom)",
+    "Ventilation level: intensive (max)": "Ventilationssteg: forcerat (max)",
+    "Ventilation level: demand (dem)": "Ventilationssteg: behov (dem)",
+    "Ventilation level: off": "Ventilationssteg: av"
   }
 }

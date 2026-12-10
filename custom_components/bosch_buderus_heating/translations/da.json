@@ -3775,6 +3775,19 @@
           "pool_heat": "Poolopvarmning"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dag for termisk desinfektion",
+        "state": {
+          "monday": "Mandag",
+          "tuesday": "Tirsdag",
+          "wednesday": "Onsdag",
+          "thursday": "Torsdag",
+          "friday": "Fredag",
+          "saturday": "Lørdag",
+          "sunday": "Søndag",
+          "daily": "Hver dag"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Niveau for udsugningsblæser",
         "state": {

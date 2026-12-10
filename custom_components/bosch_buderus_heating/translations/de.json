@@ -3775,6 +3775,19 @@
           "pool_heat": "Poolheizung"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Tag der thermischen Desinfektion",
+        "state": {
+          "monday": "Montag",
+          "tuesday": "Dienstag",
+          "wednesday": "Mittwoch",
+          "thursday": "Donnerstag",
+          "friday": "Freitag",
+          "saturday": "Samstag",
+          "sunday": "Sonntag",
+          "daily": "Täglich"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Abluft-Lüfterstufe",
         "state": {

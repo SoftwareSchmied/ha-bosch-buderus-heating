@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Consigna de impulsión T1",
     "Tariff optimization active": "Optimización de tarifa activa",
     "Heat source info (entries)": "Información de la fuente de calor (entradas)",
-    "Heat source delay timers (entries)": "Temporizadores de retardo de la fuente de calor (entradas)"
+    "Heat source delay timers (entries)": "Temporizadores de retardo de la fuente de calor (entradas)",
+    "Ventilation level: moisture protection (min)": "Nivel de ventilación: protección contra la humedad (min)",
+    "Ventilation level: reduced (red)": "Nivel de ventilación: reducido (red)",
+    "Ventilation level: nominal (nom)": "Nivel de ventilación: nominal (nom)",
+    "Ventilation level: intensive (max)": "Nivel de ventilación: intensivo (max)",
+    "Ventilation level: demand (dem)": "Nivel de ventilación: según demanda (dem)",
+    "Ventilation level: off": "Nivel de ventilación: apagado"
   }
 }

@@ -332,6 +332,36 @@ for _plant, _entities in {
     "wddw2_switch_program": (r"gateway-one:dhwCircuits:dhw1:water_heater",),
 }.items():
     EXPECTED_NEW[_plant] = {**EXPECTED_NEW.get(_plant, {}), "entities": _entities}
+# G1 (decision 3 B of 2026-12-08): every text the cloud of a K30/K40 sends
+# becomes a disabled diagnostic sensor. These fixtures have the readings of a
+# room controller without the devices that show one, so they are set up as
+# such a gateway: their texts without declared values become such sensors (a
+# room controller keeps its own rules). The gateway clock and the holiday
+# periods have functions of their own and stay without one.
+for _plant, _entities in {
+    "rrc_absence": (r"gateway-one:gateway:time:timeZone",),
+    "rrc_circuit": (
+        r"gateway-one:heatingCircuits:hc1:"
+        r"(?:control|type|typeRoomControl)",
+        r"gateway-one:heatingCircuits:hc[12]:"
+        r"(?:buildingHeatup|nightSwitchMode|operatingSeason)",
+    ),
+    "rrc_dhw": (
+        r"gateway-one:dhwCircuits:dhw[1-4]:"
+        r"(?:extraDhw|hotWaterSystem|state|thermalDisinfect:"
+        r"(?:lastResult|state|weekDay))",
+    ),
+    "rrc_extras": (
+        r"gateway-one:dhwCircuits:dhw1:hotWaterSystem",
+        r"gateway-one:gateway:pirSensitivity",
+    ),
+    "rrc_system": (r"gateway-one:system:appliance:displayCode",),
+}.items():
+    _new = EXPECTED_NEW.get(_plant, {})
+    EXPECTED_NEW[_plant] = {
+        **_new,
+        "entities": (*_new.get("entities", ()), *_entities),
+    }
 CHANGED_ATTRIBUTES: dict[str, dict[str, frozenset[str]]] = {}
 POSITION_FREE: frozenset[str] = frozenset({"/system/info"})
 # E3 (#138): the capture behind k40_cloud and k40_cloud_local

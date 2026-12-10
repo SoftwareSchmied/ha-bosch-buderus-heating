@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Wartość zadana zasilania T1",
     "Tariff optimization active": "Optymalizacja taryfy aktywna",
     "Heat source info (entries)": "Informacje o źródle ciepła (wpisy)",
-    "Heat source delay timers (entries)": "Timery opóźnienia źródła ciepła (wpisy)"
+    "Heat source delay timers (entries)": "Timery opóźnienia źródła ciepła (wpisy)",
+    "Ventilation level: moisture protection (min)": "Poziom wentylacji: ochrona przed wilgocią (min)",
+    "Ventilation level: reduced (red)": "Poziom wentylacji: zredukowany (red)",
+    "Ventilation level: nominal (nom)": "Poziom wentylacji: nominalny (nom)",
+    "Ventilation level: intensive (max)": "Poziom wentylacji: intensywny (max)",
+    "Ventilation level: demand (dem)": "Poziom wentylacji: na żądanie (dem)",
+    "Ventilation level: off": "Poziom wentylacji: wyłączony"
   }
 }

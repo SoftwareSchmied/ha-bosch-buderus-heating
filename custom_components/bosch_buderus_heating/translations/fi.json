@@ -3775,6 +3775,19 @@
           "pool_heat": "Altaan lämmitys"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Lämpödesinfioinnin päivä",
+        "state": {
+          "monday": "Maanantai",
+          "tuesday": "Tiistai",
+          "wednesday": "Keskiviikko",
+          "thursday": "Torstai",
+          "friday": "Perjantai",
+          "saturday": "Lauantai",
+          "sunday": "Sunnuntai",
+          "daily": "Joka päivä"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Poistopuhaltimen taso",
         "state": {
