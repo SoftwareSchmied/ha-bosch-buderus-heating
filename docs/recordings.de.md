@@ -611,7 +611,8 @@ Monats.
     Stunde erneut geschrieben und ersetzt die frühere Zeile, nie zusätzlich.
     Ändert sich später eine Stunde des Monats oder der Wert des Monats
     (innerhalb der 8 Tage an Zeilen, die die Übernahme hält), wird der Monat
-    ab dort mit einer neuen Korrektur erneut übernommen.
+    ab dort mit einer neuen Korrektur erneut übernommen, auch wenn der Monat
+    vorher keine brauchte und seine letzte Stunde keine Zeile hat.
   - Die Diagnose zählt die geschriebenen Korrekturen je Aufzeichnung
     (`import_month_corrections`, nach einer solchen Änderung erneut), ohne
     Werte.
