@@ -1443,7 +1443,7 @@ dem gespeicherten Bestand oder allein aus ihren lokalen Werten kommen (siehe
 | --- | --- |
 | ja | aktueller Vorlauf-Sollwert, Primärvolumenstrom (L/h), Kompressor- und Heizstableistung (W), Status des Kältekreises, Heizkreispumpe, laufende thermische Desinfektion, Silent-Modus, EVU-Sperre, Drehzahl (%) von Ventilator der Außeneinheit (PL3) und primärer Heizungspumpe (PC0), Vorlauftemperatur primär (TC1), Luftansaugtemperatur (TL2), Temperaturen von Heißgas (TR6), Flüssigkeitsleitung Heizen (TR3), Hochdruck (JR1), Niederdruck (JR0) und Saugleitung (TR5) |
 | nein | Speichertemperatur (derselbe Wert wie die Warmwassertemperatur), Temperaturen von Flüssigkeitsleitung Kühlen (TR4) und Kompressor; Kompressordrehzahl (%, praktisch derselbe Wert wie die aktivierte Kompressormodulation); ein zweiter Wert der Kompressorleistung und eine grobe Heizstableistung; Lüftungswerte: Fortluft-, Abluft-, Außenluft- und Zulufttemperatur, Feuchte innen, außen und höchste (%), Luftqualität innen, außen und höchste (ppm, keine Geräteklasse), Leistung von Fortluft- und Zuluftventilator, Sommer-Bypassklappe und Leistung des Zusatzheizregisters (%), Drehzahl des Fortluftventilators (U/min), Drehzahl des Zuluftventilators (keine Geräteklasse oder Statistik), Laufzeit (min, mit Langzeitstatistik) und Filterrestzeit (min, keine Statistik) und die Fortluftventilatorstufe; welche Teile eine Leistungsbegrenzung betrifft (`/system/powerConstraints/affectedDomain/…`): der Zuheizer für Heizen, für den Warmwasserspeicher und für den Primärkreis sowie der Kältekreis, auch Heizen, Kühlen, Warmwasser und Pool, jeweils ein Zustand (elektrische Leistungsbegrenzung, Leistungswächter, Lastspitzenkappung; jeder andere Zustand, den der Regler meldet, wird wie gemeldet angezeigt, Wörter in Binnenmajuskelschreibung mit `_` verbunden). Die Bedeutung der Zustände ist erwartet, an einer echten Installation ungetestet. Außerdem jeder andere Zustand einer Leistungsbeschränkung, den der Regler meldet (`/system/powerConstraints/…/status`): Warmwasserabsenkung bei Störung, die Sperren von Zuheizer, Kühlen, Warmwasser und Heizen, die Leistungsgrenze und der PV-Eingang der externen Eingänge, die Abschaltungen wegen Quelltemperatur für Heizen und Kühlen (zu hoch, zu niedrig), Wartungsbetrieb, elektrisches Leistungsziel, elektrische Leistungsbegrenzung, Leistungswächter und die Sperre des Zuheizers durch den Benutzer, jeweils aktiv oder inaktiv (erwartet, an einer echten Installation ungetestet) |
-| nein, Diagnose | die anderen internen Signale des Reglers (`/signals/…`) mit Zahlenwerten: Einheit aus dem Wert übernommen, Langzeitstatistik, wenn diese Einheit die einer Messgröße ist (nicht für Lauf- und Restzeiten), Bedeutung nicht im Detail dokumentiert. Kennungen, Adressen oder Schlüssel (zum Beispiel die Verknüpfungs-ID des Energiemanagements) und freier Text werden nie angeboten. |
+| nein, Diagnose | die anderen internen Signale des Reglers (`/signals/…`) mit Zahlenwerten: Einheit aus dem Wert übernommen, Langzeitstatistik, wenn diese Einheit die einer Messgröße ist (nicht für Lauf- und Restzeiten), Bedeutung nicht im Detail dokumentiert. Ein Wert, der als freier Text kommt (ein Signal oder ein dokumentierter Wert ohne erklärte Werte), ist ein Textsensor und wird wie gemeldet angezeigt (höchstens 255 Zeichen, ein Text mit Steuerzeichen zeigt unbekannt). Kennungen, Adressen, Schlüssel (zum Beispiel die Verknüpfungs-ID des Energiemanagements), Namen und Netzwerkdaten werden nie angeboten. |
 
 Die aktivierten Werte ergeben, was eine hydraulische Ansicht der Wärmepumpe
 zeigt: ihr Vorlauf (TC1) und Rücklauf, die Quellenluft (TL2), die Drehzahlen
@@ -1602,6 +1602,51 @@ geprüfte Bedeutung behalten ihren Signalpfad (zum Beispiel *Signal
 SC.HC1.FPD.Active*). Die Entity-IDs folgen diesen Namen (siehe [Entity-IDs
 folgen den Namen](#entity-ids-follow-the-names)); selbst gesetzte Namen
 bleiben.
+
+Dieselben Signale weiterer Kreise und Wärmepumpen (Heizkreise 2 bis 4,
+Warmwasserkreis 2, Wärmepumpe 2 und weitere, wie der Regler sie nummeriert)
+haben dieselbe Form und Standardaktivierung wie die von Heizkreis 1,
+Warmwasserkreis 1 und Wärmepumpe 1 und werden in der Gruppe ihres Kreises
+oder Wärmeerzeugers benannt: zum Beispiel *Heizkreis 2 – Vorlauf-Sollwert
+(Signal)*, *Warmwasser 2 – Urlaubsmodus* oder *Wärmepumpe 2 –
+Kondensatwannentemperatur (TA4)* (die Gruppe von Wärmeerzeuger 2). Die
+Pumpennamen eines weiteren Heizkreises haben keine Pumpenbezeichnung
+(*Volumenstrom*, *Heizkreispumpe (Relais)*, *Pumpenanforderung*, *Drehzahl
+Heizkreispumpe*): PC1 gehört zu Heizkreis 1. Die Signale von Heizkreis 1,
+Warmwasserkreis 1 und Wärmepumpe 1 behalten ihre Namen. Bisher waren die
+Signale weiterer Kreise und Wärmepumpen deaktivierte Diagnose-Entitäten mit
+dem Signalnamen (*Signal SC.HC2.FlowTempSetp*); eine solche vorhandene Entität
+behält ihre Entity-ID, und eine, die jetzt standardmäßig aktiviert ist, wird
+durch das Update nicht aktiviert.
+
+Heizkreis 1 hat weitere benannte Signale, jeweils auch für die weiteren
+Kreise: *Taupunkttemperatur* (der Taupunkt, den der Regler für das Kühlen aus
+der Feuchte eines Raumreglers bildet), *Raumtemperatur (zweite
+Fernbedienung)*, *Luftfeuchte (zweite Fernbedienung)* und
+*Taupunkttemperatur (zweite Fernbedienung)* (eine zweite Raumfernbedienung des
+Kreises), *Vorlauftemperatur (Mischermodul)* (TC1 des Mischermoduls des
+Kreises), alle aktiviert; *Mischerstellung (Signal)* und
+*Pumpenanforderung (Mischermodul)*, deaktivierte Diagnose-Entitäten wie andere
+zweite Quellen. *Siphonfüllprogramm aktiv* (ein Gas-Brennwertgerät nach der
+Inbetriebnahme oder langem Stillstand) ist ein deaktivierter
+Diagnose-Ein/Aus-Zustand. Eine Temperatur, die eine Fehlermarke meldet (zum
+Beispiel ohne Feuchtefühler), zeigt unbekannt. Ihre Bedeutung folgt den
+Anleitungen des Herstellers; ich habe sie in Diagnosen anderer Anlagen
+gesehen, nicht an meiner eigenen.
+
+Dokumentierte Werte, deren Name bisher aus dem Pfad gebildet wurde, haben
+Namen aus der Spezifikation: *Mischerstellung* (aktiviert),
+*Lufttemperatur Kollektor (TL1)*, *Speichertemperatur oben*,
+*Rücklauftemperatur Wärmeerzeuger*, *Soledruck* (bar), *Volumenstrom Sole*,
+*Status Sicherheitsplatine* und *Notbetrieb* (ein Text) sind aktiviert;
+*Funkverbindung*, *Smart-Funktion aktiv* und *Leistungswächter aktiv* sind
+aktivierte Diagnose-Entitäten; *Kältekreise verbunden*, *Funkfehler*,
+*Funkkopplung*, *Funksignal (Stufe)*, *Funkverbindung verloren um* (ein Text),
+*Firmware-Version* (ein Text) eines Funkgeräts, *Zuordnung Raumregler (RHC)*
+und *Kühlsperre (Eingangsstatus)* sind deaktivierte Diagnose-Entitäten;
+*Ventilöffnung* und *Stellantrieb-Leistung* eines Funkventils sind
+deaktiviert. Ein Wert, den auch die Cloud anbietet, behält wie bisher die
+Entität der Cloud. Vorhandene Entitäten behalten ihre Entity-IDs.
 
 Zwei Namen des Kältekreises sagen, was die Sensoren messen, auch
 wo der Wortlaut des Reglers abweicht. Das Info-Menü nennt TR3 und TR4

@@ -110,10 +110,11 @@ def standard_readings():
 async def test_entities_for_readable_local_only_paths(hass: HomeAssistant) -> None:
     coordinator = coordinator_with(hass, standard_readings())
     entities = by_path(track(coordinator))
-    assert set(entities) == {SETPOINT, FLOW, HOT_GAS, STATUS, FAN, SIGNAL}
-    # Identifiers and text signals are never offered.
+    # G2 (decision 3 B): a text signal is a disabled diagnostic text entity.
+    assert set(entities) == {SETPOINT, FLOW, HOT_GAS, STATUS, FAN, SIGNAL, TEXT_SIGNAL}
+    # Identifiers are never offered.
     assert not set(PRIVATE) & set(entities)
-    assert TEXT_SIGNAL not in entities
+    assert entities[TEXT_SIGNAL].entity_category is EntityCategory.DIAGNOSTIC
     enabled = {p for p, e in entities.items() if e.entity_registry_enabled_default}
     # Since alpha.6 the outdoor unit fan speed (PL3) and the hot gas
     # temperature (TR6) are enabled too.

@@ -46,6 +46,10 @@ HUMIDITY = "humidity"
 ROTATION = "rotation"
 CONCENTRATION = "concentration"
 DURATION = "duration"
+# G2: a pressure (bar and the other pressure spellings).
+PRESSURE = "pressure"
+# G2 (decision 3 B): free text, shown as reported.
+TEXT = "text"
 # A reviewed name whose unit is not established: no device class, no statistics.
 READING = "reading"
 STATE = "state"
@@ -88,6 +92,7 @@ _KIND_CLASSES = {
     POWER: SensorDeviceClass.POWER,
     FLOW: SensorDeviceClass.VOLUME_FLOW_RATE,
     DURATION: SensorDeviceClass.DURATION,
+    PRESSURE: SensorDeviceClass.PRESSURE,
 }
 # Error markers of temperature readings, also in their one-decimal form.
 # C5: bounds for states a device declares in addition to the reviewed ones.
@@ -137,8 +142,11 @@ class LocalOnlyDefinition:
     reported_states: bool = False
     # P16e: the resource path whose group names the entity, for the signals
     # of heating circuit 1 the circuit ("Heating circuit 1 \N{EN DASH} Supply
-    # setpoint (signal)", like the circuit's other entities).
+    # setpoint (signal)", like the circuit's other entities). G2: with "{}"
+    # for the number of a numbered circuit or heat pump (``group_path_for``).
     group_path: str | None = None
+    # G2: a diagnostic entity whatever form its answer gives it.
+    diagnostic_entity: bool = False
 
 
 def _define(
@@ -153,6 +161,7 @@ def _define(
     counter: bool = False,
     flag_only: bool = False,
     reported_states: bool = False,
+    diagnostic_entity: bool = False,
 ) -> LocalOnlyDefinition:
     return LocalOnlyDefinition(
         re.compile(pattern),
@@ -165,6 +174,7 @@ def _define(
         counter=counter,
         flag_only=flag_only,
         reported_states=reported_states,
+        diagnostic_entity=diagnostic_entity,
     )
 
 
@@ -745,6 +755,81 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
+    # G2: signals of heating circuit 1 whose meaning the manufacturer's
+    # manuals give: the dew point the controller keeps for cooling (from the
+    # humidity of a room controller), the readings of a second room remote of
+    # the circuit and the supply temperature at its mixing module (TC1 of the
+    # module). Enabled like other temperatures; a marker shows no value.
+    *(
+        _signal(signal, key, kind, names, enabled=True, group_path=_CIRCUIT_1)
+        for signal, key, kind, names in (
+            (
+                "SC.HC1.DewPointTemperature",
+                "circuit_1_dew_point",
+                TEMPERATURE,
+                ("Taupunkttemperatur", "Dew point temperature"),
+            ),
+            (
+                "HC1ROOMREMOTESECOND.IntRoomTemp",
+                "circuit_1_second_remote_room_temperature",
+                TEMPERATURE,
+                (
+                    "Raumtemperatur (zweite Fernbedienung)",
+                    "Room temperature (second remote)",
+                ),
+            ),
+            (
+                "HC1ROOMREMOTESECOND.RelativeHumidity",
+                "circuit_1_second_remote_humidity",
+                HUMIDITY,
+                ("Luftfeuchte (zweite Fernbedienung)", "Humidity (second remote)"),
+            ),
+            (
+                "HC1ROOMREMOTESECOND.DewPointTemperature",
+                "circuit_1_second_remote_dew_point",
+                TEMPERATURE,
+                (
+                    "Taupunkttemperatur (zweite Fernbedienung)",
+                    "Dew point temperature (second remote)",
+                ),
+            ),
+            (
+                "HC1MOD.FlowTemp",
+                "circuit_1_mixing_module_supply",
+                TEMPERATURE,
+                (
+                    "Vorlauftemperatur (Mischermodul)",
+                    "Supply temperature (mixing module)",
+                ),
+            ),
+        )
+    ),
+    # G2: the mixer position and the pump request of the mixing module are
+    # second sources (the circuit's mixer position, the pump request PC1), so
+    # generic and disabled like the other ones.
+    *(
+        _signal(signal, key, GENERIC, names, group_path=_CIRCUIT_1)
+        for signal, key, names in (
+            (
+                "HC1MOD.FlowCtrl.MixerPosition",
+                "circuit_1_mixer_position_signal",
+                ("Mischerstellung (Signal)", "Mixer position (signal)"),
+            ),
+            (
+                "HC1MOD.FlowCtrl.PumpRequest",
+                "circuit_1_mixing_module_pump_request_signal",
+                ("Pumpenanforderung (Mischermodul)", "Pump request (mixing module)"),
+            ),
+        )
+    ),
+    # G2: the siphon fill program of a gas condensing boiler (after the
+    # commissioning or a long standstill), named after the manuals.
+    _signal(
+        "SRC.SiphonFillModeActive",
+        "siphon_fill_active_signal",
+        GENERIC,
+        ("Siphonfüllprogramm aktiv", "Siphon fill program active"),
+    ),
     # 0.9.2: signals whose meaning follows from the manufacturer's manuals,
     # the gateway's own state names or the recorded values of a real
     # installation. Like the ones above, only their names change: they stay
@@ -1000,7 +1085,8 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         )
     ),
     _define(
-        r"/signals/(SRC\.CUHP\.HP1\.(?:HighestPermittedTemp|LowestPermittedFlowTemp))",
+        # G2: of every heat pump, named by the whole signal ID.
+        r"/signals/(SRC\.CUHP\.HP\d+\.(?:HighestPermittedTemp|LowestPermittedFlowTemp))",
         "permitted_limit_signal",
         GENERIC,
         ("Signal {}", "Signal {}"),
@@ -1027,6 +1113,78 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         )
     ),
 )
+
+
+# G2: the signals of heating circuit 1, hot water circuit 1 and heat pump 1
+# exist for further circuits and heat pumps as well (HC2 to HC4, DHW2, HP2 and
+# more, in the controller's own numbering): the same meaning, form and default
+# activation, each named in the group of its circuit or heat source
+# ("Heating circuit 2 \N{EN DASH} Supply setpoint (signal)"). Heating circuit
+# 1, hot water circuit 1 and heat pump 1 keep their definitions, so their
+# names, unique IDs and entity IDs stay.
+_NUMBER = r"(?P<n>[2-9]|[1-9][0-9]+)"
+# The token of the first one in the signal ID, its numbered form, the group
+# path of a number and how the key changes (prefix removed, prefix added).
+_NUMBERED_FAMILIES = (
+    ("HC1", "HC", "/heatingCircuits/hc{}", "circuit_1_", "circuit_n_"),
+    ("DHW1", "DHW", "/dhwCircuits/dhw{}", "dhw_", "dhw_n_"),
+    ("HP1", "HP", "/heatSources/hs{}", "", "heat_pump_n_"),
+)
+# Names that name heating circuit 1's pump (PC1) or the hot water circuit:
+# another circuit has a pump of its own and its group names the circuit.
+_NUMBERED_NAMES = {
+    "circuit_1_volume_flow": ("Volumenstrom", "Flow rate"),
+    "circuit_1_pump_relay": (
+        "Heizkreispumpe (Relais)",
+        "Heating circuit pump (relay)",
+    ),
+    "circuit_1_pump_request_signal": ("Pumpenanforderung", "Pump request"),
+    "circuit_1_pump_speed_signal": (
+        "Drehzahl Heizkreispumpe",
+        "Heating circuit pump speed",
+    ),
+    "dhw_holiday_mode_signal": ("Urlaubsmodus", "Holiday mode"),
+    "dhw_extra_setpoint_logic_signal": (
+        "Extra aktiv (Sollwertbildung)",
+        "Extra active (setpoint logic)",
+    ),
+}
+
+
+def _numbered(definition: LocalOnlyDefinition) -> LocalOnlyDefinition | None:
+    """G2: the definition of the same signal of a further circuit or heat pump."""
+    source = definition.pattern.pattern
+    if definition.pattern.groups:
+        return None  # named from the path already (for example "Signal {}")
+    for token, numbered, group, removed, added in _NUMBERED_FAMILIES:
+        if token in source:
+            return replace(
+                definition,
+                pattern=re.compile(source.replace(token, numbered + _NUMBER, 1)),
+                key=added + definition.key.removeprefix(removed),
+                names=_NUMBERED_NAMES.get(definition.key, definition.names),
+                group_path=group,
+            )
+    return None
+
+
+NUMBERED_SIGNALS: tuple[LocalOnlyDefinition, ...] = tuple(
+    numbered
+    for definition in CONTROLLER_SIGNALS
+    if (numbered := _numbered(definition)) is not None
+)
+
+
+def group_path_for(definition: LocalOnlyDefinition, path: str) -> str | None:
+    """The path whose group names the entity (P16e); for a numbered circuit or
+    heat pump that of its number (G2)."""
+    template = definition.group_path
+    if template is None or "{}" not in template:
+        return template
+    match = definition.pattern.fullmatch(path)
+    if match is None or "n" not in definition.pattern.groupindex:
+        return None
+    return template.format(match["n"])
 
 
 _ODU = ("Außeneinheit Temperatur {}", "Outdoor unit temperature {}")
@@ -1783,6 +1941,8 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
     *HYBRID_SIGNALS,
     # C7: reviewed signals of the controller.
     *CONTROLLER_SIGNALS,
+    # G2: the same signals of further circuits and heat pumps.
+    *NUMBERED_SIGNALS,
     # C7-6: which heating circuit a room controller is assigned to.
     _define(
         "/devices/uhc/assignedTo",
@@ -1792,6 +1952,194 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
     ),
     _define(r"/signals/(.+)", "signal", GENERIC, ("Signal {}", "Signal {}")),
 )
+
+
+DEVICE = r"/devices/[^/]+"
+# G2: documented readings named after the specification instead of their
+# path ("Mixer Position", "Rf Error Cause" before). They stay documented
+# readings without a reviewed entry (``definition_for`` gives None): a cloud
+# resource of the same path keeps its own entity, as before. Only name, form
+# and default activation are given: temperatures, pressures, flows and
+# operating states enabled, second sources and radio details disabled.
+NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
+    *(
+        _define(pattern, key, kind, names, enabled=True)
+        for pattern, key, kind, names in (
+            (
+                r"/heatingCircuits/hc\d+/mixerPosition",
+                "mixer_position",
+                PERCENT,
+                ("Mischerstellung", "Mixer position"),
+            ),
+            (
+                "/heatSources/sensors/evaporatorTemp_tl1",
+                "collector_air_temperature",
+                TEMPERATURE,
+                ("Lufttemperatur Kollektor (TL1)", "Collector air temperature (TL1)"),
+            ),
+            (
+                "/heatSources/dhw/cylinderUpperTemp",
+                "cylinder_temperature_top",
+                TEMPERATURE,
+                ("Speichertemperatur oben", "Cylinder temperature top"),
+            ),
+            (
+                HS + "/returnFlowTemp",
+                "heat_source_return_temperature",
+                TEMPERATURE,
+                ("Rücklauftemperatur Wärmeerzeuger", "Heat source return temperature"),
+            ),
+            (
+                HS + "/brineCircuit/pressure",
+                "brine_pressure",
+                PRESSURE,
+                ("Soledruck", "Brine pressure"),
+            ),
+            (
+                HS + "/brineCircuit/volumeFlow",
+                "brine_flow",
+                FLOW,
+                ("Volumenstrom Sole", "Brine flow rate"),
+            ),
+            (
+                HS + "/safetyBoard/status",
+                "safety_board_status",
+                GENERIC,
+                ("Status Sicherheitsplatine", "Safety board status"),
+            ),
+            # Free text without declared states (``allowedValues: []``).
+            (
+                "/heatSources/fallbackOperation/status",
+                "fallback_operation",
+                TEXT,
+                ("Notbetrieb", "Fallback operation"),
+            ),
+        )
+    ),
+    # Enabled as before, diagnostic as before.
+    *(
+        _define(pattern, key, GENERIC, names, enabled=True, diagnostic_entity=True)
+        for pattern, key, names in (
+            (
+                DEVICE + "/rfConnectionStatus",
+                "radio_connection",
+                ("Funkverbindung", "Radio connection"),
+            ),
+            (
+                "/heatSources/smartFunction/active",
+                "smart_function_active",
+                ("Smart-Funktion aktiv", "Smart function active"),
+            ),
+            (
+                "/system/powerGuard/active",
+                "power_guard_active",
+                ("Leistungswächter aktiv", "Power guard active"),
+            ),
+        )
+    ),
+    *(
+        _define(pattern, key, kind, names, diagnostic_entity=True)
+        for pattern, key, kind, names in (
+            (
+                "/heatSources/numberOfRefrigerantCircuitsOnline",
+                "refrigerant_circuits_online",
+                GENERIC,
+                ("Kältekreise verbunden", "Refrigerant circuits online"),
+            ),
+            (
+                DEVICE + "/rfErrorCause",
+                "radio_error",
+                GENERIC,
+                ("Funkfehler", "Radio error"),
+            ),
+            (
+                DEVICE + "/rfPairedStatus",
+                "radio_pairing",
+                GENERIC,
+                ("Funkkopplung", "Radio pairing"),
+            ),
+            (
+                DEVICE + "/signalIcon",
+                "radio_signal_level",
+                GENERIC,
+                ("Funksignal (Stufe)", "Radio signal level"),
+            ),
+            (
+                DEVICE + "/rfTimeofConnectionLost",
+                "radio_connection_lost",
+                TEXT,
+                ("Funkverbindung verloren um", "Radio connection lost at"),
+            ),
+            (
+                DEVICE + "/versionFirmware",
+                "device_firmware",
+                TEXT,
+                ("Firmware-Version", "Firmware version"),
+            ),
+            (
+                "/devices/rhc/assignedTo",
+                "rhc_assignment",
+                GENERIC,
+                ("Zuordnung Raumregler (RHC)", "Room controller assignment (RHC)"),
+            ),
+            # Second sources: the external input of the cooling block (also
+            # ``/system/powerConstraints/externalInputs/coolingBlock/status``).
+            (
+                "/heatSources/externalInputs/status/coolingBlock",
+                "cooling_block_input",
+                GENERIC,
+                ("Kühlsperre (Eingangsstatus)", "Cooling block (input status)"),
+            ),
+        )
+    ),
+    # Valve actuators of radio devices: disabled, like the other device
+    # details.
+    *(
+        _define(DEVICE + "/" + name, key, PERCENT, names)
+        for name, key, names in (
+            ("actuatorModulation", "valve_opening", ("Ventilöffnung", "Valve opening")),
+            (
+                "actuatorPower",
+                "actuator_power",
+                ("Stellantrieb-Leistung", "Actuator power"),
+            ),
+        )
+    ),
+)
+
+
+# G2 (N15): the signals named after 0.9.4. With the numbered signals and the
+# named documented readings they keep the entity ID of their earlier name
+# ("Signal …", or the name from the path), see ``entity_id_names``.
+_NAMED_AFTER_094_KEYS = frozenset(
+    {
+        "circuit_1_dew_point",
+        "circuit_1_second_remote_room_temperature",
+        "circuit_1_second_remote_humidity",
+        "circuit_1_second_remote_dew_point",
+        "circuit_1_mixing_module_supply",
+        "circuit_1_mixer_position_signal",
+        "circuit_1_mixing_module_pump_request_signal",
+        "siphon_fill_active_signal",
+    }
+    | {definition.key for definition in NUMBERED_SIGNALS}
+)
+
+
+def named_after_094(path: str) -> bool:
+    """G2 (N15): a local-only reading that got its name after 0.9.4."""
+    if named_spec(path) is not None:
+        return True
+    definition = definition_for(path)
+    return definition is not None and definition.key in _NAMED_AFTER_094_KEYS
+
+
+@lru_cache(maxsize=1024)
+def named_spec(path: str) -> LocalOnlyDefinition | None:
+    """G2: the name and form of a documented reading without a reviewed entry."""
+    return next(
+        (item for item in NAMED_SPEC_READINGS if item.pattern.fullmatch(path)), None
+    )
 
 
 # Option sets with translated state texts (C7-2).
@@ -1825,7 +2173,7 @@ _SIGNAL_KEYS = frozenset(
     {"signal"}
     | {
         definition.key
-        for definition in CONTROLLER_SIGNALS
+        for definition in (*CONTROLLER_SIGNALS, *NUMBERED_SIGNALS)
         if definition.kind == GENERIC and definition.key.endswith("_signal")
     }
 )
@@ -1839,7 +2187,11 @@ _UNREVIEWED_KEYS = (
 
 def diagnostic(definition: LocalOnlyDefinition) -> bool:
     """C7: an unreviewed reading is a diagnostic entity."""
-    return definition.kind == GENERIC or definition.key in _UNREVIEWED_KEYS
+    return (
+        definition.diagnostic_entity
+        or definition.kind == GENERIC
+        or definition.key in _UNREVIEWED_KEYS
+    )
 
 
 def static_unit(
@@ -1981,9 +2333,15 @@ def volume_flow_path(path: str) -> bool:
     return path.rsplit("/", 1)[-1].casefold().endswith("volumeflow")
 
 
+# G2: the hot water holiday mode of every hot water circuit has its texts.
+_DHW_NUMBER = re.compile(r"(?<=^/signals/SC\.)DHW\d+(?=\.)")
+
+
 def _state_translation(path: object, keys: tuple[str, ...]) -> str | None:
     """The state texts of a generic state: by its path, else by its states."""
-    if isinstance(path, str) and (key := _PATH_TRANSLATIONS.get(path)) is not None:
+    if isinstance(path, str) and (
+        (key := _PATH_TRANSLATIONS.get(_DHW_NUMBER.sub("DHW1", path))) is not None
+    ):
         return key
     return _MAP_TRANSLATIONS.get(frozenset(keys))
 
@@ -1993,9 +2351,10 @@ def generic_form(
 ) -> LocalOnlyDefinition | None:
     """C7: the form of a reading without a reviewed meaning.
 
-    Every reading becomes an entity (disabled), except free text: text with
-    declared values is a state, text true/false an on/off state, other text
-    is never shown (it could carry an identifier). A number with a state map
+    Every reading becomes an entity (disabled): text with declared values is
+    a state, text true/false an on/off state, other text a text entity
+    (G2, decision 3 B: disabled and diagnostic, shown as reported; private
+    paths and identifier names never get here). A number with a state map
     of real names and no unit is a state; with a unit it stays a number,
     whose marker states (for example NA_OPEN) show no value.
     """
@@ -2028,7 +2387,7 @@ def generic_form(
                 options=_FLAG_OPTIONS,
                 translation_key=definition.translation_key or "on_off_state",
             )
-        return None
+        return as_text(definition)
     names = tuple(getattr(state, "name", "") for state in getattr(data, "states", ()))
     if (
         names
@@ -2099,8 +2458,22 @@ def for_reading(
         return definition
     declared = _declared(getattr(data, "allowed_values", ()))
     if not declared:
-        return None  # like a generic text signal without declared values
+        return as_text(definition)  # like a generic text signal (G2)
     return replace(definition, kind=STATE, options=declared, translation_key=None)
+
+
+def as_text(definition: LocalOnlyDefinition) -> LocalOnlyDefinition:
+    """G2 (decision 3 B): a reading answered as free text, shown as reported in
+    a disabled diagnostic entity."""
+    return replace(
+        definition,
+        kind=TEXT,
+        enabled=False,
+        options=(),
+        translation_key=None,
+        alternate=None,
+        diagnostic_entity=True,
+    )
 
 
 # Readings ask for the same few hundred paths again and again; the catalog is
@@ -2145,6 +2518,8 @@ def unit_and_class(
     """Home Assistant unit and device class of a reading, None if it does not fit."""
     if definition.kind in ENUM_KINDS:
         return None, SensorDeviceClass.ENUM
+    if definition.kind == TEXT:
+        return None, None
     canonical = canonical_unit(unit)
     if definition.unverified:
         # C10-b: the gateway's own unit decides; the expected one only
@@ -2217,6 +2592,7 @@ def state_class(
         HUMIDITY,
         ROTATION,
         CONCENTRATION,
+        PRESSURE,
     ):
         return SensorStateClass.MEASUREMENT
     if (
@@ -2384,6 +2760,8 @@ def native_value(
     elif observation.status is not ValueStatus.VALID or observation.parts:
         return None
     value: Any = observation.value
+    if definition.kind == TEXT:
+        return shown_text(value)
     if isinstance(value, bool) or value is None:
         return None
     if definition.kind == STATE:
@@ -2408,6 +2786,25 @@ def native_value(
     # Text is never shown: in a reviewed measurement it is another shape, and
     # in a generic signal it could carry an identifier.
     return None
+
+
+# The longest state Home Assistant keeps.
+MAX_TEXT = 255
+
+
+def shown_text(value: object) -> str | None:
+    """G2: a text as reported, bounded; a number as its text. None for an
+    empty or unprintable text and for other shapes."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int | Decimal | float):
+        return str(value)
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or not text.isprintable():
+        return None
+    return text[:MAX_TEXT]
 
 
 def numeric(observation: Observation | None) -> bool:

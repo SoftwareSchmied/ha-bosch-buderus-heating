@@ -42,7 +42,8 @@ round of 0.9.3 is still running, so their new name never moves them. The
 same holds for the iCom readings named in 0.9.4 (P98,
 ``resource_catalog.ICOM_NAMED_READINGS``) and for the readings named after
 0.9.4 (``NAMED_AFTER_094``), with the binary sensor of the tariff
-optimisation.
+optimisation, and for the local-only readings named after 0.9.4
+(``local_only.named_after_094``).
 """
 
 from __future__ import annotations
@@ -73,6 +74,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
+from .local_only import named_after_094
 from .log_helpers import log_failure
 from .resource_catalog import GAP_READINGS, ICOM_NAMED_READINGS
 
@@ -147,10 +149,21 @@ def _named_reading(item: er.RegistryEntry | None) -> bool:
         return False
     if item.domain == "binary_sensor":
         return _NAMED_BINARY_SENSORS.fullmatch(item.unique_id) is not None
-    return (
-        item.domain == "sensor"
-        and _NAMED_READINGS.fullmatch(item.unique_id) is not None
+    return item.domain == "sensor" and (
+        _NAMED_READINGS.fullmatch(item.unique_id) is not None
+        or _local_only_named(item.unique_id)
     )
+
+
+# G2: the unique ID of a local-only sensor after the gateway.
+_LOCAL_ONLY: Final = ":local_only:"
+
+
+def _local_only_named(unique_id: str) -> bool:
+    """G2 (N15): a local-only sensor named after 0.9.4 (the signals of further
+    circuits and heat pumps, the named signals and documented readings)."""
+    _, found, rest = unique_id.partition(_LOCAL_ONLY)
+    return bool(found and rest) and named_after_094("/" + rest.replace(":", "/"))
 
 
 @dataclass(slots=True)

@@ -515,25 +515,27 @@ async def test_signals_without_any_entity_are_read_hourly(hass, prepared):
     counter, _ = answer("SRC.Some.StartsText", text)
     serial = signal("SRC.Device.SerialNumber")
     assert inventory.period(serial) == UNUSED_SIGNAL_PERIOD  # an identifier
-    assert inventory.period(free) == UNUSED_SIGNAL_PERIOD
-    for request in (measured, declared, fault, counter):
+    # G2 (decision 3 B): free text is shown by a text entity (disabled by
+    # default), so it keeps its pace until that entity is registered.
+    for request in (free, measured, declared, fault, counter):
         assert inventory.period(request) == 60, request.path
-    assert source.hourly_counts() == {"disabled": 0, "without_entity": 1}
+    assert source.hourly_counts() == {"disabled": 0, "without_entity": 0}
     diagnostics = source.diagnostics()
-    assert diagnostics["signals_read_hourly_without_entity"] == 1
+    assert diagnostics["signals_read_hourly_without_entity"] == 0
     assert diagnostics["signals_read_hourly_unused"] == 0
-    # A later answer that an entity can show: the usual pace again.
-    _, record = answer("SRC.Some.Text", {**text, "value": "true"}, at=now + 1)
-    assert record.observation.observed_monotonic == now + 1
-    assert inventory.period(free) == 60
-    # A noted entity (here enabled) keeps the pace whatever the answer.
-    answer("SRC.Some.Text", text, at=now + 2)
-    assert inventory.period(free) == UNUSED_SIGNAL_PERIOD
+    # Its disabled entity: hourly; enabled: the usual pace again.
     unique_id = local_only_unique_id(GATEWAY, free.path)
     token = service._period_token()
     use.note("sensor", entity(unique_id, free.path))
-    register(hass, p.entry, "sensor", unique_id, disabled=False)
+    entity_id = register(hass, p.entry, "sensor", unique_id, disabled=True)
     await later(hass)
+    assert inventory.period(free) == UNUSED_SIGNAL_PERIOD
+    assert source.hourly_counts() == {"disabled": 1, "without_entity": 0}
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=None)
+    await later(hass)
+    assert inventory.period(free) == 60
+    # A noted entity (here enabled) keeps the pace whatever the answer.
+    answer("SRC.Some.Text", text, at=now + 2)
     assert inventory.period(free) == 60
     # O13 learns of it: the noted paths are part of the period token.
     noted = use.noted_paths(GATEWAY)

@@ -22,6 +22,7 @@ from custom_components.bosch_buderus_heating.local_only import (
     MODE,
     POWER,
     STATE,
+    TEXT,
     native_value,
     state_class,
     unit_and_class,
@@ -96,11 +97,13 @@ def test_text_true_false_becomes_an_on_off_state(name, enabled) -> None:
     assert shown(signal(name, "FALSE"))[1] == "off"
 
 
-def test_other_text_stays_unknown_or_is_never_shown() -> None:
+def test_other_text_stays_unknown_or_is_shown_as_text() -> None:
     # A reviewed on/off signal with another text: unknown.
     assert shown(signal("SRC.CUHP.Cooling.Active", "maybe"))[1] is None
-    # Free text without declared values could carry an identifier: none.
-    assert local_sensor(signal("SRC.Some.Text", "abc"))[0] is None
+    # G2 (decision 3 B): free text without declared values is a disabled
+    # diagnostic text entity; private paths and identifiers never are.
+    sensor, value = shown(signal("SRC.Some.Text", "abc"))
+    assert (sensor.definition.kind, value, sensor.enabled) == (TEXT, "abc", False)
     assert local_sensor(answer("/gateway/eth/ip/ipv4", "192.0.2.10"))[1] == "private"
 
 
@@ -286,8 +289,9 @@ def test_the_local_plant_view_applies_the_same_rules() -> None:
     assert kinds == {
         "/signals/SRC.CUHP.HP1.DHWValve": FLAG,
         "/signals/SC.SeasonOpt.Mode": STATE,
+        "/signals/SRC.Free.Text": TEXT,  # G2 (decision 3 B)
     }
-    assert view.skipped == {"text": 1}
+    assert view.skipped == {}
 
 
 async def test_the_installation_date_entity_is_added_with_its_parts(hass) -> None:
