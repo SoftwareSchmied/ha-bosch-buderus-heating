@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Changed
+
+- **iCom: installer access and logging consent as on or off:** *Installer access*, *Installer write access* and *Logging accepted* show on or off in your language instead of the raw text (also where the gateway reports them in capitals or as true or false); any other value still shows as the gateway reports it. I tested this with simulated answers.
+
 ### Documentation
 
 - The help text of the private password of an iCom gateway and the page on the iCom local access now say that it is not the password of the app account (SingleKey ID or MyBuderus account).
