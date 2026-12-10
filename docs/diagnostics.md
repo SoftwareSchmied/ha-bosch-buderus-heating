@@ -35,7 +35,8 @@ while it is switched on and serves a system; switched off it is
 Each gateway except a room controller adds `circuit_temporary_lookup`: the
 lookups of a heating circuit's temporary setpoint after a change to automatic
 mode, one read each (`series_started`, `setpoints_found`,
-`series_refused_by_budget`); see
+`series_refused_by_budget`: a lookup the budget holds back counts once per
+change of the mode, not once per poll that asks again); see
 [heating controls](heating-controls.md#temporary-setpoint-in-automatic-mode).
 Each entry of `views_without_cloud[]` adds
 `entities_without_value` (which entities show no value and why, see the
@@ -264,7 +265,8 @@ Schema 48 adds, again without readings, names or identifiers:
   only); no value, name or path. A mode with a temperature counts as two
   steps. `gateways[].zone_setpoint_recovery` (same condition) counts the
   series that look for the setpoint of a zone's new mode
-  (`series_started`, `setpoints_found`, `series_refused_by_budget`). See
+  (`series_started`, `setpoints_found`, `series_refused_by_budget`, once
+  per refused series, as for `circuit_temporary_lookup`). See
   [zone controls](zone-controls.md#zone-climate).
 - `extra_probe_limit`, `extra_probes_requested` and `resource_limit_scope`
   in `gateways[].discovery`: the allowance outside the 512 shared paths for

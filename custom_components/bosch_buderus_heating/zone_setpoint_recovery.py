@@ -85,6 +85,9 @@ class RecoveryBudget:
         self._total = total
         self._gap = gap
         self._started: deque[tuple[float, str]] = deque()
+        # Setpoints whose series the budget refused and that still wait: a
+        # poll that asks again counts no new refusal.
+        self._waiting: set[str] = set()
         self.episodes = 0
         self.limited = 0
         self.recovered = 0
@@ -98,11 +101,19 @@ class RecoveryBudget:
         if len(self._started) >= self._total or (
             sum(1 for _, item in self._started if item == path) >= self._per_target
         ):
-            self.limited += 1
+            if path not in self._waiting:
+                self._waiting.add(path)
+                self.limited += 1
             return False
+        self._waiting.discard(path)
         self._started.append((now, path))
         self.episodes += 1
         return True
+
+    def forget(self, path: str) -> None:
+        """The series for ``path`` is no longer wanted (its mode changed): a
+        refusal of the next one counts again."""
+        self._waiting.discard(path)
 
     def diagnostics(self) -> dict[str, int]:
         """Counts only; no path, name or value."""
