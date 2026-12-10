@@ -313,12 +313,12 @@ Die Standardaktivierung ist ausdrücklich festgelegt:
   seine eindeutige ID, wenn eine spätere Version die Ressource kennt. Eine
   bekannte Ressource in einer Form, die ihre Regeln nicht erwarten, zeigt
   weiterhin keinen Wert, damit ihre Entität Einheit und Statistik behält.
-- *Text ohne deklarierte Werte:* bei einem K30/K40-Gateway in der Cloud zeigt
-  ein deaktivierter Diagnosesensor den Text so, wie er gemeldet wird (leer oder
+- *Text ohne deklarierte Werte:* bei einem K30/K40-Gateway in der Cloud und
+  bei einem Raumregler (siehe [Raumregler](room-controllers.md)) zeigt ein
+  deaktivierter Diagnosesensor den Text so, wie er gemeldet wird (leer oder
   länger als 255 Zeichen: unbekannt). Die Uhr des Gateways und die
   Urlaubszeiträume haben eigene Funktionen und bekommen keinen solchen Sensor;
-  bei einem Raumregler und einem iCom-Gateway bekommt solcher Text keine
-  Entität.
+  bei einem iCom-Gateway bekommt solcher Text keine Entität.
 - *Keine Entität:* WLAN- und Netzwerkdaten, Kennungen, Lizenztext,
   Zugangsdaten, Namen, Listen, Strukturen und Konfiguration, die andere
   Funktionen speist.
