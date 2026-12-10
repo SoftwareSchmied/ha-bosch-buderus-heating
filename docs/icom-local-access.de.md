@@ -19,7 +19,8 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
   Leerzeichen werden ignoriert) und das **private Passwort** (das persönliche
   Passwort des Gateways, 4 bis 16 Zeichen, Groß- und Kleinschreibung zählt):
   das, das du dafür beim Koppeln in der App oder in der alten Geräte-App des
-  Gateways festgelegt hast (zum Beispiel MyDevice). Wurde nie eines festgelegt
+  Gateways festgelegt hast (zum Beispiel MyDevice). Es ist nicht das Passwort
+  deines App-Kontos (SingleKey ID oder MyBuderus-Konto). Wurde nie eines festgelegt
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
   gespeichert ist. Es gibt zwei Wege, es festzulegen:

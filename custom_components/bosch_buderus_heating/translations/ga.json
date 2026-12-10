@@ -169,7 +169,7 @@
           "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin.",
           "gateway_id": "ID an gheata ón lipéad ar an ngeata (mar shampla mar a thaispeántar faoi Login nó ID). Ní áirítear spásanna ná dashanna.",
           "gateway_password": "Pasfhocal an gheata ón lipéad ar an ngléas; déantar neamhaird de dhashanna agus de spásanna.",
-          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é."
+          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal chuntas na haipe é (SingleKey ID nó cuntas MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "An pasfhocal ar lipéad an ghléis; déantar neamhaird de dhashanna agus de spásanna.",
-          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é.",
+          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal chuntas na haipe é (SingleKey ID nó cuntas MyBuderus).",
           "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "An pasfhocal ar lipéad an ghléis; déantar neamhaird de dhashanna agus de spásanna.",
-          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é.",
+          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal chuntas na haipe é (SingleKey ID nó cuntas MyBuderus).",
           "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin."
         }
       },

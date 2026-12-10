@@ -169,7 +169,7 @@
           "host": "Ak pole necháte prázdne, prehľadá sa domáca sieť: prevezme sa iba brána, ktorej odpoveď sa dá dešifrovať oboma heslami. Pevná adresa (rezervácia v routeri) sa napriek tomu odporúča.",
           "gateway_id": "ID brány zo štítka na bráne (napríklad uvedené pri Login alebo ID). Medzery a pomlčky sa neberú do úvahy.",
           "gateway_password": "Heslo brány zo štítka na zariadení; pomlčky a medzery sa ignorujú.",
-          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu novej aplikácie."
+          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu aplikácie (SingleKey ID alebo účet MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Heslo na štítku zariadenia; spojovníky a medzery sa ignorujú.",
-          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu novej aplikácie.",
+          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu aplikácie (SingleKey ID alebo účet MyBuderus).",
           "host": "Ak pole necháte prázdne, prehľadá sa domáca sieť: prevezme sa iba brána, ktorej odpoveď sa dá dešifrovať oboma heslami. Pevná adresa (rezervácia v routeri) sa napriek tomu odporúča."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Heslo na štítku zariadenia; spojovníky a medzery sa ignorujú.",
-          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu novej aplikácie.",
+          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu aplikácie (SingleKey ID alebo účet MyBuderus).",
           "host": "Ak pole necháte prázdne, prehľadá sa domáca sieť: prevezme sa iba brána, ktorej odpoveď sa dá dešifrovať oboma heslami. Pevná adresa (rezervácia v routeri) sa napriek tomu odporúča."
         }
       },

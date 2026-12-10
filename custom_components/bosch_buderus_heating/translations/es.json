@@ -169,7 +169,7 @@
           "host": "Déjalo vacío para buscar en la red doméstica: solo se toma una pasarela cuya respuesta se pueda descifrar con ambas contraseñas. Aun así, se recomienda una dirección fija (una reserva en el router).",
           "gateway_id": "El ID de la pasarela de la etiqueta de la pasarela (por ejemplo, el indicado en Login o ID). Los espacios y los guiones no cuentan.",
           "gateway_password": "La contraseña de la pasarela de la etiqueta del aparato; se ignoran los guiones y los espacios.",
-          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la nueva aplicación."
+          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la aplicación (SingleKey ID o cuenta de MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "La contraseña de la etiqueta del aparato; se ignoran los guiones y los espacios.",
-          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la nueva aplicación.",
+          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la aplicación (SingleKey ID o cuenta de MyBuderus).",
           "host": "Déjalo vacío para buscar en la red doméstica: solo se toma una pasarela cuya respuesta se pueda descifrar con ambas contraseñas. Aun así, se recomienda una dirección fija (una reserva en el router)."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "La contraseña de la etiqueta del aparato; se ignoran los guiones y los espacios.",
-          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la nueva aplicación.",
+          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la aplicación (SingleKey ID o cuenta de MyBuderus).",
           "host": "Déjalo vacío para buscar en la red doméstica: solo se toma una pasarela cuya respuesta se pueda descifrar con ambas contraseñas. Aun así, se recomienda una dirección fija (una reserva en el router)."
         }
       },
