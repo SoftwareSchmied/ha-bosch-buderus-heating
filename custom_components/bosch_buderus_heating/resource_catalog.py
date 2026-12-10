@@ -800,19 +800,6 @@ def cloud_named_reading(path: str) -> GapReading | None:
     )
 
 
-# G1 (GA095, decision 4 B): start times the gateway reports in minutes after
-# midnight, shown as a time of day ("HH:MM"): the thermal disinfection of a
-# hot water circuit and the window of the silent mode.
-TIME_OF_DAY_PATTERN: Final = re.compile(
-    r"^(?:/dhwCircuits/[^/]+/tddayTime|/system/silentMode/(?:startTime|stopTime))$"
-)
-
-
-def is_time_of_day_path(path: str) -> bool:
-    """Whether a reading is a time of day in minutes after midnight (G1)."""
-    return TIME_OF_DAY_PATTERN.fullmatch(path) is not None
-
-
 ENERGY_MONITORING_PATH: Final = "/heatSources/energyMonitoring/consumption"
 # P98: the settings of the energy monitoring (set on the gateway): no total.
 ENERGY_MONITORING_DIRECTORY: Final = "/heatSources/energyMonitoring/"
@@ -2130,7 +2117,8 @@ _UNKNOWN_VALUE_TYPES = frozenset({"floatValue", "integerValue", "stringValue"})
 UNKNOWN_NUMBER = "number"
 UNKNOWN_ENUM = "enum"
 UNKNOWN_FLAG = "flag"
-# G1 (GA095, decision 3 B): every other text, shown as reported.
+# G1 and G3 (GA095, decision 3 B): every other text, shown as reported, on
+# the cloud of a K30/K40 heat pump and on a room controller.
 UNKNOWN_TEXT = "text"
 # G1: free texts that have a function of their own (the gateway clock).
 _OWN_FUNCTION_TEXT: Final = re.compile(r"/gateway/(?:DateTime|dateTime)")
@@ -2230,16 +2218,20 @@ def unknown_never_entity(resource: Resource) -> bool:
     )
 
 
-def unknown_entity_kind(resource: Resource, *, text: bool = False) -> str | None:
+def unknown_entity_kind(
+    resource: Resource, *, text: bool = False, rrc_plant: bool = False
+) -> str | None:
     """Create-all (owner decision): the form of a cloud resource the
     integration does not know.
 
     A single number, a text with declared values or a true/false value
     becomes a read-only, disabled diagnostic sensor; never a control. With
-    ``text`` (the cloud of a K30/K40 heat pump, G1: decision 3 B of
-    2026-12-08) every other text does as well, shown as reported; elsewhere
-    free text stays out. Identifiers, network and privacy data, names,
-    lists, structures and configuration stay out. A known resource in a shape its
+    ``text`` (the cloud of a K30/K40 heat pump, G1) and on a room controller
+    (``rrc_plant``, G3), decision 3 B of 2026-12-08, every other text does as
+    well, shown as reported; elsewhere free text stays out. The gateway clock
+    and holiday periods have functions of their own. Identifiers, network
+    and privacy data, names, lists, structures and configuration stay out.
+    A known resource in a shape its
     rules reject stays without an entity (its schema guard): an entity under
     its ID would replace the known entity's unit and statistics, and the
     known entity returns once the shape fits again.
@@ -2277,7 +2269,10 @@ def unknown_entity_kind(resource: Resource, *, text: bool = False) -> str | None
         return UNKNOWN_ENUM
     if value.strip().casefold() in ("true", "false"):
         return UNKNOWN_FLAG
-    if not text or _OWN_FUNCTION_TEXT.fullmatch(path) or is_legacy_holiday_path(path):
+    if not (text or rrc_plant):
+        # Elsewhere free text stays out: it could carry an identifier.
+        return None
+    if _OWN_FUNCTION_TEXT.fullmatch(path) or is_legacy_holiday_path(path):
         # The gateway clock has its clock check, a holiday period its holiday
         # entities: no second sensor changing with every reading.
         return None

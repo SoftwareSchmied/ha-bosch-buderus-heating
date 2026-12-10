@@ -414,15 +414,17 @@ def test_texts_with_a_function_of_their_own_stay_without_a_text_sensor(
     ]
 
 
-@pytest.mark.parametrize(
-    "context", [{"rrc_plant": True}, {"icom": True}], ids=["rrc", "icom"]
-)
-def test_free_text_of_other_gateways_stays_out(context) -> None:
-    """Only the cloud of a K30/K40 heat pump (G1); a room controller and an
-    iCom gateway keep their rules."""
+def test_free_text_of_an_icom_gateway_stays_out() -> None:
+    """The cloud of a K30/K40 heat pump (G1) and a room controller (G3, the
+    same decision 3 B) show free text; an iCom gateway keeps its rule."""
     resource = _text("/heatSources/hs1/futureText", "Some reported text")
     assert unknown_entity_kind(resource) is None
-    assert not build_sensor_descriptions({resource.path: resource}, **context)
+    assert not build_sensor_descriptions({resource.path: resource}, icom=True)
+    (room_controller,) = build_sensor_descriptions(
+        {resource.path: resource}, rrc_plant=True
+    )
+    assert room_controller.value_kind == "unknown_text"
+    assert room_controller.entity_registry_enabled_default is False
 
 
 # ------------------------------------------------------------ cadence

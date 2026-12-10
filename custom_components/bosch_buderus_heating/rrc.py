@@ -11,7 +11,12 @@ from itertools import zip_longest
 from types import MappingProxyType
 from typing import Final, Literal
 
-from . import rrc_contract_absence, rrc_contract_zone, rrc_contracts
+from . import (
+    rrc_contract_absence,
+    rrc_contract_readings,
+    rrc_contract_zone,
+    rrc_contracts,
+)
 from .name_match import same_name
 from .name_translations import name_part
 from .pointt import Resource
@@ -533,26 +538,28 @@ def device_setting_paths(
     Leaf by leaf: the first leaf of every device (the status of a valve), then
     the second of every device, and so on, each round in list order. A limit
     then drops the least important leaves of all devices, not every leaf of
-    the last ones.
+    the last ones. The leaves of the readings contract (gradient, protocol)
+    come after all others (G3).
     """
     if resource.path != DEVICE_LIST or (identifiers := listed_ids(resource)) is None:
         return ()
     assert isinstance(resource.value, list)  # checked by listed_ids
     per_device: list[tuple[str, ...]] = []
+    late_per_device: list[tuple[str, ...]] = []
+    late = rrc_contract_readings.LATE_LEAVES
     for identifier, item in zip(identifiers, resource.value, strict=True):
         kind = item.get("type") if isinstance(item, dict) else None
         if not isinstance(kind, str):
             continue
         # P12.2: the type in any case, as the device entities read it.
-        per_device.append(
-            tuple(
-                f"/devices/device{identifier}/{leaf}"
-                for leaf in rrc_contracts.device_leaves(kind.strip().casefold())
-            )
-        )
+        leaves = rrc_contracts.device_leaves(kind.strip().casefold())
+        prefix = f"/devices/device{identifier}/"
+        per_device.append(tuple(prefix + leaf for leaf in leaves if leaf not in late))
+        late_per_device.append(tuple(prefix + leaf for leaf in leaves if leaf in late))
     paths = [
         path
-        for leaves in zip_longest(*per_device)
+        for group in (per_device, late_per_device)
+        for leaves in zip_longest(*group)
         for path in leaves
         if path is not None
     ]

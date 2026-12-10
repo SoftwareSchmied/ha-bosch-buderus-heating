@@ -53,6 +53,7 @@ from . import (
     rrc,
     rrc_climate,
     rrc_contract_devices,
+    rrc_contract_readings,
     rrc_contract_zone,
     rrc_contracts,
     rrc_platforms,
@@ -187,7 +188,6 @@ from .resource_catalog import (
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
-    is_time_of_day_path,
     plant_duplicate_paths,
     poll_group,
     resource_name,
@@ -259,6 +259,8 @@ type ValueKind = Literal[
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_TRACKED_UNKNOWN_ENUM_VALUES = 16
+# G3 (GA095 question 7): kelvin per second, as a radiator valve reports it.
+TEMPERATURE_GRADIENT_UNIT = "K/s"
 _METRIC_WRITE_INTERVAL = timedelta(seconds=60)
 
 _REQUEST_METRIC_DESCRIPTIONS = (
@@ -1337,10 +1339,21 @@ def build_sensor_descriptions(
             resource, **rrc_kwargs(rrc_plant)
         ) and not is_opt_in_diagnostic_resource(resource.path):
             if (
-                unknown := unknown_entity_kind(
-                    resource, text=not rrc_plant and not icom
+                (
+                    unknown := unknown_entity_kind(
+                        resource,
+                        text=not rrc_plant and not icom,
+                        **rrc_kwargs(rrc_plant),
+                    )
                 )
-            ) is not None and not _reserved_by_known(resource.path):
+                is not None
+                and not _reserved_by_known(resource.path)
+                and not (
+                    rrc_plant
+                    and unknown == UNKNOWN_TEXT
+                    and _rrc_text_shown_elsewhere(resource)
+                )
+            ):
                 unknown_descriptions.append(_unknown_description(resource, unknown))
             continue
         if not rrc_plant and is_zone_radio_connection_lost(resource.path):
@@ -1455,16 +1468,76 @@ def build_sensor_descriptions(
             continue
         taken_keys.add(item.unique_key)
         descriptions.append(item)
+    descriptions = [_time_of_day(item) for item in descriptions]
     if rrc_plant:
         return tuple(
             _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
         )
     descriptions = [
-        _local_state(_appliance_flag(_gateway_access(_time_of_day(item))))
-        for item in descriptions
+        _local_state(_appliance_flag(_gateway_access(item))) for item in descriptions
     ]
     return tuple(descriptions)
+
+
+# G3: the texts another entity, control or function of a room controller shows.
+_RRC_OWN_READINGS = tuple(
+    re.compile(pattern) for pattern in rrc_contract_readings.OWN_READINGS
+)
+# A contract's entity key for a reading entity: the reading has one of its own
+# (a control is found through its write policy).
+_READING_PLATFORMS = (Platform.SENSOR.value, Platform.BINARY_SENSOR.value)
+
+
+def _rrc_text_shown_elsewhere(resource: Resource) -> bool:
+    """G3: a text of a room controller shown by an entity, control or
+    function of its own gets no generic text sensor (no second entity of
+    the same reading). A setting whose reading offers no control (not
+    writable, a single option) is shown nowhere else and keeps it."""
+    path = resource.path
+    if any(pattern.fullmatch(path) for pattern in _RRC_OWN_READINGS):
+        return True
+    if rrc_contracts.is_mirror(path) or any(
+        rrc_contracts.entity_key(path, platform) is not None
+        for platform in _READING_PLATFORMS
+    ):
+        return True
+    return rrc_contracts.contract_for(
+        path
+    ) is not None and not rrc_platforms.setting_without_control(resource)
+
+
+def _time_of_day(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """G1 and G3 (GA095 question 4 = B): a start time in minutes after
+    midnight is a time of day ("03:30"), with the minutes as an attribute,
+    never a duration: no unit, device class or statistics."""
+    if (
+        description.value_key is not None
+        or description.value_kind not in ("value", "unknown_number")
+        or not time_of_day.is_time_of_day_path(description.resource_path)
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="time_of_day",
+        value_scale=1.0,
+        native_unit_of_measurement=None,
+        device_class=None,
+        state_class=None,
+        options=None,
+        translation_key=None,
+        suggested_display_precision=None,
+    )
+
+
+def _text_reading(value: object) -> str | None:
+    """G3: the text a room controller sends, as it is (without the spaces
+    around it); unknown for an empty text or another type."""
+    if not isinstance(value, str):
+        return None
+    return value.strip() or None
 
 
 def _rrc_unit_fits(
@@ -1550,29 +1623,6 @@ def _appliance_flag(
     )
 
 
-def _time_of_day(
-    description: BoschBuderusSensorEntityDescription,
-) -> BoschBuderusSensorEntityDescription:
-    """G1 (decision 4 B): a start time in minutes after midnight shows as a
-    time of day ("HH:MM"), with the minutes as an attribute; no unit, no
-    device class and no statistics (before: a duration in minutes)."""
-    if description.value_kind != "value" or not is_time_of_day_path(
-        description.resource_path
-    ):
-        return description
-    return replace(
-        description,
-        value_kind="time_of_day",
-        native_unit_of_measurement=None,
-        device_class=None,
-        state_class=None,
-        options=None,
-        translation_key=None,
-        value_scale=1.0,
-        suggested_display_precision=None,
-    )
-
-
 def _update_report_description(
     resource: Resource,
 ) -> BoschBuderusSensorEntityDescription:
@@ -1636,6 +1686,11 @@ def _rrc_presentation(
         # temperature setpoint of a circuit) stays a main reading of the
         # room controller, as its contract has it.
         presented = replace(presented, entity_category=None)
+    if presented.entity_category is EntityCategory.CONFIG:
+        # G3: the category of a setting's control (the start time of the
+        # thermal disinfection): a sensor can only be a diagnostic one, Home
+        # Assistant refuses a configuration sensor.
+        presented = replace(presented, entity_category=EntityCategory.DIAGNOSTIC)
     if presented.value_kind == "value" and (
         rrc_contracts.is_true_false_setting(path)
         or any(
@@ -1933,6 +1988,8 @@ def _unknown_description(
             )
         )[:MAX_STATES]
         device_class = SensorDeviceClass.ENUM
+    elif kind == UNKNOWN_TEXT:
+        pass  # G3: the text as it is sent, without options or a unit
     else:
         options, device_class = ["on", "off"], SensorDeviceClass.ENUM
         translation_key = "on_off_state"
@@ -2242,6 +2299,13 @@ class BoschBuderusSensor(
             return power_constraint_states.value(*local)
         if description.value_kind == "update_report":
             return system_update.report_state(resource)
+        if description.value_kind == "time_of_day":
+            start = time_of_day.reading_minutes(
+                resource.path, resource.value, resource.metadata.unit
+            )
+            return None if start is None else time_of_day.text(start)
+        if description.value_kind == "unknown_text":
+            return _text_reading(resource.value)
         if rrc.scalar_field(resource.path):
             if rrc.scalar_field(resource.path) == rrc_climate.ACTUAL and (
                 rrc_climate.zone_unreachable_now(
@@ -2339,11 +2403,6 @@ class BoschBuderusSensor(
             return key if key in (description.options or ()) else None
         if description.value_kind == "unknown_flag":
             return flag_state(resource.value)
-        if description.value_kind == "unknown_text":
-            text = resource.value
-            return text if isinstance(text, str) and text.strip() else None
-        if description.value_kind == "time_of_day":
-            return time_of_day.text(resource.value)
         if description.value_kind == "heat_demand":
             return self._validated_enum_state(_heat_demand_state(resource))
         if description.value_kind == "enum_values":
@@ -2568,6 +2627,18 @@ class BoschBuderusSensor(
             return None
         if description.value_kind == "switch_program":
             return self._switch_program_attributes()
+        if description.value_kind == "time_of_day":
+            snapshot = self._snapshot
+            start = (
+                None
+                if snapshot is None
+                else time_of_day.reading_minutes(
+                    snapshot.resource.path,
+                    snapshot.resource.value,
+                    snapshot.resource.metadata.unit,
+                )
+            )
+            return None if start is None else {time_of_day.ATTRIBUTE: start}
         if description.value_kind == "nested" and description.value_key == BURNER_PART:
             # P15.2: the burner's energy is the boiler's.
             return {"heat_generator": HEAT_GENERATOR_BOILER}
@@ -2647,14 +2718,6 @@ class BoschBuderusSensor(
             and self._reported_off(snapshot.resource)
         ):
             attributes = {**(attributes or {}), **setpoint_off.off_attributes()}
-        if (
-            self.entity_description.value_kind == "time_of_day"
-            and snapshot is not None
-            and snapshot.available
-            and (minutes := time_of_day.minutes_after_midnight(snapshot.resource.value))
-            is not None
-        ):
-            attributes = {**(attributes or {}), time_of_day.ATTRIBUTE: minutes}
         if (
             self.entity_description.value_kind == "update_report"
             and snapshot is not None
@@ -3272,6 +3335,10 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
+    if unit == TEMPERATURE_GRADIENT_UNIT:
+        # G3: the temperature gradient of a radiator valve; no device class
+        # of Home Assistant has this unit, so it is shown as sent.
+        return TEMPERATURE_GRADIENT_UNIT, None, SensorStateClass.MEASUREMENT, 1.0
     if (duration_unit := DURATION_UNITS.get(unit or "")) is not None:
         return (
             duration_unit,

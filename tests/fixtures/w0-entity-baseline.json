@@ -11,6 +11,7 @@
     "/devices/device2/etrv/openWindowDetection/sensitivity",
     "/devices/device2/etrv/status",
     "/devices/device2/etrv/temperatureActual",
+    "/devices/device2/etrv/temperatureGradient",
     "/devices/device2/etrv/valvePosition",
     "/devices/device2/etrv/valveState",
     "/devices/device2/etrv/whisperMode/enabled",
@@ -20,6 +21,7 @@
     "/devices/device3/etrv/openWindowDetection/sensitivity",
     "/devices/device3/etrv/status",
     "/devices/device3/etrv/temperatureActual",
+    "/devices/device3/etrv/temperatureGradient",
     "/devices/device3/etrv/valvePosition",
     "/devices/device3/etrv/valveState",
     "/devices/device3/etrv/whisperMode/enabled",
@@ -29,6 +31,7 @@
     "/devices/device4/etrv/openWindowDetection/sensitivity",
     "/devices/device4/etrv/status",
     "/devices/device4/etrv/temperatureActual",
+    "/devices/device4/etrv/temperatureGradient",
     "/devices/device4/etrv/valvePosition",
     "/devices/device4/etrv/valveState",
     "/devices/device4/etrv/whisperMode/enabled",
@@ -38,6 +41,7 @@
     "/devices/device5/etrv/openWindowDetection/sensitivity",
     "/devices/device5/etrv/status",
     "/devices/device5/etrv/temperatureActual",
+    "/devices/device5/etrv/temperatureGradient",
     "/devices/device5/etrv/valvePosition",
     "/devices/device5/etrv/valveState",
     "/devices/device5/etrv/whisperMode/enabled",
@@ -47,6 +51,7 @@
     "/devices/device6/etrv/openWindowDetection/sensitivity",
     "/devices/device6/etrv/status",
     "/devices/device6/etrv/temperatureActual",
+    "/devices/device6/etrv/temperatureGradient",
     "/devices/device6/etrv/valvePosition",
     "/devices/device6/etrv/valveState",
     "/devices/device6/etrv/whisperMode/enabled",
@@ -56,6 +61,7 @@
     "/devices/device7/etrv/openWindowDetection/sensitivity",
     "/devices/device7/etrv/status",
     "/devices/device7/etrv/temperatureActual",
+    "/devices/device7/etrv/temperatureGradient",
     "/devices/device7/etrv/valvePosition",
     "/devices/device7/etrv/valveState",
     "/devices/device7/etrv/whisperMode/enabled",
@@ -65,6 +71,7 @@
     "/devices/device8/etrv/openWindowDetection/sensitivity",
     "/devices/device8/etrv/status",
     "/devices/device8/etrv/temperatureActual",
+    "/devices/device8/etrv/temperatureGradient",
     "/devices/device8/etrv/valvePosition",
     "/devices/device8/etrv/valveState",
     "/devices/device8/etrv/whisperMode/enabled",
@@ -75,7 +82,6 @@
     "/gateway/hmip/versionApplication",
     "/gateway/update/state",
     "/gateway/versionFirmware",
-    "/gateway/versionFirmwareBuild",
     "/heatSources/actualModulation",
     "/heatingCircuits/hc1/supplyTemperatureSetpoint",
     "/notifications",
@@ -2170,6 +2176,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device10:protocol",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2227,6 +2245,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device11:protocol",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2276,6 +2306,18 @@
      "original_name": "Firmware version",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device12:versionFirmware",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Room controller \u2013 Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device1:protocol",
      "unit": null
     },
     {
@@ -2381,6 +2423,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device2:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2421,6 +2475,18 @@
      "original_name": "Whisper mode",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device2:etrv:whisperMode:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device2:protocol",
      "unit": null
     },
     {
@@ -2523,6 +2589,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device3:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2563,6 +2641,18 @@
      "original_name": "Whisper mode",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device3:etrv:whisperMode:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device3:protocol",
      "unit": null
     },
     {
@@ -2665,6 +2755,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device4:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2705,6 +2807,18 @@
      "original_name": "Whisper mode",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device4:etrv:whisperMode:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device4:protocol",
      "unit": null
     },
     {
@@ -2807,6 +2921,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device5:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2847,6 +2973,18 @@
      "original_name": "Whisper mode",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device5:etrv:whisperMode:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device5:protocol",
      "unit": null
     },
     {
@@ -2949,6 +3087,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device6:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -2989,6 +3139,18 @@
      "original_name": "Whisper mode",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device6:etrv:whisperMode:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device6:protocol",
      "unit": null
     },
     {
@@ -3091,6 +3253,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device7:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -3131,6 +3305,18 @@
      "original_name": "Whisper mode",
      "translation_key": "rrc_whisper_mode",
      "unique_id": "gateway-one:devices:device7:etrv:whisperMode:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device7:protocol",
      "unit": null
     },
     {
@@ -3233,6 +3419,18 @@
      "unit": "\u00b0C"
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Temperature gradient",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device8:etrv:temperatureGradient",
+     "unit": "K/s"
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -3282,6 +3480,18 @@
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device8:protocol",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
      "original_name": "Firmware version",
      "translation_key": null,
      "unique_id": "gateway-one:devices:device8:versionFirmware",
@@ -3317,6 +3527,18 @@
      "translation_key": null,
      "unique_id": "gateway-one:devices:device9:bwth:offset",
      "unit": "\u00b0C"
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Radio protocol",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device9:protocol",
+     "unit": null
     },
     {
      "capabilities": {
@@ -3427,6 +3649,18 @@
      "original_name": "Gateway \u2013 Firmware version",
      "translation_key": null,
      "unique_id": "gateway-one:gateway:versionFirmware",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway \u2013 Firmware build",
+     "translation_key": null,
+     "unique_id": "gateway-one:gateway:versionFirmwareBuild",
      "unit": null
     },
     {
@@ -5172,17 +5406,20 @@
     }
    ],
    "setup_calls": {
-    "bulk": 23,
+    "bulk": 24,
     "single": 8
    },
    "setup_requests": [
     "/devices",
+    "/devices/device1/protocol",
     "/devices/device1/thermostat/childLock/enabled",
     "/devices/device1/thermostat/offset",
     "/devices/device1/versionFirmware",
+    "/devices/device10/protocol",
     "/devices/device10/versionFirmware",
     "/devices/device10/wth/childLock/enabled",
     "/devices/device10/wth/offset",
+    "/devices/device11/protocol",
     "/devices/device11/repeater/toggle",
     "/devices/device11/versionFirmware",
     "/devices/device12/versionFirmware",
@@ -5192,10 +5429,12 @@
     "/devices/device2/etrv/openWindowDetection/sensitivity",
     "/devices/device2/etrv/status",
     "/devices/device2/etrv/temperatureActual",
+    "/devices/device2/etrv/temperatureGradient",
     "/devices/device2/etrv/valveCalibration",
     "/devices/device2/etrv/valvePosition",
     "/devices/device2/etrv/valveState",
     "/devices/device2/etrv/whisperMode/enabled",
+    "/devices/device2/protocol",
     "/devices/device2/versionFirmware",
     "/devices/device3/etrv/childLock/enabled",
     "/devices/device3/etrv/maxValvePosition",
@@ -5203,10 +5442,12 @@
     "/devices/device3/etrv/openWindowDetection/sensitivity",
     "/devices/device3/etrv/status",
     "/devices/device3/etrv/temperatureActual",
+    "/devices/device3/etrv/temperatureGradient",
     "/devices/device3/etrv/valveCalibration",
     "/devices/device3/etrv/valvePosition",
     "/devices/device3/etrv/valveState",
     "/devices/device3/etrv/whisperMode/enabled",
+    "/devices/device3/protocol",
     "/devices/device3/versionFirmware",
     "/devices/device4/etrv/childLock/enabled",
     "/devices/device4/etrv/maxValvePosition",
@@ -5214,10 +5455,12 @@
     "/devices/device4/etrv/openWindowDetection/sensitivity",
     "/devices/device4/etrv/status",
     "/devices/device4/etrv/temperatureActual",
+    "/devices/device4/etrv/temperatureGradient",
     "/devices/device4/etrv/valveCalibration",
     "/devices/device4/etrv/valvePosition",
     "/devices/device4/etrv/valveState",
     "/devices/device4/etrv/whisperMode/enabled",
+    "/devices/device4/protocol",
     "/devices/device4/versionFirmware",
     "/devices/device5/etrv/childLock/enabled",
     "/devices/device5/etrv/maxValvePosition",
@@ -5225,10 +5468,12 @@
     "/devices/device5/etrv/openWindowDetection/sensitivity",
     "/devices/device5/etrv/status",
     "/devices/device5/etrv/temperatureActual",
+    "/devices/device5/etrv/temperatureGradient",
     "/devices/device5/etrv/valveCalibration",
     "/devices/device5/etrv/valvePosition",
     "/devices/device5/etrv/valveState",
     "/devices/device5/etrv/whisperMode/enabled",
+    "/devices/device5/protocol",
     "/devices/device5/versionFirmware",
     "/devices/device6/etrv/childLock/enabled",
     "/devices/device6/etrv/maxValvePosition",
@@ -5236,10 +5481,12 @@
     "/devices/device6/etrv/openWindowDetection/sensitivity",
     "/devices/device6/etrv/status",
     "/devices/device6/etrv/temperatureActual",
+    "/devices/device6/etrv/temperatureGradient",
     "/devices/device6/etrv/valveCalibration",
     "/devices/device6/etrv/valvePosition",
     "/devices/device6/etrv/valveState",
     "/devices/device6/etrv/whisperMode/enabled",
+    "/devices/device6/protocol",
     "/devices/device6/versionFirmware",
     "/devices/device7/etrv/childLock/enabled",
     "/devices/device7/etrv/maxValvePosition",
@@ -5247,10 +5494,12 @@
     "/devices/device7/etrv/openWindowDetection/sensitivity",
     "/devices/device7/etrv/status",
     "/devices/device7/etrv/temperatureActual",
+    "/devices/device7/etrv/temperatureGradient",
     "/devices/device7/etrv/valveCalibration",
     "/devices/device7/etrv/valvePosition",
     "/devices/device7/etrv/valveState",
     "/devices/device7/etrv/whisperMode/enabled",
+    "/devices/device7/protocol",
     "/devices/device7/versionFirmware",
     "/devices/device8/etrv/childLock/enabled",
     "/devices/device8/etrv/maxValvePosition",
@@ -5258,13 +5507,16 @@
     "/devices/device8/etrv/openWindowDetection/sensitivity",
     "/devices/device8/etrv/status",
     "/devices/device8/etrv/temperatureActual",
+    "/devices/device8/etrv/temperatureGradient",
     "/devices/device8/etrv/valveCalibration",
     "/devices/device8/etrv/valvePosition",
     "/devices/device8/etrv/valveState",
     "/devices/device8/etrv/whisperMode/enabled",
+    "/devices/device8/protocol",
     "/devices/device8/versionFirmware",
     "/devices/device9/bwth/childLock/enabled",
     "/devices/device9/bwth/offset",
+    "/devices/device9/protocol",
     "/devices/device9/versionFirmware",
     "/devices/list",
     "/dhwCircuits",

@@ -273,11 +273,12 @@ Default activation is defined explicitly:
   keeps its unique ID when a later version knows the resource. A known
   resource in a shape its rules do not expect still shows no value, so its
   entity keeps its unit and statistics.
-- **Text without declared values:** on a K30/K40 gateway in the cloud, a
-  disabled diagnostic sensor shows the text as reported (empty or longer than
-  255 characters: unknown). The gateway clock and the holiday periods have
-  functions of their own and get no such sensor; on a room controller and an
-  iCom gateway such text gets no entity.
+- **Text without declared values:** on a K30/K40 gateway in the cloud and on
+  a room controller (see [room controllers](room-controllers.md)), a disabled
+  diagnostic sensor shows the text as reported (empty or longer than 255
+  characters: unknown). The gateway clock and the holiday periods have
+  functions of their own and get no such sensor; on an iCom gateway such text
+  gets no entity.
 - **No entity:** Wi-Fi and network data, identifiers, license text,
   credentials, names, lists, structures and configuration that feed other
   features.
