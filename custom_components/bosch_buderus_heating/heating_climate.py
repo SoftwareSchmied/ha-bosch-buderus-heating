@@ -647,7 +647,13 @@ class HeatingCircuitClimate(
         a circuit idle whatever its control type. The setting of the
         switching does not decide; nothing is offered or written for it.
         Never on an iCom gateway (its off is the setpoint 0, P10.3)."""
-        if self._icom or self._control_type() not in _NO_TEMPORARY_CONTROL_TYPES:
+        control_type = self._control_type()
+        # A value of another shape (a list, an object) names no control type.
+        if (
+            self._icom
+            or not isinstance(control_type, str)
+            or control_type not in _NO_TEMPORARY_CONTROL_TYPES
+        ):
             return False
         status = self._resource("currentSuWiMode")
         return (
