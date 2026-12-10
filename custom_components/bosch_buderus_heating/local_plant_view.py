@@ -25,7 +25,9 @@ ID.
 
 P19: a reading the cloud offers only behind a refused directory (its
 compressor or auxiliary heater power) keeps its local-only entity unless the
-cloud offered it on this plant, as before the cloud knew it.
+cloud offered it on this plant, as before the cloud knew it. So does a reading
+the cloud of a K30/K40 heat pump names since 0.9.5 (G1: the compressor speed,
+the refrigerant circuit status, TC1).
 
 A fresh cloud resource of the same path may serve as a template when type,
 unit, shape and allowed values match; it is never required.
@@ -74,6 +76,7 @@ from .pointt.models import Resource
 from .pointt.parsers import parse_resource
 from .pointt.redaction import diagnostic_resource_path
 from .resource_catalog import (
+    cloud_named_reading,
     entity_enabled_by_default,
     is_private_resource,
     is_refused_container_leaf,
@@ -418,7 +421,11 @@ def build_local_plant_view(
         offered = path in cloud_paths
         if path not in local_only_paths and (
             offered
-            or (pair_for_path(path) is not None and not is_refused_container_leaf(path))
+            or (
+                pair_for_path(path) is not None
+                and not is_refused_container_leaf(path)
+                and cloud_named_reading(path) is None
+            )
         ):
             resource, reason = cloud_form(observation, cloud_path=offered)
             template = templates.get(path)

@@ -5,17 +5,25 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Hybrid systems: heating and hot water counters of the heat pump:** where the heat pump of a hybrid system reports its own collections `/heatSources/{hs}/emon/chConsumption` and `dhwConsumption`, their counters (heat produced, electricity of the heat pump and the other values the collection reports) become sensors, enabled, read with the other energy counters. The heat produced is a total that may fall while the heat pump defrosts. The environmental energy and the efficiency of heating and hot water use them where they exist. I tested this with simulated answers.
+- **K30/K40: names for readings without one:** *Compressor speed*, *Refrigerant circuit status* (with its states, such as defrost), *Primary supply temperature (TC1)*, the start time and day of the thermal disinfection and the six ventilation levels (moisture protection, reduced, nominal, intensive, demand, off) are named in every language. Except TC1 they stay disabled. I tested this with simulated answers.
+- **K30/K40: every text the cloud sends:** a text without declared values becomes a disabled diagnostic sensor that shows it as reported. Identifiers, network data and names stay without an entity; the gateway clock and the holiday periods keep their own functions. I tested this with simulated answers.
+
 ### Changed
 
 - **Heating circuit with the control type ISRC or constants: off while the plant reports it idle:** the thermostat now shows off, for display only, while the plant reports the circuit's status (`currentSuWiMode`) as off, as the apps show such a circuit idle whatever its control type. The setting of the summer/winter switching does not decide this, nothing is written for it, and without a current reading of the status the mode is shown as before. No additional requests: the thermostat already reads the status. I tested this with simulated answers only.
 - **iCom: installer access and logging consent as on or off:** *Installer access*, *Installer write access* and *Logging accepted* show on or off in your language instead of the raw text (also where the gateway reports them in capitals or as true or false); any other value still shows as the gateway reports it. I tested this with simulated answers.
 - **iCom tariff optimization: duplicate sensor removed:** the disabled sensor of `/application/tbso/enable` (*System – Enable*, later *Tariff optimization active* as a sensor) only repeated the binary sensor *Tariff optimization active*. It is no longer created, and an existing installation loses it at the next start; the binary sensor stays. Automations that used the sensor need the binary sensor. I tested this with simulated answers.
+- **Fewer cloud reads on a K30/K40:** settings that rarely change, the day and start time of the thermal disinfection, the LED switch-off time and the ventilation levels, are read every hour instead of every 5 or 15 minutes: 27 to 43 fewer reads per hour on a plant that reports all of them. The integration has no controls for them; they are shown only.
 
 ### Fixed
 
 - **Imported statistics: a month without a correction follows a later change of its value:** when the last hour of a finished month had no value of its own and the rows imported for the month already matched the plant's confirmed month value, no correction row was written, and a later change of that month value (within the 8 days of rows the import keeps) was not followed: the statistics kept the old month while the recording entity showed the new one. The import now keeps the month's decision without a row and imports the month again from its last hour when the value changes, so the month of the statistics stays the month of the entity. I tested this with simulated answers only.
 - **Diagnostics: a setpoint lookup held back by its budget counts once:** `series_refused_by_budget` in `circuit_temporary_lookup` and `zone_setpoint_recovery` counted every poll that asked again while the budget was spent; it now counts a held-back lookup once per change of the mode (schema stays 54). I tested this with simulated cycles only.
 - **iCom: adding the cloud to a system set up locally (#179):** adding a cloud access to an iCom system that was set up with its local access first could fail with the message that the local access is switched off, not running, unreachable or paused, although it was running. The gateway is compared with the cloud by a few values; when a slow gateway answered one of them busy or not in time, the whole comparison was refused. Such a value is now left out like one the gateway does not offer, the other values still have to agree and a contradiction still refuses. The comparison reads before the regular reads of the local access, and values not read within 30 seconds are left out as well. Only when the gateway gives none of the values does the dialog say that the local access is busy (try again in a moment) or unreachable. The diagnostics and the log name the reason of such a refusal, never a value. Thanks to rainerblum for the detailed report with diagnostics. I tested this with simulated answers.
+- **Primary supply temperature (TC1):** the marker 32768 a gateway reports for a short-circuited sensor shows unknown instead of a temperature.
 
 ### Documentation
 
@@ -25,6 +33,14 @@ Versioning after its first tagged preview.
 ### Development
 
 - The frontend job of CI tests the room influence of a heating circuit in the controls dialog in a browser: 0 shows as "Off", 0 can only be chosen where the gateway reports the minimum 0, and applying another setting leaves it at "Off".
+
+### _
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - **Silent mode and thermal disinfection times as clock times:** the read-only sensors *Silent mode: start time*, *Silent mode: stop time* and the start time of the thermal disinfection (K30/K40) show the time as `HH:MM` (for example 22:15) instead of a number of minutes, with the minutes in the attribute `minutes_after_midnight`. They have no unit and no long-term statistics any more; automations that compared the number need the attribute. The number controls of the silent mode keep their minutes.
+> - **Primary supply temperature (TC1):** where the cloud of a K30/K40 reports `/heatSources/additionalHeater/flowTemp`, the sensor is named and enabled once, unless *Enable newly added entities* is switched off. Existing entities keep their entity IDs.
 
 ## [0.9.5-beta.1] - 2026-12-09
 

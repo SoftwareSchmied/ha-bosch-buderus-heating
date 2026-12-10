@@ -3775,6 +3775,19 @@
           "pool_heat": "Riscaldamento piscina"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Giorno della disinfezione termica",
+        "state": {
+          "monday": "Lunedì",
+          "tuesday": "Martedì",
+          "wednesday": "Mercoledì",
+          "thursday": "Giovedì",
+          "friday": "Venerdì",
+          "saturday": "Sabato",
+          "sunday": "Domenica",
+          "daily": "Ogni giorno"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Livello ventilatore di estrazione",
         "state": {

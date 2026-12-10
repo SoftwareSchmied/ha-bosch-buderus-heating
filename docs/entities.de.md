@@ -313,9 +313,15 @@ Die Standardaktivierung ist ausdrücklich festgelegt:
   seine eindeutige ID, wenn eine spätere Version die Ressource kennt. Eine
   bekannte Ressource in einer Form, die ihre Regeln nicht erwarten, zeigt
   weiterhin keinen Wert, damit ihre Entität Einheit und Statistik behält.
+- *Text ohne deklarierte Werte:* bei einem K30/K40-Gateway in der Cloud zeigt
+  ein deaktivierter Diagnosesensor den Text so, wie er gemeldet wird (leer oder
+  länger als 255 Zeichen: unbekannt). Die Uhr des Gateways und die
+  Urlaubszeiträume haben eigene Funktionen und bekommen keinen solchen Sensor;
+  bei einem Raumregler und einem iCom-Gateway bekommt solcher Text keine
+  Entität.
 - *Keine Entität:* WLAN- und Netzwerkdaten, Kennungen, Lizenztext,
-  Zugangsdaten, Namen, freier Text ohne deklarierte Werte, Listen, Strukturen
-  und Konfiguration, die andere Funktionen speist.
+  Zugangsdaten, Namen, Listen, Strukturen und Konfiguration, die andere
+  Funktionen speist.
 
 Beispiel für ein vermiedenes Duplikat: *Heizkreis 1 – Manueller Sollwert* ist
 als aktives Zahlen-Bedienelement vorhanden. Der zusätzliche, nur lesbare
@@ -561,7 +567,7 @@ rohen Konfigurationsdaten.
 | Datenverarbeitungsstatus (deaktiviert) | Diagnosesensor | `/gateway/dataProcessing/status` | Nein | Nein | nur beim Start |
 | Zeitzone | Diagnosesensor | `/gateway/tzInfo/timeZone` | Ja | Nein | 5 min |
 | Automatische Updates, Letzte Update-Prüfung, Letztes Update (deaktiviert) | Diagnosesensoren | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | Nein | Nein | 15 min |
-| LED-Abschaltzeit (deaktiviert; nur bei Gateways, die sie melden) | Diagnosesensor | `/gateway/leds/inactivityTimeout` | Nein | Nein | 15 min |
+| LED-Abschaltzeit (deaktiviert; nur bei Gateways, die sie melden) | Diagnosesensor | `/gateway/leds/inactivityTimeout` | Nein | Nein | 1 h |
 | Uhrabweichung des Gateways (berechnet; deaktiviert) | Diagnosesensor, Sekunden | `/gateway/DateTime` gegen die Uhrzeit von Home Assistant | Nein | Nein | 15 min |
 | Softwareupdate – Aktueller Update-Fortschritt | Diagnosesensor | `/gateway/update/status` → `progress.cur_percent` | Nein | Nein | 15 min |
 | Softwareupdate – Aktueller Update-Schritt | Diagnosesensor | `/gateway/update/status` → `progress.cur_step` | Nein | Nein | 15 min |
@@ -1925,6 +1931,7 @@ Alle Werte sind kumulierte Energie in kWh, keine Momentanleistung.
 | Warmwasser – Stromverbrauch Wärmepumpe | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | Nein | Nein | 5 min |
 | Warmwasser – Stromverbrauch elektrischer Zuheizer | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | Nein | Nein | 5 min |
 | Warmwasser – Stromverbrauch | Sensor | `/heatSources/emon/dhwConsumption` → `electricity`, sonst `compressor + eheater` | Nein | Nein | 5 min |
+| Wärmepumpe einer Hybridanlage: Heizung und Warmwasser – Erzeugte Wärme, Stromverbrauch Wärmepumpe und die weiteren Zähler der Sammlung | Sensoren | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | Nein | Nein | 5 min |
 | Gesamt – Erzeugte Wärme | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced` | Nein | Nein | 5 min |
 | Gesamt – Stromverbrauch Wärmepumpe | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | Nein | Nein | 5 min |
 | Gesamt – Stromverbrauch elektrischer Zuheizer | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | Nein | Nein | 5 min |

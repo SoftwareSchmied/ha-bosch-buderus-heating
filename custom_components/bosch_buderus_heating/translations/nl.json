@@ -3775,6 +3775,19 @@
           "pool_heat": "Zwembad verwarmen"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dag van thermische desinfectie",
+        "state": {
+          "monday": "Maandag",
+          "tuesday": "Dinsdag",
+          "wednesday": "Woensdag",
+          "thursday": "Donderdag",
+          "friday": "Vrijdag",
+          "saturday": "Zaterdag",
+          "sunday": "Zondag",
+          "daily": "Elke dag"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Ventilatorstand afvoer",
         "state": {

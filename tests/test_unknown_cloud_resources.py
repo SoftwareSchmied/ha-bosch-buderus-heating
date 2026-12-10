@@ -1,9 +1,10 @@
 """Create-all for cloud resources the integration does not know.
 
 Every unknown resource with a single readable value becomes a read-only,
-disabled diagnostic sensor under the unique ID a known resource gets.
-Identifiers, network and privacy data, free text, names, lists, structures
-and configuration never do. Synthetic resources; no request is added.
+disabled diagnostic sensor under the unique ID a known resource gets; free
+text only on the cloud of a K30/K40 heat pump (G1, ``test_g1_k40_cloud``).
+Identifiers, network and privacy data, names, lists, structures and
+configuration never do. Synthetic resources; no request is added.
 """
 
 from __future__ import annotations
@@ -112,7 +113,6 @@ def test_true_false_becomes_on_off(hass, value) -> None:
             allowed_values=("home", "work"),
         ),
         resource("/gateway/wifi/ip/ipv4", "192.0.2.10", kind="stringValue"),
-        resource(value="free text", kind="stringValue"),  # free text
         resource("/heatingCircuits/hc1/futureName/name", "x", kind="stringValue"),
         Resource(PATH, references=(ResourceReference(PATH + "/a"),)),
         resource(value=None, kind="configData"),

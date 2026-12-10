@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Menolämpötilan asetusarvo T1",
     "Tariff optimization active": "Tariffioptimointi käytössä",
     "Heat source info (entries)": "Lämmönlähteen tiedot (merkinnät)",
-    "Heat source delay timers (entries)": "Lämmönlähteen viiveajastimet (merkinnät)"
+    "Heat source delay timers (entries)": "Lämmönlähteen viiveajastimet (merkinnät)",
+    "Ventilation level: moisture protection (min)": "Ilmanvaihtotaso: kosteussuojaus (min)",
+    "Ventilation level: reduced (red)": "Ilmanvaihtotaso: alennettu (red)",
+    "Ventilation level: nominal (nom)": "Ilmanvaihtotaso: nimellinen (nom)",
+    "Ventilation level: intensive (max)": "Ilmanvaihtotaso: tehostettu (max)",
+    "Ventilation level: demand (dem)": "Ilmanvaihtotaso: tarpeen mukaan (dem)",
+    "Ventilation level: off": "Ilmanvaihtotaso: pois"
   }
 }

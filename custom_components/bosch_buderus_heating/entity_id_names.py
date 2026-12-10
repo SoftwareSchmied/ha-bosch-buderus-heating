@@ -42,7 +42,8 @@ round of 0.9.3 is still running, so their new name never moves them. The
 same holds for the iCom readings named in 0.9.4 (P98,
 ``resource_catalog.ICOM_NAMED_READINGS``) and for the readings named after
 0.9.4 (``NAMED_AFTER_094``), with the binary sensor of the tariff
-optimisation.
+optimisation, and for the cloud readings of a K30/K40 heat pump named in
+0.9.5 (G1, ``resource_catalog.CLOUD_NAMED_READINGS``).
 """
 
 from __future__ import annotations
@@ -74,7 +75,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
 from .log_helpers import log_failure
-from .resource_catalog import GAP_READINGS, ICOM_NAMED_READINGS
+from .resource_catalog import CLOUD_NAMED_READINGS, GAP_READINGS, ICOM_NAMED_READINGS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -130,7 +131,14 @@ _NAMED_READINGS: Final = re.compile(
     + "|".join(
         re.escape(template.strip("/").replace("/", ":")).replace(r"\*", "[^:]+")
         for template in (
-            *(reading.template for reading in (*GAP_READINGS, *ICOM_NAMED_READINGS)),
+            *(
+                reading.template
+                for reading in (
+                    *GAP_READINGS,
+                    *ICOM_NAMED_READINGS,
+                    *CLOUD_NAMED_READINGS,
+                )
+            ),
             *NAMED_AFTER_094,
         )
     )
