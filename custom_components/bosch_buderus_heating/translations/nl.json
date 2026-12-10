@@ -169,7 +169,7 @@
           "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen.",
           "gateway_id": "De gateway-ID van het etiket op de gateway (bijvoorbeeld zoals vermeld onder Login of ID). Spaties en streepjes tellen niet mee.",
           "gateway_password": "Het gatewaywachtwoord van het etiket op het apparaat; streepjes en spaties worden genegeerd.",
-          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app."
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het wachtwoord van het app-account (SingleKey ID of MyBuderus-account)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Het wachtwoord op het etiket van het apparaat; streepjes en spaties worden genegeerd.",
-          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app.",
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het wachtwoord van het app-account (SingleKey ID of MyBuderus-account).",
           "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Het wachtwoord op het etiket van het apparaat; streepjes en spaties worden genegeerd.",
-          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app.",
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het wachtwoord van het app-account (SingleKey ID of MyBuderus-account).",
           "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen."
         }
       },

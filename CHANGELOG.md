@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Documentation
+
+- The help text of the private password of an iCom gateway and the page on the iCom local access now say that it is not the password of the app account (SingleKey ID or MyBuderus account).
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]

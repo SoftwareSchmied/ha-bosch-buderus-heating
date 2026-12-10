@@ -169,7 +169,7 @@
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti.",
           "gateway_id": "Yhdyskäytävän tunnus yhdyskäytävän tarrasta (esimerkiksi kohdassa Login tai ID). Välilyöntejä ja väliviivoja ei huomioida.",
           "gateway_password": "Laitteen tarrassa oleva yhdyskäytävän salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana."
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole sovellustilin salasana (SingleKey ID tai MyBuderus-tili)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole sovellustilin salasana (SingleKey ID tai MyBuderus-tili).",
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole sovellustilin salasana (SingleKey ID tai MyBuderus-tili).",
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
         }
       },

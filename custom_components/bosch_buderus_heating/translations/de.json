@@ -169,7 +169,7 @@
           "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert.",
           "gateway_id": "Die Gateway-ID vom Aufkleber am Gateway (zum Beispiel als Login oder ID angegeben). Leerzeichen und Bindestriche zählen nicht.",
           "gateway_password": "Das Gateway-Passwort vom Aufkleber auf dem Gerät; Bindestriche und Leerzeichen werden ignoriert.",
-          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Passwort des App-Kontos (SingleKey ID oder MyBuderus-Konto)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Das Passwort auf dem Geräteaufkleber; Bindestriche und Leerzeichen werden ignoriert.",
-          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App.",
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Passwort des App-Kontos (SingleKey ID oder MyBuderus-Konto).",
           "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Das Passwort auf dem Geräteaufkleber; Bindestriche und Leerzeichen werden ignoriert.",
-          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App.",
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Passwort des App-Kontos (SingleKey ID oder MyBuderus-Konto).",
           "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert."
         }
       },

@@ -169,7 +169,7 @@
           "host": "Deixe vazio para pesquisar a rede doméstica: só é aceite um gateway cuja resposta possa ser desencriptada com ambas as palavras-passe. Ainda assim, recomenda-se um endereço fixo (uma reserva no router).",
           "gateway_id": "O ID do gateway da etiqueta no gateway (por exemplo, como indicado em Login ou ID). Os espaços e hífenes não contam.",
           "gateway_password": "A palavra-passe do gateway da etiqueta do aparelho; os hífenes e espaços são ignorados.",
-          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da nova aplicação."
+          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da aplicação (SingleKey ID ou conta MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "A palavra-passe da etiqueta do aparelho; os hífenes e os espaços são ignorados.",
-          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da nova aplicação.",
+          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da aplicação (SingleKey ID ou conta MyBuderus).",
           "host": "Deixe vazio para pesquisar a rede doméstica: só é aceite um gateway cuja resposta possa ser desencriptada com ambas as palavras-passe. Ainda assim, recomenda-se um endereço fixo (uma reserva no router)."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "A palavra-passe da etiqueta do aparelho; os hífenes e os espaços são ignorados.",
-          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da nova aplicação.",
+          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da aplicação (SingleKey ID ou conta MyBuderus).",
           "host": "Deixe vazio para pesquisar a rede doméstica: só é aceite um gateway cuja resposta possa ser desencriptada com ambas as palavras-passe. Ainda assim, recomenda-se um endereço fixo (uma reserva no router)."
         }
       },
