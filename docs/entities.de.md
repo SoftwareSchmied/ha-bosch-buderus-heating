@@ -314,8 +314,10 @@ Die Standardaktivierung ist ausdrücklich festgelegt:
   bekannte Ressource in einer Form, die ihre Regeln nicht erwarten, zeigt
   weiterhin keinen Wert, damit ihre Entität Einheit und Statistik behält.
 - *Keine Entität:* WLAN- und Netzwerkdaten, Kennungen, Lizenztext,
-  Zugangsdaten, Namen, freier Text ohne deklarierte Werte, Listen, Strukturen
-  und Konfiguration, die andere Funktionen speist.
+  Zugangsdaten, Namen, freier Text ohne deklarierte Werte (bei einem
+  Raumregler wird ein solcher Text ein deaktivierter Diagnosesensor, siehe
+  [Raumregler](room-controllers.md)), Listen, Strukturen und Konfiguration,
+  die andere Funktionen speist.
 
 Beispiel für ein vermiedenes Duplikat: *Heizkreis 1 – Manueller Sollwert* ist
 als aktives Zahlen-Bedienelement vorhanden. Der zusätzliche, nur lesbare

@@ -392,7 +392,9 @@ is expected, untested.*
   writes at once and then shows a persistent notice that it protects the hot
   water against Legionella; switching it on removes the notice. Without a
   list of days from the controller, "every day" is offered only on a heat
-  pump alone, or while the controller reports it. Expected, untested.
+  pump alone, or while the controller reports it. The read-only sensor of
+  the start time (disabled by default) shows it as a time of day ("03:30"),
+  with the attribute `minutes_after_midnight`. Expected, untested.
 - **Current hot water schedule level** (disabled by default): the level of
   the hot water program right now, calculated from its switch points and the
   controller's clock. It shows the levels as the program names them; with a
@@ -492,6 +494,15 @@ on a TC100.2; everything else is expected, untested.*
   HomematicIP module, as diagnostic sensors disabled by default; read once,
   also when the controller does not list them. The network name, addresses
   and the MAC address stay excluded. *Expected, untested.*
+- **Other texts:** every other text the controller sends becomes a
+  diagnostic sensor, disabled by default, for example the display and
+  housing type, the region and localisation, the operating mode, the clock
+  type and start-up times, the eco display and the eco factors, the type of
+  a heating circuit and its room control, and the state of a hot water
+  circuit. Static values such as the types are read once, the others every
+  15 minutes (30 minutes in the cloud-friendly mode). Identifiers, names and
+  network data stay excluded, and so does a text that another entity
+  already shows (for example the time zone). *Expected, untested.*
 - **Controller temperature offset** (*expected, untested on a real
   installation*): a number for the controller's own
   temperature offset, a configuration entity disabled by default, only
@@ -775,7 +786,11 @@ areas, and their battery and valve state look right.*
   tight, that its adjustment range is too big or too small, that it is in an
   error position, or that its adaption waits (for example because the
   thermostat is not mounted correctly); its attribute `valve_problems` names
-  the states.
+  the states. Disabled by default as well: the radio protocol of every
+  device (read once) and the temperature gradient of a radiator thermostat
+  in K/s (read every 15 minutes, 30 minutes in the cloud-friendly mode).
+  Both are read after all other device values, so a controller with very
+  many devices leaves them out first.
 - **Settings** *(expected, untested):* the child lock (enabled by
   default), the temperature offset (only while the device uses
   it) and the sensitivity of the open window detection (high, medium, low),
@@ -1323,7 +1338,9 @@ stimmig aus; alles andere ist erwartet, ungetestet.*
   einen dauerhaften Hinweis, dass sie das Warmwasser vor Legionellen schützt;
   das Einschalten entfernt den Hinweis. Ohne eine Liste von Tagen vom Regler
   wird „täglich“ nur bei einer reinen Wärmepumpe angeboten oder solange der
-  Regler es meldet. Erwartet, ungetestet.
+  Regler es meldet. Der Sensor der Startzeit (standardmäßig deaktiviert)
+  zeigt sie als Uhrzeit („03:30“), mit dem Attribut
+  `minutes_after_midnight`. Erwartet, ungetestet.
 - **Aktuelle Warmwasser-Programmstufe** (standardmäßig deaktiviert): die
   Stufe des Warmwasserprogramms in diesem Moment, berechnet aus seinen
   Schaltpunkten und der Uhr des Reglers. Sie zeigt die Stufen so, wie das
@@ -1433,6 +1450,15 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   HomematicIP-Moduls als standardmäßig deaktivierte Diagnosesensoren; einmal
   gelesen, auch wenn der Regler sie nicht auflistet. Netzwerkname, Adressen
   und MAC-Adresse bleiben ausgeschlossen. *Erwartet, ungetestet.*
+- **Weitere Texte:** jeder weitere Text, den der Regler sendet, wird zu einem
+  standardmäßig deaktivierten Diagnosesensor, zum Beispiel Display- und
+  Gehäusetyp, Region und Lokalisierung, Betriebsart, Uhrtyp und
+  Startzeitpunkte, Eco-Anzeige und Eco-Faktoren, der Typ eines Heizkreises
+  und seiner Raumregelung sowie der Zustand eines Warmwasserkreises.
+  Statische Werte wie die Typen werden einmal gelesen, die anderen alle
+  15 Minuten (30 Minuten im cloudschonenden Modus). Kennungen, Namen und
+  Netzwerkdaten bleiben ausgeschlossen, ebenso ein Text, den schon eine
+  andere Entität zeigt (zum Beispiel die Zeitzone). *Erwartet, ungetestet.*
 - **Temperatur-Offset des Reglers** (*erwartet, an keiner echten Anlage
   getestet*): eine Zahl für den eigenen Temperatur-Offset des
   Reglers, eine standardmäßig deaktivierte Konfigurations-Entität, nur
@@ -1736,6 +1762,11 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   Stellbereich zu groß oder zu klein ist, dass es in einer Fehlstellung steht
   oder dass seine Adaption wartet (zum Beispiel, weil das Thermostat nicht
   richtig montiert ist); sein Attribut `valve_problems` nennt die Zustände.
+  Ebenfalls standardmäßig deaktiviert: das Funkprotokoll jedes Geräts
+  (einmal gelesen) und der Temperaturgradient eines Heizkörperthermostats in
+  K/s (alle 15 Minuten gelesen, 30 Minuten im cloudschonenden Modus). Beide
+  werden nach allen anderen Gerätewerten gelesen, ein Regler mit sehr vielen
+  Geräten lässt sie also zuerst weg.
 - **Einstellungen (erwartet, ungetestet):** die Kindersicherung
   (standardmäßig aktiviert), der Temperatur-Offset (nur solange
   das Gerät ihn nutzt) und die Empfindlichkeit der Fenster-offen-Erkennung
