@@ -5,6 +5,15 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Imported statistics: a month without a correction follows a later change of its value:** when the last hour of a finished month had no value of its own and the rows imported for the month already matched the plant's confirmed month value, no correction row was written, and a later change of that month value (within the 8 days of rows the import keeps) was not followed: the statistics kept the old month while the recording entity showed the new one. The import now keeps the month's decision without a row and imports the month again from its last hour when the value changes, so the month of the statistics stays the month of the entity. I tested this with simulated answers only.
+- **Diagnostics: a setpoint lookup held back by its budget counts once:** `series_refused_by_budget` in `circuit_temporary_lookup` and `zone_setpoint_recovery` counted every poll that asked again while the budget was spent; it now counts a held-back lookup once per change of the mode (schema stays 54). I tested this with simulated cycles only.
+
+### Documentation
+
+- **Heating circuit switched off with its summer/winter switching:** the heating controls page (English and German) now says that a reading of the switching that only fails for now keeps its last value shown, that a refused reading shows no mode, like a change that was not confirmed, and that a circuit whose control type changes to `ISRC` or `constants` after an off shows its operating mode.
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]

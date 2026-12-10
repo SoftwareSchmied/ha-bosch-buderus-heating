@@ -361,14 +361,20 @@ well.
   type `ISRC` or `constants`, and not on a plant that reports the central
   season switching (`/system/seasonOptimizer/mode`): which of the two
   settings applies there is not known, so the central select stays the way
-  to switch the season.
+  to switch the season. Where the rule does not apply, also when the control
+  type changes to one of these after the circuit was switched off, the
+  thermostat shows the operating mode as before, not off.
 - Each change reads the mode, the season, the control type and the
   switching again first; if anything changed, nothing is sent. Without a
-  current reading of the switching nothing is sent either. After a change
-  that was not confirmed, the thermostat shows no mode until the switching
-  is read again, at most for the validity limit of its last reading; a
-  switching reported as not used, or one without a valid reading after that
-  limit, decides nothing and the mode is shown as before.
+  current reading of the switching nothing is sent either. A reading of the
+  switching that only fails for now (no answer in time, a server error or a
+  rate limit) keeps its last value shown within its validity limit, as the
+  sensors do. After a change that was not confirmed, or while the gateway
+  refuses the reading of the switching (for example "not found"), the
+  thermostat shows no mode until the switching is read again, at most for
+  the validity limit of its last reading; a switching reported as not used,
+  or one without a valid reading after that limit, decides nothing and the
+  mode is shown as before.
 - After a confirmed change of the switching (also in the select), the
   circuit's status is read again about five seconds later.
 
@@ -1841,12 +1847,19 @@ dass damit der ganze Kreis aus ist, auch sein Kühlen.
   Anlage, die die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`)
   meldet: Welche der beiden Einstellungen dort gilt, ist nicht bekannt,
   deshalb bleibt dort die zentrale Auswahl der Weg, die Saison zu wechseln.
+  Wo die Regel nicht gilt, auch wenn die Regelungsart nach dem Ausschalten
+  auf eine dieser wechselt, zeigt das Thermostat die Betriebsart wie bisher,
+  nicht Aus.
 - Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
   Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Ohne
-  aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Nach einer
-  nicht bestätigten Änderung zeigt das Thermostat keine Betriebsart, bis die
-  Umschaltung wieder gelesen ist, höchstens für die Gültigkeitsdauer ihrer
-  letzten Lesung; eine als nicht verwendet gemeldete Umschaltung, oder eine
+  aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Schlägt
+  eine Lesung der Umschaltung nur vorübergehend fehl (keine Antwort
+  rechtzeitig, ein Serverfehler oder ein Ratenlimit), bleibt ihr letzter Wert
+  innerhalb seiner Gültigkeitsdauer sichtbar, wie bei den Sensoren. Nach
+  einer nicht bestätigten Änderung, oder solange das Gateway die Lesung der
+  Umschaltung ablehnt (zum Beispiel „nicht gefunden“), zeigt das Thermostat
+  keine Betriebsart, bis die Umschaltung wieder gelesen ist, höchstens für
+  die Gültigkeitsdauer ihrer letzten Lesung; eine als nicht verwendet gemeldete Umschaltung, oder eine
   ohne gültige Lesung nach dieser Dauer, entscheidet nichts, und die
   Betriebsart wird wie bisher gezeigt.
 - Nach einer bestätigten Änderung der Umschaltung (auch in der Auswahl) wird
