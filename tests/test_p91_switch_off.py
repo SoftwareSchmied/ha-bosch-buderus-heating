@@ -24,6 +24,7 @@ from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.heating_climate import (
     HeatingCircuitClimate,
 )
+from custom_components.bosch_buderus_heating.pointt import ResourceNotFound
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.write_follow_up import after_write_paths
 from tests.ha_test_helpers import mock_restore_cache_with_extra_data
@@ -220,9 +221,20 @@ async def test_no_off_by_the_switching(hass, items, device_type):
     assert gateway.sent == []
 
 
-async def test_a_switching_off_without_the_rule_is_not_shown_as_off(hass):
-    # Read-only: the climate keeps its mode, as before.
-    _, _, entity = climate(hass, *circuit(switch="off", switch_writable=False))
+@pytest.mark.parametrize(
+    "items",
+    [
+        circuit(switch="off", switch_writable=False),
+        circuit(switch="off", extra=(scalar(CONTROL, "ISRC", writable=False),)),
+        circuit(switch="off", extra=(scalar(CONTROL, "constants", writable=False),)),
+    ],
+    ids=["read_only", "room_controller", "constant_values"],
+)
+async def test_a_switching_off_without_the_rule_is_not_shown_as_off(hass, items):
+    # Read-only, or a control type the rule leaves out (also when it comes
+    # after the circuit was switched off): the climate keeps its mode, as
+    # before.
+    _, _, entity = climate(hass, *items)
     assert entity.hvac_mode == HVACMode.AUTO
 
 
@@ -581,6 +593,39 @@ async def test_a_failing_reading_holds_the_off_only_within_its_validity(hass):
         snapshot, last_success=snapshot.last_success - limit - timedelta(minutes=1)
     )
     assert entity.hvac_mode == HVACMode.AUTO
+    assert gateway.sent == []
+
+
+@pytest.mark.parametrize(
+    "failure,shown",
+    [(500, HVACMode.AUTO), (404, None)],
+    ids=["for_now", "refused"],
+)
+async def test_a_failing_reading_of_a_switching_on(hass, failure, shown):
+    """A reading of the switching that fails for now (a server error) keeps
+    the last value shown within its validity limit, as the sensors do; one
+    the gateway refuses (not found) leaves it unknown whether the circuit is
+    off, so no mode is shown. Without a current reading nothing is sent."""
+    gateway, coordinator, entity = climate(hass, *circuit(switch="automatic"))
+    assert entity.hvac_mode == HVACMode.AUTO
+    del gateway.state[SWITCH]
+    original = gateway._shown
+
+    def answer(path):
+        if path == SWITCH:
+            if failure == 404:
+                raise ResourceNotFound(path, 404)
+            raise write_error(failure, path)
+        return original(path)
+
+    gateway._shown = answer
+    coordinator._paths_by_group = {PollGroup.CONTROL: (SWITCH,)}
+    await coordinator.async_refresh()
+    assert SWITCH in gateway.reads
+    assert entity.hvac_mode == shown
+    for command in (HVACMode.HEAT, HVACMode.OFF):
+        with pytest.raises(HomeAssistantError):
+            await entity.async_set_hvac_mode(command)
     assert gateway.sent == []
 
 
