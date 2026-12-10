@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Development
+
+- **Silent mode power reduction (discussion #111):** I added tests that set the power reduction of the silent mode on a K40 through Home Assistant, with the limits real K40 gateways report (30 to 60 % in steps of 10), with the cloud alone and with the local access next to it, also after several hours of updates. They behave the same on 0.9.3 and 0.9.4, so the report that it can no longer be set since 0.9.4 is not reproduced with simulated answers yet.
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]
