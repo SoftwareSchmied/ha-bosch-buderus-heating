@@ -232,9 +232,80 @@ async def test_no_off_by_the_switching(hass, items, device_type):
 )
 async def test_a_switching_off_without_the_rule_is_not_shown_as_off(hass, items):
     # Read-only, or a control type the rule leaves out (also when it comes
-    # after the circuit was switched off): the climate keeps its mode, as
-    # before.
+    # after the circuit was switched off) while the plant reports the
+    # circuit's status as heating: the climate keeps its mode, as before.
     _, _, entity = climate(hass, *items)
+    assert entity.hvac_mode == HVACMode.AUTO
+
+
+@pytest.mark.parametrize("control", ["ISRC", "constants"])
+@pytest.mark.parametrize("switch", ["off", "automatic", None])
+async def test_a_status_off_shows_off_with_isrc_or_constant_values(
+    hass, control, switch
+):
+    """With the control type ISRC or constants the climate shows off, for
+    display only, while the plant reports the circuit's status
+    (``currentSuWiMode``) as off, as the apps show such a circuit idle,
+    whatever its control type; the setting of the switching does not
+    decide. Nothing is offered or written for it."""
+    items = circuit(
+        switch=switch,
+        status="off",
+        extra=(scalar(CONTROL, control, writable=False),),
+    )
+    gateway, _, entity = climate(hass, *items)
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.native_target_temperature is None
+    assert not entity.supported_features & FEATURE.TURN_OFF
+    assert not entity.supported_features & FEATURE.TURN_ON
+    for call in (entity.async_turn_on, entity.async_turn_off):
+        with pytest.raises((ServiceValidationError, HomeAssistantError)):
+            await call()
+    with pytest.raises((ServiceValidationError, HomeAssistantError)):
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert gateway.sent == []
+    if control == "constants":
+        # Read-only as before: no mode either.
+        for command in (HVACMode.HEAT, HVACMode.AUTO):
+            with pytest.raises((ServiceValidationError, HomeAssistantError)):
+                await entity.async_set_hvac_mode(command)
+        assert gateway.sent == []
+    else:
+        # The mode stays writable as before; the switching is never written.
+        await entity.async_set_hvac_mode(HVACMode.HEAT)
+        assert sent(gateway) == [(MODE, "manual")]
+        assert entity.hvac_mode == HVACMode.OFF
+
+
+@pytest.mark.parametrize("control", ["ISRC", "constants"])
+async def test_a_status_off_needs_a_current_known_reading(hass, control):
+    """Without a valid reading of the status, or with another value, the
+    climate shows its mode as before."""
+    extra = (scalar(CONTROL, control, writable=False),)
+    _, coordinator, entity = climate(hass, *circuit(status="forced", extra=extra))
+    assert entity.hvac_mode == HVACMode.AUTO
+    _, coordinator, entity = climate(hass, *circuit(status="off", extra=extra))
+    assert entity.hvac_mode == HVACMode.OFF
+    shown = coordinator.data[STATUS]
+    coordinator.data[STATUS] = replace(shown, freshness=Freshness.STALE)
+    assert entity.hvac_mode == HVACMode.AUTO
+    del coordinator.data[STATUS]
+    assert entity.hvac_mode == HVACMode.AUTO
+
+
+async def test_a_status_off_alone_does_not_show_off(hass):
+    """Another control type keeps the rule of the switching (P91): the
+    status alone never shows off."""
+    _, _, entity = climate(hass, *circuit(switch="automatic", status="off"))
+    assert entity.hvac_mode == HVACMode.AUTO
+    _, _, entity = climate(
+        hass,
+        *circuit(
+            switch=None,
+            status="off",
+            extra=(scalar(CONTROL, "weather", writable=False),),
+        ),
+    )
     assert entity.hvac_mode == HVACMode.AUTO
 
 

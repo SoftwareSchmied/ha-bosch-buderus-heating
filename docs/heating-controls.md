@@ -361,9 +361,14 @@ well.
   type `ISRC` or `constants`, and not on a plant that reports the central
   season switching (`/system/seasonOptimizer/mode`): which of the two
   settings applies there is not known, so the central select stays the way
-  to switch the season. Where the rule does not apply, also when the control
-  type changes to one of these after the circuit was switched off, the
-  thermostat shows the operating mode as before, not off.
+  to switch the season. Where the rule does not apply, the thermostat shows
+  the operating mode as before. One exception: with the control type `ISRC`
+  or `constants` it shows off, for display only, while the plant reports the
+  circuit's status (`currentSuWiMode`) as `off`, as the apps show such a
+  circuit idle. The setting of the switching does not decide this; off and
+  on are not offered there, the switching is never written (with `ISRC` the
+  mode stays writable as before), and without a current, known reading of
+  the status the mode is shown.
 - Each change reads the mode, the season, the control type and the
   switching again first; if anything changed, nothing is sent. Without a
   current reading of the switching nothing is sent either. A reading of the
@@ -1847,9 +1852,14 @@ dass damit der ganze Kreis aus ist, auch sein Kühlen.
   Anlage, die die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`)
   meldet: Welche der beiden Einstellungen dort gilt, ist nicht bekannt,
   deshalb bleibt dort die zentrale Auswahl der Weg, die Saison zu wechseln.
-  Wo die Regel nicht gilt, auch wenn die Regelungsart nach dem Ausschalten
-  auf eine dieser wechselt, zeigt das Thermostat die Betriebsart wie bisher,
-  nicht Aus.
+  Wo die Regel nicht gilt, zeigt das Thermostat die Betriebsart wie bisher.
+  Eine Ausnahme: Mit der Regelungsart `ISRC` oder `constants` zeigt es Aus,
+  nur zur Anzeige, solange die Anlage den Status des Kreises
+  (`currentSuWiMode`) als `off` meldet, so wie die Apps einen solchen Kreis
+  im Ruhezustand zeigen. Die Einstellung der Umschaltung entscheidet das
+  nicht; Aus und Ein werden dort nicht angeboten, die Umschaltung wird nie
+  geschrieben (bei `ISRC` bleibt die Betriebsart wie bisher schreibbar), und
+  ohne aktuelle, bekannte Lesung des Status wird die Betriebsart gezeigt.
 - Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
   Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Ohne
   aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Schlägt
