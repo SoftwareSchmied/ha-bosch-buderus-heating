@@ -168,6 +168,17 @@ Namen N ist.
 | `/gateway/update/lastCheck` | Letzte Update-Prüfung | Last update check |
 | `/gateway/update/lastUpdate` | Letztes Update | Last update |
 | `/gateway/leds/inactivityTimeout` | LED-Abschaltzeit | LED switch-off time |
+| `/heatSources/*/refrigerant/compressorActualSpeed` | Kompressor-Istdrehzahl | Compressor speed |
+| `/heatSources/*/refrigerant/status` | Kältekreis-Status | Refrigerant circuit status |
+| `/heatSources/additionalHeater/flowTemp` | Vorlauftemperatur primär (TC1) | Primary supply temperature (TC1) |
+| `/dhwCircuits/*/tddayTime` | Startzeit der thermischen Desinfektion | Thermal disinfection start time |
+| `/dhwCircuits/*/tdweekDay` | Tag der thermischen Desinfektion | Thermal disinfection day |
+| `/ventilation/*/ventilationLevels/min` | Lüftungsstufe: Feuchteschutz (min) | Ventilation level: moisture protection (min) |
+| `/ventilation/*/ventilationLevels/red` | Lüftungsstufe: Reduzierte Lüftung (red) | Ventilation level: reduced (red) |
+| `/ventilation/*/ventilationLevels/nom` | Lüftungsstufe: Nennlüftung (nom) | Ventilation level: nominal (nom) |
+| `/ventilation/*/ventilationLevels/max` | Lüftungsstufe: Intensivlüftung (max) | Ventilation level: intensive (max) |
+| `/ventilation/*/ventilationLevels/dem` | Lüftungsstufe: Bedarfslüftung (dem) | Ventilation level: demand (dem) |
+| `/ventilation/*/ventilationLevels/off` | Lüftungsstufe: Aus | Ventilation level: off |
 | `/system/seasonOptimizer/coolingThreshold` | Kühlbeginn Außentemperatur | Cooling start outdoor temperature |
 | `/system/seasonOptimizer/heatingThreshold` | Heizgrenze Außentemperatur | Heating limit outdoor temperature |
 | `/ventilation/*/sensors/supplyTemp` | Zulufttemperatur | Supply air temperature |

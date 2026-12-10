@@ -3775,6 +3775,19 @@
           "pool_heat": "Отопление на басейна"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Ден на термичната дезинфекция",
+        "state": {
+          "monday": "Понеделник",
+          "tuesday": "Вторник",
+          "wednesday": "Сряда",
+          "thursday": "Четвъртък",
+          "friday": "Петък",
+          "saturday": "Събота",
+          "sunday": "Неделя",
+          "daily": "Всеки ден"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Степен на вентилатора за отработен въздух",
         "state": {

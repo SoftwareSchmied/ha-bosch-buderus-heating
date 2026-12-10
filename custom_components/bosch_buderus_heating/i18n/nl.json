@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Instelwaarde aanvoer T1",
     "Tariff optimization active": "Tariefoptimalisatie actief",
     "Heat source info (entries)": "Warmtebroninfo (items)",
-    "Heat source delay timers (entries)": "Vertragingstimers warmtebron (items)"
+    "Heat source delay timers (entries)": "Vertragingstimers warmtebron (items)",
+    "Ventilation level: moisture protection (min)": "Ventilatieniveau: vochtbescherming (min)",
+    "Ventilation level: reduced (red)": "Ventilatieniveau: gereduceerd (red)",
+    "Ventilation level: nominal (nom)": "Ventilatieniveau: nominaal (nom)",
+    "Ventilation level: intensive (max)": "Ventilatieniveau: intensief (max)",
+    "Ventilation level: demand (dem)": "Ventilatieniveau: op aanvraag (dem)",
+    "Ventilation level: off": "Ventilatieniveau: uit"
   }
 }

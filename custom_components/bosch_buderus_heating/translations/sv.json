@@ -3775,6 +3775,19 @@
           "pool_heat": "Poolvärme"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dag för termisk desinfektion",
+        "state": {
+          "monday": "Måndag",
+          "tuesday": "Tisdag",
+          "wednesday": "Onsdag",
+          "thursday": "Torsdag",
+          "friday": "Fredag",
+          "saturday": "Lördag",
+          "sunday": "Söndag",
+          "daily": "Varje dag"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Frånluftsfläktens steg",
         "state": {

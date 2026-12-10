@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Sætpunkt for fremløb T1",
     "Tariff optimization active": "Tarifoptimering aktiv",
     "Heat source info (entries)": "Varmekildeinfo (poster)",
-    "Heat source delay timers (entries)": "Varmekildens forsinkelsestimere (poster)"
+    "Heat source delay timers (entries)": "Varmekildens forsinkelsestimere (poster)",
+    "Ventilation level: moisture protection (min)": "Ventilationsniveau: fugtbeskyttelse (min)",
+    "Ventilation level: reduced (red)": "Ventilationsniveau: reduceret (red)",
+    "Ventilation level: nominal (nom)": "Ventilationsniveau: nominel (nom)",
+    "Ventilation level: intensive (max)": "Ventilationsniveau: intensiv (max)",
+    "Ventilation level: demand (dem)": "Ventilationsniveau: behov (dem)",
+    "Ventilation level: off": "Ventilationsniveau: fra"
   }
 }

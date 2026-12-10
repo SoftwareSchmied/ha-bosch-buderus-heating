@@ -8,7 +8,8 @@ do the supply temperature setpoint of an iCom heating circuit, the power and
 flue gas temperature of its heat source and the second hot water temperature,
 unnamed disabled readings before 0.9.4 (P98, #166), and the installer access
 and logging readings of an iCom gateway with its tariff optimisation, after
-0.9.4.
+0.9.4, and the primary supply temperature (TC1) of a K30/K40 heat pump from
+the cloud (G1).
 
 At the first start of a config entry with a version that brings a round,
 every entity of the entry whose unique ID matches the fixed list of that
@@ -180,11 +181,19 @@ ICOM_ACCESS_PROMOTED: Final[Mapping[str, tuple[str, ...]]] = {
     ),
     "binary_sensor": (_GW + r"application:tbso:enable",),
 }
+# G1 (GA095): the round of 0.9.5, the primary supply temperature (TC1) of a
+# K30/K40 heat pump from the cloud, an unnamed disabled reading before and
+# enabled like the same local reading now.
+G1_ROUND: Final = "g1_cloud_readings"
+G1_PROMOTED: Final[Mapping[str, tuple[str, ...]]] = {
+    "sensor": (_GW + r"heatSources:additionalHeater:flowTemp",),
+}
 # Each round with its list, in the order they run.
 ROUNDS: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
     ROUND: PROMOTED,
     P98_ROUND: P98_PROMOTED,
     ICOM_ACCESS_ROUND: ICOM_ACCESS_PROMOTED,
+    G1_ROUND: G1_PROMOTED,
 }
 _COMPILED: Final = {
     name: {

@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Socphointe an tsreafa T1",
     "Tariff optimization active": "Barrfheabhsú taraife gníomhach",
     "Heat source info (entries)": "Faisnéis na foinse teasa (iontrálacha)",
-    "Heat source delay timers (entries)": "Amadóirí moille na foinse teasa (iontrálacha)"
+    "Heat source delay timers (entries)": "Amadóirí moille na foinse teasa (iontrálacha)",
+    "Ventilation level: moisture protection (min)": "Leibhéal aerála: cosaint ar thaise (min)",
+    "Ventilation level: reduced (red)": "Leibhéal aerála: laghdaithe (red)",
+    "Ventilation level: nominal (nom)": "Leibhéal aerála: ainmniúil (nom)",
+    "Ventilation level: intensive (max)": "Leibhéal aerála: dian (max)",
+    "Ventilation level: demand (dem)": "Leibhéal aerála: de réir éilimh (dem)",
+    "Ventilation level: off": "Leibhéal aerála: as"
   }
 }

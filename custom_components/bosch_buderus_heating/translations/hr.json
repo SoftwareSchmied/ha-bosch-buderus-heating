@@ -3775,6 +3775,19 @@
           "pool_heat": "Grijanje bazena"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dan termičke dezinfekcije",
+        "state": {
+          "monday": "Ponedjeljak",
+          "tuesday": "Utorak",
+          "wednesday": "Srijeda",
+          "thursday": "Četvrtak",
+          "friday": "Petak",
+          "saturday": "Subota",
+          "sunday": "Nedjelja",
+          "daily": "Svaki dan"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Stupanj ventilatora otpadnog zraka",
         "state": {

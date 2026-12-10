@@ -3775,6 +3775,19 @@
           "pool_heat": "Chauffage de la piscine"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Jour de la désinfection thermique",
+        "state": {
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche",
+          "daily": "Tous les jours"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Niveau de ventilation d'extraction",
         "state": {

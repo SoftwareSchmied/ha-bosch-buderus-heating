@@ -3775,6 +3775,19 @@
           "pool_heat": "Pool heating"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Thermal disinfection day",
+        "state": {
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
+          "sunday": "Sunday",
+          "daily": "Every day"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Exhaust fan level",
         "state": {

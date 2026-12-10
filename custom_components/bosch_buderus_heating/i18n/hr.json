@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Zadana vrijednost polaznog voda T1",
     "Tariff optimization active": "Optimizacija tarife aktivna",
     "Heat source info (entries)": "Informacije o izvoru topline (unosi)",
-    "Heat source delay timers (entries)": "Mjerači odgode izvora topline (unosi)"
+    "Heat source delay timers (entries)": "Mjerači odgode izvora topline (unosi)",
+    "Ventilation level: moisture protection (min)": "Stupanj ventilacije: zaštita od vlage (min)",
+    "Ventilation level: reduced (red)": "Stupanj ventilacije: smanjeni (red)",
+    "Ventilation level: nominal (nom)": "Stupanj ventilacije: nazivni (nom)",
+    "Ventilation level: intensive (max)": "Stupanj ventilacije: intenzivni (max)",
+    "Ventilation level: demand (dem)": "Stupanj ventilacije: prema potrebi (dem)",
+    "Ventilation level: off": "Stupanj ventilacije: isključeno"
   }
 }

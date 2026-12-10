@@ -91,6 +91,13 @@ NUMBERED: tuple[Numbered, ...] = (
         "settings (Hydraulic balancing).",
     ),
     Numbered(
+        frozenset({"rrc_dhw"}),
+        r"dhwCircuits:dhw\d+:(?:thermalDisinfect:)?state",
+        "G1: only a plant without the readings that show a room controller "
+        "shows these texts, each named by its last word (State); a room "
+        "controller names the thermal disinfection by its settings.",
+    ),
+    Numbered(
         frozenset({"rrc_extras"}),
         r"system:autoAway:comingHome:active",
         'As above; in French "Activé" (enabled) and "Active" (active) give one '

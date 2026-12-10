@@ -688,11 +688,14 @@ heating switch is an ordinary control.
   *Automatic* and *On*) is a separate entity.
 - **Silent mode: start time** and **Silent mode: stop time**
   (`/system/silentMode/startTime` and `stopTime`), numbers in minutes with the
-  limits the gateway reports (within one day). The integration does not
-  assume from which moment these minutes count; the value is shown and
-  written as the gateway reports it. Without a step reported by the gateway
+  limits the gateway reports (within one day). The control shows and writes
+  the minutes as the gateway reports them. Without a step reported by the gateway
   the times move in steps of 15 minutes. There is deliberately
-  no time entity.
+  no time entity. Their read-only sensors (disabled by default), like the one
+  of the start time of the thermal disinfection
+  (`/dhwCircuits/{dhw}/tddayTime`), show the minutes after midnight as a
+  clock time (`HH:MM`, for example 22:15) with the attribute
+  `minutes_after_midnight`; a value outside one day shows unknown.
 - **Low-noise operation mode** (`/system/lowNoise/mode`), a select over the
   values the gateway lists (at least two, the current one among them), and
   **Low-noise operation: duration** (`/system/lowNoise/duration`), a number in
@@ -2182,11 +2185,14 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   eine Auswahl aus *Aus*, *Automatisch* und *Ein*) ist eine eigene Entität.
 - **Flüstermodus: Startzeit** und **Flüstermodus: Endzeit**
   (`/system/silentMode/startTime` und `stopTime`), Zahlen in Minuten mit den
-  Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Integration
-  nimmt nicht an, ab wann diese Minuten zählen; der Wert wird so angezeigt
-  und geschrieben, wie das Gateway ihn meldet. Ohne eine vom Gateway
+  Grenzen, die das Gateway meldet (innerhalb eines Tages). Die Steuerung
+  zeigt und schreibt die Minuten so, wie das Gateway sie meldet. Ohne eine vom Gateway
   gemeldete Schrittweite gehen die Zeiten in Schritten von 15 Minuten.
-  Eine Zeit-Entität gibt es bewusst nicht.
+  Eine Zeit-Entität gibt es bewusst nicht. Ihre nur lesenden Sensoren
+  (standardmäßig deaktiviert) zeigen wie der der Startzeit der thermischen
+  Desinfektion (`/dhwCircuits/{dhw}/tddayTime`) die Minuten nach Mitternacht
+  als Uhrzeit (`HH:MM`, zum Beispiel 22:15) mit dem Attribut
+  `minutes_after_midnight`; ein Wert außerhalb eines Tages zeigt unbekannt.
 - **Leiser Betrieb: Betriebsart** (`/system/lowNoise/mode`), ein Auswahlfeld
   über die Werte, die das Gateway auflistet (mindestens zwei, der aktuelle
   darunter), und **Leiser Betrieb: Dauer** (`/system/lowNoise/duration`), eine

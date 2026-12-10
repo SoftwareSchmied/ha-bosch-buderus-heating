@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Зададена температура на подаване T1",
     "Tariff optimization active": "Тарифната оптимизация е активна",
     "Heat source info (entries)": "Информация за топлоизточника (записи)",
-    "Heat source delay timers (entries)": "Таймери за забавяне на топлоизточника (записи)"
+    "Heat source delay timers (entries)": "Таймери за забавяне на топлоизточника (записи)",
+    "Ventilation level: moisture protection (min)": "Степен на вентилацията: защита от влага (min)",
+    "Ventilation level: reduced (red)": "Степен на вентилацията: намалена (red)",
+    "Ventilation level: nominal (nom)": "Степен на вентилацията: номинална (nom)",
+    "Ventilation level: intensive (max)": "Степен на вентилацията: интензивна (max)",
+    "Ventilation level: demand (dem)": "Степен на вентилацията: по нужда (dem)",
+    "Ventilation level: off": "Степен на вентилацията: изключена"
   }
 }

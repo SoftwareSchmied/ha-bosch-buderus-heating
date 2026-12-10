@@ -698,6 +698,121 @@ ICOM_LOCAL_READINGS: tuple[GapReading, ...] = (
     ),
     *ICOM_NAMED_READINGS,
 )
+# G1 (GA095): readings the cloud of a K30/K40 heat pump offers with a value
+# that had no name (an unnamed, disabled reading before). The compressor
+# speed, the refrigerant circuit status and the primary supply temperature
+# (TC1) take the names of the same local readings; the thermal disinfection
+# those of the room controller. TC1 is enabled like the local reading; the
+# speed and the status repeat enabled entities (the modulation and, with one
+# refrigerant circuit, the compressor status) and stay disabled, and so do the
+# settings (the disinfection day and start time, the air flow of each
+# ventilation level). The levels min, red, nom, max, dem and off are the
+# stages of a ventilation unit (moisture protection, reduced, nominal,
+# intensive, demand, off). A "*" stands for exactly one circuit or heat
+# source. Their entities keep the entity IDs of the unnamed readings
+# (``entity_id_names``).
+_MINUTES: Final = frozenset({"mins", "min", "minutes"})
+_WHOLE_NUMBER: Final = frozenset({"integerValue", "floatValue"})
+# The names as whole literals, so the translation check finds each one.
+_VENTILATION_LEVELS: Final = (
+    (
+        "min",
+        "Lüftungsstufe: Feuchteschutz (min)",
+        "Ventilation level: moisture protection (min)",
+    ),
+    (
+        "red",
+        "Lüftungsstufe: Reduzierte Lüftung (red)",
+        "Ventilation level: reduced (red)",
+    ),
+    ("nom", "Lüftungsstufe: Nennlüftung (nom)", "Ventilation level: nominal (nom)"),
+    (
+        "max",
+        "Lüftungsstufe: Intensivlüftung (max)",
+        "Ventilation level: intensive (max)",
+    ),
+    ("dem", "Lüftungsstufe: Bedarfslüftung (dem)", "Ventilation level: demand (dem)"),
+    ("off", "Lüftungsstufe: Aus", "Ventilation level: off"),
+)
+CLOUD_NAMED_READINGS: tuple[GapReading, ...] = (
+    # In the unit it is reported in (%, on some gateways Hz).
+    GapReading(
+        "/heatSources/*/refrigerant/compressorActualSpeed",
+        ("Kompressor-Istdrehzahl", "Compressor speed"),
+        _WHOLE_NUMBER,
+        frozenset(),
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/*/refrigerant/status",
+        ("Kältekreis-Status", "Refrigerant circuit status"),
+        _TEXT,
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/additionalHeater/flowTemp",
+        ("Vorlauftemperatur primär (TC1)", "Primary supply temperature (TC1)"),
+        _NUMBER,
+        _TEMPERATURE,
+    ),
+    GapReading(
+        "/dhwCircuits/*/tddayTime",
+        (
+            "Startzeit der thermischen Desinfektion",
+            "Thermal disinfection start time",
+        ),
+        _NUMBER,
+        _MINUTES,
+        enabled=False,
+    ),
+    GapReading(
+        "/dhwCircuits/*/tdweekDay",
+        ("Tag der thermischen Desinfektion", "Thermal disinfection day"),
+        _TEXT,
+        enabled=False,
+    ),
+    *(
+        GapReading(
+            f"/ventilation/*/ventilationLevels/{level}",
+            (german, english),
+            _NUMBER,
+            _PERCENT,
+            enabled=False,
+        )
+        for level, german, english in _VENTILATION_LEVELS
+    ),
+)
+_CLOUD_NAMED_PATTERNS = tuple(
+    (re.compile(reading.pattern), reading) for reading in CLOUD_NAMED_READINGS
+)
+
+
+@lru_cache(maxsize=1024)
+def cloud_named_reading(path: str) -> GapReading | None:
+    """G1: the reviewed reading of ``CLOUD_NAMED_READINGS`` for a path."""
+    return next(
+        (
+            reading
+            for pattern, reading in _CLOUD_NAMED_PATTERNS
+            if pattern.fullmatch(path)
+        ),
+        None,
+    )
+
+
+# G1 (GA095, decision 4 B): start times the gateway reports in minutes after
+# midnight, shown as a time of day ("HH:MM"): the thermal disinfection of a
+# hot water circuit and the window of the silent mode.
+TIME_OF_DAY_PATTERN: Final = re.compile(
+    r"^(?:/dhwCircuits/[^/]+/tddayTime|/system/silentMode/(?:startTime|stopTime))$"
+)
+
+
+def is_time_of_day_path(path: str) -> bool:
+    """Whether a reading is a time of day in minutes after midnight (G1)."""
+    return TIME_OF_DAY_PATTERN.fullmatch(path) is not None
+
+
 ENERGY_MONITORING_PATH: Final = "/heatSources/energyMonitoring/consumption"
 # P98: the settings of the energy monitoring (set on the gateway): no total.
 ENERGY_MONITORING_DIRECTORY: Final = "/heatSources/energyMonitoring/"
@@ -796,6 +911,9 @@ _UNDERSTOOD_PATHS = frozenset(
         "/gateway/brand",
         "/gateway/dateTime",
         "/gateway/dataProcessing/status",
+        # G1: the switch-off time of the gateway's LEDs (0: off), in no
+        # established unit; shown as reported.
+        "/gateway/leds/inactivityTimeout",
         "/gateway/serialId",
         "/gateway/swPrefix",
         "/gateway/tosAccepted",
@@ -871,7 +989,9 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/dhwCircuits/[^/]+/(?:recirculation/enabled|sensor/(?:airBoxTemperature|atmosphericPressure|exhaustFlueGasTemperature|externalTankTemperature|fanSpeed|gasFlow|heatExchangerFlueGasTemperature|heatExchangerTemperature|waterFlow))$",
         r"^/heatSources/(?:electricityTotalConsumption|gasTotalConsumption|numberOfRefrigerantCircuitsInstalled|poolSetpointTemperature|poolStatus|poolTemperature|type|workingTime/totalSystem)$",
         r"^/heatSources/hybrid/(?:activeHeatSource|bivalentSetpoint|controlStrategy|outdoorStatus|outdoorVariant|reminderDate|reminderEnable|reminderLapsed)$",
-        r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
+        # G1 (#138, #150): the heat pump's own counters under its heat source,
+        # in total and for heating and hot water.
+        r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/(?:total|ch|dhw)Consumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|appliance/(?:enabled|model|versionFirmware)|iSRC/installationStatus|powerGuard/active|powerLimitation/active)$",
         # X117: the maintenance and locking state of the appliance.
@@ -905,6 +1025,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         *(reading.pattern for reading in GAP_READINGS),
         # P69: the readings an iCom gateway answers locally.
         *(reading.pattern for reading in ICOM_LOCAL_READINGS),
+        # G1: the named readings of a K30/K40 cloud.
+        *(reading.pattern for reading in CLOUD_NAMED_READINGS),
         # The holiday state a circuit reports itself: a binary sensor of its
         # own (``holiday_reported``), never a generic entity.
         HOLIDAY_REPORTED_PATTERN,
@@ -957,7 +1079,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/dhwCircuits/[^/]+/(?:recirculation/enabled|sensor/(?:airBoxTemperature|atmosphericPressure|exhaustFlueGasTemperature|externalTankTemperature|fanSpeed|gasFlow|heatExchangerFlueGasTemperature|heatExchangerTemperature|waterFlow))$",
         r"^/heatSources/(?:electricityTotalConsumption|gasTotalConsumption|poolTemperature|workingTime/totalSystem)$",
         r"^/heatSources/hybrid/(?:activeHeatSource|outdoorStatus|reminderLapsed)$",
-        r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
+        r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/(?:total|ch|dhw)Consumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|lowNoise/mode|powerGuard/active|powerLimitation/active|silentMode/enabled)$",
         APPLIANCE_MAINTENANCE_PATTERN,
@@ -975,6 +1097,8 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         *(reading.pattern for reading in GAP_READINGS if reading.enabled),
         # P69: the enabled readings an iCom gateway answers locally.
         *(reading.pattern for reading in ICOM_LOCAL_READINGS if reading.enabled),
+        # G1: the enabled named readings of a K30/K40 cloud.
+        *(reading.pattern for reading in CLOUD_NAMED_READINGS if reading.enabled),
     )
 )
 
@@ -1102,6 +1226,13 @@ _APP_RESOURCE_SCHEMA_RULES = (
             re.compile(reading.pattern), reading.resource_types, reading.units
         )
         for reading in ICOM_LOCAL_READINGS
+    ),
+    # G1: the named readings of a K30/K40 cloud, in their reviewed shape.
+    *(
+        _EntitySchemaRule(
+            re.compile(reading.pattern), reading.resource_types, reading.units
+        )
+        for reading in CLOUD_NAMED_READINGS
     ),
 )
 
@@ -1999,6 +2130,10 @@ _UNKNOWN_VALUE_TYPES = frozenset({"floatValue", "integerValue", "stringValue"})
 UNKNOWN_NUMBER = "number"
 UNKNOWN_ENUM = "enum"
 UNKNOWN_FLAG = "flag"
+# G1 (GA095, decision 3 B): every other text, shown as reported.
+UNKNOWN_TEXT = "text"
+# G1: free texts that have a function of their own (the gateway clock).
+_OWN_FUNCTION_TEXT: Final = re.compile(r"/gateway/(?:DateTime|dateTime)")
 
 
 def identifier_name(name: str) -> bool:
@@ -2095,14 +2230,16 @@ def unknown_never_entity(resource: Resource) -> bool:
     )
 
 
-def unknown_entity_kind(resource: Resource) -> str | None:
+def unknown_entity_kind(resource: Resource, *, text: bool = False) -> str | None:
     """Create-all (owner decision): the form of a cloud resource the
     integration does not know.
 
     A single number, a text with declared values or a true/false value
-    becomes a read-only, disabled diagnostic sensor; never a control.
-    Identifiers, network and privacy data, free text, names, lists,
-    structures and configuration stay out. A known resource in a shape its
+    becomes a read-only, disabled diagnostic sensor; never a control. With
+    ``text`` (the cloud of a K30/K40 heat pump, G1: decision 3 B of
+    2026-12-08) every other text does as well, shown as reported; elsewhere
+    free text stays out. Identifiers, network and privacy data, names,
+    lists, structures and configuration stay out. A known resource in a shape its
     rules reject stays without an entity (its schema guard): an entity under
     its ID would replace the known entity's unit and statistics, and the
     known entity returns once the shape fits again.
@@ -2140,7 +2277,11 @@ def unknown_entity_kind(resource: Resource) -> str | None:
         return UNKNOWN_ENUM
     if value.strip().casefold() in ("true", "false"):
         return UNKNOWN_FLAG
-    return None  # free text could carry an identifier
+    if not text or _OWN_FUNCTION_TEXT.fullmatch(path) or is_legacy_holiday_path(path):
+        # The gateway clock has its clock check, a holiday period its holiday
+        # entities: no second sensor changing with every reading.
+        return None
+    return UNKNOWN_TEXT
 
 
 def supports_entity(resource: Resource, *, rrc_plant: bool = False) -> bool:
@@ -2342,6 +2483,17 @@ _SLOW_SETTLED_PATHS = frozenset(
 # program names, so a name changed in the app shows and a change made here
 # compares with the current one.
 _WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
+# G1 (GA095): settings that change only by hand on the appliance: the day
+# and start time of the thermal disinfection, the switch-off time of the
+# gateway's LEDs and the air flow of each ventilation level (not the list of
+# the levels, which the editor of the ventilation program reads). They are
+# shown only, so an hourly read is enough, also where the gateway reports
+# them writable.
+_HOURLY_SETTING_PATTERN = re.compile(
+    r"/dhwCircuits/[^/]+/(?:tddayTime|tdweekDay)"
+    r"|/gateway/leds/inactivityTimeout"
+    r"|/ventilation/[^/]+/ventilationLevels/[^/]+"
+)
 # P89: the condenser outlet TC3 is the supply of the primary circuit spread
 # and is read with its return and TC1, every minute.
 _FAST_HEAT_SOURCE_PATTERN = re.compile(
@@ -2517,6 +2669,8 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.HOURLY
     if resource.path in _SLOW_SETTLED_PATHS:
         return PollGroup.SLOW
+    if _HOURLY_SETTING_PATTERN.fullmatch(resource.path):
+        return PollGroup.HOURLY
     if "/emon/" in resource.path or resource.path.endswith(
         ("TotalConsumption", "/solarYield")
     ):
@@ -2664,6 +2818,8 @@ def resource_name(
     app_path = _APP_PATH_ROOT.sub(r"/\1/*/", path)
     if (local_reading := icom_local_reading(path)) is not None:
         base = localize(language, *local_reading.names)  # P69
+    elif (cloud_reading := cloud_named_reading(path)) is not None:
+        base = localize(language, *cloud_reading.names)  # G1
     elif (app_names := _APP_PATH_NAMES.get(app_path)) is not None:
         base = localize(language, *app_names)
     elif (

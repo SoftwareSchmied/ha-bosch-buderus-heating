@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Τιμή ρύθμισης προσαγωγής T1",
     "Tariff optimization active": "Βελτιστοποίηση τιμολογίου ενεργή",
     "Heat source info (entries)": "Πληροφορίες πηγής θερμότητας (εγγραφές)",
-    "Heat source delay timers (entries)": "Χρονοδιακόπτες καθυστέρησης πηγής θερμότητας (εγγραφές)"
+    "Heat source delay timers (entries)": "Χρονοδιακόπτες καθυστέρησης πηγής θερμότητας (εγγραφές)",
+    "Ventilation level: moisture protection (min)": "Βαθμίδα αερισμού: προστασία από υγρασία (min)",
+    "Ventilation level: reduced (red)": "Βαθμίδα αερισμού: μειωμένη (red)",
+    "Ventilation level: nominal (nom)": "Βαθμίδα αερισμού: ονομαστική (nom)",
+    "Ventilation level: intensive (max)": "Βαθμίδα αερισμού: εντατική (max)",
+    "Ventilation level: demand (dem)": "Βαθμίδα αερισμού: κατ' απαίτηση (dem)",
+    "Ventilation level: off": "Βαθμίδα αερισμού: απενεργοποιημένη"
   }
 }

@@ -3775,6 +3775,19 @@
           "pool_heat": "Ohrev bazéna"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Deň tepelnej dezinfekcie",
+        "state": {
+          "monday": "Pondelok",
+          "tuesday": "Utorok",
+          "wednesday": "Streda",
+          "thursday": "Štvrtok",
+          "friday": "Piatok",
+          "saturday": "Sobota",
+          "sunday": "Nedeľa",
+          "daily": "Každý deň"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Stupeň odsávacieho ventilátora",
         "state": {
