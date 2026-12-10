@@ -151,7 +151,8 @@ use it). Enabling or disabling an entity changes this within a minute,
 without a restart. Every 15 minutes it also reads the gateway's installer access,
 installer write access and logging consent (`/gateway/instAccess`,
 `/gateway/instWriteAccess`, `/gateway/logging/userAcceptance`; enabled
-diagnostic sensors, only shown, `/gateway` is never written) and the holiday
+diagnostic sensors showing on or off, any other value as reported, only shown,
+`/gateway` is never written) and the holiday
 state each heating and hot water circuit reports
 (`…/holidayMode/activated`, the disabled binary sensor *Holiday active
 (device report)*). A reading the gateway refuses as well is not asked again until the next
