@@ -21,7 +21,11 @@ from .gateway_identity import (
 from .local_api.models import SystemInfo
 from .local_completion import ScopedIdentityContract
 from .local_setup import VerifiedLocalSetup
-from .local_setup_history import IDENTITY_CONFLICTS, IDENTITY_REASONS
+from .local_setup_history import (
+    IDENTITY_CONFLICTS,
+    IDENTITY_REASONS,
+    LOCAL_ACCESS_REASONS,
+)
 from .local_state import LocalCondition
 from .local_support import SUPPORT_KEY, LocalSetupSupport
 from .pointt import AuthenticationError, PointTError, RateLimited
@@ -30,6 +34,10 @@ if TYPE_CHECKING:
     from .cloud_configuration import LocalFirstProof
 
 CONTRACT = "pointt-local-system-v1"
+# #179: how long an iCom gateway is read for the comparison with a cloud added
+# later. A slow gateway shares its queue with the system's view; what it
+# answered by then is compared.
+ICOM_COMPARE_SECONDS = 30.0
 
 
 class ComparisonRefused(ConfigurationError):
@@ -63,6 +71,31 @@ class ComparisonRefused(ConfigurationError):
             if self.conflict
             else "cloud_local_first_incomparable",
         )
+
+
+class LocalAccessRefused(ConfigurationError):
+    """#179: the running local access of an iCom system could not be used to
+    compare it with a cloud added later, with its fixed reason.
+
+    ``reason`` is one of ``LOCAL_ACCESS_REASONS`` (noted with the attempt,
+    never a value); the code is the cloud dialog's message: the local access
+    unavailable, or busy when the gateway answered only busy for now.
+    """
+
+    def __init__(
+        self, reason: str, code: str = "cloud_local_first_local_unavailable"
+    ) -> None:
+        if reason not in LOCAL_ACCESS_REASONS:
+            raise ValueError("unknown local access reason")
+        self.reason = reason
+        super().__init__(code)
+
+
+def _access_block(source: object) -> str:
+    """#179: why the iCom access gives no client for the comparison."""
+    block = getattr(source, "write_block", None)
+    reason = f"local_access_{block()}" if callable(block) else ""
+    return reason if reason in LOCAL_ACCESS_REASONS else "local_access_stopped"
 
 
 def gateway_refusal(
@@ -419,19 +452,18 @@ def _running_icom_source(
     connection = snapshot.connections.get(binding.connection_id)
     if connection is None or not is_icom_connection(connection.to_data()):
         return None
-    unavailable = ConfigurationError("cloud_local_first_local_unavailable")
     if not isinstance(owner, ManagedEntry):
-        raise unavailable
+        raise LocalAccessRefused("local_access_stopped")
     options = cast(dict[str, dict[str, dict[str, Any]]], snapshot.to_options())
     source = owner.connections.source_driver(key)
     ready = getattr(source, "write_ready", None)
     if (
         not options["connections"][binding.connection_id]["enabled"]
         or not options["bindings"][key]["enabled"]
-        or not callable(ready)
-        or ready() is None
     ):
-        raise unavailable
+        raise LocalAccessRefused("local_access_off")
+    if not callable(ready) or ready() is None:
+        raise LocalAccessRefused(_access_block(source))
     return key, source
 
 
@@ -445,27 +477,57 @@ async def _compare_icom_systems(
     values, starts), locally through the running access and from the cloud.
     As at the setup of an iCom access with the cloud, only a clear
     contradiction refuses; a path one side lacks is left out.
+
+    #179: so is a value the gateway answers busy or not in time, and the
+    values not read within ICOM_COMPARE_SECONDS: the running access already
+    recognised its gateway, the values only look for a contradiction. Only when the
+    gateway gave none of them for that reason, the comparison is refused:
+    busy (wait and try again) if it answered at all, else unreachable. An
+    answer that is none of this gateway refuses at once.
     """
-    from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomError
+    from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomError, IcomProblem
     from .icom_identity import FALLBACK_PATHS, CloudReading, Verdict, compare
     from .pointt.exceptions import ResourceError
 
     client = source.write_ready()
     if client is None:
-        raise ConfigurationError("cloud_local_first_local_unavailable")
+        raise LocalAccessRefused(_access_block(source))
     local: dict[str, object] = {}
+    answered = waited = False
     try:
-        async with asyncio.timeout(30):
+        async with asyncio.timeout(ICOM_COMPARE_SECONDS):
             for path in FALLBACK_PATHS:
                 try:
-                    reply = await client.get(path)
+                    # Before the reads that wait, like the reads of a change:
+                    # the system's view reads through the same queue all the
+                    # time, and the user waits for this comparison.
+                    reply = await client.get(path, first=True)
                 except IcomError as error:
-                    if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                    problem = error.problem
+                    if problem in PATH_PROBLEMS or problem in PATH_FAILURES:
+                        answered = True
                         continue  # only this value is missing
+                    if problem is IcomProblem.BUSY:
+                        answered = waited = True
+                        continue  # busy for now: the other values decide
+                    if problem in (IcomProblem.TIMEOUT, IcomProblem.CONNECT):
+                        waited = True
+                        continue  # no answer to this one
                     raise
+                answered = True
                 local[path] = reply.document.get("value")
-    except IcomError, TimeoutError:
-        raise ConfigurationError("cloud_local_first_local_unavailable") from None
+    except IcomError as error:
+        raise LocalAccessRefused(
+            "local_passwords_refused"
+            if error.problem is IcomProblem.UNDECRYPTABLE
+            else "local_invalid_answer"
+        ) from None
+    except TimeoutError:
+        waited = True  # compared with what was read in time
+    if not local and waited:
+        if answered:
+            raise LocalAccessRefused("local_busy", "cloud_local_first_local_busy")
+        raise LocalAccessRefused("local_unreachable")
     readings: dict[str, CloudReading] = {}
     try:
         async with asyncio.timeout(30):

@@ -67,12 +67,32 @@ IDENTITY_REASONS: Final = IDENTITY_CONFLICTS | frozenset(
         "no_comparable_module",
     }
 )
+# #179: why the running local access of an iCom system could not be used to
+# compare it with a cloud added later: switched off, not running, its gateway
+# not recognised, paused or about to pause, or the gateway's answers (none,
+# only busy ones, or none of this gateway). Fixed codes only.
+LOCAL_ACCESS_REASONS: Final = frozenset(
+    {
+        "local_access_off",
+        "local_access_stopped",
+        "local_access_unconfirmed",
+        "local_access_not_ready",
+        "local_access_paused",
+        "local_access_pausing",
+        "local_unreachable",
+        "local_busy",
+        "local_passwords_refused",
+        "local_invalid_answer",
+    }
+)
 
 
 def _safe_detail(value: object) -> str | None:
     """The detail if it is one of the fixed forms, otherwise ``None``."""
     if isinstance(value, str) and (
-        _DETAIL.fullmatch(value) or value in IDENTITY_REASONS
+        _DETAIL.fullmatch(value)
+        or value in IDENTITY_REASONS
+        or value in LOCAL_ACCESS_REASONS
     ):
         return value
     return None

@@ -37,7 +37,11 @@ from .configuration_access import EntryConfiguration
 from .configuration_management import ConnectionEdit, not_found_bindings
 from .connection_flow import ConnectionOptionsFlow
 from .const import CONF_BRAND, DOMAIN
-from .local_identity import ComparisonRefused, verify_local_first_merges
+from .local_identity import (
+    ComparisonRefused,
+    LocalAccessRefused,
+    verify_local_first_merges,
+)
 from .local_setup_history import cloud_sign_in_history
 from .pointt import (
     AuthenticationError,
@@ -112,14 +116,15 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
 
     def _note_comparison(self, step: str, error: ConfigurationError) -> None:
         """P81 (#169): keep why a comparison of the cloud's and the local
-        system refused to join them, as a fixed reason without any value.
+        system refused to join them, as a fixed reason without any value;
+        #179: also why the local access of an iCom system could not compare.
 
         In the sign-in dialog it is the detail of the attempt the dialog
         notes anyway (``access_checked``); otherwise (a selection on an
         existing cloud access, which notes no sign-in) an attempt of its own
         with the dialog step.
         """
-        if not isinstance(error, ComparisonRefused):
+        if not isinstance(error, ComparisonRefused | LocalAccessRefused):
             return
         if self._auth_checking:
             self._auth_detail = error.reason
