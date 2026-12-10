@@ -274,7 +274,9 @@ Default activation is defined explicitly:
   resource in a shape its rules do not expect still shows no value, so its
   entity keeps its unit and statistics.
 - **No entity:** Wi-Fi and network data, identifiers, license text,
-  credentials, names, free text without declared values, lists, structures and
+  credentials, names, free text without declared values (on a room
+  controller such a text becomes a disabled diagnostic sensor, see
+  [room controllers](room-controllers.md)), lists, structures and
   configuration that feed other features.
 
 Example of an avoided duplicate: **Heating circuit 1 – Manual setpoint** is

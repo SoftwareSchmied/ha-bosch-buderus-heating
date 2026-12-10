@@ -5,6 +5,20 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Room controllers: every text as a sensor:** every text a room controller (EasyControl, MyMode) sends becomes a diagnostic sensor with a name in every language, disabled by default, for example the display type, the region and localisation, the operating mode, the clock type and start-up times, the eco display and eco factors, the type of a heating circuit and its room control, and the state of a hot water circuit. Identifiers, names, network data and texts another entity already shows stay excluded. Static values are read once, the others every 15 minutes. I tested this with simulated answers.
+- **Room controllers: radio protocol and temperature gradient:** every radio device gets the sensor *Radio protocol* (read once) and a radiator thermostat the sensor *Temperature gradient* in K/s (read every 15 minutes), both diagnostic and disabled by default. They are read after all other device values, so a controller with very many devices leaves them out first. I tested this with simulated answers.
+
+### Changed
+
+- **Room controllers: thermal disinfection start time:** the read-only sensor of the start time shows a time of day ("03:30") with the attribute `minutes_after_midnight` instead of a duration in minutes, without long-term statistics. An automation that used its number needs the attribute. I tested this with simulated answers.
+- **Room controllers: firmware build and operating mode:** the firmware build of the controller is read once, its operating mode every 15 minutes instead of every minute. I tested this with simulated answers.
+
+### Fixed
+
+- **Room controllers: start time sensor not added:** Home Assistant refused the read-only sensor of the thermal disinfection start time because it carried the category of its control; it is now a diagnostic sensor. I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]
