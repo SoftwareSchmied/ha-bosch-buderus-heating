@@ -3775,6 +3775,19 @@
           "pool_heat": "Grzanie basenu"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Dzień dezynfekcji termicznej",
+        "state": {
+          "monday": "Poniedziałek",
+          "tuesday": "Wtorek",
+          "wednesday": "Środa",
+          "thursday": "Czwartek",
+          "friday": "Piątek",
+          "saturday": "Sobota",
+          "sunday": "Niedziela",
+          "daily": "Codziennie"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Bieg wentylatora wyciągowego",
         "state": {

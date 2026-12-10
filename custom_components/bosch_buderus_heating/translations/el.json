@@ -3775,6 +3775,19 @@
           "pool_heat": "Θέρμανση πισίνας"
         }
       },
+      "thermal_disinfection_weekday": {
+        "name": "Ημέρα θερμικής απολύμανσης",
+        "state": {
+          "monday": "Δευτέρα",
+          "tuesday": "Τρίτη",
+          "wednesday": "Τετάρτη",
+          "thursday": "Πέμπτη",
+          "friday": "Παρασκευή",
+          "saturday": "Σάββατο",
+          "sunday": "Κυριακή",
+          "daily": "Κάθε ημέρα"
+        }
+      },
       "ventilation_fan_level": {
         "name": "Βαθμίδα ανεμιστήρα εξαγωγής",
         "state": {

@@ -5,6 +5,26 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+> [!IMPORTANT]
+> **Before you update**
+>
+> - **Silent mode and thermal disinfection times as clock times:** the read-only sensors *Silent mode: start time*, *Silent mode: stop time* and the start time of the thermal disinfection (K30/K40) show the time as `HH:MM` (for example 22:15) instead of a number of minutes, with the minutes in the attribute `minutes_after_midnight`. They have no unit and no long-term statistics any more; automations that compared the number need the attribute. The number controls of the silent mode keep their minutes.
+> - **Primary supply temperature (TC1):** where the cloud of a K30/K40 reports `/heatSources/additionalHeater/flowTemp`, the sensor is named and enabled once, unless *Enable newly added entities* is switched off. Existing entities keep their entity IDs.
+
+### Added
+
+- **Hybrid systems: heating and hot water counters of the heat pump:** where the heat pump of a hybrid system reports its own collections `/heatSources/{hs}/emon/chConsumption` and `dhwConsumption`, their counters (heat produced, electricity of the heat pump and the other values the collection reports) become sensors, enabled, read with the other energy counters. The heat produced is a total that may fall while the heat pump defrosts. The environmental energy and the efficiency of heating and hot water use them where they exist. I tested this with simulated answers.
+- **K30/K40: names for readings without one:** *Compressor speed*, *Refrigerant circuit status* (with its states, such as defrost), *Primary supply temperature (TC1)*, the start time and day of the thermal disinfection and the six ventilation levels (moisture protection, reduced, nominal, intensive, demand, off) are named in every language. Except TC1 they stay disabled. I tested this with simulated answers.
+- **K30/K40: every text the cloud sends:** a text without declared values becomes a disabled diagnostic sensor that shows it as reported. Identifiers, network data and names stay without an entity; the gateway clock and the holiday periods keep their own functions. I tested this with simulated answers.
+
+### Changed
+
+- **Fewer cloud reads on a K30/K40:** settings that rarely change, the day and start time of the thermal disinfection, the LED switch-off time and the ventilation levels, are read every hour instead of every 5 or 15 minutes: 27 to 43 fewer reads per hour on a plant that reports all of them. The integration has no controls for them; they are shown only.
+
+### Fixed
+
+- **Primary supply temperature (TC1):** the marker 32768 a gateway reports for a short-circuited sensor shows unknown instead of a temperature.
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]

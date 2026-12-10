@@ -59,6 +59,7 @@ from . import (
     setpoint_off,
     switch_program_sensor,
     system_update,
+    time_of_day,
 )
 from . import legacy_bus_controls as legacy_bus
 from .aircon_program_sensor import track_aircon_program_sensors
@@ -175,6 +176,7 @@ from .resource_catalog import (
     FAN_SPEED_SETPOINT_PATH,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
+    UNKNOWN_TEXT,
     CapabilityMaturity,
     PollGroup,
     additional_app_value,
@@ -185,6 +187,7 @@ from .resource_catalog import (
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
+    is_time_of_day_path,
     plant_duplicate_paths,
     poll_group,
     resource_name,
@@ -237,6 +240,8 @@ type ValueKind = Literal[
     "unknown_number",
     "unknown_enum",
     "unknown_flag",
+    "unknown_text",
+    "time_of_day",
     "nested",
     "values",
     "enum_values",
@@ -402,6 +407,33 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "alarm",
     ),
     "auxiliary_heater_operation_mode": ("off", "manual", "auto"),
+    # G1: the states of the same local reading (``local_only``).
+    "refrigerant_status": (
+        "idle",
+        "startup",
+        "heating",
+        "cooling",
+        "defrost",
+        "passive_defrost",
+        "shutoff",
+        "alarm",
+        "test_mode",
+        "off",
+        "dhw",
+        "pool",
+        "pool_heat",
+    ),
+    # G1: the day of the thermal disinfection, as on a room controller.
+    "thermal_disinfection_weekday": (
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "daily",
+    ),
     "pv_contact_state": ("inactive", "active"),
     "data_processing_status": ("in_progress", "completed"),
     "hybrid_control_strategy": tuple(
@@ -1304,7 +1336,9 @@ def build_sensor_descriptions(
             resource, **rrc_kwargs(rrc_plant)
         ) and not is_opt_in_diagnostic_resource(resource.path):
             if (
-                unknown := unknown_entity_kind(resource)
+                unknown := unknown_entity_kind(
+                    resource, text=not rrc_plant and not icom
+                )
             ) is not None and not _reserved_by_known(resource.path):
                 unknown_descriptions.append(_unknown_description(resource, unknown))
             continue
@@ -1425,7 +1459,9 @@ def build_sensor_descriptions(
             _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
         )
-    descriptions = [_local_state(_appliance_flag(item)) for item in descriptions]
+    descriptions = [
+        _local_state(_appliance_flag(_time_of_day(item))) for item in descriptions
+    ]
     return tuple(descriptions)
 
 
@@ -1473,6 +1509,29 @@ def _appliance_flag(
         native_unit_of_measurement=None,
         state_class=None,
         translation_key="on_off_state",
+    )
+
+
+def _time_of_day(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """G1 (decision 4 B): a start time in minutes after midnight shows as a
+    time of day ("HH:MM"), with the minutes as an attribute; no unit, no
+    device class and no statistics (before: a duration in minutes)."""
+    if description.value_kind != "value" or not is_time_of_day_path(
+        description.resource_path
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="time_of_day",
+        native_unit_of_measurement=None,
+        device_class=None,
+        state_class=None,
+        options=None,
+        translation_key=None,
+        value_scale=1.0,
+        suggested_display_precision=None,
     )
 
 
@@ -1626,7 +1685,9 @@ def _energy_descriptions(
             "/heatSources/emon/coolingConsumption",
             "/heatSources/emon/poolConsumption",
         }
-        or re.fullmatch(r"/heatSources/hs[^/]+/emon/totalConsumption", resource.path)
+        or re.fullmatch(
+            r"/heatSources/hs[^/]+/emon/(?:total|ch|dhw)Consumption", resource.path
+        )
     ):
         keys.update(("compressor", "eheater", "outputProduced"))
     derived_keys = {"electricity", "environmental_energy", "total_electricity"}
@@ -1786,6 +1847,7 @@ _UNKNOWN_KINDS: dict[str, ValueKind] = {
     UNKNOWN_NUMBER: "unknown_number",
     UNKNOWN_ENUM: "unknown_enum",
     "flag": "unknown_flag",
+    UNKNOWN_TEXT: "unknown_text",
 }
 
 # The run time of a ventilation unit only grows: a growing total, as the same
@@ -1817,6 +1879,8 @@ def _unknown_description(
             and _VENTILATION_RUN_TIME.fullmatch(resource.path)
         ):
             state_class = SensorStateClass.TOTAL_INCREASING
+    elif kind == UNKNOWN_TEXT:
+        pass  # G1 (decision 3 B): the text as reported, no unit, no state list
     elif kind == UNKNOWN_ENUM:
         options = list(
             dict.fromkeys(
@@ -1857,6 +1921,8 @@ _LOCAL_GATED_KINDS = frozenset(
         "unknown_number",
         "unknown_enum",
         "unknown_flag",
+        "unknown_text",
+        "time_of_day",
         "heat_demand",
         "local_state",
         "update_report",
@@ -2230,6 +2296,11 @@ class BoschBuderusSensor(
             return key if key in (description.options or ()) else None
         if description.value_kind == "unknown_flag":
             return flag_state(resource.value)
+        if description.value_kind == "unknown_text":
+            text = resource.value
+            return text if isinstance(text, str) and text.strip() else None
+        if description.value_kind == "time_of_day":
+            return time_of_day.text(resource.value)
         if description.value_kind == "heat_demand":
             return self._validated_enum_state(_heat_demand_state(resource))
         if description.value_kind == "enum_values":
@@ -2528,6 +2599,14 @@ class BoschBuderusSensor(
             and self._reported_off(snapshot.resource)
         ):
             attributes = {**(attributes or {}), **setpoint_off.off_attributes()}
+        if (
+            self.entity_description.value_kind == "time_of_day"
+            and snapshot is not None
+            and snapshot.available
+            and (minutes := time_of_day.minutes_after_midnight(snapshot.resource.value))
+            is not None
+        ):
+            attributes = {**(attributes or {}), time_of_day.ATTRIBUTE: minutes}
         if (
             self.entity_description.value_kind == "update_report"
             and snapshot is not None
@@ -3223,6 +3302,7 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
             "charge": "on_off_state",
             "reduceTempOnAlarm": "on_off_state",
             "tdMode": "on_off_state",
+            "tdweekDay": "thermal_disinfection_weekday",  # G1
         }.get(tail)
     if tail == "heatPumpType":
         return "heat_pump_type"
@@ -3230,6 +3310,8 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
         return "heat_source_type"
     if re.fullmatch(r"/heatSources/hs[^/]+/defrostActive", path):
         return "on_off_state"
+    if re.fullmatch(r"/heatSources/hs[^/]+/refrigerant/status", path):
+        return "refrigerant_status"  # G1: as the same local reading
     if re.fullmatch(r"/ventilation/zone[^/]+/exhaustFanLevel", path):
         return "ventilation_fan_level"
     if re.fullmatch(

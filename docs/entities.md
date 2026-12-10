@@ -273,9 +273,14 @@ Default activation is defined explicitly:
   keeps its unique ID when a later version knows the resource. A known
   resource in a shape its rules do not expect still shows no value, so its
   entity keeps its unit and statistics.
+- **Text without declared values:** on a K30/K40 gateway in the cloud, a
+  disabled diagnostic sensor shows the text as reported (empty or longer than
+  255 characters: unknown). The gateway clock and the holiday periods have
+  functions of their own and get no such sensor; on a room controller and an
+  iCom gateway such text gets no entity.
 - **No entity:** Wi-Fi and network data, identifiers, license text,
-  credentials, names, free text without declared values, lists, structures and
-  configuration that feed other features.
+  credentials, names, lists, structures and configuration that feed other
+  features.
 
 Example of an avoided duplicate: **Heating circuit 1 – Manual setpoint** is
 available as an active number control. The additional read-only sensor for the
@@ -487,7 +492,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Data processing status (disabled) | Diagnostic sensor | `/gateway/dataProcessing/status` | No | No | startup only |
 | Time zone | Diagnostic sensor | `/gateway/tzInfo/timeZone` | Yes | No | 5 min |
 | Automatic updates, Last update check, Last update (disabled) | Diagnostic sensors | `/gateway/update/enabled`, `lastCheck`, `lastUpdate` | No | No | 15 min |
-| LED switch-off time (disabled; only on gateways that report it) | Diagnostic sensor | `/gateway/leds/inactivityTimeout` | No | No | 15 min |
+| LED switch-off time (disabled; only on gateways that report it) | Diagnostic sensor | `/gateway/leds/inactivityTimeout` | No | No | 1 h |
 | Gateway clock deviation (calculated; disabled) | Diagnostic sensor, seconds | `/gateway/DateTime` against the time of Home Assistant | No | No | 15 min |
 | Software update – current progress | Diagnostic sensor | `/gateway/update/status` → `progress.cur_percent` | No | No | 15 min |
 | Software update – current step | Diagnostic sensor | `/gateway/update/status` → `progress.cur_step` | No | No | 15 min |
@@ -1725,6 +1730,7 @@ All values are cumulative energy in kWh, not instantaneous power.
 | Hot water – Heat pump electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | No | No | 5 min |
 | Hot water – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | No | No | 5 min |
 | Hot water – Electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `electricity`, otherwise `compressor + eheater` | No | No | 5 min |
+| Heat pump of a hybrid system: heating and hot water – Heat produced, Heat pump electricity consumption and the other counters the collection reports | Sensors | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | No | No | 5 min |
 | Total – Heat produced | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced` | No | No | 5 min |
 | Total – Heat pump electricity consumption | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | No | No | 5 min |
 | Total – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | No | No | 5 min |

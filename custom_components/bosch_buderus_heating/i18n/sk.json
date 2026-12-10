@@ -944,6 +944,12 @@
     "Supply setpoint T1": "Požadovaná výstupná teplota T1",
     "Tariff optimization active": "Optimalizácia tarify aktívna",
     "Heat source info (entries)": "Informácie o zdroji tepla (položky)",
-    "Heat source delay timers (entries)": "Časovače oneskorenia zdroja tepla (položky)"
+    "Heat source delay timers (entries)": "Časovače oneskorenia zdroja tepla (položky)",
+    "Ventilation level: moisture protection (min)": "Stupeň vetrania: ochrana proti vlhkosti (min)",
+    "Ventilation level: reduced (red)": "Stupeň vetrania: znížené (red)",
+    "Ventilation level: nominal (nom)": "Stupeň vetrania: menovité (nom)",
+    "Ventilation level: intensive (max)": "Stupeň vetrania: intenzívne (max)",
+    "Ventilation level: demand (dem)": "Stupeň vetrania: podľa potreby (dem)",
+    "Ventilation level: off": "Stupeň vetrania: vypnuté"
   }
 }
