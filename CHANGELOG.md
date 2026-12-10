@@ -8,6 +8,8 @@ Versioning after its first tagged preview.
 ### Changed
 
 - **Heating circuit with the control type ISRC or constants: off while the plant reports it idle:** the thermostat now shows off, for display only, while the plant reports the circuit's status (`currentSuWiMode`) as off, as the apps show such a circuit idle whatever its control type. The setting of the summer/winter switching does not decide this, nothing is written for it, and without a current reading of the status the mode is shown as before. No additional requests: the thermostat already reads the status. I tested this with simulated answers only.
+- **iCom: installer access and logging consent as on or off:** *Installer access*, *Installer write access* and *Logging accepted* show on or off in your language instead of the raw text (also where the gateway reports them in capitals or as true or false); any other value still shows as the gateway reports it. I tested this with simulated answers.
+- **iCom tariff optimization: duplicate sensor removed:** the disabled sensor of `/application/tbso/enable` (*System – Enable*, later *Tariff optimization active* as a sensor) only repeated the binary sensor *Tariff optimization active*. It is no longer created, and an existing installation loses it at the next start; the binary sensor stays. Automations that used the sensor need the binary sensor. I tested this with simulated answers.
 
 ### Fixed
 
@@ -17,6 +19,11 @@ Versioning after its first tagged preview.
 ### Documentation
 
 - **Heating circuit switched off with its summer/winter switching:** the heating controls page (English and German) now says that a reading of the switching that only fails for now keeps its last value shown and that a refused reading shows no mode, like a change that was not confirmed.
+- The help text of the private password of an iCom gateway and the page on the iCom local access now say that it is not the password of the app account (SingleKey ID or MyBuderus account).
+
+### Development
+
+- The frontend job of CI tests the room influence of a heating circuit in the controls dialog in a browser: 0 shows as "Off", 0 can only be chosen where the gateway reports the minimum 0, and applying another setting leaves it at "Off".
 
 ## [0.9.5-beta.1] - 2026-12-09
 

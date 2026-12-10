@@ -169,7 +169,7 @@
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze).",
           "gateway_id": "ID bramy z naklejki na bramie (na przykład podane jako Login lub ID). Spacje i myślniki nie mają znaczenia.",
           "gateway_password": "Hasło bramy z naklejki na urządzeniu; myślniki i spacje są pomijane.",
-          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji."
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta aplikacji (SingleKey ID lub konto MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Hasło z naklejki na urządzeniu; myślniki i spacje są pomijane.",
-          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji.",
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta aplikacji (SingleKey ID lub konto MyBuderus).",
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze)."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Hasło z naklejki na urządzeniu; myślniki i spacje są pomijane.",
-          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji.",
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta aplikacji (SingleKey ID lub konto MyBuderus).",
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze)."
         }
       },

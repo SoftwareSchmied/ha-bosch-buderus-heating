@@ -169,7 +169,7 @@
           "host": "Pustite prazno, da se preišče domače omrežje: upošteva se samo prehod, katerega odgovor je mogoče dešifrirati z obema gesloma. Kljub temu priporočamo stalen naslov (rezervacijo v usmerjevalniku).",
           "gateway_id": "ID prehoda z nalepke na prehodu (na primer kot je naveden pod Login ali ID). Presledki in vezaji se ne upoštevajo.",
           "gateway_password": "Geslo prehoda z nalepke na napravi; vezaji in presledki se prezrejo.",
-          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa nove aplikacije."
+          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa aplikacije (SingleKey ID ali račun MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Geslo z nalepke na napravi; vezaji in presledki se prezrejo.",
-          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa nove aplikacije.",
+          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa aplikacije (SingleKey ID ali račun MyBuderus).",
           "host": "Pustite prazno, da se preišče domače omrežje: upošteva se samo prehod, katerega odgovor je mogoče dešifrirati z obema gesloma. Kljub temu priporočamo stalen naslov (rezervacijo v usmerjevalniku)."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Geslo z nalepke na napravi; vezaji in presledki se prezrejo.",
-          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa nove aplikacije.",
+          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa aplikacije (SingleKey ID ali račun MyBuderus).",
           "host": "Pustite prazno, da se preišče domače omrežje: upošteva se samo prehod, katerega odgovor je mogoče dešifrirati z obema gesloma. Kljub temu priporočamo stalen naslov (rezervacijo v usmerjevalniku)."
         }
       },
