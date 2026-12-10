@@ -16,9 +16,10 @@ cloud:
   the reading). Everyday values are enabled by the integration's default
   policy, technical values and signals are disabled.
 
-Identifiers, addresses, names, network data, update logs and free text never
-become entities. A paired reading for which the cloud offers no entity (its
-cloud form yields none) follows the local-only rules, as P45 does. A reading
+Identifiers, addresses, names, network data and update logs never become
+entities; free text becomes a disabled diagnostic text entity (G2). A paired
+reading for which the cloud offers no entity (its cloud form yields none)
+follows the local-only rules, as P45 does. A reading
 of a path the cloud offers on this plant (``cloud_paths``, for example from the
 saved inventory) is treated like a paired one, so its entity keeps the cloud's
 ID.
@@ -60,6 +61,7 @@ from .local_only import (
     definition_for,
     for_reading,
     identifier_name,
+    named_spec,
     state_class,
     unit_and_class,
 )
@@ -286,7 +288,10 @@ def local_reading(observation: LocalObservation) -> Observation:
 def _extended(
     path: str, kind: str, options: tuple[str, ...] = ()
 ) -> LocalOnlyDefinition:
-    """A documented reading without a reviewed P45 entry."""
+    """A documented reading without a reviewed P45 entry; G2: named after the
+    specification where its meaning is documented."""
+    if (named := named_spec(path)) is not None:
+        return named
     return LocalOnlyDefinition(
         re.compile(re.escape(path)),
         "spec",

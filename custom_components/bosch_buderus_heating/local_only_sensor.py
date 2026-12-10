@@ -37,6 +37,7 @@ from .local_only import (
     MAX_STATES,
     PERCENT,
     POWER,
+    PRESSURE,
     ROTATION,
     TEMPERATURE,
     LocalOnlyDefinition,
@@ -45,6 +46,7 @@ from .local_only import (
     definition_for,
     diagnostic,
     entity_name,
+    group_path_for,
     native_value,
     state_class,
     state_options,
@@ -89,6 +91,7 @@ _PRECISION = {
     HUMIDITY: 0,
     ROTATION: 0,
     CONCENTRATION: 0,
+    PRESSURE: 1,
 }
 # #73: translates the measuring range attribute of the volume flows.
 FLOW_TRANSLATION_KEY = "volume_flow"
@@ -137,7 +140,7 @@ class BoschBuderusLocalOnlySensor(
         language = coordinator.hass.config.language
         self._attr_name = grouped_entity_name(
             coordinator,
-            definition.group_path or path,
+            group_path_for(definition, path) or path,
             entity_name(definition, path, language),
         )
         self._attr_unique_id = local_only_unique_id(
