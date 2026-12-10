@@ -549,7 +549,8 @@ of the month.
     import it is written again in the same hour, replacing the earlier row,
     never on top of it. Should an hour of the month or the month's value
     change later (within the 8 days of rows the import keeps), the month is
-    imported again from there with a new correction.
+    imported again from there with a new correction, also when the month
+    needed none before and its last hour has no row.
   - The diagnostics count the corrections written per recording
     (`import_month_corrections`, again after such a change), without
     values.
