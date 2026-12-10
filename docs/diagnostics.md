@@ -445,6 +445,21 @@ The comparison reasons, in both lists:
   on both sides; a serial number given as a number beyond 2^53 or with a
   fraction is left out on both sides, because it may be a rounded double).
 
+When the local access of an iCom system cannot be used for this comparison
+(`cloud_local_first_local_unavailable`, or `cloud_local_first_local_busy`
+when the gateway answered the compared values only busy for now), `detail`
+names why, in the same places (#179; the schema number stays the same):
+`local_access_off` (switched off), `local_access_stopped` (not running),
+`local_access_unconfirmed` (its gateway not recognised),
+`local_access_not_ready`, `local_access_paused` and `local_access_pausing`
+(a pause that a failed read asked for and that has not begun yet), or what
+the gateway answered: `local_busy` (only busy answers or none in time),
+`local_unreachable` (no answer at all), `local_passwords_refused` (an
+answer its passwords do not decrypt) and `local_invalid_answer` (an answer
+that is no answer of an iCom gateway). A value the gateway answers busy or
+not in time is left out of the comparison like a value it does not offer;
+only when it gave none of the compared values is the comparison refused.
+
 Schema 46 adds fields, again without values, names or identifiers:
 
 - `starts` in each entry under `connections[]` and `sources[]`: why the
