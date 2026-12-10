@@ -1288,7 +1288,7 @@ stored inventory or from its local readings alone (see
 | --- | --- |
 | yes | current supply setpoint, primary flow rate (L/h), compressor and electric heater power (W), refrigerant circuit status, heating circuit pump, thermal disinfection running, silent mode, utility power block, outdoor unit fan (PL3) and primary heating pump (PC0) speed (%), primary supply temperature (TC1), air intake temperature (TL2), hot gas (TR6), liquid line heating (TR3), high-pressure (JR1), low-pressure (JR0) and suction line (TR5) temperatures |
 | no | cylinder temperature (the same value as the hot water temperature), liquid line cooling (TR4) and compressor temperatures; compressor speed (%, practically the same value as the enabled compressor modulation); a second compressor power reading and a coarse electric heater power; ventilation readings: exhaust, extract, outdoor and supply air temperatures, indoor, outdoor and highest humidity (%), indoor, outdoor and highest air quality (ppm, no device class), exhaust and supply fan power, summer bypass flap and auxiliary heater power (%), exhaust fan speed (rpm), supply fan speed (no device class or statistics), run time (min, with long-term statistics) and filter remaining time (min, no statistics) and the exhaust fan level; which parts a power limitation affects (`/system/powerConstraints/affectedDomain/…`): the auxiliary heater for heating, for the hot water tank and for the primary circuit, and the refrigerant circuit, also heating, cooling, hot water and pool, each a state (electrical power limitation, power guard, peak shaving; any other state the controller reports is shown as reported, camel case words joined with `_`). The meaning of the states is expected, untested on a real installation. Also every other power constraint state the controller reports (`/system/powerConstraints/…/status`): hot water reduction on alarm, the auxiliary heater, cooling, hot water and heating blocks, the power limit and the PV input of the external inputs, the source temperature stops for heating and cooling (too high, too low), maintenance mode, electrical power target, electrical power limitation, power guard and the auxiliary heater block by the user, each active or inactive (expected, untested on a real installation) |
-| no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. Identifiers, addresses or keys (for example the energy-management link ID) and free text are never offered. |
+| no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. A reading answered as free text (a signal or a documented reading without declared values) is a text sensor, shown as reported (at most 255 characters, a text with control characters shows unknown). Identifiers, addresses, keys (for example the energy-management link ID), names and network data are never offered. |
 
 The enabled readings give what a hydraulic view of the heat pump shows: its
 flow (TC1) and return, the source air (TL2), the fan and pump speeds and the
@@ -1431,6 +1431,47 @@ reviewed meaning keep their signal path (for example *Signal
 SC.HC1.FPD.Active*). The entity IDs follow these names
 (see [Entity IDs follow the names](#entity-ids-follow-the-names)); names you
 set yourself stay.
+
+The same signals of further circuits and heat pumps (heating circuits 2 to 4,
+hot water circuit 2, heat pump 2 and more, as the controller numbers them)
+have the same form and default activation as those of heating circuit 1, hot
+water circuit 1 and heat pump 1, and are named in the group of their circuit
+or heat source: for example *Heating circuit 2 – Supply setpoint (signal)*,
+*Hot water 2 – Holiday mode* or *Heat pump 2 – Drip pan temperature (TA4)*
+(the group of heat source 2). The pump names of another heating circuit have
+no pump designation (*Flow rate*, *Heating circuit pump (relay)*, *Pump
+request*, *Heating circuit pump speed*): the PC1 designation belongs to
+heating circuit 1. The signals of heating circuit 1, hot water circuit 1 and
+heat pump 1 keep their names. Before, the signals of further circuits and heat
+pumps were disabled diagnostic entities named after the signal (*Signal
+SC.HC2.FlowTempSetp*); such an existing entity keeps its entity ID, and one
+that is enabled by default now is not enabled by the update.
+
+Heating circuit 1 has more named signals, each also for the further circuits:
+*Dew point temperature* (the dew point the controller keeps for cooling, from
+the humidity of a room controller), *Room temperature (second remote)*,
+*Humidity (second remote)* and *Dew point temperature (second remote)* (a
+second room remote of the circuit), *Supply temperature (mixing module)* (TC1
+of the circuit's mixing module), all enabled; *Mixer position (signal)* and
+*Pump request (mixing module)*, disabled diagnostic entities like other second
+sources. *Siphon fill program active* (a gas condensing boiler after its
+commissioning or a long standstill) is a disabled diagnostic on/off state. A
+temperature that reports an error marker (for example without a humidity
+sensor) shows unknown. Their meaning follows the manufacturer's manuals; I
+saw them in diagnostics of other installations, not on my own.
+
+Documented readings that had a name made from their path have names from the
+specification: *Mixer position* (enabled), *Collector air temperature (TL1)*,
+*Cylinder temperature top*, *Heat source return temperature*, *Brine
+pressure* (bar), *Brine flow rate*, *Safety board status* and *Fallback
+operation* (a text) are enabled; *Radio connection*, *Smart function active*
+and *Power guard active* are enabled diagnostic entities; *Refrigerant
+circuits online*, *Radio error*, *Radio pairing*, *Radio signal level*,
+*Radio connection lost at* (a text), *Firmware version* (a text) of a radio
+device, *Room controller assignment (RHC)* and *Cooling block (input status)*
+are disabled diagnostic entities; *Valve opening* and *Actuator power* of a
+radio valve are disabled. A reading the cloud offers as well keeps the cloud's
+entity, as before. Existing entities keep their entity IDs.
 
 Two refrigerant circuit names say what the sensors measure,
 also where the controller's wording differs. The Info menu calls TR3 and

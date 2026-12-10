@@ -5,6 +5,16 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Local access: further heating circuits, hot water circuits and heat pumps:** the controller signals named for heating circuit 1, hot water circuit 1 and heat pump 1 have the same names, form and default activation for heating circuits 2 to 4, hot water circuit 2 and further heat pumps, each named in the group of its circuit or heat source (for example *Heating circuit 2 – Supply setpoint (signal)* or *Heat pump 2 – Drip pan temperature (TA4)*). Before, they were disabled diagnostic entities named after the signal (*Signal SC.HC2.FlowTempSetp*). An existing entity keeps its entity ID and its activation; a new one gets the default activation of circuit 1, so for example the flow rate of a second heating circuit is enabled. Each enabled signal adds about 59 local requests an hour. Those of heating circuit 1, hot water circuit 1 and heat pump 1 stay as they were. I tested this with simulated answers only; none of the diagnostics with the local access I could look at had a second circuit or heat pump.
+- **Local access: dew point, second room remote and mixing module:** where the controller reports them, heating circuit 1 (and each further circuit) gets *Dew point temperature*, *Room temperature (second remote)*, *Humidity (second remote)*, *Dew point temperature (second remote)* and *Supply temperature (mixing module)*, enabled, and *Mixer position (signal)*, *Pump request (mixing module)* and *Siphon fill program active*, disabled diagnostic entities. Before, they were disabled entities named after the signal; existing ones keep their entity IDs. Each newly enabled signal adds about 59 local requests an hour. I tested this with simulated answers in the shape of those in the diagnostics of other installations.
+- **Local access: names for documented readings:** readings named after their path so far have names from the specification, for example *Mixer position*, *Collector air temperature (TL1)*, *Cylinder temperature top*, *Heat source return temperature*, *Brine pressure*, *Brine flow rate*, *Safety board status*, *Refrigerant circuits online* and, for radio devices, *Radio connection*, *Radio error*, *Radio pairing*, *Radio signal level*, *Valve opening* and *Actuator power*; temperatures, pressures, flows and operating states are enabled. Existing entities keep their entity IDs. These readings send no additional requests. I tested this with the documented example answers.
+
+### Changed
+
+- **Local access: free text is shown:** a reading that answers with free text (for example the time a radio device lost its connection, the firmware version of a radio device, the fallback operation or an unknown controller signal) had no entity; it is now a text sensor, shown as reported (at most 255 characters). It is a disabled diagnostic entity, except *Fallback operation*, which is enabled. Identifiers, addresses, keys, names and network data are still never offered, and the diagnostics redact as before. These readings were already read, so there are no additional requests. I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]
