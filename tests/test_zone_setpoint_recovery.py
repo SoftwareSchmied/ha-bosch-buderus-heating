@@ -177,6 +177,34 @@ def test_budget_bounds_series_per_target_and_in_all():
     assert many.limited == len(paths) - EPISODES_TOTAL
 
 
+def test_a_series_kept_waiting_by_the_budget_counts_once():
+    """``series_refused_by_budget`` counts refused series, not the polls that
+    ask again while the budget is spent; a new series (``forget``, after a
+    change of the mode) or one after a started series counts again."""
+    budget = RecoveryBudget()
+    now = 1000.0
+    for step in range(EPISODES_PER_TARGET):
+        assert budget.allow(TEMPORARY, now + step * MIN_GAP_SECONDS)
+    later = now + EPISODES_PER_TARGET * MIN_GAP_SECONDS
+    for poll in range(5):
+        assert not budget.allow(TEMPORARY, later + poll * 60)
+    assert budget.limited == 1
+    budget.forget(TEMPORARY)
+    assert not budget.allow(TEMPORARY, later + 400)
+    assert not budget.allow(TEMPORARY, later + 460)
+    assert budget.limited == 2
+    assert budget.diagnostics()["series_refused_by_budget"] == 2
+    # Once a series started, the next refusal counts again.
+    single = RecoveryBudget(per_target=1, gap=0.0)
+    assert single.allow(TEMPORARY, 0.0)
+    assert not single.allow(TEMPORARY, 10.0)
+    assert not single.allow(TEMPORARY, 20.0)
+    assert single.limited == 1
+    assert single.allow(TEMPORARY, WINDOW_SECONDS)
+    assert not single.allow(TEMPORARY, WINDOW_SECONDS + 10.0)
+    assert single.limited == 2
+
+
 # The data flow ----------------------------------------------------------
 
 

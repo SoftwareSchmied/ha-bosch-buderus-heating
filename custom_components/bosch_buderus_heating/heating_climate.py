@@ -587,6 +587,7 @@ class HeatingCircuitClimate(
         if (
             self._icom_off_now(mode, strict=False)
             or self._switch_off_now(mode, strict=False) is not None
+            or self._status_off_shown()
         ):
             return HVACMode.OFF
         if self._switch_unsettled(mode):
@@ -616,22 +617,44 @@ class HeatingCircuitClimate(
         never ends without a reading that ends it (a stale or failed reading
         of ``controlType`` keeps a circuit read-only).
         """
-        resource = self._resource("controlType", strict=strict)
-        if resource is not None:
-            value: object = resource.value
-        else:
-            path = self.root + "/controlType"
-            snapshot = (self.coordinator.data or {}).get(path)
-            last = (
-                snapshot.resource
-                if snapshot is not None
-                else self.coordinator.resources.get(path)
-            )
-            if last is None or not last.has_value:
-                return False
-            value = last.value
+        value = self._control_type(strict=strict)
+        if value is None:
+            return False
         # A value of another shape (a list, an object) names no control type.
         return (isinstance(value, str) and value in types) or self._hands_over(value)
+
+    def _control_type(self, *, strict: bool = False) -> object:
+        """The circuit's control type: a valid reading, else the last known
+        value (None without one)."""
+        resource = self._resource("controlType", strict=strict)
+        if resource is not None:
+            return resource.value
+        path = self.root + "/controlType"
+        snapshot = (self.coordinator.data or {}).get(path)
+        last = (
+            snapshot.resource
+            if snapshot is not None
+            else self.coordinator.resources.get(path)
+        )
+        if last is None or not last.has_value:
+            return None
+        return last.value
+
+    def _status_off_shown(self) -> bool:
+        """With the control type ``constants`` or ``ISRC`` (left out of P91) the
+        climate shows off, for display only, while the plant reports the
+        circuit's status (``currentSuWiMode``) as ``off``, as the apps show such
+        a circuit idle whatever its control type. The setting of the
+        switching does not decide; nothing is offered or written for it.
+        Never on an iCom gateway (its off is the setpoint 0, P10.3)."""
+        if self._icom or self._control_type() not in _NO_TEMPORARY_CONTROL_TYPES:
+            return False
+        status = self._resource("currentSuWiMode")
+        return (
+            status is not None
+            and status.metadata.resource_type == "stringValue"
+            and status.value == "off"
+        )
 
     def _hands_over(self, control_type: object) -> bool:
         """P10.5/P10.6: the circuit is controlled elsewhere."""
@@ -957,6 +980,9 @@ class HeatingCircuitClimate(
         circuit that is not off stays as it is."""
         if self.hvac_mode != HVACMode.OFF:
             return
+        if self._status_off_shown():
+            # Off for display only: the plant's status, nothing to switch on.
+            raise self._refusal()
         modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
         shown = self._shown_mode
         wanted: HVACMode | None = None
