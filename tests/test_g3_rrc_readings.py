@@ -373,6 +373,25 @@ def test_minutes_after_midnight(
 
 
 @pytest.mark.parametrize(
+    ("path", "value", "unit", "expected"),
+    [
+        # A room controller (G3): seconds cut off, no 24:00, minutes only.
+        ("/dhwCircuits/dhw1/thermalDisinfect/time", 210.6, "mins", 210),
+        ("/dhwCircuits/dhw1/thermalDisinfect/time", 1440, "mins", None),
+        ("/dhwCircuits/dhw1/thermalDisinfect/time", 210, "s", None),
+        # The cloud of a K30/K40 (G1): whole minutes up to 24:00, any unit.
+        ("/system/silentMode/stopTime", 1440, "mins", 1440),
+        ("/system/silentMode/startTime", 12.5, "mins", None),
+        ("/dhwCircuits/dhw1/tddayTime", 210, "s", 210),
+    ],
+)
+def test_each_source_keeps_its_rule_of_a_time(
+    path: str, value: object, unit: str, expected: int | None
+) -> None:
+    assert time_of_day.reading_minutes(path, value, unit) == expected
+
+
+@pytest.mark.parametrize(
     ("minutes", "shown"), [(0, "00:00"), (210, "03:30"), (1439, "23:59"), (5, "00:05")]
 )
 def test_the_time_of_day_text(minutes: int, shown: str) -> None:
