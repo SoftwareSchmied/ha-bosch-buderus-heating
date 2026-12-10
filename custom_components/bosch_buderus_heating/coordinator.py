@@ -1415,6 +1415,8 @@ class BoschBuderusDataUpdateCoordinator(
     def _reset_manual_setpoint_recovery(self, setpoint_path: str) -> None:
         """End this episode without letting an old task remove its successor."""
         self._lookup_unanswered.pop(setpoint_path, None)
+        self.zone_recovery.forget(setpoint_path)
+        self.circuit_temporary_lookup.forget(setpoint_path)
         self._manual_setpoint_attempted.discard(setpoint_path)
         self._manual_setpoint_candidates.pop(setpoint_path, None)
         task = self._manual_setpoint_tasks.pop(setpoint_path, None)
