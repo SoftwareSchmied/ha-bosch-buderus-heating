@@ -217,6 +217,7 @@ from .unit_contracts import (
     implied_unit,
 )
 from .update_gate import follow_clock, untouched
+from .variable_tariff import TARIFF_ENABLE_PATH
 from .variable_tariff_entities import track_tariff_sensor
 from .wallbox_entities import track_wallbox_entities
 from .wallbox_history_sensor import track_wallbox_history_sensors
@@ -1810,10 +1811,15 @@ def _description(
 
 def _reserved_by_known(path: str) -> bool:
     """An unknown child whose ID is a part of a known multipart reading
-    (for example ``.../numberOfStarts/ch``): it never takes that ID."""
+    (for example ``.../numberOfStarts/ch``): it never takes that ID.
+
+    The switch of the tariff optimization of an iCom gateway shows as its
+    own binary sensor (``variable_tariff_entities``); a generic sensor
+    would only repeat it."""
     parent, _, leaf = path.rpartition("/")
     return (
-        (is_start_counter_path(parent) and leaf in START_COUNTER_KEYS)
+        path == TARIFF_ENABLE_PATH
+        or (is_start_counter_path(parent) and leaf in START_COUNTER_KEYS)
         or is_runtime_path(parent)
         or "/emon/" in path
         or leaf in _known_value_keys(parent)
