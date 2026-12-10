@@ -452,16 +452,23 @@ class IcomSource:
         gateway, also not one whose pause a failed request asked for and the
         run loop has not begun yet (X76).
         """
-        if (
-            not self.current()
-            or self.client is None
-            or not self._confirmed
-            or self._condition is not LocalCondition.READY
-            or self._pause_remaining_raw() > 0
-            or self._pending is not None
-        ):
-            return None
-        return self.client
+        return self.client if self.write_block() is None else None
+
+    def write_block(self) -> str | None:
+        """#179: why ``write_ready`` gives no client, as a fixed code
+        (``stopped``, ``pausing``, ``paused``, ``unconfirmed``,
+        ``not_ready``), None when it gives one."""
+        if not self.current() or self.client is None:
+            return "stopped"
+        if self._pending is not None:
+            return "pausing"
+        if self._pause_remaining_raw() > 0:
+            return "paused"
+        if not self._confirmed:
+            return "unconfirmed"
+        if self._condition is not LocalCondition.READY:
+            return "not_ready"
+        return None
 
     def count_write_request(self, error: IcomError | None, *, reading: bool) -> None:
         """X76: a request of a local change, counted like the access's own
