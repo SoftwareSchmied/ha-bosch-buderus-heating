@@ -19,7 +19,8 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
   Leerzeichen werden ignoriert) und das **private Passwort** (das persönliche
   Passwort des Gateways, 4 bis 16 Zeichen, Groß- und Kleinschreibung zählt):
   das, das du dafür beim Koppeln in der App oder in der alten Geräte-App des
-  Gateways festgelegt hast (zum Beispiel MyDevice). Wurde nie eines festgelegt
+  Gateways festgelegt hast (zum Beispiel MyDevice). Es ist nicht das Passwort
+  deines App-Kontos (SingleKey ID oder MyBuderus-Konto). Wurde nie eines festgelegt
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
   gespeichert ist. Es gibt zwei Wege, es festzulegen:
@@ -161,7 +162,8 @@ Minuten (die berechneten Werte nutzen ihn weiter). Das Aktivieren oder
 Deaktivieren einer Entität ändert das innerhalb einer Minute, ohne Neustart. Alle 15 Minuten liest er außerdem Fachmannzugang,
 Fachmann-Schreibzugriff und Freigabe der Protokollierung des Gateways
 (`/gateway/instAccess`, `/gateway/instWriteAccess`,
-`/gateway/logging/userAcceptance`; aktivierte Diagnosesensoren, nur angezeigt,
+`/gateway/logging/userAcceptance`; aktivierte Diagnosesensoren mit an oder aus,
+jeder andere Wert wie gemeldet, nur angezeigt,
 `/gateway` wird nie geschrieben) und den Urlaubszustand, den jeder Heiz- und
 Warmwasserkreis meldet (`…/holidayMode/activated`, der deaktivierte
 Binärsensor *Urlaub aktiv (laut Gerät)*). Einen Wert, den auch das Gateway ablehnt, fragt der Zugang erst wieder

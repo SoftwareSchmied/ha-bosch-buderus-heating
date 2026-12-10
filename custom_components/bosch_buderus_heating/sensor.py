@@ -217,6 +217,7 @@ from .unit_contracts import (
     implied_unit,
 )
 from .update_gate import follow_clock, untouched
+from .variable_tariff import TARIFF_ENABLE_PATH
 from .variable_tariff_entities import track_tariff_sensor
 from .wallbox_entities import track_wallbox_entities
 from .wallbox_history_sensor import track_wallbox_history_sensors
@@ -1425,7 +1426,9 @@ def build_sensor_descriptions(
             _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
         )
-    descriptions = [_local_state(_appliance_flag(item)) for item in descriptions]
+    descriptions = [
+        _local_state(_appliance_flag(_gateway_access(item))) for item in descriptions
+    ]
     return tuple(descriptions)
 
 
@@ -1453,6 +1456,42 @@ def _with_icom_units(resources: Mapping[str, Resource]) -> dict[str, Resource]:
             else replace(resource, metadata=replace(resource.metadata, unit=unit))
         )
     return found
+
+
+# The installer access, the installer write access and the logging consent of
+# an iCom gateway: on or off, in any case and also as true or false, is a
+# translated state; another text shows as reported (like the apps), so these
+# sensors have no list of options that would make it unknown.
+GATEWAY_ACCESS_PATHS = frozenset(
+    {
+        "/gateway/instAccess",
+        "/gateway/instWriteAccess",
+        "/gateway/logging/userAcceptance",
+    }
+)
+_GATEWAY_ACCESS_STATES = {"on": "on", "off": "off", "true": "on", "false": "off"}
+
+
+def _gateway_access(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """The state texts of on and off for the gateway access readings."""
+    if (
+        description.value_kind != "value"
+        or description.resource_path not in GATEWAY_ACCESS_PATHS
+    ):
+        return description
+    return replace(
+        description,
+        device_class=None,
+        options=None,
+        translation_key="on_off_state",
+    )
+
+
+def gateway_access_state(value: str) -> str:
+    """On or off as its state key, another text as reported."""
+    return _GATEWAY_ACCESS_STATES.get(value.strip().casefold(), value)
 
 
 def _appliance_flag(
@@ -1772,10 +1811,15 @@ def _description(
 
 def _reserved_by_known(path: str) -> bool:
     """An unknown child whose ID is a part of a known multipart reading
-    (for example ``.../numberOfStarts/ch``): it never takes that ID."""
+    (for example ``.../numberOfStarts/ch``): it never takes that ID.
+
+    The switch of the tariff optimization of an iCom gateway shows as its
+    own binary sensor (``variable_tariff_entities``); a generic sensor
+    would only repeat it."""
     parent, _, leaf = path.rpartition("/")
     return (
-        (is_start_counter_path(parent) and leaf in START_COUNTER_KEYS)
+        path == TARIFF_ENABLE_PATH
+        or (is_start_counter_path(parent) and leaf in START_COUNTER_KEYS)
         or is_runtime_path(parent)
         or "/emon/" in path
         or leaf in _known_value_keys(parent)
@@ -2288,6 +2332,11 @@ class BoschBuderusSensor(
             and not plausible_humidity(scalar)
         ):
             return None  # a humidity placeholder (0, -1, 255 ...), not a reading
+        if (
+            isinstance(scalar, str)
+            and description.resource_path in GATEWAY_ACCESS_PATHS
+        ):
+            return gateway_access_state(scalar)
         if isinstance(scalar, str) and description.translation_key is not None:
             scalar = _enum_state(description.translation_key, scalar)
             return self._validated_enum_state(scalar)

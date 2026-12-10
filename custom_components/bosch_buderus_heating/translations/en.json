@@ -169,7 +169,7 @@
           "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended.",
           "gateway_id": "The gateway ID from the sticker on the gateway (for example as shown under Login or ID). Spaces and dashes do not count.",
           "gateway_password": "The gateway password from the sticker on the device; dashes and spaces are ignored.",
-          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app."
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the password of the app account (SingleKey ID or MyBuderus account)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "The password on the device sticker; dashes and spaces are ignored.",
-          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app.",
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the password of the app account (SingleKey ID or MyBuderus account).",
           "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "The password on the device sticker; dashes and spaces are ignored.",
-          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app.",
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the password of the app account (SingleKey ID or MyBuderus account).",
           "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended."
         }
       },

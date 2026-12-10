@@ -169,7 +169,7 @@
           "host": "La feltet stå tomt for å søke i hjemmenettverket: bare en gateway hvis svar kan dekrypteres med begge passordene, blir valgt. En fast adresse (en reservasjon i ruteren) anbefales likevel.",
           "gateway_id": "Gateway-ID-en fra etiketten på gatewayen (for eksempel vist under Login eller ID). Mellomrom og bindestreker teller ikke.",
           "gateway_password": "Gatewaypassordet fra etiketten på enheten; bindestreker og mellomrom ignoreres.",
-          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke kontopassordet i den nye appen."
+          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke passordet til app-kontoen (SingleKey ID eller MyBuderus-konto)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Passordet på enhetens etikett; bindestreker og mellomrom ignoreres.",
-          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke kontopassordet i den nye appen.",
+          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke passordet til app-kontoen (SingleKey ID eller MyBuderus-konto).",
           "host": "La feltet stå tomt for å søke i hjemmenettverket: bare en gateway hvis svar kan dekrypteres med begge passordene, blir valgt. En fast adresse (en reservasjon i ruteren) anbefales likevel."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Passordet på enhetens etikett; bindestreker og mellomrom ignoreres.",
-          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke kontopassordet i den nye appen.",
+          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke passordet til app-kontoen (SingleKey ID eller MyBuderus-konto).",
           "host": "La feltet stå tomt for å søke i hjemmenettverket: bare en gateway hvis svar kan dekrypteres med begge passordene, blir valgt. En fast adresse (en reservasjon i ruteren) anbefales likevel."
         }
       },

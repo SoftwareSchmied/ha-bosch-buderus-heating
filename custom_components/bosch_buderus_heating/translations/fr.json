@@ -169,7 +169,7 @@
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée.",
           "gateway_id": "L'ID de passerelle figurant sur l'étiquette de la passerelle (par exemple sous Login ou ID). Les espaces et les tirets ne comptent pas.",
           "gateway_password": "Le mot de passe de la passerelle figurant sur l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application."
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de l'application (SingleKey ID ou compte MyBuderus)."
         }
       }
     },
@@ -1177,7 +1177,7 @@
         },
         "data_description": {
           "gateway_password": "Le mot de passe de l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application.",
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de l'application (SingleKey ID ou compte MyBuderus).",
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée."
         }
       },
@@ -1191,7 +1191,7 @@
         },
         "data_description": {
           "gateway_password": "Le mot de passe de l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application.",
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de l'application (SingleKey ID ou compte MyBuderus).",
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée."
         }
       },

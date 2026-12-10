@@ -19,7 +19,8 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
   are ignored) and the **private password** (the personal password of the
   gateway, 4 to 16 characters, upper and lower case count): the one you set for
   it in the app when pairing the gateway, or in the old device app of the
-  gateway (for example MyDevice). If you never set one, or it was reset, the
+  gateway (for example MyDevice). It is not the password of your app account
+  (SingleKey ID or MyBuderus account). If you never set one, or it was reset, the
   local access cannot be set up; the dialog then says that the gateway has no
   private password stored. There are two ways to set it:
   1. Preferably in the old device app that connects only locally (for example
@@ -150,7 +151,8 @@ use it). Enabling or disabling an entity changes this within a minute,
 without a restart. Every 15 minutes it also reads the gateway's installer access,
 installer write access and logging consent (`/gateway/instAccess`,
 `/gateway/instWriteAccess`, `/gateway/logging/userAcceptance`; enabled
-diagnostic sensors, only shown, `/gateway` is never written) and the holiday
+diagnostic sensors showing on or off, any other value as reported, only shown,
+`/gateway` is never written) and the holiday
 state each heating and hot water circuit reports
 (`…/holidayMode/activated`, the disabled binary sensor *Holiday active
 (device report)*). A reading the gateway refuses as well is not asked again until the next
