@@ -124,6 +124,32 @@ NAMED_AFTER_094: Final = (
     "/gateway/instAccess",
     "/gateway/instWriteAccess",
     "/gateway/logging/userAcceptance",
+    # G3: the readings of a room controller named after 0.9.4 (generic
+    # sensors of numbers, or of "true"/"false", before).
+    "/gateway/eco/factor1",
+    "/gateway/eco/factor2",
+    "/gateway/eco/item1",
+    "/gateway/eco/item2",
+    "/gateway/ui/eco",
+    "/gateway/ui/splashScreen",
+    "/gateway/displayType",
+    "/gateway/housingType",
+    "/gateway/operatingMode",
+    "/gateway/region",
+    "/gateway/localisation",
+    "/gateway/versionFirmwareBuild",
+    "/gateway/zigbee/versionFirmware",
+    "/gateway/time/clockType",
+    "/gateway/time/connected",
+    "/gateway/time/startup",
+    "/gateway/time/startupWifi",
+    "/system/interfaces/ems/enabled",
+    "/heatingCircuits/*/type",
+    "/heatingCircuits/*/typeRoomControl",
+    "/zones/*/heatingType",
+    "/dhwCircuits/*/state",
+    "/devices/*/etrv/temperatureGradient",
+    "/devices/*/protocol",
 )
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"

@@ -2757,6 +2757,54 @@ NAMED_EXCEPTIONS += (
         ),
         "The tariff optimization and its tariff number are named and enabled.",
     ),
+    # G3 (GA095 question 7): the radio devices of a room controller read
+    # their radio protocol once and a radiator valve its temperature gradient
+    # again, after all other device leaves; both are disabled sensors. The
+    # firmware build of the controller is read once (static).
+    GoldenException(
+        "GA95.Q7",
+        frozenset({"rrc_device_settings"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:(?:protocol|etrv:temperatureGradient)",
+                platform="sensor",
+            ),
+            Allow(
+                "requests",
+                r"/devices/device[0-9]+/(?:protocol|etrv/temperatureGradient)",
+            ),
+        ),
+        "Radio devices show their protocol and radiator valves their gradient.",
+    ),
+    # On the CT200 the reads of the valve gradients fall under X96.g (every
+    # valve leaf of devices 2 to 8).
+    GoldenException(
+        "GA95.Q7",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:(?:protocol|etrv:temperatureGradient)",
+                platform="sensor",
+            ),
+            Allow("requests", r"/devices/device[0-9]+/protocol"),
+        ),
+        "Radio devices show their protocol and radiator valves their gradient.",
+    ),
+    GoldenException(
+        "GA95.Q3",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:versionFirmwareBuild",
+                platform="sensor",
+            ),
+            Allow("requests", r"/gateway/versionFirmwareBuild"),
+        ),
+        "The firmware build of the room controller is a text sensor read once.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

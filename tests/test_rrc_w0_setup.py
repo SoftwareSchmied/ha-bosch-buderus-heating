@@ -162,6 +162,7 @@ async def test_rrc_write_waits_longer_and_counts_a_late_confirmation(
             "extras",
             "hybrid_low_noise",  # P11.11
             "energy",  # P14
+            "readings",  # G3
             "core",
         }
         writes = features["contracts"]["core"]["writes"]

@@ -33,6 +33,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from . import rrc_contract_readings
 from .access_precondition import (
     ICOM_LEAF_PROBE_PATHS,
     PASSWORD_CHANGED_STATUS,
@@ -1091,6 +1092,16 @@ class BoschBuderusDataUpdateCoordinator(
             and slows_when_unused(resource.path)
         ):
             return PollGroup.SLOW
+        if (
+            group is PollGroup.SLOW
+            and context.rrc_plant
+            and rrc_contract_readings.is_reading(resource.path)
+            and resource.path in self.entity_use.disabled_paths(self.gateway.gateway_id)
+        ):
+            # GA095 question 7: a plain reading of a room controller nobody
+            # shows (the temperature gradient, the eco values ...) is read
+            # once an hour until one of its entities is enabled.
+            return PollGroup.HOURLY
         return group
 
     def control_context(self) -> ControlContext:

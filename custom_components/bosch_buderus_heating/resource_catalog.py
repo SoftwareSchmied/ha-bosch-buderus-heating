@@ -1999,6 +1999,8 @@ _UNKNOWN_VALUE_TYPES = frozenset({"floatValue", "integerValue", "stringValue"})
 UNKNOWN_NUMBER = "number"
 UNKNOWN_ENUM = "enum"
 UNKNOWN_FLAG = "flag"
+# G3 (GA095 question 3 = B): any other text of a room controller.
+UNKNOWN_TEXT = "text"
 
 
 def identifier_name(name: str) -> bool:
@@ -2095,12 +2097,14 @@ def unknown_never_entity(resource: Resource) -> bool:
     )
 
 
-def unknown_entity_kind(resource: Resource) -> str | None:
+def unknown_entity_kind(resource: Resource, *, rrc_plant: bool = False) -> str | None:
     """Create-all (owner decision): the form of a cloud resource the
     integration does not know.
 
     A single number, a text with declared values or a true/false value
-    becomes a read-only, disabled diagnostic sensor; never a control.
+    becomes a read-only, disabled diagnostic sensor; never a control. On a
+    room controller (``rrc_plant``) any other text does as well (G3, GA095
+    question 3 = B); the paths below keep identifiers and private data out.
     Identifiers, network and privacy data, free text, names, lists,
     structures and configuration stay out. A known resource in a shape its
     rules reject stays without an entity (its schema guard): an entity under
@@ -2140,7 +2144,8 @@ def unknown_entity_kind(resource: Resource) -> str | None:
         return UNKNOWN_ENUM
     if value.strip().casefold() in ("true", "false"):
         return UNKNOWN_FLAG
-    return None  # free text could carry an identifier
+    # Elsewhere free text stays out: it could carry an identifier.
+    return UNKNOWN_TEXT if rrc_plant else None
 
 
 def supports_entity(resource: Resource, *, rrc_plant: bool = False) -> bool:
