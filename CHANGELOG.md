@@ -8,6 +8,7 @@ Versioning after its first tagged preview.
 ### Changed
 
 - **iCom: installer access and logging consent as on or off:** *Installer access*, *Installer write access* and *Logging accepted* show on or off in your language instead of the raw text (also where the gateway reports them in capitals or as true or false); any other value still shows as the gateway reports it. I tested this with simulated answers.
+- **iCom tariff optimization: duplicate sensor removed:** the disabled sensor of `/application/tbso/enable` (*System – Enable*, later *Tariff optimization active* as a sensor) only repeated the binary sensor *Tariff optimization active*. It is no longer created, and an existing installation loses it at the next start; the binary sensor stays. Automations that used the sensor need the binary sensor. I tested this with simulated answers.
 
 ### Documentation
 

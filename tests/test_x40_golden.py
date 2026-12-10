@@ -132,7 +132,9 @@ is meant to change:
   - ``changed_writes``: entity pattern, the phase (``setup`` or ``cycle``)
     and the old and the new number of state writes in it (X41);
   - ``removed_entity``: only on ``icom_gateway_hmi800_hp_light`` and only
-    for ``REMOVABLE_ENTITIES`` (P08.9): the entity, its state and its writes;
+    for ``REMOVABLE_ENTITIES`` (P08.9), or on a plant of
+    ``REMOVABLE_ELSEWHERE`` for its entities: the entity, its state and its
+    writes;
   - ``requests``: request path pattern: new or changed reads of these paths
     are allowed, and the bulk requests are compared without them (paths that
     move to another bulk request, a bulk request of their own).
@@ -411,6 +413,12 @@ REMOVABLE_ENTITIES: frozenset[str] = frozenset(
         r"gateway-one:heatingCircuits:hc1:temperatureLevels:eco:control",
     }
 )
+# GA96.R1: the other plants that may lose entities, each only these: the
+# disabled generic sensor of the switch of the tariff optimization, which
+# repeated its binary sensor (that one stays).
+REMOVABLE_ELSEWHERE: dict[str, frozenset[str]] = {
+    "icom_tbso": frozenset({r"gateway-one:application:tbso:enable"}),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -2699,8 +2707,7 @@ NAMED_EXCEPTIONS += (
         "The temperatures of the system sensors have the app's names.",
     ),
     # GA96 (Q3, Q7): the tariff optimization and its tariff number are named
-    # like in the app and enabled by default; the generic reading of the
-    # switch is named too and stays disabled.
+    # like in the app and enabled by default.
     GoldenException(
         "GA96.Q3",
         frozenset({"icom_tbso"}),
@@ -2737,25 +2744,18 @@ NAMED_EXCEPTIONS += (
                 "sensor.icom_tariff_number_tariff_optimization",
                 platform="sensor",
             ),
-            Allow(
-                "changed_entity",
-                GA96_TBSO + "enable",
-                "original_name",
-                f"System{_DASH}Enable",
-                f"System{_DASH}Tariff optimization active",
-                platform="sensor",
-            ),
-            Allow(
-                "changed_entity",
-                GA96_TBSO + "enable",
-                "entity_id",
-                "sensor.icom_system_enable",
-                "sensor.icom_system_tariff_optimization_active",
-                platform="sensor",
-            ),
             *_x67_enabled(GA96_TBSO + "(?:enable|electricity:tariffID)"),
         ),
         "The tariff optimization and its tariff number are named and enabled.",
+    ),
+    # GA96.R1: the disabled generic sensor of the switch only repeated the
+    # binary sensor "Tariff optimization active"; it is no longer created and
+    # an existing one is removed. The binary sensor stays.
+    GoldenException(
+        "GA96.R1",
+        frozenset({"icom_tbso"}),
+        (Allow("removed_entity", GA96_TBSO + "enable", platform="sensor"),),
+        "The generic sensor of the tariff switch repeated its binary sensor.",
     ),
 )
 
@@ -4278,8 +4278,13 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
     if rule.kind in ("new_device", "requests", "changed_device"):
         assert rule.platform is None, where
     if rule.kind == "removed_entity":
-        assert frozenset({REMOVABLE_PLANT}) == item.plants, where
-        assert rule.pattern in REMOVABLE_ENTITIES, where
+        removable = {REMOVABLE_PLANT: REMOVABLE_ENTITIES, **REMOVABLE_ELSEWHERE}
+        assert len(item.plants) == 1, where
+        (plant,) = item.plants
+        assert rule.pattern in removable.get(plant, frozenset()), where
+        # Elsewhere one platform only: never an entity of another platform
+        # with the same unique ID.
+        assert plant == REMOVABLE_PLANT or rule.platform is not None, where
 
 
 def test_the_removable_entities_are_controls_of_the_hmi800_plant() -> None:
@@ -4923,6 +4928,33 @@ def test_only_the_hmi800_plant_loses_its_three_controls() -> None:
         replace(removed, plants=frozenset({"k40_own_cloud"})),
         replace(removed, plants=frozenset({REMOVABLE_PLANT, "k40_own_cloud"})),
         replace(removed, allows=(Allow("removed_entity", r"gateway-one:.*"),)),
+    ):
+        with pytest.raises(AssertionError):
+            _check_exception(wrong, set())
+
+
+def test_only_the_generic_tariff_sensor_goes_on_the_tariff_plant() -> None:
+    """GA96.R1: the generic sensor of the tariff switch may go on the tariff
+    plant only, never its binary sensor with the same unique ID."""
+    (row,) = [row for row in NAMED_EXCEPTIONS if row.entry == "GA96.R1"]
+    tariff = "gateway-one:application:tbso:enable"
+    golden = json.loads(_path("icom_tbso").read_text(encoding="utf-8"))
+    assert {
+        item["platform"] for item in golden["entities"] if item["unique_id"] == tariff
+    } == {"sensor", "binary_sensor"}
+    with _named(row):
+        assert differences("icom_tbso", _with_entity(tariff, "sensor"), _small()) == []
+        assert f"entity gone: binary_sensor {tariff}" in differences(
+            "icom_tbso", _with_entity(tariff), _small()
+        )
+        assert differences("icom_gateway", _with_entity(tariff, "sensor"), _small())
+    _check_exception(row, set())
+    removed = row.allows[0]
+    for wrong in (
+        replace(row, plants=frozenset({"icom_gateway"})),
+        replace(row, plants=frozenset({"icom_tbso", "icom_gateway"})),
+        replace(row, allows=(replace(removed, platform=None),)),
+        replace(row, allows=(replace(removed, pattern=r"gateway-one:application:.*"),)),
     ):
         with pytest.raises(AssertionError):
             _check_exception(wrong, set())

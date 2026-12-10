@@ -1118,6 +1118,9 @@ def _remove_retired_entities(
             # The generic sensor of a circuit's own holiday state: a binary
             # sensor of its own now (``ReportedHolidayBinarySensor``).
             or _retired_holiday_reading(entity, gateway_ids)
+            # The generic sensor of the switch of the tariff optimization: its
+            # binary sensor shows it (``VariableTariffActiveBinarySensor``).
+            or _retired_tariff_reading(entity, gateway_ids)
             or entity.unique_id in observed_resource_paths
             or _former_field_entity(entity.unique_id, field_structures, present)
         ):
@@ -1136,6 +1139,25 @@ def _retired_holiday_reading(
     """The generic sensor earlier versions created for the holiday state a
     circuit reports (``…/holidayMode/activated``), of one of these gateways."""
     match = _RETIRED_HOLIDAY_READING.fullmatch(entity.unique_id)
+    return (
+        entity.domain == "sensor"
+        and match is not None
+        and match.group("gateway") in gateway_ids
+    )
+
+
+_RETIRED_TARIFF_READING = re.compile(
+    r"(?P<gateway>[^:]+):application:tbso:enable(?::source_[^:]+)?"
+)
+
+
+def _retired_tariff_reading(
+    entity: er.RegistryEntry, gateway_ids: Collection[str]
+) -> bool:
+    """The disabled generic sensor earlier versions created for the switch of
+    the tariff optimization (``/application/tbso/enable``), of one of these
+    gateways; never its binary sensor, which has the same unique ID."""
+    match = _RETIRED_TARIFF_READING.fullmatch(entity.unique_id)
     return (
         entity.domain == "sensor"
         and match is not None
