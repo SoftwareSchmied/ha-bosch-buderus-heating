@@ -98,8 +98,8 @@ _CIRCUITS: Final = (
 
 def cadence(reading: GapReading) -> float:
     """The period of a reading: its own one if it has one, a disabled one
-    slowly, a counter or a text every five minutes, a measured value every
-    minute."""
+    every 15 minutes, a counter or a text every five minutes, a measured
+    value every two minutes (``LIVE``)."""
     if reading.period is not None:
         return reading.period
     if not reading.enabled:
