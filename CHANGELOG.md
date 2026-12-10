@@ -14,6 +14,10 @@ Versioning after its first tagged preview.
 
 - The help text of the private password of an iCom gateway and the page on the iCom local access now say that it is not the password of the app account (SingleKey ID or MyBuderus account).
 
+### Development
+
+- The frontend job of CI tests the room influence of a heating circuit in the controls dialog in a browser: 0 shows as "Off", 0 can only be chosen where the gateway reports the minimum 0, and applying another setting leaves it at "Off".
+
 ## [0.9.5-beta.1] - 2026-12-09
 
 > [!IMPORTANT]
