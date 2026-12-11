@@ -361,6 +361,20 @@ moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
 
+With a single heat source and no hint of a hybrid system or a boiler, the
+heat source's own counters of heating and hot water
+(`/heatSources/{hs}/emon/chConsumption`, `dhwConsumption`) count what the
+gateway's counters of the same mode count and get no entity (see
+[entities](entities.md)). As long as no calculation needs them either, they
+are not read at all. A calculation needs them with a burner share (the
+performance factors, the hot water charges and the environmental energy then
+count the heat pump's own counters) and for the environmental energy of a
+gateway counter that reports no compressor and heater part of its own. When
+that changes, they are read at once and stay read until the integration is
+loaded again. On a K30/K40 with one heat pump this saves 24 path reads an hour
+(12 in the cloud-friendly profile); they were read in the batches sent anyway.
+The heat source's total (`totalConsumption`) is read as before.
+
 The coordinator wakes every minute. A
 wake-up in which nothing is due, nothing is requested (also not by another
 system of the same account), the cloud is usable and every reading stays the
@@ -1002,6 +1016,20 @@ Sperrt die Cloud einen Wert, den die Anlage schon geliefert hat, zweimal in
 Folge (403), fragt die Integration ihn nach höchstens einer Stunde
 wieder ab, danach höchstens stündlich, bis er wieder
 kommt. Ein Pfad, den die Anlage nie geliefert hat, wartet weiter einen Tag.
+
+Bei nur einem Wärmeerzeuger ohne Hinweis auf eine Hybridanlage oder einen
+Kessel zählen die eigenen Zähler des Wärmeerzeugers für Heizung und Warmwasser
+(`/heatSources/{hs}/emon/chConsumption`, `dhwConsumption`) dasselbe wie die
+Zähler des Gateways und bekommen keine Entität. Solange auch keine Berechnung
+sie braucht, werden sie gar nicht gelesen. Eine Berechnung braucht sie bei
+einem Brenneranteil (Leistungszahlen, Warmwasserladungen und Umweltenergie
+zählen dann mit den eigenen Zählern der Wärmepumpe) und für die Umweltenergie
+eines Gateway-Zählers ohne eigenen Kompressor- und Zuheizeranteil. Ändert sich
+das, werden sie sofort gelesen und bis zum nächsten Laden der Integration
+weiter. Bei einer K30/K40 mit einer Wärmepumpe spart das 24 Pfadabrufe pro
+Stunde (12 im Cloud-schonenden Profil); sie liefen in den ohnehin gesendeten
+Paketen mit. Die Gesamtsumme des Wärmeerzeugers (`totalConsumption`) wird
+weiter gelesen.
 
 Vorübergehend fehlende Zusatzdaten werden ohne Neustart nachgeladen. Bestehende
 Sensoren behalten ihre Identität und werden nach erfolgreichem Lesen wieder

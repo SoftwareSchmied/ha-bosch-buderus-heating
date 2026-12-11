@@ -53,6 +53,14 @@ def compressor_is_electricity(resource: Resource) -> bool:
     return all(key != "eheater" for key, _ in assess_energy(resource).readings)
 
 
+def reports_electricity_parts(resource: Resource) -> bool:
+    """The collection reports the compressor and the heater part, valid or
+    not: its environmental energy is its own (X112). Without them it takes
+    the heat pump's own counters of the same mode where they exist."""
+    keys = {key for key, _ in assess_energy(resource).readings}
+    return {"compressor", "eheater"} <= keys
+
+
 def _reading(value: object, resource: Resource, scale: float) -> EnergyReading:
     if not resource.metadata.numeric_error_states_valid:
         return EnergyReading(reason="invalid_error_metadata")
