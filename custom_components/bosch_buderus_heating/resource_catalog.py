@@ -825,6 +825,14 @@ def icom_local_reading(path: str) -> GapReading | None:
 _POWER_CONSTRAINTS = "/system/powerConstraints/"
 
 
+def _named_spec(path: str) -> LocalOnlyDefinition | None:
+    """G2: the documented reading the local access names for a path."""
+    # Imported here: the local definitions read this module.
+    from .local_only import named_spec
+
+    return named_spec(path)
+
+
 def local_state_definition(path: str) -> LocalOnlyDefinition | None:
     """P19-F1: the reviewed local definition a power constraint state from
     the cloud takes (X117: name, states, default enablement), else None."""
@@ -2844,6 +2852,10 @@ def resource_name(
         base = name_part(language, "name_part_software_update_report")
     elif path in _ENGLISH_PATH_NAMES:
         base = _name(language, _GERMAN_PATH_NAMES, _ENGLISH_PATH_NAMES, path)
+    elif (spec := _named_spec(path)) is not None:
+        # The documented readings the local access names (G2): the same name
+        # from the cloud ("Mixer Position", "Rf Error Cause" before).
+        base = localize(language, *spec.names)
     elif _HEAT_SOURCE_TYPE.fullmatch(path) or path == APPLIANCE_TYPE_PATH:
         # The kind of heat source, told apart from the system type (P17b:
         # a CAN system reports it as its appliance type).

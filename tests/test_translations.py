@@ -489,7 +489,7 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
                 "Topný okruh 1 \N{EN DASH} Provozní režim",
                 "Topný okruh 1 \N{EN DASH} Limit výstupní teploty",
                 "Teplá voda 1 \N{EN DASH} Provozní režim",
-                "Tepelné čerpadlo \N{EN DASH} Přídavné topení",
+                "Tepelné čerpadlo \N{EN DASH} Provozní režim přídavného topení",
             ),
         ),
         (
@@ -498,7 +498,7 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
                 "Vykurovací okruh 1 \N{EN DASH} Prevádzkový režim",
                 "Vykurovací okruh 1 \N{EN DASH} Limit výstupnej teploty",
                 "Teplá voda 1 \N{EN DASH} Prevádzkový režim",
-                "Tepelné čerpadlo \N{EN DASH} Prídavný ohrev",
+                "Tepelné čerpadlo \N{EN DASH} Prevádzkový režim prídavného ohrevu",
             ),
         ),
     ],

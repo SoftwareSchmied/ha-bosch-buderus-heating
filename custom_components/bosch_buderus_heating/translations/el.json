@@ -2936,7 +2936,7 @@
           "high": "Άνεση",
           "ownprogram": "Αυτόματο",
           "eco": "Eco+",
-          "follow_heating_program": "Ακολουθεί το πρόγραμμα θέρμανσης"
+          "follow_heating_program": "Ακολουθεί το χρονοπρόγραμμα θέρμανσης"
         }
       },
       "season_switching": {
@@ -3666,7 +3666,7 @@
           "high": "Άνεση",
           "ownprogram": "Αυτόματο",
           "eco": "Eco+",
-          "follow_heating_program": "Ακολουθεί το πρόγραμμα θέρμανσης"
+          "follow_heating_program": "Ακολουθεί το χρονοπρόγραμμα θέρμανσης"
         }
       },
       "hot_water_overall_status": {

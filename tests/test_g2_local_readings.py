@@ -486,9 +486,10 @@ DOCUMENTED_NAMES = {
     "/devices/device1/actuatorModulation": "Valve opening",
     "/devices/device1/actuatorPower": "Actuator power",
     "/heatSources/externalInputs/status/coolingBlock": "Cooling block (input status)",
-    "/heatSources/smartFunction/active": "Smart function active",
-    "/system/powerGuard/active": "Power guard active",
-    "/devices/device1/rfTimeofConnectionLost": "Radio connection lost at",
+    # FX6: named like the cloud names the same path.
+    "/heatSources/smartFunction/active": "Smart Function active",
+    "/system/powerGuard/active": "Power Guard active",
+    "/devices/device1/rfTimeofConnectionLost": "RF connection lost since",
     "/devices/device1/versionFirmware": "Firmware version",
     "/heatSources/fallbackOperation/status": "Fallback operation",
 }
@@ -509,7 +510,8 @@ async def test_documented_readings_are_named(
     english = DOCUMENTED_NAMES[path]
     assert entity_name(sensor.definition, path, "en") == english
     assert entity_name(sensor.definition, path, "de") != english
-    assert entity_name(sensor.definition, path, "fr") != english
+    if not english.startswith(("Smart Function", "Power Guard")):  # product names
+        assert entity_name(sensor.definition, path, "fr") != english
     created = entity(hass, path, [observation])
     shown_category = created.entity_category
     assert (shown_category is EntityCategory.DIAGNOSTIC) is (category == "d")

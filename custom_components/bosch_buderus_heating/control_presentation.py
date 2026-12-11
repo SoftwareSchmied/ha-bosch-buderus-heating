@@ -29,7 +29,11 @@ _LABELS = {
     "silentMode/enabled": ("Flüstermodus", "Silent mode"),
     "awayMode/enabled": ("Abwesenheit", "Away mode"),
     "seasonOptimizer/mode": ("Saisonumschaltung", "Season switching"),
-    "additionalHeater/operationMode": ("Zuheizer", "Auxiliary heater"),
+    # Named like its reading: the mode of the auxiliary heater, not a switch.
+    "additionalHeater/operationMode": (
+        "Betriebsart des Zuheizers",
+        "Auxiliary heater operation mode",
+    ),
     "awayTemperature": ("Abwesenheitstemperatur", "Away temperature"),
     # Named like the other cooling settings: a circuit may also report the
     # cooling threshold next to its heating limit (suWiCoolingThreshold,

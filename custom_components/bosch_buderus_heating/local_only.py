@@ -1958,7 +1958,10 @@ DEVICE = r"/devices/[^/]+"
 # G2: documented readings named after the specification instead of their
 # path ("Mixer Position", "Rf Error Cause" before). They stay documented
 # readings without a reviewed entry (``definition_for`` gives None): a cloud
-# resource of the same path keeps its own entity, as before. Only name, form
+# resource of the same path keeps its own entity, as before. The cloud names
+# such a resource alike (``resource_catalog.resource_name``); where the cloud
+# had a name of its own before, the name here is that one ("Power Guard" and
+# "Smart Function" are product names in every language). Only name, form
 # and default activation are given: temperatures, pressures, flows and
 # operating states enabled, second sources and radio details disabled.
 NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
@@ -2012,7 +2015,7 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
                 "/heatSources/fallbackOperation/status",
                 "fallback_operation",
                 TEXT,
-                ("Notbetrieb", "Fallback operation"),
+                ("Ersatzbetrieb", "Fallback operation"),
             ),
         )
     ),
@@ -2028,12 +2031,12 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
             (
                 "/heatSources/smartFunction/active",
                 "smart_function_active",
-                ("Smart-Funktion aktiv", "Smart function active"),
+                ("Smart Function aktiv", "Smart Function active"),
             ),
             (
                 "/system/powerGuard/active",
                 "power_guard_active",
-                ("Leistungswächter aktiv", "Power guard active"),
+                ("Power Guard aktiv", "Power Guard active"),
             ),
         )
     ),
@@ -2068,13 +2071,13 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
                 DEVICE + "/rfTimeofConnectionLost",
                 "radio_connection_lost",
                 TEXT,
-                ("Funkverbindung verloren um", "Radio connection lost at"),
+                ("Funkverbindung unterbrochen seit", "RF connection lost since"),
             ),
             (
                 DEVICE + "/versionFirmware",
                 "device_firmware",
                 TEXT,
-                ("Firmware-Version", "Firmware version"),
+                ("Firmwareversion", "Firmware version"),
             ),
             (
                 "/devices/rhc/assignedTo",
@@ -2105,6 +2108,21 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
+)
+
+
+# FX6: the documented readings the cloud named alike before (as a reading of
+# its gap list, or by its own name tables); the cloud names the others after
+# the specification since then too (``resource_catalog.resource_name``), and
+# only their cloud sensors keep the entity ID of their name of before (N15).
+CLOUD_NAMED_ALIKE_BEFORE: Final = frozenset(
+    {
+        "fallback_operation",
+        "smart_function_active",
+        "power_guard_active",
+        "radio_connection_lost",
+        "device_firmware",
+    }
 )
 
 
