@@ -135,7 +135,6 @@ Namen N ist.
 | `/system/sensors/temperatures/return` | Rücklauftemperatur (Systemfühler) | Return temperature (system sensor) |
 | `/system/sensors/temperatures/supply_t1` | Vorlauftemperatur T1 | Supply temperature T1 |
 | `/system/sensors/temperatures/supply_t1_setpoint` | Vorlauf-Sollwert T1 | Supply setpoint T1 |
-| `/application/tbso/enable` | Tarifoptimierung aktiv | Tariff optimization active |
 | `/heatingCircuits/*/heatCurveMin` | Heizkurve Fußpunkt | Heating curve base point |
 | `/heatingCircuits/*/heatCurveMax` | Heizkurve Endpunkt | Heating curve end point |
 | `/heatingCircuits/*/roomInfluence` | Raumeinfluss | Room influence |
