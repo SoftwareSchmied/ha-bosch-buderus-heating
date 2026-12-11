@@ -501,8 +501,10 @@ on a TC100.2; everything else is expected, untested.*
   a heating circuit and its room control, and the state of a hot water
   circuit. Static values such as the types are read once, the others every
   15 minutes (30 minutes in the cloud-friendly mode). Identifiers, names and
-  network data stay excluded, and so does a text that another entity
-  already shows (for example the time zone). *Expected, untested.*
+  network data stay excluded (in any spelling), and so does a text that
+  another entity already shows (for example the time zone). On and off show
+  translated; a text loses line breaks and control characters and shows at
+  most 255 characters. *Expected, untested.*
 - **Controller temperature offset** (*expected, untested on a real
   installation*): a number for the controller's own
   temperature offset, a configuration entity disabled by default, only
@@ -1457,8 +1459,10 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   und seiner Raumregelung sowie der Zustand eines Warmwasserkreises.
   Statische Werte wie die Typen werden einmal gelesen, die anderen alle
   15 Minuten (30 Minuten im cloudschonenden Modus). Kennungen, Namen und
-  Netzwerkdaten bleiben ausgeschlossen, ebenso ein Text, den schon eine
-  andere Entität zeigt (zum Beispiel die Zeitzone). *Erwartet, ungetestet.*
+  Netzwerkdaten bleiben ausgeschlossen (in jeder Schreibweise), ebenso ein
+  Text, den schon eine andere Entität zeigt (zum Beispiel die Zeitzone). An
+  und aus erscheinen übersetzt; ein Text verliert Zeilenumbrüche und
+  Steuerzeichen und zeigt höchstens 255 Zeichen. *Erwartet, ungetestet.*
 - **Temperatur-Offset des Reglers** (*erwartet, an keiner echten Anlage
   getestet*): eine Zahl für den eigenen Temperatur-Offset des
   Reglers, eine standardmäßig deaktivierte Konfigurations-Entität, nur
