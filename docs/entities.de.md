@@ -2000,7 +2000,7 @@ Alle Werte sind kumulierte Energie in kWh, keine Momentanleistung.
 | Warmwasser – Stromverbrauch Wärmepumpe | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | Nein | Nein | 5 min |
 | Warmwasser – Stromverbrauch elektrischer Zuheizer | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | Nein | Nein | 5 min |
 | Warmwasser – Stromverbrauch | Sensor | `/heatSources/emon/dhwConsumption` → `electricity`, sonst `compressor + eheater` | Nein | Nein | 5 min |
-| Wärmepumpe einer Hybridanlage oder einer Anlage mit mehreren Wärmeerzeugern: Heizung und Warmwasser – Erzeugte Wärme, Stromverbrauch Wärmepumpe und die weiteren Zähler der Sammlung (bei nur einem Wärmeerzeuger keine: die Zähler oben zeigen dieselben Werte) | Sensoren | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | Nein | Nein | 5 min |
+| Wärmepumpe einer Hybridanlage oder einer Anlage mit mehreren Wärmeerzeugern: Heizung und Warmwasser – Erzeugte Wärme, Stromverbrauch Wärmepumpe und die weiteren Zähler der Sammlung (bei nur einem Wärmeerzeuger ohne Hybridmanager keine: die Zähler oben zeigen dieselben Werte) | Sensoren | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | Nein | Nein | 5 min |
 | Gesamt – Erzeugte Wärme | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced` | Nein | Nein | 5 min |
 | Gesamt – Stromverbrauch Wärmepumpe | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | Nein | Nein | 5 min |
 | Gesamt – Stromverbrauch elektrischer Zuheizer | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | Nein | Nein | 5 min |
