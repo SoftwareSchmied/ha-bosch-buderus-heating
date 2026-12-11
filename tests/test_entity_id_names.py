@@ -875,6 +875,31 @@ async def test_a_disabled_entity_is_not_watched(hass: HomeAssistant) -> None:
     names.close()
 
 
+def _round_of_0_9_3_waits(
+    hass: HomeAssistant, hass_storage: dict[str, Any], entry: MockConfigEntry
+) -> None:
+    """The round of 0.9.3 began before this version and waits for every
+    entity of the entry (within its 30 days)."""
+    registry = er.async_get(hass)
+    noted = [
+        entity_id_names.note_entry(hass, registry, item)
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+    ]
+    assert all(item is not None for item in noted)
+    hass_storage[STORAGE_PREFIX + entry.entry_id] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": STORAGE_PREFIX + entry.entry_id,
+        "data": {
+            "rounds": [ROUND],
+            "started": (dt_util.utcnow() - timedelta(days=3)).isoformat(),
+            "pending": [asdict(item) for item in noted],
+            "renamed": [],
+            "kept": [],
+        },
+    }
+
+
 @pytest.mark.parametrize("round_of", ["this_version", "0_9_3"])
 async def test_readings_named_after_0_9_3_keep_their_entity_id(
     hass: HomeAssistant, hass_storage: dict[str, Any], round_of: str
@@ -910,24 +935,7 @@ async def test_readings_named_after_0_9_3_keep_their_entity_id(
     }
     if round_of == "0_9_3":
         # The round of 0.9.3 began before this version and waits for them.
-        registry = er.async_get(hass)
-        noted = [
-            entity_id_names.note_entry(hass, registry, item)
-            for item in er.async_entries_for_config_entry(registry, entry.entry_id)
-        ]
-        assert all(item is not None for item in noted)
-        hass_storage[STORAGE_PREFIX + entry.entry_id] = {
-            "version": 1,
-            "minor_version": 1,
-            "key": STORAGE_PREFIX + entry.entry_id,
-            "data": {
-                "rounds": [ROUND],
-                "started": (dt_util.utcnow() - timedelta(days=3)).isoformat(),
-                "pending": [asdict(item) for item in noted],
-                "renamed": [],
-                "kept": [],
-            },
-        }
+        _round_of_0_9_3_waits(hass, hass_storage, entry)
     await _start(hass, entry)
     stored = hass_storage[STORAGE_PREFIX + entry.entry_id]["data"]
     assert [item["entity_id"] for item in stored["pending"]] == [
@@ -947,3 +955,44 @@ async def test_readings_named_after_0_9_3_keep_their_entity_id(
     assert _entity_id(hass, "gw:boost") == "sensor.heat_pump_heating_circuit_1_boost"
     issue = _issue(hass, RENAMED_ISSUE, entry)
     assert issue.translation_placeholders["count"] == "1"
+
+
+@pytest.mark.parametrize(
+    ("language", "before", "now", "moved"),
+    [
+        ("hr", "Zaštita od preopterećenja aktivna", "Power Guard aktivan", None),
+        (
+            "de",
+            "Power Guard aktiv",
+            "Power Guard aktiv",
+            "sensor.heat_pump_power_guard_aktiv",
+        ),
+    ],
+)
+async def test_a_reading_renamed_in_one_language_keeps_its_entity_id_there(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    language: str,
+    before: str,
+    now: str,
+    moved: str | None,
+) -> None:
+    """N15 (FX6): Power Guard had its product name in 0.9.3 and 0.9.4 in
+    every language but Croatian ("Zaštita od preopterećenja aktivna"). In
+    Croatian its cloud sensor keeps its entity ID while the round of 0.9.3
+    waits for it; in another language it follows as every reading (here a new
+    device name)."""
+    hass.config.language = language
+    entry = _entry(hass)
+    device = _device(hass, entry, name="Heating")
+    unique_id = "gw:system:powerGuard:active"
+    _register(hass, entry, device, unique_id, before)
+    old = _entity_id(hass, unique_id)
+    _round_of_0_9_3_waits(hass, hass_storage, entry)
+    await _start(hass, entry)
+    dr.async_get(hass).async_update_device(device.id, name="Heat pump")
+    _register(hass, entry, device, unique_id, now)
+    _added(hass, unique_id)
+    await hass.async_block_till_done()
+    assert _entity_id(hass, unique_id) == (moved or old)
+    await entry._async_process_on_unload(hass)
