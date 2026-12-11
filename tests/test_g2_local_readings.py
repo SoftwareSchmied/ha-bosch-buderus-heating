@@ -14,14 +14,19 @@
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from custom_components.bosch_buderus_heating import entity_id_names
-from custom_components.bosch_buderus_heating.device import grouped_entity_name
+from custom_components.bosch_buderus_heating import (
+    _enable_promoted_local_only,
+    entity_id_names,
+)
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_only import (
     CONTROLLER_SIGNALS,
     FLAG,
@@ -51,6 +56,8 @@ from custom_components.bosch_buderus_heating.local_plant_view import (
     local_reading,
     local_sensor,
 )
+from custom_components.bosch_buderus_heating.pointt.models import Resource
+from tests.ha_test_helpers import MockConfigEntry
 from tests.test_c7_signals import answer, entity, shown, signal
 from tests.test_device import _coordinator
 
@@ -249,6 +256,55 @@ def test_entities_are_named_in_the_group_of_their_number(
     )
 
 
+_HEAT_SOURCES = {
+    "nothing read yet": (),
+    "only heat source 1 known": (
+        Resource("/heatSources/hs1/heatPumpType", "air_water", True),
+    ),
+    "both heat pumps known": (
+        Resource("/heatSources/hs1/heatPumpType", "air_water", True),
+        Resource("/heatSources/hs2/heatPumpType", "air_water", True),
+    ),
+    "type of heat source 2 known": (
+        Resource("/heatSources/hs1/type", "heatpump", True),
+        Resource("/heatSources/hs2/type", "heatpump", True),
+    ),
+}
+
+
+@pytest.mark.parametrize("known", list(_HEAT_SOURCES), ids=list(_HEAT_SOURCES))
+@pytest.mark.parametrize(
+    ("language", "path", "name"),
+    [
+        (
+            "en",
+            "/signals/SRC.CUHP.HP2.DripPanTemp",
+            f"Heat pump 2{DASH}Drip pan temperature (TA4)",
+        ),
+        (
+            "de",
+            "/signals/SRC.CUHP.HP2.DripPanTemp",
+            f"Wärmepumpe 2{DASH}Kondensatwannentemperatur (TA4)",
+        ),
+        (
+            "en",
+            "/signals/SRC.CUHP.HP3.CompressorStatus",
+            f"Heat pump 3{DASH}Compressor running (heat pump signal)",
+        ),
+    ],
+)
+def test_a_further_heat_pump_is_named_whatever_was_read_before(
+    hass: HomeAssistant, known, language, path, name
+) -> None:
+    # m20: the name, and so the entity ID Home Assistant forms when it first
+    # registers the entity, never depends on whether the heat source's type
+    # had been read by then.
+    hass.config.language = language
+    coordinator = _coordinator(hass, resources=_HEAT_SOURCES[known])
+    sensor = BoschBuderusLocalOnlySensor(coordinator, path, definition_for(path))
+    assert sensor.name == name
+
+
 def test_a_second_heat_pump_is_named_after_its_heat_source(
     hass: HomeAssistant,
 ) -> None:
@@ -260,8 +316,8 @@ def test_a_second_heat_pump_is_named_after_its_heat_source(
     two = BoschBuderusLocalOnlySensor(coordinator, second, definition_for(second))
     name = "Drip pan temperature (TA4)"
     assert one.name == f"System{DASH}{name}"  # as before
-    assert two.name == grouped_entity_name(coordinator, "/heatSources/hs2", name)
-    assert two.name != one.name and two.name.endswith(name)
+    assert two.name == f"Heat pump 2{DASH}{name}"
+    assert two.name != one.name
     assert two.entity_registry_enabled_default is True
 
 
@@ -398,15 +454,16 @@ DOCUMENTED = [
         True,
         None,
     ),
+    # C3 (m19): very likely the hot water and return temperatures again.
     (
         "/heatSources/dhw/cylinderUpperTemp",
         55.0,
         {"unit": "C"},
         TEMPERATURE,
-        True,
+        False,
         None,
     ),
-    ("/heatSources/hs1/returnFlowTemp", 30.5, {"unit": "C"}, TEMPERATURE, True, None),
+    ("/heatSources/hs1/returnFlowTemp", 30.5, {"unit": "C"}, TEMPERATURE, False, None),
     (
         "/heatSources/hs1/safetyBoard/status",
         "normal",
@@ -628,3 +685,122 @@ def test_an_undecided_hybrid_text_is_a_text() -> None:
 )
 def test_renamed_local_readings_keep_their_entity_ids(unique_id, named) -> None:
     assert entity_id_names._local_only_named(unique_id) is named
+
+
+# ------------------------------------------ activation after the update (M1)
+
+
+def _second_of(definition) -> str:
+    """The signal path of a numbered definition for number 2."""
+    path = re.sub(r"\(\?P<n>[^)]*\)", "2", definition.pattern.pattern)
+    return re.sub(r"\\(.)", r"\1", path)
+
+
+# Readings of a further circuit or heat pump and the new signals of heating
+# circuit 1, enabled by default: 0.9.4 registered them disabled (generic).
+NAMED_LATER = [
+    *(_second_of(item) for item in NUMBERED_SIGNALS if item.enabled),
+    "/signals/SC.HC1.DewPointTemperature",
+    "/signals/HC1ROOMREMOTESECOND.IntRoomTemp",
+    "/signals/HC1ROOMREMOTESECOND.RelativeHumidity",
+    "/signals/HC1ROOMREMOTESECOND.DewPointTemperature",
+    "/signals/HC1MOD.FlowTemp",
+]
+# A reviewed signal enabled by default before 0.9.5: still enabled at the
+# start like every other newly promoted default (LOE-1).
+PROMOTED_EARLIER = next(
+    _signal_id(item)
+    for item in CONTROLLER_SIGNALS
+    if item.enabled
+    and not item.pattern.groups
+    and item.alternate is None
+    and not named_after_094(_signal_id(item))
+)
+
+
+def test_the_signals_named_later_are_enabled_by_default() -> None:
+    assert len(NAMED_LATER) > 20
+    for path in NAMED_LATER:
+        definition = definition_for(path)
+        assert definition is not None and definition.enabled, path
+        assert named_after_094(path), path
+
+
+async def test_an_update_keeps_the_activation_of_existing_signals(
+    hass: HomeAssistant,
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, version=4, data={})
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    entity_ids = {
+        path: registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            local_only_unique_id("gateway-one", path),
+            config_entry=entry,
+            disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+        ).entity_id
+        for path in (*NAMED_LATER, PROMOTED_EARLIER)
+    }
+    coordinator = SimpleNamespace(gateway=SimpleNamespace(gateway_id="gateway-one"))
+
+    _enable_promoted_local_only(hass, entry.entry_id, coordinator)
+
+    for path in NAMED_LATER:
+        found = registry.async_get(entity_ids[path])
+        assert found.disabled_by is er.RegistryEntryDisabler.INTEGRATION, path
+    assert registry.async_get(entity_ids[PROMOTED_EARLIER]).disabled_by is None
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/signals/SRC.HC2.FlowCtrl.PumpVolumeFlow",
+        "/signals/SRC.CUHP.HP2.DripPanTemp",
+        "/signals/SC.HC1.DewPointTemperature",
+        "/signals/HC1MOD.FlowTemp",
+    ],
+)
+def test_a_new_signal_gets_its_default_activation(hass: HomeAssistant, path) -> None:
+    sensor = BoschBuderusLocalOnlySensor(_coordinator(hass), path, definition_for(path))
+    assert sensor.entity_registry_enabled_default is True
+
+
+# ---------------------------------------- units of named readings (m18)
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "unit", "shown_unit"),
+    [
+        ("/heatingCircuits/hc1/mixerPosition", 60, None, None),
+        ("/heatingCircuits/hc1/mixerPosition", 60, "C", "°C"),
+        ("/heatingCircuits/hc1/mixerPosition", 60, "unknown-unit", None),
+        ("/heatSources/hs1/brineCircuit/pressure", 1.8, None, None),
+        ("/heatSources/hs1/brineCircuit/pressure", 1.8, "%", "%"),
+        ("/heatSources/sensors/evaporatorTemp_tl1", 4.5, None, None),
+        ("/heatSources/hs1/brineCircuit/volumeFlow", 1200, "bar", "bar"),
+        ("/devices/device1/actuatorModulation", 20.0, None, None),
+    ],
+)
+async def test_a_named_reading_in_another_unit_shows_its_number(
+    hass: HomeAssistant, path, value, unit, shown_unit
+) -> None:
+    # Not stricter than the generic form before: the number without a device
+    # class, with the unit as reported (none for an unknown one).
+    observation = answer(path, value, unit=unit)
+    sensor, current = shown(observation)
+    assert current == value
+    assert sensor.device_class is None
+    created = entity(hass, path, [observation])
+    assert created.native_value == value
+    assert created.native_unit_of_measurement == shown_unit
+    assert created.device_class is None
+
+
+def test_a_named_reading_in_its_unit_keeps_its_class() -> None:
+    sensor, value = shown(answer("/heatingCircuits/hc1/mixerPosition", 60, unit="%"))
+    assert (sensor.unit, value) == ("%", 60)
+    sensor, value = shown(
+        answer("/heatSources/hs1/brineCircuit/pressure", 1.8, unit="bar")
+    )
+    assert sensor.device_class is SensorDeviceClass.PRESSURE and value == 1.8
