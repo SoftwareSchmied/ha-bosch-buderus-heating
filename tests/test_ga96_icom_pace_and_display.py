@@ -133,6 +133,7 @@ def test_a_used_reading_is_read_at_the_period_of_its_kind() -> None:
         ("/heatSources/nominalDHWPower", SLOW),
         ("/system/minOutdoorTemp", SLOW),
         ("/heatSources/energyMonitoring/correctionFactor", SLOW),
+        ("/heatingCircuits/hc1/fastHeatupFactor", SLOW),
         # Texts.
         (STATUS, SLOW),
         ("/system/systemType", SLOW),

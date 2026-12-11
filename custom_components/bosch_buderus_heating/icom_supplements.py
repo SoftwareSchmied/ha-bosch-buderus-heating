@@ -14,8 +14,9 @@ rules), so a cloud that offers the reading later continues the same entity.
   local access, ``icom_source.MIN_INTERVAL``), counters (operating times,
   energy in kWh) and texts every five minutes, and so are the settings shown
   as readings (nominal powers, minimum outdoor temperature, correction
-  factor); the readings that are disabled by default every 15 minutes, and
-  so are the installer access and logging readings of the gateway. The
+  factor, fast heat-up factor); the readings that are disabled by default
+  every 15 minutes, and so are the installer access and logging readings of
+  the gateway. The
   holiday state each circuit reports is read as well (its own binary
   sensor, disabled by default). GA96 (Q5): once Home Assistant knows the
   entities of a path, its use decides (``paced``): a path an enabled
@@ -102,6 +103,7 @@ _SETTINGS: Final = frozenset(
         "/heatSources/nominalDHWPower",
         "/system/minOutdoorTemp",
         "/heatSources/energyMonitoring/correctionFactor",
+        "/heatingCircuits/*/fastHeatupFactor",
     }
 )
 # The circuit part of a template and the kind of circuit it stands for.
