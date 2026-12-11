@@ -2195,15 +2195,49 @@ def _identifier_name(name: str, *, added: bool) -> bool:
 # A free text shows whatever the device sends, so the name of its path is
 # checked more strictly than that of a number or a state (those keep the
 # rules above, so no entity is lost): in any spelling, lower case, compound or
-# plural, and in every part of the path. Parts of a name anywhere in a word:
+# plural, and in every part of the path. Identifiers and secrets stay out,
+# states stay in (``_FREE_TEXT_STATE_WORDS``).
+# A code is private when it opens or registers something.
+_FREE_TEXT_CODE_OWNERS: Final = frozenset(
+    {
+        "activation",
+        "registration",
+        "auth",
+        "pairing",
+        "access",
+        "installer",
+        "install",
+        "setup",
+        "onboarding",
+        "invite",
+        "invitation",
+        "claim",
+        "otp",
+        "pin",
+        "pass",
+        "verification",
+        "security",
+        "confirmation",
+        "unlock",
+        "reset",
+        "connect",
+        "qr",
+    }
+)
+# Parts of a name anywhere in a word:
 _FREE_TEXT_PRIVATE_PARTS: Final = re.compile(
     r"passw|passphrase|passcode|pwd|psk|wpa|credential|token|secret|apikey"
     r"|mail|phone|serial|login|logon|auth|session|cookie|bearer|jwt|iccid|imsi"
     r"|msisdn|cert|fingerprint|identif"
-    # Identifiers written as one lower-case word ("userid", "gwid").
+    # A code that opens or registers something, as one lower-case word
+    # ("pincode", "pairingcode", "setupcode").
+    rf"|(?:{'|'.join(sorted(_FREE_TEXT_CODE_OWNERS))})codes?"
+    # Identifiers written as one lower-case word ("userid", "gwid",
+    # "accesspointid", "extendedpanid", "deviceguid").
     r"|(?:user|device|gw|gateway|account|client|home|site|node|system|plant"
     r"|installation|customer|hardware|module|app|cloud|network|net|owner"
-    r"|contract|tenant)ids?$"
+    r"|contract|tenant|accesspoint|pan|bridge|hub|radio|mesh|fabric)ids?$"
+    r"|guids?$|udids?$"
 )
 # Whole words anywhere in the path: people, contact and address data, network
 # addresses and short words for identifiers and secrets.
@@ -2243,6 +2277,8 @@ _FREE_TEXT_PRIVATE_WORDS: Final = frozenset(
         "labels",
         "nickname",
         "alias",
+        "geo",
+        "onboarding",
     }
 )
 # The last word of the last part: a name, a list of keys or identifiers, the
@@ -2259,27 +2295,25 @@ _FREE_TEXT_PRIVATE_LAST_WORDS: Final = frozenset(
         "gateway",
         "contact",
         "contacts",
+        # The address of a server or a network ("mqttServer", "meshLocalPrefix").
+        "endpoint",
+        "endpoints",
+        "server",
+        "servers",
+        "broker",
+        "prefix",
     }
 )
-# A code is private when it opens or registers something.
-_FREE_TEXT_CODE_OWNERS: Final = frozenset(
-    {
-        "activation",
-        "registration",
-        "auth",
-        "pairing",
-        "access",
-        "installer",
-        "pin",
-        "pass",
-        "verification",
-        "security",
-        "confirmation",
-        "unlock",
-        "reset",
-        "connect",
-        "qr",
-    }
+# The last word of the last part that makes it a state, a mode, a type or a
+# version ("authState", "simMode", "dealerMode"): such a text names no one,
+# whatever the words before it (only the rules of every reading apply).
+_FREE_TEXT_STATE_WORDS: Final = frozenset(
+    {"state", "states", "status", "mode", "type", "enabled", "version"}
+)
+# A name of a product, model, type or time zone ("productName",
+# "timeZoneName"), never of a person, a place or a device someone named.
+_FREE_TEXT_TYPE_NAMES: Final = frozenset(
+    {"product", "model", "type", "brand", "firmware", "software"}
 )
 
 
@@ -2295,12 +2329,24 @@ def private_free_text(path: str) -> bool:
     ]
     if not parts:
         return False
+    leaf = [word.casefold() for word in _WORD.findall(parts[-1])]
+    if leaf and (
+        leaf[-1] in _FREE_TEXT_STATE_WORDS
+        or (
+            leaf[-1] == "name"
+            and len(leaf) > 1
+            and (
+                leaf[-2] in _FREE_TEXT_TYPE_NAMES
+                or "".join(leaf[:-1]).endswith("timezone")
+            )
+        )
+    ):
+        return False  # a state or a type: only the rules of every reading
     words: list[str] = []
     for part in parts:
         if _FREE_TEXT_PRIVATE_PARTS.search(part.casefold()):
             return True
         words.extend(word.casefold() for word in _WORD.findall(part))
-    leaf = [word.casefold() for word in _WORD.findall(parts[-1])]
     return bool(
         not _FREE_TEXT_PRIVATE_WORDS.isdisjoint(words)
         or identifier_name(parts[-1])

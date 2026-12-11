@@ -11,8 +11,13 @@ gateway except iCom), the room controllers and the local access.
 - The rule holds on every cloud gateway except iCom (m3); a text whose name
   another reading of its group has is named with the part of its path, so no
   entity ID gets "_2".
-- On and off show translated (m13); the part of the room controller's text
+- On and off show translated (m13), every other text as reported (also
+  start, stop, active and inactive); the part of the room controller's text
   check that only depends on the path is worked out once (m22).
+- Review RV095B: codes and identifiers in every spelling stay out (F1), the
+  unique name counts every path of the plant, not only the readings
+  available now (F3), and a state, mode, type or version keeps its sensor,
+  whatever the words before it (F4).
 - The removed generic sensor of the tariff switch has no name or entity ID
   protection left.
 
@@ -21,7 +26,9 @@ Every value is synthetic.
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -66,6 +73,9 @@ from tests.test_c7_signals import answer, shown, signal
 from tests.test_sensor import _sensor
 
 LONE_SURROGATE = "\ud800"
+
+
+INTEGRATION = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 
 
 def _text(path: str, value: object = "abc", **meta: object) -> Resource:
@@ -211,6 +221,33 @@ PRIVATE_TEXT_PATHS = (
     "/gateway/network/gateway",
     "/system/autoAway/users/us1/present",
     "/heatingCircuits/hc1/label",
+    # RV095B F1: codes and identifiers as one lower-case word, codes that
+    # install or set something up, network addresses.
+    "/gateway/remote/pincode",
+    "/gateway/remote/pairingcode",
+    "/gateway/remote/activationcode",
+    "/gateway/remote/otpcode",
+    "/gateway/installer/accesscode",
+    "/gateway/zigbee/installCode",
+    "/gateway/zigbee/installcode",
+    "/gateway/matter/setupCode",
+    "/gateway/matter/setupcode",
+    "/gateway/matter/onboardingPayload",
+    "/gateway/hmip/accesspointid",
+    "/gateway/hmip/accessPointId",
+    "/gateway/zigbee/extendedpanid",
+    "/gateway/zigbee/panId",
+    "/devices/device1/guid",
+    "/devices/device1/deviceGuid",
+    "/devices/device1/udid",
+    "/gateway/cloud/endpoint",
+    "/gateway/cloud/server",
+    "/gateway/cloud/mqttServer",
+    "/gateway/thread/meshLocalPrefix",
+    "/system/geo/position",
+    # A name someone gave stays out, also next to the names of a type.
+    "/zones/zn1/zoneName",
+    "/system/program/programName",
 )
 
 
@@ -282,6 +319,49 @@ SHOWN_TEXT_PATHS = (
 def test_the_texts_seen_so_far_keep_their_sensor(path: str) -> None:
     assert not private_free_text(path)
     assert unknown_entity_kind(_text(path), text=True) == UNKNOWN_TEXT
+
+
+# RV095B F4: a state, mode, type or version, and the name of a product, model,
+# type or time zone, name no one: they keep their sensor.
+STATE_TEXT_PATHS = (
+    "/gateway/authState",
+    "/gateway/authorizationState",
+    "/gateway/tokenState",
+    "/gateway/remote/pincodeStatus",
+    "/gateway/timeZoneName",
+    "/gateway/timezoneName",
+    "/heatSources/hs1/productName",
+    "/heatSources/hs1/modelName",
+    "/heatSources/hs1/brandName",
+    "/devices/device1/deviceTypeName",
+    "/system/dealerMode",
+    "/gateway/partnerMode",
+    "/gateway/simMode",
+    "/gateway/session/type",
+    "/gateway/tokenVersion",
+)
+
+
+@pytest.mark.parametrize("path", STATE_TEXT_PATHS)
+def test_a_state_or_type_text_keeps_its_sensor(path: str) -> None:
+    assert not private_free_text(path)
+    assert unknown_entity_kind(_text(path), text=True) == UNKNOWN_TEXT
+    assert unknown_entity_kind(_text(path), rrc_plant=True) == UNKNOWN_TEXT
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["GWEEBUS.PinCode", "GWEEBUS.pincode", "GWEEBUS.SetupCode", "SRC.DeviceGuid"],
+)
+def test_a_local_code_or_identifier_text_gets_no_entity(name: str) -> None:
+    sensor_, reason = local_sensor(signal(name, "abc"))
+    assert sensor_ is None and reason == "private"
+
+
+@pytest.mark.parametrize("name", ["GWEEBUS.AuthState", "SRC.ProductName"])
+def test_a_local_state_or_type_text_keeps_its_entity(name: str) -> None:
+    sensor_, _ = shown(signal(name, "something"))
+    assert sensor_.definition.kind == TEXT
 
 
 @pytest.mark.parametrize(
@@ -374,6 +454,35 @@ def test_texts_of_other_groups_keep_their_names() -> None:
     assert not any(item.qualified_name for item in texts.values())
 
 
+def test_the_unique_name_counts_every_path_of_the_plant() -> None:
+    """RV095B F3: a text found while its namesake cannot be read (only the
+    readings available now, the plant's paths as context) gets the name it
+    gets at the next start, with every reading."""
+    sibling = _text("/dhwCircuits/dhw1/state", "on")
+    deep = _text("/dhwCircuits/dhw1/thermalDisinfect/state", "idle")
+    at_start = _texts([sibling, deep])[deep.path]
+    (found,) = (
+        item
+        for item in build_sensor_descriptions(
+            {deep.path: deep}, context={deep.path: deep, sibling.path: sibling}
+        )
+        if item.resource_path == deep.path
+    )
+    assert at_start.qualified_name is found.qualified_name is True
+    assert found.name == at_start.name
+    # A path of another group does not count.
+    other_group = _text("/dhwCircuits/dhw2/state", "on")
+    (other,) = (
+        item
+        for item in build_sensor_descriptions(
+            {deep.path: deep},
+            context={deep.path: deep, other_group.path: other_group},
+        )
+        if item.resource_path == deep.path
+    )
+    assert other.qualified_name is False
+
+
 async def test_the_entity_takes_the_qualified_name(hass) -> None:
     hass.config.language = "en"
     entities = _entities(
@@ -401,10 +510,45 @@ def test_on_and_off_show_translated(hass, value: str, state: str) -> None:
         (description,) = _texts(
             [_text("/dhwCircuits/dhw1/state", "something")], rrc_plant=rrc_plant
         ).values()
-        assert description.translation_key == "on_off_state"
+        assert description.translation_key == sensor.ON_OFF_TEXT_KEY
         assert description.options is None and description.device_class is None
     entity = _sensor(hass, _text("/heatSources/hs1/futureText", value))
     assert entity.native_value == state
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "strings.json",
+        *sorted(
+            f"translations/{item.name}"
+            for item in (INTEGRATION / "translations").iterdir()
+        ),
+    ],
+)
+def test_only_on_and_off_of_a_text_are_translated(filename: str) -> None:
+    """RV095B F2: start, stop, active and inactive of a free text show as
+    sent, never as on or off; in every language."""
+    strings = json.loads((INTEGRATION / filename).read_text(encoding="utf-8"))
+    states = strings["entity"]["sensor"][sensor.ON_OFF_TEXT_KEY]["state"]
+    assert set(states) == {"on", "off"}
+
+
+@pytest.mark.parametrize("value", ["stop", "start", "active", "inactive"])
+def test_other_words_of_a_text_show_as_sent(hass, value: str) -> None:
+    entity = _sensor(hass, _text("/heatSources/hs1/futureText", value))
+    assert entity.entity_description.translation_key == sensor.ON_OFF_TEXT_KEY
+    assert entity.native_value == value
+    # The other texts of an iCom gateway access as well.
+    assert gateway_access_state(value) == value
+    (access,) = (
+        item
+        for item in build_sensor_descriptions(
+            {"/gateway/instAccess": _text("/gateway/instAccess", value)}
+        )
+        if item.resource_path == "/gateway/instAccess"
+    )
+    assert access.translation_key == sensor.ON_OFF_TEXT_KEY
 
 
 # ------------------------------------------------------- m22: once per path

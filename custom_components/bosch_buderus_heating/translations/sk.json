@@ -3700,6 +3700,13 @@
           "inactive": "Neaktívne"
         }
       },
+      "on_off_text": {
+        "name": "Stav",
+        "state": {
+          "off": "Vypnuté",
+          "on": "Zapnuté"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-cestný ventil",
         "state": {

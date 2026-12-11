@@ -3700,6 +3700,13 @@
           "inactive": "Nieaktywny"
         }
       },
+      "on_off_text": {
+        "name": "Stan",
+        "state": {
+          "off": "Wyłączony",
+          "on": "Włączony"
+        }
+      },
       "four_way_valve_position": {
         "name": "Zawór 4-drogowy",
         "state": {

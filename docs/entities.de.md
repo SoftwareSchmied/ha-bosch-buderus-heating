@@ -319,13 +319,20 @@ Die Standardaktivierung ist ausdrücklich festgelegt:
   deaktivierter Diagnosesensor den Text so, wie er gemeldet wird: einen
   Zeilenumbruch oder Tabulator als Leerzeichen, ohne Steuerzeichen, höchstens
   255 Zeichen (ein längerer Text zeigt seine ersten 255; ein leerer Text:
-  unbekannt); an und aus (auch true und false) erscheinen übersetzt. Ein
-  Text, dessen Name schon ein anderer Wert desselben Geräts trägt, bekommt den
-  Teil seines Pfads davor (zum Beispiel *Thermal Disinfect – State*, nach dem
-  Pfad benannt). Ein Pfad, der ein Geheimnis, eine Kennung, eine Person,
-  Kontakt- oder Netzwerkdaten nennt, in jeder Schreibweise (auch klein,
-  zusammengesetzt oder im Plural, etwa `userpassword`, `accessTokens` oder
-  `contactName`), bekommt keinen solchen Sensor. Die Uhr des Gateways und die
+  unbekannt); an und aus (auch true und false) erscheinen übersetzt, jeder
+  andere Text (etwa start, stop oder active) wie gemeldet. Ein Text unterhalb
+  eines weiteren Teils seines Pfads, dessen Name schon ein anderer Wert
+  desselben Kreises oder Geräts trägt, ob dieser Wert gerade lesbar ist oder
+  nicht, bekommt diesen Teil davor (zum Beispiel *Thermal Disinfect – State*
+  in einem Warmwasserkreis, nach dem Pfad benannt); ein Text direkt am Kreis
+  oder Gerät behält seinen Namen. Ein Pfad, der ein Geheimnis, einen Code,
+  eine Kennung, eine Person, Kontakt- oder Netzwerkdaten nennt, in jeder
+  Schreibweise (auch klein, zusammengesetzt oder im Plural, etwa
+  `userpassword`, `accessTokens`, `pincode`, `setupCode`, `accesspointid`
+  oder `contactName`), bekommt keinen solchen Sensor. Ein Pfad, der auf
+  einen Zustand, Status, Modus, Typ oder eine Version endet oder ein Produkt,
+  Modell, einen Typ oder eine Zeitzone nennt (etwa `authState`, `simMode`
+  oder `productName`), behält seinen Sensor. Die Uhr des Gateways und die
   Urlaubszeiträume haben eigene Funktionen und bekommen keinen solchen Sensor;
   bei einem iCom-Gateway bekommt solcher Text keine Entität.
 - *Keine Entität:* WLAN- und Netzwerkdaten, Kennungen, Lizenztext,

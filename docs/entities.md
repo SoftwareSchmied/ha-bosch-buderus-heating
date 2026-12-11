@@ -278,12 +278,18 @@ Default activation is defined explicitly:
   (see [room controllers](room-controllers.md)), a disabled diagnostic sensor
   shows the text as reported: a line break or tab as a space, without control
   characters, at most 255 characters (a longer text shows its first 255; an
-  empty text: unknown); on and off (also true and false) show translated. A
-  text whose name another reading of the same device has already gets the
-  part of its path in front of it (for example *Thermal Disinfect – State*). A
-  path that names a secret, an identifier, a person, contact or network data
-  in any spelling (also lower case, compound or plural, such as
-  `userpassword`, `accessTokens` or `contactName`) gets no such sensor. The
+  empty text: unknown); on and off (also true and false) show translated,
+  every other text (such as start, stop or active) as reported. A text below
+  a further part of its path whose name another value of the same circuit or
+  device has, whether that value can be read at the moment or not, gets that
+  part in front of it (for example *Thermal Disinfect – State* in a hot water
+  circuit); a text directly at the circuit or device keeps its name. A path
+  that names a secret, a code, an identifier, a person, contact or network
+  data in any spelling (also lower case, compound or plural, such as
+  `userpassword`, `accessTokens`, `pincode`, `setupCode`, `accesspointid`
+  or `contactName`) gets no such sensor. A path that ends in a state, status,
+  mode, type or version, or names a product, model, type or time zone (such
+  as `authState`, `simMode` or `productName`), keeps its sensor. The
   gateway clock and the holiday periods have functions of their own and get no
   such sensor; on an iCom gateway such text gets no entity.
 - **No entity:** Wi-Fi and network data, identifiers, license text,

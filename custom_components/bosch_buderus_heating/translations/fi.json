@@ -3700,6 +3700,13 @@
           "inactive": "Ei aktiivinen"
         }
       },
+      "on_off_text": {
+        "name": "Tila",
+        "state": {
+          "off": "Pois",
+          "on": "Päällä"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-tieventtiili",
         "state": {
