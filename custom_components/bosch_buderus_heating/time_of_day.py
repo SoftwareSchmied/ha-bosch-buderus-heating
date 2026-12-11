@@ -9,7 +9,8 @@ sensor shows the time as "HH:MM" with the minutes as the attribute
   disinfection (``/dhwCircuits/dhwN/tddayTime``) and the window of the
   silent mode (``/system/silentMode/startTime`` and ``stopTime``). Only a
   whole number in minutes (or without a unit) counts; 1440 is the end of the
-  day ("24:00"). RV095: another unit (22 in hours) is unknown, never 00:22.
+  day ("24:00"). RV095: another unit (22 in hours) is unknown, never 00:22;
+  minutes count in every spelling ("m", "Min", "MINUTES", "minute").
 - A room controller (G3): the start time of the thermal disinfection
   (``/dhwCircuits/dhwN/thermalDisinfect/time``). Seconds in a fraction are
   cut off, like a clock shows them; 1440 is no start time.
@@ -27,8 +28,10 @@ from .rrc_dhw import DISINFECTION_TIME
 
 ATTRIBUTE: Final = "minutes_after_midnight"
 MINUTES_PER_DAY: Final = 24 * 60
-# The units a start time may carry; a missing unit counts as minutes.
-UNITS: Final = frozenset({"", "mins", "min", "minutes"})
+# The units a start time may carry, in any letter case; a missing unit counts
+# as minutes. The spellings of minutes of the unit contracts ("m", "mins") and
+# the singular.
+UNITS: Final = frozenset({"", "m", "min", "mins", "minute", "minutes"})
 # G1: the times of the cloud of a K30/K40 heat pump, whole minutes.
 CLOUD_TIMES: Final = re.compile(
     r"^(?:/dhwCircuits/[^/]+/tddayTime|/system/silentMode/(?:startTime|stopTime))$"
