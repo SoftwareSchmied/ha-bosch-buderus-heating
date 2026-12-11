@@ -630,8 +630,9 @@ def test_text_is_bounded_and_printable() -> None:
     assert value == "x" * 255
     _, value = shown(signal("SRC.Some.Text", "  padded  "))
     assert value == "padded"
-    _, value = shown(signal("SRC.Some.Text", "a\x07b"))
-    assert value is None
+    # FX2: control characters are removed, a line break shows as a space.
+    _, value = shown(signal("SRC.Some.Text", "a\x07b\nc"))
+    assert value == "ab c"
 
 
 def test_identifiers_and_private_paths_stay_without_entity() -> None:

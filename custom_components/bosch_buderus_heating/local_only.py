@@ -2847,17 +2847,27 @@ MAX_TEXT = 255
 
 def shown_text(value: object) -> str | None:
     """G2: a text as reported, bounded; a number as its text. None for an
-    empty or unprintable text and for other shapes."""
+    empty text and for other shapes.
+
+    FX2: the one rule of every free text (local, cloud and room controller):
+    a line break or tab becomes a space; control characters, lone surrogates
+    and other unprintable characters are removed (Home Assistant and its
+    recorder refuse or log them); at most ``MAX_TEXT`` characters (Home
+    Assistant shows a longer state as unknown and logs it in full).
+    """
     if isinstance(value, bool):
         return None
     if isinstance(value, int | Decimal | float):
         return str(value)
     if not isinstance(value, str):
         return None
+    if not value.isprintable():
+        value = "".join(
+            character if character.isprintable() else " " if character.isspace() else ""
+            for character in value
+        )
     text = value.strip()
-    if not text or not text.isprintable():
-        return None
-    return text[:MAX_TEXT]
+    return text[:MAX_TEXT].rstrip() or None
 
 
 def numeric(observation: Observation | None) -> bool:

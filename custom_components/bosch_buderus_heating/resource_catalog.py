@@ -1723,11 +1723,6 @@ _APP_PATH_NAMES = {
         "Vorlauf-Sollwert T1",
         "Supply setpoint T1",
     ),
-    # The tariff optimisation of an iCom gateway, as its binary sensor.
-    "/application/tbso/enable": (
-        "Tarifoptimierung aktiv",
-        "Tariff optimization active",
-    ),
     # The readings of the heating curve and the room influence of a circuit,
     # named like their controls (``control_presentation``).
     "/heatingCircuits/*/heatCurveMin": (
@@ -2118,7 +2113,8 @@ UNKNOWN_NUMBER = "number"
 UNKNOWN_ENUM = "enum"
 UNKNOWN_FLAG = "flag"
 # G1 and G3 (GA095, decision 3 B): every other text, shown as reported, on
-# the cloud of a K30/K40 heat pump and on a room controller.
+# every cloud gateway except an iCom gateway (K30/K40, ConnectKey, MX300 ...)
+# and on a room controller.
 UNKNOWN_TEXT = "text"
 # G1: free texts that have a function of their own (the gateway clock).
 _OWN_FUNCTION_TEXT: Final = re.compile(r"/gateway/(?:DateTime|dateTime)")
@@ -2174,6 +2170,130 @@ def _identifier_name(name: str, *, added: bool) -> bool:
     )
 
 
+# A free text shows whatever the device sends, so the name of its path is
+# checked more strictly than that of a number or a state (those keep the
+# rules above, so no entity is lost): in any spelling, lower case, compound or
+# plural, and in every part of the path. Parts of a name anywhere in a word:
+_FREE_TEXT_PRIVATE_PARTS: Final = re.compile(
+    r"passw|passphrase|passcode|pwd|psk|wpa|credential|token|secret|apikey"
+    r"|mail|phone|serial|login|logon|auth|session|cookie|bearer|jwt|iccid|imsi"
+    r"|msisdn|cert|fingerprint|identif"
+    # Identifiers written as one lower-case word ("userid", "gwid").
+    r"|(?:user|device|gw|gateway|account|client|home|site|node|system|plant"
+    r"|installation|customer|hardware|module|app|cloud|network|net|owner"
+    r"|contract|tenant)ids?$"
+)
+# Whole words anywhere in the path: people, contact and address data, network
+# addresses and short words for identifiers and secrets.
+_FREE_TEXT_PRIVATE_WORDS: Final = frozenset(
+    {
+        "sn",
+        "sno",
+        "did",
+        "pin",
+        "otp",
+        "nonce",
+        "hash",
+        "signature",
+        "eui",
+        "imei",
+        "iban",
+        "sim",
+        "tel",
+        "fax",
+        "mobile",
+        "url",
+        "urls",
+        "uri",
+        "dns",
+        "router",
+        "host",
+        "street",
+        "city",
+        "town",
+        "address",
+        "company",
+        "person",
+        "users",
+        "dealer",
+        "partner",
+        "label",
+        "labels",
+        "nickname",
+        "alias",
+    }
+)
+# The last word of the last part: a name, a list of keys or identifiers, the
+# address of the network's gateway.
+_FREE_TEXT_PRIVATE_LAST_WORDS: Final = frozenset(
+    {
+        "name",
+        "names",
+        "key",
+        "keys",
+        "tokens",
+        "ids",
+        "secrets",
+        "gateway",
+        "contact",
+        "contacts",
+    }
+)
+# A code is private when it opens or registers something.
+_FREE_TEXT_CODE_OWNERS: Final = frozenset(
+    {
+        "activation",
+        "registration",
+        "auth",
+        "pairing",
+        "access",
+        "installer",
+        "pin",
+        "pass",
+        "verification",
+        "security",
+        "confirmation",
+        "unlock",
+        "reset",
+        "connect",
+        "qr",
+    }
+)
+
+
+@lru_cache(maxsize=4096)
+def private_free_text(path: str) -> bool:
+    """FX2: a path whose free text could carry an identifier, a secret, a
+    name, contact or network data; never a free-text entity (cloud and local
+    readings). Worked out once per path."""
+    if _identifier_path(path):
+        return True
+    parts = [
+        part for segment in path.strip("/").split("/") for part in segment.split(".")
+    ]
+    if not parts:
+        return False
+    words: list[str] = []
+    for part in parts:
+        if _FREE_TEXT_PRIVATE_PARTS.search(part.casefold()):
+            return True
+        words.extend(word.casefold() for word in _WORD.findall(part))
+    leaf = [word.casefold() for word in _WORD.findall(parts[-1])]
+    return bool(
+        not _FREE_TEXT_PRIVATE_WORDS.isdisjoint(words)
+        or identifier_name(parts[-1])
+        or (leaf and (leaf[-1] in _FREE_TEXT_PRIVATE_LAST_WORDS or leaf[0] == "name"))
+        or ("code" in leaf and not _FREE_TEXT_CODE_OWNERS.isdisjoint(words))
+    )
+
+
+@lru_cache(maxsize=4096)
+def _identifier_in_a_part(path: str) -> bool:
+    """Any part of a path names an identifier, by every rule; once per path
+    (the sensor list is rebuilt after every changed cloud cycle)."""
+    return any(identifier_name(part) for part in path.strip("/").split("/"))
+
+
 def is_identifier_path(path: str) -> bool:
     """A path whose leaf or parents name an identifier, address or secret."""
     return _identifier_path(path)
@@ -2226,11 +2346,13 @@ def unknown_entity_kind(
 
     A single number, a text with declared values or a true/false value
     becomes a read-only, disabled diagnostic sensor; never a control. With
-    ``text`` (the cloud of a K30/K40 heat pump, G1) and on a room controller
-    (``rrc_plant``, G3), decision 3 B of 2026-12-08, every other text does as
-    well, shown as reported; elsewhere free text stays out. The gateway clock
-    and holiday periods have functions of their own. Identifiers, network
-    and privacy data, names, lists, structures and configuration stay out.
+    ``text`` (every cloud gateway except an iCom gateway, G1) and on a room
+    controller (``rrc_plant``, G3), decision 3 B of 2026-12-08, every other
+    text does as well, shown as reported; elsewhere free text stays out. The
+    gateway clock and holiday periods have functions of their own.
+    Identifiers, network and privacy data, names, lists, structures and
+    configuration stay out; for a free text by the stricter rules of
+    ``private_free_text``.
     A known resource in a shape its
     rules reject stays without an entity (its schema guard): an entity under
     its ID would replace the known entity's unit and statistics, and the
@@ -2244,7 +2366,7 @@ def unknown_entity_kind(
         or is_opt_in_diagnostic_resource(path)
         or path in _NO_ENTITY_PATHS
         or any(pattern.fullmatch(path) for pattern in _NO_ENTITY_PATTERNS)
-        or any(identifier_name(part) for part in path.strip("/").split("/"))
+        or _identifier_in_a_part(path)
         or path.endswith("/name")
         or resource.references
         or is_monitor_collection(path)
@@ -2276,6 +2398,8 @@ def unknown_entity_kind(
         # The gateway clock has its clock check, a holiday period its holiday
         # entities: no second sensor changing with every reading.
         return None
+    if private_free_text(path):
+        return None  # FX2: the stricter rules of a free text's path
     return UNKNOWN_TEXT
 
 
@@ -2985,6 +3109,40 @@ def configured_device_name(value: str) -> str | None:
             if _valid_device_name(decoded):
                 return decoded
     return candidate if _valid_device_name(candidate) else None
+
+
+# FX2 (m3): a logical group's instance in a path ("hc1", "dhw2", "device3").
+_GROUP_INSTANCE: Final = re.compile(r"[A-Za-z]*[0-9]+")
+
+
+def path_below_group(path: str) -> tuple[str, tuple[str, ...]]:
+    """The group of a path (its root and an instance: "dhwCircuits/dhw1")
+    and its parts below it."""
+    segments = path.strip("/").split("/")
+    start = 2 if len(segments) > 2 and _GROUP_INSTANCE.fullmatch(segments[1]) else 1
+    return "/".join(segments[:start]), tuple(segments[start:])
+
+
+def qualified_text_name(
+    path: str, *, language: str = "de", rrc_plant: bool = False
+) -> str:
+    """FX2 (m3): the name of a free text with the parts of its path between
+    its group and its last word ("Thermal disinfect - State" with an en
+    dash), for a text
+    whose own name another reading of its group has already."""
+    name = resource_name(path, language=language, rrc_plant=rrc_plant)
+    parents = path_below_group(path)[1][:-1]
+    return " \N{EN DASH} ".join(
+        [
+            *(
+                _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, part)
+                if part in _ENGLISH_NAMES and part in _GERMAN_NAMES
+                else _humanize(part)
+                for part in parents
+            ),
+            name,
+        ]
+    )
 
 
 def _humanize(value: str) -> str:

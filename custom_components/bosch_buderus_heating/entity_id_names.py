@@ -112,14 +112,14 @@ Word = tuple[str | None, str | None]
 # (X123): "<gateway>:<path with colons>", for a paired reading also with
 # its local and cloud sensors (":source_<source>").
 # The readings named after 0.9.4: the system sensors and the gateway
-# readings of an iCom system, the tariff optimisation and the readings of the
-# heating curve and the room influence of a circuit.
+# readings of an iCom system, the tariff number of the tariff optimisation
+# (its switch is a binary sensor, see below) and the readings of the heating
+# curve and the room influence of a circuit.
 NAMED_AFTER_094: Final = (
     "/system/sensors/temperatures/chimney",
     "/system/sensors/temperatures/return",
     "/system/sensors/temperatures/supply_t1",
     "/system/sensors/temperatures/supply_t1_setpoint",
-    "/application/tbso/enable",
     "/application/tbso/electricity/tariffID",
     "/heatingCircuits/*/heatCurveMin",
     "/heatingCircuits/*/heatCurveMax",

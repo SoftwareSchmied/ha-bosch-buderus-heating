@@ -17,7 +17,9 @@ cloud:
   policy, technical values and signals are disabled.
 
 Identifiers, addresses, names, network data and update logs never become
-entities; free text becomes a disabled diagnostic text entity (G2). A paired
+entities; free text becomes a disabled diagnostic text entity (G2), unless
+its path could name an identifier, a secret, a name, contact or network data
+(the stricter rules of a free text, ``private_free_text``, as in the cloud). A paired
 reading for which the cloud offers no entity (its cloud form yields none)
 follows the local-only rules, as P45 does. A reading
 of a path the cloud offers on this plant (``cloud_paths``, for example from the
@@ -57,6 +59,7 @@ from .local_api.models import DataIssue, NamedValues, ScalarValue, ValueArray
 from .local_only import (
     ENUM_KINDS,
     GENERIC,
+    TEXT,
     LocalOnlyDefinition,
     definition_for,
     for_reading,
@@ -82,6 +85,7 @@ from .resource_catalog import (
     entity_enabled_by_default,
     is_private_resource,
     is_refused_container_leaf,
+    private_free_text,
     resource_name,
 )
 
@@ -334,6 +338,9 @@ def local_sensor(
     if resolved is None:
         return None, "undecided" if catalog and catalog.alternate else "text"
     definition = resolved
+    if definition.kind == TEXT and private_free_text(path):
+        # FX2: a free text by the stricter rules of its path, as in the cloud.
+        return None, "private"
     reviewed = catalog is not None and catalog.kind != GENERIC
     if definition.kind == GENERIC and observation.type not in NUMBER_TYPES:
         return None, "text"
