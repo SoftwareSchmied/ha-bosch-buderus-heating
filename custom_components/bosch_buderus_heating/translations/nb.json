@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Betjeningselementer mangler",
-      "description": "{count} betjeningselementer har manglet i mer enn én time fordi gatewayen ikke lenger rapporterer innstillingene deres (navn (entitets-ID): mangler siden): {entities}. I mellomtiden er de utilgjengelige. Integrasjonen fortsetter å lete etter dem, én gang i timen og igjen når gatewayen svarer etter et avbrudd, og legger dem til igjen selv uten ny innlasting; da forsvinner denne meldingen. Dette kan skje etter et strømbrudd i varmeanlegget. Hvis et betjeningselement ikke kommer tilbake, kontroller innstillingen på regulatoren eller i appen."
+      "description": "{count} betjeningselementer har vært utilgjengelige i mer enn én time fordi gatewayen ikke lenger tilbyr innstillingene deres (navn (entitets-ID): mangler siden): {entities}. Entitetene beholdes. Så snart gatewayen tilbyr en innstilling igjen, kommer betjeningselementet tilbake med samme entitets-ID, etter integrasjonens neste søk, en omstart eller Konfigurer → Søk i anlegget på nytt, og denne meldingen forsvinner. Dette kan skje etter et strømbrudd eller en fastvareoppdatering av varmeanlegget. Hvis en innstilling blir borte, kontroller den på regulatoren eller i appen; trenger du ikke lenger et betjeningselement, kan du slette entiteten."
     },
     "missing_controls_pages": {
       "title": "Betjeningselementer mangler ({page}/{pages})",
-      "description": "{count} betjeningselementer har manglet i mer enn én time fordi gatewayen ikke lenger rapporterer innstillingene deres (navn (entitets-ID): mangler siden): {entities}. I mellomtiden er de utilgjengelige. Integrasjonen fortsetter å lete etter dem, én gang i timen og igjen når gatewayen svarer etter et avbrudd, og legger dem til igjen selv uten ny innlasting; da forsvinner denne meldingen. Dette kan skje etter et strømbrudd i varmeanlegget. Hvis et betjeningselement ikke kommer tilbake, kontroller innstillingen på regulatoren eller i appen."
+      "description": "{count} betjeningselementer har vært utilgjengelige i mer enn én time fordi gatewayen ikke lenger tilbyr innstillingene deres (navn (entitets-ID): mangler siden): {entities}. Entitetene beholdes. Så snart gatewayen tilbyr en innstilling igjen, kommer betjeningselementet tilbake med samme entitets-ID, etter integrasjonens neste søk, en omstart eller Konfigurer → Søk i anlegget på nytt, og denne meldingen forsvinner. Dette kan skje etter et strømbrudd eller en fastvareoppdatering av varmeanlegget. Hvis en innstilling blir borte, kontroller den på regulatoren eller i appen; trenger du ikke lenger et betjeningselement, kan du slette entiteten."
     }
   },
   "exceptions": {

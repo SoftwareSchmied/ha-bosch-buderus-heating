@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Chýbajú ovládacie prvky",
-      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz za hodinu a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
+      "description": "{count} ovládacích prvkov nie je dlhšie ako hodinu dostupných, pretože brána už neponúka ich nastavenia (názov (ID entity): chýba od): {entities}. Entity zostávajú zachované. Hneď ako brána nastavenie znova ponúkne, ovládací prvok sa vráti s rovnakým ID entity, po ďalšom hľadaní integrácie, reštarte alebo cez Konfigurovať → Znova vyhľadať systém, a toto upozornenie zmizne. Môže sa to stať po výpadku prúdu alebo aktualizácii firmvéru vykurovacieho systému. Ak nastavenie zostane preč, skontrolujte ho na regulátore alebo v aplikácii; ak ovládací prvok už nepotrebujete, môžete jeho entitu odstrániť."
     },
     "missing_controls_pages": {
       "title": "Chýbajú ovládacie prvky ({page}/{pages})",
-      "description": "{count} ovládacích prvkov chýba dlhšie ako hodinu, pretože brána už nehlási ich nastavenia (názov (ID entity): chýba od): {entities}. Dovtedy nie sú dostupné. Integrácia ich ďalej hľadá, raz za hodinu a znova, keď brána po výpadku opäť odpovie, a sama ich bez opätovného načítania znova pridá; toto upozornenie potom zmizne. Môže sa to stať po výpadku prúdu vykurovacieho systému. Ak sa ovládací prvok nevráti, skontrolujte nastavenie na regulátore alebo v aplikácii."
+      "description": "{count} ovládacích prvkov nie je dlhšie ako hodinu dostupných, pretože brána už neponúka ich nastavenia (názov (ID entity): chýba od): {entities}. Entity zostávajú zachované. Hneď ako brána nastavenie znova ponúkne, ovládací prvok sa vráti s rovnakým ID entity, po ďalšom hľadaní integrácie, reštarte alebo cez Konfigurovať → Znova vyhľadať systém, a toto upozornenie zmizne. Môže sa to stať po výpadku prúdu alebo aktualizácii firmvéru vykurovacieho systému. Ak nastavenie zostane preč, skontrolujte ho na regulátore alebo v aplikácii; ak ovládací prvok už nepotrebujete, môžete jeho entitu odstrániť."
     }
   },
   "exceptions": {

@@ -173,7 +173,11 @@ from .legacy_holidays import (
 )
 from .live_target import with_live_target
 from .log_helpers import log_failure
-from .missing_controls import MissingControlsNotice, missing_controls
+from .missing_controls import (
+    MissingControlsNotice,
+    missing_controls,
+    unoffered_settings,
+)
 from .null_reading import carries_no_value, holds_value, is_null_reading
 from .null_reading import without_answer as null_without_answer
 from .plant_model import PlantModel
@@ -841,6 +845,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._waves: Counter[str] = Counter()
         # X149: the repair notice of controls missing for more than an hour.
         self._missing_controls: MissingControlsNotice | None = None
+        # R111 (#111): settings of controls in the registry that the last
+        # discovery got as not there, and since when they are noticed.
+        self._unoffered: frozenset[str] = frozenset()
+        self._unoffered_since: dict[str, datetime] = {}
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -6053,6 +6061,16 @@ class BoschBuderusDataUpdateCoordinator(
                     missing[path] = reason
         if self.inventory is not None:
             self.inventory.record(self.gateway, discovered)
+        self._unoffered = unoffered_settings(
+            self.hass,
+            self._config_entry.entry_id,
+            self.gateway.gateway_id,
+            {
+                path: not report.discovered
+                and not _late_unanswered(report.fallback_result or report.bulk_result)
+                for path, report in self.discovery_diagnostics.paths.items()
+            },
+        )
         self.discovery_recovery.plan(
             missing,
             len(reference),
@@ -6344,8 +6362,20 @@ class BoschBuderusDataUpdateCoordinator(
         """X149: name the controls whose reading has been missing for more than
         an hour in a repair notice; remove it once they are back."""
         missing = self.discovery_recovery.missing_since()
+        # R111: also the settings the gateway no longer offers, as long as
+        # they stay missing; the inventory may no longer expect them.
+        now = dt_util.utcnow()
+        self._unoffered_since = {
+            path: self._unoffered_since.get(path, now)
+            for path in self._unoffered
+            if path not in self.resources
+        }
         notice = self._missing_controls
-        if not missing and (notice is None or not notice.count):
+        if (
+            not missing
+            and not self._unoffered_since
+            and (notice is None or not notice.count)
+        ):
             return
         if notice is None:
             notice = self._missing_controls = MissingControlsNotice(
@@ -6360,7 +6390,8 @@ class BoschBuderusDataUpdateCoordinator(
                 self._config_entry.entry_id,
                 self.gateway.gateway_id,
                 missing,
-                dt_util.utcnow(),
+                now,
+                self._unoffered_since,
             )
         )
 
