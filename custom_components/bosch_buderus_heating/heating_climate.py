@@ -662,6 +662,19 @@ class HeatingCircuitClimate(
             and status.value == "off"
         )
 
+    def _status_off_only(self) -> bool:
+        """Off for display only (``_status_off_shown``) on the heating side:
+        the circuit's own mode is not off. A circuit off by its own mode is
+        off as before and switches on and off as before."""
+        if not self._status_off_shown() or self._view(strict=False).side == COOL_SIDE:
+            return False
+        shown = self._shown_mode
+        return not (
+            shown is not None
+            and isinstance(shown.value, str)
+            and _MODES.get(shown.value.strip().lower()) == HVACMode.OFF
+        )
+
     def _hands_over(self, control_type: object) -> bool:
         """P10.5/P10.6: the circuit is controlled elsewhere."""
         if (
@@ -967,6 +980,9 @@ class HeatingCircuitClimate(
             if self.preset_modes:
                 # P04-F1: the boost of the heating side as a preset.
                 features |= Feature.PRESET_MODE
+            if self._status_off_only():
+                # Off for display only: no target, and no on or off.
+                return features & ~Feature.TARGET_TEMPERATURE
         modes = self.hvac_modes
         if HVACMode.OFF in modes:
             features |= Feature.TURN_OFF
@@ -976,6 +992,9 @@ class HeatingCircuitClimate(
         return features
 
     async def async_turn_off(self) -> None:
+        if self._status_off_only():
+            # Off for display only: the plant's status, nothing to switch off.
+            raise self._refusal()
         await self.async_set_hvac_mode(HVACMode.OFF)
 
     async def async_turn_on(self) -> None:
@@ -986,8 +1005,9 @@ class HeatingCircuitClimate(
         circuit that is not off stays as it is."""
         if self.hvac_mode != HVACMode.OFF:
             return
-        if self._status_off_shown():
+        if self._status_off_only():
             # Off for display only: the plant's status, nothing to switch on.
+            # A circuit off by its own mode switches on as before (auto).
             raise self._refusal()
         modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
         shown = self._shown_mode
@@ -1555,6 +1575,10 @@ class HeatingCircuitClimate(
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
+        if self._status_off_only():
+            # Off for display only: no target is offered, none is taken, with
+            # or without a mode sent along.
+            raise self._refusal()
         value = kwargs.get(ATTR_TEMPERATURE)
         # A combined mode/temperature command must never partly change a mode;
         # X94: the current mode itself may come along (cards, bridges).
