@@ -16,12 +16,15 @@ they get no statistics, and identifiers are never offered.
 
 from __future__ import annotations
 
+import json
 import math
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Final
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
@@ -2152,11 +2155,24 @@ CLOUD_NAMED_ALIKE_BEFORE: Final = frozenset(
         "device_firmware",
     }
 )
+
+
+def _named_otherwise_in(path: Path) -> Mapping[str, frozenset[str]]:
+    """The data file of the readings the cloud named otherwise in 0.9.3 and
+    0.9.4 in some languages: key -> language codes."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return MappingProxyType({key: frozenset(codes) for key, codes in data.items()})
+
+
 # The languages in which the cloud named one of them otherwise in 0.9.3 and
 # 0.9.4: Croatian translated the product name ("Zaštita od preopterećenja
 # aktivna", "Power Guard aktivan" now). There its cloud sensor keeps the entity
-# ID of that name, as the renamed ones.
-_CLOUD_NAMED_OTHERWISE_IN: Final = {"power_guard_active": frozenset({"hr"})}
+# ID of that name, as the renamed ones. The languages are data
+# (``cloud_names_before.json``), so a language needs no code; read once
+# when the integration is imported, outside the event loop.
+_CLOUD_NAMED_OTHERWISE_IN: Final = _named_otherwise_in(
+    Path(__file__).with_name("cloud_names_before.json")
+)
 
 
 def cloud_named_alike_before(key: str, language: object) -> bool:
