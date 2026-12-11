@@ -502,9 +502,10 @@ on a TC100.2; everything else is expected, untested.*
   circuit. Static values such as the types are read once; the others every
   hour while their sensors are disabled and every 15 minutes (30 minutes in
   the cloud-friendly mode) once you enable one. Identifiers, names and
-  network data stay excluded (in any spelling), and so does a text that
-  another entity already shows (for example the time zone). On and off show
-  translated; a text loses line breaks and control characters and shows at
+  network data stay excluded (in any spelling; a state, mode, type or
+  version stays), and so does a text that another entity already shows (for
+  example the time zone). On and off show translated, every other text (such
+  as start or stop) as reported; a text loses line breaks and control characters and shows at
   most 255 characters. *Expected, untested.*
 - **Controller temperature offset** (*expected, untested on a real
   installation*): a number for the controller's own
@@ -1463,8 +1464,10 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   pro Stunde, solange ihre Sensoren deaktiviert sind, und alle 15 Minuten
   (30 Minuten im cloudschonenden Modus), sobald du einen aktivierst.
   Kennungen, Namen und Netzwerkdaten bleiben ausgeschlossen (in jeder
-  Schreibweise), ebenso ein Text, den schon eine andere Entität zeigt (zum
-  Beispiel die Zeitzone). An und aus erscheinen übersetzt; ein Text verliert
+  Schreibweise; ein Zustand, Modus, Typ oder eine Version bleibt), ebenso ein
+  Text, den schon eine andere Entität zeigt (zum Beispiel die Zeitzone). An
+  und aus erscheinen übersetzt, jeder andere Text (etwa start oder stop) wie
+  gemeldet; ein Text verliert
   Zeilenumbrüche und Steuerzeichen und zeigt höchstens 255 Zeichen.
   *Erwartet, ungetestet.*
 - **Temperatur-Offset des Reglers** (*erwartet, an keiner echten Anlage
