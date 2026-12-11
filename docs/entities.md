@@ -275,10 +275,16 @@ Default activation is defined explicitly:
   entity keeps its unit and statistics.
 - **Text without declared values:** on a K30/K40 gateway in the cloud and on
   a room controller (see [room controllers](room-controllers.md)), a disabled
-  diagnostic sensor shows the text as reported (empty or longer than 255
-  characters: unknown). The gateway clock and the holiday periods have
-  functions of their own and get no such sensor; on an iCom gateway such text
-  gets no entity.
+  diagnostic sensor shows the text as reported: a line break or tab as a
+  space, without control characters, at most 255 characters (an empty text:
+  unknown); on and off (also true and false) show translated. A text whose
+  name another reading of the same device has already gets the part of its
+  path in front of it (for example *Thermal Disinfect – State*). A path that
+  names a secret, an identifier, a person, contact or network data in any
+  spelling (also lower case, compound or plural, such as `userpassword`,
+  `accessTokens` or `contactName`) gets no such sensor. The gateway clock
+  and the holiday periods have functions of their own and get no such sensor;
+  on an iCom gateway such text gets no entity.
 - **No entity:** Wi-Fi and network data, identifiers, license text,
   credentials, names, lists, structures and configuration that feed other
   features.
@@ -1294,7 +1300,7 @@ stored inventory or from its local readings alone (see
 | --- | --- |
 | yes | current supply setpoint, primary flow rate (L/h), compressor and electric heater power (W), refrigerant circuit status, heating circuit pump, thermal disinfection running, silent mode, utility power block, outdoor unit fan (PL3) and primary heating pump (PC0) speed (%), primary supply temperature (TC1), air intake temperature (TL2), hot gas (TR6), liquid line heating (TR3), high-pressure (JR1), low-pressure (JR0) and suction line (TR5) temperatures |
 | no | cylinder temperature (the same value as the hot water temperature), liquid line cooling (TR4) and compressor temperatures; compressor speed (%, practically the same value as the enabled compressor modulation); a second compressor power reading and a coarse electric heater power; ventilation readings: exhaust, extract, outdoor and supply air temperatures, indoor, outdoor and highest humidity (%), indoor, outdoor and highest air quality (ppm, no device class), exhaust and supply fan power, summer bypass flap and auxiliary heater power (%), exhaust fan speed (rpm), supply fan speed (no device class or statistics), run time (min, with long-term statistics) and filter remaining time (min, no statistics) and the exhaust fan level; which parts a power limitation affects (`/system/powerConstraints/affectedDomain/…`): the auxiliary heater for heating, for the hot water tank and for the primary circuit, and the refrigerant circuit, also heating, cooling, hot water and pool, each a state (electrical power limitation, power guard, peak shaving; any other state the controller reports is shown as reported, camel case words joined with `_`). The meaning of the states is expected, untested on a real installation. Also every other power constraint state the controller reports (`/system/powerConstraints/…/status`): hot water reduction on alarm, the auxiliary heater, cooling, hot water and heating blocks, the power limit and the PV input of the external inputs, the source temperature stops for heating and cooling (too high, too low), maintenance mode, electrical power target, electrical power limitation, power guard and the auxiliary heater block by the user, each active or inactive (expected, untested on a real installation) |
-| no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. A reading answered as free text (a signal or a documented reading without declared values) is a text sensor, shown as reported (at most 255 characters, a text with control characters shows unknown). Identifiers, addresses, keys (for example the energy-management link ID), names and network data are never offered. |
+| no, diagnostic | the controller's other internal signals (`/signals/…`) with numeric readings: unit taken from the reading, long-term statistics when that unit is one of a measurement (not for run and remaining times), meaning not documented in detail. A reading answered as free text (a signal or a documented reading without declared values) is a text sensor, shown as reported (at most 255 characters, a line break or tab as a space, control characters removed). Identifiers, addresses, keys (for example the energy-management link ID), names and network data are never offered; for a text also in any other spelling (lower case, compound or plural), like in the cloud. |
 
 The enabled readings give what a hydraulic view of the heat pump shows: its
 flow (TC1) and return, the source air (TL2), the fan and pump speeds and the

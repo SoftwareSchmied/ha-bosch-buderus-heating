@@ -365,15 +365,19 @@ def test_free_text_becomes_a_disabled_diagnostic_sensor(hass) -> None:
     assert _sensor(hass, resource).native_value == "Some reported text"
 
 
-@pytest.mark.parametrize("value", ["", "   ", "x" * 256])
-def test_an_empty_or_too_long_text_is_unknown(hass, value) -> None:
+@pytest.mark.parametrize(
+    ("value", "shown"), [("", None), ("   ", None), ("x" * 256, "x" * 255)]
+)
+def test_an_empty_text_is_unknown_a_long_one_cut(hass, value, shown) -> None:
+    """FX2: a longer text shows its first 255 characters (the rule of every
+    free text, as locally)."""
     resource = _text("/heatSources/hs1/futureText", "shown")
     sensor = _sensor(hass, resource)
     path = resource.path
     sensor.coordinator.data[path] = replace(
         sensor.coordinator.data[path], resource=replace(resource, value=value)
     )
-    assert sensor.native_value is None
+    assert sensor.native_value == shown
 
 
 @pytest.mark.parametrize(
