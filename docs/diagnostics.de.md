@@ -51,6 +51,37 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Was Schema 54 ergänzt
+
+Schema 54 zählt eine lokale Antwort, die den Marker eines fehlenden Fühlers
+enthält (ein offener Eingang, `na` des Systemdrucks), als `sensor_missing` in
+`cloud_reasons` (vorher `local_invalid`; siehe
+[Quellenauswahl](source-selection.de.md)); das ist keine Störung und gibt keine
+Warnung.
+
+Es ergänzt `entry_structure` bei der Ressource von `/heatSources/{hs}/info` und
+`/heatSources/delayTimer` und bei ihren Pfaden in `tree_inventory`: die Zahl
+der Einträge, die Zahl je Art (`object`, `string`, …), die Feldnamen der
+Einträge (einfache Wörter mit höchstens zwei Ziffern, höchstens 32) und wie
+viele andere Feldnamen es gibt, nie einen Wert.
+
+Und es ergänzt `entry_setups`: wie oft der Eintrag seit dem Start von Home
+Assistant eingerichtet wurde, und die letzten fünf Einrichtungen, jede mit
+ihrer Zeit (UTC) und einem festen Grund: `start` (die erste Einrichtung beim
+Start von Home Assistant), `entity_change` (eine Entität des Eintrags wurde
+aktiviert; Home Assistant lädt den Eintrag etwa 30 Sekunden später neu),
+`options` (die Einstellungen des Eintrags wurden geändert), `reauth` (die
+Cloud-Anmeldung wurde erneuert) oder `unknown` (jedes andere Neuladen, zum
+Beispiel eines aus der Oberfläche). Ein kurzer Ausfall aller Entitäten zur
+Zeit einer Einrichtung ist dieses Neuladen.
+
+Kann der lokale Zugang eines iCom-Systems nicht für den Abgleich verwendet
+werden, wenn ein Cloud-Zugang zu einem lokal eingerichteten System hinzukommt
+(`cloud_local_first_local_unavailable` oder `cloud_local_first_local_busy`),
+nennt `detail` den Grund als festen Code, zum Beispiel `local_access_off`,
+`local_busy` oder `local_unreachable`, nie einen Wert. Die vollständige Liste
+der Codes steht in der [englischen Fassung](diagnostics.md) (#179).
+
 ### Systemzustand
 
 Der Systemzustand von Home Assistant (System Health, unter Einstellungen →
