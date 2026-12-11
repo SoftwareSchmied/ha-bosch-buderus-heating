@@ -110,9 +110,17 @@ _PASSING_BLOCKS = frozenset(
 
 
 def _access_refused(source: object) -> LocalAccessRefused:
-    """#179: the refusal while the iCom access gives no client."""
+    """#179: the refusal while the iCom access gives no client.
+
+    RV095B: a pause the gateway asked for (busy, also after a comparison that
+    met it busy) ends by itself as well: the next try within it asks to wait
+    again. A pause because the gateway stopped answering does not.
+    """
     reason = _access_block(source)
-    if reason in _PASSING_BLOCKS:
+    if reason in _PASSING_BLOCKS or (
+        reason == "local_access_paused"
+        and getattr(source, "pause_reason", None) == "rate_limited"
+    ):
         return LocalAccessRefused(reason, "cloud_local_first_local_busy")
     return LocalAccessRefused(reason)
 
