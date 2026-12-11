@@ -332,12 +332,13 @@ for _plant, _entities in {
     "wddw2_switch_program": (r"gateway-one:dhwCircuits:dhw1:water_heater",),
 }.items():
     EXPECTED_NEW[_plant] = {**EXPECTED_NEW.get(_plant, {}), "entities": _entities}
-# G1 (decision 3 B of 2026-12-08): every text the cloud of a K30/K40 sends
-# becomes a disabled diagnostic sensor. These fixtures have the readings of a
-# room controller without the devices that show one, so they are set up as
-# such a gateway: their texts without declared values become such sensors (a
-# room controller keeps its own rules). The gateway clock and the holiday
-# periods have functions of their own and stay without one.
+# G1 (decision 3 B of 2026-12-08): every text the cloud of a gateway other
+# than iCom sends becomes a disabled diagnostic sensor. These fixtures have
+# the readings of a room controller without the devices that show one, so
+# they are set up as such a gateway: their texts without declared values
+# become such sensors (a room controller keeps its own rules). The gateway
+# clock and the holiday periods have functions of their own and stay without
+# one.
 for _plant, _entities in {
     "rrc_absence": (r"gateway-one:gateway:time:timeZone",),
     "rrc_circuit": (

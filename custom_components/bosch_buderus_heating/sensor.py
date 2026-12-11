@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from functools import partial
+from functools import lru_cache, partial
 from math import fsum, isfinite
 from typing import Literal, cast
 
@@ -143,6 +143,7 @@ from .local_only import (
     below_range_attributes,
     diagnostic,
     flag_state,
+    shown_text,
     state_key,
 )
 from .local_only_sensor import (
@@ -188,8 +189,10 @@ from .resource_catalog import (
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
+    path_below_group,
     plant_duplicate_paths,
     poll_group,
+    qualified_text_name,
     resource_name,
     supports_entity,
     unknown_entity_kind,
@@ -610,6 +613,9 @@ class BoschBuderusSensorEntityDescription(SensorEntityDescription):
     value_scale: float = 1.0
     unique_key: str
     secondary_resource_path: str | None = None
+    # FX2 (m3): a free text named with the parts of its path below its group,
+    # as another reading of its group has its own name.
+    qualified_name: bool = False
 
 
 _LEGACY_KEYS: dict[tuple[str, str | None], str] = {
@@ -1470,14 +1476,69 @@ def build_sensor_descriptions(
         descriptions.append(item)
     descriptions = [_time_of_day(item) for item in descriptions]
     if rrc_plant:
-        return tuple(
+        descriptions = [
             _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
+        ]
+    else:
+        descriptions = [
+            _local_state(_appliance_flag(_gateway_access(item)))
+            for item in descriptions
+        ]
+    return tuple(_unique_text_names(descriptions, rrc_plant=rrc_plant))
+
+
+def _unique_text_names(
+    descriptions: list[BoschBuderusSensorEntityDescription], *, rrc_plant: bool
+) -> list[BoschBuderusSensorEntityDescription]:
+    """FX2 (m3): a free text below a part of its group ("thermalDisinfect")
+    whose name another reading of its group has already is named with that
+    part ("Thermal disinfect - State", with an en dash), so Home Assistant
+    gives no entity ID with "_2". Only free texts (new in 0.9.5): every
+    other entity keeps its name."""
+    deep: dict[str, str] = {}
+    for item in descriptions:
+        if item.value_kind == "unknown_text":
+            group, parts = path_below_group(item.resource_path)
+            if len(parts) > 1:
+                deep[item.resource_path] = group
+    if not deep:
+        return descriptions
+    groups = set(deep.values())
+    seen: Counter[tuple[str, str]] = Counter()
+    for item in descriptions:
+        group = path_below_group(item.resource_path)[0]
+        if group in groups:
+            seen.update(
+                (group, name) for name in _plain_names(item, rrc_plant=rrc_plant)
+            )
+    return [
+        replace(
+            item,
+            qualified_name=True,
+            name=qualified_text_name(item.resource_path, rrc_plant=rrc_plant),
         )
-    descriptions = [
-        _local_state(_appliance_flag(_gateway_access(item))) for item in descriptions
+        if (own := deep.get(item.resource_path)) is not None
+        and any(seen[own, name] > 1 for name in _plain_names(item, rrc_plant=rrc_plant))
+        else item
+        for item in descriptions
     ]
-    return tuple(descriptions)
+
+
+def _plain_names(
+    item: BoschBuderusSensorEntityDescription, *, rrc_plant: bool
+) -> frozenset[str]:
+    """The names of a reading without its group, in German and English."""
+    subkey = None if item.value_key in {None, "values"} else item.value_key
+    return _reading_names(item.resource_path, subkey, rrc_plant)
+
+
+@lru_cache(maxsize=4096)
+def _reading_names(path: str, subkey: str | None, rrc_plant: bool) -> frozenset[str]:
+    return frozenset(
+        resource_name(path, subkey, language=language, rrc_plant=rrc_plant).casefold()
+        for language in ("de", "en")
+    )
 
 
 # G3: the texts another entity, control or function of a room controller shows.
@@ -1494,7 +1555,18 @@ def _rrc_text_shown_elsewhere(resource: Resource) -> bool:
     function of its own gets no generic text sensor (no second entity of
     the same reading). A setting whose reading offers no control (not
     writable, a single option) is shown nowhere else and keeps it."""
-    path = resource.path
+    shown = _rrc_path_shown_elsewhere(resource.path)
+    if shown is None:
+        return not rrc_platforms.setting_without_control(resource)
+    return shown
+
+
+@lru_cache(maxsize=4096)
+def _rrc_path_shown_elsewhere(path: str) -> bool | None:
+    """The part of ``_rrc_text_shown_elsewhere`` that only depends on the
+    path, worked out once per path (FX2: the sensor list is rebuilt after
+    every changed cloud cycle). None: a setting of a contract, shown
+    elsewhere unless its reading offers no control."""
     if any(pattern.fullmatch(path) for pattern in _RRC_OWN_READINGS):
         return True
     if rrc_contracts.is_mirror(path) or any(
@@ -1502,9 +1574,7 @@ def _rrc_text_shown_elsewhere(resource: Resource) -> bool:
         for platform in _READING_PLATFORMS
     ):
         return True
-    return rrc_contracts.contract_for(
-        path
-    ) is not None and not rrc_platforms.setting_without_control(resource)
+    return None if rrc_contracts.contract_for(path) is not None else False
 
 
 def _time_of_day(
@@ -1533,11 +1603,15 @@ def _time_of_day(
 
 
 def _text_reading(value: object) -> str | None:
-    """G3: the text a room controller sends, as it is (without the spaces
-    around it); unknown for an empty text or another type."""
+    """G1 and G3: a free text as it is sent, by the rule of every free text
+    (``shown_text``: bounded, without control characters); on or off (also
+    true or false, in any case) as its translated state. Unknown for an
+    empty text or another type."""
     if not isinstance(value, str):
         return None
-    return value.strip() or None
+    if (text := shown_text(value)) is None:
+        return None
+    return _ON_OFF_TEXTS.get(text.casefold(), text)
 
 
 def _rrc_unit_fits(
@@ -1577,7 +1651,7 @@ GATEWAY_ACCESS_PATHS = frozenset(
         "/gateway/logging/userAcceptance",
     }
 )
-_GATEWAY_ACCESS_STATES = {"on": "on", "off": "off", "true": "on", "false": "off"}
+_ON_OFF_TEXTS = {"on": "on", "off": "off", "true": "on", "false": "off"}
 
 
 def _gateway_access(
@@ -1597,9 +1671,10 @@ def _gateway_access(
     )
 
 
-def gateway_access_state(value: str) -> str:
-    """On or off as its state key, another text as reported."""
-    return _GATEWAY_ACCESS_STATES.get(value.strip().casefold(), value)
+def gateway_access_state(value: str) -> str | None:
+    """On or off as its state key, another text as reported (by the rule of
+    every free text, ``shown_text``)."""
+    return _text_reading(value)
 
 
 def _appliance_flag(
@@ -1978,7 +2053,9 @@ def _unknown_description(
         ):
             state_class = SensorStateClass.TOTAL_INCREASING
     elif kind == UNKNOWN_TEXT:
-        pass  # G1 (decision 3 B): the text as reported, no unit, no state list
+        # G1 and G3 (decision 3 B): the text as reported, no unit, no state
+        # list; on and off show translated (a state key without options).
+        translation_key = "on_off_state"
     elif kind == UNKNOWN_ENUM:
         options = list(
             dict.fromkeys(
@@ -1988,8 +2065,6 @@ def _unknown_description(
             )
         )[:MAX_STATES]
         device_class = SensorDeviceClass.ENUM
-    elif kind == UNKNOWN_TEXT:
-        pass  # G3: the text as it is sent, without options or a unit
     else:
         options, device_class = ["on", "off"], SensorDeviceClass.ENUM
         translation_key = "on_off_state"
@@ -2164,6 +2239,12 @@ class BoschBuderusSensor(
                 language,
                 "Systemdruckstatus (berechnet)",
                 "System pressure status (calculated)",
+            )
+        elif description.qualified_name:
+            display_name = qualified_text_name(
+                description.resource_path,
+                language=language,
+                rrc_plant=context_of(coordinator).rrc_plant,
             )
         else:
             display_name = None

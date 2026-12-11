@@ -99,10 +99,6 @@ NAMED: dict[str, tuple[str, str]] = {
         "Vorlauf-Sollwert T1",
         "Supply setpoint T1",
     ),
-    "/application/tbso/enable": (
-        "Tarifoptimierung aktiv",
-        "Tariff optimization active",
-    ),
     "/heatingCircuits/hc2/heatCurveMin": (
         "Heizkurve Fußpunkt",
         "Heating curve base point",
