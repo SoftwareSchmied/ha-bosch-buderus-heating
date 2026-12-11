@@ -21,9 +21,10 @@ rules), so a cloud that offers the reading later continues the same entity.
   entities of a path, its use decides (``paced``): a path an enabled
   entity shows is read at the period of its kind, also one disabled by
   default that was enabled; one only disabled entities show every 15
-  minutes. A path a calculated value combines (the activity, the defrost,
-  the hot water charge ...) counts as used, also while its own entity is
-  disabled.
+  minutes. A path a calculated value combines (today the pump modulation
+  of a heating circuit, for its activity) counts as used, also while its
+  own entity is disabled, until the use changes; the calculation takes no
+  answer older than three periods of a used path.
 * A reading the gateway refuses as well (403, 404) is not asked again until
   the next survey of the tree (``icom_inventory``) answers it; one the
   survey answers with 403 or 404 is not read at all until a later survey
@@ -559,6 +560,21 @@ class SupplementReadings:
                 item.resource, item.observed_at, item.observed, item.period
             )
         return found
+
+    def current_as_input(self, path: str, now: float) -> bool | None:
+        """Whether the current answer of a path is young enough for a
+        calculated value: within three periods of the path when used
+        (``_used_period``), so a path a calculation starts to use never gives
+        it an answer of the slower period of an unused one. None without a
+        current answer (``current``)."""
+        item = self._items.get(path)
+        if item is None or item.resource is None or item.observed is None:
+            return None
+        age = now - item.observed
+        if item.observed_at is None or age >= EXPIRY_PERIODS * item.period:
+            return None
+        used = min(item.period, _used_period(path, item.period))
+        return age < EXPIRY_PERIODS * used
 
     def expiries(self, now: float) -> list[float]:
         """The seconds until each current answer expires."""
