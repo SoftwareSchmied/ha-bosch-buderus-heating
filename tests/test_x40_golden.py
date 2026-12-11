@@ -2848,6 +2848,26 @@ NAMED_EXCEPTIONS += (
         ),
         "The firmware build of the room controller is a text sensor read once.",
     ),
+    # G3 (GA095 question 4): the start time of the thermal disinfection of a
+    # room controller shows a time of day ("03:30", HH:MM) instead of a
+    # duration in minutes, so its disabled sensor has no unit, device class
+    # and statistics any more (CHANGELOG 0.9.5-beta.1). The rows keep the
+    # statistics of 0.9.4 (RV095B TESTS T-B2).
+    GoldenException(
+        "GA95.Q4",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_entity",
+                r"gateway-one:dhwCircuits:dhw[134]:thermalDisinfect:time",
+                name=STATISTICS,
+                before={"device_class": "duration", "state_class": None, "unit": "min"},
+                after={"device_class": None, "state_class": None, "unit": None},
+                platform="sensor",
+            ),
+        ),
+        "The start time is a time of day (HH:MM), not a duration in minutes.",
+    ),
 )
 
 

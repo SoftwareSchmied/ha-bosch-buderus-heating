@@ -150,6 +150,38 @@ const WWW = path.join(__dirname, "../../custom_components/bosch_buderus_heating/
   await limited.fill("");
   assert.equal(await status(), pending);
 
+  // Only a value shown as "off" is 0: a number whose value is unknown (no
+  // "off", value null) with the minimum 0 takes typing 0 as a change, so 0
+  // can be written (RV095B TESTS T-B3).
+  await page.evaluate(() => {
+    const selector = document.querySelector(
+      "ha-selector-bosch-buderus-controls",
+    );
+    const row = {
+      key: "/heatingCircuits/hc1/roomInfluence",
+      group: "heatingCircuits/hc1",
+      kind: "number",
+      label: { de: "Raumeinfluss", en: "Room influence" },
+      value: null,
+      minimum: 0,
+      maximum: 10,
+      step: 1,
+      unit: "K",
+      available: true,
+    };
+    selector.hass = { language: "de" };
+    selector.selector = {
+      "bosch-buderus-controls": { ...window.dialog, rows: [row], status: "" },
+    };
+    selector.value = { changes: {} };
+  });
+  const unknown = ui.getByLabel("Raumeinfluss", { exact: true });
+  assert.notEqual(await unknown.getAttribute("placeholder"), "Aus");
+  await unknown.fill("0");
+  assert.equal(await status(), "1 ungespeicherte Änderung");
+  await unknown.fill("");
+  assert.equal(await status(), pending);
+
   await setup("de", "unchanged", null);
   assert.equal(await status(), "Keine Änderungen, nichts wurde geschrieben.");
   await setup("de", "saved", null);

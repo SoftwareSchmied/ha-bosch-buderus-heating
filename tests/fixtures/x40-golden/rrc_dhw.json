@@ -306,9 +306,9 @@
    "original_name": "Hot water 1 – Time",
    "platform": "sensor",
    "statistics": {
-    "device_class": null,
+    "device_class": "duration",
     "state_class": null,
-    "unit": null
+    "unit": "min"
    },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:thermalDisinfect:time"
@@ -476,9 +476,9 @@
    "original_name": "Hot water 3 – Time",
    "platform": "sensor",
    "statistics": {
-    "device_class": null,
+    "device_class": "duration",
     "state_class": null,
-    "unit": null
+    "unit": "min"
    },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw3:thermalDisinfect:time"
@@ -571,9 +571,9 @@
    "original_name": "Hot water 4 – Time",
    "platform": "sensor",
    "statistics": {
-    "device_class": null,
+    "device_class": "duration",
     "state_class": null,
-    "unit": null
+    "unit": "min"
    },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw4:thermalDisinfect:time"
