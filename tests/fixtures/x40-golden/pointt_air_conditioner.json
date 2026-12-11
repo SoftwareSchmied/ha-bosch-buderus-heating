@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.air_conditioner_solar_operation",
    "original_name": "Solar operation",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "aircon_solar_operation",
    "unique_id": "gateway-one:pv:enable"
   },

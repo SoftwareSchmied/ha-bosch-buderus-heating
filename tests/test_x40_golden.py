@@ -27,7 +27,15 @@ Recorded per plant (``tests/fixtures/x40-golden/<plant>.json``):
 
 - ``entities``: entity registry entries of the entry (platform, unique ID,
   entity ID, device identifiers, category, disabled_by, translation key,
-  original name);
+  original name); a disabled entity has no state, so its row also keeps what
+  decides its long-term statistics (``statistics``: unit, state class and
+  device class from the entity registry; STATS nit 1). They are compared
+  while the entity is disabled before and after; a disabled entity whose row
+  has none yet is a difference. ``X40_GOLDEN_STATISTICS=1`` adds only these
+  missing ``statistics`` to the golden files (from the running code, on the
+  Home Assistant of the golden files) and fails on purpose; it changes
+  nothing else. A change of them is a named exception (``changed_entity``,
+  name ``statistics``);
 - ``devices``: device registry entries (identifiers, parent, name, model,
   manufacturer, versions; never a serial number);
 - ``states``: state and every attribute of each enabled entity after the cycle;
@@ -227,6 +235,9 @@ RECORDED_AT = "7eb6094"
 GATEWAY_ID = "gateway-one"
 DEFAULT_GATEWAY = Gateway(GATEWAY_ID)
 UPDATE = os.environ.get("X40_GOLDEN_UPDATE") == "1"
+# STATS nit 1: add only the missing statistics of disabled entities.
+ADD_STATISTICS = os.environ.get("X40_GOLDEN_STATISTICS") == "1"
+STATISTICS = "statistics"
 
 # ----------------------------------------------------------------- allowances
 # Empty on the baseline. Extend only with what the plant model is meant to
@@ -3305,18 +3316,19 @@ def _snapshot(
             )
             if area is not None:
                 areas[key] = slugify(area.name)
-        entity_rows.append(
-            {
-                "platform": item.domain,
-                "unique_id": unique_id,
-                "entity_id": item.entity_id,
-                "device": identifiers(item.device_id),
-                "entity_category": _plain(item.entity_category),
-                "disabled_by": _plain(item.disabled_by),
-                "translation_key": item.translation_key,
-                "original_name": item.original_name,
-            }
-        )
+        row = {
+            "platform": item.domain,
+            "unique_id": unique_id,
+            "entity_id": item.entity_id,
+            "device": identifiers(item.device_id),
+            "entity_category": _plain(item.entity_category),
+            "disabled_by": _plain(item.disabled_by),
+            "translation_key": item.translation_key,
+            "original_name": item.original_name,
+        }
+        if item.disabled_by is not None:
+            row[STATISTICS] = statistics_of(item)
+        entity_rows.append(row)
         counts = {
             phase: counter[item.entity_id]
             for phase, counter in sorted(writes.phases.items())
@@ -3750,6 +3762,22 @@ def _fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     )
 
 
+def statistics_of(item: er.RegistryEntry) -> dict[str, Any]:
+    """What decides the long-term statistics of an entity, from its registry
+    entry (a disabled entity has no state that shows it)."""
+    return {
+        "unit": item.unit_of_measurement,
+        "state_class": (item.capabilities or {}).get("state_class"),
+        "device_class": item.original_device_class,
+    }
+
+
+def _both_disabled(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    return (
+        before.get("disabled_by") is not None and after.get("disabled_by") is not None
+    )
+
+
 def _entity_differences(
     expected: dict[str, Any], actual: dict[str, Any], new: tuple[str, ...]
 ) -> list[Difference]:
@@ -3763,6 +3791,8 @@ def _entity_differences(
         found += [
             Difference("entity_changed", key, name, row.get(name), after[key].get(name))
             for name in _fields(row, after[key])
+            # The statistics of an enabled entity are in its state.
+            if name != STATISTICS or _both_disabled(row, after[key])
         ]
     found += [
         Difference("new_entity", key)
@@ -4191,6 +4221,27 @@ def _path(name: str) -> Path:
     return GOLDEN / f"{name}.json"
 
 
+def _write(name: str, golden: dict[str, Any]) -> None:
+    text = json.dumps(golden, indent=1, sort_keys=True, ensure_ascii=False)
+    GOLDEN.mkdir(exist_ok=True)
+    _path(name).write_bytes((text + "\n").encode("utf-8"))
+
+
+def add_statistics(expected: dict[str, Any], actual: dict[str, Any]) -> int:
+    """STATS nit 1: the statistics of each entity disabled in both whose
+    golden row has none yet, from the actual row; nothing else changes.
+    Returns how many rows got them."""
+    after = {_key(row["platform"], row["unique_id"]): row for row in actual["entities"]}
+    added = 0
+    for row in expected["entities"]:
+        current = after.get(_key(row["platform"], row["unique_id"]))
+        if STATISTICS in row or current is None or not _both_disabled(row, current):
+            continue
+        row[STATISTICS] = current[STATISTICS]
+        added += 1
+    return added
+
+
 def _provenance(plant: Plant) -> dict[str, Any]:
     source = plant.source.split(" ")[0]
     stated: dict[str, Any] = {}
@@ -4239,16 +4290,16 @@ async def test_the_plant_matches_the_state_before_the_plant_model(
             assert shown is HA_TEMPERATURE_UNIT[domain], f"{key}: temperature_unit"
     if UPDATE:
         assert HA_AS_RECORDED, "record only on the Home Assistant of the golden files"
-        text = json.dumps(
-            {"provenance": _provenance(plant), **actual},
-            indent=1,
-            sort_keys=True,
-            ensure_ascii=False,
-        )
-        GOLDEN.mkdir(exist_ok=True)
-        _path(name).write_bytes((text + "\n").encode("utf-8"))
+        _write(name, {"provenance": _provenance(plant), **actual})
         pytest.fail(f"{name}: golden file written; run again without X40_GOLDEN_UPDATE")
     expected = json.loads(_path(name).read_text(encoding="utf-8"))
+    if ADD_STATISTICS and (added := add_statistics(expected, actual)):
+        assert HA_AS_RECORDED, "record only on the Home Assistant of the golden files"
+        _write(name, expected)
+        pytest.fail(
+            f"{name}: statistics of {added} disabled entities added; run again"
+            " without X40_GOLDEN_STATISTICS"
+        )
     found = differences(name, expected, actual)
     assert not found, f"{name}:\n" + "\n".join(found)
     # Every heat generator sensor of every plant keeps to contract 1.
@@ -4662,6 +4713,79 @@ def _small() -> dict[str, Any]:
             "local": None,
         },
     }
+
+
+_TIME = "gw:dhw1:thermalDisinfect:time"
+_MINUTES = {"unit": "min", "state_class": "measurement", "device_class": "duration"}
+_CLOCK = {"unit": None, "state_class": None, "device_class": None}
+
+
+def _with_disabled(statistics: dict[str, Any] | None) -> dict[str, Any]:
+    """The small snapshot with a disabled sensor (no state)."""
+    snapshot = _small()
+    row = {
+        "platform": "sensor",
+        "unique_id": _TIME,
+        "entity_id": "sensor.t",
+        "translation_key": None,
+        "disabled_by": "integration",
+    }
+    if statistics is not None:
+        row[STATISTICS] = statistics
+    snapshot["entities"].append(row)
+    return snapshot
+
+
+def _compare_statistics(base: dict[str, Any]) -> None:
+    assert differences("rrc_dhw", base, copy.deepcopy(base)) == []
+    changed = f"entity changed: sensor {_TIME}: statistics"
+    assert differences("rrc_dhw", base, _with_disabled(_CLOCK)) == [changed]
+    # Enabled now: its state shows them; the change is the enabled entity.
+    enabled = _with_disabled(None)
+    enabled["entities"][-1]["disabled_by"] = None
+    assert differences("rrc_dhw", base, enabled) == [
+        f"entity changed: sensor {_TIME}: disabled_by"
+    ]
+    assert differences("rrc_dhw", enabled, base) == [
+        f"entity changed: sensor {_TIME}: disabled_by"
+    ]
+    # A disabled entity whose golden row has none yet is a difference.
+    assert differences("rrc_dhw", _with_disabled(None), base) == [changed]
+
+
+def test_the_statistics_of_a_disabled_entity_are_compared() -> None:
+    """STATS nit 1: unit, state class and device class of a disabled entity
+    (it has no state that would show them)."""
+    base = _with_disabled(_MINUTES)
+    with _named():
+        _compare_statistics(base)
+    # A change of them is a named exception.
+    clock = GoldenException(
+        "X1",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_entity",
+                _TIME,
+                name=STATISTICS,
+                before=_MINUTES,
+                after=_CLOCK,
+            ),
+        ),
+        "The start time is a time of day.",
+    )
+    with _named(clock):
+        assert differences("rrc_dhw", base, _with_disabled(_CLOCK)) == []
+        assert differences("rrc_dhw", base, _with_disabled({**_CLOCK, "unit": "h"}))
+    # X40_GOLDEN_STATISTICS adds only what is missing.
+    unrecorded = _with_disabled(None)
+    assert add_statistics(unrecorded, base) == 1
+    assert unrecorded == base
+    assert add_statistics(unrecorded, _with_disabled(_CLOCK)) == 0
+    assert unrecorded == base
+    enabled = _with_disabled(None)
+    enabled["entities"][-1]["disabled_by"] = None
+    assert add_statistics(_with_disabled(None), enabled) == 0
 
 
 def _step(value: int) -> dict[str, Any]:

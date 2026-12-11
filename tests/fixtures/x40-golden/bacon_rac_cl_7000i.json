@@ -91,6 +91,11 @@
    "entity_id": "sensor.appliance_rial_a_total_electrical_energy_cooling",
    "original_name": "Total electrical energy (cooling)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": "bacon_rac_energy_cooling",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:rac_energy_cooling"
   },
@@ -106,6 +111,11 @@
    "entity_id": "sensor.appliance_rial_a_total_electrical_energy_dehumidifying",
    "original_name": "Total electrical energy (dehumidifying)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": "bacon_rac_energy_dry",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:rac_energy_dry"
   },
@@ -121,6 +131,11 @@
    "entity_id": "sensor.appliance_rial_a_total_electrical_energy_fan_only",
    "original_name": "Total electrical energy (fan only)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": "bacon_rac_energy_fan",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:rac_energy_fan"
   },
@@ -136,6 +151,11 @@
    "entity_id": "sensor.appliance_rial_a_total_thermal_output_cooling",
    "original_name": "Total thermal output (cooling)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": "bacon_rac_energy_heat_output_cooling",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:rac_energy_heat_output_cooling"
   },
@@ -151,6 +171,11 @@
    "entity_id": "sensor.appliance_rial_a_total_thermal_output_heating",
    "original_name": "Total thermal output (heating)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": "bacon_rac_energy_heat_output_heating",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:rac_energy_heat_output_heating"
   },
@@ -166,6 +191,11 @@
    "entity_id": "sensor.appliance_rial_a_total_electrical_energy_heating",
    "original_name": "Total electrical energy (heating)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": "bacon_rac_energy_heating",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:rac_energy_heating"
   }

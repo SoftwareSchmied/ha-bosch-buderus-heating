@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_5",
    "original_name": null,
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "circuit_1_flow_below_range",
    "unique_id": "000123:circuit_1_flow_below_range"
   },
@@ -45,6 +50,11 @@
    "entity_id": "binary_sensor.heating_2",
    "original_name": null,
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "000123:cloud_control"
   },
@@ -90,6 +100,11 @@
    "entity_id": "binary_sensor.heating_4",
    "original_name": null,
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "primary_flow_below_range",
    "unique_id": "000123:primary_flow_below_range"
   },
@@ -195,6 +210,11 @@
    "entity_id": "sensor.heating_hot_water_1_extra_hot_water_remaining_time_cloud",
    "original_name": "Hot water 1 – Extra hot water remaining time (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "000123:dhwCircuits:dhw1:chargeRemainingTime:source_cloud"
   },
@@ -210,6 +230,11 @@
    "entity_id": "sensor.heating_hot_water_1_extra_hot_water_remaining_time_local",
    "original_name": "Hot water 1 – Extra hot water remaining time (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "000123:dhwCircuits:dhw1:chargeRemainingTime:source_local"
   },
@@ -240,6 +265,11 @@
    "entity_id": "sensor.heating_hot_water_1_current_setpoint_cloud",
    "original_name": "Hot water 1 – Current setpoint (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:dhwCircuits:dhw1:currentSetpoint:source_cloud"
   },
@@ -255,6 +285,11 @@
    "entity_id": "sensor.heating_hot_water_1_current_setpoint_local",
    "original_name": "Hot water 1 – Current setpoint (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:dhwCircuits:dhw1:currentSetpoint:source_local"
   },
@@ -285,6 +320,11 @@
    "entity_id": "sensor.heating_hot_water_1_current_temperature_level_cloud",
    "original_name": "Hot water 1 – Current temperature level (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_temperature_level",
    "unique_id": "000123:dhwCircuits:dhw1:currentTemperatureLevel:source_cloud"
   },
@@ -300,6 +340,11 @@
    "entity_id": "sensor.heating_hot_water_1_current_temperature_level_local",
    "original_name": "Hot water 1 – Current temperature level (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_temperature_level",
    "unique_id": "000123:dhwCircuits:dhw1:currentTemperatureLevel:source_local"
   },
@@ -315,6 +360,11 @@
    "entity_id": "sensor.heating_gateway_brand",
    "original_name": "Gateway – Brand",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:brand"
   },
@@ -330,6 +380,11 @@
    "entity_id": "sensor.heating_gateway_brand_cloud",
    "original_name": "Gateway – Brand (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:brand:source_cloud"
   },
@@ -345,6 +400,11 @@
    "entity_id": "sensor.heating_gateway_brand_local",
    "original_name": "Gateway – Brand (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:brand:source_local"
   },
@@ -420,6 +480,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_operating_status_cloud",
    "original_name": "Heating circuit 1 – Operating status (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_overall_status",
    "unique_id": "000123:gateway:heating_status:source_cloud"
   },
@@ -435,6 +500,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_operating_status_local",
    "original_name": "Heating circuit 1 – Operating status (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_overall_status",
    "unique_id": "000123:gateway:heating_status:source_local"
   },
@@ -495,6 +565,11 @@
    "entity_id": "sensor.heating_hot_water_1_operating_status_cloud",
    "original_name": "Hot water 1 – Operating status (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_overall_status",
    "unique_id": "000123:gateway:hot_water_status:source_cloud"
   },
@@ -510,6 +585,11 @@
    "entity_id": "sensor.heating_hot_water_1_operating_status_local",
    "original_name": "Hot water 1 – Operating status (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_overall_status",
    "unique_id": "000123:gateway:hot_water_status:source_local"
   },
@@ -540,6 +620,11 @@
    "entity_id": "sensor.heating_hot_water_1_hot_water_temperature_cloud",
    "original_name": "Hot water 1 – Hot water temperature (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:hot_water_temperature:source_cloud"
   },
@@ -555,6 +640,11 @@
    "entity_id": "sensor.heating_hot_water_1_hot_water_temperature_local",
    "original_name": "Hot water 1 – Hot water temperature (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:hot_water_temperature:source_local"
   },
@@ -585,6 +675,11 @@
    "entity_id": "sensor.heating_heat_pump_current_modulation_cloud",
    "original_name": "Heat pump – Current modulation (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:modulation:source_cloud"
   },
@@ -600,6 +695,11 @@
    "entity_id": "sensor.heating_heat_pump_current_modulation_local",
    "original_name": "Heat pump – Current modulation (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:modulation:source_local"
   },
@@ -630,6 +730,11 @@
    "entity_id": "sensor.heating_system_outdoor_temperature_cloud",
    "original_name": "System – Outdoor temperature (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:outdoor_temperature:source_cloud"
   },
@@ -645,6 +750,11 @@
    "entity_id": "sensor.heating_system_outdoor_temperature_local",
    "original_name": "System – Outdoor temperature (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:outdoor_temperature:source_local"
   },
@@ -675,6 +785,11 @@
    "entity_id": "sensor.heating_heat_pump_return_to_the_heat_source_cloud",
    "original_name": "Heat pump – Return to the heat source (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:return_temperature:source_cloud"
   },
@@ -690,6 +805,11 @@
    "entity_id": "sensor.heating_heat_pump_return_to_the_heat_source_local",
    "original_name": "Heat pump – Return to the heat source (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:return_temperature:source_local"
   },
@@ -720,6 +840,11 @@
    "entity_id": "sensor.heating_heat_pump_system_supply_temperature_t0_cloud",
    "original_name": "Heat pump – System supply temperature (T0) (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:supply_temperature:source_cloud"
   },
@@ -735,6 +860,11 @@
    "entity_id": "sensor.heating_heat_pump_system_supply_temperature_t0_local",
    "original_name": "Heat pump – System supply temperature (T0) (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:supply_temperature:source_local"
   },
@@ -765,6 +895,11 @@
    "entity_id": "sensor.heating_heat_pump_system_pressure_cloud",
    "original_name": "Heat pump – System pressure (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": null,
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:system_pressure:source_cloud"
   },
@@ -780,6 +915,11 @@
    "entity_id": "sensor.heating_heat_pump_system_pressure_local",
    "original_name": "Heat pump – System pressure (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "pressure",
+    "state_class": null,
+    "unit": "bar"
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:system_pressure:source_local"
   },
@@ -825,6 +965,11 @@
    "entity_id": "sensor.heating_gateway_firmware_version",
    "original_name": "Gateway – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:versionFirmware"
   },
@@ -840,6 +985,11 @@
    "entity_id": "sensor.heating_gateway_firmware_version_cloud",
    "original_name": "Gateway – Firmware version (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:versionFirmware:source_cloud"
   },
@@ -855,6 +1005,11 @@
    "entity_id": "sensor.heating_gateway_firmware_version_local",
    "original_name": "Gateway – Firmware version (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:versionFirmware:source_local"
   },
@@ -870,6 +1025,11 @@
    "entity_id": "sensor.heating_gateway_hardware_version",
    "original_name": "Gateway – Hardware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:versionHardware"
   },
@@ -885,6 +1045,11 @@
    "entity_id": "sensor.heating_gateway_hardware_version_cloud",
    "original_name": "Gateway – Hardware version (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:versionHardware:source_cloud"
   },
@@ -900,6 +1065,11 @@
    "entity_id": "sensor.heating_gateway_hardware_version_local",
    "original_name": "Gateway – Hardware version (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:gateway:versionHardware:source_local"
   },
@@ -930,6 +1100,11 @@
    "entity_id": "sensor.heating_heat_pump_auxiliary_heater_status_cloud",
    "original_name": "Heat pump – Auxiliary heater status (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "electric_auxiliary_heater_status",
    "unique_id": "000123:heatSources:Source:eHeater:status:source_cloud"
   },
@@ -945,6 +1120,11 @@
    "entity_id": "sensor.heating_heat_pump_auxiliary_heater_status_local",
    "original_name": "Heat pump – Auxiliary heater status (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "electric_auxiliary_heater_status",
    "unique_id": "000123:heatSources:Source:eHeater:status:source_local"
   },
@@ -990,6 +1170,11 @@
    "entity_id": "sensor.heating_heat_pump_number_of_defrosts_calculated",
    "original_name": "Heat pump – Number of defrosts (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": "calculated_defrost_count",
    "unique_id": "000123:heatSources:calculated_defrost_count"
   },
@@ -1005,6 +1190,11 @@
    "entity_id": "sensor.heating_heat_pump_total_defrost_time_calculated",
    "original_name": "Heat pump – Total defrost time (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "total_increasing",
+    "unit": "min"
+   },
    "translation_key": "calculated_defrost_duration",
    "unique_id": "000123:heatSources:calculated_defrost_duration"
   },
@@ -1020,6 +1210,11 @@
    "entity_id": "sensor.heating_heat_pump_electricity_during_defrosting_calculated",
    "original_name": "Heat pump – Electricity during defrosting (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_defrost_electricity",
    "unique_id": "000123:heatSources:calculated_defrost_electricity"
   },
@@ -1035,6 +1230,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_withdrawn_by_defrosting_calculated",
    "original_name": "Heat pump – Heat withdrawn by defrosting (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_defrost_heat_withdrawn",
    "unique_id": "000123:heatSources:calculated_defrost_heat_withdrawn"
   },
@@ -1110,6 +1310,11 @@
    "entity_id": "sensor.heating_heat_pump_energy_management_status_cloud",
    "original_name": "Heat pump – Energy management status (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "energy_management_status",
    "unique_id": "000123:heatSources:emStatus:source_cloud"
   },
@@ -1125,6 +1330,11 @@
    "entity_id": "sensor.heating_heat_pump_energy_management_status_local",
    "original_name": "Heat pump – Energy management status (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "energy_management_status",
    "unique_id": "000123:heatSources:emStatus:source_local"
   },
@@ -1140,6 +1350,11 @@
    "entity_id": "sensor.heating_heat_pump_net_heat_heating_calculated",
    "original_name": "Heat pump – Net heat heating (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_net_heat",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_net_heat"
   },
@@ -1155,6 +1370,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_this_month_calculated",
    "original_name": "Heat pump – Heating – Performance factor this month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_current_month"
   },
@@ -1170,6 +1390,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_this_year_calculated",
    "original_name": "Heat pump – Heating – Performance factor this year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_current_year"
   },
@@ -1185,6 +1410,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_previous_month_calculated",
    "original_name": "Heat pump – Heating – Performance factor previous month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_previous_month"
   },
@@ -1200,6 +1430,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_previous_year_calculated",
    "original_name": "Heat pump – Heating – Performance factor previous year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_previous_year"
   },
@@ -1215,6 +1450,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_since_commissioning_calculated",
    "original_name": "Heat pump – Heating – Performance factor since commissioning (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_since_commissioning"
   },
@@ -1230,6 +1470,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_today_calculated",
    "original_name": "Heat pump – Heating – Performance factor today (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_today"
   },
@@ -1245,6 +1490,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_performance_factor_yesterday_calculated",
    "original_name": "Heat pump – Heating – Performance factor yesterday (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:chConsumption:calculated_performance_factor_yesterday"
   },
@@ -1290,6 +1540,11 @@
    "entity_id": "sensor.heating_heat_pump_heating_environmental_energy_calculated",
    "original_name": "Heat pump – Heating – Environmental energy (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:emon:chConsumption:environmental_energy"
   },
@@ -1335,6 +1590,11 @@
    "entity_id": "sensor.heating_heat_pump_net_heat_hot_water_calculated",
    "original_name": "Heat pump – Net heat hot water (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_net_heat",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_net_heat"
   },
@@ -1350,6 +1610,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_this_month_calculated",
    "original_name": "Heat pump – Hot water – Performance factor this month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_current_month"
   },
@@ -1365,6 +1630,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_this_year_calculated",
    "original_name": "Heat pump – Hot water – Performance factor this year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_current_year"
   },
@@ -1380,6 +1650,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_previous_month_calculated",
    "original_name": "Heat pump – Hot water – Performance factor previous month (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_previous_month"
   },
@@ -1395,6 +1670,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_previous_year_calculated",
    "original_name": "Heat pump – Hot water – Performance factor previous year (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_previous_year"
   },
@@ -1410,6 +1690,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_since_commissioning_calculated",
    "original_name": "Heat pump – Hot water – Performance factor since commissioning (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_since_commissioning"
   },
@@ -1425,6 +1710,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_today_calculated",
    "original_name": "Heat pump – Hot water – Performance factor today (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_today"
   },
@@ -1440,6 +1730,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_performance_factor_yesterday_calculated",
    "original_name": "Heat pump – Hot water – Performance factor yesterday (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": "calculated_performance_factor",
    "unique_id": "000123:heatSources:emon:dhwConsumption:calculated_performance_factor_yesterday"
   },
@@ -1485,6 +1780,11 @@
    "entity_id": "sensor.heating_heat_pump_hot_water_environmental_energy_calculated",
    "original_name": "Heat pump – Hot water – Environmental energy (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total",
+    "unit": "kWh"
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:emon:dhwConsumption:environmental_energy"
   },
@@ -1500,6 +1800,11 @@
    "entity_id": "sensor.heating_heat_pump_net_heat_total_calculated",
    "original_name": "Heat pump – Net heat total (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "calculated_net_heat",
    "unique_id": "000123:heatSources:emon:totalConsumption:calculated_net_heat"
   },
@@ -1650,6 +1955,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_source_active",
    "original_name": "Heat pump – Heat source active",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:heatSources:flameStatus"
   },
@@ -1665,6 +1975,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_source_active_cloud",
    "original_name": "Heat pump – Heat source active (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:heatSources:flameStatus:source_cloud"
   },
@@ -1680,6 +1995,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_source_active_local",
    "original_name": "Heat pump – Heat source active (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:heatSources:flameStatus:source_local"
   },
@@ -1710,6 +2030,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_pump_type",
    "original_name": "Heat pump – Heat pump type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_pump_type",
    "unique_id": "000123:heatSources:hs1:heatPumpType"
   },
@@ -1725,6 +2050,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_pump_type_cloud",
    "original_name": "Heat pump – Heat pump type (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_pump_type",
    "unique_id": "000123:heatSources:hs1:heatPumpType:source_cloud"
   },
@@ -1740,6 +2070,11 @@
    "entity_id": "sensor.heating_heat_pump_heat_pump_type_local",
    "original_name": "Heat pump – Heat pump type (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_pump_type",
    "unique_id": "000123:heatSources:hs1:heatPumpType:source_local"
   },
@@ -1800,6 +2135,11 @@
    "entity_id": "sensor.heating_heat_pump_number_of_starts_pool_heating",
    "original_name": "Heat pump – Number of starts Pool heating",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:hs1:numberOfStarts:pool"
   },
@@ -1845,6 +2185,11 @@
    "entity_id": "sensor.heating_heat_pump_condenser_outlet_temperature_tc3_cloud",
    "original_name": "Heat pump – Condenser outlet temperature (TC3) (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:hs1:supplyFlowCondenserTemp:source_cloud"
   },
@@ -1860,6 +2205,11 @@
    "entity_id": "sensor.heating_heat_pump_condenser_outlet_temperature_tc3_local",
    "original_name": "Heat pump – Condenser outlet temperature (TC3) (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:hs1:supplyFlowCondenserTemp:source_local"
   },
@@ -1935,6 +2285,11 @@
    "entity_id": "sensor.heating_heat_pump_number_of_starts",
    "original_name": "Heat pump – Number of starts",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:numberOfStarts"
   },
@@ -1950,6 +2305,11 @@
    "entity_id": "sensor.heating_heat_pump_total_system_runtime",
    "original_name": "Heat pump – Total system runtime",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "total_increasing",
+    "unit": "h"
+   },
    "translation_key": null,
    "unique_id": "000123:heatSources:workingTime:totalSystem"
   },
@@ -1995,6 +2355,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_target_temperature_cloud",
    "original_name": "Heating circuit 1 – Target temperature (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatingCircuits:hc1:currentRoomSetpoint:source_cloud"
   },
@@ -2010,6 +2375,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_target_temperature_local",
    "original_name": "Heating circuit 1 – Target temperature (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatingCircuits:hc1:currentRoomSetpoint:source_local"
   },
@@ -2040,6 +2410,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_summer_winter_mode_cloud",
    "original_name": "Heating circuit 1 – Summer/winter mode (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_summer_winter_mode",
    "unique_id": "000123:heatingCircuits:hc1:currentSuWiMode:source_cloud"
   },
@@ -2055,6 +2430,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_summer_winter_mode_local",
    "original_name": "Heating circuit 1 – Summer/winter mode (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_summer_winter_mode",
    "unique_id": "000123:heatingCircuits:hc1:currentSuWiMode:source_local"
   },
@@ -2070,6 +2450,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_maximum_supply_temperature",
    "original_name": "Heating circuit 1 – Maximum supply temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatingCircuits:hc1:maxFlowTemp"
   },
@@ -2085,6 +2470,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_maximum_supply_temperature_cloud",
    "original_name": "Heating circuit 1 – Maximum supply temperature (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatingCircuits:hc1:maxFlowTemp:source_cloud"
   },
@@ -2100,6 +2490,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_maximum_supply_temperature_local",
    "original_name": "Heating circuit 1 – Maximum supply temperature (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:heatingCircuits:hc1:maxFlowTemp:source_local"
   },
@@ -2130,6 +2525,11 @@
    "entity_id": "sensor.heating_room_device_uhc_room_controller_assignment",
    "original_name": "Room device uhc – Room controller assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:devices:uhc:assignedTo"
   },
@@ -2160,6 +2560,11 @@
    "entity_id": "sensor.heating_gateway_data_processing_status",
    "original_name": "Gateway – Data processing status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:gateway:dataProcessing:status"
   },
@@ -2220,6 +2625,11 @@
    "entity_id": "sensor.heating_heat_pump_cylinder_temperature_tw1",
    "original_name": "Heat pump – Cylinder temperature (TW1)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:heatSources:dhw:cylinderTemperature"
   },
@@ -2250,6 +2660,11 @@
    "entity_id": "sensor.heating_heat_pump_auxiliary_heater_power_coarse",
    "original_name": "Heat pump – Auxiliary heater power (coarse)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "power",
+    "state_class": "measurement",
+    "unit": "kW"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:heatSources:eHeater:powerElecActualLowResolution"
   },
@@ -2265,6 +2680,11 @@
    "entity_id": "sensor.heating_heat_pump_external_input_1",
    "original_name": "Heat pump – External input 1",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:heatSources:externalInputs:input1:state"
   },
@@ -2280,6 +2700,11 @@
    "entity_id": "sensor.heating_heat_pump_external_input_2",
    "original_name": "Heat pump – External input 2",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:heatSources:externalInputs:input2:state"
   },
@@ -2295,6 +2720,11 @@
    "entity_id": "sensor.heating_heat_pump_external_input_3",
    "original_name": "Heat pump – External input 3",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:heatSources:externalInputs:input3:state"
   },
@@ -2310,6 +2740,11 @@
    "entity_id": "sensor.heating_heat_pump_external_input_4",
    "original_name": "Heat pump – External input 4",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:heatSources:externalInputs:input4:state"
   },
@@ -2355,6 +2790,11 @@
    "entity_id": "sensor.heating_heat_pump_compressor_speed",
    "original_name": "Heat pump – Compressor speed",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:heatSources:hs1:refrigerant:compressorActualSpeed"
   },
@@ -2370,6 +2810,11 @@
    "entity_id": "sensor.heating_heat_pump_compressor_electric_power_refrigerant_circuit",
    "original_name": "Heat pump – Compressor electric power (refrigerant circuit)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "power",
+    "state_class": "measurement",
+    "unit": "W"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:heatSources:hs1:refrigerant:compressorElecPowerActual"
   },
@@ -2385,6 +2830,11 @@
    "entity_id": "sensor.heating_heat_pump_compressor_temperature",
    "original_name": "Heat pump – Compressor temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:heatSources:hs1:refrigerant:compressorTemp"
   },
@@ -2445,6 +2895,11 @@
    "entity_id": "sensor.heating_heat_pump_liquid_line_temperature_cooling_tr4",
    "original_name": "Heat pump – Liquid line temperature cooling (TR4)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:heatSources:hs1:refrigerant:liquidPipeCoolingTemp"
   },
@@ -2550,6 +3005,11 @@
    "entity_id": "sensor.heating_system_eebus_commissioning_status",
    "original_name": "System – EEBus commissioning status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_eebus_commissioning",
    "unique_id": "000123:local_only:signals:GWEEBUS.CommissioningStatus"
   },
@@ -2565,6 +3025,11 @@
    "entity_id": "sensor.heating_system_eebus_status",
    "original_name": "System – EEBus status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_eebus_status",
    "unique_id": "000123:local_only:signals:GWEEBUS.Status"
   },
@@ -2580,6 +3045,11 @@
    "entity_id": "sensor.heating_system_signal_sc_dhw1_holidayautotd",
    "original_name": "System – Signal SC.DHW1.HolidayAutoTD",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SC.DHW1.HolidayAutoTD"
   },
@@ -2595,6 +3065,11 @@
    "entity_id": "sensor.heating_system_hot_water_holiday_mode",
    "original_name": "System – Hot water holiday mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_dhw_holiday_mode",
    "unique_id": "000123:local_only:signals:SC.DHW1.HolidayModeNew"
   },
@@ -2610,6 +3085,11 @@
    "entity_id": "sensor.heating_system_hot_water_extra_active_setpoint_logic",
    "original_name": "System – Hot water extra active (setpoint logic)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SC.DHW1.SD.ExtraActive"
   },
@@ -2640,6 +3120,11 @@
    "entity_id": "sensor.heating_system_signal_sc_hc1_fpd_active",
    "original_name": "System – Signal SC.HC1.FPD.Active",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SC.HC1.FPD.Active"
   },
@@ -2655,6 +3140,11 @@
    "entity_id": "sensor.heating_system_supply_setpoint_hc1_signal",
    "original_name": "System – Supply setpoint HC1 (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.HC1.FlowTempSetp"
   },
@@ -2670,6 +3160,11 @@
    "entity_id": "sensor.heating_system_holiday_mode_hc1",
    "original_name": "System – Holiday mode HC1",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.HC1.HolidayMode"
   },
@@ -2685,6 +3180,11 @@
    "entity_id": "sensor.heating_system_maximum_supply_temperature_hc1_signal",
    "original_name": "System – Maximum supply temperature HC1 (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.HC1.MaxFlowTempSetp"
   },
@@ -2700,6 +3200,11 @@
    "entity_id": "sensor.heating_system_current_room_setpoint_hc1_signal",
    "original_name": "System – Current room setpoint HC1 (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.HC1.RTSD.CurrentRoomTempSetp"
   },
@@ -2715,6 +3220,11 @@
    "entity_id": "sensor.heating_system_signal_sc_hc1_rtsd_preventionecomodeactive",
    "original_name": "System – Signal SC.HC1.RTSD.PreventionEcoModeActive",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SC.HC1.RTSD.PreventionEcoModeActive"
   },
@@ -2730,6 +3240,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_1_state",
    "original_name": "System – Holiday slot 1 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.1.State"
   },
@@ -2745,6 +3260,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_2_state",
    "original_name": "System – Holiday slot 2 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.2.State"
   },
@@ -2760,6 +3280,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_3_state",
    "original_name": "System – Holiday slot 3 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.3.State"
   },
@@ -2775,6 +3300,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_4_state",
    "original_name": "System – Holiday slot 4 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.4.State"
   },
@@ -2790,6 +3320,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_5_state",
    "original_name": "System – Holiday slot 5 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.5.State"
   },
@@ -2805,6 +3340,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_6_state",
    "original_name": "System – Holiday slot 6 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.6.State"
   },
@@ -2820,6 +3360,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_7_state",
    "original_name": "System – Holiday slot 7 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.7.State"
   },
@@ -2835,6 +3380,11 @@
    "entity_id": "sensor.heating_system_holiday_slot_8_state",
    "original_name": "System – Holiday slot 8 state",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_holiday_slot",
    "unique_id": "000123:local_only:signals:SC.HolidayNew.8.State"
   },
@@ -2850,6 +3400,11 @@
    "entity_id": "sensor.heating_system_installation_date_day",
    "original_name": "System – Installation date (day)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.InstallationDate.Day"
   },
@@ -2865,6 +3420,11 @@
    "entity_id": "sensor.heating_system_installation_date_month",
    "original_name": "System – Installation date (month)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.InstallationDate.Month"
   },
@@ -2880,6 +3440,11 @@
    "entity_id": "sensor.heating_system_installation_date_year",
    "original_name": "System – Installation date (year)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.InstallationDate.Year"
   },
@@ -2895,6 +3460,11 @@
    "entity_id": "sensor.heating_system_signal_sc_rtc_relativetimer",
    "original_name": "System – Signal SC.RTC.RelativeTimer",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SC.RTC.RelativeTimer"
   },
@@ -2925,6 +3495,11 @@
    "entity_id": "sensor.heating_system_air_purge_mode_active",
    "original_name": "System – Air purge mode active",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.AirPurgeModeActive"
   },
@@ -2940,6 +3515,11 @@
    "entity_id": "sensor.heating_system_primary_heating_pump_modulation_pc0_signal",
    "original_name": "System – Primary heating pump modulation (PC0, signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CHPumpModulation"
   },
@@ -2955,6 +3535,11 @@
    "entity_id": "sensor.heating_system_auxiliary_heater_blocked_externally",
    "original_name": "System – Auxiliary heater blocked externally",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.Additional.ExternBlocked"
   },
@@ -2970,6 +3555,11 @@
    "entity_id": "sensor.heating_system_heating_blocked_externally",
    "original_name": "System – Heating blocked externally",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.CH.ExternBlocked"
   },
@@ -3000,6 +3590,11 @@
    "entity_id": "sensor.heating_system_heating_circuit_pump_hc1_pc1",
    "original_name": "System – Heating circuit pump HC1 (PC1)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.CH.HC1PumpRelay"
   },
@@ -3045,6 +3640,11 @@
    "entity_id": "sensor.heating_system_hot_water_blocked_externally",
    "original_name": "System – Hot water blocked externally",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.DHW.ExternBlocked"
   },
@@ -3060,6 +3660,11 @@
    "entity_id": "sensor.heating_system_energy_management_lower_supply_setpoint",
    "original_name": "System – Energy management lower supply setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.EM.UsedLowerFlowTempSetp"
   },
@@ -3075,6 +3680,11 @@
    "entity_id": "sensor.heating_system_energy_management_upper_supply_setpoint",
    "original_name": "System – Energy management upper supply setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.EM.UsedUpperFlowTempSetp"
   },
@@ -3090,6 +3700,11 @@
    "entity_id": "sensor.heating_system_electric_auxiliary_heater_active_display",
    "original_name": "System – Electric auxiliary heater active (display)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HMI.AddElectricActive"
   },
@@ -3105,6 +3720,11 @@
    "entity_id": "sensor.heating_system_buzzer_active",
    "original_name": "System – Buzzer active",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HMI.BuzzerActive"
   },
@@ -3135,6 +3755,11 @@
    "entity_id": "sensor.heating_system_auxiliary_heater_alarm_input",
    "original_name": "System – Auxiliary heater alarm input",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.Additional.AlarmInput"
   },
@@ -3150,6 +3775,11 @@
    "entity_id": "sensor.heating_system_brine_temperature_too_low",
    "original_name": "System – Brine temperature too low",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.BrineTempHeatingLow"
   },
@@ -3180,6 +3810,11 @@
    "entity_id": "sensor.heating_system_primary_heating_pump_speed_pc0_signal",
    "original_name": "System – Primary heating pump speed (PC0, signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CHPumpSpeed"
   },
@@ -3195,6 +3830,11 @@
    "entity_id": "sensor.heating_system_collector_circuit_pressure_switch",
    "original_name": "System – Collector circuit pressure switch",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CollectorCircuitPressureSwitch"
   },
@@ -3210,6 +3850,11 @@
    "entity_id": "sensor.heating_system_compressor_blocked_externally",
    "original_name": "System – Compressor blocked externally",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CompressorExtBlocked"
   },
@@ -3240,6 +3885,11 @@
    "entity_id": "sensor.heating_system_compressor_speed_signal",
    "original_name": "System – Compressor speed (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CompressorSpeedActual"
   },
@@ -3255,6 +3905,11 @@
    "entity_id": "sensor.heating_system_maximum_compressor_speed",
    "original_name": "System – Maximum compressor speed",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CompressorSpeedMax"
   },
@@ -3270,6 +3925,11 @@
    "entity_id": "sensor.heating_system_compressor_start_temperature",
    "original_name": "System – Compressor start temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CompressorStartTemp"
   },
@@ -3285,6 +3945,11 @@
    "entity_id": "sensor.heating_system_compressor_running_heat_pump_signal",
    "original_name": "System – Compressor running (heat pump signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.CompressorStatus"
   },
@@ -3315,6 +3980,11 @@
    "entity_id": "sensor.heating_system_hot_water_electric_heater",
    "original_name": "System – Hot water electric heater",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.DHWHeater"
   },
@@ -3420,6 +4090,11 @@
    "entity_id": "sensor.heating_system_auxiliary_heater_stage_4",
    "original_name": "System – Auxiliary heater stage 4",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.ElectricalHeaterStep4"
   },
@@ -3465,6 +4140,11 @@
    "entity_id": "sensor.heating_system_signal_src_cuhp_hp1_g3relay",
    "original_name": "System – Signal SRC.CUHP.HP1.G3Relay",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.G3Relay"
   },
@@ -3480,6 +4160,11 @@
    "entity_id": "sensor.heating_system_compressor_start_up_sequence",
    "original_name": "System – Compressor start-up sequence",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.HeatUpSequence"
   },
@@ -3495,6 +4180,11 @@
    "entity_id": "sensor.heating_system_heating_cable",
    "original_name": "System – Heating cable",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.HeatingCable"
   },
@@ -3510,6 +4200,11 @@
    "entity_id": "sensor.heating_system_cooling_stopped_outdoor_temperature_too_high",
    "original_name": "System – Cooling stopped: outdoor temperature too high",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.HighOutdoorTempStopCooling"
   },
@@ -3525,6 +4220,11 @@
    "entity_id": "sensor.heating_system_heating_stopped_outdoor_temperature_too_high",
    "original_name": "System – Heating stopped: outdoor temperature too high",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.HighOutdoorTempStopHeating"
   },
@@ -3540,6 +4240,11 @@
    "entity_id": "sensor.heating_system_outdoor_temperature_above_permitted_range_heat_pump",
    "original_name": "System – Outdoor temperature above permitted range (heat pump)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.HighestPermittedAirTemp"
   },
@@ -3555,6 +4260,11 @@
    "entity_id": "sensor.heating_system_signal_src_cuhp_hp1_highestpermittedtemp",
    "original_name": "System – Signal SRC.CUHP.HP1.HighestPermittedTemp",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.HighestPermittedTemp"
   },
@@ -3585,6 +4295,11 @@
    "entity_id": "sensor.heating_system_cooling_stopped_outdoor_temperature_too_low",
    "original_name": "System – Cooling stopped: outdoor temperature too low",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.LowOutdoorTempStopCooling"
   },
@@ -3600,6 +4315,11 @@
    "entity_id": "sensor.heating_system_heating_stopped_outdoor_temperature_too_low",
    "original_name": "System – Heating stopped: outdoor temperature too low",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.LowOutdoorTempStopHeating"
   },
@@ -3615,6 +4335,11 @@
    "entity_id": "sensor.heating_system_outdoor_temperature_below_permitted_range_heat_pump",
    "original_name": "System – Outdoor temperature below permitted range (heat pump)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.LowestPermittedAirTemp"
   },
@@ -3630,6 +4355,11 @@
    "entity_id": "sensor.heating_system_signal_src_cuhp_hp1_lowestpermittedflowtemp",
    "original_name": "System – Signal SRC.CUHP.HP1.LowestPermittedFlowTemp",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.LowestPermittedFlowTemp"
   },
@@ -3645,6 +4375,11 @@
    "entity_id": "sensor.heating_system_minimum_cooling_supply_setpoint",
    "original_name": "System – Minimum cooling supply setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.MinCoolingTempSetpoint"
   },
@@ -3675,6 +4410,11 @@
    "entity_id": "sensor.heating_system_return_to_the_heat_pump_tc0_signal",
    "original_name": "System – Return to the heat pump (TC0, signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.ReturnTemp"
   },
@@ -3690,6 +4430,11 @@
    "entity_id": "sensor.heating_system_compressor_starts_cooling",
    "original_name": "System – Compressor starts cooling",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.Stats.CompStartsCooling"
   },
@@ -3750,6 +4495,11 @@
    "entity_id": "sensor.heating_system_compressor_start_delay",
    "original_name": "System – Compressor start delay",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "s"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.Timer.CompressorRestart"
   },
@@ -3765,6 +4515,11 @@
    "entity_id": "sensor.heating_system_thermal_disinfection_hold_timer",
    "original_name": "System – Thermal disinfection hold timer",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "s"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.HP1.Timer.TDWarmKeeping"
   },
@@ -3780,6 +4535,11 @@
    "entity_id": "sensor.heating_system_pump_pc0_connected_to_lin_bus",
    "original_name": "System – Pump PC0 connected to LIN bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.PC0ConnectedToLIN"
   },
@@ -3795,6 +4555,11 @@
    "entity_id": "sensor.heating_system_pump_pc1_connected_to_lin_bus",
    "original_name": "System – Pump PC1 connected to LIN bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.PC1ConnectedToLIN"
   },
@@ -3810,6 +4575,11 @@
    "entity_id": "sensor.heating_system_pump_pc2_connected_to_lin_bus",
    "original_name": "System – Pump PC2 connected to LIN bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.CUHP.PC2ConnectedToLIN"
   },
@@ -3855,6 +4625,11 @@
    "entity_id": "sensor.heating_system_controller_start_up_check",
    "original_name": "System – Controller start-up check",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "signal_startup_check",
    "unique_id": "000123:local_only:signals:SRC.CUHP.StartUpCheck"
   },
@@ -3870,6 +4645,11 @@
    "entity_id": "sensor.heating_system_controller_operating_time",
    "original_name": "System – Controller operating time",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "s"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.CUHP.Stats.ControlUnit"
   },
@@ -3885,6 +4665,11 @@
    "entity_id": "sensor.heating_system_heating_circuit_1_pump_request_pc1",
    "original_name": "System – Heating circuit 1 pump request (PC1)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.HC1.FlowCtrl.PumpRequest"
   },
@@ -3915,6 +4700,11 @@
    "entity_id": "sensor.heating_system_requested_supply_temperature_hc1_signal",
    "original_name": "System – Requested supply temperature HC1 (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.HC1.FlowCtrl.ReqFlowTemp"
   },
@@ -3930,6 +4720,11 @@
    "entity_id": "sensor.heating_system_hot_water_circulation_pump",
    "original_name": "System – Hot water circulation pump",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.IntDHW.CircPumpStatus"
   },
@@ -3945,6 +4740,11 @@
    "entity_id": "sensor.heating_system_cylinder_temperature_tw1_signal",
    "original_name": "System – Cylinder temperature (TW1, signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.IntDHW.CylTemp"
   },
@@ -3960,6 +4760,11 @@
    "entity_id": "sensor.heating_system_signal_src_intdhw_dhurunning",
    "original_name": "System – Signal SRC.IntDHW.DHURunning",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.IntDHW.DHURunning"
   },
@@ -3975,6 +4780,11 @@
    "entity_id": "sensor.heating_system_hot_water_extra_active_generator",
    "original_name": "System – Hot water extra active (generator)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.IntDHW.ExtraActive"
   },
@@ -3990,6 +4800,11 @@
    "entity_id": "sensor.heating_system_hot_water_heat_up_active",
    "original_name": "System – Hot water heat-up active",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.IntDHW.HeatUpActive"
   },
@@ -4005,6 +4820,11 @@
    "entity_id": "sensor.heating_system_primary_supply_temperature_tc1_signal",
    "original_name": "System – Primary supply temperature (TC1, signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.IntFlowTemp"
   },
@@ -4020,6 +4840,11 @@
    "entity_id": "sensor.heating_system_outdoor_temperature_signal",
    "original_name": "System – Outdoor temperature (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.OutdoorTemp"
   },
@@ -4035,6 +4860,11 @@
    "entity_id": "sensor.heating_system_controller_relative_time_minute_counter",
    "original_name": "System – Controller relative time (minute counter)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.RelativeTime"
   },
@@ -4050,6 +4880,11 @@
    "entity_id": "sensor.heating_system_hot_water_3_way_valve_relay_signal",
    "original_name": "System – Hot water 3-way valve relay (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "dhw_valve_position",
    "unique_id": "000123:local_only:signals:SRC.RelayStatus.3WayValve"
   },
@@ -4065,6 +4900,11 @@
    "entity_id": "sensor.heating_system_primary_heating_pump_relay_signal",
    "original_name": "System – Primary heating pump relay (signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.RelayStatus.CHPump"
   },
@@ -4080,6 +4920,11 @@
    "entity_id": "sensor.heating_system_fan_relay",
    "original_name": "System – Fan relay",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.RelayStatus.Fan"
   },
@@ -4095,6 +4940,11 @@
    "entity_id": "sensor.heating_system_gas_valve_1_relay",
    "original_name": "System – Gas valve 1 relay",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.RelayStatus.GasValve1"
   },
@@ -4110,6 +4960,11 @@
    "entity_id": "sensor.heating_system_gas_valve_2_relay",
    "original_name": "System – Gas valve 2 relay",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:local_only:signals:SRC.RelayStatus.GasValve2"
   },
@@ -4125,6 +4980,11 @@
    "entity_id": "sensor.heating_system_primary_flow_rate_pc0_signal",
    "original_name": "System – Primary flow rate (PC0, signal)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "volume_flow_rate",
+    "state_class": "measurement",
+    "unit": "L/h"
+   },
    "translation_key": null,
    "unique_id": "000123:local_only:signals:SRC.SystemPumpVolumeFlow"
   },
@@ -4170,6 +5030,11 @@
    "entity_id": "sensor.heating_system_system_bus",
    "original_name": "System – System bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:system:bus"
   },
@@ -4185,6 +5050,11 @@
    "entity_id": "sensor.heating_system_system_bus_cloud",
    "original_name": "System – System bus (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:system:bus:source_cloud"
   },
@@ -4200,6 +5070,11 @@
    "entity_id": "sensor.heating_system_system_bus_local",
    "original_name": "System – System bus (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "000123:system:bus:source_local"
   },
@@ -4215,6 +5090,11 @@
    "entity_id": "sensor.heating_system_isrc_installation_status",
    "original_name": "System – iSRC installation status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_installation_status",
    "unique_id": "000123:system:iSRC:installationStatus"
   },
@@ -4230,6 +5110,11 @@
    "entity_id": "sensor.heating_system_isrc_installation_status_cloud",
    "original_name": "System – iSRC installation status (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_installation_status",
    "unique_id": "000123:system:iSRC:installationStatus:source_cloud"
   },
@@ -4245,6 +5130,11 @@
    "entity_id": "sensor.heating_system_isrc_installation_status_local",
    "original_name": "System – iSRC installation status (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_installation_status",
    "unique_id": "000123:system:iSRC:installationStatus:source_local"
   },
@@ -4260,6 +5150,11 @@
    "entity_id": "sensor.heating_system_isrc_support",
    "original_name": "System – iSRC support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_support_status",
    "unique_id": "000123:system:iSRC:supportStatus"
   },
@@ -4275,6 +5170,11 @@
    "entity_id": "sensor.heating_system_isrc_support_cloud",
    "original_name": "System – iSRC support (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_support_status",
    "unique_id": "000123:system:iSRC:supportStatus:source_cloud"
   },
@@ -4290,6 +5190,11 @@
    "entity_id": "sensor.heating_system_isrc_support_local",
    "original_name": "System – iSRC support (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_support_status",
    "unique_id": "000123:system:iSRC:supportStatus:source_local"
   },
@@ -4320,6 +5225,11 @@
    "entity_id": "sensor.heating_system_power_limitation_active_cloud",
    "original_name": "System – Power limitation active (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:system:powerLimitation:active:source_cloud"
   },
@@ -4335,6 +5245,11 @@
    "entity_id": "sensor.heating_system_power_limitation_active_local",
    "original_name": "System – Power limitation active (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "000123:system:powerLimitation:active:source_local"
   },
@@ -4350,6 +5265,11 @@
    "entity_id": "sensor.heating_system_system_type",
    "original_name": "System – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "system_type",
    "unique_id": "000123:system:type"
   },
@@ -4365,6 +5285,11 @@
    "entity_id": "sensor.heating_system_system_type_cloud",
    "original_name": "System – System type (cloud)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "system_type",
    "unique_id": "000123:system:type:source_cloud"
   },
@@ -4380,6 +5305,11 @@
    "entity_id": "sensor.heating_system_system_type_local",
    "original_name": "System – System type (local)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "system_type",
    "unique_id": "000123:system:type:source_local"
   },
@@ -4395,6 +5325,11 @@
    "entity_id": "sensor.heating_system_variable_tariff_support",
    "original_name": "System – Variable tariff – support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "support_status",
    "unique_id": "000123:system:variableTariff:supportStatus:values"
   }

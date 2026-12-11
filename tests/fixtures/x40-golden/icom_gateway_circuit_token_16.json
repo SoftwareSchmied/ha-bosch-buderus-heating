@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.icom_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -90,6 +95,11 @@
    "entity_id": "button.icom_heating_circuit_1_clear_temporary_setpoint",
    "original_name": "Heating circuit 1 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:heatingCircuits:hc1:temporaryRoomSetpoint:clear"
   },
@@ -295,6 +305,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -305,6 +320,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -315,6 +335,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -360,6 +385,11 @@
    "entity_id": "sensor.icom_hot_water_1_extra_hot_water",
    "original_name": "Hot water 1 – Extra hot water",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:dhwCircuits:dhw1:charge"
   },
@@ -375,6 +405,11 @@
    "entity_id": "sensor.icom_hot_water_1_extra_hot_water_duration",
    "original_name": "Hot water 1 – Extra hot water duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:chargeDuration"
   },
@@ -405,6 +440,11 @@
    "entity_id": "sensor.icom_hot_water_1_operation_mode",
    "original_name": "Hot water 1 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode"
   },
@@ -420,6 +460,11 @@
    "entity_id": "sensor.icom_hot_water_1_extra_hot_water_setpoint",
    "original_name": "Hot water 1 – Extra hot water setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:singleChargeSetpoint"
   },
@@ -465,6 +510,11 @@
    "entity_id": "sensor.icom_hot_water_1_start_threshold_comfort",
    "original_name": "Hot water 1 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high"
   },
@@ -480,6 +530,11 @@
    "entity_id": "sensor.icom_hot_water_1_setpoint_level_off",
    "original_name": "Hot water 1 – Setpoint level off",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:off"
   },
@@ -495,6 +550,11 @@
    "entity_id": "sensor.icom_gateway_clock_deviation_calculated",
    "original_name": "Gateway clock deviation (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "s"
+   },
    "translation_key": "gateway_clock_deviation",
    "unique_id": "gateway-one:gateway:DateTime:clock_deviation"
   },
@@ -600,6 +660,11 @@
    "entity_id": "sensor.icom_gateway_software_update",
    "original_name": "Gateway – Software update",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:update:status"
   },
@@ -615,6 +680,11 @@
    "entity_id": "sensor.icom_gateway_gateway_id",
    "original_name": "Gateway – Gateway ID",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:uuid"
   },
@@ -630,6 +700,11 @@
    "entity_id": "sensor.icom_gateway_firmware_version",
    "original_name": "Gateway – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionFirmware"
   },
@@ -645,6 +720,11 @@
    "entity_id": "sensor.icom_gateway_hardware_version",
    "original_name": "Gateway – Hardware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionHardware"
   },
@@ -690,6 +770,11 @@
    "entity_id": "sensor.icom_heat_generator_1_energy_estimated_from_current_power",
    "original_name": "Heat generator 1 – Energy (estimated from current power)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit": "kWh"
+   },
    "translation_key": "estimated_energy",
    "unique_id": "gateway-one:heatSources:hs1:actualPower:estimated_energy"
   },
@@ -705,6 +790,11 @@
    "entity_id": "sensor.icom_heat_generator_1_heat_source_type",
    "original_name": "Heat generator 1 – Heat source type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_source_type",
    "unique_id": "gateway-one:heatSources:hs1:type"
   },
@@ -720,6 +810,11 @@
    "entity_id": "sensor.icom_heat_generator_number_of_starts",
    "original_name": "Heat generator – Number of starts",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total_increasing",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:numberOfStarts"
   },
@@ -735,6 +830,11 @@
    "entity_id": "sensor.icom_heat_generator_total_system_runtime",
    "original_name": "Heat generator – Total system runtime",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "total_increasing",
+    "unit": "h"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:workingTime:totalSystem"
   },
@@ -750,6 +850,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_active_schedule",
    "original_name": "Heating circuit 1 – Active schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:activeSwitchProgram"
   },
@@ -780,6 +885,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_control_type",
    "original_name": "Heating circuit 1 – Control type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_control_type",
    "unique_id": "gateway-one:heatingCircuits:hc1:controlType"
   },
@@ -825,6 +935,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_heat_curve_max",
    "original_name": "Heating circuit 1 – Heat Curve Max",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:heatCurveMax"
   },
@@ -840,6 +955,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_heat_curve_min",
    "original_name": "Heating circuit 1 – Heat Curve Min",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:heatCurveMin"
   },
@@ -855,6 +975,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_operation_mode",
    "original_name": "Heating circuit 1 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_operation_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:operationMode"
   },
@@ -870,6 +995,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_room_influence",
    "original_name": "Heating circuit 1 – Room Influence",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature_delta",
+    "state_class": null,
+    "unit": "K"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:roomInfluence"
   },
@@ -900,6 +1030,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_summer_winter_switching",
    "original_name": "Heating circuit 1 – Summer/winter switching",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_summer_winter_switch_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:suWiSwitchMode"
   },
@@ -915,6 +1050,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_stop_heating_at_outdoor_temperature",
    "original_name": "Heating circuit 1 – Stop heating at outdoor temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:suWiThreshold"
   },
@@ -945,6 +1085,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_schedule_type",
    "original_name": "Heating circuit 1 – Schedule type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_switch_program_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:switchProgramMode"
   },
@@ -990,6 +1135,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_heating_temperature",
    "original_name": "Heating circuit 1 – Heating temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2"
   },
@@ -1005,6 +1155,11 @@
    "entity_id": "sensor.icom_heating_circuit_1_setback_temperature",
    "original_name": "Heating circuit 1 – Setback temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:eco"
   },
@@ -1050,6 +1205,11 @@
    "entity_id": "sensor.icom_system_brand",
    "original_name": "System – Brand",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:brand"
   },
@@ -1065,6 +1225,11 @@
    "entity_id": "sensor.icom_system_system_bus",
    "original_name": "System – System bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:bus"
   },
@@ -1095,6 +1260,11 @@
    "entity_id": "sensor.icom_system_dhw_mode",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm1:dhwMode"
   },
@@ -1110,6 +1280,11 @@
    "entity_id": "sensor.icom_system_hc_mode",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm1:hcMode"
   },
@@ -1125,6 +1300,11 @@
    "entity_id": "sensor.icom_system_dhw_mode_2",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm2:dhwMode"
   },
@@ -1140,6 +1320,11 @@
    "entity_id": "sensor.icom_system_hc_mode_2",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm2:hcMode"
   },
@@ -1155,6 +1340,11 @@
    "entity_id": "sensor.icom_system_dhw_mode_3",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm3:dhwMode"
   },
@@ -1170,6 +1360,11 @@
    "entity_id": "sensor.icom_system_hc_mode_3",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm3:hcMode"
   },
@@ -1185,6 +1380,11 @@
    "entity_id": "sensor.icom_system_dhw_mode_4",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm4:dhwMode"
   },
@@ -1200,6 +1400,11 @@
    "entity_id": "sensor.icom_system_hc_mode_4",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm4:hcMode"
   },
@@ -1215,6 +1420,11 @@
    "entity_id": "sensor.icom_system_dhw_mode_5",
    "original_name": "System – Dhw Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm5:dhwMode"
   },
@@ -1230,6 +1440,11 @@
    "entity_id": "sensor.icom_system_hc_mode_5",
    "original_name": "System – Hc Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:holidayModes:hm5:hcMode"
   },
@@ -1245,6 +1460,11 @@
    "entity_id": "sensor.icom_system_system_information",
    "original_name": "System – System information",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:info"
   },
