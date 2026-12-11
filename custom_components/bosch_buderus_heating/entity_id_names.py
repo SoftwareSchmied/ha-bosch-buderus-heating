@@ -43,8 +43,11 @@ same holds for the iCom readings named in 0.9.4 (P98,
 ``resource_catalog.ICOM_NAMED_READINGS``) and for the readings named after
 0.9.4 (``NAMED_AFTER_094``), with the binary sensor of the tariff
 optimisation, for the cloud readings of a K30/K40 heat pump named in
-0.9.5 (G1, ``resource_catalog.CLOUD_NAMED_READINGS``) and for the
-local-only readings named after 0.9.4 (``local_only.named_after_094``).
+0.9.5 (G1, ``resource_catalog.CLOUD_NAMED_READINGS``), for the
+local-only readings named after 0.9.4 (``local_only.named_after_094``), for
+the cloud readings of the same documented paths named after 0.9.4
+(``local_only.named_spec``) and for the selection of the operation mode of
+the auxiliary heater.
 """
 
 from __future__ import annotations
@@ -75,7 +78,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
-from .local_only import named_after_094
+from .local_only import CLOUD_NAMED_ALIKE_BEFORE, named_after_094, named_spec
 from .log_helpers import log_failure
 from .resource_catalog import CLOUD_NAMED_READINGS, GAP_READINGS, ICOM_NAMED_READINGS
 
@@ -174,6 +177,15 @@ _NAMED_READINGS: Final = re.compile(
 )
 # The binary sensor of the tariff optimisation, renamed after 0.9.4.
 _NAMED_BINARY_SENSORS: Final = re.compile(r"^.+?:application:tbso:enable$")
+# The selection of the operation mode of the auxiliary heater, named after
+# 0.9.4 like its reading ("Auxiliary heater operation mode", "Auxiliary
+# heater" before).
+_NAMED_SELECTS: Final = re.compile(
+    r"^.+?:heatSources:additionalHeater:operationMode:control$"
+)
+# A cloud sensor: "<gateway>:<path with colons>", for a paired reading also
+# with its local and cloud sensors (":source_<source>").
+_CLOUD_SENSOR: Final = re.compile(r"^.+?:(?P<path>[^:].*?)(?::source_[^:]+)?$")
 
 
 def _named_reading(item: er.RegistryEntry | None) -> bool:
@@ -183,14 +195,30 @@ def _named_reading(item: er.RegistryEntry | None) -> bool:
         return False
     if item.domain == "binary_sensor":
         return _NAMED_BINARY_SENSORS.fullmatch(item.unique_id) is not None
+    if item.domain == "select":
+        return _NAMED_SELECTS.fullmatch(item.unique_id) is not None
     return item.domain == "sensor" and (
         _NAMED_READINGS.fullmatch(item.unique_id) is not None
         or _local_only_named(item.unique_id)
+        or _cloud_named_spec(item.unique_id)
     )
 
 
 # G2: the unique ID of a local-only sensor after the gateway.
 _LOCAL_ONLY: Final = ":local_only:"
+
+
+def _cloud_named_spec(unique_id: str) -> bool:
+    """N15: a cloud sensor of a documented reading the local access names
+    (G2), named alike after 0.9.4 ("Mixer Position" before); not the ones the
+    cloud named alike before, which follow their names as every reading."""
+    if (
+        _LOCAL_ONLY in unique_id
+        or (found := _CLOUD_SENSOR.fullmatch(unique_id)) is None
+    ):
+        return False
+    spec = named_spec("/" + found["path"].replace(":", "/"))
+    return spec is not None and spec.key not in CLOUD_NAMED_ALIKE_BEFORE
 
 
 def _local_only_named(unique_id: str) -> bool:

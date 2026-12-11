@@ -29,6 +29,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
@@ -379,16 +380,13 @@ async def test_no_entity_gets_a_numbered_entity_id(
                 ok = result == fresh[key]
             else:
                 ok = result in {old, fresh[key]}
-            if not ok and row["platform"] == "sensor":
+            if not ok:
                 # N15 (P98): a reading named after 0.9.3 keeps the entity ID
-                # of its unnamed reading.
-                ok = result == old and bool(
-                    entity_id_names._NAMED_READINGS.fullmatch(row["unique_id"])
-                )
-            if not ok and row["platform"] == "binary_sensor":
-                # GA96 (Q7): the renamed tariff optimization keeps its entity ID.
-                ok = result == old and bool(
-                    entity_id_names._NAMED_BINARY_SENSORS.fullmatch(row["unique_id"])
+                # of its unnamed reading; GA96 (Q7): the renamed tariff
+                # optimization; FX6: the cloud readings named like the local
+                # access and the selection of the auxiliary heater.
+                ok = result == old and entity_id_names._named_reading(
+                    SimpleNamespace(domain=row["platform"], unique_id=row["unique_id"])
                 )
             if not ok:
                 problems.append(
