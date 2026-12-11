@@ -255,8 +255,29 @@ def test_any_other_change_runs_the_full_suites(paths: list[str]) -> None:
     assert needs_code_checks(paths)
 
 
+# T3: calls that import a module or run a file by name (``importlib``,
+# ``__import__``, ``runpy``, ``pytest.importorskip``).
+_IMPORTING_CALLS = frozenset(
+    {"__import__", "import_module", "importorskip", "run_module", "reload"}
+)
+_FILE_CALLS = frozenset(
+    {"run_path", "spec_from_file_location", "SourceFileLoader", "load_source"}
+)
+# A module or file named by something other than a text written out.
+DYNAMIC = "<dynamic>"
+
+
+def _called(node: ast.Call) -> str:
+    func = node.func
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return func.id if isinstance(func, ast.Name) else ""
+
+
 def _imports(path: Path) -> set[str]:
-    """The modules a file imports, ``from . import x`` as ``.x``."""
+    """The modules a file imports, ``from . import x`` as ``.x``; also
+    those imported through a call with the name written out, a file run by a
+    call as ``<file>``, and any other name as ``DYNAMIC``."""
     found: set[str] = set()
     for node in ast.walk(ast.parse(path.read_bytes())):
         if isinstance(node, ast.Import):
@@ -265,7 +286,47 @@ def _imports(path: Path) -> set[str]:
             module = "." * node.level + (node.module or "")
             found.add(module)
             found.update(f"{module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.Call) and (
+            (name := _called(node)) in _IMPORTING_CALLS | _FILE_CALLS
+        ):
+            first = node.args[0] if node.args else None
+            if name == "reload" or not (
+                isinstance(first, ast.Constant) and isinstance(first.value, str)
+            ):
+                found.add(DYNAMIC)
+            elif name in _FILE_CALLS:
+                found.add("<file>")
+            else:
+                found.add(first.value)
     return found
+
+
+def test_imports_through_a_call_count_as_imports(tmp_path: Path) -> None:
+    """T3: a documentation test may not reach code through importlib either."""
+    source = tmp_path / "probe.py"
+    source.write_text(
+        "import importlib, runpy\n"
+        "from importlib import import_module\n"
+        "importlib.import_module('custom_components.bosch_buderus_heating')\n"
+        "import_module('scripts.ci_changes')\n"
+        "__import__('tests.helpers')\n"
+        "pytest.importorskip('homeassistant')\n"
+        "importlib.import_module(name)\n"
+        "runpy.run_path('scripts/ci_changes.py')\n"
+        "json.loads('{}')\n",
+        encoding="utf-8",
+    )
+    assert _imports(source) == {
+        "importlib",
+        "runpy",
+        "importlib.import_module",
+        "custom_components.bosch_buderus_heating",
+        "scripts.ci_changes",
+        "tests.helpers",
+        "homeassistant",
+        DYNAMIC,
+        "<file>",
+    }
 
 
 def test_listed_documentation_tests_check_documentation_alone() -> None:
@@ -279,6 +340,7 @@ def test_listed_documentation_tests_check_documentation_alone() -> None:
     assert set(DOCUMENTATION_TESTS) <= set(FILES)
     assert set(DOCUMENTATION_TESTS) <= docs
     local = {"custom_components", "homeassistant", "scripts", "tests", ""}
+    local |= {DYNAMIC, "<file>"}
     for name in sorted(DOCUMENTATION_TESTS):
         imported = {module.split(".")[0] for module in _imports(ROOT / name)}
         assert not imported & local, name
