@@ -535,3 +535,43 @@ def test_the_write_method_is_fixed():
     """The method of a local write; that it is sent once and never repeated
     is checked with the real write flow (test_icom_write_failover)."""
     assert icom_client.WRITE_METHOD == "POST"
+
+
+# RV095B FX4: the comparison with a cloud added later meets a busy gateway
+# (503 with Retry-After 60) and asks to wait a moment; the access keeps the
+# pause the gateway asked for (m11). The next try within that pause asks to
+# wait again, not to switch the access on or set it up again.
+async def test_179_a_retry_within_the_pause_of_a_busy_gateway_asks_to_wait(
+    hass, ready
+) -> None:
+    from types import SimpleNamespace
+
+    from custom_components.bosch_buderus_heating import local_identity
+    from custom_components.bosch_buderus_heating.configuration import (
+        ConfigurationError,
+    )
+    from custom_components.bosch_buderus_heating.icom_identity import HARDWARE_PATH
+
+    class Cloud:
+        async def get_resource(self, gateway_id, path):
+            return SimpleNamespace(value=None)
+
+    src = source(ready)
+    real_get = src.client.get
+
+    async def get(path, *, first=False):
+        if path == HARDWARE_PATH:
+            raise IcomError(IcomProblem.BUSY, 503, 60.0)
+        return await real_get(path, first=first)
+
+    src.client.get = get
+    with pytest.raises(ConfigurationError) as first:
+        await local_identity._compare_icom_systems(src, Cloud(), "000123")
+    assert str(first.value) == "cloud_local_first_local_busy"
+    # The run loop begins the pause the busy answer asked for.
+    await until(hass, lambda: src.pause_reason == "rate_limited")
+    assert src.write_block() == "paused" and src.pause_remaining() > 50
+    with pytest.raises(ConfigurationError) as second:
+        await local_identity._compare_icom_systems(src, Cloud(), "000123")
+    assert str(second.value) == "cloud_local_first_local_busy"
+    assert second.value.reason == "local_access_paused"

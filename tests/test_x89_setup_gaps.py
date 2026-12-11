@@ -573,6 +573,33 @@ async def test_179_why_the_access_cannot_compare_is_kept(hass, block, code) -> N
     assert not cloud.paths
 
 
+# RV095B FX4: the pause a busy gateway asked for (also the one a comparison
+# began, m11) ends by itself: the next try within it asks to wait again, not
+# to switch the access on or set it up again. A pause because the gateway
+# stopped answering still names the access unavailable.
+@pytest.mark.parametrize(
+    ("pause", "code"),
+    [
+        ("rate_limited", "cloud_local_first_local_busy"),
+        ("connection", "cloud_local_first_local_unavailable"),
+        (None, "cloud_local_first_local_unavailable"),
+    ],
+)
+async def test_179_a_pause_the_busy_gateway_asked_for_asks_to_wait(
+    hass, pause, code
+) -> None:
+    snapshot = _icom_snapshot()
+    _, _, source = _owner(hass, snapshot, None)
+    source.write_block = lambda: "paused"
+    source.pause_reason = pause
+    cloud = _Cloud(SAME)
+    with pytest.raises(ConfigurationError) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert str(raised.value) == code
+    assert raised.value.reason == "local_access_paused"
+    assert not cloud.paths
+
+
 async def test_179_a_switched_off_access_is_named_as_such(hass) -> None:
     snapshot = _icom_snapshot(enabled=False)
     _owner(hass, snapshot, _Client(SAME))

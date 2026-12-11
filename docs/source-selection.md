@@ -348,8 +348,9 @@ that do not include such a system are saved as before, without any request:
   also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,
   and saves nothing. Shortly after Home Assistant starts, while the iCom
-  access has not recognised its gateway again yet, or just before it pauses,
-  the dialog asks to try again shortly instead. While the regular local reads
+  access has not recognised its gateway again yet, or just before or during a
+  pause the gateway asked for because it was busy, the dialog asks to try
+  again shortly instead. While the regular local reads
   keep it busy, the comparison waits for its turn a few times; if it stays
   busy, the dialog asks to try again shortly;
 - if the two do not describe the same system, the selection shows an error

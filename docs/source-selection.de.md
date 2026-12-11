@@ -395,8 +395,8 @@ bisher gespeichert, ohne Anfrage:
   der Dialog, ihn einzuschalten und erreichbar zu machen oder ihn neu
   einzurichten, und speichert nichts. Kurz nach einem Start von Home Assistant,
   solange der iCom-Zugang sein Gateway noch nicht wieder erkannt hat, oder kurz
-  vor einer Pause bittet der Dialog stattdessen, es gleich noch einmal zu
-  versuchen. Solange ihn die regulären lokalen Abfragen
+  vor oder während einer Pause, um die das ausgelastete Gateway gebeten hat,
+  bittet der Dialog stattdessen, es gleich noch einmal zu versuchen. Solange ihn die regulären lokalen Abfragen
   beschäftigen, wartet der Vergleich einige Male, bis er an der Reihe ist;
   bleibt er beschäftigt, bittet der Dialog, es gleich noch einmal zu versuchen;
 - beschreiben beide nicht dieselbe Anlage, zeigt die Auswahl einen Fehler und
