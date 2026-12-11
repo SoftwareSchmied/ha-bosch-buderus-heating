@@ -284,7 +284,7 @@ async def test_auxiliary_heater_select_uses_confirmed_write(
     entity.coordinator.async_write_control = writer
 
     assert entity.current_option == "off"
-    assert entity.name == "Heat generator \N{EN DASH} Auxiliary heater"
+    assert entity.name == ("Heat generator \N{EN DASH} Auxiliary heater operation mode")
 
     await entity.async_select_option("auto")
 

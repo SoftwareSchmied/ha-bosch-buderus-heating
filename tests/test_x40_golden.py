@@ -444,6 +444,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
+    r"|FX\d+(?:\.[A-Za-z0-9]+)?"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -2848,6 +2849,78 @@ NAMED_EXCEPTIONS += (
         "The firmware build of the room controller is a text sensor read once.",
     ),
 )
+
+
+# FX6 (m15): the selection of the operation mode of the auxiliary heater is
+# named like its reading ("Heat pump - Auxiliary heater operation mode"); a new
+# installation gets the entity ID of this name, an existing one keeps its own
+# (N15, ``entity_id_names._NAMED_SELECTS``).
+FX6_AUXILIARY_HEATER = r"gateway-one:heatSources:additionalHeater:operationMode:control"
+FX6_OPERATION_MODE = " operation mode"
+
+
+def _fx6_renamed(before: Any, after: Any) -> bool:
+    """The name of P16e with " operation mode" after it; nothing else."""
+    return (
+        isinstance(after, str)
+        and after.endswith(FX6_OPERATION_MODE)
+        and _renamed_control(before, after.removesuffix(FX6_OPERATION_MODE))
+    )
+
+
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "FX6.m15",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "changed_entity",
+                FX6_AUXILIARY_HEATER,
+                "original_name",
+                _is_text,
+                _is_text,
+                platform="select",
+                pair=_fx6_renamed,
+            ),
+            Allow(
+                "changed_attribute",
+                FX6_AUXILIARY_HEATER,
+                "friendly_name",
+                _is_text,
+                _is_text,
+                platform="select",
+                pair=_fx6_renamed,
+            ),
+            Allow(
+                "changed_entity",
+                FX6_AUXILIARY_HEATER,
+                "entity_id",
+                _is_text,
+                _is_text,
+                platform="select",
+                pair=_ga96_renamed(
+                    "_auxiliary_heater", "_auxiliary_heater_operation_mode"
+                ),
+            ),
+        ),
+        "The auxiliary heater selection says that it sets the operation mode.",
+    ),
+)
+
+
+def test_the_fx6_exception_allows_only_the_operation_mode_name() -> None:
+    dash = _DASH
+    assert _fx6_renamed(
+        "Heat pump: Auxiliary heater",
+        f"Heat pump{dash}Auxiliary heater operation mode",
+    )
+    assert not _fx6_renamed(
+        "Heat pump: Auxiliary heater", f"Heat pump{dash}Auxiliary heater"
+    )
+    assert not _fx6_renamed(
+        "Heat pump: Auxiliary heater", f"System{dash}Auxiliary heater operation mode"
+    )
+
 
 # ------------------------------------------------- Home Assistant versions
 # The golden files are recorded on Home Assistant 2026.11. Older versions down

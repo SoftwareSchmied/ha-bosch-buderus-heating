@@ -1653,20 +1653,22 @@ anderer Anlagen gesehen, nicht an meiner eigenen.
 Dokumentierte Werte, deren Name bisher aus dem Pfad gebildet wurde, haben
 Namen aus der Spezifikation: *Mischerstellung* (aktiviert),
 *Lufttemperatur Kollektor (TL1)*, *Soledruck* (bar), *Volumenstrom Sole*,
-*Status Sicherheitsplatine* und *Notbetrieb* (ein Text) sind aktiviert;
+*Status Sicherheitsplatine* und *Ersatzbetrieb* (ein Text) sind aktiviert;
 *Speichertemperatur oben* und *Rücklauftemperatur Wärmeerzeuger* sind
 deaktiviert, weil sie sehr wahrscheinlich die Warmwassertemperatur und die
-Rücklauftemperatur des Wärmeerzeugers noch einmal zeigen; *Funkverbindung*, *Smart-Funktion aktiv* und *Leistungswächter aktiv* sind
-aktivierte Diagnose-Entitäten; *Kältekreise verbunden*, *Funkfehler*,
-*Funkkopplung*, *Funksignal (Stufe)*, *Funkverbindung verloren um* (ein Text),
-*Firmware-Version* (ein Text) eines Funkgeräts, *Zuordnung Raumregler (RHC)*
+Rücklauftemperatur des Wärmeerzeugers noch einmal zeigen; *Funkverbindung*,
+*Smart Function aktiv* und *Power Guard aktiv* sind aktivierte
+Diagnose-Entitäten; *Kältekreise verbunden*, *Funkfehler*, *Funkkopplung*,
+*Funksignal (Stufe)*, *Funkverbindung unterbrochen seit* (ein Text),
+*Firmwareversion* (ein Text) eines Funkgeräts, *Zuordnung Raumregler (RHC)*
 und *Kühlsperre (Eingangsstatus)* sind deaktivierte Diagnose-Entitäten;
 *Ventilöffnung* und *Stellantrieb-Leistung* eines Funkventils sind
 deaktiviert. Ihre Einheiten sind an einer echten Anlage noch nicht bestätigt:
 Ein Wert in einer anderen Einheit, ohne Einheit oder mit einer unbekannten
 zeigt wie bisher seine Zahl, ohne Geräteklasse. Ein Wert, den auch die Cloud
-anbietet, behält wie bisher die Entität der Cloud. Vorhandene Entitäten
-behalten ihre Entity-IDs.
+anbietet, behält wie bisher die Entität der Cloud und heißt aus der Cloud und
+über den lokalen Zugang gleich (*Power Guard* und *Smart Function* bleiben in
+jeder Sprache Produktnamen). Vorhandene Entitäten behalten ihre Entity-IDs.
 
 Zwei Namen des Kältekreises sagen, was die Sensoren messen, auch
 wo der Wortlaut des Reglers abweicht. Das Info-Menü nennt TR3 und TR4
