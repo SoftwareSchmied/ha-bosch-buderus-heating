@@ -402,10 +402,15 @@ class BoschBuderusControls extends HTMLElement {
                     ? null
                     : Number(input.value)
                   : input.value;
-            // A room influence shown as "off" is 0: typing 0 changes nothing.
+            // A room influence shown as "off" is 0: typing 0 changes nothing
+            // where 0 can be chosen; where the gateway's minimum is above 0,
+            // 0 stays a change that applying refuses as invalid.
             const same =
               selected === row.value ||
-              (row.off && row.value === null && selected === 0);
+              (row.off &&
+                row.value === null &&
+                selected === 0 &&
+                !(row.minimum > 0));
             if (same) delete this._changes[row.key];
             else this._changes[row.key] = selected;
             this._emit();
