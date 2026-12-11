@@ -502,11 +502,12 @@ on a TC100.2; everything else is expected, untested.*
   circuit. Static values such as the types are read once; the others every
   hour while their sensors are disabled and every 15 minutes (30 minutes in
   the cloud-friendly mode) once you enable one. Identifiers, names and
-  network data stay excluded (in any spelling), and so does a text that
-  another entity already shows (for example the time zone). On and off show
-  translated; in a text, line breaks and tabs show as spaces, control
-  characters are removed, and it shows at most 255 characters. *Expected,
-  untested.*
+  network data stay excluded (in any spelling; a state, mode, type or
+  version stays), and so does a text that another entity already shows (for
+  example the time zone). On and off show translated, every other text (such
+  as start or stop) as reported; in a text, line breaks and tabs show as
+  spaces, control characters are removed, and it shows at most 255
+  characters. *Expected, untested.*
 - **Controller temperature offset** (*expected, untested on a real
   installation*): a number for the controller's own
   temperature offset, a configuration entity disabled by default, only
@@ -1464,11 +1465,12 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   pro Stunde, solange ihre Sensoren deaktiviert sind, und alle 15 Minuten
   (30 Minuten im cloudschonenden Modus), sobald du einen aktivierst.
   Kennungen, Namen und Netzwerkdaten bleiben ausgeschlossen (in jeder
-  Schreibweise), ebenso ein Text, den schon eine andere Entität zeigt (zum
-  Beispiel die Zeitzone). An und aus erscheinen übersetzt; in einem Text
-  erscheinen Zeilenumbrüche und Tabulatoren als Leerzeichen, Steuerzeichen
-  werden entfernt, und er zeigt höchstens 255 Zeichen. *Erwartet,
-  ungetestet.*
+  Schreibweise; ein Zustand, Modus, Typ oder eine Version bleibt), ebenso ein
+  Text, den schon eine andere Entität zeigt (zum Beispiel die Zeitzone). An
+  und aus erscheinen übersetzt, jeder andere Text (etwa start oder stop) wie
+  gemeldet; in einem Text erscheinen Zeilenumbrüche und Tabulatoren als
+  Leerzeichen, Steuerzeichen werden entfernt, und er zeigt höchstens 255
+  Zeichen. *Erwartet, ungetestet.*
 - **Temperatur-Offset des Reglers** (*erwartet, an keiner echten Anlage
   getestet*): eine Zahl für den eigenen Temperatur-Offset des
   Reglers, eine standardmäßig deaktivierte Konfigurations-Entität, nur

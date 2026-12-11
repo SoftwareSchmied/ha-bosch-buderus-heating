@@ -3700,6 +3700,13 @@
           "inactive": "Inaktiv"
         }
       },
+      "on_off_text": {
+        "name": "Status",
+        "state": {
+          "off": "Aus",
+          "on": "Ein"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-Wege-Ventil",
         "state": {

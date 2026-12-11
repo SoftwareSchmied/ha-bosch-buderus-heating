@@ -3700,6 +3700,13 @@
           "inactive": "Ανενεργή"
         }
       },
+      "on_off_text": {
+        "name": "Κατάσταση",
+        "state": {
+          "off": "Ανενεργό",
+          "on": "Ενεργό"
+        }
+      },
       "four_way_valve_position": {
         "name": "Τετράοδη βαλβίδα",
         "state": {

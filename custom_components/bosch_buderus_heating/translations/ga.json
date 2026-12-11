@@ -3700,6 +3700,13 @@
           "inactive": "Neamhghníomhach"
         }
       },
+      "on_off_text": {
+        "name": "Stádas",
+        "state": {
+          "off": "As",
+          "on": "Ar siúl"
+        }
+      },
       "four_way_valve_position": {
         "name": "Comhla 4 bhealach",
         "state": {

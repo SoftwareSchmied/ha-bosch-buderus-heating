@@ -3700,6 +3700,13 @@
           "inactive": "Neaktivno"
         }
       },
+      "on_off_text": {
+        "name": "Stanje",
+        "state": {
+          "off": "Izklopljeno",
+          "on": "Vklopljeno"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-potni ventil",
         "state": {

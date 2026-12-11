@@ -3700,6 +3700,13 @@
           "inactive": "Неактивен"
         }
       },
+      "on_off_text": {
+        "name": "Състояние",
+        "state": {
+          "off": "Изключено",
+          "on": "Включено"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-пътен вентил",
         "state": {

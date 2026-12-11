@@ -3700,6 +3700,13 @@
           "inactive": "Inactif"
         }
       },
+      "on_off_text": {
+        "name": "État",
+        "state": {
+          "off": "Arrêt",
+          "on": "Marche"
+        }
+      },
       "four_way_valve_position": {
         "name": "Vanne 4 voies",
         "state": {
