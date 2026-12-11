@@ -365,13 +365,16 @@ well.
   the operating mode as before. One exception: with the control type `ISRC`
   or `constants` it shows off, for display only, while the plant reports the
   circuit's status (`currentSuWiMode`) as `off`, as the apps show such a
-  circuit idle. The setting of the switching does not decide this; off and
-  on and a target temperature are not offered there and are refused, the
-  switching is never written (with `ISRC` the mode stays writable as
-  before), and without a current, known reading of the status the mode is
-  shown. A circuit whose own operating mode is `off` is off by that mode,
-  not only for display: on and off work as for any circuit, and on writes
-  `auto`.
+  circuit idle. The setting of the switching does not decide this; the on
+  and off switching (`climate.turn_on`, `climate.turn_off`) and a target
+  temperature are not offered there and are refused, the switching is never
+  written, and without a current, known reading of the status the mode is
+  shown. With `ISRC` the operating mode stays writable as before; off is
+  then listed among the modes as the state shown, and choosing it is
+  refused with a note that the plant reports the circuit idle, unless the
+  operating mode itself offers `off`. A circuit whose own operating mode
+  is `off` is off by that mode, not only for display: on and off work as
+  for any circuit (on: the mode before the off, otherwise auto).
 - Each change reads the mode, the season, the control type and the
   switching again first; if anything changed, nothing is sent. Without a
   current reading of the switching nothing is sent either. A reading of the
@@ -1864,12 +1867,16 @@ dass damit der ganze Kreis aus ist, auch sein Kühlen.
   nur zur Anzeige, solange die Anlage den Status des Kreises
   (`currentSuWiMode`) als `off` meldet, so wie die Apps einen solchen Kreis
   im Ruhezustand zeigen. Die Einstellung der Umschaltung entscheidet das
-  nicht; Aus, Ein und eine Zieltemperatur werden dort nicht angeboten und
-  abgelehnt, die Umschaltung wird nie geschrieben (bei `ISRC` bleibt die
-  Betriebsart wie bisher schreibbar), und ohne aktuelle, bekannte Lesung des
-  Status wird die Betriebsart gezeigt. Ein Kreis, dessen eigene Betriebsart
-  `off` ist, ist über diese Betriebsart aus und nicht nur zur Anzeige: Ein
-  und Aus wirken wie bei jedem Kreis, Ein schreibt `auto`.
+  nicht; das Ein- und Ausschalten (`climate.turn_on`, `climate.turn_off`)
+  und eine Zieltemperatur werden dort nicht angeboten und abgelehnt, die
+  Umschaltung wird nie geschrieben, und ohne aktuelle, bekannte Lesung des
+  Status wird die Betriebsart gezeigt. Bei `ISRC` bleibt die Betriebsart
+  wie bisher schreibbar; Aus steht dann als gezeigter Zustand in der Liste
+  der Betriebsarten, und seine Wahl wird mit einem Hinweis abgelehnt, dass
+  die Anlage den Kreis im Ruhezustand meldet, außer die Betriebsart selbst
+  bietet `off` an. Ein Kreis, dessen eigene Betriebsart `off` ist, ist
+  über diese Betriebsart aus und nicht nur zur Anzeige: Ein und Aus wirken
+  wie bei jedem Kreis (Ein: die Betriebsart vor dem Aus, sonst automatisch).
 - Jede Änderung liest zuerst Betriebsart, Saison, Regelungsart und
   Umschaltung neu; hat sich etwas geändert, wird nichts gesendet. Ohne
   aktuelle Lesung der Umschaltung wird ebenfalls nichts gesendet. Schlägt
