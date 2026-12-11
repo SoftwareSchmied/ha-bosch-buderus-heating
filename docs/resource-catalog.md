@@ -232,7 +232,8 @@ PointT codes and app display names for operation mode:
 | `/heatSources/hybrid/controlStrategy` | Hybrid control strategy | R/W | Select over the reported values the integration knows (at least two); without a list the two basic strategies (0.9.3-beta.7); created disabled, expected but untested on a real installation |
 | `/system/energyTariff/electricity`, `gas`, `oil`, `pv` | Electricity, gas, oil price and feed-in tariff | R/W | Numbers within the reported limits and step, in the reported unit; gas and oil on a K30/K40 each when reported, on a room controller after the heat source type, else both (0.9.3-beta.7); created disabled, expected but untested on a real installation |
 | `/heatSources/hybrid/lowNoise/shortcut` | Hybrid low-noise mode (room controller) | R/W | Since 0.9.3-beta.7, probed only on a room controller of a hybrid; a sensor, and where writable a mode select and a duration number (both disabled); written as a whole, expected but untested on a real installation |
-| `/heatSources/additionalHeater/primary/status` | Primary auxiliary-heater status | R | Optional operating state |
+| `/heatSources/additionalHeater/primary/status` | Primary auxiliary-heater status | R | Optional operating state; K30/K40 gateways answer 403 or 404, which gives no entity |
+| `/heatSources/serviceReminder` | Service reminder | – | Listed by some K40 gateways and refused (403); no entity, no repair notice |
 | `/heatSources/additionalHeater/primary/type` | Primary auxiliary-heater type | R | Static diagnostic, disabled by default |
 | `/heatSources/currentEmergencyMode` | Emergency mode | R | Optional operating state |
 | `/heatSources/emStatus` | Energy management status | R | Diagnostic status |
@@ -337,7 +338,7 @@ Derived total values:
 | `/system/brand` | System brand | R | Diagnostic |
 | `/system/bus` | System bus | R | Diagnostic |
 | `/system/country` | System country | R | Diagnostic entity, disabled by default |
-| `/system/dateTime` | System time | R/W | Do not expose as a control |
+| `/system/dateTime` | System time | R/W, or R (K30/K40 with firmware 16.00.01) | Do not expose as a control; never written |
 | `/system/seasonOptimizer/mode` | Season switching | R/W when advertised | Select with individually advertised options; known codes: `off`, `automatic`, `forcedHeat`, `forcedCool` |
 | `/system/globalSeasonOptimizer/currentMode` | Current heating/cooling status | R | Actual status: `off`, `heating`, `cooling`; legacy mode codes remain recognized; disabled by default |
 | `/system/iSRC/supportStatus` | iSRC support | R | Static diagnostic status, disabled by default |
@@ -404,6 +405,7 @@ exported. Temporary failures recover automatically; see the
 | `/gateway` | Gateway resources | R | Internal: discovery |
 | `/gateway/brand` | Gateway brand | R | Device information |
 | `/gateway/dateTime` | Gateway time | R | Diagnostic |
+| `/gateway/internetTimeStatus` | Internet time status | – | Listed by K30/K40 with firmware 16.00.01 and refused (403); no entity, no repair notice |
 | `/gateway/dataProcessing/status` | Data processing status | R | Static diagnostic status, disabled by default |
 | `/gateway/serialId` | Serial number | R | Device information and diagnostic entity disabled by default |
 | `/gateway/swPrefix` | Software family | R | Diagnostic |
