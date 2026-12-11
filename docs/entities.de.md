@@ -1615,7 +1615,9 @@ haben dieselbe Form und Standardaktivierung wie die von Heizkreis 1,
 Warmwasserkreis 1 und Wärmepumpe 1 und werden in der Gruppe ihres Kreises
 oder Wärmeerzeugers benannt: zum Beispiel *Heizkreis 2 – Vorlauf-Sollwert
 (Signal)*, *Warmwasser 2 – Urlaubsmodus* oder *Wärmepumpe 2 –
-Kondensatwannentemperatur (TA4)* (die Gruppe von Wärmeerzeuger 2). Die
+Kondensatwannentemperatur (TA4)* (die Gruppe von Wärmeerzeuger 2; ein Signal
+von Wärmepumpe 2 oder einer weiteren heißt immer *Wärmepumpe N*, auch bevor
+der Typ des Wärmeerzeugers gelesen ist). Die
 Pumpennamen eines weiteren Heizkreises haben keine Pumpenbezeichnung
 (*Volumenstrom*, *Heizkreispumpe (Relais)*, *Pumpenanforderung*, *Drehzahl
 Heizkreispumpe*): PC1 gehört zu Heizkreis 1. Die Signale von Heizkreis 1,
@@ -1636,23 +1638,28 @@ Kreises), alle aktiviert; *Mischerstellung (Signal)* und
 zweite Quellen. *Siphonfüllprogramm aktiv* (ein Gas-Brennwertgerät nach der
 Inbetriebnahme oder langem Stillstand) ist ein deaktivierter
 Diagnose-Ein/Aus-Zustand. Eine Temperatur, die eine Fehlermarke meldet (zum
-Beispiel ohne Feuchtefühler), zeigt unbekannt. Ihre Bedeutung folgt den
-Anleitungen des Herstellers; ich habe sie in Diagnosen anderer Anlagen
-gesehen, nicht an meiner eigenen.
+Beispiel ohne Feuchtefühler), zeigt unbekannt. Eine vorhandene Entität dieser
+Signale behält ihre Aktivierung; das Update aktiviert keine davon. Ihre
+Bedeutung folgt den Anleitungen des Herstellers; ich habe sie in Diagnosen
+anderer Anlagen gesehen, nicht an meiner eigenen.
 
 Dokumentierte Werte, deren Name bisher aus dem Pfad gebildet wurde, haben
 Namen aus der Spezifikation: *Mischerstellung* (aktiviert),
-*Lufttemperatur Kollektor (TL1)*, *Speichertemperatur oben*,
-*Rücklauftemperatur Wärmeerzeuger*, *Soledruck* (bar), *Volumenstrom Sole*,
+*Lufttemperatur Kollektor (TL1)*, *Soledruck* (bar), *Volumenstrom Sole*,
 *Status Sicherheitsplatine* und *Notbetrieb* (ein Text) sind aktiviert;
-*Funkverbindung*, *Smart-Funktion aktiv* und *Leistungswächter aktiv* sind
+*Speichertemperatur oben* und *Rücklauftemperatur Wärmeerzeuger* sind
+deaktiviert, weil sie sehr wahrscheinlich die Warmwassertemperatur und die
+Rücklauftemperatur des Wärmeerzeugers noch einmal zeigen; *Funkverbindung*, *Smart-Funktion aktiv* und *Leistungswächter aktiv* sind
 aktivierte Diagnose-Entitäten; *Kältekreise verbunden*, *Funkfehler*,
 *Funkkopplung*, *Funksignal (Stufe)*, *Funkverbindung verloren um* (ein Text),
 *Firmware-Version* (ein Text) eines Funkgeräts, *Zuordnung Raumregler (RHC)*
 und *Kühlsperre (Eingangsstatus)* sind deaktivierte Diagnose-Entitäten;
 *Ventilöffnung* und *Stellantrieb-Leistung* eines Funkventils sind
-deaktiviert. Ein Wert, den auch die Cloud anbietet, behält wie bisher die
-Entität der Cloud. Vorhandene Entitäten behalten ihre Entity-IDs.
+deaktiviert. Ihre Einheiten sind an einer echten Anlage noch nicht bestätigt:
+Ein Wert in einer anderen Einheit, ohne Einheit oder mit einer unbekannten
+zeigt wie bisher seine Zahl, ohne Geräteklasse. Ein Wert, den auch die Cloud
+anbietet, behält wie bisher die Entität der Cloud. Vorhandene Entitäten
+behalten ihre Entity-IDs.
 
 Zwei Namen des Kältekreises sagen, was die Sensoren messen, auch
 wo der Wortlaut des Reglers abweicht. Das Info-Menü nennt TR3 und TR4
