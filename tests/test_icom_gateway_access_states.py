@@ -14,7 +14,10 @@ from pathlib import Path
 import pytest
 
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
-from custom_components.bosch_buderus_heating.sensor import build_sensor_descriptions
+from custom_components.bosch_buderus_heating.sensor import (
+    ON_OFF_TEXT_KEY,
+    build_sensor_descriptions,
+)
 from tests.test_p72_icom_supplement_chain import _document, _shown
 
 GATEWAY_ACCESS = (
@@ -41,7 +44,7 @@ COMPONENT = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_hea
 async def test_on_and_off_are_translated_states(hass, path, value, state) -> None:
     descriptions, available, shown, _, code = _shown(hass, _document(path, value))
     (description,) = descriptions
-    assert description.translation_key == "on_off_state"
+    assert description.translation_key == ON_OFF_TEXT_KEY
     # No list of options: a value outside it would show unknown.
     assert description.options is None
     assert description.device_class is None
@@ -50,7 +53,9 @@ async def test_on_and_off_are_translated_states(hass, path, value, state) -> Non
 
 
 @pytest.mark.parametrize("path", GATEWAY_ACCESS)
-@pytest.mark.parametrize("value", ["installer", "temporary", "1"])
+@pytest.mark.parametrize(
+    "value", ["installer", "temporary", "1", "stop", "start", "active", "inactive"]
+)
 async def test_another_value_is_shown_as_reported(hass, path, value) -> None:
     _, available, shown, _, code = _shown(hass, _document(path, value))
     assert available is True and code == "shown"
@@ -88,7 +93,9 @@ def test_other_texts_keep_their_raw_value() -> None:
 )
 def test_every_language_names_on_and_off(language_file: Path) -> None:
     states = json.loads(language_file.read_text(encoding="utf-8"))["entity"]["sensor"][
-        "on_off_state"
+        ON_OFF_TEXT_KEY
     ]["state"]
+    # Only on and off: every other text shows as reported (RV095B F2).
+    assert set(states) == {"on", "off"}
     assert states["on"].strip() and states["off"].strip()
     assert states["on"] != states["off"]

@@ -3697,6 +3697,13 @@
           "inactive": "Neaktivní"
         }
       },
+      "on_off_text": {
+        "name": "Stav",
+        "state": {
+          "off": "Vypnuto",
+          "on": "Zapnuto"
+        }
+      },
       "four_way_valve_position": {
         "name": "Čtyřcestný ventil",
         "state": {

@@ -2183,7 +2183,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device10:protocol",
      "unit": null
     },
@@ -2252,7 +2252,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device11:protocol",
      "unit": null
     },
@@ -2316,7 +2316,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Room controller \u2013 Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device1:protocol",
      "unit": null
     },
@@ -2485,7 +2485,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device2:protocol",
      "unit": null
     },
@@ -2651,7 +2651,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device3:protocol",
      "unit": null
     },
@@ -2817,7 +2817,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device4:protocol",
      "unit": null
     },
@@ -2983,7 +2983,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device5:protocol",
      "unit": null
     },
@@ -3149,7 +3149,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device6:protocol",
      "unit": null
     },
@@ -3315,7 +3315,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device7:protocol",
      "unit": null
     },
@@ -3481,7 +3481,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device8:protocol",
      "unit": null
     },
@@ -3536,7 +3536,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Radio protocol",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:devices:device9:protocol",
      "unit": null
     },
@@ -3659,7 +3659,7 @@
      "entity_category": "diagnostic",
      "original_icon": null,
      "original_name": "Gateway \u2013 Firmware build",
-     "translation_key": "on_off_state",
+     "translation_key": "on_off_text",
      "unique_id": "gateway-one:gateway:versionFirmwareBuild",
      "unit": null
     },

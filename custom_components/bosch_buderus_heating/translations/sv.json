@@ -3697,6 +3697,13 @@
           "inactive": "Inaktiv"
         }
       },
+      "on_off_text": {
+        "name": "Status",
+        "state": {
+          "off": "Av",
+          "on": "På"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-vägsventil",
         "state": {

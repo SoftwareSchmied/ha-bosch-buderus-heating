@@ -3697,6 +3697,13 @@
           "inactive": "Inactivo"
         }
       },
+      "on_off_text": {
+        "name": "Estado",
+        "state": {
+          "off": "Apagado",
+          "on": "Encendido"
+        }
+      },
       "four_way_valve_position": {
         "name": "Válvula de 4 vías",
         "state": {
