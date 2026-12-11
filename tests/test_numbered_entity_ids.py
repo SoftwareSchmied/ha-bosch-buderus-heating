@@ -386,7 +386,8 @@ async def test_no_entity_gets_a_numbered_entity_id(
                 # optimization; FX6: the cloud readings named like the local
                 # access and the selection of the auxiliary heater.
                 ok = result == old and entity_id_names._named_reading(
-                    SimpleNamespace(domain=row["platform"], unique_id=row["unique_id"])
+                    SimpleNamespace(domain=row["platform"], unique_id=row["unique_id"]),
+                    language,
                 )
             if not ok:
                 problems.append(

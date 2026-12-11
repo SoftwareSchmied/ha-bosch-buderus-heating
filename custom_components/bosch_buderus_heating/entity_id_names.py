@@ -45,9 +45,9 @@ same holds for the iCom readings named in 0.9.4 (P98,
 optimisation, for the cloud readings of a K30/K40 heat pump named in
 0.9.5 (G1, ``resource_catalog.CLOUD_NAMED_READINGS``), for the
 local-only readings named after 0.9.4 (``local_only.named_after_094``), for
-the cloud readings of the same documented paths named after 0.9.4
-(``local_only.named_spec``) and for the selection of the operation mode of
-the auxiliary heater.
+the cloud readings of the same documented paths named otherwise in 0.9.3 or
+0.9.4 in the language of Home Assistant (``local_only.named_spec``) and for
+the selection of the operation mode of the auxiliary heater.
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
-from .local_only import CLOUD_NAMED_ALIKE_BEFORE, named_after_094, named_spec
+from .local_only import cloud_named_alike_before, named_after_094, named_spec
 from .log_helpers import log_failure
 from .resource_catalog import CLOUD_NAMED_READINGS, GAP_READINGS, ICOM_NAMED_READINGS
 
@@ -188,9 +188,10 @@ _NAMED_SELECTS: Final = re.compile(
 _CLOUD_SENSOR: Final = re.compile(r"^.+?:(?P<path>[^:].*?)(?::source_[^:]+)?$")
 
 
-def _named_reading(item: er.RegistryEntry | None) -> bool:
+def _named_reading(item: er.RegistryEntry | None, language: object = None) -> bool:
     """A sensor of a reading named after 0.9.3 (X123), which keeps its
-    entity ID (N15)."""
+    entity ID (N15); ``language``: the one of Home Assistant, for a reading
+    renamed in some languages only."""
     if item is None:
         return False
     if item.domain == "binary_sensor":
@@ -200,7 +201,7 @@ def _named_reading(item: er.RegistryEntry | None) -> bool:
     return item.domain == "sensor" and (
         _NAMED_READINGS.fullmatch(item.unique_id) is not None
         or _local_only_named(item.unique_id)
-        or _cloud_named_spec(item.unique_id)
+        or _cloud_named_spec(item.unique_id, language)
     )
 
 
@@ -208,17 +209,18 @@ def _named_reading(item: er.RegistryEntry | None) -> bool:
 _LOCAL_ONLY: Final = ":local_only:"
 
 
-def _cloud_named_spec(unique_id: str) -> bool:
+def _cloud_named_spec(unique_id: str, language: object) -> bool:
     """N15: a cloud sensor of a documented reading the local access names
     (G2), named alike after 0.9.4 ("Mixer Position" before); not the ones the
-    cloud named alike before, which follow their names as every reading."""
+    cloud named alike before in this language, which follow their names as
+    every reading."""
     if (
         _LOCAL_ONLY in unique_id
         or (found := _CLOUD_SENSOR.fullmatch(unique_id)) is None
     ):
         return False
     spec = named_spec("/" + found["path"].replace(":", "/"))
-    return spec is not None and spec.key not in CLOUD_NAMED_ALIKE_BEFORE
+    return spec is not None and not cloud_named_alike_before(spec.key, language)
 
 
 def _local_only_named(unique_id: str) -> bool:
@@ -443,7 +445,9 @@ class EntityIdNames:
         left = [
             noted
             for noted in self.pending
-            if not _named_reading(registry.async_get(noted.id))
+            if not _named_reading(
+                registry.async_get(noted.id), self.hass.config.language
+            )
         ]
         if len(left) == len(self.pending):
             return False

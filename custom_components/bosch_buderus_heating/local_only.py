@@ -34,7 +34,7 @@ from homeassistant.const import (
     UnitOfVolumeFlowRate,
 )
 
-from .i18n import localize
+from .i18n import language_code, localize
 from .observations import ERROR_MARKERS, Observation, ValueStatus, canonical_unit
 from .plant_detection import outdoor_unit_disconnected
 
@@ -2152,6 +2152,19 @@ CLOUD_NAMED_ALIKE_BEFORE: Final = frozenset(
         "device_firmware",
     }
 )
+# The languages in which the cloud named one of them otherwise in 0.9.3 and
+# 0.9.4: Croatian translated the product name ("Zaštita od preopterećenja
+# aktivna", "Power Guard aktivan" now). There its cloud sensor keeps the entity
+# ID of that name, as the renamed ones.
+_CLOUD_NAMED_OTHERWISE_IN: Final = {"power_guard_active": frozenset({"hr"})}
+
+
+def cloud_named_alike_before(key: str, language: object) -> bool:
+    """FX6 (N15): the cloud named the documented reading alike in 0.9.3 and
+    0.9.4 in this language."""
+    return key in CLOUD_NAMED_ALIKE_BEFORE and language_code(
+        language
+    ) not in _CLOUD_NAMED_OTHERWISE_IN.get(key, frozenset())
 
 
 # G2 (N15): the signals named after 0.9.4. With the numbered signals and the
