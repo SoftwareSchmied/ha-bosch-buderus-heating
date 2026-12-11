@@ -52,11 +52,13 @@ from custom_components.bosch_buderus_heating.legacy_holidays import (
     reported_holiday,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.resource_catalog import (
     CapabilityMaturity,
     capability_maturity,
     entity_enabled_by_default,
     icom_local_reading,
+    poll_group,
     resource_name,
     supports_entity,
 )
@@ -293,6 +295,18 @@ def test_the_gateway_access_readings(path: str) -> None:
     (description,) = build_sensor_descriptions({path: resource}, icom=True)
     assert description.entity_category is EntityCategory.DIAGNOSTIC
     assert description.entity_registry_enabled_default is True
+
+
+@pytest.mark.parametrize("path", list(GATEWAY))
+@pytest.mark.parametrize("writeable", [0, 1])
+@pytest.mark.parametrize("icom", [False, True])
+def test_the_gateway_access_readings_are_read_every_15_minutes(
+    path: str, writeable: int, icom: bool
+) -> None:
+    """Also read with the tree (an iCom gateway without a cloud) and where
+    the gateway reports them writable: shown only, never a control."""
+    resource = _text(path, "off", writeable=writeable)
+    assert poll_group(resource, icom=icom) is PollGroup.SLOW
 
 
 # --------------------------------------------------------- Q3 tariff ID

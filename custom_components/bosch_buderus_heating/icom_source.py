@@ -361,6 +361,12 @@ class IcomSource:
         # GA96 (Q5): the entity use the plan of the supplements followed.
         self._supplement_use: tuple[frozenset[str], frozenset[str]] | None = None
         self._supplement_plan_at: float | None = None
+        # The paths of the list a calculated value combined (the activity,
+        # the defrost, the hot water charge ...): used, also while their own
+        # entities are disabled; replaced, never changed, so its identity
+        # tells a change. The plan followed the set it holds.
+        self._calculation_inputs: frozenset[str] = frozenset()
+        self._supplement_inputs: frozenset[str] | None = None
         self._surveys_seen = 0
         # X153: circuit directories missing in a row after they listed circuits.
         self._directories_missing = 0
@@ -1586,10 +1592,20 @@ class IcomSource:
         self._plan_supplements(now)
         return self.supplements.due(now)
 
+    def note_calculation_input(self, path: str) -> None:
+        """A calculated value combined the local answer of ``path``: from
+        now on the path is used (read at the period of its kind), also while
+        its own entity is disabled; the plan follows at once."""
+        if path in self._calculation_inputs:
+            return
+        self._calculation_inputs = self._calculation_inputs | {path}
+        self._wake.set()
+
     def _plan_supplements(self, now: float) -> None:
         """Take over a finished survey of the tree, then, at most once a
         minute, which paths the cloud's last discovery did not get. Without
-        such a discovery (not yet, or one running) the plan stays."""
+        such a discovery (not yet, or one running) the plan stays and is
+        tried again after a minute or with a change of the use."""
         inventory = self.inventory
         if inventory.completed != self._surveys_seen:
             self._surveys_seen = inventory.completed
@@ -1597,22 +1613,28 @@ class IcomSource:
             self.supplements.survey(results, now)
             self._survey_records(results, now)
         use = self._entity_use()
+        inputs = self._calculation_inputs
         if (
             self._supplement_plan_at is not None
             and now - self._supplement_plan_at < SUPPLEMENT_PLAN_PERIOD
             and _same_use(use, self._supplement_use)
+            and inputs is self._supplement_inputs
         ):
             return
+        # GA96 (Q5): the use in Home Assistant is part of the plan; a change
+        # (an entity enabled or disabled, a new input of a calculated value)
+        # plans again at once. Noted also without a finished discovery, so
+        # the plan is tried again only after a minute or with a change.
         self._supplement_plan_at = now
+        self._supplement_use = use
+        self._supplement_inputs = inputs
         view = self._cloud_view()
         if view is None:
             return
-        # GA96 (Q5): the use in Home Assistant is part of the plan; a change
-        # (an entity enabled or disabled) plans again at once.
-        self._supplement_use = use
         paths = wanted(expand(self._circuits), view)
-        if use is not None:
-            paths = paced(paths, unused=use[0], noted=use[1])
+        if use is not None or inputs:
+            unused, noted = use if use is not None else ((), ())
+            paths = paced(paths, unused=unused, noted=noted, inputs=inputs)
         self.supplements.plan(paths, now)
 
     def _entity_use(self) -> tuple[frozenset[str], frozenset[str]] | None:
