@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.room_controller_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -190,6 +195,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -200,6 +210,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -210,6 +225,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -255,6 +275,11 @@
    "entity_id": "sensor.room_controller_heat_generator_connection",
    "original_name": "Heat generator connection",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_appliance_connection",
    "unique_id": "gateway-one:system:info:appliance_connection"
   },
@@ -270,6 +295,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_2_temporary_heating_setpoint",
    "original_name": "RRC zone 2 – Temporary heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn2:clockOverride:temperatureHeating"
   },
@@ -285,6 +315,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_2_selected_heating_schedule",
    "original_name": "RRC zone 2 – Selected heating schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn2:clockProgram"
   },
@@ -300,6 +335,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_2_manual_heating_setpoint",
    "original_name": "RRC zone 2 – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn2:manualTemperatureHeating"
   },
@@ -345,6 +385,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_2_heating_mode",
    "original_name": "RRC zone 2 – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn2:userMode"
   },
@@ -360,6 +405,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_5_selected_heating_schedule",
    "original_name": "RRC zone 5 – Selected heating schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn5:clockProgram"
   },
@@ -375,6 +425,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_5_manual_heating_setpoint",
    "original_name": "RRC zone 5 – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn5:manualTemperatureHeating"
   },
@@ -390,6 +445,11 @@
    "entity_id": "sensor.room_controller_rrc_zone_5_heating_mode",
    "original_name": "RRC zone 5 – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn5:userMode"
   }

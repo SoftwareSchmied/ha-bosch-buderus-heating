@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.room_controller_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -190,6 +195,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -200,6 +210,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -210,6 +225,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -255,6 +275,11 @@
    "entity_id": "sensor.room_controller_heat_generator_connection",
    "original_name": "Heat generator connection",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_appliance_connection",
    "unique_id": "gateway-one:system:info:appliance_connection"
   },
@@ -270,6 +295,11 @@
    "entity_id": "sensor.room_controller_wohnzimmer_selected_heating_schedule",
    "original_name": "Wohnzimmer – Selected heating schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn1:clockProgram"
   },
@@ -285,6 +315,11 @@
    "entity_id": "sensor.room_controller_wohnzimmer_manual_heating_setpoint",
    "original_name": "Wohnzimmer – Manual heating setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating"
   },
@@ -330,6 +365,11 @@
    "entity_id": "sensor.room_controller_wohnzimmer_heating_mode",
    "original_name": "Wohnzimmer – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn1:userMode"
   },
@@ -345,6 +385,11 @@
    "entity_id": "sensor.room_controller_flur_selected_heating_schedule",
    "original_name": "Flur – Selected heating schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zn4:clockProgram"
   },
@@ -375,6 +420,11 @@
    "entity_id": "sensor.room_controller_flur_heating_mode",
    "original_name": "Flur – Heating mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "rrc_user_mode",
    "unique_id": "gateway-one:zones:zn4:userMode"
   }

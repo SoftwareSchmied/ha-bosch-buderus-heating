@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -100,6 +105,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -110,6 +120,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -120,6 +135,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -165,6 +185,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_heat_curve_max",
    "original_name": "Heating circuit 1 – Heat Curve Max",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:heatCurveMax"
   },
@@ -180,6 +205,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_heat_curve_min",
    "original_name": "Heating circuit 1 – Heat Curve Min",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:heatCurveMin"
   },
@@ -195,6 +225,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_max_supply",
    "original_name": "Heating circuit 1 – Max Supply",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:maxSupply"
   },
@@ -210,6 +245,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_min_outdoor_temp",
    "original_name": "Heating circuit 1 – Min Outdoor Temp",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:minOutdoorTemp"
   },
@@ -225,6 +265,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_min_supply",
    "original_name": "Heating circuit 1 – Min Supply",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:minSupply"
   },
@@ -240,6 +285,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_night_threshold",
    "original_name": "Heating circuit 1 – Night Threshold",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:nightThreshold"
   },
@@ -255,6 +305,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_power_setpoint",
    "original_name": "Heating circuit 1 – Power Setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": "%"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:powerSetpoint"
   },
@@ -270,6 +325,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_room_influence",
    "original_name": "Heating circuit 1 – Room Influence",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:roomInfluence"
   },
@@ -285,6 +345,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_season_opt_mode",
    "original_name": "Heating circuit 1 – Season Opt Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:seasonOptMode"
   },
@@ -300,6 +365,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_setpoint_optimization",
    "original_name": "Heating circuit 1 – Setpoint optimization",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:setpointOptimization"
   },
@@ -315,6 +385,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_summer_winter_switching",
    "original_name": "Heating circuit 1 – Summer/winter switching",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_summer_winter_switch_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:suWiSwitchMode"
   },
@@ -330,6 +405,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_stop_heating_at_outdoor_temperature",
    "original_name": "Heating circuit 1 – Stop heating at outdoor temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:suWiThreshold"
   },
@@ -360,6 +440,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_heat_curve_min",
    "original_name": "Heating circuit 2 – Heat Curve Min",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:heatCurveMin"
   },
@@ -375,6 +460,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_max_supply",
    "original_name": "Heating circuit 2 – Max Supply",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:maxSupply"
   },
@@ -390,6 +480,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_min_supply",
    "original_name": "Heating circuit 2 – Min Supply",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:minSupply"
   },
@@ -405,6 +500,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_night_threshold",
    "original_name": "Heating circuit 2 – Night Threshold",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": null,
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:nightThreshold"
   },
@@ -420,6 +520,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_room_influence",
    "original_name": "Heating circuit 2 – Room Influence",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:roomInfluence"
   },
@@ -435,6 +540,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_season_opt_mode",
    "original_name": "Heating circuit 2 – Season Opt Mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:seasonOptMode"
   },
@@ -450,6 +560,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_setpoint_optimization",
    "original_name": "Heating circuit 2 – Setpoint optimization",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:setpointOptimization"
   },
@@ -465,6 +580,11 @@
    "entity_id": "sensor.heating_heating_circuit_2_stop_heating_at_outdoor_temperature",
    "original_name": "Heating circuit 2 – Stop heating at outdoor temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:suWiThreshold"
   }

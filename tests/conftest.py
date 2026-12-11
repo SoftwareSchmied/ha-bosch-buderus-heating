@@ -15,7 +15,12 @@ from custom_components.bosch_buderus_heating.bacon import session as bacon_sessi
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
 from tests.helpers import ci_selection
-from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
+from tests.helpers.deprecation_guard import (
+    DeprecationReports,
+    check_the_collected_classes,
+    guard_the_whole_run,
+    guarded_test,
+)
 from tests.helpers.local_passes import every_pass_at_once
 from tests.helpers.open_patches import close_open_stacks
 
@@ -47,6 +52,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     ci_selection.configure(config)
+    # Reports outside a test, such as a class defined while collecting
+    # (tests/helpers/deprecation_guard.py).
+    guard_the_whole_run()
+
+
+def pytest_collection_finish(session: pytest.Session) -> None:
+    # m21: classes defined before the guard listened (imported by this file).
+    check_the_collected_classes()
 
 
 _MISSING = object()

@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -190,6 +195,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -200,6 +210,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -210,6 +225,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -255,6 +275,11 @@
    "entity_id": "sensor.heating_hot_water_1_operation_mode",
    "original_name": "Hot water 1 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode"
   },
@@ -285,6 +310,11 @@
    "entity_id": "sensor.heating_hot_water_1_start_threshold_eco",
    "original_name": "Hot water 1 – Start threshold Eco+",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:eco"
   },
@@ -300,6 +330,11 @@
    "entity_id": "sensor.heating_hot_water_1_start_threshold_comfort",
    "original_name": "Hot water 1 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high"
   },
@@ -315,6 +350,11 @@
    "entity_id": "sensor.heating_hot_water_1_start_threshold_eco_2",
    "original_name": "Hot water 1 – Start threshold Eco",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:low"
   },
@@ -330,6 +370,11 @@
    "entity_id": "sensor.heating_hot_water_1_setpoint_level_off",
    "original_name": "Hot water 1 – Setpoint level off",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:off"
   },
@@ -345,6 +390,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_active_schedule",
    "original_name": "Heating circuit 1 – Active schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:activeSwitchProgram"
   },
@@ -360,6 +410,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_schedule_type",
    "original_name": "Heating circuit 1 – Schedule type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_switch_program_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:switchProgramMode"
   },
@@ -405,6 +460,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_schedule_a_name",
    "original_name": "Heating circuit 1 – Schedule A name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:switchPrograms:nameA"
   },
@@ -420,6 +480,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_schedule_b_name",
    "original_name": "Heating circuit 1 – Schedule B name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:switchPrograms:nameB"
   },
@@ -435,6 +500,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_heating_temperature",
    "original_name": "Heating circuit 1 – Heating temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2"
   },
@@ -450,6 +520,11 @@
    "entity_id": "sensor.heating_heating_circuit_1_setback_temperature",
    "original_name": "Heating circuit 1 – Setback temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:eco"
   },

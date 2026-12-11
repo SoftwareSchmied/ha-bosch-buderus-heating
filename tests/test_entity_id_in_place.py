@@ -31,6 +31,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity as entity_module
 from homeassistant.helpers import entity_registry as er
@@ -42,11 +43,25 @@ SUFFIX = "_moved"
 IN_PLACE = hasattr(entity_module.Entity, "async_entity_id_changed")
 # Up to 2027.10: Home Assistant asks this for each entity class.
 CHOICE = getattr(entity_module, "_entity_class_requires_readd", None)
+# From 2027.11 the change in place is the only way: nothing to choose.
+ONLY_IN_PLACE = (MAJOR_VERSION, MINOR_VERSION) >= (2027, 11)
 
 pytestmark = pytest.mark.skipif(
     not IN_PLACE,
     reason="Home Assistant before 2026.11 always removes and adds the entity again",
 )
+
+
+def test_the_change_in_place_can_still_be_chosen() -> None:
+    """T2: without the private hook the test below would not choose the
+    change in place: Home Assistant would remove and add every entity again
+    and the test would pass without checking anything of HA27-4. A Home
+    Assistant that renames the hook before 2027.11 fails here; adapt the test
+    to its new name."""
+    assert CHOICE is not None or ONLY_IN_PLACE, (
+        "Home Assistant no longer offers _entity_class_requires_readd before"
+        " 2027.11: the change in place is not chosen"
+    )
 
 
 class MovingWrites(Writes):
@@ -101,6 +116,8 @@ async def test_every_entity_keeps_working_after_its_entity_id_changed_in_place(
     from tests.test_x40_golden import FROZEN
 
     freezer.move_to(FROZEN)
+    if CHOICE is None and not ONLY_IN_PLACE:
+        pytest.fail("the change in place cannot be chosen (see the test above)")
     plant = PLANTS[name]
     writes = MovingWrites(hass)
     with ExitStack() as stack:
