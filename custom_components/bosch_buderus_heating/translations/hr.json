@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Nedostaju upravljački elementi",
-      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom na sat i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+      "description": "{count} upravljačkih elemenata nije dostupno dulje od sat vremena jer pristupnik više ne nudi njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Entiteti ostaju. Čim pristupnik ponovno ponudi postavku, upravljački element vraća se s istim ID-om entiteta, nakon sljedećeg pretraživanja integracije, ponovnog pokretanja ili putem Konfiguriraj → Ponovno pretraživanje sustava, a ova obavijest nestaje. To se može dogoditi nakon nestanka struje ili ažuriranja firmvera sustava grijanja. Ako se postavka ne vrati, provjerite je na regulatoru ili u aplikaciji; ako vam upravljački element više ne treba, možete izbrisati njegov entitet."
     },
     "missing_controls_pages": {
       "title": "Nedostaju upravljački elementi ({page}/{pages})",
-      "description": "{count} upravljačkih elemenata nedostaje dulje od sat vremena jer pristupnik više ne javlja njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Do tada nisu dostupni. Integracija ih i dalje traži, jednom na sat i ponovno kada pristupnik nakon prekida opet odgovori, te ih sama ponovno dodaje bez ponovnog učitavanja; ova obavijest tada nestaje. To se može dogoditi nakon nestanka struje sustava grijanja. Ako se upravljački element ne vrati, provjerite postavku na regulatoru ili u aplikaciji."
+      "description": "{count} upravljačkih elemenata nije dostupno dulje od sat vremena jer pristupnik više ne nudi njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Entiteti ostaju. Čim pristupnik ponovno ponudi postavku, upravljački element vraća se s istim ID-om entiteta, nakon sljedećeg pretraživanja integracije, ponovnog pokretanja ili putem Konfiguriraj → Ponovno pretraživanje sustava, a ova obavijest nestaje. To se može dogoditi nakon nestanka struje ili ažuriranja firmvera sustava grijanja. Ako se postavka ne vrati, provjerite je na regulatoru ili u aplikaciji; ako vam upravljački element više ne treba, možete izbrisati njegov entitet."
     }
   },
   "exceptions": {

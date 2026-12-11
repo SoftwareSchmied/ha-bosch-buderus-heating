@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Brak elementów sterowania",
-      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz na godzinę i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+      "description": "{count} elementów sterowania jest niedostępnych od ponad godziny, ponieważ bramka nie oferuje już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Encje pozostają. Gdy tylko bramka ponownie zaoferuje ustawienie, element sterowania wróci z tym samym identyfikatorem encji, po kolejnym wyszukiwaniu integracji, ponownym uruchomieniu lub przez Konfiguruj → Wyszukaj instalację ponownie, a to powiadomienie zniknie. Może się to zdarzyć po zaniku zasilania lub aktualizacji oprogramowania sprzętowego instalacji grzewczej. Jeśli ustawienie nie wróci, sprawdź je na regulatorze lub w aplikacji; jeśli element sterowania nie jest już potrzebny, możesz usunąć jego encję."
     },
     "missing_controls_pages": {
       "title": "Brak elementów sterowania ({page}/{pages})",
-      "description": "{count} elementów sterowania brakuje od ponad godziny, ponieważ bramka nie zgłasza już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Do tego czasu są niedostępne. Integracja nadal ich szuka, raz na godzinę i ponownie, gdy bramka odpowie po awarii, i sama doda je z powrotem bez ponownego wczytania; to powiadomienie wtedy zniknie. Może się to zdarzyć po zaniku zasilania instalacji grzewczej. Jeśli element sterowania nie wróci, sprawdź ustawienie na regulatorze lub w aplikacji."
+      "description": "{count} elementów sterowania jest niedostępnych od ponad godziny, ponieważ bramka nie oferuje już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Encje pozostają. Gdy tylko bramka ponownie zaoferuje ustawienie, element sterowania wróci z tym samym identyfikatorem encji, po kolejnym wyszukiwaniu integracji, ponownym uruchomieniu lub przez Konfiguruj → Wyszukaj instalację ponownie, a to powiadomienie zniknie. Może się to zdarzyć po zaniku zasilania lub aktualizacji oprogramowania sprzętowego instalacji grzewczej. Jeśli ustawienie nie wróci, sprawdź je na regulatorze lub w aplikacji; jeśli element sterowania nie jest już potrzebny, możesz usunąć jego encję."
     }
   },
   "exceptions": {

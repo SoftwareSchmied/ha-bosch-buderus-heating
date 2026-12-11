@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Rialuithe ar iarraidh",
-      "description": "Tá {count} rialú ar iarraidh le níos mó ná uair an chloig mar nach dtuairiscíonn an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Idir an dá linn níl siad ar fáil. Leanann an comhtháthú ag cuardach orthu, gach uair an chloig agus arís nuair a fhreagraíonn an geata tar éis briste, agus cuireann sé ar ais iad leis féin gan athluchtú; imíonn an fógra seo ansin. Is féidir leis seo tarlú tar éis gearradh cumhachta ar an gcóras téimh. Mura dtagann rialú ar ais, seiceáil an socrú ar an rialtóir nó san aip."
+      "description": "Níl {count} rialú ar fáil le níos mó ná uair an chloig mar nach dtairgeann an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Fanann na haonáin. Chomh luath agus a thairgeann an geata socrú arís, tagann an rialú ar ais leis an ID aonáin céanna, tar éis an chéad chuardaigh eile ag an gcomhtháthú, atosú nó Cumraigh → Cuardaigh an córas arís, agus imíonn an fógra seo. Is féidir leis seo tarlú tar éis gearradh cumhachta nó nuashonrú dochtearraí ar an gcóras téimh. Mura dtagann socrú ar ais, seiceáil é ar an rialtóir nó san aip; mura bhfuil rialú uait a thuilleadh, is féidir leat a aonán a scriosadh."
     },
     "missing_controls_pages": {
       "title": "Rialuithe ar iarraidh ({page}/{pages})",
-      "description": "Tá {count} rialú ar iarraidh le níos mó ná uair an chloig mar nach dtuairiscíonn an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Idir an dá linn níl siad ar fáil. Leanann an comhtháthú ag cuardach orthu, gach uair an chloig agus arís nuair a fhreagraíonn an geata tar éis briste, agus cuireann sé ar ais iad leis féin gan athluchtú; imíonn an fógra seo ansin. Is féidir leis seo tarlú tar éis gearradh cumhachta ar an gcóras téimh. Mura dtagann rialú ar ais, seiceáil an socrú ar an rialtóir nó san aip."
+      "description": "Níl {count} rialú ar fáil le níos mó ná uair an chloig mar nach dtairgeann an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Fanann na haonáin. Chomh luath agus a thairgeann an geata socrú arís, tagann an rialú ar ais leis an ID aonáin céanna, tar éis an chéad chuardaigh eile ag an gcomhtháthú, atosú nó Cumraigh → Cuardaigh an córas arís, agus imíonn an fógra seo. Is féidir leis seo tarlú tar éis gearradh cumhachta nó nuashonrú dochtearraí ar an gcóras téimh. Mura dtagann socrú ar ais, seiceáil é ar an rialtóir nó san aip; mura bhfuil rialú uait a thuilleadh, is féidir leat a aonán a scriosadh."
     }
   },
   "exceptions": {
