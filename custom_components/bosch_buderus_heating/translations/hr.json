@@ -2936,7 +2936,7 @@
           "high": "Komfor",
           "ownprogram": "Automatski",
           "eco": "Eco+",
-          "follow_heating_program": "Prema programu grijanja"
+          "follow_heating_program": "Prema vremenskom programu grijanja"
         }
       },
       "season_switching": {
@@ -3666,7 +3666,7 @@
           "high": "Komfor",
           "ownprogram": "Automatski",
           "eco": "Eco+",
-          "follow_heating_program": "Prema programu grijanja"
+          "follow_heating_program": "Prema vremenskom programu grijanja"
         }
       },
       "hot_water_overall_status": {

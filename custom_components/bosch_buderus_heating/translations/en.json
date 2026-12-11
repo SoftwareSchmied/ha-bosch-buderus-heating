@@ -2936,7 +2936,7 @@
           "high": "Comfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Follow Heating Program"
+          "follow_heating_program": "Follow heating schedule"
         }
       },
       "season_switching": {
@@ -3666,7 +3666,7 @@
           "high": "Comfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Follow Heating Program"
+          "follow_heating_program": "Follow heating schedule"
         }
       },
       "hot_water_overall_status": {
