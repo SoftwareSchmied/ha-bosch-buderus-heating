@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Tämä lämmityspiiri kytkettiin pois päältä asetusarvolla 0. Aseta tavoitelämpötila kytkeäksesi sen uudelleen päälle."
     },
+    "hc_climate_status_off": {
+      "message": "Järjestelmä ilmoittaa tämän lämmityspiirin lepotilassa olevaksi (esimerkiksi kesäkäytössä), joten se näytetään pois päältä. Lepotilan aikana sitä ei voi kytkeä täällä päälle tai pois eikä sille voi asettaa tavoitelämpötilaa; sen käyttötilaa voi edelleen muuttaa. Tätä muutosta ei lähetetty."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Tällä lämmityspiirillä ei tällä hetkellä ole poistettavaa väliaikaista asetusarvoa."
     },

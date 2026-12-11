@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Múchadh an ciorcad téimh seo le socphointe 0. Socraigh sprioctheocht chun é a chur ar siúl arís."
     },
+    "hc_climate_status_off": {
+      "message": "Tuairiscíonn an córas go bhfuil an ciorcad téimh seo díomhaoin (mar shampla i mód an tsamhraidh), mar sin taispeántar é mar mhúchta. Fad atá sé díomhaoin, ní féidir é a chasadh air ná as anseo agus ní ghlacann sé le sprioctheocht; is féidir a mhód oibríochta a athrú fós. Níor seoladh an t-athrú seo."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Níl aon socphointe sealadach ag an gciorcad téimh seo faoi láthair le glanadh."
     },

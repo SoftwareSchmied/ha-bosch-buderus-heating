@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Tento topný okruh byl vypnut požadovanou hodnotou 0. Chcete-li ho znovu zapnout, nastavte cílovou teplotu."
     },
+    "hc_climate_status_off": {
+      "message": "Systém hlásí tento topný okruh jako nečinný (například v letním režimu), proto se zobrazuje jako vypnutý. Dokud je nečinný, nelze ho zde zapnout ani vypnout a nepřijímá cílovou teplotu; jeho provozní režim lze stále změnit. Tato změna nebyla odeslána."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Tento topný okruh momentálně nemá žádnou dočasnou požadovanou hodnotu, kterou by bylo možné zrušit."
     },

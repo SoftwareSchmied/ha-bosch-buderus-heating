@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Este circuito de aquecimento foi desligado com um valor de referência de 0. Defina uma temperatura pretendida para o voltar a ligar."
     },
+    "hc_climate_status_off": {
+      "message": "O sistema indica este circuito de aquecimento como inativo (por exemplo, em modo verão), por isso é mostrado como desligado. Enquanto estiver inativo, não pode ser ligado ou desligado aqui e não aceita uma temperatura alvo; o seu modo de funcionamento ainda pode ser alterado. Esta alteração não foi enviada."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Este circuito de aquecimento não tem de momento nenhum valor de referência temporário para cancelar."
     },

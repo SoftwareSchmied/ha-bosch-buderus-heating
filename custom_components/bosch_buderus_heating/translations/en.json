@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "This heating circuit was switched off with a setpoint of 0. Set a target temperature to switch it on again."
     },
+    "hc_climate_status_off": {
+      "message": "The system reports this heating circuit as idle (for example in summer mode), so it is shown as off. While it is idle, it cannot be switched on or off here and takes no target temperature; its operating mode can still be changed. This change was not sent."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "This heating circuit has no temporary setpoint to clear at the moment."
     },

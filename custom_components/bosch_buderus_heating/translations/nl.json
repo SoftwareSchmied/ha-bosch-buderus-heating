@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Dit verwarmingscircuit is uitgeschakeld met een instelwaarde van 0. Stel een doeltemperatuur in om het weer in te schakelen."
     },
+    "hc_climate_status_off": {
+      "message": "Het systeem meldt dit verwarmingscircuit als inactief (bijvoorbeeld in zomerbedrijf), daarom wordt het als uit weergegeven. Zolang het inactief is, kan het hier niet worden in- of uitgeschakeld en neemt het geen doeltemperatuur aan; de bedrijfsmodus kan nog steeds worden gewijzigd. Deze wijziging is niet verzonden."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Dit verwarmingscircuit heeft op dit moment geen tijdelijke instelwaarde die kan worden opgeheven."
     },

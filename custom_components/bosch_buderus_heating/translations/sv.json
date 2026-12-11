@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Den här värmekretsen stängdes av med börvärdet 0. Ställ in en måltemperatur för att slå på den igen."
     },
+    "hc_climate_status_off": {
+      "message": "Anläggningen rapporterar den här värmekretsen som vilande (till exempel i sommardrift), därför visas den som av. Så länge den vilar kan den inte slås på eller av här och tar inte emot någon måltemperatur; dess driftläge kan fortfarande ändras. Den här ändringen skickades inte."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Den här värmekretsen har just nu inget tillfälligt börvärde som kan tas bort."
     },

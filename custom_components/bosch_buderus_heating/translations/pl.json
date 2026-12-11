@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Ten obieg grzewczy został wyłączony wartością zadaną 0. Ustaw temperaturę docelową, aby włączyć go ponownie."
     },
+    "hc_climate_status_off": {
+      "message": "System zgłasza ten obieg grzewczy jako nieaktywny (na przykład w trybie letnim), dlatego jest wyświetlany jako wyłączony. Dopóki jest nieaktywny, nie można go tutaj włączyć ani wyłączyć i nie przyjmuje temperatury zadanej; jego tryb pracy nadal można zmienić. Ta zmiana nie została wysłana."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Ten obieg grzewczy nie ma w tej chwili tymczasowej wartości zadanej do usunięcia."
     },
