@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 
@@ -23,7 +22,6 @@ from custom_components.bosch_buderus_heating import (
     entity_id_names,
     i18n,
     local_only,
-    resource_catalog,
 )
 from custom_components.bosch_buderus_heating.control_presentation import (
     control_label,
@@ -57,6 +55,12 @@ SPEC_PATHS = (
     "/devices/device1/actuatorPower",
 )
 AUXILIARY_HEATER_MODE = "/heatSources/additionalHeater/operationMode"
+# The cloud names of these paths in 0.9.3 and 0.9.4, per language.
+NAMES_BEFORE = json.loads(
+    (Path(__file__).parent / "fixtures" / "cloud-spec-names-093-094.json").read_text(
+        "utf-8"
+    )
+)
 
 
 def test_every_documented_reading_is_listed() -> None:
@@ -178,44 +182,63 @@ def test_return_temperatures_use_one_word(language: str, expected: str) -> None:
     assert localize(language, "Rücklauftemperatur Wärmeerzeuger", english) == expected
 
 
-def _cloud_name_before(path: str, language: str) -> str:
-    """The cloud name of a path without the names of the local access."""
-    resource_catalog.resource_name.cache_clear()
-    try:
-        with patch.object(resource_catalog, "_named_spec", return_value=None):
-            return resource_name(path, language=language)
-    finally:
-        resource_catalog.resource_name.cache_clear()
+def _renamed_since_0_9_3(path: str, language: str) -> bool:
+    """The cloud name of 0.9.3 or 0.9.4 differs from the one of now."""
+    index = NAMES_BEFORE["languages"].index(language)
+    now = resource_name(path, language=language)
+    return any(names[index] != now for names in NAMES_BEFORE["names"][path].values())
 
 
-@pytest.mark.parametrize("path", SPEC_PATHS)
-def test_the_readings_the_cloud_named_alike_before(path: str) -> None:
-    definition = local_only.named_spec(path)
-    assert definition is not None
-    alike = all(
-        _cloud_name_before(path, language)
-        == local_only.entity_name(definition, path, language)
-        for language in i18n.LANGUAGES
+def test_the_names_of_before_cover_every_reading_and_language() -> None:
+    assert set(NAMES_BEFORE["names"]) == set(SPEC_PATHS)
+    assert NAMES_BEFORE["languages"] == sorted(i18n.LANGUAGES)
+    assert all(
+        set(versions) == {"0.9.3", "0.9.4"}
+        and all(len(names) == len(i18n.LANGUAGES) for names in versions.values())
+        for versions in NAMES_BEFORE["names"].values()
     )
-    assert alike is (definition.key in local_only.CLOUD_NAMED_ALIKE_BEFORE)
 
 
+@pytest.mark.parametrize("language", sorted(i18n.LANGUAGES))
 @pytest.mark.parametrize("path", SPEC_PATHS)
-def test_the_cloud_sensor_keeps_its_entity_id(path: str) -> None:
-    """N15: named after its path before, an existing installation keeps its
-    entity ID; also its local and cloud sensors of a paired reading. A reading
-    the cloud named alike before follows its name as every reading."""
-    definition = local_only.named_spec(path)
-    assert definition is not None
-    renamed = definition.key not in local_only.CLOUD_NAMED_ALIKE_BEFORE
+def test_the_cloud_sensor_keeps_its_entity_id(path: str, language: str) -> None:
+    """N15: a cloud sensor named otherwise in 0.9.3 or 0.9.4 keeps its entity
+    ID in that language; also its local and cloud sensors of a paired reading.
+    One the cloud named alike follows its name as every reading. Checked
+    against the names of the releases, not against the catalogs of now (the
+    fallback operation was "Status" in 0.9.3 and keeps its entity ID as a
+    reading of the gap list, X123)."""
+    renamed = _renamed_since_0_9_3(path, language)
     unique_id = "gw:" + path.strip("/").replace("/", ":")
     for suffix in ("", ":source_local", ":source_cloud"):
         named = entity_id_names._named_reading(
-            SimpleNamespace(domain="sensor", unique_id=unique_id + suffix)
+            SimpleNamespace(domain="sensor", unique_id=unique_id + suffix), language
         )
-        # The fallback operation keeps its entity ID as a reading of the gap
-        # list (X123) already.
-        assert named is (renamed or definition.key == "fallback_operation"), suffix
+        assert named is renamed, suffix
+
+
+def test_croatian_named_power_guard_otherwise_before() -> None:
+    """Only Croatian translated the product name in 0.9.3 and 0.9.4
+    ("Zaštita od preopterećenja aktivna", "Power Guard aktivan" now)."""
+    path = "/system/powerGuard/active"
+    assert [
+        language
+        for language in sorted(i18n.LANGUAGES)
+        if _renamed_since_0_9_3(path, language)
+    ] == ["hr"]
+    unique_id = "gw:system:powerGuard:active"
+    for language, named in (
+        ("hr", True),
+        ("hr-HR", True),
+        ("de", False),
+        (None, False),
+    ):
+        assert (
+            entity_id_names._named_reading(
+                SimpleNamespace(domain="sensor", unique_id=unique_id), language
+            )
+            is named
+        ), language
 
 
 def test_only_the_documented_cloud_readings_keep_their_entity_id() -> None:
