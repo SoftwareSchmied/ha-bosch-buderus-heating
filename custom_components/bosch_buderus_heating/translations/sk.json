@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Tento vykurovací okruh bol vypnutý požadovanou hodnotou 0. Ak ho chcete znova zapnúť, nastavte cieľovú teplotu."
     },
+    "hc_climate_status_off": {
+      "message": "Systém hlási tento vykurovací okruh ako nečinný (napríklad v letnom režime), preto sa zobrazuje ako vypnutý. Kým je nečinný, nemožno ho tu zapnúť ani vypnúť a neprijíma cieľovú teplotu; jeho prevádzkový režim sa dá stále zmeniť. Táto zmena sa neodoslala."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Tento vykurovací okruh momentálne nemá žiadnu dočasnú požadovanú hodnotu, ktorú by bolo možné zrušiť."
     },

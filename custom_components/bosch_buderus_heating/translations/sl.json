@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Ta ogrevalni krog je bil izklopljen z nastavljeno vrednostjo 0. Za ponovni vklop nastavite ciljno temperaturo."
     },
+    "hc_climate_status_off": {
+      "message": "Sistem javlja, da ta ogrevalni krog miruje (na primer v poletnem načinu), zato je prikazan kot izklopljen. Dokler miruje, ga tukaj ni mogoče vklopiti ali izklopiti in ne sprejme ciljne temperature; njegov način delovanja je še vedno mogoče spremeniti. Ta sprememba ni bila poslana."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Ta ogrevalni krog trenutno nima začasne nastavljene vrednosti, ki bi jo bilo mogoče preklicati."
     },

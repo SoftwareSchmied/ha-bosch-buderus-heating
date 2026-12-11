@@ -754,6 +754,10 @@ class HeatingCircuitClimate(
             and (
                 self._icom_off_offered(mode, strict=False)
                 or self._switch_offered(mode, strict=False) is not None
+                # Off for display only is listed like the off of
+                # ``constants``, so the state is one of the modes; choosing
+                # it is refused (``async_set_hvac_mode``).
+                or self._status_off_only()
             )
         ):
             modes.insert(0, HVACMode.OFF)
@@ -994,7 +998,7 @@ class HeatingCircuitClimate(
     async def async_turn_off(self) -> None:
         if self._status_off_only():
             # Off for display only: the plant's status, nothing to switch off.
-            raise self._refusal()
+            raise self._status_off_refusal()
         await self.async_set_hvac_mode(HVACMode.OFF)
 
     async def async_turn_on(self) -> None:
@@ -1007,8 +1011,8 @@ class HeatingCircuitClimate(
             return
         if self._status_off_only():
             # Off for display only: the plant's status, nothing to switch on.
-            # A circuit off by its own mode switches on as before (auto).
-            raise self._refusal()
+            # A circuit off by its own mode switches on as before (X94).
+            raise self._status_off_refusal()
         modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
         shown = self._shown_mode
         wanted: HVACMode | None = None
@@ -1357,6 +1361,9 @@ class HeatingCircuitClimate(
             hvac_mode == HVACMode.OFF
             and "off" not in assess_control(mode, context_of(self.coordinator)).options
         ):
+            if self._status_off_only():
+                # Off for display only: listed as the state, nothing to send.
+                raise self._status_off_refusal()
             if (switch := self._switch_offered(mode, strict=True)) is not None:
                 if switch.value != circuit_switch_off.SWITCH_OFF:
                     await self._async_switch_circuit_off(switch, expected)
@@ -1572,13 +1579,23 @@ class HeatingCircuitClimate(
             )
         return _invalid()
 
+    def _status_off_refusal(self) -> ServiceValidationError:
+        """The message of a command refused while off is shown only from the
+        plant's status (``_status_off_only``); a circuit controlled
+        elsewhere or read only keeps its own message."""
+        if self._read_only_control():
+            return self._refusal()
+        return ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="hc_climate_status_off"
+        )
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
         if self._status_off_only():
             # Off for display only: no target is offered, none is taken, with
             # or without a mode sent along.
-            raise self._refusal()
+            raise self._status_off_refusal()
         value = kwargs.get(ATTR_TEMPERATURE)
         # A combined mode/temperature command must never partly change a mode;
         # X94: the current mode itself may come along (cards, bridges).

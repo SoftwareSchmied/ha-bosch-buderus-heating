@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Ovaj krug grijanja isključen je sa zadanom vrijednošću 0. Postavite ciljnu temperaturu kako biste ga ponovno uključili."
     },
+    "hc_climate_status_off": {
+      "message": "Sustav javlja da ovaj krug grijanja miruje (na primjer u ljetnom načinu rada), zato je prikazan kao isključen. Dok miruje, ovdje se ne može uključiti ni isključiti i ne prima ciljnu temperaturu; njegov način rada i dalje se može mijenjati. Ova promjena nije poslana."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Ovaj krug grijanja trenutačno nema privremenu zadanu vrijednost koju bi bilo moguće poništiti."
     },
