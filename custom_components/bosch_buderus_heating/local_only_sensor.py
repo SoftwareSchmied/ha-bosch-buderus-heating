@@ -25,7 +25,11 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .control import HeldCapabilities
-from .device import device_info_for_resource, grouped_entity_name
+from .device import (
+    device_info_for_resource,
+    grouped_entity_name,
+    numbered_heat_pump_name,
+)
 from .i18n import localize
 from .local_only import (
     CONCENTRATION,
@@ -47,6 +51,7 @@ from .local_only import (
     diagnostic,
     entity_name,
     group_path_for,
+    heat_pump_number,
     native_value,
     state_class,
     state_options,
@@ -138,11 +143,14 @@ class BoschBuderusLocalOnlySensor(
         self._definition = definition
         self._options_seen: tuple[str, ...] = definition.options
         language = coordinator.hass.config.language
-        self._attr_name = grouped_entity_name(
-            coordinator,
-            group_path_for(definition, path) or path,
-            entity_name(definition, path, language),
-        )
+        name = entity_name(definition, path, language)
+        if (heat_pump := heat_pump_number(definition, path)) is not None:
+            # m20: never "Heat generator 2" while the type is not read yet.
+            self._attr_name = numbered_heat_pump_name(heat_pump, name, language)
+        else:
+            self._attr_name = grouped_entity_name(
+                coordinator, group_path_for(definition, path) or path, name
+            )
         self._attr_unique_id = local_only_unique_id(
             coordinator.gateway.gateway_id, path
         )

@@ -1444,7 +1444,9 @@ have the same form and default activation as those of heating circuit 1, hot
 water circuit 1 and heat pump 1, and are named in the group of their circuit
 or heat source: for example *Heating circuit 2 – Supply setpoint (signal)*,
 *Hot water 2 – Holiday mode* or *Heat pump 2 – Drip pan temperature (TA4)*
-(the group of heat source 2). The pump names of another heating circuit have
+(the group of heat source 2; a signal of heat pump 2 or a further one is
+always named *Heat pump N*, also before the type of the heat source is read).
+The pump names of another heating circuit have
 no pump designation (*Flow rate*, *Heating circuit pump (relay)*, *Pump
 request*, *Heating circuit pump speed*): the PC1 designation belongs to
 heating circuit 1. The signals of heating circuit 1, hot water circuit 1 and
@@ -1463,21 +1465,27 @@ of the circuit's mixing module), all enabled; *Mixer position (signal)* and
 sources. *Siphon fill program active* (a gas condensing boiler after its
 commissioning or a long standstill) is a disabled diagnostic on/off state. A
 temperature that reports an error marker (for example without a humidity
-sensor) shows unknown. Their meaning follows the manufacturer's manuals; I
-saw them in diagnostics of other installations, not on my own.
+sensor) shows unknown. An existing entity of these signals keeps its
+activation; the update enables none of them. Their meaning follows the
+manufacturer's manuals; I saw them in diagnostics of other installations, not
+on my own.
 
 Documented readings that had a name made from their path have names from the
 specification: *Mixer position* (enabled), *Collector air temperature (TL1)*,
-*Cylinder temperature top*, *Heat source return temperature*, *Brine
-pressure* (bar), *Brine flow rate*, *Safety board status* and *Fallback
-operation* (a text) are enabled; *Radio connection*, *Smart function active*
+*Brine pressure* (bar), *Brine flow rate*, *Safety board status* and
+*Fallback operation* (a text) are enabled; *Cylinder temperature top* and
+*Heat source return temperature* are disabled, as they very likely show the
+hot water temperature and the return temperature of the heat source again;
+*Radio connection*, *Smart function active*
 and *Power guard active* are enabled diagnostic entities; *Refrigerant
 circuits online*, *Radio error*, *Radio pairing*, *Radio signal level*,
 *Radio connection lost at* (a text), *Firmware version* (a text) of a radio
 device, *Room controller assignment (RHC)* and *Cooling block (input status)*
 are disabled diagnostic entities; *Valve opening* and *Actuator power* of a
-radio valve are disabled. A reading the cloud offers as well keeps the cloud's
-entity, as before. Existing entities keep their entity IDs.
+radio valve are disabled. Their units are not yet confirmed on a real system:
+a reading in another unit, without a unit or with an unknown one shows its
+number without a device class, as before. A reading the cloud offers as well
+keeps the cloud's entity, as before. Existing entities keep their entity IDs.
 
 Two refrigerant circuit names say what the sensors measure,
 also where the controller's wording differs. The Info menu calls TR3 and

@@ -147,6 +147,11 @@ class LocalOnlyDefinition:
     group_path: str | None = None
     # G2: a diagnostic entity whatever form its answer gives it.
     diagnostic_entity: bool = False
+    # G2 (m18): a documented reading named after 0.9.4 whose unit no answer
+    # has shown yet. Like its generic form before, a reading without a unit,
+    # with an unknown unit or with a unit of another quantity still shows its
+    # number (without a device class); only a fitting unit gives the class.
+    tolerant_unit: bool = False
 
 
 def _define(
@@ -162,6 +167,7 @@ def _define(
     flag_only: bool = False,
     reported_states: bool = False,
     diagnostic_entity: bool = False,
+    tolerant_unit: bool = False,
 ) -> LocalOnlyDefinition:
     return LocalOnlyDefinition(
         re.compile(pattern),
@@ -175,6 +181,7 @@ def _define(
         flag_only=flag_only,
         reported_states=reported_states,
         diagnostic_entity=diagnostic_entity,
+        tolerant_unit=tolerant_unit,
     )
 
 
@@ -1123,12 +1130,13 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
 # 1, hot water circuit 1 and heat pump 1 keep their definitions, so their
 # names, unique IDs and entity IDs stay.
 _NUMBER = r"(?P<n>[2-9]|[1-9][0-9]+)"
+_HEAT_PUMP_GROUP = "/heatSources/hs{}"
 # The token of the first one in the signal ID, its numbered form, the group
 # path of a number and how the key changes (prefix removed, prefix added).
 _NUMBERED_FAMILIES = (
     ("HC1", "HC", "/heatingCircuits/hc{}", "circuit_1_", "circuit_n_"),
     ("DHW1", "DHW", "/dhwCircuits/dhw{}", "dhw_", "dhw_n_"),
-    ("HP1", "HP", "/heatSources/hs{}", "", "heat_pump_n_"),
+    ("HP1", "HP", _HEAT_PUMP_GROUP, "", "heat_pump_n_"),
 )
 # Names that name heating circuit 1's pump (PC1) or the hot water circuit:
 # another circuit has a pump of its own and its group names the circuit.
@@ -1173,6 +1181,16 @@ NUMBERED_SIGNALS: tuple[LocalOnlyDefinition, ...] = tuple(
     for definition in CONTROLLER_SIGNALS
     if (numbered := _numbered(definition)) is not None
 )
+
+
+def heat_pump_number(definition: LocalOnlyDefinition, path: str) -> str | None:
+    """G2 (m20): the number of a signal of heat pump 2 or a further one."""
+    if definition.group_path != _HEAT_PUMP_GROUP:
+        return None
+    match = definition.pattern.fullmatch(path)
+    if match is None or "n" not in definition.pattern.groupindex:
+        return None
+    return match["n"]
 
 
 def group_path_for(definition: LocalOnlyDefinition, path: str) -> str | None:
@@ -1960,10 +1978,12 @@ DEVICE = r"/devices/[^/]+"
 # readings without a reviewed entry (``definition_for`` gives None): a cloud
 # resource of the same path keeps its own entity, as before. Only name, form
 # and default activation are given: temperatures, pressures, flows and
-# operating states enabled, second sources and radio details disabled.
+# operating states enabled, second sources and radio details disabled. Their
+# units are not established on a real system, so a number in another or no
+# unit is shown as before (``tolerant_unit``).
 NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
     *(
-        _define(pattern, key, kind, names, enabled=True)
+        _define(pattern, key, kind, names, enabled=True, tolerant_unit=True)
         for pattern, key, kind, names in (
             (
                 r"/heatingCircuits/hc\d+/mixerPosition",
@@ -1976,18 +1996,6 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
                 "collector_air_temperature",
                 TEMPERATURE,
                 ("Lufttemperatur Kollektor (TL1)", "Collector air temperature (TL1)"),
-            ),
-            (
-                "/heatSources/dhw/cylinderUpperTemp",
-                "cylinder_temperature_top",
-                TEMPERATURE,
-                ("Speichertemperatur oben", "Cylinder temperature top"),
-            ),
-            (
-                HS + "/returnFlowTemp",
-                "heat_source_return_temperature",
-                TEMPERATURE,
-                ("Rücklauftemperatur Wärmeerzeuger", "Heat source return temperature"),
             ),
             (
                 HS + "/brineCircuit/pressure",
@@ -2016,7 +2024,27 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
-    # Enabled as before, diagnostic as before.
+    # C3: very likely the same temperatures as enabled entities (the hot
+    # water temperature, the return temperature of the heat source), so
+    # disabled like the other second sources (cylinder temperature TW1).
+    *(
+        _define(pattern, key, TEMPERATURE, names, tolerant_unit=True)
+        for pattern, key, names in (
+            (
+                "/heatSources/dhw/cylinderUpperTemp",
+                "cylinder_temperature_top",
+                ("Speichertemperatur oben", "Cylinder temperature top"),
+            ),
+            (
+                HS + "/returnFlowTemp",
+                "heat_source_return_temperature",
+                ("Rücklauftemperatur Wärmeerzeuger", "Heat source return temperature"),
+            ),
+        )
+    ),
+    # Enabled diagnostic entities: smart function and power guard as before;
+    # the radio connection of each radio device is newly enabled (disabled
+    # in 0.9.4).
     *(
         _define(pattern, key, GENERIC, names, enabled=True, diagnostic_entity=True)
         for pattern, key, names in (
@@ -2038,7 +2066,7 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
         )
     ),
     *(
-        _define(pattern, key, kind, names, diagnostic_entity=True)
+        _define(pattern, key, kind, names, diagnostic_entity=True, tolerant_unit=True)
         for pattern, key, kind, names in (
             (
                 "/heatSources/numberOfRefrigerantCircuitsOnline",
@@ -2095,7 +2123,7 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
     # Valve actuators of radio devices: disabled, like the other device
     # details.
     *(
-        _define(DEVICE + "/" + name, key, PERCENT, names)
+        _define(DEVICE + "/" + name, key, PERCENT, names, tolerant_unit=True)
         for name, key, names in (
             ("actuatorModulation", "valve_opening", ("Ventilöffnung", "Valve opening")),
             (
@@ -2124,6 +2152,15 @@ _NAMED_AFTER_094_KEYS = frozenset(
     }
     | {definition.key for definition in NUMBERED_SIGNALS}
 )
+
+
+def keeps_earlier_activation(definition: LocalOnlyDefinition) -> bool:
+    """G2 (M1): a signal named after 0.9.4 keeps the activation of its entry.
+
+    0.9.4 registered these signals as disabled generic ones; their enabled
+    default applies to a new entity only and never enables an existing one.
+    """
+    return definition.key in _NAMED_AFTER_094_KEYS
 
 
 def named_after_094(path: str) -> bool:
@@ -2537,16 +2574,30 @@ def unit_and_class(
         # Without an established unit: keep only a known unit, never a class.
         known = _UNITS.get(canonical) if canonical is not None else None
         return (known[0] if known is not None else None), None
+    generic = definition.kind == GENERIC or definition.tolerant_unit
     if canonical is None:
-        return (None, None) if definition.kind == GENERIC else None
+        return (None, None) if generic else None
     mapped = _UNITS.get(canonical)
     if mapped is None:
         # A unit the integration does not map is kept as reported for generic
         # signals only (a unit the decoder does not know is never shown, C7).
-        return (canonical, None) if definition.kind == GENERIC else None
+        return (canonical, None) if generic else None
     if definition.kind == GENERIC and canonical == "K":
         # A generic kelvin value is usually a difference, not a temperature.
         return "K", None
+    fitting = _fitting_unit(definition, mapped)
+    if fitting is None and definition.tolerant_unit:
+        # G2 (m18): another quantity than expected; the number with its unit
+        # as before, without a device class.
+        return mapped[0], None
+    return fitting
+
+
+def _fitting_unit(
+    definition: LocalOnlyDefinition,
+    mapped: tuple[str, SensorDeviceClass | None],
+) -> tuple[str | None, SensorDeviceClass | None] | None:
+    """The mapped unit and class if they fit the kind of the definition."""
     if definition.kind == PERCENT:
         return mapped if mapped[0] == PERCENTAGE else None
     if definition.kind == HUMIDITY:
@@ -2755,8 +2806,10 @@ def native_value(
         # C7-2: a declared state, shown by its name.
         key = _definition_state_key(definition, observation.matched[0])
         return key if key in state_options(definition, observation) else None
-    if observation.status is ValueStatus.UNKNOWN_UNIT and definition.kind == GENERIC:
-        pass  # C7: the number is shown; its unknown unit never is
+    if observation.status is ValueStatus.UNKNOWN_UNIT and (
+        definition.kind == GENERIC or definition.tolerant_unit
+    ):
+        pass  # C7, G2 (m18): the number is shown; its unknown unit never is
     elif observation.status is not ValueStatus.VALID or observation.parts:
         return None
     value: Any = observation.value
