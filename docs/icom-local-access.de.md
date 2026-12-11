@@ -159,10 +159,13 @@ Minuten. Sobald Home Assistant die Entitäten eines Werts kennt, entscheidet
 ihre Benutzung: Einen Wert, den eine aktivierte Entität zeigt, liest der
 Zugang im Takt seiner Art, auch einen standardmäßig deaktivierten, den du
 aktiviert hast; einen Wert, den nur deaktivierte Entitäten zeigen, alle 15
-Minuten. Einen Wert, den ein berechneter Wert nutzt (etwa die Aktivität, die
-Abtauung oder die Warmwasserladung), liest er im Takt seiner Art, auch wenn
-seine eigene Entität deaktiviert ist. Das Aktivieren oder
-Deaktivieren einer Entität ändert das innerhalb einer Minute, ohne Neustart. Alle 15 Minuten liest er außerdem Fachmannzugang,
+Minuten. Einen Wert, den ein berechneter Wert nutzt (etwa die Pumpenmodulation
+eines Heizkreises für dessen Aktivität), liest er im Takt seiner Art, auch wenn
+seine eigene Entität deaktiviert ist, und die Berechnung nimmt keine Antwort,
+die älter als drei dieser Takte ist. Das Aktivieren oder Deaktivieren einer
+Entität ändert das innerhalb einer Minute, ohne Neustart; einen Wert, den kein
+berechneter Wert mehr nutzt, liest er dann wieder im Takt seiner eigenen
+Entität. Alle 15 Minuten liest er außerdem Fachmannzugang,
 Fachmann-Schreibzugriff und Freigabe der Protokollierung des Gateways
 (`/gateway/instAccess`, `/gateway/instWriteAccess`,
 `/gateway/logging/userAcceptance`; aktivierte Diagnosesensoren mit an oder aus,

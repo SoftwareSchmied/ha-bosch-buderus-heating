@@ -10,8 +10,9 @@
   default period. Enabling or disabling an entity changes the pace without
   a restart (a real cycle against the simulated gateway). A reading a
   calculated value combines is used, also while its own entity is
-  disabled. Without a finished cloud discovery the plan is tried at most
-  once a minute.
+  disabled, until the use changes; the calculation takes no answer older
+  than three periods of a used path. Without a finished cloud discovery the
+  plan is tried at most once a minute.
 * Q6: a room influence of 0 is "off": unknown with ``reported_state: off``,
   a current value of its own in the controls dialog, written only within the
   limits the gateway reports.
@@ -23,6 +24,7 @@ Every value here is made up.
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -131,6 +133,7 @@ def test_a_used_reading_is_read_at_the_period_of_its_kind() -> None:
         ("/heatSources/nominalDHWPower", SLOW),
         ("/system/minOutdoorTemp", SLOW),
         ("/heatSources/energyMonitoring/correctionFactor", SLOW),
+        ("/heatingCircuits/hc1/fastHeatupFactor", SLOW),
         # Texts.
         (STATUS, SLOW),
         ("/system/systemType", SLOW),
@@ -209,6 +212,23 @@ def test_a_shorter_period_keeps_a_refused_path_waiting() -> None:
     readings.refused(NOMINAL, "http_403", 0.0)
     readings.plan({NOMINAL: LIVE}, 10.0)
     assert readings.due(10.0) == []
+
+
+def test_an_answer_is_an_input_only_within_the_validity_of_a_used_path() -> None:
+    """A calculation takes the answer of a path it starts to use only while
+    it is younger than three periods of a used path (the nominal power,
+    disabled: read every 15 minutes, used: every five), never one up to 45
+    minutes old; its own entity still shows it for three of its periods."""
+    readings = SupplementReadings()
+    readings.plan({NOMINAL: RARE}, 0.0)
+    resource = parse_resource(_document(NOMINAL, 12.0, "kW"), path=NOMINAL)
+    readings.answered(NOMINAL, resource, 0.0, supplements_now())
+    assert readings.current_as_input(NOMINAL, 899.0) is True
+    assert readings.current_as_input(NOMINAL, 900.0) is False
+    assert NOMINAL in readings.current(900.0)
+    # No current answer at all, or no such path: nothing to tell.
+    assert readings.current_as_input(NOMINAL, 2700.0) is None
+    assert readings.current_as_input(PUMP, 0.0) is None
 
 
 def supplements_now():
@@ -339,6 +359,94 @@ async def test_an_input_of_a_calculated_value_is_read_while_its_entity_is_disabl
         assert src.supplements._items[PUMP].period == 0.2
         assert PUMP in use.disabled_paths("000123")
         assert gateway.max_concurrent == 1
+    finally:
+        await p.runtime.close()
+
+
+async def _pump_and_nominal_disabled(hass, gateway):  # noqa: F811
+    """The pump and the nominal power, both with a disabled entity: read
+    every 30 s; returns the parts once the pump has a local answer."""
+    p = build(hass, gateway)
+    registry = er.async_get(hass)
+    use = entity_use(hass, p.entry)
+    entries = {}
+    for path in (PUMP, NOMINAL):
+        entries[path] = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            _entity(path).unique_id,
+            config_entry=p.entry,
+            disabled_by=er.RegistryEntryDisabler.USER,
+        )
+        use.note("sensor", _entity(path))
+    use.refresh()
+    p.runtime.start()
+    await until(
+        hass, lambda: PUMP in LocalSelection(p.runtime, p.target).supplement_snapshots()
+    )
+    return p, registry, use, entries
+
+
+def _calculation(p) -> SimpleNamespace:
+    """A coordinator of a calculated value, with a new local view (one
+    update pass)."""
+    return SimpleNamespace(data={}, local_selection=LocalSelection(p.runtime, p.target))
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+async def test_an_input_of_a_calculated_value_is_released_with_a_change_of_the_use(
+    hass,
+    gateway,  # noqa: F811
+    fast,  # noqa: F811
+    fast_paces,
+):
+    """A real cycle: once the use changes (here the nominal power enabled;
+    in practice the calculated entities disabled) the pump counts as an
+    input no more and is read every 30 s again, without a restart and
+    although the plan is worked out again only every 10 minutes otherwise.
+    A calculation that still reads it makes it used again with its next
+    read."""
+    p, registry, use, entries = await _pump_and_nominal_disabled(hass, gateway)
+    try:
+        src = source(p)
+        assert src.supplements._items[PUMP].period == 30.0
+        read(_calculation(p), PUMP)
+        await until(hass, lambda: src.supplements._items[PUMP].period == 0.2)
+        registry.async_update_entity(entries[NOMINAL].entity_id, disabled_by=None)
+        use.refresh()
+        await until(hass, lambda: src.supplements._items[NOMINAL].period == 1.0)
+        await until(hass, lambda: src.supplements._items[PUMP].period == 30.0)
+        assert PUMP not in src._calculation_inputs
+        # Still combined by a calculation: used again at once.
+        read(_calculation(p), PUMP)
+        await until(hass, lambda: src.supplements._items[PUMP].period == 0.2)
+        assert gateway.max_concurrent == 1
+    finally:
+        await p.runtime.close()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+async def test_a_calculation_never_takes_an_answer_older_than_a_used_one(
+    hass,
+    gateway,  # noqa: F811
+    fast,  # noqa: F811
+    fast_paces,
+):
+    """A real cycle: the pump, its entity disabled, is read every 30 s. The
+    first calculation that reads it gets no answer older than three periods
+    of a used pump (0.6 s here), although its entity would still show it;
+    the pump is read again at once, and the calculation gets that answer."""
+    p, _registry, _use, _entries = await _pump_and_nominal_disabled(hass, gateway)
+    try:
+        src = source(p)
+        assert src.supplements._items[PUMP].period == 30.0
+        await asyncio.sleep(1.5)
+        assert PUMP in _calculation(p).local_selection.supplement_snapshots()
+        reads = gateway.count(PUMP)
+        assert read(_calculation(p), PUMP) is None
+        await until(hass, lambda: gateway.count(PUMP) > reads)
+        await until(hass, lambda: read(_calculation(p), PUMP) is not None)
+        assert read(_calculation(p), PUMP).value == 40.0
     finally:
         await p.runtime.close()
 

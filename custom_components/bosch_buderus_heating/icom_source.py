@@ -361,10 +361,11 @@ class IcomSource:
         # GA96 (Q5): the entity use the plan of the supplements followed.
         self._supplement_use: tuple[frozenset[str], frozenset[str]] | None = None
         self._supplement_plan_at: float | None = None
-        # The paths of the list a calculated value combined (the activity,
-        # the defrost, the hot water charge ...): used, also while their own
-        # entities are disabled; replaced, never changed, so its identity
-        # tells a change. The plan followed the set it holds.
+        # The paths of the list a calculated value combined (the pump of a
+        # circuit for its activity): used, also while their own entities are
+        # disabled, until the entity use changes (a calculation still reading
+        # one notes it again); replaced, never changed, so its identity tells
+        # a change. The plan followed the set it holds.
         self._calculation_inputs: frozenset[str] = frozenset()
         self._supplement_inputs: frozenset[str] | None = None
         self._surveys_seen = 0
@@ -1575,14 +1576,18 @@ class IcomSource:
         """P69: the current local answers of the readings the cloud refuses,
         in the cloud's form; empty unless the access is recognised and ready
         or merely paused (like its own readings)."""
-        if (
-            not self.current()
-            or not self._confirmed
-            or self._condition not in (LocalCondition.READY, LocalCondition.PAUSED)
-            or not self.supplements
-        ):
+        if not self._supplements_shown():
             return {}
         return self.supplements.current(monotonic())
+
+    def _supplements_shown(self) -> bool:
+        """Whether the answers of the refused list are shown now."""
+        return bool(
+            self.current()
+            and self._confirmed
+            and self._condition in (LocalCondition.READY, LocalCondition.PAUSED)
+            and self.supplements
+        )
 
     def _supplements_due(self, now: float) -> list[str]:
         """The paths of the refused list to read now (none before the
@@ -1592,14 +1597,21 @@ class IcomSource:
         self._plan_supplements(now)
         return self.supplements.due(now)
 
-    def note_calculation_input(self, path: str) -> None:
+    def note_calculation_input(self, path: str) -> bool | None:
         """A calculated value combined the local answer of ``path``: from
         now on the path is used (read at the period of its kind), also while
-        its own entity is disabled; the plan follows at once."""
-        if path in self._calculation_inputs:
-            return
-        self._calculation_inputs = self._calculation_inputs | {path}
-        self._wake.set()
+        its own entity is disabled; the plan follows at once.
+
+        Whether the answer the access shows of it is young enough for the
+        calculation (``SupplementReadings.current_as_input``): an answer
+        of the slower period of an unused path is not, and the path is read
+        again at once. None while the access shows no answer of it."""
+        if path not in self._calculation_inputs:
+            self._calculation_inputs = self._calculation_inputs | {path}
+            self._wake.set()
+        if not self._supplements_shown():
+            return None
+        return self.supplements.current_as_input(path, monotonic())
 
     def _plan_supplements(self, now: float) -> None:
         """Take over a finished survey of the tree, then, at most once a
@@ -1613,6 +1625,11 @@ class IcomSource:
             self.supplements.survey(results, now)
             self._survey_records(results, now)
         use = self._entity_use()
+        if not _same_use(use, self._supplement_use):
+            # The use changed (an entity enabled or disabled, also one of a
+            # calculated value): the inputs of the calculations count anew,
+            # each one still read notes its path again with its next read.
+            self._calculation_inputs = frozenset()
         inputs = self._calculation_inputs
         if (
             self._supplement_plan_at is not None

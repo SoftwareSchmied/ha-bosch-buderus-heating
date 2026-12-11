@@ -148,9 +148,11 @@ Once Home Assistant knows the entities of a reading, their use decides: a
 reading an enabled entity shows is read at the period of its kind, also one
 that is disabled by default and that you enabled; a reading only disabled
 entities show is read every 15 minutes. A reading a calculated value uses
-(such as the activity, the defrost or the hot water charge) is read at the
-period of its kind, also while its own entity is disabled. Enabling or disabling an entity changes this within a minute,
-without a restart. Every 15 minutes it also reads the gateway's installer access,
+(for example a heating circuit's pump modulation for its activity) is read at
+the period of its kind, also while its own entity is disabled, and the
+calculation takes no answer older than three of those periods. Enabling or
+disabling an entity changes this within a minute, without a restart; a reading
+no calculated value uses any more then goes back to the pace of its own entity. Every 15 minutes it also reads the gateway's installer access,
 installer write access and logging consent (`/gateway/instAccess`,
 `/gateway/instWriteAccess`, `/gateway/logging/userAcceptance`; enabled
 diagnostic sensors showing on or off, any other value as reported, only shown,

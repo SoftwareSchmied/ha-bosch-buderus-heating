@@ -171,14 +171,15 @@ def _supplement_snapshot(coordinator: object, path: str) -> ResourceSnapshot | N
 
     A calculation that asks for it makes it used: the local access reads it
     at the period of its kind, also while its own entity is disabled (else
-    it would be read only every 15 minutes)."""
+    it would be read only every 15 minutes). An answer older than three
+    periods of a used path is left out: the access reads it again at once."""
     snapshot = _supplement_answers(coordinator).get(path)
     if snapshot is None or path in _data(coordinator):
         return None
     selection = getattr(coordinator, "local_selection", None)
     note = getattr(selection, "note_calculation_input", None)
-    if callable(note):
-        note(path)
+    if callable(note) and note(path) is False:
+        return None
     if (
         not isinstance(snapshot, ResourceSnapshot)
         or not snapshot.available

@@ -143,6 +143,25 @@ async def test_a_calculation_notes_the_local_answers_it_combines(hass) -> None:
     assert selection.noted == []
 
 
+class _TooOldSelection(_NotingSelection):
+    """A local view whose answer is too old for an input of a calculation
+    (older than three periods of a used path)."""
+
+    def note_calculation_input(self, path: str) -> bool:
+        super().note_calculation_input(path)
+        return False
+
+
+async def test_an_answer_too_old_for_a_calculation_is_left_out(hass) -> None:
+    """Noted all the same, so the local access reads it at once."""
+    coordinator = _coordinator(hass, {})
+    selection = _TooOldSelection({PUMP: _pump(40.0)})
+    coordinator.local_selection = selection
+    assert read(coordinator, PUMP) is None
+    assert selection.noted == [PUMP]
+    assert activity_inputs_missing(coordinator) == {}
+
+
 async def test_without_a_local_answer_the_pump_stays_missing(hass) -> None:
     coordinator = _coordinator(hass, {})
     assert read(coordinator, PUMP) is None
