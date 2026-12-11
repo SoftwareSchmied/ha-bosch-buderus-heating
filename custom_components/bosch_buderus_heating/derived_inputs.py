@@ -167,11 +167,20 @@ def known_paths(
 
 
 def _supplement_snapshot(coordinator: object, path: str) -> ResourceSnapshot | None:
-    """The current local answer of a reading the iCom cloud refuses."""
+    """The current local answer of a reading the iCom cloud refuses.
+
+    A calculation that asks for it makes it used: the local access reads it
+    at the period of its kind, also while its own entity is disabled (else
+    it would be read only every 15 minutes)."""
     snapshot = _supplement_answers(coordinator).get(path)
+    if snapshot is None or path in _data(coordinator):
+        return None
+    selection = getattr(coordinator, "local_selection", None)
+    note = getattr(selection, "note_calculation_input", None)
+    if callable(note):
+        note(path)
     if (
-        path in _data(coordinator)
-        or not isinstance(snapshot, ResourceSnapshot)
+        not isinstance(snapshot, ResourceSnapshot)
         or not snapshot.available
         or snapshot.freshness is not Freshness.FRESH
     ):

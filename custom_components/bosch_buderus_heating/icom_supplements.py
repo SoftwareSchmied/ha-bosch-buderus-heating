@@ -11,15 +11,19 @@ rules), so a cloud that offers the reading later continues the same entity.
 
 * The reads go through the access's own queue, one request at a time with
   its gap: measured values every two minutes (the shortest period of the
-  local access, ``icom_source.MIN_INTERVAL``), counters and texts every
-  five minutes, the readings that are disabled by default every 15 minutes,
-  and so are the installer access and logging readings of the gateway. The
+  local access, ``icom_source.MIN_INTERVAL``), counters (operating times,
+  energy in kWh) and texts every five minutes, and so are the settings shown
+  as readings (nominal powers, minimum outdoor temperature, correction
+  factor); the readings that are disabled by default every 15 minutes, and
+  so are the installer access and logging readings of the gateway. The
   holiday state each circuit reports is read as well (its own binary
   sensor, disabled by default). GA96 (Q5): once Home Assistant knows the
   entities of a path, its use decides (``paced``): a path an enabled
   entity shows is read at the period of its kind, also one disabled by
   default that was enabled; one only disabled entities show every 15
-  minutes (the calculated values still need it).
+  minutes. A path a calculated value combines (the activity, the defrost,
+  the hot water charge ...) counts as used, also while its own entity is
+  disabled.
 * A reading the gateway refuses as well (403, 404) is not asked again until
   the next survey of the tree (``icom_inventory``) answers it; one the
   survey answers with 403 or 404 is not read at all until a later survey
@@ -87,7 +91,18 @@ REFUSED: Final = frozenset({"http_403", "http_404"})
 OK: Final = "ok"
 PRIMARY_PUMP: Final = "/heatSources/CHpumpModulation"
 _TEXTS: Final = frozenset({"stringValue"})
-_COUNTER_UNITS: Final = frozenset({"min"})
+# The units of a counter: an operating time and an energy total.
+_COUNTER_UNITS: Final = frozenset({"min", "Wh", "kWh", "MWh"})
+# Settings an iCom gateway shows as readings: set by hand, they change
+# rarely, so an enabled one is read like a counter.
+_SETTINGS: Final = frozenset(
+    {
+        "/heatSources/nominalCHPower",
+        "/heatSources/nominalDHWPower",
+        "/system/minOutdoorTemp",
+        "/heatSources/energyMonitoring/correctionFactor",
+    }
+)
 # The circuit part of a template and the kind of circuit it stands for.
 _CIRCUITS: Final = (
     ("/heatingCircuits/*/", "hc", "/heatingCircuits/"),
@@ -98,14 +113,16 @@ _CIRCUITS: Final = (
 
 def cadence(reading: GapReading) -> float:
     """The period of a reading: its own one if it has one, a disabled one
-    every 15 minutes, a counter or a text every five minutes, a measured
-    value every two minutes (``LIVE``)."""
+    every 15 minutes, a counter (minutes, energy), a text or a setting every
+    five minutes, a measured value every two minutes (``LIVE``)."""
     if reading.period is not None:
         return reading.period
     if not reading.enabled:
         return RARE
-    if reading.resource_types <= _TEXTS or (
-        reading.units and reading.units <= _COUNTER_UNITS
+    if (
+        reading.resource_types <= _TEXTS
+        or (reading.units and reading.units <= _COUNTER_UNITS)
+        or reading.template in _SETTINGS
     ):
         return SLOW
     return LIVE
@@ -143,6 +160,7 @@ def paced(
     *,
     unused: Collection[str],
     noted: Collection[str],
+    inputs: Collection[str] = (),
 ) -> dict[str, float]:
     """GA96 (Q5): the period of each path by its use in Home Assistant.
 
@@ -150,10 +168,13 @@ def paced(
     read every 15 minutes; ``noted``: the paths of the entities Home
     Assistant knows. A noted path an enabled entity shows is read at the
     period of its kind; a path no entity shows yet keeps its default period
-    (``cadence``)."""
+    (``cadence``). ``inputs``: the paths a calculated value combined;
+    they are used, also while their own entities are disabled."""
     found: dict[str, float] = {}
     for path, period in paths.items():
-        if path in unused:
+        if path in inputs:
+            found[path] = _used_period(path, period)
+        elif path in unused:
             found[path] = max(RARE, period)
         elif path in noted:
             found[path] = _used_period(path, period)
