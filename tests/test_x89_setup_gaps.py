@@ -345,15 +345,9 @@ async def test_an_icom_gateway_that_stops_answering_cannot_join(hass, problem) -
 # of the compared values busy (503) or not in time; the whole comparison was
 # refused as "local access unavailable", although the access ran.
 @pytest.mark.parametrize(
-    "failure",
-    [
-        IcomError(IcomProblem.BUSY, 503),
-        IcomError(IcomProblem.BUSY, 429),
-        IcomError(IcomProblem.TIMEOUT),
-        IcomError(IcomProblem.CONNECT),
-    ],
+    "failure", [IcomError(IcomProblem.TIMEOUT), IcomError(IcomProblem.CONNECT)]
 )
-async def test_179_a_value_answered_busy_or_late_is_left_out(hass, failure) -> None:
+async def test_179_a_value_answered_late_is_left_out(hass, failure) -> None:
     snapshot = _icom_snapshot()
     client = _Client({**SAME, PRESSURE_PATH: failure, STARTS_PATH: failure})
     _owner(hass, snapshot, client)
@@ -363,6 +357,113 @@ async def test_179_a_value_answered_busy_or_late_is_left_out(hass, failure) -> N
     # Every value is asked once, none again; the cloud only for the answered.
     assert client.paths == list(FALLBACK_PATHS)
     assert set(cloud.paths) == {HARDWARE_PATH, FIRMWARE_PATH, OUTDOOR_PATH}
+
+
+# RV095 m11: a busy answer (503/429) asks for a pause. The comparison read on
+# (up to seven values, on every retry) and the running access never heard of
+# it; now no further value is read, the access keeps the pause, and the
+# values read before decide.
+@pytest.mark.parametrize("status", [503, 429])
+async def test_179_a_busy_gateway_is_not_asked_again(hass, status) -> None:
+    snapshot = _icom_snapshot()
+    busy = IcomError(IcomProblem.BUSY, status, 60.0)
+    client = _Client({**SAME, PRESSURE_PATH: busy})
+    _, _, source = _owner(hass, snapshot, client)
+    counted: list[tuple[object, bool]] = []
+    source.count_write_request = lambda error, *, reading: counted.append(
+        (error, reading)
+    )
+    cloud = _Cloud(SAME)
+    proofs = await _verify(hass, snapshot, cloud)
+    assert set(proofs) == {GATEWAY}
+    stop = FALLBACK_PATHS.index(PRESSURE_PATH) + 1
+    assert client.paths == list(FALLBACK_PATHS[:stop])
+    assert set(cloud.paths) == {HARDWARE_PATH, FIRMWARE_PATH, OUTDOOR_PATH}
+    assert counted == [(busy, True)]
+
+
+async def test_179_a_gateway_busy_at_once_asks_to_wait(hass) -> None:
+    snapshot = _icom_snapshot()
+    busy = IcomError(IcomProblem.BUSY, 503, 60.0)
+    client = _Client({**SAME, HARDWARE_PATH: busy})
+    _owner(hass, snapshot, client)
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_busy"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == "local_busy"
+    assert client.paths == [HARDWARE_PATH] and not cloud.paths
+
+
+async def test_179_an_access_asked_to_pause_meanwhile_reads_no_more(hass) -> None:
+    # The system's view (or the access's own read) met a busy gateway during
+    # the comparison: the access waits for its pause, so does the comparison.
+    snapshot = _icom_snapshot()
+    client = _Client(SAME)
+    _, _, source = _owner(hass, snapshot, client)
+    original = client.get
+
+    async def get(path, *, first=False):
+        reply = await original(path, first=first)
+        if path == OUTDOOR_PATH:
+            source.write_ready = lambda: None
+        return reply
+
+    client.get = get
+    cloud = _Cloud(SAME)
+    proofs = await _verify(hass, snapshot, cloud)
+    assert set(proofs) == {GATEWAY}
+    stop = FALLBACK_PATHS.index(OUTDOOR_PATH) + 1
+    assert client.paths == list(FALLBACK_PATHS[:stop])
+
+
+# RV095 (ICOMLOCAL nit): a gateway with no usable ID of its own is recognised
+# only by these values; versions and type never differ within one model.
+@pytest.mark.parametrize("method", ["entered", "unverified"])
+async def test_179_a_gateway_without_its_own_id_needs_a_live_value(
+    hass, method
+) -> None:
+    snapshot = _icom_snapshot()
+    late = IcomError(IcomProblem.TIMEOUT)
+    client = _Client(
+        {**SAME, OUTDOOR_PATH: late, PRESSURE_PATH: late, STARTS_PATH: late}
+    )
+    _, _, source = _owner(hass, snapshot, client)
+    source.access = SimpleNamespace(identity_method=method)
+    cloud = _Cloud(SAME)
+    with pytest.raises(
+        ConfigurationError, match="cloud_local_first_local_busy"
+    ) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert raised.value.reason == "local_busy"
+    assert not cloud.paths
+
+
+@pytest.mark.parametrize(
+    ("method", "values"),
+    [
+        # One live value read in time is enough.
+        ("entered", {**SAME, PRESSURE_PATH: IcomError(IcomProblem.TIMEOUT)}),
+        # A gateway that offers no live value at all: waiting changes nothing.
+        ("entered", {HARDWARE_PATH: "iCom_low_v1", FIRMWARE_PATH: "02.01.01"}),
+        # A gateway recognised by its own ID needs no live value.
+        (
+            "uuid",
+            {
+                **SAME,
+                OUTDOOR_PATH: IcomError(IcomProblem.TIMEOUT),
+                PRESSURE_PATH: IcomError(IcomProblem.TIMEOUT),
+            },
+        ),
+    ],
+)
+async def test_179_when_static_values_are_enough(hass, method, values) -> None:
+    snapshot = _icom_snapshot()
+    _, _, source = _owner(hass, snapshot, _Client(values))
+    source.access = SimpleNamespace(identity_method=method)
+    proofs = await _verify(hass, snapshot, _Cloud(SAME))
+    assert set(proofs) == {GATEWAY}
 
 
 async def test_179_a_contradiction_still_refuses_with_values_left_out(hass) -> None:
@@ -449,17 +550,25 @@ async def test_179_an_answer_not_of_the_gateway_refuses_at_once(
 
 
 @pytest.mark.parametrize(
-    "block", ["stopped", "unconfirmed", "not_ready", "paused", "pausing"]
+    ("block", "code"),
+    [
+        ("stopped", "cloud_local_first_local_unavailable"),
+        ("paused", "cloud_local_first_local_unavailable"),
+        # RV095: states that pass by themselves (shortly after a start of
+        # Home Assistant, a pause asked for) ask to wait, not to set it up again.
+        ("unconfirmed", "cloud_local_first_local_busy"),
+        ("not_ready", "cloud_local_first_local_busy"),
+        ("pausing", "cloud_local_first_local_busy"),
+    ],
 )
-async def test_179_why_the_access_cannot_compare_is_kept(hass, block) -> None:
+async def test_179_why_the_access_cannot_compare_is_kept(hass, block, code) -> None:
     snapshot = _icom_snapshot()
     _, _, source = _owner(hass, snapshot, None)
     source.write_block = lambda: block
     cloud = _Cloud(SAME)
-    with pytest.raises(
-        ConfigurationError, match="cloud_local_first_local_unavailable"
-    ) as raised:
+    with pytest.raises(ConfigurationError) as raised:
         await _verify(hass, snapshot, cloud)
+    assert str(raised.value) == code
     assert raised.value.reason == f"local_access_{block}"
     assert not cloud.paths
 

@@ -402,7 +402,11 @@ class BoschBuderusControls extends HTMLElement {
                     ? null
                     : Number(input.value)
                   : input.value;
-            if (selected === row.value) delete this._changes[row.key];
+            // A room influence shown as "off" is 0: typing 0 changes nothing.
+            const same =
+              selected === row.value ||
+              (row.off && row.value === null && selected === 0);
+            if (same) delete this._changes[row.key];
             else this._changes[row.key] = selected;
             this._emit();
           });

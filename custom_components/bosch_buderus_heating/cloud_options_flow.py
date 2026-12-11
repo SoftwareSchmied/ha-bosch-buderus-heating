@@ -277,6 +277,9 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             )
         self._cloud_reauth = None
         self._cloud_tokens = None
+        # The access check of this sign-in ends with its success: a later
+        # error of the same dialog, or closing it, is no failed sign-in.
+        self._auth_outcome(None)
         from .managed_entry import ManagedEntry
 
         runtime = getattr(self._entry, "runtime_data", None)
