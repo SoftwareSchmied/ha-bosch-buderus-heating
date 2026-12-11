@@ -69,6 +69,9 @@ class _EntitySchemaRule:
     # entity takes its unit from the answer, never for one shown or written
     # in a fixed unit.
     fahrenheit: bool = True
+    # Whether a reading without a unit matches as well (RV095: no stricter
+    # than the unnamed reading it was before).
+    unitless: bool = False
 
     def matches(self, resource: Resource) -> bool:
         """Return whether a resource matches the narrowly accepted schema.
@@ -84,7 +87,9 @@ class _EntitySchemaRule:
             else frozenset(canonical_unit(item) for item in self.units)
         )
         return metadata.resource_type in read_types(self.resource_types) and (
-            not self.units or canonical_unit(unit) in units
+            not self.units
+            or canonical_unit(unit) in units
+            or (self.unitless and not (unit or "").strip())
         )
 
 
@@ -340,6 +345,8 @@ class GapReading:
     # A fixed period of the local reads in seconds (``icom_supplements``),
     # whatever the kind of the reading; None: the period of its kind.
     period: float | None = None
+    # Whether the reading may also come without a unit (RV095).
+    unitless: bool = False
 
     @property
     def pattern(self) -> str:
@@ -710,7 +717,9 @@ ICOM_LOCAL_READINGS: tuple[GapReading, ...] = (
 # stages of a ventilation unit (moisture protection, reduced, nominal,
 # intensive, demand, off). A "*" stands for exactly one circuit or heat
 # source. Their entities keep the entity IDs of the unnamed readings
-# (``entity_id_names``).
+# (``entity_id_names``). RV095: no stricter than the unnamed readings were:
+# TC1 and the start time also without a unit, a ventilation level in any
+# unit (some units report the air flow in m³/h).
 _MINUTES: Final = frozenset({"mins", "min", "minutes"})
 _WHOLE_NUMBER: Final = frozenset({"integerValue", "floatValue"})
 # The names as whole literals, so the translation check finds each one.
@@ -754,6 +763,7 @@ CLOUD_NAMED_READINGS: tuple[GapReading, ...] = (
         ("Vorlauftemperatur primär (TC1)", "Primary supply temperature (TC1)"),
         _NUMBER,
         _TEMPERATURE,
+        unitless=True,
     ),
     GapReading(
         "/dhwCircuits/*/tddayTime",
@@ -764,6 +774,7 @@ CLOUD_NAMED_READINGS: tuple[GapReading, ...] = (
         _NUMBER,
         _MINUTES,
         enabled=False,
+        unitless=True,
     ),
     GapReading(
         "/dhwCircuits/*/tdweekDay",
@@ -776,7 +787,7 @@ CLOUD_NAMED_READINGS: tuple[GapReading, ...] = (
             f"/ventilation/*/ventilationLevels/{level}",
             (german, english),
             _NUMBER,
-            _PERCENT,
+            frozenset(),
             enabled=False,
         )
         for level, german, english in _VENTILATION_LEVELS
@@ -1225,7 +1236,10 @@ _APP_RESOURCE_SCHEMA_RULES = (
     # G1: the named readings of a K30/K40 cloud, in their reviewed shape.
     *(
         _EntitySchemaRule(
-            re.compile(reading.pattern), reading.resource_types, reading.units
+            re.compile(reading.pattern),
+            reading.resource_types,
+            reading.units,
+            unitless=reading.unitless,
         )
         for reading in CLOUD_NAMED_READINGS
     ),
@@ -2523,6 +2537,45 @@ def plant_duplicate_paths(paths: Iterable[str]) -> frozenset[str]:
     ):
         duplicates.add(FLAME_STATUS_PATH)
     return frozenset(duplicates)
+
+
+# RV095 m16: a heat source's own collections of heating and hot water.
+_HEAT_SOURCE_MODE_COLLECTION = re.compile(
+    r"^/heatSources/hs\d+/emon/(ch|dhw)Consumption$"
+)
+
+
+def plant_repeated_collections(paths: Iterable[str]) -> frozenset[str]:
+    """Collections that count only what the gateway's collections count.
+
+    With exactly one heat source and no hybrid manager, the heat source's
+    own collections of heating and hot water (``hs1/emon/chConsumption``)
+    count what the gateway's collections of the same mode count
+    (``/heatSources/emon/chConsumption``): their entities would repeat the
+    same counters under the same names (an entity ID with "_2", the counters
+    twice in the energy dashboard), so they get none. A hybrid system or
+    several heat sources show them for each heat source, and so does a plant
+    without the gateway's collection of that mode (a collection judged alone
+    as well). The heat source's total (``totalConsumption``) keeps its
+    entities, as before.
+    """
+    known = tuple(paths)
+    sources = {
+        match.group(1)
+        for path in known
+        if (match := _HEAT_SOURCE_ID.match(path)) is not None
+    }
+    if len(sources) != 1 or any(
+        path.startswith("/heatSources/hybrid") for path in known
+    ):
+        return frozenset()
+    gateway = frozenset(path for path in known if path.startswith("/heatSources/emon/"))
+    return frozenset(
+        path
+        for path in known
+        if (match := _HEAT_SOURCE_MODE_COLLECTION.fullmatch(path)) is not None
+        and f"/heatSources/emon/{match.group(1)}Consumption" in gateway
+    )
 
 
 def entity_enabled_by_default(path: str, *, rrc_plant: bool = False) -> bool:

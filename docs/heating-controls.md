@@ -709,7 +709,8 @@ heating switch is an ordinary control.
   of the start time of the thermal disinfection
   (`/dhwCircuits/{dhw}/tddayTime`), show the minutes after midnight as a
   clock time (`HH:MM`, for example 22:15) with the attribute
-  `minutes_after_midnight`; a value outside one day shows unknown.
+  `minutes_after_midnight`; a value outside one day or in another unit than
+  minutes (for example hours) shows unknown.
 - **Low-noise operation mode** (`/system/lowNoise/mode`), a select over the
   values the gateway lists (at least two, the current one among them), and
   **Low-noise operation: duration** (`/system/lowNoise/duration`), a number in
@@ -2221,7 +2222,8 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   (standardmäßig deaktiviert) zeigen wie der der Startzeit der thermischen
   Desinfektion (`/dhwCircuits/{dhw}/tddayTime`) die Minuten nach Mitternacht
   als Uhrzeit (`HH:MM`, zum Beispiel 22:15) mit dem Attribut
-  `minutes_after_midnight`; ein Wert außerhalb eines Tages zeigt unbekannt.
+  `minutes_after_midnight`; ein Wert außerhalb eines Tages oder in einer
+  anderen Einheit als Minuten (zum Beispiel Stunden) zeigt unbekannt.
 - **Leiser Betrieb: Betriebsart** (`/system/lowNoise/mode`), ein Auswahlfeld
   über die Werte, die das Gateway auflistet (mindestens zwei, der aktuelle
   darunter), und **Leiser Betrieb: Dauer** (`/system/lowNoise/duration`), eine

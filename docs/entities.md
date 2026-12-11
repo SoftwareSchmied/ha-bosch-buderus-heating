@@ -1788,7 +1788,7 @@ All values are cumulative energy in kWh, not instantaneous power.
 | Hot water – Heat pump electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `compressor` | No | No | 5 min |
 | Hot water – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/dhwConsumption` → `eheater` | No | No | 5 min |
 | Hot water – Electricity consumption | Sensor | `/heatSources/emon/dhwConsumption` → `electricity`, otherwise `compressor + eheater` | No | No | 5 min |
-| Heat pump of a hybrid system: heating and hot water – Heat produced, Heat pump electricity consumption and the other counters the collection reports | Sensors | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | No | No | 5 min |
+| Heat pump of a hybrid system or of a plant with several heat sources: heating and hot water – Heat produced, Heat pump electricity consumption and the other counters the collection reports (with a single heat source none: the counters above show the same values) | Sensors | `/heatSources/{hs}/emon/chConsumption`, `/heatSources/{hs}/emon/dhwConsumption` → `outputProduced`, `compressor`, … | No | No | 5 min |
 | Total – Heat produced | Sensor | `/heatSources/emon/totalConsumption` → `outputProduced` | No | No | 5 min |
 | Total – Heat pump electricity consumption | Sensor | `/heatSources/emon/totalConsumption` → `compressor` | No | No | 5 min |
 | Total – Electric auxiliary heater consumption | Sensor | `/heatSources/emon/totalConsumption` → `eheater` | No | No | 5 min |
