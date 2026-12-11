@@ -773,6 +773,13 @@ With several gateway devices, these checks (all but the
 fresh reading) run for every device first; one that fails stops the action
 before any clock is set.
 
+K30/K40 gateways report their clock read-only, so on them the action answers
+that the clock is not writable and sends nothing. With firmware 16.00.01 they
+also report the system time (`/system/dateTime`) read-only and list an
+internet time status (`/gateway/internetTimeStatus`) that the cloud refuses.
+The integration only reads the clocks, never writes them, and the refused
+status gives no entity and no repair notice.
+
 The value is the local time of Home Assistant in its time zone, in the same
 form. It is sent once and read back; the clock counts as set when it then
 deviates by at most 60 seconds. If the gateway refuses the request, nothing
@@ -2289,6 +2296,13 @@ getestet. Sie sendet nichts, wenn
 Bei mehreren Gateway-Geräten laufen diese Prüfungen (außer der frischen
 Lesung) zuerst für jedes Gerät; scheitert eine, endet die
 Aktion, bevor eine Uhr gestellt wird.
+
+K30/K40-Gateways melden ihre Uhr als nur lesbar; dort antwortet die Aktion,
+dass die Uhr nicht beschreibbar ist, und sendet nichts. Mit Firmware 16.00.01
+melden sie auch die Systemzeit (`/system/dateTime`) als nur lesbar und
+nennen einen Status der Internetzeit (`/gateway/internetTimeStatus`), den
+die Cloud verweigert. Die Integration liest die Uhren nur und schreibt sie
+nie; der verweigerte Status ergibt keine Entität und keinen Reparaturhinweis.
 
 Gesendet wird die Ortszeit von Home Assistant in seiner Zeitzone in derselben
 Form, genau einmal, danach wird zurückgelesen; die Uhr gilt als gestellt, wenn
