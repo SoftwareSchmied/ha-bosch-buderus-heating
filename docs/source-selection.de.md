@@ -388,8 +388,9 @@ bisher gespeichert, ohne Anfrage:
   Gateway zu spät beantwortet, wird ausgelassen; meldet es sich ausgelastet,
   wird es nichts weiter gefragt (der Zugang hält die erbetene Pause ein), und
   die bis dahin gelesenen Werte entscheiden. Ein Gateway ohne eigene Kennung
-  braucht außerdem rechtzeitig einen Livewert (Außentemperatur, Druck oder
-  Starts); fehlt er, bittet der Dialog, es gleich noch einmal zu versuchen;
+  wird zuerst nach seinen Livewerten gefragt und braucht außerdem rechtzeitig
+  einen davon (Außentemperatur, Druck oder Starts); fehlt er, bittet der
+  Dialog, es gleich noch einmal zu versuchen;
 - der lokale Zugang muss eingeschaltet sein, laufen und erreichbar sein (ein
   iCom-Zugang außerdem mit erkanntem Gateway und nicht pausiert). Sonst bittet
   der Dialog, ihn einzuschalten und erreichbar zu machen oder ihn neu

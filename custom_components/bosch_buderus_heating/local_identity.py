@@ -519,7 +519,8 @@ async def _compare_icom_systems(
     as entered by the owner, or no check at all) is recognised by nothing
     but these values. Versions, brand and type never differ between two
     gateways of the same model, so such an access needs a live value as
-    well when the gateway was too slow to give one.
+    well when the gateway was too slow to give one. RV095B: its live values
+    are read first, so a slow gateway gives them within the time.
     """
     from .icom_access import IDENTITY_ENTERED, IDENTITY_UNVERIFIED
     from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomError, IcomProblem
@@ -536,14 +537,22 @@ async def _compare_icom_systems(
     client = source.write_ready()
     if client is None:
         raise _access_refused(source)
+    live = (*LIVE_LIMITS, STARTS_PATH)
+    identity = getattr(getattr(source, "access", None), "identity_method", None)
+    without_id = identity in (IDENTITY_ENTERED, IDENTITY_UNVERIFIED)
+    paths = (
+        (*live, *(path for path in FALLBACK_PATHS if path not in live))
+        if without_id
+        else FALLBACK_PATHS
+    )
     local: dict[str, object] = {}
     # Paths the gateway answered for, only without a value.
     refused: set[str] = set()
     answered = waited = False
     try:
         async with asyncio.timeout(ICOM_COMPARE_SECONDS):
-            for path in FALLBACK_PATHS:
-                if path != FALLBACK_PATHS[0] and source.write_ready() is None:
+            for path in paths:
+                if path != paths[0] and source.write_ready() is None:
                     # The access was asked to pause meanwhile (its own reads
                     # or the system's view): the gateway is not asked again.
                     waited = True
@@ -577,11 +586,9 @@ async def _compare_icom_systems(
         ) from None
     except TimeoutError:
         waited = True  # compared with what was read in time
-    live = (*LIVE_LIMITS, STARTS_PATH)
-    identity = getattr(getattr(source, "access", None), "identity_method", None)
     if (
         waited
-        and identity in (IDENTITY_ENTERED, IDENTITY_UNVERIFIED)
+        and without_id
         and not any(path in local for path in live)
         and not all(path in refused for path in live)
     ):

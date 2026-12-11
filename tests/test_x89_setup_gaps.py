@@ -440,6 +440,31 @@ async def test_179_a_gateway_without_its_own_id_needs_a_live_value(
     assert not cloud.paths
 
 
+# RV095B FX4: such a gateway is asked for its live values first. One that
+# needs about a quarter of the comparison's time per answer (scaled here)
+# reached only versions, brand and type before, and every retry ended busy.
+@pytest.mark.parametrize("method", ["entered", "unverified"])
+async def test_179_a_gateway_without_its_own_id_is_asked_for_live_values_first(
+    hass, monkeypatch, method
+) -> None:
+    monkeypatch.setattr(local_identity, "ICOM_COMPARE_SECONDS", 0.4, raising=False)
+    snapshot = _icom_snapshot()
+    client = _Client({**SAME, STARTS_PATH: 5})
+    original = client.get
+
+    async def slow(path, *, first=False):
+        await asyncio.sleep(0.11)
+        return await original(path, first=first)
+
+    client.get = slow
+    _, _, source = _owner(hass, snapshot, client)
+    source.access = SimpleNamespace(identity_method=method)
+    cloud = _Cloud({**SAME, STARTS_PATH: 5})
+    proofs = await _verify(hass, snapshot, cloud)
+    assert set(proofs) == {GATEWAY}
+    assert client.paths[:3] == [OUTDOOR_PATH, PRESSURE_PATH, STARTS_PATH]
+
+
 @pytest.mark.parametrize(
     ("method", "values"),
     [
