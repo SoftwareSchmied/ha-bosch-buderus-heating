@@ -102,6 +102,7 @@ from .energy_contracts import (
     assess_energy,
     compressor_is_electricity,
     is_energy_collection,
+    reports_electricity_parts,
 )
 from .enum_translation import enum_value_to_ha
 from .environmental_energy import (
@@ -3319,9 +3320,9 @@ def _energy_values(resource: Resource) -> dict[str, float]:
 
 def _electricity_parts(resource: Resource) -> bool:
     """The collection reports the compressor and the heater part, valid or
-    not: its environmental energy is its own (X112)."""
-    keys = {key for key, _ in assess_energy(resource).readings}
-    return {"compressor", "eheater"} <= keys
+    not: its environmental energy is its own (X112). The same rule decides
+    whether the heat pump's own counters are read (``counter_reads``)."""
+    return reports_electricity_parts(resource)
 
 
 def _quantity(device_class: SensorDeviceClass | None) -> SensorDeviceClass | None:

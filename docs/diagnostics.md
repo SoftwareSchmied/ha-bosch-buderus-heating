@@ -640,7 +640,10 @@ without paths, values or identifiers:
   (that rate, 900), `switch_reads_pending` (cloud copies still to be read at
   once after their entity switched back to the cloud value or became enabled
   again), `controls_slowed_unused` (controls read with the slow values
-  because all their entities are disabled), `explicit_refreshes_full` and
+  because all their entities are disabled), `heat_source_collections_unread`
+  (a heat source's own counters of heating and hot water that neither an
+  entity nor a calculation needs and that are not read; they keep the energy
+  group in `polling_groups` and do not count in `resources_expired`), `explicit_refreshes_full` and
   `explicit_refreshes_control_only` (explicit refreshes, such as the "Update
   entity" action, that read every group, and those within
   `explicit_refresh_gap_seconds` of the last full one that read only the
