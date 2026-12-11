@@ -316,7 +316,11 @@ async def test_the_hours_missed_with_beta8_are_read_again(
     invalid = ledger.stats["answer_invalid_value"]
     assert invalid > 0
     assert shown(yesterday).start == date(2026, 11, 28)  # as observed at 06:00
-    assert shown(month).value == pytest.approx(frozen)
+    # Observed with beta.8: the month stood still at its known days. A path
+    # that no longer answers with values (SUM16) has none for a period it
+    # no longer covers; the counters stand in (none here).
+    assert current.local_paths[HEAT.path][0] == "invalid"
+    assert shown(month) is None
     missed = _hours_of(current, local(2026, 11, 29, 19), local(2026, 11, 30, 6))
     assert all(cell is None for cell in missed)
     # The fix.
