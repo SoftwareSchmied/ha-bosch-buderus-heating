@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache, partial
@@ -1333,7 +1333,7 @@ def build_sensor_descriptions(
     *,
     rrc_plant: bool = False,
     icom: bool = False,
-    context: Iterable[str] = (),
+    context: Mapping[str, Resource] | None = None,
 ) -> tuple[BoschBuderusSensorEntityDescription, ...]:
     """Build stable scalar descriptions from the discovered resource shapes.
 
@@ -1341,16 +1341,16 @@ def build_sensor_descriptions(
     promote, name, categorise or mirror generic sensors (S11).
     ``icom``: the gateway is an iCom gateway; its temperatures reported
     without a unit are read in °C (``implied_unit``).
-    ``context``: the paths of the whole plant where ``resources`` hold only
-    part of them (the readings available now); they decide which collections
-    repeat others (``plant_repeated_collections``).
+    ``context``: the resources of the whole plant where ``resources`` hold
+    only part of them (the readings available now); with them they decide
+    which collections repeat others (``plant_repeated_collections``).
     """
     if icom:
         resources = _with_icom_units(resources)
     descriptions: list[BoschBuderusSensorEntityDescription] = []
     unknown_descriptions: list[BoschBuderusSensorEntityDescription] = []
     # RV095 m16: a heat source's collections that repeat the gateway's.
-    repeated = plant_repeated_collections((*resources, *context))
+    repeated = plant_repeated_collections(resources, context or {})
     for resource in resources.values():
         if not supports_entity(
             resource, **rrc_kwargs(rrc_plant)
@@ -1957,6 +1957,8 @@ def _description(
         # defrosts, as it takes heat back from the heating water. A decrease
         # is not evidence of a new meter cycle.
         state_class = SensorStateClass.TOTAL
+    if _VENTILATION_LEVEL.fullmatch(path):
+        state_class = None  # a setting without statistics, as in 0.9.4
     enum_translation_key = _enum_translation_key(resource, value_key)
     enum_options = (
         _enum_options(resource, enum_translation_key)
@@ -2046,6 +2048,11 @@ _UNKNOWN_KINDS: dict[str, ValueKind] = {
 _VENTILATION_RUN_TIME = re.compile(r"^/ventilation/zone[^/]+/applianceRunTime$")
 # P69: the spellings of a speed in revolutions per minute.
 _SPEED_UNITS = frozenset({"rpm", "RPM", "1/min"})
+# G1: the air flow of each level of a ventilation unit, a setting: shown in
+# the unit it is reported in (%, on some units m³/h), without long-term
+# statistics, as in 0.9.4 (RV095B FX7 nit 2).
+_VENTILATION_LEVEL = re.compile(r"^/ventilation/[^/]+/ventilationLevels/[^/]+$")
+_AIR_FLOW_UNITS = frozenset({"m3/h", "m³/h"})
 
 
 def _unknown_description(
@@ -3425,6 +3432,13 @@ def _measurement_attributes(
             UnitOfVolume.CUBIC_METERS,
             device_class,
             SensorStateClass.TOTAL_INCREASING,
+            1.0,
+        )
+    if unit in _AIR_FLOW_UNITS and _VENTILATION_LEVEL.fullmatch(path):
+        return (
+            UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+            SensorDeviceClass.VOLUME_FLOW_RATE,
+            None,
             1.0,
         )
     if unit in {"l/min", "L/min"}:

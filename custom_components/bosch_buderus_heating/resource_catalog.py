@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
+from .energy_contracts import assess_energy, is_energy_collection
 from .heat_source_lists import ENTRY_LIST_PATTERN
 from .i18n import localize
 from .legacy_bus_controls import (
@@ -718,9 +719,9 @@ ICOM_LOCAL_READINGS: tuple[GapReading, ...] = (
 # intensive, demand, off). A "*" stands for exactly one circuit or heat
 # source. Their entities keep the entity IDs of the unnamed readings
 # (``entity_id_names``). RV095: no stricter than the unnamed readings were:
-# TC1 and the start time also without a unit, a ventilation level in any
-# unit (some units report the air flow in m³/h).
-_MINUTES: Final = frozenset({"mins", "min", "minutes"})
+# TC1 also without a unit, the start time and a ventilation level in any unit
+# (some units report the air flow in m³/h). A start time in another unit than
+# minutes keeps its entity and shows unknown (``time_of_day``).
 _WHOLE_NUMBER: Final = frozenset({"integerValue", "floatValue"})
 # The names as whole literals, so the translation check finds each one.
 _VENTILATION_LEVELS: Final = (
@@ -772,9 +773,8 @@ CLOUD_NAMED_READINGS: tuple[GapReading, ...] = (
             "Thermal disinfection start time",
         ),
         _NUMBER,
-        _MINUTES,
+        frozenset(),
         enabled=False,
-        unitless=True,
     ),
     GapReading(
         "/dhwCircuits/*/tdweekDay",
@@ -2381,7 +2381,8 @@ def unknown_entity_kind(
     known entity returns once the shape fits again.
     """
     path = resource.path
-    if capability_maturity(path) is not CapabilityMaturity.OBSERVED:
+    known = capability_maturity(path) is not CapabilityMaturity.OBSERVED
+    if known and not _named_in_another_unit(resource):
         return None  # known: its own rules and guards decide
     if (
         is_private_resource(path)
@@ -2423,6 +2424,20 @@ def unknown_entity_kind(
     if private_free_text(path):
         return None  # FX2: the stricter rules of a free text's path
     return UNKNOWN_TEXT
+
+
+def _named_in_another_unit(resource: Resource) -> bool:
+    """RV095B UPGRADE F2: a named reading of a K30/K40 cloud
+    (``CLOUD_NAMED_READINGS``) of the reviewed type in a unit its rule
+    rejects (TC1 in "%" or "K"). It was an unnamed reading in 0.9.4 and stays
+    one: a disabled diagnostic number under the same unique ID, never an
+    orphan. A reading of another type still gets no entity."""
+    named = cloud_named_reading(resource.path)
+    return (
+        named is not None
+        and resource.metadata.resource_type in read_types(named.resource_types)
+        and not supports_entity(resource)
+    )
 
 
 def supports_entity(resource: Resource, *, rrc_plant: bool = False) -> bool:
@@ -2545,21 +2560,33 @@ _HEAT_SOURCE_MODE_COLLECTION = re.compile(
 )
 
 
-def plant_repeated_collections(paths: Iterable[str]) -> frozenset[str]:
+def plant_repeated_collections(*plants: Mapping[str, Resource]) -> frozenset[str]:
     """Collections that count only what the gateway's collections count.
 
-    With exactly one heat source and no hybrid manager, the heat source's
-    own collections of heating and hot water (``hs1/emon/chConsumption``)
-    count what the gateway's collections of the same mode count
-    (``/heatSources/emon/chConsumption``): their entities would repeat the
-    same counters under the same names (an entity ID with "_2", the counters
-    twice in the energy dashboard), so they get none. A hybrid system or
-    several heat sources show them for each heat source, and so does a plant
-    without the gateway's collection of that mode (a collection judged alone
-    as well). The heat source's total (``totalConsumption``) keeps its
-    entities, as before.
+    With exactly one heat source and no hint of a hybrid system, the heat
+    source's own collections of heating and hot water
+    (``hs1/emon/chConsumption``) count what the gateway's collections of the
+    same mode count (``/heatSources/emon/chConsumption``): their entities
+    would repeat the same counters under the same names (an entity ID with
+    "_2", the counters twice in the energy dashboard), so they get none. A
+    hybrid system or several heat sources show them for each heat source,
+    and so does a plant without the gateway's collection of that mode (a
+    collection judged alone as well). The heat source's total
+    (``totalConsumption``) keeps its entities, as before.
+
+    RV095B: in doubt the counters stay. A hint of a hybrid system or of a
+    boiler keeps them: a hybrid manager or its signals, a system or heat
+    source type that names a hybrid system (``hybrid_evidence``), or a
+    burner part in one of the gateway's collections (it may count the
+    boiler). ``plants`` are the readings to judge and those of the whole
+    plant; a hint in any of them counts.
     """
-    known = tuple(paths)
+    from .local_only import hybrid_evidence, hybrid_path_counts
+
+    readings = tuple(
+        (path, resource) for plant in plants for path, resource in plant.items()
+    )
+    known = frozenset(path for path, _ in readings)
     sources = {
         match.group(1)
         for path in known
@@ -2569,12 +2596,33 @@ def plant_repeated_collections(paths: Iterable[str]) -> frozenset[str]:
         path.startswith("/heatSources/hybrid") for path in known
     ):
         return frozenset()
-    gateway = frozenset(path for path in known if path.startswith("/heatSources/emon/"))
+    if hybrid_evidence(
+        (path, resource.value if resource.has_value else None)
+        for path, resource in readings
+        if hybrid_path_counts(path)
+    ) or any(
+        path.startswith(_GATEWAY_COLLECTIONS) and _reports_burner_part(resource)
+        for path, resource in readings
+    ):
+        return frozenset()
     return frozenset(
         path
         for path in known
         if (match := _HEAT_SOURCE_MODE_COLLECTION.fullmatch(path)) is not None
-        and f"/heatSources/emon/{match.group(1)}Consumption" in gateway
+        and f"{_GATEWAY_COLLECTIONS}{match.group(1)}Consumption" in known
+    )
+
+
+# The gateway's energy collections and the part that counts a boiler's burner
+# (``burner_share.BURNER_PART``).
+_GATEWAY_COLLECTIONS: Final = "/heatSources/emon/"
+_BURNER_PART: Final = "burner"
+
+
+def _reports_burner_part(resource: Resource) -> bool:
+    """The collection names a burner part, whatever its value (0 as well)."""
+    return is_energy_collection(resource) and any(
+        key == _BURNER_PART for key, _ in assess_energy(resource).readings
     )
 
 
