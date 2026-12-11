@@ -6443,7 +6443,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Heat pump \u2013 Auxiliary heater",
+     "original_name": "Heat pump \u2013 Auxiliary heater operation mode",
      "translation_key": "auxiliary_heater_operation_mode",
      "unique_id": "gateway-one:heatSources:additionalHeater:operationMode:control",
      "unit": null
