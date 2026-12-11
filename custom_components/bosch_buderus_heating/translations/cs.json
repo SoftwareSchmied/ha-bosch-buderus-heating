@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Chybí ovládací prvky",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků není déle než hodinu dostupných, protože brána už nenabízí jejich nastavení (název (ID entity): chybí od): {entities}. Entity zůstávají zachovány. Jakmile brána nastavení znovu nabídne, ovládací prvek se vrátí se stejným ID entity, po dalším hledání integrace, restartu nebo přes Konfigurovat → Znovu vyhledat soustavu, a toto upozornění zmizí. Může se to stát po výpadku proudu nebo aktualizaci firmwaru topného systému. Pokud nastavení zůstane pryč, zkontrolujte ho na regulátoru nebo v aplikaci; pokud ovládací prvek už nepotřebujete, můžete jeho entitu smazat."
     },
     "missing_controls_pages": {
       "title": "Chybí ovládací prvky ({page}/{pages})",
-      "description": "{count} ovládacích prvků chybí déle než hodinu, protože brána už nehlásí jejich nastavení (název (ID entity): chybí od): {entities}. Do té doby nejsou dostupné. Integrace je dál hledá, jednou za hodinu a znovu, když brána po výpadku opět odpoví, a sama je bez nového načtení znovu přidá; toto upozornění pak zmizí. Může se to stát po výpadku proudu topného systému. Pokud se ovládací prvek nevrátí, zkontrolujte nastavení na regulátoru nebo v aplikaci."
+      "description": "{count} ovládacích prvků není déle než hodinu dostupných, protože brána už nenabízí jejich nastavení (název (ID entity): chybí od): {entities}. Entity zůstávají zachovány. Jakmile brána nastavení znovu nabídne, ovládací prvek se vrátí se stejným ID entity, po dalším hledání integrace, restartu nebo přes Konfigurovat → Znovu vyhledat soustavu, a toto upozornění zmizí. Může se to stát po výpadku proudu nebo aktualizaci firmwaru topného systému. Pokud nastavení zůstane pryč, zkontrolujte ho na regulátoru nebo v aplikaci; pokud ovládací prvek už nepotřebujete, můžete jeho entitu smazat."
     }
   },
   "exceptions": {

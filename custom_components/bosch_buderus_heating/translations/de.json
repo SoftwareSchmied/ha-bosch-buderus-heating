@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Bedienelemente fehlen",
-      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+      "description": "{count} Bedienelemente sind seit mehr als einer Stunde nicht verfügbar, weil das Gateway ihre Einstellungen nicht mehr anbietet (Name (Entity-ID): fehlt seit): {entities}. Die Entitäten bleiben erhalten. Sobald das Gateway eine Einstellung wieder anbietet, kommt das Bedienelement mit derselben Entity-ID zurück, nach der nächsten Suche der Integration, einem Neustart oder über Konfigurieren → Anlage neu durchsuchen, und dieser Hinweis verschwindet. Das kann nach einem Stromausfall oder einem Firmware-Update der Heizungsanlage vorkommen. Bleibt eine Einstellung weg, prüfe sie am Regler oder in der App; brauchst du ein Bedienelement nicht mehr, kannst du seine Entität löschen."
     },
     "missing_controls_pages": {
       "title": "Bedienelemente fehlen ({page}/{pages})",
-      "description": "{count} Bedienelemente fehlen seit mehr als einer Stunde, weil das Gateway ihre Einstellungen nicht mehr meldet (Name (Entity-ID): fehlt seit): {entities}. So lange sind sie nicht verfügbar. Die Integration sucht weiter nach ihnen, einmal pro Stunde und erneut, wenn das Gateway nach einem Ausfall wieder antwortet, und legt sie ohne Neuladen von selbst wieder an; dann verschwindet dieser Hinweis. Das kann nach einem Stromausfall der Heizungsanlage vorkommen. Kommt ein Bedienelement nicht zurück, prüfe die Einstellung am Regler oder in der App."
+      "description": "{count} Bedienelemente sind seit mehr als einer Stunde nicht verfügbar, weil das Gateway ihre Einstellungen nicht mehr anbietet (Name (Entity-ID): fehlt seit): {entities}. Die Entitäten bleiben erhalten. Sobald das Gateway eine Einstellung wieder anbietet, kommt das Bedienelement mit derselben Entity-ID zurück, nach der nächsten Suche der Integration, einem Neustart oder über Konfigurieren → Anlage neu durchsuchen, und dieser Hinweis verschwindet. Das kann nach einem Stromausfall oder einem Firmware-Update der Heizungsanlage vorkommen. Bleibt eine Einstellung weg, prüfe sie am Regler oder in der App; brauchst du ein Bedienelement nicht mehr, kannst du seine Entität löschen."
     }
   },
   "exceptions": {
