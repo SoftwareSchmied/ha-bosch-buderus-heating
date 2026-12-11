@@ -300,12 +300,16 @@ def test_the_heat_pump_counters_per_mode_become_entities() -> None:
     """#138, #150: the heat pump's own counters of heating and hot water
     under its heat source (hs2 of a hybrid system), enabled."""
     descriptions = build_sensor_descriptions(
-        {
-            path: _emon(path, {"outputProduced": 100.0, "compressor": 30.0})
-            for path in (HS2_CH, HS2_DHW)
-        }
+        _hybrid(
+            *(
+                _emon(path, {"outputProduced": 100.0, "compressor": 30.0})
+                for path in (HS2_CH, HS2_DHW)
+            )
+        )
     )
-    found = {item.unique_key: item for item in descriptions}
+    found = {
+        item.unique_key: item for item in descriptions if ":emon:" in item.unique_key
+    }
     assert set(found) == {
         "heatSources:hs2:emon:chConsumption:outputProduced",
         "heatSources:hs2:emon:chConsumption:compressor",
@@ -332,9 +336,7 @@ def test_the_heat_pump_counters_per_mode_become_entities() -> None:
 def test_a_counter_collection_without_values_yet_gets_its_counters(path) -> None:
     """Like the total of the heat source: before its first values the
     collection already has the entities of its counters."""
-    keys = {
-        item.unique_key for item in build_sensor_descriptions({path: _emon(path, {})})
-    }
+    keys = _emon_keys(_hybrid(_emon(path, {})))
     base = path.strip("/").replace("/", ":")
     assert {f"{base}:outputProduced", f"{base}:compressor"} <= keys
 
@@ -502,3 +504,294 @@ def test_tc1_is_enabled_once_on_an_existing_installation() -> None:
         "gw:heatSources:additionalHeater:flowTemp:source_local",
     ):
         assert not default_promotion.promoted("sensor", unique_id, round_)
+
+
+# ------------------------------------------------------------ FX7 (RV095)
+
+
+GW_CH = "/heatSources/emon/chConsumption"
+GW_DHW = "/heatSources/emon/dhwConsumption"
+HS1_CH = "/heatSources/hs1/emon/chConsumption"
+HS1_DHW = "/heatSources/hs1/emon/dhwConsumption"
+HS1_TOTAL = "/heatSources/hs1/emon/totalConsumption"
+PARTS = {"outputProduced": 100.0, "compressor": 30.0, "eheater": 1.0}
+
+
+def _hybrid(*resources: Resource) -> dict[str, Resource]:
+    """A hybrid system: a boiler (hs1), the heat pump (hs2) and the manager."""
+    plant = (
+        _text("/heatSources/hs1/type", "boiler"),
+        _text("/heatSources/hs2/heatPumpType", "air"),
+        _text("/heatSources/hybrid/activeHeatSource", "hs2"),
+        *resources,
+    )
+    return {item.path: item for item in plant}
+
+
+def _emon_keys(resources: dict[str, Resource]) -> set[str]:
+    return {
+        item.unique_key
+        for item in build_sensor_descriptions(resources)
+        if ":emon:" in item.unique_key
+    }
+
+
+def test_one_heat_pump_shows_its_mode_counters_once() -> None:
+    """RV095 m16: with one heat source the heat pump's collections of
+    heating and hot water count what the gateway's collections count. They
+    give no second, equally named entity (no "_2" entity ID, no duplicate
+    counters in the energy dashboard)."""
+    plant = {
+        item.path: item
+        for item in (
+            _text("/heatSources/hs1/heatPumpType", "air"),
+            _emon(GW_CH, PARTS),
+            _emon(GW_DHW, PARTS),
+            _emon(HS1_CH, PARTS),
+            _emon(HS1_DHW, PARTS),
+        )
+    }
+    descriptions = build_sensor_descriptions(plant)
+    assert not [
+        item.unique_key
+        for item in descriptions
+        if item.resource_path in (HS1_CH, HS1_DHW)
+    ]
+    assert "heating_heat_produced" in {item.unique_key for item in descriptions}
+    # Also when only part of the readings is available now (a collection
+    # becoming available while the rest of the plant is known).
+    assert not build_sensor_descriptions(
+        {HS1_CH: _emon(HS1_CH, PARTS)}, context=tuple(plant)
+    )
+
+
+def test_a_mode_collection_judged_alone_keeps_its_entities() -> None:
+    """Without the gateway's collection of the same mode nothing repeats:
+    a collection judged alone (whether the cloud form of a local reading is
+    known) and a plant without the gateway's collection keep its counters."""
+    from custom_components.bosch_buderus_heating.local_plant_view import (
+        _cloud_entity,
+    )
+
+    resource = _emon(HS1_CH, PARTS)
+    assert build_sensor_descriptions({HS1_CH: resource})
+    assert _cloud_entity(resource, offered=False)
+    plant = {
+        item.path: item
+        for item in (
+            _text("/heatSources/hs1/heatPumpType", "air"),
+            _emon(GW_DHW, PARTS),
+            resource,
+        )
+    }
+    assert "heatSources:hs1:emon:chConsumption:outputProduced" in _emon_keys(plant)
+
+
+def test_one_heat_pump_keeps_its_total_collection() -> None:
+    """The heat source's total has its entities since 0.9.3: they stay."""
+    plant = {
+        item.path: item
+        for item in (
+            _text("/heatSources/hs1/heatPumpType", "air"),
+            _emon(HS1_TOTAL, PARTS),
+        )
+    }
+    assert f"{HS1_TOTAL.strip('/').replace('/', ':')}:outputProduced" in _emon_keys(
+        plant
+    )
+
+
+@pytest.mark.parametrize(
+    "plant",
+    [
+        pytest.param(
+            lambda *items: _hybrid(*items),
+            id="hybrid",
+        ),
+        pytest.param(
+            lambda *items: {
+                item.path: item
+                for item in (
+                    _text("/heatSources/hs1/heatPumpType", "air"),
+                    _text("/heatSources/hs2/heatPumpType", "air"),
+                    *items,
+                )
+            },
+            id="two-heat-pumps",
+        ),
+    ],
+)
+def test_several_heat_sources_show_the_mode_counters_of_each(hass, plant) -> None:
+    resources = plant(
+        _emon(GW_CH, PARTS),
+        _emon(HS2_CH, {"outputProduced": 100.0, "compressor": 30.0}),
+        _emon(HS2_DHW, {"outputProduced": 50.0, "compressor": 15.0}),
+    )
+    keys = _emon_keys(resources)
+    assert {
+        "heatSources:hs2:emon:chConsumption:outputProduced",
+        "heatSources:hs2:emon:chConsumption:compressor",
+        "heatSources:hs2:emon:dhwConsumption:outputProduced",
+        "heatSources:hs2:emon:dhwConsumption:compressor",
+    } <= keys
+    names = [
+        name
+        for key, name, enabled in _entity_names(hass, resources)
+        if enabled and ":emon:" in key
+    ]
+    assert len(names) == len(set(names)), names
+
+
+def test_a_hybrid_manager_keeps_the_mode_counters_of_its_heat_pump() -> None:
+    """A hybrid system counts the boiler in the gateway's collections: the
+    heat pump's own collections are no repetition, also where the gateway
+    lists no path of the boiler's heat source."""
+    resources = {
+        item.path: item
+        for item in (
+            _text("/heatSources/hs2/heatPumpType", "air"),
+            _text("/heatSources/hybrid/activeHeatSource", "hs2"),
+            _emon(GW_CH, PARTS),
+            _emon(HS2_CH, {"outputProduced": 100.0, "compressor": 30.0}),
+        )
+    }
+    assert {
+        "heatSources:hs2:emon:chConsumption:outputProduced",
+        "heatSources:hs2:emon:chConsumption:compressor",
+    } <= _emon_keys(resources)
+
+
+def _entity_names(hass, resources: dict[str, Resource]):
+    """The unique key, the shown name and the default of each sensor."""
+    from datetime import UTC, datetime
+    from unittest.mock import AsyncMock
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.coordinator import (
+        BoschBuderusDataUpdateCoordinator,
+        ResourceSnapshot,
+    )
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from custom_components.bosch_buderus_heating.sensor import BoschBuderusSensor
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass,
+        AsyncMock(),
+        Gateway("gateway-one", device_type="k40", firmware_version="15.00.01"),
+        entry,
+    )
+    coordinator.resources = dict(resources)
+    coordinator.update_interval = None
+    coordinator.data = {
+        path: ResourceSnapshot(item, True, datetime.now(UTC))
+        for path, item in resources.items()
+    }
+    coordinator.last_update_success = True
+    found = []
+    for description in build_sensor_descriptions(resources):
+        sensor = BoschBuderusSensor(coordinator, description)
+        sensor.hass = hass
+        found.append(
+            (
+                description.unique_key,
+                sensor.name,
+                description.entity_registry_enabled_default,
+            )
+        )
+    return found
+
+
+@pytest.mark.parametrize("path", [HS2_CH, HS2_DHW])
+def test_a_mode_collection_without_values_gets_no_heater_counters(path) -> None:
+    """RV095 STATS 3: before its first values a heat pump's collection of a
+    mode gets only the counters a heat pump reports there (the heat and the
+    compressor); a heater part and the electricity total follow with the
+    values that report them, never as sensors that stay unknown."""
+    base = path.strip("/").replace("/", ":")
+    keys = _emon_keys(_hybrid(_emon(path, {})))
+    assert keys == {f"{base}:outputProduced", f"{base}:compressor"}
+    keys = _emon_keys(_hybrid(_emon(path, PARTS)))
+    assert {f"{base}:eheater", f"{base}:total_electricity"} <= keys
+
+
+def test_tc1_from_the_cloud_is_no_diagnostic_entity() -> None:
+    """RV095 m17: as the same local reading, TC1 is a primary sensor."""
+    description = _only(_number(TC1, 31.5, "C"))
+    assert description.entity_registry_enabled_default is True
+    assert description.entity_category is None
+    # The disabled named readings stay diagnostic.
+    assert _only(_number(SPEED, 40, "%", "integerValue")).entity_category is (
+        EntityCategory.DIAGNOSTIC
+    )
+
+
+@pytest.mark.parametrize("path", [SILENT_START, SILENT_STOP, TD_TIME])
+@pytest.mark.parametrize("unit", ["h", "s", "hours"])
+def test_a_start_time_in_another_unit_is_unknown(hass, path, unit) -> None:
+    """RV095 G1 nit 4: 22 in hours is no 00:22."""
+    resource = _number(path, 22, "mins")
+    sensor = _sensor(hass, resource)
+    sensor.coordinator.data[path] = replace(
+        sensor.coordinator.data[path],
+        resource=replace(resource, metadata=replace(resource.metadata, unit=unit)),
+    )
+    assert sensor.native_value is None
+    assert "minutes_after_midnight" not in (sensor.extra_state_attributes or {})
+
+
+@pytest.mark.parametrize("path", [SILENT_START, TD_TIME])
+@pytest.mark.parametrize("unit", [None, "", "min", "minutes"])
+def test_a_start_time_in_minutes_or_without_unit_is_shown(hass, path, unit) -> None:
+    sensor = _sensor(hass, _number(path, 210, unit))
+    assert sensor.native_value == "03:30"
+    assert sensor.extra_state_attributes["minutes_after_midnight"] == 210
+
+
+def test_tc1_without_a_unit_keeps_its_entity(hass) -> None:
+    """RV095 G1 nit 5: not stricter than before (a number without a unit)."""
+    resource = _number(TC1, 31.5, None)
+    description = _only(resource)
+    assert not description.value_kind.startswith("unknown_")
+    assert description.unique_key == "heatSources:additionalHeater:flowTemp"
+    assert description.entity_registry_enabled_default is True
+    assert _sensor(hass, resource).native_value == 31.5
+    assert poll_group(resource) is PollGroup.FAST
+    # A unit of another kind still gives no entity.
+    assert not build_sensor_descriptions({TC1: _number(TC1, 31.5, "%")})
+
+
+@pytest.mark.parametrize("unit", ["m3/h", "m³/h", None])
+def test_a_ventilation_level_in_another_unit_keeps_its_entity(hass, unit) -> None:
+    path = LEVELS[2]
+    resource = _number(path, 120.0, unit)
+    description = _only(resource)
+    assert not description.value_kind.startswith("unknown_")
+    assert description.entity_registry_enabled_default is False
+    assert description.unique_key == path.strip("/").replace("/", ":")
+    assert _sensor(hass, resource).native_value == 120.0
+
+
+@pytest.mark.parametrize("path", [SPEED, STATUS, TC1])
+def test_the_named_readings_have_disabled_source_entities(hass, path) -> None:
+    """RV095 DEEP 1: with a local access, the named readings get their two
+    source entities (local, cloud) like every paired reading: disabled,
+    diagnostic and without statistics (kept by the rule "every value")."""
+    from custom_components.bosch_buderus_heating.sensor import (
+        BoschBuderusSourceSensor,
+        source_entity_eligible,
+    )
+
+    resource = _resource_of(path)
+    description = _only(resource)
+    assert source_entity_eligible(description)
+    sensor = _sensor(hass, resource)
+    source = BoschBuderusSourceSensor(
+        sensor.coordinator, sensor.entity_description, "local"
+    )
+    assert source.unique_id.endswith(":source_local")
+    assert source.entity_description.entity_registry_enabled_default is False
+    assert source.entity_description.entity_category is EntityCategory.DIAGNOSTIC
+    assert source.entity_description.state_class is None
