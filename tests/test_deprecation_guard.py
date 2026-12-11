@@ -7,16 +7,20 @@ would pass while the call stops working in a later release.
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 
 import homeassistant
 import pytest
+from homeassistant.components.climate import ClimateEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import deprecation, frame
 from homeassistant.helpers import device_registry as dr
 
+from tests.helpers import deprecation_guard
 from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
 
 # Run from a file of the integration, as Home Assistant finds the caller.
@@ -69,6 +73,86 @@ async def test_a_deprecated_call_in_any_test_module_is_noticed(
         next(next_test)
     # The reports were wanted here; the guard ends this test without them.
     reports.messages.clear()
+
+
+def test_the_whole_run_is_guarded_outside_the_tests_as_well() -> None:
+    """m21: pytest_configure listens for reports outside a test."""
+    assert deprecation_guard.BETWEEN_TESTS in logging.getLogger().handlers
+    # This test runs inside its guard: the run-wide guard leaves it alone.
+    assert deprecation_guard.BETWEEN_TESTS.guards >= 1
+
+
+def _outside_a_test(monkeypatch: pytest.MonkeyPatch) -> deprecation_guard.BetweenTests:
+    """A run-wide guard of its own, as between two tests (no guard running)."""
+    between = deprecation_guard.BetweenTests()
+    monkeypatch.setattr(deprecation_guard, "BETWEEN_TESTS", between)
+    return between
+
+
+def test_a_report_outside_a_test_fails_the_next_test(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    between = _outside_a_test(monkeypatch)
+    between.emit(
+        _record(
+            "Detected that custom integration 'bosch_buderus_heating' uses an old"
+            " helper"
+        )
+    )
+    between.emit(_record("Detected that custom integration 'other' uses it"))
+    assert len(between.messages) == 1
+    next_test = guarded_test()
+    with pytest.raises(pytest.fail.Exception, match=r"outside a test.*an old helper"):
+        next(next_test)
+    # Reported once: the test after that one runs.
+    assert between.messages == []
+    later = guarded_test()
+    next(later)
+    assert between.guards == 1
+    with pytest.raises(StopIteration):
+        next(later)
+    assert between.guards == 0
+
+
+@pytest.mark.skipif(
+    not hasattr(deprecation, "migrate_deprecated_entity_members"),
+    reason="Home Assistant before 2026.11 has no deprecated entity members",
+)
+def test_a_class_that_provides_a_deprecated_member_is_noticed_while_collecting(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """m21: Home Assistant reports such a class once, when it is defined
+    (usually when a test file imports its module while pytest collects)."""
+    between = _outside_a_test(monkeypatch)
+    root = logging.getLogger()
+    root.addHandler(between)
+    try:
+
+        class OldThermostat(ClimateEntity):
+            __module__ = "custom_components.bosch_buderus_heating.old_thermostat"
+            __qualname__ = "OldThermostat"
+            _attr_temperature_unit = "°C"
+
+    finally:
+        root.removeHandler(between)
+    # The guard of this test sees it too; it is wanted here.
+    request.getfixturevalue("ha_deprecation_guard").messages.clear()
+    assert len(between.messages) == 1
+    expected = "OldThermostat provides the deprecated _attr_temperature_unit"
+    assert expected in between.messages[0]
+    # Defined before the guard listened (imported by tests/conftest.py): the
+    # look at the classes after the collection finds it as well.
+    module = ModuleType(OldThermostat.__module__)
+    module.OldThermostat = OldThermostat  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, OldThermostat.__module__, module)
+    assert deprecation_guard.defined_classes_with_deprecated_members() == [
+        "custom_components.bosch_buderus_heating.old_thermostat::OldThermostat"
+        " provides the deprecated _attr_temperature_unit"
+    ]
+    deprecation_guard.check_the_collected_classes()
+    assert len(between.messages) == 2
+    with pytest.raises(pytest.fail.Exception, match="OldThermostat"):
+        next(guarded_test())
 
 
 def test_reports_of_other_integrations_are_left_to_them() -> None:
