@@ -499,8 +499,9 @@ on a TC100.2; everything else is expected, untested.*
   housing type, the region and localisation, the operating mode, the clock
   type and start-up times, the eco display and the eco factors, the type of
   a heating circuit and its room control, and the state of a hot water
-  circuit. Static values such as the types are read once, the others every
-  15 minutes (30 minutes in the cloud-friendly mode). Identifiers, names and
+  circuit. Static values such as the types are read once; the others every
+  hour while their sensors are disabled and every 15 minutes (30 minutes in
+  the cloud-friendly mode) once you enable one. Identifiers, names and
   network data stay excluded, and so does a text that another entity
   already shows (for example the time zone). *Expected, untested.*
 - **Controller temperature offset** (*expected, untested on a real
@@ -788,7 +789,8 @@ areas, and their battery and valve state look right.*
   thermostat is not mounted correctly); its attribute `valve_problems` names
   the states. Disabled by default as well: the radio protocol of every
   device (read once) and the temperature gradient of a radiator thermostat
-  in K/s (read every 15 minutes, 30 minutes in the cloud-friendly mode).
+  in K/s (read every hour while it is disabled, once enabled every 15
+  minutes, 30 minutes in the cloud-friendly mode).
   Both are read after all other device values, so a controller with very
   many devices leaves them out first.
 - **Settings** *(expected, untested):* the child lock (enabled by
@@ -1455,8 +1457,10 @@ TC100.2 stimmig aus; alles andere ist erwartet, ungetestet.*
   Gehäusetyp, Region und Lokalisierung, Betriebsart, Uhrtyp und
   Startzeitpunkte, Eco-Anzeige und Eco-Faktoren, der Typ eines Heizkreises
   und seiner Raumregelung sowie der Zustand eines Warmwasserkreises.
-  Statische Werte wie die Typen werden einmal gelesen, die anderen alle
-  15 Minuten (30 Minuten im cloudschonenden Modus). Kennungen, Namen und
+  Statische Werte wie die Typen werden einmal gelesen; die anderen einmal
+  pro Stunde, solange ihre Sensoren deaktiviert sind, und alle 15 Minuten
+  (30 Minuten im cloudschonenden Modus), sobald du einen aktivierst.
+  Kennungen, Namen und
   Netzwerkdaten bleiben ausgeschlossen, ebenso ein Text, den schon eine
   andere Entität zeigt (zum Beispiel die Zeitzone). *Erwartet, ungetestet.*
 - **Temperatur-Offset des Reglers** (*erwartet, an keiner echten Anlage
@@ -1764,7 +1768,8 @@ Batterie- und Ventilzustand sieht stimmig aus.*
   richtig montiert ist); sein Attribut `valve_problems` nennt die Zustände.
   Ebenfalls standardmäßig deaktiviert: das Funkprotokoll jedes Geräts
   (einmal gelesen) und der Temperaturgradient eines Heizkörperthermostats in
-  K/s (alle 15 Minuten gelesen, 30 Minuten im cloudschonenden Modus). Beide
+  K/s (einmal pro Stunde gelesen, solange er deaktiviert ist, aktiviert alle
+  15 Minuten, 30 Minuten im cloudschonenden Modus). Beide
   werden nach allen anderen Gerätewerten gelesen, ein Regler mit sehr vielen
   Geräten lässt sie also zuerst weg.
 - **Einstellungen (erwartet, ungetestet):** die Kindersicherung
