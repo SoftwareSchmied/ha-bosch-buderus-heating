@@ -2596,6 +2596,12 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/enabled",
         "/gateway/update/lastCheck",
         "/gateway/update/lastUpdate",
+        # GA96 (Q2): the installer access and the consent to the logging of
+        # the gateway are shown only (``/gateway`` is never written), every
+        # 15 minutes, also where the gateway reports them writable.
+        "/gateway/instAccess",
+        "/gateway/instWriteAccess",
+        "/gateway/logging/userAcceptance",
     }
 )
 # X79: a circuit name the gateway reports writable is read again like the

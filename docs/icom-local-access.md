@@ -141,13 +141,15 @@ consumption recording are asked of the cloud first. The value feeds the entity
 the cloud's reading would have (same unique ID, name and rules): if the cloud
 answers the reading later, it continues that entity and the local access stops
 reading it. This is the only case in which an iCom access adds entities. The
-reads go in the access's own turns: measured values every two minutes, texts
-and operating times every five minutes, readings disabled by default every 15
-minutes. Once Home Assistant knows the entities of a reading, their use
-decides: a reading an enabled entity shows is read at the period of its kind,
-also one that is disabled by default and that you enabled; a reading only
-disabled entities show is read every 15 minutes (the calculated values still
-use it). Enabling or disabling an entity changes this within a minute,
+reads go in the access's own turns: measured values every two minutes, texts,
+operating times, energy values in kWh and settings (such as the nominal
+powers) every five minutes, readings disabled by default every 15 minutes.
+Once Home Assistant knows the entities of a reading, their use decides: a
+reading an enabled entity shows is read at the period of its kind, also one
+that is disabled by default and that you enabled; a reading only disabled
+entities show is read every 15 minutes. A reading a calculated value uses
+(such as the activity, the defrost or the hot water charge) is read at the
+period of its kind, also while its own entity is disabled. Enabling or disabling an entity changes this within a minute,
 without a restart. Every 15 minutes it also reads the gateway's installer access,
 installer write access and logging consent (`/gateway/instAccess`,
 `/gateway/instWriteAccess`, `/gateway/logging/userAcceptance`; enabled

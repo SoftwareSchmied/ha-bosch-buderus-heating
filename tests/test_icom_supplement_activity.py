@@ -117,6 +117,32 @@ async def test_the_local_pump_value_is_an_input_of_the_activity(hass) -> None:
     assert circuit_pump(coordinator, ROOT) is False
 
 
+class _NotingSelection(_Selection):
+    """The local view that records which answers a calculation combined."""
+
+    def __init__(self, supplements: dict[str, ResourceSnapshot]) -> None:
+        super().__init__(supplements)
+        self.noted: list[str] = []
+
+    def note_calculation_input(self, path: str) -> None:
+        self.noted.append(path)
+
+
+async def test_a_calculation_notes_the_local_answers_it_combines(hass) -> None:
+    """The local access then reads them as used, also while their own
+    entities are disabled; a reading the cloud has is not noted."""
+    coordinator = _coordinator(hass, {})
+    selection = _NotingSelection({PUMP: _pump(40.0)})
+    coordinator.local_selection = selection
+    assert circuit_pump(coordinator, ROOT) is True
+    assert set(selection.noted) == {PUMP}
+
+    selection.noted.clear()
+    coordinator.data[PUMP] = ResourceSnapshot(_pump(55.0).resource, True, NOW)
+    read(coordinator, PUMP)
+    assert selection.noted == []
+
+
 async def test_without_a_local_answer_the_pump_stays_missing(hass) -> None:
     coordinator = _coordinator(hass, {})
     assert read(coordinator, PUMP) is None
