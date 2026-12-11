@@ -136,6 +136,11 @@
    "entity_id": "sensor.appliance_rial_a_regeneration_raw_value",
    "original_name": "Regeneration (raw value)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "bacon_softener_regeneration_enabled",
    "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_enabled"
   },

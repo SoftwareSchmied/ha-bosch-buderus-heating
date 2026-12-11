@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -270,6 +275,11 @@
    "entity_id": "button.heating_synthetic_clear_temporary_setpoint",
    "original_name": "synthetic – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:heatingCircuits:hc2:temporaryRoomSetpoint:clear"
   },
@@ -285,6 +295,11 @@
    "entity_id": "button.heating_zone_1_clear_temporary_setpoint",
    "original_name": "Zone 1 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:zones:zone1:heating:temporaryRoomSetpoint:clear"
   },
@@ -300,6 +315,11 @@
    "entity_id": "button.heating_zone_2_clear_temporary_setpoint",
    "original_name": "Zone 2 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:zones:zone2:heating:temporaryRoomSetpoint:clear"
   },
@@ -315,6 +335,11 @@
    "entity_id": "button.heating_zone_5_clear_temporary_setpoint",
    "original_name": "Zone 5 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:zones:zone5:heating:temporaryRoomSetpoint:clear"
   },
@@ -330,6 +355,11 @@
    "entity_id": "button.heating_zone_6_clear_temporary_setpoint",
    "original_name": "Zone 6 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:zones:zone6:heating:temporaryRoomSetpoint:clear"
   },
@@ -345,6 +375,11 @@
    "entity_id": "button.heating_zone_7_clear_temporary_setpoint",
    "original_name": "Zone 7 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:zones:zone7:heating:temporaryRoomSetpoint:clear"
   },
@@ -360,6 +395,11 @@
    "entity_id": "button.heating_zone_8_clear_temporary_setpoint",
    "original_name": "Zone 8 – Clear temporary setpoint",
    "platform": "button",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_temporary_setpoint_clear",
    "unique_id": "gateway-one:zones:zone8:heating:temporaryRoomSetpoint:clear"
   },
@@ -805,6 +845,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -815,6 +860,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -825,6 +875,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -885,6 +940,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_1_assigned_heating_circuit",
    "original_name": "Zone 8 – Radio device 1 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:assignedHC"
   },
@@ -945,6 +1005,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_1_radio_signal",
    "original_name": "Zone 8 – Radio device 1 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:signal"
   },
@@ -960,6 +1025,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_1_system_type",
    "original_name": "Zone 8 – Radio device 1 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:type"
   },
@@ -975,6 +1045,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_1_firmware_version",
    "original_name": "Zone 8 – Radio device 1 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:versionFirmware"
   },
@@ -990,6 +1065,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_1_zone_assignment",
    "original_name": "Zone 8 – Radio device 1 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device10:zoneId"
   },
@@ -1020,6 +1100,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_2_assigned_heating_circuit",
    "original_name": "Zone 8 – Radio device 2 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:assignedHC"
   },
@@ -1080,6 +1165,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_2_radio_signal",
    "original_name": "Zone 8 – Radio device 2 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:signal"
   },
@@ -1095,6 +1185,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_2_system_type",
    "original_name": "Zone 8 – Radio device 2 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:type"
   },
@@ -1110,6 +1205,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_2_firmware_version",
    "original_name": "Zone 8 – Radio device 2 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:versionFirmware"
   },
@@ -1125,6 +1225,11 @@
    "entity_id": "sensor.heating_zone_8_radio_device_2_zone_assignment",
    "original_name": "Zone 8 – Radio device 2 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device11:zoneId"
   },
@@ -1155,6 +1260,11 @@
    "entity_id": "sensor.heating_zone_10_assigned_heating_circuit",
    "original_name": "Zone 10 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device12:assignedHC"
   },
@@ -1215,6 +1325,11 @@
    "entity_id": "sensor.heating_zone_10_radio_signal",
    "original_name": "Zone 10 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device12:signal"
   },
@@ -1230,6 +1345,11 @@
    "entity_id": "sensor.heating_zone_10_system_type",
    "original_name": "Zone 10 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device12:type"
   },
@@ -1245,6 +1365,11 @@
    "entity_id": "sensor.heating_zone_10_firmware_version",
    "original_name": "Zone 10 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device12:versionFirmware"
   },
@@ -1260,6 +1385,11 @@
    "entity_id": "sensor.heating_zone_10_zone_assignment",
    "original_name": "Zone 10 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device12:zoneId"
   },
@@ -1290,6 +1420,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_1_assigned_heating_circuit",
    "original_name": "Zone 1 – Radio device 1 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:assignedHC"
   },
@@ -1350,6 +1485,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_1_radio_signal",
    "original_name": "Zone 1 – Radio device 1 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:signal"
   },
@@ -1365,6 +1505,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_1_system_type",
    "original_name": "Zone 1 – Radio device 1 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:type"
   },
@@ -1380,6 +1525,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_1_firmware_version",
    "original_name": "Zone 1 – Radio device 1 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:versionFirmware"
   },
@@ -1395,6 +1545,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_1_zone_assignment",
    "original_name": "Zone 1 – Radio device 1 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device1:zoneId"
   },
@@ -1425,6 +1580,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_2_assigned_heating_circuit",
    "original_name": "Zone 1 – Radio device 2 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:assignedHC"
   },
@@ -1485,6 +1645,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_2_radio_signal",
    "original_name": "Zone 1 – Radio device 2 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:signal"
   },
@@ -1500,6 +1665,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_2_system_type",
    "original_name": "Zone 1 – Radio device 2 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:type"
   },
@@ -1515,6 +1685,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_2_firmware_version",
    "original_name": "Zone 1 – Radio device 2 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:versionFirmware"
   },
@@ -1530,6 +1705,11 @@
    "entity_id": "sensor.heating_zone_1_radio_device_2_zone_assignment",
    "original_name": "Zone 1 – Radio device 2 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device2:zoneId"
   },
@@ -1560,6 +1740,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_1_assigned_heating_circuit",
    "original_name": "Zone 2 – Radio device 1 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:assignedHC"
   },
@@ -1620,6 +1805,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_1_radio_signal",
    "original_name": "Zone 2 – Radio device 1 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:signal"
   },
@@ -1635,6 +1825,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_1_system_type",
    "original_name": "Zone 2 – Radio device 1 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:type"
   },
@@ -1650,6 +1845,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_1_firmware_version",
    "original_name": "Zone 2 – Radio device 1 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:versionFirmware"
   },
@@ -1665,6 +1865,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_1_zone_assignment",
    "original_name": "Zone 2 – Radio device 1 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device3:zoneId"
   },
@@ -1695,6 +1900,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_2_assigned_heating_circuit",
    "original_name": "Zone 2 – Radio device 2 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:assignedHC"
   },
@@ -1755,6 +1965,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_2_radio_signal",
    "original_name": "Zone 2 – Radio device 2 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:signal"
   },
@@ -1770,6 +1985,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_2_system_type",
    "original_name": "Zone 2 – Radio device 2 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:type"
   },
@@ -1785,6 +2005,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_2_firmware_version",
    "original_name": "Zone 2 – Radio device 2 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:versionFirmware"
   },
@@ -1800,6 +2025,11 @@
    "entity_id": "sensor.heating_zone_2_radio_device_2_zone_assignment",
    "original_name": "Zone 2 – Radio device 2 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device4:zoneId"
   },
@@ -1830,6 +2060,11 @@
    "entity_id": "sensor.heating_zone_4_assigned_heating_circuit",
    "original_name": "Zone 4 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:assignedHC"
   },
@@ -1890,6 +2125,11 @@
    "entity_id": "sensor.heating_zone_4_radio_signal",
    "original_name": "Zone 4 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:signal"
   },
@@ -1905,6 +2145,11 @@
    "entity_id": "sensor.heating_zone_4_system_type",
    "original_name": "Zone 4 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:type"
   },
@@ -1920,6 +2165,11 @@
    "entity_id": "sensor.heating_zone_4_firmware_version",
    "original_name": "Zone 4 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:versionFirmware"
   },
@@ -1935,6 +2185,11 @@
    "entity_id": "sensor.heating_zone_4_zone_assignment",
    "original_name": "Zone 4 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device5:zoneId"
   },
@@ -1965,6 +2220,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_1_assigned_heating_circuit",
    "original_name": "Zone 5 – Radio device 1 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:assignedHC"
   },
@@ -2025,6 +2285,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_1_radio_signal",
    "original_name": "Zone 5 – Radio device 1 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:signal"
   },
@@ -2040,6 +2305,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_1_system_type",
    "original_name": "Zone 5 – Radio device 1 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:type"
   },
@@ -2055,6 +2325,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_1_firmware_version",
    "original_name": "Zone 5 – Radio device 1 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:versionFirmware"
   },
@@ -2070,6 +2345,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_1_zone_assignment",
    "original_name": "Zone 5 – Radio device 1 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device6:zoneId"
   },
@@ -2100,6 +2380,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_2_assigned_heating_circuit",
    "original_name": "Zone 5 – Radio device 2 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:assignedHC"
   },
@@ -2160,6 +2445,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_2_radio_signal",
    "original_name": "Zone 5 – Radio device 2 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:signal"
   },
@@ -2175,6 +2465,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_2_system_type",
    "original_name": "Zone 5 – Radio device 2 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:type"
   },
@@ -2190,6 +2485,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_2_firmware_version",
    "original_name": "Zone 5 – Radio device 2 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:versionFirmware"
   },
@@ -2205,6 +2505,11 @@
    "entity_id": "sensor.heating_zone_5_radio_device_2_zone_assignment",
    "original_name": "Zone 5 – Radio device 2 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device7:zoneId"
   },
@@ -2235,6 +2540,11 @@
    "entity_id": "sensor.heating_zone_6_assigned_heating_circuit",
    "original_name": "Zone 6 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:assignedHC"
   },
@@ -2295,6 +2605,11 @@
    "entity_id": "sensor.heating_zone_6_radio_signal",
    "original_name": "Zone 6 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:signal"
   },
@@ -2310,6 +2625,11 @@
    "entity_id": "sensor.heating_zone_6_system_type",
    "original_name": "Zone 6 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:type"
   },
@@ -2325,6 +2645,11 @@
    "entity_id": "sensor.heating_zone_6_firmware_version",
    "original_name": "Zone 6 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:versionFirmware"
   },
@@ -2340,6 +2665,11 @@
    "entity_id": "sensor.heating_zone_6_zone_assignment",
    "original_name": "Zone 6 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device8:zoneId"
   },
@@ -2370,6 +2700,11 @@
    "entity_id": "sensor.heating_zone_7_assigned_heating_circuit",
    "original_name": "Zone 7 – Assigned heating circuit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:assignedHC"
   },
@@ -2430,6 +2765,11 @@
    "entity_id": "sensor.heating_zone_7_radio_signal",
    "original_name": "Zone 7 – Radio signal",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "signal_strength",
+    "state_class": "measurement",
+    "unit": "dB"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:signal"
   },
@@ -2445,6 +2785,11 @@
    "entity_id": "sensor.heating_zone_7_system_type",
    "original_name": "Zone 7 – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:type"
   },
@@ -2460,6 +2805,11 @@
    "entity_id": "sensor.heating_zone_7_firmware_version",
    "original_name": "Zone 7 – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:versionFirmware"
   },
@@ -2475,6 +2825,11 @@
    "entity_id": "sensor.heating_zone_7_zone_assignment",
    "original_name": "Zone 7 – Zone assignment",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:devices:device9:zoneId"
   },
@@ -2490,6 +2845,11 @@
    "entity_id": "sensor.heating_gateway_clock_deviation_calculated",
    "original_name": "Gateway clock deviation (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "s"
+   },
    "translation_key": "gateway_clock_deviation",
    "unique_id": "gateway-one:gateway:DateTime:clock_deviation"
   },
@@ -2505,6 +2865,11 @@
    "entity_id": "sensor.heating_gateway_brand",
    "original_name": "Gateway – Brand",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:brand"
   },
@@ -2520,6 +2885,11 @@
    "entity_id": "sensor.heating_gateway_data_processing_status",
    "original_name": "Gateway – Data processing status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "data_processing_status",
    "unique_id": "gateway-one:gateway:dataProcessing:status"
   },
@@ -2535,6 +2905,11 @@
    "entity_id": "sensor.heating_gateway_date_and_time",
    "original_name": "Gateway – Date and time",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:dateTime"
   },
@@ -2610,6 +2985,11 @@
    "entity_id": "sensor.heating_gateway_serial_number",
    "original_name": "Gateway – Serial number",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:serialId"
   },
@@ -2640,6 +3020,11 @@
    "entity_id": "sensor.heating_gateway_software_family",
    "original_name": "Gateway – Software family",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:swPrefix"
   },
@@ -2670,6 +3055,11 @@
    "entity_id": "sensor.heating_gateway_time_zone",
    "original_name": "Gateway – Time zone",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:tzInfo:timeZone"
   },
@@ -2685,6 +3075,11 @@
    "entity_id": "sensor.heating_gateway_software_update",
    "original_name": "Gateway – Software update",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:update:status"
   },
@@ -2700,6 +3095,11 @@
    "entity_id": "sensor.heating_gateway_gateway_id",
    "original_name": "Gateway – Gateway ID",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:uuid"
   },
@@ -2715,6 +3115,11 @@
    "entity_id": "sensor.heating_gateway_firmware_version",
    "original_name": "Gateway – Firmware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionFirmware"
   },
@@ -2730,6 +3135,11 @@
    "entity_id": "sensor.heating_gateway_hardware_version",
    "original_name": "Gateway – Hardware version",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:gateway:versionHardware"
   },
@@ -2805,6 +3215,11 @@
    "entity_id": "sensor.heating_heat_generator_1_heat_source_type",
    "original_name": "Heat generator 1 – Heat source type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heat_source_type",
    "unique_id": "gateway-one:heatSources:hs1:type"
   },
@@ -2835,6 +3250,11 @@
    "entity_id": "sensor.heating_heat_generator_permitted_pressure_range_absolute_maximum_pressure",
    "original_name": "Heat generator – Permitted pressure range Absolute maximum pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:absoluteHighPressure"
   },
@@ -2850,6 +3270,11 @@
    "entity_id": "sensor.heating_heat_generator_permitted_pressure_range_upper_pressure_limit",
    "original_name": "Heat generator – Permitted pressure range Upper pressure limit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:highPressureThreshold"
   },
@@ -2865,6 +3290,11 @@
    "entity_id": "sensor.heating_heat_generator_permitted_pressure_range_high_system_pressure",
    "original_name": "Heat generator – Permitted pressure range High system pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:highSystemPressure"
   },
@@ -2880,6 +3310,11 @@
    "entity_id": "sensor.heating_heat_generator_permitted_pressure_range_lower_pressure_limit",
    "original_name": "Heat generator – Permitted pressure range Lower pressure limit",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:lowPressureThreshold"
   },
@@ -2895,6 +3330,11 @@
    "entity_id": "sensor.heating_heat_generator_permitted_pressure_range_low_system_pressure",
    "original_name": "Heat generator – Permitted pressure range Low system pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:lowSystemPressure"
   },
@@ -2910,6 +3350,11 @@
    "entity_id": "sensor.heating_heat_generator_permitted_pressure_range_shutdown_pressure",
    "original_name": "Heat generator – Permitted pressure range Shutdown pressure",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatSources:systemPressureRange:shutOfPressureThreshold"
   },
@@ -2925,6 +3370,11 @@
    "entity_id": "sensor.heating_synthetic_active_schedule",
    "original_name": "synthetic – Active schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:activeSwitchProgram"
   },
@@ -2940,6 +3390,11 @@
    "entity_id": "sensor.heating_synthetic_control_type",
    "original_name": "synthetic – Control type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_control_type",
    "unique_id": "gateway-one:heatingCircuits:hc1:controlType"
   },
@@ -2970,6 +3425,11 @@
    "entity_id": "sensor.heating_synthetic_heating_system",
    "original_name": "synthetic – Heating system",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_type",
    "unique_id": "gateway-one:heatingCircuits:hc1:heatingType"
   },
@@ -2985,6 +3445,11 @@
    "entity_id": "sensor.heating_synthetic_maximum_supply_temperature",
    "original_name": "synthetic – Maximum supply temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:maxFlowTemp"
   },
@@ -3000,6 +3465,11 @@
    "entity_id": "sensor.heating_synthetic_name",
    "original_name": "synthetic – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:name"
   },
@@ -3015,6 +3485,11 @@
    "entity_id": "sensor.heating_synthetic_operation_mode",
    "original_name": "synthetic – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_operation_mode",
    "unique_id": "gateway-one:heatingCircuits:hc1:operationMode"
   },
@@ -3030,6 +3505,11 @@
    "entity_id": "sensor.heating_synthetic_schedule_a_name",
    "original_name": "synthetic – Schedule A name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:switchPrograms:nameA"
   },
@@ -3045,6 +3525,11 @@
    "entity_id": "sensor.heating_synthetic_schedule_b_name",
    "original_name": "synthetic – Schedule B name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc1:switchPrograms:nameB"
   },
@@ -3060,6 +3545,11 @@
    "entity_id": "sensor.heating_synthetic_active_schedule_2",
    "original_name": "synthetic – Active schedule",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:activeSwitchProgram"
   },
@@ -3090,6 +3580,11 @@
    "entity_id": "sensor.heating_synthetic_away_temperature",
    "original_name": "synthetic – Away temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:awayTemperature"
   },
@@ -3105,6 +3600,11 @@
    "entity_id": "sensor.heating_synthetic_boost_duration",
    "original_name": "synthetic – Boost duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "h"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:boostDuration"
   },
@@ -3165,6 +3665,11 @@
    "entity_id": "sensor.heating_synthetic_control_type_2",
    "original_name": "synthetic – Control type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_control_type",
    "unique_id": "gateway-one:heatingCircuits:hc2:controlType"
   },
@@ -3195,6 +3700,11 @@
    "entity_id": "sensor.heating_synthetic_heating_system_2",
    "original_name": "synthetic – Heating system",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_type",
    "unique_id": "gateway-one:heatingCircuits:hc2:heatingType"
   },
@@ -3210,6 +3720,11 @@
    "entity_id": "sensor.heating_synthetic_manual_setpoint",
    "original_name": "synthetic – Manual setpoint",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:manualRoomSetpoint"
   },
@@ -3225,6 +3740,11 @@
    "entity_id": "sensor.heating_synthetic_maximum_supply_temperature_2",
    "original_name": "synthetic – Maximum supply temperature",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:maxFlowTemp"
   },
@@ -3240,6 +3760,11 @@
    "entity_id": "sensor.heating_synthetic_name_2",
    "original_name": "synthetic – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:name"
   },
@@ -3255,6 +3780,11 @@
    "entity_id": "sensor.heating_synthetic_operation_mode_2",
    "original_name": "synthetic – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "heating_circuit_operation_mode",
    "unique_id": "gateway-one:heatingCircuits:hc2:operationMode"
   },
@@ -3300,6 +3830,11 @@
    "entity_id": "sensor.heating_synthetic_setpoint_optimization",
    "original_name": "synthetic – Setpoint optimization",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:heatingCircuits:hc2:setpointOptimization"
   },
@@ -3345,6 +3880,11 @@
    "entity_id": "sensor.heating_system_away_mode",
    "original_name": "System – Away mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "on_off_state",
    "unique_id": "gateway-one:system:awayMode:enabled"
   },
@@ -3360,6 +3900,11 @@
    "entity_id": "sensor.heating_system_brand",
    "original_name": "System – Brand",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:brand"
   },
@@ -3375,6 +3920,11 @@
    "entity_id": "sensor.heating_system_system_bus",
    "original_name": "System – System bus",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:bus"
   },
@@ -3390,6 +3940,11 @@
    "entity_id": "sensor.heating_system_country",
    "original_name": "System – Country",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:country"
   },
@@ -3405,6 +3960,11 @@
    "entity_id": "sensor.heating_system_isrc_installation_status",
    "original_name": "System – iSRC installation status",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_installation_status",
    "unique_id": "gateway-one:system:iSRC:installationStatus"
   },
@@ -3420,6 +3980,11 @@
    "entity_id": "sensor.heating_system_isrc_support",
    "original_name": "System – iSRC support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "isrc_support_status",
    "unique_id": "gateway-one:system:iSRC:supportStatus"
   },
@@ -3435,6 +4000,11 @@
    "entity_id": "sensor.heating_system_system_information",
    "original_name": "System – System information",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:system:info"
   },
@@ -3450,6 +4020,11 @@
    "entity_id": "sensor.heating_system_outdoor_temperature_source",
    "original_name": "System – Outdoor temperature source",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "outdoor_temperature_source",
    "unique_id": "gateway-one:system:sensors:temperatures:outdoorTemperatureSource"
   },
@@ -3465,6 +4040,11 @@
    "entity_id": "sensor.heating_system_system_type",
    "original_name": "System – System type",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "system_type",
    "unique_id": "gateway-one:system:type"
   },
@@ -3480,6 +4060,11 @@
    "entity_id": "sensor.heating_system_variable_tariff_support",
    "original_name": "System – Variable tariff – support",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "support_status",
    "unique_id": "gateway-one:system:variableTariff:supportStatus:values"
   },
@@ -3600,6 +4185,11 @@
    "entity_id": "sensor.heating_zone_10_icon",
    "original_name": "Zone 10 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone10:icon"
   },
@@ -3615,6 +4205,11 @@
    "entity_id": "sensor.heating_zone_10_name",
    "original_name": "Zone 10 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone10:name"
   },
@@ -3735,6 +4330,11 @@
    "entity_id": "sensor.heating_zone_1_icon",
    "original_name": "Zone 1 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone1:icon"
   },
@@ -3750,6 +4350,11 @@
    "entity_id": "sensor.heating_zone_1_name",
    "original_name": "Zone 1 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone1:name"
   },
@@ -3870,6 +4475,11 @@
    "entity_id": "sensor.heating_zone_2_icon",
    "original_name": "Zone 2 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone2:icon"
   },
@@ -3885,6 +4495,11 @@
    "entity_id": "sensor.heating_zone_2_name",
    "original_name": "Zone 2 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone2:name"
   },
@@ -4005,6 +4620,11 @@
    "entity_id": "sensor.heating_zone_4_icon",
    "original_name": "Zone 4 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone4:icon"
   },
@@ -4020,6 +4640,11 @@
    "entity_id": "sensor.heating_zone_4_name",
    "original_name": "Zone 4 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone4:name"
   },
@@ -4140,6 +4765,11 @@
    "entity_id": "sensor.heating_zone_5_icon",
    "original_name": "Zone 5 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone5:icon"
   },
@@ -4155,6 +4785,11 @@
    "entity_id": "sensor.heating_zone_5_name",
    "original_name": "Zone 5 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone5:name"
   },
@@ -4275,6 +4910,11 @@
    "entity_id": "sensor.heating_zone_6_icon",
    "original_name": "Zone 6 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone6:icon"
   },
@@ -4290,6 +4930,11 @@
    "entity_id": "sensor.heating_zone_6_name",
    "original_name": "Zone 6 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone6:name"
   },
@@ -4410,6 +5055,11 @@
    "entity_id": "sensor.heating_zone_7_icon",
    "original_name": "Zone 7 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone7:icon"
   },
@@ -4425,6 +5075,11 @@
    "entity_id": "sensor.heating_zone_7_name",
    "original_name": "Zone 7 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone7:name"
   },
@@ -4545,6 +5200,11 @@
    "entity_id": "sensor.heating_zone_8_icon",
    "original_name": "Zone 8 – Icon",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone8:icon"
   },
@@ -4560,6 +5220,11 @@
    "entity_id": "sensor.heating_zone_8_name",
    "original_name": "Zone 8 – Name",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:zones:zone8:name"
   }
