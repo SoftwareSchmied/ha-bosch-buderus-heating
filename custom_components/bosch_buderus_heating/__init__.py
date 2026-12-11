@@ -1336,9 +1336,12 @@ def _enable_promoted_local_only(
 
     The definition follows from the path alone: a generic form keeps the
     enabled default of its definition, and a two-form signal is enabled only
-    when both forms are.
+    when both forms are. A reading named after 0.9.4 (G2: the signals of
+    further circuits and heat pumps, the new signals of heating circuit 1)
+    keeps the activation it has: its default applies only when Home
+    Assistant first registers it, so an update never enables one.
     """
-    from .local_only import definition_for
+    from .local_only import definition_for, keeps_earlier_activation
     from .local_only_sensor import UNIQUE_ID_PART
     from .local_plant_view import private_path
 
@@ -1358,6 +1361,7 @@ def _enable_promoted_local_only(
             or private_path(path)
             or not definition.enabled
             or (definition.alternate is not None and not definition.alternate.enabled)
+            or keeps_earlier_activation(definition)
         ):
             continue
         registry.async_update_entity(entity.entity_id, disabled_by=None)

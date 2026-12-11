@@ -299,6 +299,18 @@ def grouped_entity_name(
     return f"{group}{_GROUP_SEPARATOR}{name}"
 
 
+def numbered_heat_pump_name(number: str, name: str, language: str) -> str:
+    """G2 (m20): the name of a signal of heat pump 2 or a further one.
+
+    Such a signal comes from a heat pump by definition, so its group is
+    always "Heat pump N": the name, and with it the entity ID Home Assistant
+    forms when it first registers the entity, never depends on whether the
+    heat source's type had been read by then.
+    """
+    label = localize(language, "Wärmepumpe", "Heat pump")
+    return f"{label} {number}{_GROUP_SEPARATOR}{name}"
+
+
 def _zone_of_room_device(
     coordinator: BoschBuderusDataUpdateCoordinator, device: str, language: str
 ) -> str | None:
