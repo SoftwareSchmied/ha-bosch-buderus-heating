@@ -447,18 +447,28 @@ The comparison reasons, in both lists:
 
 When the local access of an iCom system cannot be used for this comparison
 (`cloud_local_first_local_unavailable`, or `cloud_local_first_local_busy`
-when the gateway answered the compared values only busy for now), `detail`
-names why, in the same places (#179; the schema number stays the same):
-`local_access_off` (switched off), `local_access_stopped` (not running),
+when waiting a moment and trying again helps), `detail` names why, in the
+same places (#179; the schema number stays the same): `local_access_off`
+(switched off), `local_access_stopped` (not running),
 `local_access_unconfirmed` (its gateway not recognised),
 `local_access_not_ready`, `local_access_paused` and `local_access_pausing`
 (a pause that a failed read asked for and that has not begun yet), or what
-the gateway answered: `local_busy` (only busy answers or none in time),
-`local_unreachable` (no answer at all), `local_passwords_refused` (an
-answer its passwords do not decrypt) and `local_invalid_answer` (an answer
-that is no answer of an iCom gateway). A value the gateway answers busy or
-not in time is left out of the comparison like a value it does not offer;
-only when it gave none of the compared values is the comparison refused.
+the gateway answered: `local_busy` (it answered, but busy or with too few
+of the compared values in time), `local_unreachable` (no answer at all),
+`local_passwords_refused` (an answer its passwords do not decrypt) and
+`local_invalid_answer` (an answer that is no answer of an iCom gateway).
+`local_access_not_ready`, `local_access_unconfirmed` and
+`local_access_pausing` pass by themselves, so they come with
+`cloud_local_first_local_busy`, like `local_busy`; the others with
+`cloud_local_first_local_unavailable`. A value the gateway does not answer
+in time is left out of the comparison like a value it does not offer, and so
+are the values not read within 30 seconds. Once the gateway answers busy, it
+is asked for no further value (the local access keeps the pause the gateway
+asked for), and the values read until then decide. A gateway without an ID
+of its own also needs one live value (outdoor temperature, pressure or
+starts), unless it offers none of them. When no value is left because the
+gateway was busy or too slow, the comparison is refused (`local_busy`, or
+`local_unreachable` without any answer).
 
 Schema 46 adds fields, again without values, names or identifiers:
 
