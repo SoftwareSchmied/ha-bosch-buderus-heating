@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
     PollGroup,
     capability_maturity,
     entity_enabled_by_default,
+    plant_repeated_collections,
     poll_group,
     resource_name,
     unknown_entity_kind,
@@ -156,8 +157,10 @@ def test_the_ventilation_levels_have_names_of_their_own() -> None:
 
 
 def test_a_reading_in_another_shape_gives_no_entity() -> None:
+    """A value of another type gets no entity (its schema guard); TC1 in
+    another unit stays the unnamed reading of 0.9.4 (see below)."""
     assert not build_sensor_descriptions({SPEED: _text(SPEED, "40")})
-    assert not build_sensor_descriptions({TC1: _number(TC1, 31.5, "%")})
+    assert not build_sensor_descriptions({TC1: _text(TC1, "31.5")})
     assert not build_sensor_descriptions({STATUS: _number(STATUS, 3, None)})
 
 
@@ -244,6 +247,8 @@ def test_a_ventilation_level_is_a_disabled_percentage(path: str) -> None:
     description = _only(_number(path, 55.0, "%"))
     assert not description.value_kind.startswith("unknown_")
     assert description.native_unit_of_measurement == "%"
+    # A setting without long-term statistics, as in 0.9.4.
+    assert description.state_class is None
     assert description.entity_registry_enabled_default is False
     assert description.unique_key == path.strip("/").replace("/", ":")
 
@@ -564,9 +569,7 @@ def test_one_heat_pump_shows_its_mode_counters_once() -> None:
     assert "heating_heat_produced" in {item.unique_key for item in descriptions}
     # Also when only part of the readings is available now (a collection
     # becoming available while the rest of the plant is known).
-    assert not build_sensor_descriptions(
-        {HS1_CH: _emon(HS1_CH, PARTS)}, context=tuple(plant)
-    )
+    assert not build_sensor_descriptions({HS1_CH: _emon(HS1_CH, PARTS)}, context=plant)
 
 
 def test_a_mode_collection_judged_alone_keeps_its_entities() -> None:
@@ -665,6 +668,122 @@ def test_a_hybrid_manager_keeps_the_mode_counters_of_its_heat_pump() -> None:
     } <= _emon_keys(resources)
 
 
+@pytest.mark.parametrize(
+    "hint",
+    [
+        pytest.param(_text("/system/type", "hybrid_gas"), id="system-type"),
+        pytest.param(_text("/heatSources/hs1/type", "hybrid"), id="heat-source-type"),
+        pytest.param(_text("/heatSources/type", "HYBMAN"), id="first-heat-source-type"),
+        pytest.param(_text("/signals/HYBMAN.STATUS", "1"), id="hybrid-manager-signal"),
+        pytest.param(_emon(GW_CH, {**PARTS, "burner": 40.0}), id="gateway-burner-part"),
+        pytest.param(_emon(GW_CH, {**PARTS, "burner": 0.0}), id="gateway-burner-zero"),
+        pytest.param(
+            _emon(GW_DHW, {**PARTS, "burner": 0.0}), id="other-mode-burner-part"
+        ),
+    ],
+)
+def test_a_hint_of_a_hybrid_system_keeps_the_mode_counters(hint) -> None:
+    """RV095B DEEP m16: one heat source in the gateway's list, but a hint of a
+    hybrid system or of a boiler (a hybrid system or heat source type, a
+    hybrid manager's signal, a burner part in a gateway's collection): the
+    gateway's collections may count the boiler, so the heat pump's own
+    collections keep their counters. In doubt they stay."""
+    plant = {
+        item.path: item
+        for item in (
+            _text("/heatSources/hs1/heatPumpType", "air"),
+            _emon(GW_CH, PARTS),
+            _emon(GW_DHW, PARTS),
+            _emon(HS1_CH, PARTS),
+            hint,
+        )
+    }
+    keys = _emon_keys(plant)
+    assert "heatSources:hs1:emon:chConsumption:outputProduced" in keys
+    assert not plant_repeated_collections(plant)
+    # Also when the hint is known only from the whole plant (a collection
+    # becoming available while the rest is known).
+    assert build_sensor_descriptions({HS1_CH: plant[HS1_CH]}, context=plant)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        pytest.param(_text("/system/type", "heatpump"), id="system-type-heat-pump"),
+        pytest.param(_text("/heatSources/hs1/type", "eHybrid"), id="ehybrid"),
+        pytest.param(_text("/system/type", None), id="system-type-unknown"),
+    ],
+)
+def test_a_heat_pump_type_is_no_hint_of_a_hybrid_system(other) -> None:
+    """A heat pump with an electric heater (eHybrid) or a heat pump system
+    stays a plant with one heat pump: its mode collections repeat the
+    gateway's."""
+    plant = {
+        item.path: item
+        for item in (
+            _text("/heatSources/hs1/heatPumpType", "air"),
+            _emon(GW_CH, PARTS),
+            _emon(HS1_CH, PARTS),
+            other,
+        )
+    }
+    assert plant_repeated_collections(plant) == {HS1_CH}
+    assert not {key for key in _emon_keys(plant) if key.startswith("heatSources:hs1:")}
+
+
+async def test_no_hs1_counters_while_gateway_collection_unavailable(hass) -> None:
+    """RV095B FX7 nit 3: while the gateway's collection is unavailable for a
+    cycle, the heat pump's collection that becomes available gets no
+    counters: the whole plant decides (``recover`` passes the context)."""
+    from datetime import UTC, datetime
+    from unittest.mock import AsyncMock
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.coordinator import (
+        BoschBuderusDataUpdateCoordinator,
+        ResourceSnapshot,
+    )
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from custom_components.bosch_buderus_heating.sensor import (
+        _track_resource_sensors,
+    )
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass,
+        AsyncMock(),
+        Gateway("gateway-one", device_type="k40", firmware_version="15.00.01"),
+        entry,
+    )
+    heat_pump_type = _text("/heatSources/hs1/heatPumpType", "air")
+    gateway = _emon(GW_CH, PARTS)
+    heat_pump = _emon(HS1_CH, PARTS)
+    coordinator.resources = {
+        item.path: item for item in (heat_pump_type, gateway, heat_pump)
+    }
+    coordinator.update_interval = None
+    now = datetime.now(UTC)
+    coordinator.data = {
+        heat_pump_type.path: ResourceSnapshot(heat_pump_type, True, now),
+        gateway.path: ResourceSnapshot(gateway, True, now),
+    }
+    coordinator.last_update_success = True
+    added: list = []
+    _track_resource_sensors(entry, coordinator, added.extend)
+    assert any(item.entity_description.resource_path == GW_CH for item in added)
+    snapshots = dict(coordinator.data)
+    snapshots[GW_CH] = ResourceSnapshot(gateway, False, now)
+    snapshots[HS1_CH] = ResourceSnapshot(heat_pump, True, now)
+    coordinator.async_set_updated_data(snapshots)
+    assert not [
+        item.entity_description.unique_key
+        for item in added
+        if item.entity_description.resource_path == HS1_CH
+    ]
+
+
 def _entity_names(hass, resources: dict[str, Resource]):
     """The unique key, the shown name and the default of each sensor."""
     from datetime import UTC, datetime
@@ -754,6 +873,32 @@ def test_a_start_time_in_minutes_or_without_unit_is_shown(hass, path, unit) -> N
     assert sensor.extra_state_attributes["minutes_after_midnight"] == 210
 
 
+@pytest.mark.parametrize("path", [SILENT_START, SILENT_STOP, TD_TIME])
+@pytest.mark.parametrize("unit", ["m", "Min", "MINUTES", "minute", " mins "])
+def test_a_start_time_in_any_spelling_of_minutes_is_shown(hass, path, unit) -> None:
+    """RV095B FX7 nit 1: every spelling of minutes is minutes, for each time."""
+    resource = _number(path, 210, unit, "integerValue")
+    assert _only(resource).value_kind == "time_of_day"
+    sensor = _sensor(hass, resource)
+    assert sensor.native_value == "03:30"
+    assert sensor.extra_state_attributes["minutes_after_midnight"] == 210
+
+
+@pytest.mark.parametrize("unit", ["h", "s", "hours", "%"])
+def test_a_disinfection_start_in_another_unit_keeps_its_entity(hass, unit) -> None:
+    """RV095B FX7 nit 1: reported in another unit from the start, the thermal
+    disinfection start time keeps its (disabled) entity, as in 0.9.4, and
+    shows unknown, never a wrong time of day."""
+    resource = _number(TD_TIME, 210, unit, "integerValue")
+    description = _only(resource)
+    assert description.value_kind == "time_of_day"
+    assert description.unique_key == "dhwCircuits:dhw1:tddayTime"
+    assert description.entity_registry_enabled_default is False
+    sensor = _sensor(hass, resource)
+    assert sensor.native_value is None
+    assert "minutes_after_midnight" not in (sensor.extra_state_attributes or {})
+
+
 def test_tc1_without_a_unit_keeps_its_entity(hass) -> None:
     """RV095 G1 nit 5: not stricter than before (a number without a unit)."""
     resource = _number(TC1, 31.5, None)
@@ -763,19 +908,57 @@ def test_tc1_without_a_unit_keeps_its_entity(hass) -> None:
     assert description.entity_registry_enabled_default is True
     assert _sensor(hass, resource).native_value == 31.5
     assert poll_group(resource) is PollGroup.FAST
-    # A unit of another kind still gives no entity.
-    assert not build_sensor_descriptions({TC1: _number(TC1, 31.5, "%")})
 
 
-@pytest.mark.parametrize("unit", ["m3/h", "m³/h", None])
-def test_a_ventilation_level_in_another_unit_keeps_its_entity(hass, unit) -> None:
-    path = LEVELS[2]
-    resource = _number(path, 120.0, unit)
+@pytest.mark.parametrize(
+    ("unit", "shown"), [("K", "K"), ("%", "%"), ("bar", "bar"), ("xyz", None)]
+)
+def test_tc1_in_another_unit_keeps_its_entity_as_in_0_9_4(hass, unit, shown) -> None:
+    """RV095B UPGRADE F2: TC1 in a unit of another kind is no temperature,
+    but its entity stays as in 0.9.4 (an unnamed, disabled diagnostic number
+    under the same unique ID, no statistics), never an orphan the round of
+    the defaults would enable."""
+    resource = _number(TC1, 31.5, unit)
     description = _only(resource)
-    assert not description.value_kind.startswith("unknown_")
+    assert description.value_kind == "unknown_number"
+    assert description.unique_key == "heatSources:additionalHeater:flowTemp"
     assert description.entity_registry_enabled_default is False
-    assert description.unique_key == path.strip("/").replace("/", ":")
-    assert _sensor(hass, resource).native_value == 120.0
+    assert description.entity_category is EntityCategory.DIAGNOSTIC
+    assert description.state_class is None
+    assert description.device_class is not SensorDeviceClass.TEMPERATURE
+    assert description.native_unit_of_measurement == shown
+    assert _sensor(hass, resource).native_value == 31.5
+
+
+@pytest.mark.parametrize(
+    ("unit", "shown", "device_class"),
+    [
+        ("m3/h", "m³/h", SensorDeviceClass.VOLUME_FLOW_RATE),
+        ("m³/h", "m³/h", SensorDeviceClass.VOLUME_FLOW_RATE),
+        ("l/min", "L/min", SensorDeviceClass.VOLUME_FLOW_RATE),
+        (None, None, None),
+    ],
+)
+def test_a_ventilation_level_in_another_unit_keeps_its_entity(
+    hass, unit, shown, device_class
+) -> None:
+    """RV095B FX7 nit 2: an air flow shows in the unit it is reported in;
+    like in 0.9.4 a ventilation level keeps no long-term statistics."""
+    path = LEVELS[2]
+    for kind, value in (("floatValue", 120.0), ("integerValue", 120)):
+        resource = _number(path, value, unit, kind)
+        description = _only(resource)
+        assert not description.value_kind.startswith("unknown_")
+        assert description.entity_registry_enabled_default is False
+        assert description.unique_key == path.strip("/").replace("/", ":")
+        assert description.native_unit_of_measurement == shown
+        assert description.device_class == device_class
+        assert description.state_class is None
+        sensor = _sensor(hass, resource)
+        assert sensor.native_value == value
+        assert sensor.native_unit_of_measurement == shown
+        assert sensor.device_class == device_class
+        assert sensor.state_class is None
 
 
 @pytest.mark.parametrize("path", [SPEED, STATUS, TC1])
