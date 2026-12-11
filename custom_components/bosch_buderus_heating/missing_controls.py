@@ -9,6 +9,14 @@ missed. The notice is not fixable, comes in numbered parts of ``PAGE`` controls
 (like X129) and goes away by itself once the control is back; a short gap
 raises nothing. Readings without a control (sensors) are left out, and so are
 disabled entities.
+
+R111 (#111): the notice does not depend on the inventory alone. A select,
+number or switch still in the registry whose setting the start-up discovery
+asked for and the gateway answered as not there (404, 403 or another answer
+about the path, also for a part above it) is named the same way after the
+same delay, once Home Assistant shows it as no longer provided. An inventory
+that stopped expecting the setting (a search series that ended, the age
+limit) no longer hides it. No answer in time names nothing.
 """
 
 from __future__ import annotations
@@ -19,6 +27,7 @@ from datetime import datetime, timedelta
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_RESTORED
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -40,6 +49,8 @@ _SUFFIXES: Final = (
 )
 # Controls named after their root whose mode decides whether they exist.
 _ROOT_CONTROLS: Final = frozenset({"climate", "water_heater"})
+# R111: the controls of one setting each, whose path follows from their key.
+_SETTING_CONTROLS: Final = frozenset({"select", "number", "switch"})
 
 type MissingControl = tuple[str, str, datetime]
 
@@ -67,21 +78,71 @@ def _belongs(key: str, platform: str, path: str) -> bool:
     )
 
 
+def unoffered_settings(
+    hass: HomeAssistant,
+    entry_id: str,
+    gateway_id: str,
+    refused: Mapping[str, bool],
+) -> frozenset[str]:
+    """R111: the paths of the settings of enabled controls in the registry
+    that the gateway answered as not there.
+
+    ``refused``: for each path the discovery asked for, whether the gateway
+    answered that it does not offer it (true) or gave it or no answer (false).
+    The path of a control is its key; without an answer for it, the nearest
+    part above it with one decides.
+    """
+    found: set[str] = set()
+    for item in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        if item.disabled_by is not None or item.domain not in _SETTING_CONTROLS:
+            continue
+        key = _control_key(item, gateway_id)
+        if key is None:
+            continue
+        path = "/" + key.replace(":", "/")
+        part = path
+        while part:
+            if part in refused:
+                if refused[part]:
+                    found.add(path)
+                break
+            part = part.rpartition("/")[0]
+    return frozenset(found)
+
+
+def _provided(hass: HomeAssistant, entity_id: str) -> bool:
+    """Whether an entity shows a state of its own; Home Assistant marks the
+    state of a registry entry that no entity claims as restored."""
+    state = hass.states.get(entity_id)
+    return state is not None and not state.attributes.get(ATTR_RESTORED, False)
+
+
 def missing_controls(
     hass: HomeAssistant,
     entry_id: str,
     gateway_id: str,
     missing: Mapping[str, datetime],
     now: datetime,
+    unoffered: Mapping[str, datetime] | None = None,
 ) -> list[MissingControl]:
     """Name, entity ID and first missed time of each enabled control of the
-    gateway whose reading has been missing for at least the delay."""
+    gateway whose reading has been missing for at least the delay.
+
+    ``unoffered`` (R111): settings the gateway answered as not there, with
+    the time they were first noticed; they name only controls that are no
+    longer provided.
+    """
     overdue = {
         path: since
         for path, since in missing.items()
         if now - since >= MISSING_CONTROLS_DELAY
     }
-    if not overdue:
+    refused = {
+        path: since
+        for path, since in (unoffered or {}).items()
+        if now - since >= MISSING_CONTROLS_DELAY
+    }
+    if not overdue and not refused:
         return []
     found: list[MissingControl] = []
     for item in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
@@ -93,6 +154,12 @@ def missing_controls(
         times = [
             since for path, since in overdue.items() if _belongs(key, item.domain, path)
         ]
+        if refused and not _provided(hass, item.entity_id):
+            times += [
+                since
+                for path, since in refused.items()
+                if _belongs(key, item.domain, path)
+            ]
         if times:
             name = item.name or item.original_name or item.entity_id
             found.append((name, item.entity_id, min(times)))

@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Styrningar saknas",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har varit otillgängliga i mer än en timme eftersom gatewayen inte längre erbjuder deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Entiteterna finns kvar. Så snart gatewayen erbjuder en inställning igen kommer styrningen tillbaka med samma entitets-ID, efter integrationens nästa sökning, en omstart eller Konfigurera → Sök igen i anläggningen, och det här meddelandet försvinner. Det kan hända efter ett strömavbrott eller en firmwareuppdatering av värmesystemet. Om en inställning uteblir, kontrollera den på regulatorn eller i appen; om du inte längre behöver en styrning kan du ta bort dess entitet."
     },
     "missing_controls_pages": {
       "title": "Styrningar saknas ({page}/{pages})",
-      "description": "{count} styrningar har saknats i mer än en timme eftersom gatewayen inte längre rapporterar deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Under tiden är de inte tillgängliga. Integrationen fortsätter att söka efter dem, en gång i timmen och igen när gatewayen svarar efter ett avbrott, och lägger själv till dem igen utan omladdning; då försvinner det här meddelandet. Det kan hända efter ett strömavbrott i värmesystemet. Om en styrning inte kommer tillbaka, kontrollera inställningen på regulatorn eller i appen."
+      "description": "{count} styrningar har varit otillgängliga i mer än en timme eftersom gatewayen inte längre erbjuder deras inställningar (namn (entitets-ID): saknas sedan): {entities}. Entiteterna finns kvar. Så snart gatewayen erbjuder en inställning igen kommer styrningen tillbaka med samma entitets-ID, efter integrationens nästa sökning, en omstart eller Konfigurera → Sök igen i anläggningen, och det här meddelandet försvinner. Det kan hända efter ett strömavbrott eller en firmwareuppdatering av värmesystemet. Om en inställning uteblir, kontrollera den på regulatorn eller i appen; om du inte längre behöver en styrning kan du ta bort dess entitet."
     }
   },
   "exceptions": {

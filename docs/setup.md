@@ -601,6 +601,16 @@ What removal does and does not do:
   than an hour shows a repair notice with its name and the time since when it is
   missing; it goes away by itself once the control is back. Reloading does not
   help while the gateway does not report the part.
+- **A control "not provided" because the gateway no longer offers its
+  setting:** if the gateway answers at the start that a setting is not there
+  (for example HTTP 404 for the silent mode times after a firmware update), the
+  same repair notice names the select, number or switch after an hour, also
+  when no earlier start is remembered for it. The entity stays in the registry.
+  Once the gateway offers the setting again, it comes back with the same entity
+  ID after the next search, a restart or **Configure → Search the system
+  again**. If the setting stays away and you no longer need the control, delete
+  the entity; the notice then names it no longer. No answer in time does not
+  count as "not there".
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.

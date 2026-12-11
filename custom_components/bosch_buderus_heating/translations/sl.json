@@ -1841,11 +1841,11 @@
     },
     "missing_controls": {
       "title": "Manjkajo upravljalni elementi",
-      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na uro in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
+      "description": "{count} upravljalnih elementov že več kot uro ni na voljo, ker prehod ne ponuja več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Entitete ostanejo. Ko prehod nastavitev spet ponudi, se upravljalni element vrne z istim ID-jem entitete, po naslednjem iskanju integracije, ponovnem zagonu ali prek Konfiguriraj → Ponovno preišči sistem, in to obvestilo izgine. To se lahko zgodi po izpadu električne energije ali posodobitvi vdelane programske opreme ogrevalnega sistema. Če se nastavitev ne vrne, jo preverite na regulatorju ali v aplikaciji; če upravljalnega elementa ne potrebujete več, lahko izbrišete njegovo entiteto."
     },
     "missing_controls_pages": {
       "title": "Manjkajo upravljalni elementi ({page}/{pages})",
-      "description": "{count} upravljalnih elementov manjka že več kot uro, ker prehod ne sporoča več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Medtem niso na voljo. Integracija jih še naprej išče, enkrat na uro in znova, ko prehod po izpadu spet odgovori, ter jih sama znova doda brez ponovnega nalaganja; to obvestilo nato izgine. To se lahko zgodi po izpadu električne energije ogrevalnega sistema. Če se upravljalni element ne vrne, preverite nastavitev na regulatorju ali v aplikaciji."
+      "description": "{count} upravljalnih elementov že več kot uro ni na voljo, ker prehod ne ponuja več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Entitete ostanejo. Ko prehod nastavitev spet ponudi, se upravljalni element vrne z istim ID-jem entitete, po naslednjem iskanju integracije, ponovnem zagonu ali prek Konfiguriraj → Ponovno preišči sistem, in to obvestilo izgine. To se lahko zgodi po izpadu električne energije ali posodobitvi vdelane programske opreme ogrevalnega sistema. Če se nastavitev ne vrne, jo preverite na regulatorju ali v aplikaciji; če upravljalnega elementa ne potrebujete več, lahko izbrišete njegovo entiteto."
     }
   },
   "exceptions": {

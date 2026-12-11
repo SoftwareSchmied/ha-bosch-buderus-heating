@@ -667,6 +667,17 @@ Was das Entfernen bewirkt und was nicht:
   einen Reparaturhinweis mit seinem Namen und der Zeit, seit der es fehlt; der
   Hinweis verschwindet von selbst, sobald das Bedienelement zurück ist. Neuladen
   hilft nicht, solange das Gateway den Teil nicht meldet.
+- **Ein Bedienelement „nicht bereitgestellt“, weil das Gateway seine
+  Einstellung nicht mehr anbietet:** Antwortet das Gateway beim Start, dass es
+  eine Einstellung nicht gibt (zum Beispiel HTTP 404 für die Zeiten des
+  Flüstermodus nach einem Firmware-Update), nennt derselbe Reparaturhinweis die
+  Auswahl, Zahl oder den Schalter nach einer Stunde, auch wenn sich kein
+  früherer Start daran erinnert. Die Entität bleibt in der Registry. Bietet das
+  Gateway die Einstellung wieder an, kommt sie mit derselben Entity-ID zurück,
+  nach der nächsten Suche, einem Neustart oder über **Konfigurieren → Anlage neu
+  durchsuchen**. Bleibt die Einstellung weg und brauchst du das Bedienelement
+  nicht mehr, lösche die Entität; der Hinweis nennt sie dann nicht mehr. Keine
+  Antwort in der vorgesehenen Zeit zählt nicht als „nicht vorhanden“.
 
 Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 `discovery_recovery`.

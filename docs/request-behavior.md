@@ -322,7 +322,11 @@ Found again, the part becomes available with its entities, without a reload.
 A control (select, number, switch, thermostat or water heater) whose part
 has been missing for more than an hour in this run is named in a repair
 notice of its gateway, with the time it was first missed; the notice goes
-away by itself once the control is back. Parts never read before (late reads
+away by itself once the control is back. The same notice names a select,
+number or switch left in the registry and no longer provided whose setting the
+start-up discovery got an answer about as not there (404, 403 or another
+answer about the path, or such an answer for a part above it), also when the
+inventory no longer expects it; no answer in time names nothing. Parts never read before (late reads
 of the discovery, roots and lists searched without an inventory) keep only the
 schedule: still missing after the last search, they are no longer expected at the
 next start. Entities always stay in the registry. Without stored resources, a
