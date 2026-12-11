@@ -3697,6 +3697,13 @@
           "inactive": "Inactief"
         }
       },
+      "on_off_text": {
+        "name": "Status",
+        "state": {
+          "off": "Uit",
+          "on": "Aan"
+        }
+      },
       "four_way_valve_position": {
         "name": "4-wegklep",
         "state": {

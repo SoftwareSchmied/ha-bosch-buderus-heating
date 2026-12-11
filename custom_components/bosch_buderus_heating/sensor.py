@@ -1497,17 +1497,29 @@ def build_sensor_descriptions(
             _local_state(_appliance_flag(_gateway_access(item)))
             for item in descriptions
         ]
-    return tuple(_unique_text_names(descriptions, rrc_plant=rrc_plant))
+    return tuple(
+        _unique_text_names(
+            descriptions, plant=(*resources, *context), rrc_plant=rrc_plant
+        )
+    )
 
 
 def _unique_text_names(
-    descriptions: list[BoschBuderusSensorEntityDescription], *, rrc_plant: bool
+    descriptions: list[BoschBuderusSensorEntityDescription],
+    *,
+    plant: Iterable[str],
+    rrc_plant: bool,
 ) -> list[BoschBuderusSensorEntityDescription]:
     """FX2 (m3): a free text below a part of its group ("thermalDisinfect")
     whose name another reading of its group has already is named with that
     part ("Thermal disinfect - State", with an en dash), so Home Assistant
     gives no entity ID with "_2". Only free texts (new in 0.9.5): every
-    other entity keeps its name."""
+    other entity keeps its name.
+
+    RVB F3: the other names are those of every path of the plant
+    (``plant``: the resources and the context), not only of the readings
+    available now, so a text found while its namesake cannot be read gets
+    the same name as at the next start."""
     deep: dict[str, str] = {}
     for item in descriptions:
         if item.value_kind == "unknown_text":
@@ -1518,12 +1530,18 @@ def _unique_text_names(
         return descriptions
     groups = set(deep.values())
     seen: Counter[tuple[str, str]] = Counter()
+    described: set[str] = set()
     for item in descriptions:
+        described.add(item.resource_path)
         group = path_below_group(item.resource_path)[0]
         if group in groups:
             seen.update(
                 (group, name) for name in _plain_names(item, rrc_plant=rrc_plant)
             )
+    for path in set(plant) - described:
+        group = path_below_group(path)[0]
+        if group in groups:
+            seen.update((group, name) for name in _reading_names(path, None, rrc_plant))
     return [
         replace(
             item,
@@ -1664,6 +1682,9 @@ GATEWAY_ACCESS_PATHS = frozenset(
     }
 )
 _ON_OFF_TEXTS = {"on": "on", "off": "off", "true": "on", "false": "off"}
+# RVB F2: the state key of a text shown as reported: only on and off are
+# translated, every other text ("stop", "active" ...) shows as sent.
+ON_OFF_TEXT_KEY = "on_off_text"
 
 
 def _gateway_access(
@@ -1679,7 +1700,7 @@ def _gateway_access(
         description,
         device_class=None,
         options=None,
-        translation_key="on_off_state",
+        translation_key=ON_OFF_TEXT_KEY,
     )
 
 
@@ -2072,8 +2093,8 @@ def _unknown_description(
             state_class = SensorStateClass.TOTAL_INCREASING
     elif kind == UNKNOWN_TEXT:
         # G1 and G3 (decision 3 B): the text as reported, no unit, no state
-        # list; on and off show translated (a state key without options).
-        translation_key = "on_off_state"
+        # list; only on and off show translated (a state key without options).
+        translation_key = ON_OFF_TEXT_KEY
     elif kind == UNKNOWN_ENUM:
         options = list(
             dict.fromkeys(

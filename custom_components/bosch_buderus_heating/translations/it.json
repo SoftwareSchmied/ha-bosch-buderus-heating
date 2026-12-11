@@ -3697,6 +3697,13 @@
           "inactive": "Inattivo"
         }
       },
+      "on_off_text": {
+        "name": "Stato",
+        "state": {
+          "off": "Spento",
+          "on": "Acceso"
+        }
+      },
       "four_way_valve_position": {
         "name": "Valvola a 4 vie",
         "state": {
