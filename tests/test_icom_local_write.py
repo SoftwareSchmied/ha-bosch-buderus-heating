@@ -558,10 +558,14 @@ async def test_179_a_retry_within_the_pause_of_a_busy_gateway_asks_to_wait(
 
     src = source(ready)
     real_get = src.client.get
+    # One busy answer: the access's own reads may meet it before the
+    # comparison does; a second one would leave a pause asked for behind the
+    # one begun (``pausing``), whichever read gets it first.
+    busy = [IcomError(IcomProblem.BUSY, 503, 60.0)]
 
     async def get(path, *, first=False):
-        if path == HARDWARE_PATH:
-            raise IcomError(IcomProblem.BUSY, 503, 60.0)
+        if path == HARDWARE_PATH and busy:
+            raise busy.pop()
         return await real_get(path, first=first)
 
     src.client.get = get
