@@ -120,6 +120,18 @@ only. Nothing is read while no period entity is enabled, the import is
 off and no other part of the integration needs the recordings, except once
 after every start to find the recordings of the plant.
 
+A recording that answered before and then no longer answers (404, failing
+reads, answers without a valid value), with no other connection answering
+it since, keeps its entities and what it recorded. A period it recorded
+completely keeps its value; a period it no longer covers (one still
+running, a day not finished) has no value from the recordings, and the
+counters stand in where there are any, otherwise the value is unknown. A
+sum such as the electricity (compressor plus heater) or the environmental
+energy then has no value from the recordings either: never the sum of the
+parts that still answer. Its days also leave out the days of such a part
+that are not finished. Once the recording answers again, its values come
+back.
+
 ## Period entities
 
 For each recording there are five entities, for example *Total – Heat

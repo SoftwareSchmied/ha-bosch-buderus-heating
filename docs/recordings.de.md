@@ -135,6 +135,19 @@ die Übernahme aus ist und kein anderer Teil der Integration die
 Aufzeichnungen braucht, außer einmal nach jedem Start, um die Aufzeichnungen
 der Anlage zu finden.
 
+Eine Aufzeichnung, die schon geantwortet hat und dann nicht mehr antwortet
+(404, fehlschlagende Abrufe, Antworten ohne gültigen Wert), ohne dass eine
+andere Verbindung sie seitdem liefert, behält ihre Entitäten und das bisher
+Aufgezeichnete. Ein Zeitraum, den sie vollständig aufgezeichnet hat, behält
+seinen Wert; ein Zeitraum, den sie nicht mehr abdeckt (ein laufender
+Zeitraum, ein nicht abgeschlossener Tag), hat keinen Wert aus den
+Aufzeichnungen. Dann springen die Zähler ein, wo es sie gibt, sonst ist der
+Wert unbekannt. Eine Summe wie der Strom (Verdichter plus Heizstab) oder die
+Umweltenergie hat dann ebenfalls keinen Wert aus den Aufzeichnungen: nie die
+Summe der Teile, die noch antworten. Auch ihre Tage lassen die nicht
+abgeschlossenen Tage eines solchen Teils weg. Sobald die Aufzeichnung wieder
+antwortet, kommen ihre Werte zurück.
+
 ## Zeitraum-Entitäten
 
 Für jede Aufzeichnung gibt es fünf Entitäten, zum Beispiel *Gesamt –
