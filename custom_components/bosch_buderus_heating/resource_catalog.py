@@ -332,7 +332,9 @@ class GapReading:
     the shape its value must have and its default enablement here; a reading
     in another shape gives no entity (its schema guard). The meaning is
     expected, untested on a real installation, except for the supply target
-    of a heating circuit, which plants report as a temperature in °C.
+    of a heating circuit, which plants report as a temperature in °C, and
+    the auxiliary heater modulation, which K40 gateways with firmware
+    16.00.01 report in % (as a whole number).
     """
 
     # The path as in ``_APP_PATH_NAMES`` ("*" for exactly one circuit).
