@@ -30,6 +30,11 @@
    "entity_id": "binary_sensor.heating_cloud_control_available",
    "original_name": "Cloud control available",
    "platform": "binary_sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "cloud_control",
    "unique_id": "gateway-one:cloud_control"
   },
@@ -160,6 +165,11 @@
    "entity_id": "sensor.cloud_requests_last_hour",
    "original_name": "Cloud requests – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "measurement",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_last_hour"
   },
@@ -170,6 +180,11 @@
    "entity_id": "sensor.cloud_requests_total",
    "original_name": "Cloud requests total",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": "total",
+    "unit": "requests"
+   },
    "translation_key": "pointt_api_requests_total",
    "unique_id": "<entry>:request_metrics:pointt_api_requests_total"
   },
@@ -180,6 +195,11 @@
    "entity_id": "sensor.cloud_response_time_last_hour",
    "original_name": "Cloud response time – last hour",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "ms"
+   },
    "translation_key": "pointt_api_response_time_last_hour",
    "unique_id": "<entry>:request_metrics:pointt_api_response_time_last_hour"
   },
@@ -225,6 +245,11 @@
    "entity_id": "sensor.heating_hot_water_1_extra_dhw_duration",
    "original_name": "Hot water 1 – Extra Dhw Duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:extraDhwDuration"
   },
@@ -240,6 +265,11 @@
    "entity_id": "sensor.heating_hot_water_1_operation_mode",
    "original_name": "Hot water 1 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode"
   },
@@ -255,6 +285,11 @@
    "entity_id": "sensor.heating_hot_water_1_start_threshold_comfort",
    "original_name": "Hot water 1 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high"
   },
@@ -270,6 +305,11 @@
    "entity_id": "sensor.heating_hot_water_1_time",
    "original_name": "Hot water 1 – Time",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw1:thermalDisinfect:time"
   },
@@ -300,6 +340,11 @@
    "entity_id": "sensor.heating_hot_water_2_extra_dhw_duration",
    "original_name": "Hot water 2 – Extra Dhw Duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw2:extraDhwDuration"
   },
@@ -315,6 +360,11 @@
    "entity_id": "sensor.heating_hot_water_2_operation_mode",
    "original_name": "Hot water 2 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw2:operationMode"
   },
@@ -330,6 +380,11 @@
    "entity_id": "sensor.heating_hot_water_2_start_threshold_comfort",
    "original_name": "Hot water 2 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw2:temperatureLevels:high"
   },
@@ -360,6 +415,11 @@
    "entity_id": "sensor.heating_hot_water_3_extra_dhw_duration",
    "original_name": "Hot water 3 – Extra Dhw Duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw3:extraDhwDuration"
   },
@@ -375,6 +435,11 @@
    "entity_id": "sensor.heating_hot_water_3_operation_mode",
    "original_name": "Hot water 3 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw3:operationMode"
   },
@@ -390,6 +455,11 @@
    "entity_id": "sensor.heating_hot_water_3_start_threshold_comfort",
    "original_name": "Hot water 3 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw3:temperatureLevels:high"
   },
@@ -405,6 +475,11 @@
    "entity_id": "sensor.heating_hot_water_3_time",
    "original_name": "Hot water 3 – Time",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw3:thermalDisinfect:time"
   },
@@ -435,6 +510,11 @@
    "entity_id": "sensor.heating_hot_water_4_extra_dhw_duration",
    "original_name": "Hot water 4 – Extra Dhw Duration",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": null,
+    "unit": "min"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw4:extraDhwDuration"
   },
@@ -450,6 +530,11 @@
    "entity_id": "sensor.heating_hot_water_4_operation_mode",
    "original_name": "Hot water 4 – Operation mode",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "enum",
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": "hot_water_operation_mode",
    "unique_id": "gateway-one:dhwCircuits:dhw4:operationMode"
   },
@@ -465,6 +550,11 @@
    "entity_id": "sensor.heating_hot_water_4_start_threshold_comfort",
    "original_name": "Hot water 4 – Start threshold Comfort",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "temperature",
+    "state_class": "measurement",
+    "unit": "°C"
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw4:temperatureLevels:high"
   },
@@ -480,6 +570,11 @@
    "entity_id": "sensor.heating_hot_water_4_time",
    "original_name": "Hot water 4 – Time",
    "platform": "sensor",
+   "statistics": {
+    "device_class": null,
+    "state_class": null,
+    "unit": null
+   },
    "translation_key": null,
    "unique_id": "gateway-one:dhwCircuits:dhw4:thermalDisinfect:time"
   },
@@ -495,6 +590,11 @@
    "entity_id": "sensor.heating_gateway_clock_deviation_calculated",
    "original_name": "Gateway clock deviation (calculated)",
    "platform": "sensor",
+   "statistics": {
+    "device_class": "duration",
+    "state_class": "measurement",
+    "unit": "s"
+   },
    "translation_key": "gateway_clock_deviation",
    "unique_id": "gateway-one:gateway:DateTime:clock_deviation"
   },
