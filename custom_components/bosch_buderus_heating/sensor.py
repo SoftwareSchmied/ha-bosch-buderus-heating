@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -182,6 +182,7 @@ from .resource_catalog import (
     PollGroup,
     additional_app_value,
     capability_maturity,
+    cloud_named_reading,
     configured_device_name,
     entity_enabled_by_default,
     icom_local_reading,
@@ -189,6 +190,7 @@ from .resource_catalog import (
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
     plant_duplicate_paths,
+    plant_repeated_collections,
     poll_group,
     resource_name,
     supports_entity,
@@ -861,7 +863,10 @@ def _track_resource_sensors(
             return
         entities = []
         for description in build_sensor_descriptions(
-            recovered, **rrc_kwargs(context_of(coordinator).rrc_plant), icom=icom
+            recovered,
+            **rrc_kwargs(context_of(coordinator).rrc_plant),
+            icom=icom,
+            context=coordinator.resources,
         ):
             if description.unique_key not in seen:
                 seen.add(description.unique_key)
@@ -1322,6 +1327,7 @@ def build_sensor_descriptions(
     *,
     rrc_plant: bool = False,
     icom: bool = False,
+    context: Iterable[str] = (),
 ) -> tuple[BoschBuderusSensorEntityDescription, ...]:
     """Build stable scalar descriptions from the discovered resource shapes.
 
@@ -1329,11 +1335,16 @@ def build_sensor_descriptions(
     promote, name, categorise or mirror generic sensors (S11).
     ``icom``: the gateway is an iCom gateway; its temperatures reported
     without a unit are read in °C (``implied_unit``).
+    ``context``: the paths of the whole plant where ``resources`` hold only
+    part of them (the readings available now); they decide which collections
+    repeat others (``plant_repeated_collections``).
     """
     if icom:
         resources = _with_icom_units(resources)
     descriptions: list[BoschBuderusSensorEntityDescription] = []
     unknown_descriptions: list[BoschBuderusSensorEntityDescription] = []
+    # RV095 m16: a heat source's collections that repeat the gateway's.
+    repeated = plant_repeated_collections((*resources, *context))
     for resource in resources.values():
         if not supports_entity(
             resource, **rrc_kwargs(rrc_plant)
@@ -1410,7 +1421,8 @@ def build_sensor_descriptions(
         ):
             continue
         if resource.metadata.resource_type == "emonValue" and "/emon/" in resource.path:
-            descriptions.extend(_energy_descriptions(resource, resources))
+            if resource.path not in repeated:
+                descriptions.extend(_energy_descriptions(resource, resources))
             continue
 
         known_keys = _known_value_keys(resource.path)
@@ -1778,11 +1790,17 @@ def _energy_descriptions(
             "/heatSources/emon/coolingConsumption",
             "/heatSources/emon/poolConsumption",
         }
-        or re.fullmatch(
-            r"/heatSources/hs[^/]+/emon/(?:total|ch|dhw)Consumption", resource.path
-        )
+        or re.fullmatch(r"/heatSources/hs[^/]+/emon/totalConsumption", resource.path)
     ):
         keys.update(("compressor", "eheater", "outputProduced"))
+    elif not keys and re.fullmatch(
+        r"/heatSources/hs[^/]+/emon/(?:ch|dhw)Consumption", resource.path
+    ):
+        # RV095 STATS 3: before its first values, a heat pump's collection
+        # of a mode gets the parts a heat pump reports there; a heater part
+        # (and the electricity total) follows with values that report it,
+        # never as sensors that stay unknown.
+        keys.update(("compressor", "outputProduced"))
     derived_keys = {"electricity", "environmental_energy", "total_electricity"}
     descriptions = [
         _description(resource, key, "nested") for key in sorted(keys - derived_keys)
@@ -3587,6 +3605,8 @@ def _entity_category(resource: Resource) -> EntityCategory | None:
         return None
     if is_read_only_control_mirror(path):
         return EntityCategory.DIAGNOSTIC
+    if (named := cloud_named_reading(path)) is not None and named.enabled:
+        return None  # RV095 m17: TC1 like the same local reading
     if path in legacy_bus.PRIMARY_READINGS:
         return None  # P17b: a CAN system's outdoor temperature and compressor
     if capability_maturity(path) is CapabilityMaturity.UNDERSTOOD:

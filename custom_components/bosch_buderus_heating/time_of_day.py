@@ -8,8 +8,8 @@ sensor shows the time as "HH:MM" with the minutes as the attribute
 - The cloud of a K30/K40 heat pump (G1): the start time of the thermal
   disinfection (``/dhwCircuits/dhwN/tddayTime``) and the window of the
   silent mode (``/system/silentMode/startTime`` and ``stopTime``). Only a
-  whole number counts, whatever unit the cloud names; 1440 is the end of the
-  day ("24:00").
+  whole number in minutes (or without a unit) counts; 1440 is the end of the
+  day ("24:00"). RV095: another unit (22 in hours) is unknown, never 00:22.
 - A room controller (G3): the start time of the thermal disinfection
   (``/dhwCircuits/dhwN/thermalDisinfect/time``). Seconds in a fraction are
   cut off, like a clock shows them; 1440 is no start time.
@@ -71,7 +71,7 @@ def reading_minutes(path: str, value: object, unit: str | None) -> int | None:
     heat pump (G1), cut seconds before 24:00 in minutes for a room controller
     (G3)."""
     if CLOUD_TIMES.fullmatch(path):
-        return minutes(value, whole=True, end_of_day=True)
+        return minutes(value, unit, whole=True, end_of_day=True)
     return minutes(value, unit)
 
 

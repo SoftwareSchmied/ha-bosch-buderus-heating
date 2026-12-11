@@ -379,10 +379,13 @@ def test_minutes_after_midnight(
         ("/dhwCircuits/dhw1/thermalDisinfect/time", 210.6, "mins", 210),
         ("/dhwCircuits/dhw1/thermalDisinfect/time", 1440, "mins", None),
         ("/dhwCircuits/dhw1/thermalDisinfect/time", 210, "s", None),
-        # The cloud of a K30/K40 (G1): whole minutes up to 24:00, any unit.
+        # The cloud of a K30/K40 (G1): whole minutes up to 24:00, in minutes
+        # or without a unit (RV095: 22 in hours is no 00:22).
         ("/system/silentMode/stopTime", 1440, "mins", 1440),
         ("/system/silentMode/startTime", 12.5, "mins", None),
-        ("/dhwCircuits/dhw1/tddayTime", 210, "s", 210),
+        ("/dhwCircuits/dhw1/tddayTime", 210, None, 210),
+        ("/dhwCircuits/dhw1/tddayTime", 210, "s", None),
+        ("/system/silentMode/startTime", 22, "h", None),
     ],
 )
 def test_each_source_keeps_its_rule_of_a_time(
