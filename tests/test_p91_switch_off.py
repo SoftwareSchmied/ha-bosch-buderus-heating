@@ -255,14 +255,25 @@ async def test_a_status_off_shows_off_with_isrc_or_constant_values(
     )
     gateway, _, entity = climate(hass, *items)
     assert entity.hvac_mode == HVACMode.OFF
+    # The state shown is one of the modes listed (HomeKit, cards).
+    assert entity.hvac_mode in entity.hvac_modes
     assert entity.native_target_temperature is None
     assert not entity.supported_features & FEATURE.TURN_OFF
     assert not entity.supported_features & FEATURE.TURN_ON
-    for call in (entity.async_turn_on, entity.async_turn_off):
-        with pytest.raises((ServiceValidationError, HomeAssistantError)):
+    # ISRC: the note that the plant reports the circuit idle (its mode stays
+    # writable); constants: read only, the general message as before.
+    key = (
+        "heating_climate_command" if control == "constants" else "hc_climate_status_off"
+    )
+    for call in (
+        entity.async_turn_on,
+        entity.async_turn_off,
+        lambda: entity.async_set_hvac_mode(HVACMode.OFF),
+        lambda: entity.async_set_temperature(temperature=22),
+    ):
+        with pytest.raises(ServiceValidationError) as err:
             await call()
-    with pytest.raises((ServiceValidationError, HomeAssistantError)):
-        await entity.async_set_hvac_mode(HVACMode.OFF)
+        assert err.value.translation_key == key
     assert gateway.sent == []
     if control == "constants":
         # Read-only as before: no mode either.
@@ -334,7 +345,7 @@ async def test_a_status_off_with_a_mode_offering_off_offers_no_on_or_off(hass, m
     for call in (entity.async_turn_on, entity.async_turn_off):
         with pytest.raises(ServiceValidationError) as err:
             await call()
-        assert err.value.translation_key == "heating_climate_command"
+        assert err.value.translation_key == "hc_climate_status_off"
     assert gateway.sent == []
     await entity.async_set_hvac_mode(HVACMode.OFF)
     assert sent(gateway) == [(MODE, "off")]
@@ -367,7 +378,7 @@ async def test_a_status_off_offers_and_takes_no_target(hass, mode, extra):
     assert "temperature" not in entity.extra_state_attributes
     with pytest.raises(ServiceValidationError) as err:
         await entity.async_set_temperature(temperature=22, **extra)
-    assert err.value.translation_key == "heating_climate_command"
+    assert err.value.translation_key == "hc_climate_status_off"
     assert gateway.sent == []
 
 
@@ -382,9 +393,89 @@ async def test_an_isrc_target_is_offered_again_once_the_status_is_on(hass):
     )
     gateway, _, entity = climate(hass, *items)
     assert entity.hvac_mode == HVACMode.HEAT
+    assert entity.hvac_modes == [HVACMode.HEAT, HVACMode.AUTO]
     assert entity.supported_features & FEATURE.TARGET_TEMPERATURE
     await entity.async_set_temperature(temperature=22, hvac_mode=HVACMode.HEAT)
     assert sent(gateway) == [(MANUAL, 22.0)]
+
+
+@pytest.mark.parametrize("mode", ["auto", "manual"])
+async def test_a_status_off_lists_off_and_refuses_it_unsent(hass, mode):
+    """RVB-FX5: off shown only from the status of an ISRC circuit whose mode
+    offers no off is listed among its modes, like the read-only off of
+    ``constants`` (HomeKit and cards need the state among the modes). It
+    offers no on or off, and choosing off is refused with its own message,
+    nothing sent; the other modes stay writable."""
+    items = circuit(
+        mode,
+        switch=None,
+        status="off",
+        extra=(scalar(CONTROL, "ISRC", writable=False),),
+    )
+    gateway, _, entity = climate(hass, *items)
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.hvac_modes == [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
+    assert not entity.supported_features & (FEATURE.TURN_ON | FEATURE.TURN_OFF)
+    with pytest.raises(ServiceValidationError) as err:
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert err.value.translation_key == "hc_climate_status_off"
+    assert gateway.sent == []
+    other = HVACMode.HEAT if mode == "auto" else HVACMode.AUTO
+    await entity.async_set_hvac_mode(other)
+    assert sent(gateway) == [(MODE, "manual" if mode == "auto" else "auto")]
+
+
+async def test_a_status_off_through_the_services_of_home_assistant(hass):
+    """RVB-FX5: the state off is among the modes of the state object, and
+    ``climate.set_hvac_mode`` off reaches the climate and is refused with
+    its own message, nothing sent."""
+    items = circuit(
+        "auto",
+        switch=None,
+        status="off",
+        extra=(scalar(CONTROL, "ISRC", writable=False),),
+    )
+    gateway, _, entity = climate(hass, *items)
+    entity_id = await add_climate(hass, entity)
+    state = hass.states.get(entity_id)
+    assert state.state == HVACMode.OFF
+    assert HVACMode.OFF in state.attributes["hvac_modes"]
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            "climate",
+            "set_hvac_mode",
+            {"entity_id": entity_id, "hvac_mode": "off"},
+            blocking=True,
+        )
+    assert err.value.translation_key == "hc_climate_status_off"
+    assert gateway.sent == []
+
+
+async def test_an_isrc_circuit_off_by_its_own_mode_turns_on_in_its_mode_before(
+    hass,
+):
+    """X94 also for an ISRC circuit off by its own mode while the status is
+    off: on again in the mode it had before the off, not always auto."""
+    gateway, coordinator, entity = climate(
+        hass,
+        *circuit(
+            "manual",
+            switch=None,
+            status="forced",
+            mode_options=OPTIONS_WITH_OFF,
+            extra=(scalar(CONTROL, "ISRC", writable=False),),
+        ),
+    )
+    entity._remember_on_mode()
+    gateway.state[MODE] = scalar(MODE, "off", options=OPTIONS_WITH_OFF)
+    poll(coordinator, gateway.state[MODE])
+    gateway.state[STATUS] = scalar(
+        STATUS, "off", writable=False, options=("off", "forced", "cooling")
+    )
+    poll(coordinator, gateway.state[STATUS])
+    assert entity.hvac_mode == HVACMode.OFF
+    await entity.async_turn_on()
+    assert sent(gateway) == [(MODE, "manual")]
 
 
 async def test_a_status_off_alone_does_not_show_off(hass):
