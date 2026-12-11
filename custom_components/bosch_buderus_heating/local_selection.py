@@ -447,6 +447,18 @@ class LocalSelection:
                 sent += int(refresh(paths))
         return sent
 
+    def note_calculation_input(self, path: str) -> None:
+        """A calculated value combined the local answer of a reading the
+        cloud refuses (``icom_supplements``): each running access reads it
+        as used from now on, also while its own entity is disabled."""
+        source_driver = getattr(self._runtime, "source_driver", None)
+        if not callable(source_driver):
+            return
+        for binding_id in self._local_bindings():
+            note = getattr(source_driver(binding_id), "note_calculation_input", None)
+            if callable(note):
+                note(path)
+
     def supplement_snapshots(self) -> Mapping[str, ResourceSnapshot]:
         """P69: the current local answers of the readings the cloud refuses
         (an iCom access, ``icom_supplements``), as the snapshots of their

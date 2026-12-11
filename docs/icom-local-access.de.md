@@ -152,13 +152,16 @@ Cloud an. Der Wert speist die Entität, die der Cloud-Wert hätte (dieselbe
 eindeutige ID, derselbe Name, dieselben Regeln): liefert die Cloud den Wert
 später, führt sie diese Entität fort, und der lokale Zugang liest ihn nicht
 mehr. Nur in diesem Fall legt ein iCom-Zugang Entitäten an. Die Abfragen laufen
-in den eigenen Runden des Zugangs: Messwerte alle zwei Minuten, Texte und
-Betriebszeiten alle fünf Minuten, standardmäßig deaktivierte Werte alle 15
+in den eigenen Runden des Zugangs: Messwerte alle zwei Minuten, Texte,
+Betriebszeiten, Energiewerte in kWh und Einstellungen (etwa die
+Nennleistungen) alle fünf Minuten, standardmäßig deaktivierte Werte alle 15
 Minuten. Sobald Home Assistant die Entitäten eines Werts kennt, entscheidet
 ihre Benutzung: Einen Wert, den eine aktivierte Entität zeigt, liest der
 Zugang im Takt seiner Art, auch einen standardmäßig deaktivierten, den du
 aktiviert hast; einen Wert, den nur deaktivierte Entitäten zeigen, alle 15
-Minuten (die berechneten Werte nutzen ihn weiter). Das Aktivieren oder
+Minuten. Einen Wert, den ein berechneter Wert nutzt (etwa die Aktivität, die
+Abtauung oder die Warmwasserladung), liest er im Takt seiner Art, auch wenn
+seine eigene Entität deaktiviert ist. Das Aktivieren oder
 Deaktivieren einer Entität ändert das innerhalb einer Minute, ohne Neustart. Alle 15 Minuten liest er außerdem Fachmannzugang,
 Fachmann-Schreibzugriff und Freigabe der Protokollierung des Gateways
 (`/gateway/instAccess`, `/gateway/instWriteAccess`,

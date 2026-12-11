@@ -4,11 +4,14 @@
 * Q5: a reading of the list the cloud refuses is read by its use in Home
   Assistant: one an enabled entity shows at the period of its kind
   (measured values every two minutes, never faster than the local access
-  reads anything; texts and counters every five minutes), also one disabled
-  by default that was enabled; one only disabled entities show every 15
-  minutes; one no entity shows yet at its default period. Enabling or
-  disabling an entity changes the pace without a restart (a real cycle
-  against the simulated gateway).
+  reads anything; texts, counters in minutes or kWh and settings every five
+  minutes), also one disabled by default that was enabled; one only
+  disabled entities show every 15 minutes; one no entity shows yet at its
+  default period. Enabling or disabling an entity changes the pace without
+  a restart (a real cycle against the simulated gateway). A reading a
+  calculated value combines is used, also while its own entity is
+  disabled. Without a finished cloud discovery the plan is tried at most
+  once a minute.
 * Q6: a room influence of 0 is "off": unknown with ``reported_state: off``,
   a current value of its own in the controls dialog, written only within the
   limits the gateway reports.
@@ -31,6 +34,7 @@ from custom_components.bosch_buderus_heating import icom_supplements as suppleme
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.controls_flow import controls
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
+from custom_components.bosch_buderus_heating.derived_inputs import read
 from custom_components.bosch_buderus_heating.entity_use import entity_use
 from custom_components.bosch_buderus_heating.hc_controls_extra import (
     room_influence_off,
@@ -99,18 +103,69 @@ def test_without_noted_entities_the_default_periods_stay() -> None:
 
 
 def test_a_used_reading_is_read_at_the_period_of_its_kind() -> None:
-    """Enabled entities show every path: measured values every two minutes
-    (also the one disabled by default), texts and counters every five
-    minutes, the fixed periods stay."""
+    """Enabled entities show every path: measured values every two minutes,
+    texts, counters and settings (also the nominal power, disabled by
+    default) every five minutes, the fixed periods stay."""
     assert paced(DEFAULTS, unused=(), noted=DEFAULTS) == {
         PUMP: LIVE,
         STATUS: SLOW,
         WORKING: SLOW,
-        NOMINAL: LIVE,
+        NOMINAL: SLOW,
         ACCESS: RARE,
         HOLIDAY: RARE,
         PRIMARY: LIVE,
     }
+
+
+@pytest.mark.parametrize(
+    ("path", "period"),
+    [
+        # Counters: operating times in minutes, energy in kWh.
+        (WORKING, SLOW),
+        ("/heatSources/energyMonitoring/consumption", SLOW),
+        ("/heatSources/energyMonitoring/tankLevel", SLOW),
+        ("/heatSources/energyMonitoring/minTankLevel", SLOW),
+        ("/heatSources/energyMonitoring/maxTankLevel", SLOW),
+        # Settings shown as readings.
+        (NOMINAL, SLOW),
+        ("/heatSources/nominalDHWPower", SLOW),
+        ("/system/minOutdoorTemp", SLOW),
+        ("/heatSources/energyMonitoring/correctionFactor", SLOW),
+        # Texts.
+        (STATUS, SLOW),
+        ("/system/systemType", SLOW),
+        # Measured values, also those disabled by default.
+        (PUMP, LIVE),
+        ("/heatSources/actualPower", LIVE),
+        ("/heatSources/burnerModulationSetpoint", LIVE),
+        ("/system/appliance/actualSupplyTemperature", LIVE),
+        # Fixed periods.
+        (ACCESS, RARE),
+        (HOLIDAY, RARE),
+        (PRIMARY, LIVE),
+    ],
+)
+def test_an_enabled_reading_is_read_at_the_period_of_its_kind(
+    path: str, period: float
+) -> None:
+    """Also one disabled by default that was enabled."""
+    assert paced({path: RARE}, unused=(), noted={path}) == {path: period}
+
+
+def test_an_input_of_a_calculated_value_is_used() -> None:
+    """A path a calculated value combined is read like a used one, also
+    while its own entity is disabled or before it has one; the other paths
+    keep their pace."""
+    assert paced(DEFAULTS, unused=DEFAULTS, noted=DEFAULTS, inputs={PUMP, WORKING}) == {
+        **dict.fromkeys(DEFAULTS, RARE),
+        PUMP: LIVE,
+        WORKING: SLOW,
+    }
+    assert paced({NOMINAL: RARE}, unused=(), noted=(), inputs={NOMINAL}) == {
+        NOMINAL: SLOW
+    }
+    # The fixed periods stay.
+    assert paced({ACCESS: RARE}, unused=(), noted=(), inputs={ACCESS}) == {ACCESS: RARE}
 
 
 def test_an_unused_reading_is_read_every_15_minutes() -> None:
@@ -121,7 +176,7 @@ def test_an_unused_reading_is_read_every_15_minutes() -> None:
     assert paced(DEFAULTS, unused={PUMP}, noted={PUMP, NOMINAL}) == {
         **DEFAULTS,
         PUMP: RARE,
-        NOMINAL: LIVE,
+        NOMINAL: SLOW,
     }
 
 
@@ -199,9 +254,10 @@ async def test_enabling_and_disabling_changes_the_pace_without_a_restart(
     fast_paces,
 ):
     """A real cycle: the nominal power, disabled by default, is read once
-    and then waits 30 s; enabled, it is read like the pump at once; the pump,
-    disabled, waits as well. The plan follows the registry at once, although
-    it is worked out again only every 10 minutes otherwise."""
+    and then waits 30 s; enabled, it is read at once and then like a setting
+    (every second here); the pump, disabled, waits 30 s as well. The plan
+    follows the registry at once, although it is worked out again only every
+    10 minutes otherwise."""
     p = build(hass, gateway)
     registry = er.async_get(hass)
     use = entity_use(hass, p.entry)
@@ -227,11 +283,11 @@ async def test_enabling_and_disabling_changes_the_pace_without_a_restart(
         src = source(p)
         assert src.supplements._items[NOMINAL].period == 30.0
         assert src.supplements._items[PUMP].period == 0.2
-        # Enabled: read again at once, then at the pace of the pump.
+        # Enabled: read again at once, then at the pace of a setting.
         registry.async_update_entity(entries[NOMINAL].entity_id, disabled_by=None)
         use.refresh()
         await until(hass, lambda: gateway.count(NOMINAL) >= 4)
-        assert src.supplements._items[NOMINAL].period == 0.2
+        assert src.supplements._items[NOMINAL].period == 1.0
         # The pump disabled: every 30 s from its last read on.
         registry.async_update_entity(
             entries[PUMP].entity_id, disabled_by=er.RegistryEntryDisabler.USER
@@ -242,6 +298,73 @@ async def test_enabling_and_disabling_changes_the_pace_without_a_restart(
         await until(hass, lambda: gateway.count(NOMINAL) >= nominal + 4)
         assert gateway.count(PUMP) <= pumped + 1
         assert gateway.max_concurrent == 1
+    finally:
+        await p.runtime.close()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+async def test_an_input_of_a_calculated_value_is_read_while_its_entity_is_disabled(
+    hass,
+    gateway,  # noqa: F811
+    fast,  # noqa: F811
+    fast_paces,
+):
+    """A real cycle: the pump's own entity is disabled, so it is read every
+    30 s; once a calculated value (the activity of the circuit) combines its
+    local answer, it is read at the pace of a used pump at once, while the
+    entity stays disabled."""
+    p = build(hass, gateway)
+    registry = er.async_get(hass)
+    use = entity_use(hass, p.entry)
+    registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        _entity(PUMP).unique_id,
+        config_entry=p.entry,
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    use.note("sensor", _entity(PUMP))
+    use.refresh()
+    p.runtime.start()
+    try:
+        selection = LocalSelection(p.runtime, p.target)
+        await until(hass, lambda: PUMP in selection.supplement_snapshots())
+        src = source(p)
+        assert src.supplements._items[PUMP].period == 30.0
+        reads = gateway.count(PUMP)
+        # A calculation reads the local answer of the pump.
+        reading = read(SimpleNamespace(data={}, local_selection=selection), PUMP)
+        assert reading is not None and reading.value == 40.0
+        await until(hass, lambda: gateway.count(PUMP) >= reads + 4)
+        assert src.supplements._items[PUMP].period == 0.2
+        assert PUMP in use.disabled_paths("000123")
+        assert gateway.max_concurrent == 1
+    finally:
+        await p.runtime.close()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+async def test_without_a_finished_discovery_the_plan_is_tried_once_a_minute(
+    hass,
+    gateway,  # noqa: F811
+    fast,  # noqa: F811
+    monkeypatch,
+):
+    """While the cloud's discovery runs, the plan of the list is worked out
+    at most once a minute, not on every turn of the access."""
+    asked: list[int] = []
+
+    def cloud_view(self):
+        asked.append(1)
+
+    monkeypatch.setattr(icom_source.IcomSource, "_cloud_view", cloud_view)
+    p = build(hass, gateway)
+    p.runtime.start()
+    try:
+        await until(
+            hass, lambda: gateway.count("/system/sensors/temperatures/outdoor_t1") >= 5
+        )
+        assert len(asked) == 1
     finally:
         await p.runtime.close()
 
