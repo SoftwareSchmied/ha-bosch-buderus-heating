@@ -22,6 +22,7 @@ from custom_components.bosch_buderus_heating.ha_compat import (
     via_device,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.deprecation_guard import own_class
 
 IDENTIFIER = (DOMAIN, "gateway-one")
 
@@ -155,27 +156,73 @@ def test_temperature_members_use_only_the_native_names_from_2026_11() -> None:
     assert ha_compat.temperature_unit(thermostat()) == "°C"
 
 
-def test_the_real_entities_follow_the_installed_release() -> None:
-    from custom_components.bosch_buderus_heating.climate import BaconClimate
-    from custom_components.bosch_buderus_heating.heating_climate import (
-        HeatingCircuitClimate,
-    )
-    from custom_components.bosch_buderus_heating.pointt_water_heater import (
-        PointTWaterHeater,
-    )
-    from custom_components.bosch_buderus_heating.water_heater import (
-        BaconWaterHeater,
-    )
+def _subclasses(base: type) -> set[type]:
+    found = set(base.__subclasses__())
+    for cls in list(found):
+        found |= _subclasses(cls)
+    return found
 
-    legacy = {"current_temperature", "target_temperature", "_attr_temperature_unit"}
-    for cls in (
-        BaconClimate,
-        HeatingCircuitClimate,
-        PointTWaterHeater,
-        BaconWaterHeater,
-    ):
+
+def _temperature_entities() -> dict[str, type]:
+    """Every climate and water heater class of the integration (all its
+    modules imported), by name."""
+    from homeassistant.components.climate import ClimateEntity
+    from homeassistant.components.water_heater import WaterHeaterEntity
+
+    package = importlib.import_module("custom_components.bosch_buderus_heating")
+    for module in pkgutil.walk_packages(package.__path__, f"{package.__name__}."):
+        importlib.import_module(module.name)
+    return {
+        cls.__qualname__: cls
+        for base in (ClimateEntity, WaterHeaterEntity)
+        for cls in _subclasses(base)
+        if own_class(cls)
+    }
+
+
+def _deprecated_members(cls: type) -> set[str]:
+    """The names Home Assistant deprecates on the entity base of cls: its own
+    list from 2026.11 on, the old names of the bridge before."""
+    from homeassistant.components.climate import ClimateEntity
+    from homeassistant.components.water_heater import WaterHeaterEntity
+    from homeassistant.helpers import deprecation
+
+    member = getattr(deprecation, "_DeprecatedEntityMember", None)
+    base = ClimateEntity if issubclass(cls, ClimateEntity) else WaterHeaterEntity
+    if member is None:
+        return {legacy for _native, legacy in ha_compat._TEMPERATURE_MEMBERS}
+    return {name for name, value in vars(base).items() if isinstance(value, member)}
+
+
+def test_the_real_entities_follow_the_installed_release() -> None:
+    """m21: every climate and water heater class of the integration, not a
+    fixed list: from 2026.11 none provides a name Home Assistant deprecates
+    (Home Assistant serves such a class through the deprecated name and
+    reports it only once, when the class is defined); before, each serves
+    exactly the old names of the native members it defines."""
+    classes = _temperature_entities()
+    assert {
+        "AirconClimate",
+        "BaconClimate",
+        "BaconWaterHeater",
+        "HeatingCircuitClimate",
+        "PointTWaterHeater",
+        "RrcZoneClimate",
+        "ZoneClimate",
+    } <= set(classes)
+    for name, cls in sorted(classes.items()):
+        own = set(vars(cls))
         native = any("native_temperature_unit" in vars(base) for base in cls.__mro__)
-        assert (legacy & set(vars(cls))) == (set() if native else legacy), cls
+        if native:
+            assert not own & _deprecated_members(cls), name
+        else:
+            served = {
+                legacy
+                for native_name, legacy in ha_compat._TEMPERATURE_MEMBERS
+                if native_name in own
+            }
+            assert served, name
+            assert own & _deprecated_members(cls) == served, name
 
 
 def test_device_entry_ids_prefer_the_single_config_entry() -> None:

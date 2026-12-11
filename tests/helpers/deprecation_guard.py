@@ -21,6 +21,17 @@ Home Assistant reports in several ways, and the guard reads each:
   names it (the class of the entity) or when the code that called Home
   Assistant is the integration or one of its tests. Code of another package
   (a library, a test helper of Home Assistant) does not count.
+
+Some reports come outside every test: Home Assistant 2026.11 and later
+reports a climate or water heater class that provides a deprecated member
+("... provides the deprecated _attr_temperature_unit ...") once, when the
+class is defined, which is usually while pytest collects the test files that
+import its module, or even earlier, when ``tests/conftest.py`` itself is
+imported. ``tests/conftest.py`` therefore listens for the whole run as well
+(``BETWEEN_TESTS``, from ``pytest_configure``) and, once the tests are
+collected, looks at every class of the integration defined by then
+(``defined_classes_with_deprecated_members``); a report from outside a test
+fails the next test that runs, in every part of a parallel run.
 """
 
 from __future__ import annotations
@@ -35,6 +46,8 @@ from pathlib import Path
 
 import homeassistant
 import pytest
+from homeassistant.components.climate import ClimateEntity
+from homeassistant.components.water_heater import WaterHeaterEntity
 from homeassistant.helpers import deprecation, frame
 
 _DOMAIN = "bosch_buderus_heating"
@@ -125,17 +138,99 @@ def _forget_earlier_reports() -> None:
     getattr(deprecation, "_REPORTED_DEPRECATED_ENTITY_USAGE", set()).clear()
 
 
+class BetweenTests(DeprecationReports):
+    """The reports from outside a test (collection, a fixture of a wider
+    scope); the guard of the next test fails with them."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        # The guards running now (one per test, more when a test runs one).
+        self.guards = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if not self.guards:
+            super().emit(record)
+
+    def take(self) -> list[str]:
+        found, self.messages = self.messages, []
+        return found
+
+
+BETWEEN_TESTS = BetweenTests()
+
+
+def _subclasses(base: type) -> set[type]:
+    found = set(base.__subclasses__())
+    for cls in list(found):
+        found |= _subclasses(cls)
+    return found
+
+
+def own_class(cls: type) -> bool:
+    """A class of a module of the integration (not one a test makes up)."""
+    module = sys.modules.get(cls.__module__)
+    return cls.__module__.startswith(f"custom_components.{_DOMAIN}.") and (
+        getattr(module, cls.__name__, None) is cls
+    )
+
+
+def defined_classes_with_deprecated_members() -> list[str]:
+    """The climate and water heater classes of the integration defined by now
+    that provide a member Home Assistant deprecates (2026.11 and later; it
+    serves such a class through the deprecated name, which stays in the
+    class)."""
+    member = getattr(deprecation, "_DeprecatedEntityMember", None)
+    if member is None:
+        return []
+    found = []
+    for base in (ClimateEntity, WaterHeaterEntity):
+        names = {
+            name for name, value in vars(base).items() if isinstance(value, member)
+        }
+        for cls in _subclasses(base):
+            if not own_class(cls):
+                continue
+            found += [
+                f"{cls.__module__}::{cls.__qualname__} provides the deprecated {name}"
+                for name in sorted(names & set(vars(cls)))
+            ]
+    return sorted(found)
+
+
+def check_the_collected_classes() -> None:
+    """After the collection (pytest_collection_finish): the classes defined
+    so far, also those imported before the guard listened."""
+    BETWEEN_TESTS.messages += defined_classes_with_deprecated_members()
+
+
+def guard_the_whole_run() -> None:
+    """Listen for reports outside the tests from now on (pytest_configure)."""
+    logger = logging.getLogger()
+    if BETWEEN_TESTS not in logger.handlers:
+        logger.addHandler(BETWEEN_TESTS)
+
+
 def guarded_test() -> Iterator[DeprecationReports]:
-    """The guard around one test: yields its reports, then fails the test
-    when one concerns this integration."""
+    """The guard around one test: fails it at once when a report came from
+    outside a test since the last guard; yields its reports, then fails the
+    test when one concerns this integration."""
+    between = BETWEEN_TESTS
+    if earlier := between.take():
+        pytest.fail(
+            "Deprecated Home Assistant API used outside a test (while the tests"
+            " were collected, for example when a class is defined, or in a"
+            " fixture of a wider scope): " + " | ".join(earlier)
+        )
     _forget_earlier_reports()
     reports = DeprecationReports()
     # Every logger: Home Assistant reports through the logger of the module
     # it reports from or of the module of the entity class.
     logger = logging.getLogger()
     logger.addHandler(reports)
+    between.guards += 1
     try:
         yield reports
     finally:
+        between.guards -= 1
         logger.removeHandler(reports)
     reports.check()
