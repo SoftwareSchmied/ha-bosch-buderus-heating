@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Ce circuit de chauffage a été éteint avec une consigne de 0. Réglez une température cible pour le rallumer."
     },
+    "hc_climate_status_off": {
+      "message": "Le système signale ce circuit de chauffage comme inactif (par exemple en mode été), il est donc affiché comme arrêté. Tant qu'il est inactif, il ne peut pas être allumé ou éteint ici et n'accepte aucune température de consigne ; son mode de fonctionnement peut toujours être modifié. Cette modification n'a pas été envoyée."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Ce circuit de chauffage n'a actuellement aucune consigne temporaire à annuler."
     },

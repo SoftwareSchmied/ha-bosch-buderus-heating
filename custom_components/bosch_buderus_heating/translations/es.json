@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Este circuito de calefacción se apagó con una consigna de 0. Define una temperatura deseada para volver a encenderlo."
     },
+    "hc_climate_status_off": {
+      "message": "El sistema indica que este circuito de calefacción está inactivo (por ejemplo, en modo verano), por eso se muestra como apagado. Mientras esté inactivo, no se puede encender ni apagar aquí y no admite una temperatura objetivo; su modo de funcionamiento se puede seguir cambiando. Este cambio no se envió."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Este circuito de calefacción no tiene ahora ninguna consigna temporal que anular."
     },

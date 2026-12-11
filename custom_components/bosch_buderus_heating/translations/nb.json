@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Denne varmekretsen ble slått av med et settpunkt på 0. Angi en måltemperatur for å slå den på igjen."
     },
+    "hc_climate_status_off": {
+      "message": "Anlegget melder denne varmekretsen som inaktiv (for eksempel i sommerdrift), derfor vises den som av. Så lenge den er inaktiv, kan den ikke slås på eller av her og tar ikke imot noen måltemperatur; driftsmodusen kan fortsatt endres. Denne endringen ble ikke sendt."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Denne varmekretsen har for øyeblikket ikke noe midlertidig settpunkt som kan oppheves."
     },

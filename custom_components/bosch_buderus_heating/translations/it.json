@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Questo circuito di riscaldamento è stato spento con un setpoint di 0. Imposta una temperatura desiderata per riaccenderlo."
     },
+    "hc_climate_status_off": {
+      "message": "Il sistema segnala questo circuito di riscaldamento come inattivo (ad esempio in modalità estate), quindi viene mostrato come spento. Finché è inattivo non può essere acceso o spento qui e non accetta una temperatura di riferimento; la sua modalità operativa può ancora essere modificata. Questa modifica non è stata inviata."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Questo circuito di riscaldamento al momento non ha nessun setpoint temporaneo da annullare."
     },

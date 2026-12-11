@@ -2029,6 +2029,9 @@
     "hc_climate_off_needs_target": {
       "message": "Dieser Heizkreis wurde mit dem Sollwert 0 ausgeschaltet. Stelle eine Solltemperatur ein, um ihn wieder einzuschalten."
     },
+    "hc_climate_status_off": {
+      "message": "Die Anlage meldet diesen Heizkreis im Ruhezustand (zum Beispiel im Sommerbetrieb), daher wird er als Aus angezeigt. Solange er ruht, lässt er sich hier nicht ein- oder ausschalten und nimmt keine Zieltemperatur an; seine Betriebsart lässt sich weiterhin ändern. Diese Änderung wurde nicht gesendet."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Dieser Heizkreis hat gerade keinen vorübergehenden Sollwert, der sich aufheben ließe."
     },
