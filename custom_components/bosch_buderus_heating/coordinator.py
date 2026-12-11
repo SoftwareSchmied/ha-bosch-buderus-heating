@@ -99,6 +99,7 @@ from .coordinator_figures import (
     _percentile,
     _rounded_duration,
 )
+from .counter_reads import collection_needs
 from .device_family import BUS_PATH, bus_of, context_family
 from .dhw_notices import after_confirmed_write as dhw_notice_after_write
 from .discovery import (
@@ -947,6 +948,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._local_served: dict[str, float] = {}
         self._served_left: dict[str, datetime] = {}
         self._urgent_reads: set[str] = set()
+        # FX7R: a heat source's collections of heating and hot water nothing
+        # needs (not read), and those that may have an entity in this run.
+        self._unread_collections: frozenset[str] = frozenset()
+        self._needed_collections: set[str] = set()
         # T2: readings to read once a few seconds after confirmed zone writes,
         # one timer for a series of writes.
         self._zone_follow_up: set[str] = set()
@@ -4683,6 +4688,8 @@ class BoschBuderusDataUpdateCoordinator(
                     or (not item.ended and _transient_failure(item.last_error_category))
                 )
                 and self._expired(item, dt_util.utcnow())
+                # FX7R: a collection nothing asks for is no expired reading.
+                and item.resource.path not in self._unread_collections
                 for item in snapshots
             ),
             "validity_limits_seconds": {
@@ -4762,6 +4769,8 @@ class BoschBuderusDataUpdateCoordinator(
             "explicit_refreshes_full": self._explicit_refreshes_full,
             "explicit_refreshes_control_only": self._explicit_refreshes_control_only,
             "explicit_refresh_gap_seconds": self._explicit_refresh_gap(),
+            # FX7R: a heat source's collections nothing needs, not read.
+            "heat_source_collections_unread": len(self._unread_collections),
             "controls_slowed_unused": sum(
                 1
                 for path in self._paths_by_group.get(PollGroup.SLOW, ())
@@ -4829,6 +4838,7 @@ class BoschBuderusDataUpdateCoordinator(
             raise UpdateFailed(
                 "The cloud protection pause after gateway errors is active"
             )
+        self._follow_collection_needs()
         due_groups = tuple(
             group
             for group in self._poll_intervals
@@ -5933,16 +5943,44 @@ class BoschBuderusDataUpdateCoordinator(
         if self.resources.pop(path, None) is not None:
             self._rebuild_poll_groups()
 
-    def _rebuild_poll_groups(self) -> None:
+    def _rebuild_poll_groups(self, unread: frozenset[str] | None = None) -> None:
         self._icom_marker_paths = None
+        self._unread_collections = (
+            self._collections_not_needed() if unread is None else unread
+        )
         self._paths_by_group = {
             group: tuple(
                 path
                 for path, resource in self.resources.items()
-                if self._poll_group(resource) is group
+                if path not in self._unread_collections
+                and self._poll_group(resource) is group
             )
             for group in self._poll_intervals
         }
+
+    def _collections_not_needed(self, *, remember: bool = False) -> frozenset[str]:
+        """FX7R: the heat source's collections of heating and hot water that
+        neither an entity nor a calculation needs (``counter_reads``).
+        ``remember``: one that may have an entity now stays read for the
+        rest of the run (only judged in a cycle, on complete readings). In
+        doubt (the decision fails) everything is read."""
+        try:
+            shown, unread = collection_needs(self)
+        except Exception:  # reading as usual is the safe answer
+            _LOGGER.debug(
+                "Working out the unneeded counter reads failed", exc_info=True
+            )
+            return frozenset()
+        if remember:
+            self._needed_collections.update(shown)
+        return unread - self._needed_collections
+
+    def _follow_collection_needs(self) -> None:
+        """FX7R: once per cycle; a collection needed again is read at once."""
+        unread = self._collections_not_needed(remember=True)
+        if unread != self._unread_collections:
+            self._urgent_reads.update(self._unread_collections - unread)
+            self._rebuild_poll_groups(unread)
 
     def rrc_evidence(self) -> tuple[str, ...]:
         """C8: what the current and the stored readings show of an RRC 2.0
