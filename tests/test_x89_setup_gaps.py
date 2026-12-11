@@ -440,6 +440,31 @@ async def test_179_a_gateway_without_its_own_id_needs_a_live_value(
     assert not cloud.paths
 
 
+# RV095B FX4: such a gateway is asked for its live values first. One that
+# needs about a quarter of the comparison's time per answer (scaled here)
+# reached only versions, brand and type before, and every retry ended busy.
+@pytest.mark.parametrize("method", ["entered", "unverified"])
+async def test_179_a_gateway_without_its_own_id_is_asked_for_live_values_first(
+    hass, monkeypatch, method
+) -> None:
+    monkeypatch.setattr(local_identity, "ICOM_COMPARE_SECONDS", 0.4, raising=False)
+    snapshot = _icom_snapshot()
+    client = _Client({**SAME, STARTS_PATH: 5})
+    original = client.get
+
+    async def slow(path, *, first=False):
+        await asyncio.sleep(0.11)
+        return await original(path, first=first)
+
+    client.get = slow
+    _, _, source = _owner(hass, snapshot, client)
+    source.access = SimpleNamespace(identity_method=method)
+    cloud = _Cloud({**SAME, STARTS_PATH: 5})
+    proofs = await _verify(hass, snapshot, cloud)
+    assert set(proofs) == {GATEWAY}
+    assert client.paths[:3] == [OUTDOOR_PATH, PRESSURE_PATH, STARTS_PATH]
+
+
 @pytest.mark.parametrize(
     ("method", "values"),
     [
@@ -570,6 +595,33 @@ async def test_179_why_the_access_cannot_compare_is_kept(hass, block, code) -> N
         await _verify(hass, snapshot, cloud)
     assert str(raised.value) == code
     assert raised.value.reason == f"local_access_{block}"
+    assert not cloud.paths
+
+
+# RV095B FX4: the pause a busy gateway asked for (also the one a comparison
+# began, m11) ends by itself: the next try within it asks to wait again, not
+# to switch the access on or set it up again. A pause because the gateway
+# stopped answering still names the access unavailable.
+@pytest.mark.parametrize(
+    ("pause", "code"),
+    [
+        ("rate_limited", "cloud_local_first_local_busy"),
+        ("connection", "cloud_local_first_local_unavailable"),
+        (None, "cloud_local_first_local_unavailable"),
+    ],
+)
+async def test_179_a_pause_the_busy_gateway_asked_for_asks_to_wait(
+    hass, pause, code
+) -> None:
+    snapshot = _icom_snapshot()
+    _, _, source = _owner(hass, snapshot, None)
+    source.write_block = lambda: "paused"
+    source.pause_reason = pause
+    cloud = _Cloud(SAME)
+    with pytest.raises(ConfigurationError) as raised:
+        await _verify(hass, snapshot, cloud)
+    assert str(raised.value) == code
+    assert raised.value.reason == "local_access_paused"
     assert not cloud.paths
 
 

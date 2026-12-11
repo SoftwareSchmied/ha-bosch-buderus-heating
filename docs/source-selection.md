@@ -341,15 +341,16 @@ that do not include such a system are saved as before, without any request:
   contradiction refuses. A value the gateway answers too late is left out;
   once it answers busy, it is asked nothing more (the access keeps the pause
   the gateway asked for) and the values read until then decide. A gateway
-  that reports no ID of its own also needs a live value (outdoor temperature,
-  pressure or starts) in time; without one the dialog asks to try again
-  shortly;
+  that reports no ID of its own is asked for its live values first and also
+  needs one of them (outdoor temperature, pressure or starts) in time; without
+  one the dialog asks to try again shortly;
 - the local access must be switched on, running and reachable (an iCom access
   also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,
   and saves nothing. Shortly after Home Assistant starts, while the iCom
-  access has not recognised its gateway again yet, or just before it pauses,
-  the dialog asks to try again shortly instead. While the regular local reads
+  access has not recognised its gateway again yet, or just before or during a
+  pause the gateway asked for because it was busy, the dialog asks to try
+  again shortly instead. While the regular local reads
   keep it busy, the comparison waits for its turn a few times; if it stays
   busy, the dialog asks to try again shortly;
 - if the two do not describe the same system, the selection shows an error
