@@ -29,6 +29,8 @@ from .local_budget import (
     BudgetLease,
     LocalBudgetError,
     LocalReadBudget,
+    ReadTrack,
+    track_for,
 )
 from .local_credentials import validate_local_token
 from .local_keepalive import ConnectionKind, ConnectionReuse, ReuseFailure
@@ -46,6 +48,8 @@ RESPONSE_SAMPLES = 256
 # headers are sent, the wait for the response headers, and reading and
 # decoding the body.
 RESPONSE_PHASES = ("connection_setup", "gateway_wait", "body_and_decode")
+# LAT01: the list of the controller signals, measured on its own.
+SIGNAL_LIST = "/signals"
 # T8: the budget manager closed, because Home Assistant stops.
 BUDGET_CLOSED = "local_budget_closed"
 # An answer the decoder could not handle; a path error of that path. Each
@@ -256,6 +260,12 @@ class LocalReadClient:
         self._phases: dict[str, deque[float]] = {
             phase: deque(maxlen=RESPONSE_SAMPLES) for phase in RESPONSE_PHASES
         }
+        # LAT01: the gateway times per read track, and those of the signal
+        # list on their own (milliseconds).
+        self._gateway_by_track: dict[ReadTrack, deque[float]] = {
+            track: deque(maxlen=RESPONSE_SAMPLES) for track in ReadTrack
+        }
+        self._signal_list: deque[float] = deque(maxlen=RESPONSE_SAMPLES)
         self._failure_classes: Counter[str] = Counter()
         self._deferred_reasons: Counter[str] = Counter()
         # Readings of a value the pinned schema does not list yet.
@@ -296,6 +306,12 @@ class LocalReadClient:
             "response_phases": {
                 phase: _phase_times(samples) for phase, samples in self._phases.items()
             },
+            # LAT01: the gateway time per read track and of the signal list.
+            "gateway_wait_by_track": {
+                track.value: _phase_times(samples)
+                for track, samples in self._gateway_by_track.items()
+            },
+            "signal_list_gateway_wait": _phase_times(self._signal_list),
             "deferred_reasons": dict(sorted(self._deferred_reasons.items())),
             **(
                 {"undeclared_values": self._undeclared_values}
@@ -333,6 +349,11 @@ class LocalReadClient:
             setup = max(0.0, attempt.sent - started - attempt.paced)
             self._phases["connection_setup"].append(setup * 1000)
             self._phases["gateway_wait"].append(gateway * 1000)
+            self._gateway_by_track[attempt.lease.track or ReadTrack.DATA_POINTS].append(
+                gateway * 1000
+            )
+            if result.request.path == SIGNAL_LIST:
+                self._signal_list.append(gateway * 1000)
             if attempt.done is not None:
                 body = max(0.0, attempt.done - attempt.answered)
                 self._phases["body_and_decode"].append(body * 1000)
@@ -343,13 +364,17 @@ class LocalReadClient:
         # keep-alive fallback. Answers add their gateway time only, so the
         # connection set-up (also a TLS handshake in the fallback), the body,
         # decoding and other work of Home Assistant never slow the reads.
+        # LAT01: the brake holds for both tracks; a gateway time counts for the
+        # track of the read only.
         if result.problem == TransportFailure.TIMEOUT and attempt.status != 408:
             if attempt.connection is not ConnectionKind.REUSED:
                 self._budget.brake("timeout")
         elif attempt.status is not None and attempt.status >= 500:
             self._budget.brake("server_error")
         elif gateway is not None:
-            self._budget.observe(gateway)
+            self._budget.observe(
+                gateway, track=attempt.lease.track or ReadTrack.DATA_POINTS
+            )
 
     def _decode_failed(self, request: ReadRequest, error: Exception) -> None:
         """Report an undecodable answer once per path template and error
@@ -721,9 +746,12 @@ class LocalReadClient:
         response_schema(request)  # Validate the complete request before any I/O.
         if self._halted is not None:
             return ReadResult(request, ReadState.ACCESS_ERROR, problem=self._halted)
-        busy = self._budget.busy
+        # LAT01: a signal waits only for the previous signal, any other
+        # reading only for the previous one of its own track.
+        track = track_for(request.definition.template)
+        busy = self._budget.busy_for(track)
         try:
-            lease = self._budget.claim()
+            lease = self._budget.claim(track=track)
         except BudgetDeferred:
             lease = None
         except LocalBudgetError as error:
@@ -739,7 +767,7 @@ class LocalReadClient:
                 ReadState.DEFERRED,
                 problem=problem,
                 retry_after_seconds=max(
-                    MINIMUM_START_GAP, self._budget.remaining_seconds
+                    MINIMUM_START_GAP, self._budget.remaining_for(track)
                 ),
             )
         if self._active:

@@ -22,7 +22,10 @@ from custom_components.bosch_buderus_heating.local_api.catalog import (
 )
 from custom_components.bosch_buderus_heating.local_api.errors import LocalResourceError
 from custom_components.bosch_buderus_heating.local_api.json import JsonLimits
-from custom_components.bosch_buderus_heating.local_budget import MINIMUM_START_GAP
+from custom_components.bosch_buderus_heating.local_budget import (
+    MINIMUM_START_GAP,
+    ReadTrack,
+)
 from custom_components.bosch_buderus_heating.local_probe import (
     LocalEndpoint,
     TransportFailure,
@@ -210,16 +213,22 @@ async def test_three_clients_share_two_inflight_requests_without_queuing(
     async with first, second, third:
         one = asyncio.create_task(first.read(REQUEST))
         await asyncio.wait_for(received.wait(), 2)
+        # LAT01: one read per track; another data point waits for it.
         clock.advance(0.25)
-        two = asyncio.create_task(second.read(REQUEST))
-        await asyncio.wait_for(received_two.wait(), 2)
+        result = await second.read(REQUEST)
+        assert result.problem == ReadProblem.BUSY and result.http_requests == 0
+        # A read of the other track would start; a second claim of it
+        # beside a running one would not, whichever client asks.
+        signal = budget.claim(track=ReadTrack.SIGNALS)
+        assert signal is not None and budget.busy
         clock.advance(0.25)
         result = await third.read(REQUEST)
         assert result.problem == ReadProblem.BUSY and result.http_requests == 0
-        assert len(seen) == 2 and third.metrics.tls_inspections == 0
+        assert len(seen) == 1 and third.metrics.tls_inspections == 0
+        assert not received_two.is_set()
+        budget.release(signal)
         release.set()
         assert (await one).state is ReadState.SUCCESS
-        assert (await two).state is ReadState.SUCCESS
         assert not budget.busy
 
 
@@ -1140,6 +1149,12 @@ async def test_health_counts_failure_classes_times_and_deferrals(gateways, clock
                 "gateway_wait": {"samples": 0},
                 "body_and_decode": {"samples": 0},
             },
+            # LAT01: the gateway time per track and of the signal list.
+            "gateway_wait_by_track": {
+                "signals": {"samples": 0},
+                "data_points": {"samples": 0},
+            },
+            "signal_list_gateway_wait": {"samples": 0},
             "deferred_reasons": {},
         }
         for _ in range(4):

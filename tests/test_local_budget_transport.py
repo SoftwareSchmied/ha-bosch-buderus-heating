@@ -18,6 +18,7 @@ from custom_components.bosch_buderus_heating.local_budget import (
     MINIMUM_START_GAP,
     BudgetDeferred,
     LocalBudgetManager,
+    ReadTrack,
 )
 from custom_components.bosch_buderus_heating.local_probe import (
     LocalEndpoint,
@@ -74,7 +75,7 @@ async def test_setup_probe_waits_for_reads_and_paces_each_actual_request(
     monkeypatch.setattr(transport, "_inspect", inspect)
     first = budget.claim()
     await asyncio.sleep(0.26)
-    second = budget.claim()
+    second = budget.claim(track=ReadTrack.SIGNALS)
     task = asyncio.create_task(probe(binding, budget))
     await asyncio.sleep(0.02)
     assert first and second and not inspect.called and not requests

@@ -13,6 +13,7 @@ from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from enum import StrEnum
 from itertools import count
 from pathlib import Path
 from time import monotonic
@@ -32,16 +33,18 @@ if TYPE_CHECKING:
 # T1: the base spacing between two starts, measured from the start of a
 # read; the latency brake widens it for a slow or failing gateway.
 MINIMUM_START_GAP = 0.2
-# The brake (T6/T7): 1.5 times the median gateway time of the recent reads
-# (from sending the request headers to receiving the response headers), at
-# most 1 s; after a timeout or a server error twice that for 5 minutes, still
-# at most 1 s.
+# The brake (T6/T7, LAT01): per track 1.5 times the average gateway time of
+# its recent reads (from sending the request headers to receiving the
+# response headers), at most 1 s; after a timeout or a server error twice that
+# in both tracks for 5 minutes, still at most 1 s.
 BRAKE_FACTOR = 1.5
 MAXIMUM_START_GAP = 1.0
 BRAKE_SECONDS = 300.0
 RESPONSE_WINDOW = 32
 BRAKE_REASONS = frozenset({"timeout", "server_error"})
+# LAT01: at most two reads at once, at most one per track.
 MAXIMUM_PARALLEL = 2
+MAXIMUM_PER_TRACK = 1
 SETUP_WAIT_LIMIT = 120.0
 MAX_GROUPS = 256
 MAX_ALIASES = 2048
@@ -60,6 +63,29 @@ _REASONS = frozenset(
     {"rate_limited", "service_unavailable", "connection", "legacy", "failure"}
 )
 _LOGGER = logging.getLogger(__name__)
+
+
+class ReadTrack(StrEnum):
+    """LAT01: the two tracks of the local reads of a gateway.
+
+    The gateway answers controller signals (``/signals/{signalId}`` and the
+    list ``/signals``) one after the other and about ten times as slowly as
+    other readings, which it answers alongside. Each track has its own start
+    spacing and answer times; pauses, the brake and set-up operations hold
+    for both.
+    """
+
+    SIGNALS = "signals"
+    DATA_POINTS = "data_points"
+
+
+TRACKS: tuple[ReadTrack, ...] = (ReadTrack.SIGNALS, ReadTrack.DATA_POINTS)
+SIGNAL_TEMPLATES = frozenset({"/signals", "/signals/{signalId}"})
+
+
+def track_for(template: str) -> ReadTrack:
+    """The track of a read, from the template of its path."""
+    return ReadTrack.SIGNALS if template in SIGNAL_TEMPLATES else ReadTrack.DATA_POINTS
 
 
 class LocalBudgetError(ValueError):
@@ -90,20 +116,50 @@ def _key(kind: str, *values: str) -> str:
     return hashlib.sha256(json.dumps((kind, *values)).encode()).hexdigest()
 
 
+def _window() -> deque[float]:
+    return deque(maxlen=RESPONSE_WINDOW)
+
+
+@dataclass(eq=False, slots=True)
+class _Track:
+    """The spacing and the answer times of one track (LAT01)."""
+
+    admission_at: float = 0.0
+    http_at: float = 0.0
+    # The gateway times of the recent reads (seconds), which the spacing
+    # follows, and how long the recent reads took from their start until
+    # their result was handled (end to end), for the load figure only.
+    responses: deque[float] = field(default_factory=_window)
+    reads: deque[float] = field(default_factory=_window)
+
+    def merge(self, other: _Track) -> None:
+        self.admission_at = max(self.admission_at, other.admission_at)
+        self.http_at = max(self.http_at, other.http_at)
+        if not self.responses:
+            self.responses.extend(other.responses)
+        if not self.reads:
+            self.reads.extend(other.reads)
+
+
+def _tracks() -> dict[ReadTrack, _Track]:
+    return {track: _Track() for track in TRACKS}
+
+
+def _average(values: deque[float]) -> float | None:
+    return statistics.fmean(values) if values else None
+
+
 @dataclass(eq=False, slots=True)
 class _State:
     aliases: set[str] = field(default_factory=set)
     leases: set[BudgetLease] = field(default_factory=set)
     parent: _State | None = None
-    admission_at: float = 0.0
-    http_at: float = 0.0
     pause_until: float = 0.0
     reason: str = "failure"
     exclusive_waiters: int = 0
-    # T1: recent response times (seconds) and the latency brake.
-    responses: deque[float] = field(
-        default_factory=lambda: deque(maxlen=RESPONSE_WINDOW)
-    )
+    # LAT01: the spacing and the answer times of each track.
+    tracks: dict[ReadTrack, _Track] = field(default_factory=_tracks)
+    # T1: the latency brake, for both tracks.
     brake_until: float = 0.0
     brake_reason: str | None = None
 
@@ -124,6 +180,9 @@ class BudgetLease:
     exclusive: bool = False
     sequence: int = field(default_factory=lambda: next(_SEQUENCE))
     released: bool = False
+    # LAT01: the track of a read; None for a set-up operation, which holds
+    # both tracks.
+    track: ReadTrack | None = None
 
 
 class LocalReadBudget:
@@ -154,59 +213,107 @@ class LocalReadBudget:
         if self._manager is not None:
             self._manager.check_ready()
 
-    @property
-    def busy(self) -> bool:
+    def busy_for(self, track: ReadTrack) -> bool:
+        """No read of ``track`` can start now: one of it runs, two reads run,
+        or a set-up operation runs or waits (LAT01)."""
         state = self._state.root()
         return (
             len(state.leases) >= MAXIMUM_PARALLEL
+            or sum(lease.track is track for lease in state.leases) >= MAXIMUM_PER_TRACK
             or any(lease.exclusive for lease in state.leases)
             or state.exclusive_waiters > 0
         )
 
     @property
-    def remaining_seconds(self) -> float:
+    def busy(self) -> bool:
+        """No read of either track can start now."""
+        return all(self.busy_for(track) for track in TRACKS)
+
+    def remaining_for(self, track: ReadTrack) -> float:
+        """How long until a read of ``track`` may start and send its headers."""
         state = self._state.root()
+        lane = state.tracks[track]
         return max(
             0.0,
-            max(state.pause_until, state.admission_at, state.http_at) - self._clock(),
+            max(state.pause_until, lane.admission_at, lane.http_at) - self._clock(),
         )
 
-    def start_wait(self, now: float | None = None) -> float:
-        """How long until the next read may start (T1).
+    @property
+    def remaining_seconds(self) -> float:
+        """The longest wait of the tracks (a pause included)."""
+        return max(self.remaining_for(track) for track in TRACKS)
 
-        Only the start of the previous read and a pause count, measured with
-        the given clock reading; the spacing of the request headers is kept
-        separately while the read runs.
+    def start_wait(
+        self, now: float | None = None, *, track: ReadTrack = ReadTrack.DATA_POINTS
+    ) -> float:
+        """How long until the next read of ``track`` may start (T1).
+
+        Only the start of the previous read of the track and a pause count,
+        measured with the given clock reading; the spacing of the request
+        headers is kept separately while the read runs.
         """
         state = self._state.root()
         if now is None:
             now = self._clock()
-        return max(0.0, max(state.pause_until, state.admission_at) - now)
+        return max(0.0, max(state.pause_until, state.tracks[track].admission_at) - now)
 
-    def start_gap(self, now: float | None = None) -> float:
-        """The current spacing between two starts, in seconds (T1).
+    def start_gap(
+        self,
+        now: float | None = None,
+        *,
+        track: ReadTrack = ReadTrack.DATA_POINTS,
+        braked: bool = True,
+    ) -> float:
+        """The current spacing between two starts of ``track``, in seconds.
 
-        The base spacing, at least ``BRAKE_FACTOR`` times the median gateway
-        time of the recent reads; while the brake is active twice that.
-        Never more than ``MAXIMUM_START_GAP``.
+        The base spacing, at least ``BRAKE_FACTOR`` times the average gateway
+        time of the recent reads of the track (LAT01: the average, so a slow
+        answer widens the spacing at once); while the brake is active twice
+        that. Never more than ``MAXIMUM_START_GAP``. ``braked=False``: the
+        spacing the answer times alone give, without the brake (to work out
+        what a reading costs, whether the brake is active or not).
         """
         state = self._state.root()
         if now is None:
             now = self._clock()
         gap = MINIMUM_START_GAP
-        if state.responses:
-            gap = max(gap, BRAKE_FACTOR * statistics.median(state.responses))
-        if now < state.brake_until:
+        average = _average(state.tracks[track].responses)
+        if average is not None:
+            gap = max(gap, BRAKE_FACTOR * average)
+        if braked and now < state.brake_until:
             gap *= 2
         return min(MAXIMUM_START_GAP, gap)
 
-    def observe(self, seconds: float) -> None:
-        """Note the gateway time of a read (T6): from sending the request
-        headers to receiving the response headers. Connection set-up, the
-        transfer and decoding of the body and other work of Home Assistant
-        do not belong to it."""
+    def observe(
+        self, seconds: float, *, track: ReadTrack = ReadTrack.DATA_POINTS
+    ) -> None:
+        """Note the gateway time of a read of ``track`` (T6): from sending the
+        request headers to receiving the response headers. Connection set-up,
+        the transfer and decoding of the body and other work of Home
+        Assistant do not belong to it."""
         if math.isfinite(seconds) and seconds >= 0:
-            self._state.root().responses.append(seconds)
+            self._state.root().tracks[track].responses.append(seconds)
+
+    def observe_read(
+        self, seconds: float, *, track: ReadTrack = ReadTrack.DATA_POINTS
+    ) -> None:
+        """Note how long a read of ``track`` took end to end, from its start
+        until its result was handled (LAT01). Only the load figure uses it,
+        never the spacing."""
+        if math.isfinite(seconds) and seconds >= 0:
+            self._state.root().tracks[track].reads.append(seconds)
+
+    def average_response(self, track: ReadTrack) -> float | None:
+        """The average gateway time of the recent reads of ``track`` (s)."""
+        return _average(self._state.root().tracks[track].responses)
+
+    def average_read(self, track: ReadTrack) -> float | None:
+        """The average end-to-end time of the recent reads of ``track`` (s)."""
+        return _average(self._state.root().tracks[track].reads)
+
+    @property
+    def brake_active(self) -> bool:
+        return self._clock() < self._state.root().brake_until
 
     def brake(self, reason: str) -> None:
         """Double the spacing for ``BRAKE_SECONDS`` after a timeout or a server
@@ -222,16 +329,25 @@ class LocalReadBudget:
         state = self._state.root()
         now = self._clock()
         active = now < state.brake_until
+
+        def milliseconds(value: float | None) -> float | None:
+            return round(value * 1000, 1) if value is not None else None
+
         return {
             "base_ms": round(MINIMUM_START_GAP * 1000),
-            "current_ms": round(self.start_gap(now) * 1000),
-            "median_response_ms": round(statistics.median(state.responses) * 1000, 1)
-            if state.responses
-            else None,
-            "response_samples": len(state.responses),
             "brake_active": active,
             "brake_reason": state.brake_reason if active else None,
             "brake_remaining_seconds": round(state.brake_until - now) if active else 0,
+            "tracks": {
+                track.value: {
+                    "current_ms": round(self.start_gap(now, track=track) * 1000),
+                    "average_response_ms": milliseconds(_average(lane.responses)),
+                    "response_samples": len(lane.responses),
+                    "average_read_ms": milliseconds(_average(lane.reads)),
+                    "read_samples": len(lane.reads),
+                }
+                for track, lane in state.tracks.items()
+            },
         }
 
     @property
@@ -279,17 +395,26 @@ class LocalReadBudget:
         if self._manager is not None:
             await self._manager.link(self, {_key("local_gateway", gateway_id)})
 
-    def claim(self, *, exclusive: bool = False) -> BudgetLease | None:
+    def claim(
+        self,
+        *,
+        exclusive: bool = False,
+        track: ReadTrack = ReadTrack.DATA_POINTS,
+    ) -> BudgetLease | None:
+        """Admit a read of ``track``, or a set-up operation (``exclusive``)
+        that holds both tracks; None when it cannot start now."""
         self._usable()
         state = self._state.root()
-        if max(state.pause_until, state.admission_at) > self._clock() or (
-            state.leases if exclusive else self.busy
-        ):
-            return None
-        lease = BudgetLease(state, exclusive)
-        state.leases.add(lease)
         now = self._clock()
-        state.admission_at = now + self.start_gap(now)
+        held = tuple(state.tracks) if exclusive else (track,)
+        if max(
+            state.pause_until, *(state.tracks[key].admission_at for key in held)
+        ) > now or (state.leases if exclusive else self.busy_for(track)):
+            return None
+        lease = BudgetLease(state, exclusive, track=None if exclusive else track)
+        state.leases.add(lease)
+        for key in held:
+            state.tracks[key].admission_at = now + self.start_gap(now, track=key)
         return lease
 
     def release(self, lease: BudgetLease) -> None:
@@ -306,6 +431,13 @@ class LocalReadBudget:
             lease.released
             or lease.state.root() is not state
             or lease not in admitted[:MAXIMUM_PARALLEL]
+            or (
+                lease.track is not None
+                and any(
+                    other.track is lease.track and other.sequence < lease.sequence
+                    for other in admitted
+                )
+            )
             or (lease.exclusive and len(admitted) != 1)
             or any(other.exclusive and other is not lease for other in admitted)
             or self.pause_seconds
@@ -324,9 +456,13 @@ class LocalReadBudget:
             self.check_lease(lease)
             state = self._state.root()
             now = self._clock()
-            wait = state.http_at - now
+            # A read spaces the headers of its track; a set-up operation
+            # those of both.
+            held = tuple(state.tracks) if lease.track is None else (lease.track,)
+            wait = max(state.tracks[key].http_at for key in held) - now
             if wait <= 0:
-                state.http_at = now + self.start_gap(now)
+                for key in held:
+                    state.tracks[key].http_at = now + self.start_gap(now, track=key)
                 return
             await asyncio.sleep(wait)
 
@@ -589,10 +725,8 @@ class LocalBudgetManager:
         for other in roots - {state}:
             state.leases.update(other.leases)
             other.leases.clear()
-            state.admission_at = max(state.admission_at, other.admission_at)
-            state.http_at = max(state.http_at, other.http_at)
-            if not state.responses:
-                state.responses.extend(other.responses)
+            for key, lane in state.tracks.items():
+                lane.merge(other.tracks[key])
             if other.brake_until > state.brake_until:
                 state.brake_until, state.brake_reason = (
                     other.brake_until,
