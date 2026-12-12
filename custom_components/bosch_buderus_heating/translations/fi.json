@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Yhdyskäytävän kellon poikkeama (laskettu)"
       },
-      "local_read_capacity": {
-        "name": "Paikallista lukukapasiteettia käytössä",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Tarvittavat lukukäynnistykset minuutissa"
-          },
-          "possible_starts_per_minute": {
-            "name": "Mahdolliset lukukäynnistykset minuutissa"
-          },
-          "start_gap_ms": {
-            "name": "Käynnistysten väli (ms)"
-          },
-          "median_response_ms": {
-            "name": "Yhdyskäytävän ajan mediaani (ms)"
-          },
-          "brake_active": {
-            "name": "Jarru käytössä"
-          }
-        }
+      "local_signals_load": {
+        "name": "Paikallinen yhteys – Signaalien kuormitus"
+      },
+      "local_signals_response_time": {
+        "name": "Paikallinen yhteys – Signaalien vasteaika"
+      },
+      "local_signals_read_spacing": {
+        "name": "Paikallinen yhteys – Signaalien lukuväli"
+      },
+      "local_data_points_load": {
+        "name": "Paikallinen yhteys – Datapisteiden kuormitus"
+      },
+      "local_data_points_response_time": {
+        "name": "Paikallinen yhteys – Datapisteiden vasteaika"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Paikallinen yhteys – Datapisteiden lukuväli"
       },
       "hybrid_active_heat_source": {
         "name": "Aktiivinen lämmönlähde",

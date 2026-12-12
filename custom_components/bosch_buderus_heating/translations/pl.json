@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Odchylenie zegara bramki (obliczone)"
       },
-      "local_read_capacity": {
-        "name": "Wykorzystana lokalna przepustowość odczytu",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Wymagane rozpoczęcia odczytu na minutę"
-          },
-          "possible_starts_per_minute": {
-            "name": "Możliwe rozpoczęcia odczytu na minutę"
-          },
-          "start_gap_ms": {
-            "name": "Odstęp między rozpoczęciami (ms)"
-          },
-          "median_response_ms": {
-            "name": "Mediana czasu bramki (ms)"
-          },
-          "brake_active": {
-            "name": "Hamulec aktywny"
-          }
-        }
+      "local_signals_load": {
+        "name": "Dostęp lokalny – Obciążenie sygnałów"
+      },
+      "local_signals_response_time": {
+        "name": "Dostęp lokalny – Czas odpowiedzi sygnałów"
+      },
+      "local_signals_read_spacing": {
+        "name": "Dostęp lokalny – Odstęp odczytów sygnałów"
+      },
+      "local_data_points_load": {
+        "name": "Dostęp lokalny – Obciążenie punktów danych"
+      },
+      "local_data_points_response_time": {
+        "name": "Dostęp lokalny – Czas odpowiedzi punktów danych"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Dostęp lokalny – Odstęp odczytów punktów danych"
       },
       "hybrid_active_heat_source": {
         "name": "Aktywne źródło ciepła",

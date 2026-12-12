@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Diall chlog an gheata (ríofa)"
       },
-      "local_read_capacity": {
-        "name": "Acmhainn léite áitiúil in úsáid",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Tosuithe léite riachtanacha in aghaidh an nóiméid"
-          },
-          "possible_starts_per_minute": {
-            "name": "Tosuithe léite féideartha in aghaidh an nóiméid"
-          },
-          "start_gap_ms": {
-            "name": "Spás idir tosuithe (ms)"
-          },
-          "median_response_ms": {
-            "name": "Airmheán ama an gheata (ms)"
-          },
-          "brake_active": {
-            "name": "Coscán gníomhach"
-          }
-        }
+      "local_signals_load": {
+        "name": "Rochtain áitiúil – Ualach comharthaí"
+      },
+      "local_signals_response_time": {
+        "name": "Rochtain áitiúil – Am freagartha comharthaí"
+      },
+      "local_signals_read_spacing": {
+        "name": "Rochtain áitiúil – Spásáil léite comharthaí"
+      },
+      "local_data_points_load": {
+        "name": "Rochtain áitiúil – Ualach pointí sonraí"
+      },
+      "local_data_points_response_time": {
+        "name": "Rochtain áitiúil – Am freagartha pointí sonraí"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Rochtain áitiúil – Spásáil léite pointí sonraí"
       },
       "hybrid_active_heat_source": {
         "name": "Foinse teasa ghníomhach",

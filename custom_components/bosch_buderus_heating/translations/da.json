@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Afvigelse på gatewayens ur (beregnet)"
       },
-      "local_read_capacity": {
-        "name": "Lokal læsekapacitet brugt",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Nødvendige læsestarter pr. minut"
-          },
-          "possible_starts_per_minute": {
-            "name": "Mulige læsestarter pr. minut"
-          },
-          "start_gap_ms": {
-            "name": "Afstand mellem starter (ms)"
-          },
-          "median_response_ms": {
-            "name": "Median for gatewaytid (ms)"
-          },
-          "brake_active": {
-            "name": "Bremse aktiv"
-          }
-        }
+      "local_signals_load": {
+        "name": "Lokal adgang – Belastning signaler"
+      },
+      "local_signals_response_time": {
+        "name": "Lokal adgang – Svartid signaler"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokal adgang – Læseinterval signaler"
+      },
+      "local_data_points_load": {
+        "name": "Lokal adgang – Belastning datapunkter"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokal adgang – Svartid datapunkter"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokal adgang – Læseinterval datapunkter"
       },
       "hybrid_active_heat_source": {
         "name": "Aktiv varmekilde",

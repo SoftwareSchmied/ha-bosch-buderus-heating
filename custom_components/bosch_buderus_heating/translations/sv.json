@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Avvikelse för gatewayens klocka (beräknad)"
       },
-      "local_read_capacity": {
-        "name": "Använd lokal läskapacitet",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Nödvändiga lässtarter per minut"
-          },
-          "possible_starts_per_minute": {
-            "name": "Möjliga lässtarter per minut"
-          },
-          "start_gap_ms": {
-            "name": "Avstånd mellan starter (ms)"
-          },
-          "median_response_ms": {
-            "name": "Median för gatewaytid (ms)"
-          },
-          "brake_active": {
-            "name": "Broms aktiv"
-          }
-        }
+      "local_signals_load": {
+        "name": "Lokal åtkomst – Belastning signaler"
+      },
+      "local_signals_response_time": {
+        "name": "Lokal åtkomst – Svarstid signaler"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokal åtkomst – Läsintervall signaler"
+      },
+      "local_data_points_load": {
+        "name": "Lokal åtkomst – Belastning datapunkter"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokal åtkomst – Svarstid datapunkter"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokal åtkomst – Läsintervall datapunkter"
       },
       "hybrid_active_heat_source": {
         "name": "Aktiv värmekälla",

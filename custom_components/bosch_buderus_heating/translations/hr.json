@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Odstupanje sata pristupnika (izračunato)"
       },
-      "local_read_capacity": {
-        "name": "Iskorišteni lokalni kapacitet čitanja",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Potrebna pokretanja čitanja u minuti"
-          },
-          "possible_starts_per_minute": {
-            "name": "Moguća pokretanja čitanja u minuti"
-          },
-          "start_gap_ms": {
-            "name": "Razmak između pokretanja (ms)"
-          },
-          "median_response_ms": {
-            "name": "Medijan vremena pristupnika (ms)"
-          },
-          "brake_active": {
-            "name": "Kočnica aktivna"
-          }
-        }
+      "local_signals_load": {
+        "name": "Lokalni pristup – Opterećenje signala"
+      },
+      "local_signals_response_time": {
+        "name": "Lokalni pristup – Vrijeme odziva signala"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokalni pristup – Razmak očitavanja signala"
+      },
+      "local_data_points_load": {
+        "name": "Lokalni pristup – Opterećenje podatkovnih točaka"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokalni pristup – Vrijeme odziva podatkovnih točaka"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokalni pristup – Razmak očitavanja podatkovnih točaka"
       },
       "hybrid_active_heat_source": {
         "name": "Aktivni izvor topline",

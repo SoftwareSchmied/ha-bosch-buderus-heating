@@ -1,27 +1,13 @@
-"""LAT01: slower signal classes and the local read capacity sensor."""
+"""LAT01: slower signal classes (the load of the read tracks: test_lat01b_tracks)."""
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from homeassistant.const import PERCENTAGE, EntityCategory
 
-from custom_components.bosch_buderus_heating import local_capacity_sensor as module
-from custom_components.bosch_buderus_heating.local_api.catalog import (
-    make_request,
-    request_for_path,
-)
-from custom_components.bosch_buderus_heating.local_budget import LocalReadBudget
+from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating.local_polling import policy
-from custom_components.bosch_buderus_heating.local_polling.capacity import (
-    ReadCapacity,
-    combine,
-    needed_starts,
-    possible_starts,
-)
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     ResourceInventory,
 )
@@ -32,22 +18,14 @@ from custom_components.bosch_buderus_heating.local_polling.policy import (
     period,
     validate_interval,
 )
-from custom_components.bosch_buderus_heating.local_polling.service import (
-    LocalPollingService,
-)
 from custom_components.bosch_buderus_heating.local_selection import (
-    LocalSelection,
     paired_cloud_interval,
     signal_slows_when_unused,
 )
 from custom_components.bosch_buderus_heating.managed_local import _hourly_reason
 from custom_components.bosch_buderus_heating.observations import pair_for_path
-from tests.test_local_budget import Clock
 from tests.test_local_probe import CONTEXT
-from tests.test_managed_local import prepared as prepared
-from tests.test_managed_local import ready
 
-COMPONENT = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 GATEWAY = "000123"
 
 HOURLY = (
@@ -216,239 +194,3 @@ def test_the_policy_revision_covers_the_signal_classes():
         pattern.fullmatch("SC.HC1.FlowTempSetp")
         for pattern, _kind in policy._SIGNAL_PATTERNS
     )
-
-
-# The read capacity.
-
-
-def _inventory(intervals):
-    """An inventory with one confirmed reading per given class period."""
-    inventory = ResourceInventory(CONTEXT.identity, 60)
-    names = [f"SRC.Review.Value{index}" for index in range(len(intervals))]
-    inventory.signal_ids = frozenset(names)
-    by_name = dict(zip(names, intervals, strict=True))
-    inventory._floor = lambda request: by_name.get(
-        request.path.removeprefix("/signals/")
-    )
-    for name in names:
-        record = inventory.add(signal(name), 0)
-        record.confirmed = True
-    return inventory
-
-
-def test_needed_starts_count_confirmed_active_readings_with_their_period():
-    inventory = _inventory([60, 60, 300, 3600])
-    assert needed_starts(inventory) == pytest.approx(2 + 0.2 + 1 / 60)
-    # Not yet confirmed or no longer listed: not part of the plan.
-    unconfirmed = inventory.add(request_for_path("/heatSources/systemPressure"), 0)
-    assert not unconfirmed.confirmed
-    record = next(iter(inventory.records.values()))
-    record.active = False
-    assert needed_starts(inventory) == pytest.approx(1 + 0.2 + 1 / 60)
-
-
-def test_reference_plant_before_and_after():
-    """137 starts per minute at a spacing of 400 ms: 142.5 possible, 96 %."""
-    before = ReadCapacity(137, possible_starts(0.4), 0.4, 0.267, False)
-    assert before.possible == pytest.approx(142.5)
-    assert before.percent == 96
-    after = ReadCapacity(137 - 30 * 0.8 - 6 * (1 - 1 / 60), 142.5, 0.4, 0.267, False)
-    assert after.needed == pytest.approx(107.1)
-    assert after.percent == 75
-
-
-def test_percent_is_not_capped_at_100():
-    capacity = ReadCapacity(137, possible_starts(0.5), 0.5, 0.33, False)
-    assert capacity.possible == pytest.approx(114)
-    assert capacity.percent == 120
-    assert ReadCapacity(1, 0, 1.0, None, True).percent == 0
-    assert possible_starts(0) == 0
-
-
-def test_capacity_follows_the_spacing_and_the_brake_with_a_fake_clock():
-    clock = Clock()
-    budget = LocalReadBudget(CONTEXT, clock=clock)
-    inventory = _inventory([60] * 100)
-    service = SimpleNamespace(budget=budget, inventory=inventory)
-    capacity = LocalPollingService.read_capacity(service)
-    # No answer yet: the base spacing of 200 ms.
-    assert capacity.start_gap == pytest.approx(0.2)
-    assert capacity.possible == pytest.approx(285)
-    assert capacity.median_response is None and capacity.brake_active is False
-    assert capacity.percent == 35
-    for _ in range(32):
-        budget.observe(0.3)
-    capacity = LocalPollingService.read_capacity(service)
-    assert capacity.start_gap == pytest.approx(0.45)
-    assert capacity.median_response == pytest.approx(0.3)
-    assert capacity.percent == round(100 / (57 / 0.45) * 100)
-    budget.brake("timeout")
-    braked = LocalPollingService.read_capacity(service)
-    assert braked.brake_active is True
-    assert braked.start_gap == pytest.approx(0.9)
-    assert braked.percent == 158  # above 100: the plan no longer fits
-    assert braked.attributes() == {
-        "needed_starts_per_minute": 100.0,
-        "possible_starts_per_minute": 63.3,
-        "start_gap_ms": 900,
-        "median_response_ms": 300.0,
-        "brake_active": True,
-    }
-    assert braked.diagnostics() == {"percent": 158, **braked.attributes()}
-    clock.advance(301)
-    assert LocalPollingService.read_capacity(service).brake_active is False
-
-
-def test_several_local_accesses_of_a_gateway_add_up():
-    first = ReadCapacity(60, 285, 0.2, 0.05, False)
-    second = ReadCapacity(30, 142.5, 0.4, None, True)
-    both = combine([first, second])
-    assert both == ReadCapacity(90, 142.5, 0.4, 0.05, True)
-    assert both.percent == 63
-    assert combine([first]) is first
-    assert combine([]) is None
-    assert combine([second, second]).median_response is None
-
-
-async def test_running_local_access_reports_its_capacity(hass, prepared):
-    p = prepared
-    await ready(hass, p)
-    source = p.runtime.connection_driver("local").sources["local"]
-    capacity = source.read_capacity()
-    assert capacity is not None
-    assert capacity.needed == pytest.approx(1.0)  # the one hinted reading
-    assert capacity.possible == pytest.approx(285)
-    report = source.diagnostics()["read_capacity"]
-    assert report["percent"] == 0 and report["needed_starts_per_minute"] == 1.0
-    assert LocalSelection(p.runtime, p.target).read_capacity() == capacity
-    await source.close()
-    assert source.read_capacity() is None
-    assert source.diagnostics()["read_capacity"] is None
-    assert LocalSelection(p.runtime, p.target).read_capacity() is None
-
-
-def test_selection_without_local_access_or_runtime_driver():
-    runtime = SimpleNamespace(snapshot=SimpleNamespace())
-    selection = LocalSelection(runtime, "target")
-    selection._local_bindings = lambda: ["local"]
-    assert selection.read_capacity() is None
-    capacity = ReadCapacity(10, 100, 0.57, 0.38, False)
-    runtime.source_driver = lambda binding: SimpleNamespace(
-        read_capacity=lambda: capacity
-    )
-    assert selection.read_capacity() is capacity
-    # An iCom or any other driver without the figure: none.
-    runtime.source_driver = lambda binding: SimpleNamespace()
-    assert selection.read_capacity() is None
-
-
-# The sensor.
-
-
-def _coordinator(capacity):
-    selection = SimpleNamespace(read_capacity=lambda: capacity[0])
-    return SimpleNamespace(
-        gateway=SimpleNamespace(gateway_id=GATEWAY), local_selection=selection
-    )
-
-
-def test_sensor_shows_the_percent_and_fixed_attributes(monkeypatch):
-    monkeypatch.setattr(
-        module.CoordinatorEntity, "__init__", lambda self, coordinator: None
-    )
-    holder = [ReadCapacity(137, 142.5, 0.4, 0.267, False)]
-    coordinator = _coordinator(holder)
-    sensor = module.LocalReadCapacitySensor(coordinator)
-    sensor.coordinator = coordinator
-    assert sensor.unique_id == f"{GATEWAY}:local_read_capacity"
-    assert sensor.translation_key == "local_read_capacity"
-    assert sensor.entity_category is EntityCategory.DIAGNOSTIC
-    assert sensor.native_unit_of_measurement == PERCENTAGE
-    assert sensor.state_class == "measurement"
-    assert sensor.entity_registry_enabled_default is True
-    assert sensor.available is False  # before the first update
-    sensor._evaluate()
-    assert sensor.available is True and sensor.native_value == 96
-    assert sensor.extra_state_attributes == {
-        "needed_starts_per_minute": 137,
-        "possible_starts_per_minute": 142.5,
-        "start_gap_ms": 400,
-        "median_response_ms": 267.0,
-        "brake_active": False,
-    }
-    holder[0] = None  # the local access stopped
-    sensor._evaluate()
-    assert sensor.available is False
-    assert sensor.native_value is None and sensor.extra_state_attributes is None
-    sensor.coordinator = SimpleNamespace(
-        gateway=coordinator.gateway, local_selection=None
-    )
-    sensor._evaluate()
-    assert sensor.available is False
-
-
-async def test_sensor_is_added_only_with_a_running_local_access(hass):
-    from homeassistant.helpers import entity_registry as er
-
-    from custom_components.bosch_buderus_heating.const import DOMAIN
-    from tests.ha_test_helpers import MockConfigEntry
-
-    holder = [None]
-    listeners = []
-    coordinator = _coordinator(holder)
-    coordinator.hass = hass
-    coordinator.async_add_listener = lambda listener: (
-        listeners.append(listener) or (lambda: None)
-    )
-    unloads = []
-    entry = SimpleNamespace(async_on_unload=unloads.append)
-    added = []
-    module.track_local_read_capacity_sensor(entry, coordinator, added.extend)
-    assert not added and len(listeners) == 1
-    listeners[0]()  # an update without a local access
-    assert not added
-    holder[0] = ReadCapacity(1, 285, 0.2, None, False)
-    listeners[0]()
-    assert len(added) == 1
-    assert isinstance(added[0], module.LocalReadCapacitySensor)
-    listeners[0]()
-    assert len(added) == 1  # once only
-    # An entity in the registry is added also before the access runs.
-    config = MockConfigEntry(domain=DOMAIN)
-    config.add_to_hass(hass)
-    er.async_get(hass).async_get_or_create(
-        "sensor",
-        DOMAIN,
-        f"{GATEWAY}:local_read_capacity",
-        config_entry=config,
-    )
-    holder[0] = None
-    again = []
-    module.track_local_read_capacity_sensor(entry, coordinator, again.extend)
-    assert len(again) == 1
-
-
-def test_name_icon_and_attributes_are_translated_in_every_language():
-    strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
-    english = strings["entity"]["sensor"]["local_read_capacity"]
-    assert english["name"] == "Local read capacity used"
-    attributes = set(english["state_attributes"])
-    assert attributes == set(ReadCapacity(1, 1, 1, 1, False).attributes())
-    files = sorted((COMPONENT / "translations").glob("*.json"))
-    assert len(files) >= 19
-    for path in files:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        entry = data["entity"]["sensor"]["local_read_capacity"]
-        assert entry["name"].strip(), path.name
-        assert set(entry["state_attributes"]) == attributes, path.name
-        assert all(
-            item["name"].strip() for item in entry["state_attributes"].values()
-        ), path.name
-        if path.stem == "de":
-            assert entry["name"] == "Lokale Lesekapazität belegt"
-        if path.stem == "en":
-            assert entry == english
-        if path.stem not in {"en"}:
-            assert entry["name"] != english["name"], path.name
-    icons = json.loads((COMPONENT / "icons.json").read_text(encoding="utf-8"))
-    assert icons["entity"]["sensor"]["local_read_capacity"] == {"default": "mdi:gauge"}

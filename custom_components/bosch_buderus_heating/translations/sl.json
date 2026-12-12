@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Odstopanje ure prehoda (izračunano)"
       },
-      "local_read_capacity": {
-        "name": "Izkoriščena lokalna zmogljivost branja",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Potrebni zagoni branja na minuto"
-          },
-          "possible_starts_per_minute": {
-            "name": "Možni zagoni branja na minuto"
-          },
-          "start_gap_ms": {
-            "name": "Razmik med zagoni (ms)"
-          },
-          "median_response_ms": {
-            "name": "Mediana časa prehoda (ms)"
-          },
-          "brake_active": {
-            "name": "Zavora aktivna"
-          }
-        }
+      "local_signals_load": {
+        "name": "Lokalni dostop – Obremenitev signalov"
+      },
+      "local_signals_response_time": {
+        "name": "Lokalni dostop – Odzivni čas signalov"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokalni dostop – Razmik branja signalov"
+      },
+      "local_data_points_load": {
+        "name": "Lokalni dostop – Obremenitev podatkovnih točk"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokalni dostop – Odzivni čas podatkovnih točk"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokalni dostop – Razmik branja podatkovnih točk"
       },
       "hybrid_active_heat_source": {
         "name": "Aktivni vir toplote",
