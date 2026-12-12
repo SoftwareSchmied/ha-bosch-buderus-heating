@@ -572,8 +572,23 @@
       "gateway_clock_deviation": {
         "default": "mdi:clock-alert-outline"
       },
-      "local_read_capacity": {
+      "local_signals_load": {
         "default": "mdi:gauge"
+      },
+      "local_signals_response_time": {
+        "default": "mdi:timer-outline"
+      },
+      "local_signals_read_spacing": {
+        "default": "mdi:arrow-expand-horizontal"
+      },
+      "local_data_points_load": {
+        "default": "mdi:gauge"
+      },
+      "local_data_points_response_time": {
+        "default": "mdi:timer-outline"
+      },
+      "local_data_points_read_spacing": {
+        "default": "mdi:arrow-expand-horizontal"
       }
     },
     "switch": {

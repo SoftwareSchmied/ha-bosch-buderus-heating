@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Afwijking van de gatewayklok (berekend)"
       },
-      "local_read_capacity": {
-        "name": "Gebruikte lokale leescapaciteit",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Benodigde leesstarts per minuut"
-          },
-          "possible_starts_per_minute": {
-            "name": "Mogelijke leesstarts per minuut"
-          },
-          "start_gap_ms": {
-            "name": "Afstand tussen starts (ms)"
-          },
-          "median_response_ms": {
-            "name": "Mediane gatewaytijd (ms)"
-          },
-          "brake_active": {
-            "name": "Rem actief"
-          }
-        }
+      "local_signals_load": {
+        "name": "Lokale toegang – Belasting signalen"
+      },
+      "local_signals_response_time": {
+        "name": "Lokale toegang – Responstijd signalen"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokale toegang – Leesinterval signalen"
+      },
+      "local_data_points_load": {
+        "name": "Lokale toegang – Belasting datapunten"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokale toegang – Responstijd datapunten"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokale toegang – Leesinterval datapunten"
       },
       "hybrid_active_heat_source": {
         "name": "Actieve warmtebron",

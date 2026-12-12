@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Απόκλιση ρολογιού πύλης (υπολογισμένη)"
       },
-      "local_read_capacity": {
-        "name": "Χρησιμοποιούμενη τοπική χωρητικότητα ανάγνωσης",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Απαιτούμενες εκκινήσεις ανάγνωσης ανά λεπτό"
-          },
-          "possible_starts_per_minute": {
-            "name": "Δυνατές εκκινήσεις ανάγνωσης ανά λεπτό"
-          },
-          "start_gap_ms": {
-            "name": "Απόσταση εκκινήσεων (ms)"
-          },
-          "median_response_ms": {
-            "name": "Διάμεσος χρόνος πύλης (ms)"
-          },
-          "brake_active": {
-            "name": "Φρένο ενεργό"
-          }
-        }
+      "local_signals_load": {
+        "name": "Τοπική πρόσβαση – Φόρτος σημάτων"
+      },
+      "local_signals_response_time": {
+        "name": "Τοπική πρόσβαση – Χρόνος απόκρισης σημάτων"
+      },
+      "local_signals_read_spacing": {
+        "name": "Τοπική πρόσβαση – Διάστημα ανάγνωσης σημάτων"
+      },
+      "local_data_points_load": {
+        "name": "Τοπική πρόσβαση – Φόρτος σημείων δεδομένων"
+      },
+      "local_data_points_response_time": {
+        "name": "Τοπική πρόσβαση – Χρόνος απόκρισης σημείων δεδομένων"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Τοπική πρόσβαση – Διάστημα ανάγνωσης σημείων δεδομένων"
       },
       "hybrid_active_heat_source": {
         "name": "Ενεργή πηγή θερμότητας",

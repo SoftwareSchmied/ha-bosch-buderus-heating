@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Desviación del reloj de la pasarela (calculada)"
       },
-      "local_read_capacity": {
-        "name": "Capacidad de lectura local usada",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Inicios de lectura necesarios por minuto"
-          },
-          "possible_starts_per_minute": {
-            "name": "Inicios de lectura posibles por minuto"
-          },
-          "start_gap_ms": {
-            "name": "Separación entre inicios (ms)"
-          },
-          "median_response_ms": {
-            "name": "Mediana del tiempo de la pasarela (ms)"
-          },
-          "brake_active": {
-            "name": "Freno activo"
-          }
-        }
+      "local_signals_load": {
+        "name": "Acceso local – Carga de señales"
+      },
+      "local_signals_response_time": {
+        "name": "Acceso local – Tiempo de respuesta de señales"
+      },
+      "local_signals_read_spacing": {
+        "name": "Acceso local – Intervalo de lectura de señales"
+      },
+      "local_data_points_load": {
+        "name": "Acceso local – Carga de puntos de datos"
+      },
+      "local_data_points_response_time": {
+        "name": "Acceso local – Tiempo de respuesta de puntos de datos"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Acceso local – Intervalo de lectura de puntos de datos"
       },
       "hybrid_active_heat_source": {
         "name": "Fuente de calor en uso",

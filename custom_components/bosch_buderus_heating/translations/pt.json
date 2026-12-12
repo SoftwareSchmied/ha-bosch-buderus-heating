@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Desvio do relógio do gateway (calculado)"
       },
-      "local_read_capacity": {
-        "name": "Capacidade de leitura local utilizada",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Inícios de leitura necessários por minuto"
-          },
-          "possible_starts_per_minute": {
-            "name": "Inícios de leitura possíveis por minuto"
-          },
-          "start_gap_ms": {
-            "name": "Intervalo entre inícios (ms)"
-          },
-          "median_response_ms": {
-            "name": "Tempo mediano do gateway (ms)"
-          },
-          "brake_active": {
-            "name": "Travão ativo"
-          }
-        }
+      "local_signals_load": {
+        "name": "Acesso local – Carga dos sinais"
+      },
+      "local_signals_response_time": {
+        "name": "Acesso local – Tempo de resposta dos sinais"
+      },
+      "local_signals_read_spacing": {
+        "name": "Acesso local – Intervalo de leitura dos sinais"
+      },
+      "local_data_points_load": {
+        "name": "Acesso local – Carga dos pontos de dados"
+      },
+      "local_data_points_response_time": {
+        "name": "Acesso local – Tempo de resposta dos pontos de dados"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Acesso local – Intervalo de leitura dos pontos de dados"
       },
       "hybrid_active_heat_source": {
         "name": "Fonte de calor em uso",

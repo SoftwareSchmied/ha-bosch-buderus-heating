@@ -4754,25 +4754,23 @@
       "gateway_clock_deviation": {
         "name": "Odchýlka hodín brány (vypočítaná)"
       },
-      "local_read_capacity": {
-        "name": "Využitá lokálna kapacita čítania",
-        "state_attributes": {
-          "needed_starts_per_minute": {
-            "name": "Potrebné štarty čítania za minútu"
-          },
-          "possible_starts_per_minute": {
-            "name": "Možné štarty čítania za minútu"
-          },
-          "start_gap_ms": {
-            "name": "Odstup štartov (ms)"
-          },
-          "median_response_ms": {
-            "name": "Medián času odozvy brány (ms)"
-          },
-          "brake_active": {
-            "name": "Brzda aktívna"
-          }
-        }
+      "local_signals_load": {
+        "name": "Lokálny prístup – Vyťaženie signálov"
+      },
+      "local_signals_response_time": {
+        "name": "Lokálny prístup – Čas odozvy signálov"
+      },
+      "local_signals_read_spacing": {
+        "name": "Lokálny prístup – Odstup čítania signálov"
+      },
+      "local_data_points_load": {
+        "name": "Lokálny prístup – Vyťaženie dátových bodov"
+      },
+      "local_data_points_response_time": {
+        "name": "Lokálny prístup – Čas odozvy dátových bodov"
+      },
+      "local_data_points_read_spacing": {
+        "name": "Lokálny prístup – Odstup čítania dátových bodov"
       },
       "hybrid_active_heat_source": {
         "name": "Aktívny zdroj tepla",
