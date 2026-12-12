@@ -498,7 +498,9 @@ Die **Signalspur** liest die Signale des Reglers nacheinander, die
   oder, wenn das länger ist, für die durchschnittliche Dauer der letzten 32
   Lesevorgänge vom Start, bis Home Assistant ihr Ergebnis verarbeitet hat.
   Nicht nach oben begrenzt: Über 100 % passt der Plan der Spur nicht mehr in
-  eine Minute, und ihre Werte kommen später als ihr Intervall;
+  eine Minute, und ihre Werte kommen später als ihr Intervall. Die
+  Datenpunktspur rechnet mit einem Platz, auch wenn sie den Platz der
+  untätigen Signalspur mitnutzt;
 - Antwortzeit: der Durchschnitt der Gateway-Zeit der letzten 32 Lesevorgänge
   der Spur, vom Senden der Anfrage bis zur Antwort (unbekannt vor der ersten
   Antwort);

@@ -50,7 +50,8 @@ local gateway share admission and pauses. Each handle still checks its caller's
 owner and connection. Independent gateways and cloud access have separate gates.
 See [shared local budgets](local-budget.md) for alias and persistence limits.
 
-The gate permits two in-flight reads, one per track, with at least 100 ms
+The gate permits two in-flight reads, one per track (a second data point read
+may use the slot of the idle signal track), with at least 100 ms
 between admissions of a track and separately between its actual HTTP header
 starts. This allows at most ten starts per second and track; the spacing
 follows the answer times of the track, and the latency brake of the shared budget can widen the

@@ -7,7 +7,13 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from ..local_api.catalog import ReadRequest, response_schema
-from ..local_budget import MINIMUM_START_GAP, TRACKS, ReadTrack, track_for
+from ..local_budget import (
+    MAXIMUM_PARALLEL,
+    MINIMUM_START_GAP,
+    TRACKS,
+    ReadTrack,
+    track_for,
+)
 from ..local_read import ReadResult, ReadState
 from .inventory import ResourceInventory
 from .policy import (
@@ -66,6 +72,9 @@ class Work:
     started: float | None = None
     # LAT01: the track the read runs in.
     track: ReadTrack = ReadTrack.DATA_POINTS
+    # LAT01: a data point read that may use the slot of the signal track,
+    # which had no work when it was picked.
+    borrow: bool = False
 
 
 class PollPlanner:
@@ -107,11 +116,36 @@ class PollPlanner:
     def wheel(self, value: int) -> None:
         self.wheels[ReadTrack.DATA_POINTS] = value
 
-    def room(self, track: ReadTrack) -> bool:
+    def room(self, track: ReadTrack, now: float | None = None) -> bool:
         """Whether a read of ``track`` may start: at most two reads, at most
-        one per track (LAT01)."""
-        return len(self.inflight) < 2 and all(
-            work.track is not track for work in self.inflight.values()
+        one per track (LAT01). With ``now``, a second data point read may
+        use the slot of the signal track while that has no work
+        (``may_borrow``)."""
+        if len(self.inflight) >= MAXIMUM_PARALLEL:
+            return False
+        if all(work.track is not track for work in self.inflight.values()):
+            return True
+        return (
+            track is ReadTrack.DATA_POINTS and now is not None and self.may_borrow(now)
+        )
+
+    def may_borrow(self, now: float) -> bool:
+        """LAT01: whether the data point track may use the slot of the signal
+        track: no signal read runs and none is due, neither a regular, an
+        explicit nor a search read. A signal that becomes due takes the next
+        free slot before further data points."""
+        if any(work.track is ReadTrack.SIGNALS for work in self.inflight.values()):
+            return False
+        if self._explicit(now, ReadTrack.SIGNALS) is not None:
+            return False
+        searching = now >= self.discovery_pause_until
+        return not any(
+            r.active
+            and r.due <= now
+            and (r.confirmed or searching)
+            and target not in self.inflight
+            and request_track(r.request) is ReadTrack.SIGNALS
+            for target, r in self.inventory.records.items()
         )
 
     def hints(self, requests: Iterable[ReadRequest], now: float) -> None:
@@ -282,7 +316,11 @@ class PollPlanner:
                     return work
             return None
         self.expire_operations(now)
-        if now < self.next_starts[track] or now < self.epoch or not self.room(track):
+        if (
+            now < self.next_starts[track]
+            or now < self.epoch
+            or not self.room(track, now)
+        ):
             return None
         if (now - self.epoch) % 60 >= 60 - SECTION_RESERVE:
             return None
@@ -302,7 +340,8 @@ class PollPlanner:
         if request is None:
             return None
         self.sequence += 1
-        work = Work(request, selected, self.sequence, now, track)
+        borrow = track is ReadTrack.DATA_POINTS and self.may_borrow(now)
+        work = Work(request, selected, self.sequence, now, track, borrow)
         self.inflight[request.target] = work
         self.wheels[track] = (self.wheels[track] + 1) % len(WHEEL)
         self.next_starts[track] = now + self.start_gaps[track]
@@ -372,7 +411,7 @@ class PollPlanner:
             return self.next_starts[track]
         # T1: regular or explicit work that is already due starts as soon as
         # the shared budget admits it, not only at the next future due time.
-        room = self.room(track)
+        room = self.room(track, now)
         if room and self._explicit(now, track) is not None:
             return now
         # Unexamined candidates and skipped known candidates need bounded

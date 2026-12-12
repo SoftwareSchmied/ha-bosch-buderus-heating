@@ -13,8 +13,10 @@ It does not enable public local setup or regular local polling.
 One `LocalBudgetManager` belongs to Home Assistant. Clients obtain scoped handles
 and never reset the shared state when replacing a client or configuration
 generation. A gateway permits two concurrent reads in two tracks, one
-controller signal (`/signals/{signalId}` or `/signals`) and one other reading,
-with a spacing between admissions of a track and separately between its HTTP
+controller signal (`/signals/{signalId}` or `/signals`) and one other reading;
+a second other reading may use the slot of the signal track while no signal
+read runs and the polling has no signal work due (never two signals, never
+more than two reads), with a spacing between admissions of a track and separately between its HTTP
 header starts. The scheduler waits only for the admission spacing; the header
 spacing is kept while a read runs. The spacing of a track is the average
 gateway time of its last 32 reads (from sending the request headers to

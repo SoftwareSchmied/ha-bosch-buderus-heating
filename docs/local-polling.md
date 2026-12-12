@@ -73,8 +73,13 @@ The reads run in two tracks. The gateway answers controller signals
 (`/signals/{signalId}` and the signal list `/signals`) one after the other
 and about ten times as slowly as other readings, which it answers alongside a
 signal. The **signal track** reads the signals, the **data point track**
-everything else. Each track runs at most one read at a time, so at most two
-reads run at once: one signal and one other reading.
+everything else. Each track runs one read at a time, and at most two reads
+run at once. While the signal track has no work (no signal read runs and no
+regular, explicit or search read of a signal is due), the data point track
+may use its slot for a second data point read; the spacing of the data point
+track still holds between all its starts. A signal that becomes due while
+both slots read data points starts no further data point and takes the next
+slot that becomes free. Never two signal reads run at once.
 
 Each track has its own scheduling wheel with four regular slots, one discovery
 slot and four further regular slots; the tenth slot goes to the search as
@@ -126,7 +131,9 @@ regular plan needs times the time one read occupies the track, over the
 57 seconds of a minute in which reads start, in whole percent and not capped.
 One read occupies its track for the current spacing (brake included) or, when
 longer, for the average time its last 32 reads took end to end (from their
-start until their result was handled by Home Assistant). By calculation, the
+start until their result was handled by Home Assistant). The data point track
+counts one slot: the borrowed slot of the signal track is free only while the
+signals have no work, so the load shows what the track carries on its own. By calculation, the
 reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
 reads at 31 ms) uses about 46 % of the signal track and 9 % of the data point
 track, about 92 % and 18 % while the brake is active; with the end-to-end

@@ -365,17 +365,24 @@ def test_planner_caps_parallelism_preserves_spacing_and_minute_reserve():
     # LAT01: one read per track, two at most.
     a = planner.pick(0, data)
     assert a is not None and a.track is data
-    assert planner.pick(0.1, data) is None  # its track is busy
-    planner.finish(a, missing(a.request), 0.05)
+    assert planner.pick(0.05, data) is None  # the spacing of the track
     assert planner.pick(0.099, data) is None  # the spacing of the track
-    b = planner.pick(0.1, data)
+    # The signal track has no work: a second data point read borrows its
+    # slot, still at the spacing of the data point track.
+    borrowed = planner.pick(0.1, data)
+    assert borrowed is not None and borrowed.borrow
+    assert planner.pick(0.3, data) is None  # two reads run
+    planner.finish(a, missing(a.request), 0.3)
+    planner.finish(borrowed, missing(borrowed.request), 0.3)
+    b = planner.pick(0.3, data)
     assert b is not None
     # Up to now no signal is known: the signal track has nothing to read.
-    assert planner.pick(0.2, signals) is None
+    assert planner.pick(0.3, signals) is None
     # The search adds the signal list on its way; it runs in the signal
-    # track alongside.
-    planner.inventory.add(request_for_path("/signals"), 0.2)
-    s = planner.pick(0.2, signals)
+    # track alongside, and no further data point borrows its slot.
+    planner.inventory.add(request_for_path("/signals"), 0.3)
+    assert planner.pick(0.4, data) is None
+    s = planner.pick(0.4, signals)
     assert s is not None and s.request.path == "/signals" and s.track is signals
     assert planner.pick(0.5) is None  # two reads run
     planner.finish(b, missing(b.request), 0.5)

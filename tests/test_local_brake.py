@@ -587,26 +587,15 @@ def summary(intervals):
 
 
 @pytest.mark.parametrize(
-    ("setup", "after", "live_data", "live_signals"),
-    [
-        (0.06, 0.17, 153, 0),
-        (0.08, 0.2, 153, 0),
-        # LAT01: one data point read at a time; at 380 ms end to end the
-        # data point track carries about 150 reads a minute, the reference
-        # plant needs 50 beside 57 signals.
-        (0.1, 0.25, 50, 57),
-        (0.06, 0.17, 50, 57),
-    ],
+    ("setup", "after"),
+    [(0.06, 0.17), (0.08, 0.2), (0.1, 0.25)],
 )
-def test_live_values_hold_60_s_with_slow_home_assistant(
-    monkeypatch, setup, after, live_data, live_signals
-):
-    """The observed plant: 250-350 ms end to end, ~30 ms of it the gateway."""
+def test_live_values_hold_60_s_with_slow_home_assistant(monkeypatch, setup, after):
+    """The observed plant: 250-350 ms end to end, ~30 ms of it the gateway.
+    153 data points and no due signal: the data point track borrows the slot
+    of the signal track (LAT01)."""
     intervals, spacing = run_plant(
-        monkeypatch,
-        Profile(setup=setup, gateway=0.03, after=after),
-        live_data=live_data,
-        live_signals=live_signals,
+        monkeypatch, Profile(setup=setup, gateway=0.03, after=after)
     )
     median, p95, maximum = summary(intervals)
     assert median <= 60.5 and p95 <= 61.5 and maximum <= 66
@@ -618,8 +607,6 @@ def test_live_values_hold_60_s_in_the_keep_alive_fallback(monkeypatch):
     intervals, spacing = run_plant(
         monkeypatch,
         Profile(setup=0.15, gateway=0.03, after=0.17, kind=ConnectionKind.NEW),
-        live_data=50,
-        live_signals=57,
     )
     median, p95, maximum = summary(intervals)
     assert median <= 60.5 and p95 <= 61.5 and maximum <= 66
