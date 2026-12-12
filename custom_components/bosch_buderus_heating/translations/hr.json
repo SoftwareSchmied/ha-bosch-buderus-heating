@@ -4934,6 +4934,15 @@
               "authentication_error": "Autentifikacija nije uspjela",
               "unknown": "Nepoznato"
             }
+          },
+          "local_pause_reason": {
+            "name": "Razlog lokalne pauze",
+            "state": {
+              "rate_limited": "Dosegnuto ograničenje zahtjeva",
+              "service_unavailable": "Usluga nije dostupna",
+              "connection": "Nema veze ili odgovora",
+              "failure": "Druga greška"
+            }
           }
         }
       },

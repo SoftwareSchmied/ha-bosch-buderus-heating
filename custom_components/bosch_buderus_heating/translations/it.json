@@ -4934,6 +4934,15 @@
               "authentication_error": "Autenticazione non riuscita",
               "unknown": "Sconosciuto"
             }
+          },
+          "local_pause_reason": {
+            "name": "Motivo della pausa locale",
+            "state": {
+              "rate_limited": "Limite di richieste raggiunto",
+              "service_unavailable": "Servizio non disponibile",
+              "connection": "Nessuna connessione o risposta",
+              "failure": "Altro errore"
+            }
           }
         }
       },

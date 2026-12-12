@@ -4934,6 +4934,15 @@
               "authentication_error": "Overenie zlyhalo",
               "unknown": "Neznáme"
             }
+          },
+          "local_pause_reason": {
+            "name": "Dôvod lokálnej pauzy",
+            "state": {
+              "rate_limited": "Dosiahnutý limit požiadaviek",
+              "service_unavailable": "Služba nie je dostupná",
+              "connection": "Bez spojenia alebo bez odpovede",
+              "failure": "Iná chyba"
+            }
           }
         }
       },

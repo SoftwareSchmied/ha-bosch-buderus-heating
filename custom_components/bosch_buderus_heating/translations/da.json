@@ -4934,6 +4934,15 @@
               "authentication_error": "Godkendelse mislykkedes",
               "unknown": "Ukendt"
             }
+          },
+          "local_pause_reason": {
+            "name": "Årsag til lokal pause",
+            "state": {
+              "rate_limited": "Grænsen for anmodninger er nået",
+              "service_unavailable": "Tjenesten er ikke tilgængelig",
+              "connection": "Ingen forbindelse eller intet svar",
+              "failure": "Anden fejl"
+            }
           }
         }
       },

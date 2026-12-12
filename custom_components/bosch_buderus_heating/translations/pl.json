@@ -4934,6 +4934,15 @@
               "authentication_error": "Uwierzytelnianie nie powiodło się",
               "unknown": "Nieznane"
             }
+          },
+          "local_pause_reason": {
+            "name": "Przyczyna lokalnej przerwy",
+            "state": {
+              "rate_limited": "Osiągnięto limit żądań",
+              "service_unavailable": "Usługa niedostępna",
+              "connection": "Brak połączenia lub odpowiedzi",
+              "failure": "Inny błąd"
+            }
           }
         }
       },

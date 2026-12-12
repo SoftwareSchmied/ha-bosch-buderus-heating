@@ -4934,6 +4934,15 @@
               "authentication_error": "Todennus epäonnistui",
               "unknown": "Tuntematon"
             }
+          },
+          "local_pause_reason": {
+            "name": "Paikallisen tauon syy",
+            "state": {
+              "rate_limited": "Pyyntöraja saavutettu",
+              "service_unavailable": "Palvelu ei ole käytettävissä",
+              "connection": "Ei yhteyttä tai ei vastausta",
+              "failure": "Muu virhe"
+            }
           }
         }
       },

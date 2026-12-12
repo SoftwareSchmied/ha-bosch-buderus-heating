@@ -4934,6 +4934,15 @@
               "authentication_error": "Authenticatie mislukt",
               "unknown": "Onbekend"
             }
+          },
+          "local_pause_reason": {
+            "name": "Reden lokale pauze",
+            "state": {
+              "rate_limited": "Aanvraaglimiet bereikt",
+              "service_unavailable": "Service niet beschikbaar",
+              "connection": "Geen verbinding of geen antwoord",
+              "failure": "Andere fout"
+            }
           }
         }
       },

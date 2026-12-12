@@ -4934,6 +4934,15 @@
               "authentication_error": "Autentiseringen misslyckades",
               "unknown": "Okänd"
             }
+          },
+          "local_pause_reason": {
+            "name": "Orsak till lokal paus",
+            "state": {
+              "rate_limited": "Begränsningen för förfrågningar är nådd",
+              "service_unavailable": "Tjänsten är inte tillgänglig",
+              "connection": "Ingen anslutning eller inget svar",
+              "failure": "Annat fel"
+            }
           }
         }
       },

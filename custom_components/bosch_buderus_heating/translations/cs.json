@@ -4934,6 +4934,15 @@
               "authentication_error": "Ověření selhalo",
               "unknown": "Neznámé"
             }
+          },
+          "local_pause_reason": {
+            "name": "Důvod místní pauzy",
+            "state": {
+              "rate_limited": "Dosažen limit požadavků",
+              "service_unavailable": "Služba není dostupná",
+              "connection": "Bez spojení nebo bez odpovědi",
+              "failure": "Jiná chyba"
+            }
           }
         }
       },
