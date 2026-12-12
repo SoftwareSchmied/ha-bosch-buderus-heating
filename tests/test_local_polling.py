@@ -838,8 +838,12 @@ def test_fixed_values_are_read_rarely_and_serial_numbers_never():
         request = signal_request(f"SC.InstallationDate.{part}")
         assert category(request) is PollClass.STATIC
         assert period(request, 60) == 86400
-    other = signal_request("SC.RTC.RelativeTimer")
+    other = signal_request("SRC.CUHP.HP1.DripPanTemp")
     assert category(other) is PollClass.LIVE and period(other, 60) == 60
+    # LAT01: a clock signal without a meaning of its own is read hourly.
+    clock = signal_request("SC.RTC.RelativeTimer")
+    assert category(clock) is PollClass.SYSTEM_METADATA
+    assert period(clock, 60) == 3600
     # A paired cloud reading still keeps the local reading at its pace.
     assert period(hourly, 60, 300) == 300
     # O47: device serial numbers are neither searched nor read.

@@ -4754,6 +4754,26 @@
       "gateway_clock_deviation": {
         "name": "Odstupanje sata pristupnika (izračunato)"
       },
+      "local_read_capacity": {
+        "name": "Iskorišteni lokalni kapacitet čitanja",
+        "state_attributes": {
+          "needed_starts_per_minute": {
+            "name": "Potrebna pokretanja čitanja u minuti"
+          },
+          "possible_starts_per_minute": {
+            "name": "Moguća pokretanja čitanja u minuti"
+          },
+          "start_gap_ms": {
+            "name": "Razmak između pokretanja (ms)"
+          },
+          "median_response_ms": {
+            "name": "Medijan vremena pristupnika (ms)"
+          },
+          "brake_active": {
+            "name": "Kočnica aktivna"
+          }
+        }
+      },
       "hybrid_active_heat_source": {
         "name": "Aktivni izvor topline",
         "state": {

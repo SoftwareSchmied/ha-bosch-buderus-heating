@@ -407,6 +407,41 @@ that the cloud keeps answering with old values for a gateway that hangs, so this
 case is not detected; if it happens, send the diagnostics file before restarting
 the gateway.
 
+## Local read capacity used
+
+Each gateway with a running K30/K40 local access has a diagnostic sensor
+**Local read capacity used** (in %, unique ID `<gateway>:local_read_capacity`).
+It is enabled by default: it sends no request of its own and helps to judge
+how much room the local access still has. It shows how much of the reads the
+integration allows itself per minute its local polling plan needs:
+
+- needed: the read starts per minute of the plan, 60 divided by the interval
+  of each reading it reads regularly (controller signals and other readings
+  alike, with the interval that applies now, so also the hourly pace of
+  signals whose entities are all disabled);
+- possible: 57 seconds (the last three seconds of each minute start no read)
+  divided by the current spacing between two starts, which follows the
+  answer times of the gateway and doubles while the latency brake is active
+  (see [local polling](local-polling.md));
+- shown: needed divided by possible, in whole percent.
+
+It is not the load of the gateway. Up to 100 % every local reading can be read
+on time. The value is not capped: above 100 % the plan no longer fits into a
+minute, and local readings arrive later than their interval. A value close to
+100 % leaves little room, for example for a slower gateway or another client
+at the gateway. Disabling local entities you do not need lowers it, because
+their signals are then read only hourly.
+
+The attributes show the read starts needed and possible per minute
+(`needed_starts_per_minute`, `possible_starts_per_minute`), the current
+spacing between two starts (`start_gap_ms`), the median gateway time of the
+recent reads (`median_response_ms`) and whether the brake is active
+(`brake_active`). The sensor follows the updates of its gateway. It is
+created once a local access runs and is unavailable while it does not run;
+a gateway without a K30/K40 local access (also one with an iCom local access)
+does not get it. The [diagnostics](diagnostics.md) report the same figures
+under `read_capacity`.
+
 ## Faults and notifications
 
 Fault entities are created once per gateway and become available when at least
@@ -1241,6 +1276,30 @@ other systems may report values where the confirmed installation shows none.
 Identifiers, addresses, network and privacy data are never entities, nor are
 structures without a single value that feed other features (for example the
 zone configuration or the device lists).
+
+Controller signals (`/signals/…`) take the gateway about ten times as long to
+answer as other readings. Most are read every minute: every state that can
+show a short event (compressor, defrost, valves, heaters, pumps and relays,
+hot water runs, blocks, alarms, the smart grid mode, cooling active) and every
+measurement. Signals that cannot show a short event are read less often, for
+every heating circuit, hot water circuit and heat pump alike: clocks without a
+meaning of their own and fixed wiring (`SRC.RelativeTime`,
+`SC.RTC.RelativeTimer`, `SRC.CUHP.PC0ConnectedToLIN` to
+`PC2ConnectedToLIN`, `GWEEBUS.CommissioningStatus`) every hour; the holiday
+states (`SC.HolidayNew.1.State` to `8`, `SC.HC1.HolidayMode`,
+`SC.DHW1.HolidayModeNew`, `SC.DHW1.HolidayAutoTD`), setpoints and limits
+(`SC.HC1.FlowTempSetp`, `SC.HC1.MaxFlowTempSetp`,
+`SC.HC1.RTSD.CurrentRoomTempSetp`, `SRC.HC1.FlowCtrl.ReqFlowTemp`, the
+energy management supply setpoints, the minimum cooling supply setpoint),
+the damped outdoor temperature, the run-time and start counters
+(`SRC.CUHP.Stats.ControlUnit`, `SRC.CUHP.HP1.Stats.…`), the season and
+silent mode, `SC.HC1.FPD.Active`, `SC.HC1.RTSD.PreventionEcoModeActive`,
+the EEBus status and the
+compressor start temperature every 5 minutes. A longer interval set for the
+local access applies to them as well, and a signal whose entities are all
+disabled is read hourly. A counter misses nothing; its history only gets
+fewer points. After a setpoint changes, *Supply above setpoint (calculated)*
+can use the previous setpoint for up to 5 minutes.
 
 With a local access, some readings exist only locally on many systems: the
 cloud does not offer them, but the local access reads them anyway with its

@@ -51,6 +51,16 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Was Schema 55 ergänzt
+
+Schema 55 ergänzt bei jedem lokalen Zugang unter `connections[].local[]`
+(K30/K40) `read_capacity`: wie viel der möglichen lokalen Lesestarts der
+Leseplan braucht, derselbe Wert wie der Sensor *Lokale Lesekapazität belegt*
+(siehe [lokale Lesekapazität](entities.de.md#local-read-capacity-used)), mit
+`percent`, `needed_starts_per_minute`, `possible_starts_per_minute`,
+`start_gap_ms`, `median_response_ms` und `brake_active`; `null`, solange
+der lokale Zugang nicht läuft. Nur Zahlen, kein Pfad und kein Wert.
+
 ### Was Schema 54 ergänzt
 
 Schema 54 zählt eine lokale Antwort, die den Marker eines fehlenden Fühlers

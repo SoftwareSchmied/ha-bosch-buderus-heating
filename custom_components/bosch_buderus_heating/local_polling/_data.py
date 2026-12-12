@@ -435,9 +435,51 @@ ANCHORS: tuple[str, ...] = (
 )
 
 # Signals whose class differs from the one of ``/signals/{signalId}`` (O43):
-# the parts of the installation date never change.
+# the parts of the installation date never change. LAT01: a reading of a
+# signal takes the gateway about ten times as long as one of a resource path,
+# so signals that cannot show a short event are read less often. Everything
+# not listed (every state that can show a short event, such as the
+# compressor, defrost, valves, heaters, pumps, relays, hot water runs, blocks,
+# alarms, the smart grid mode, and every measurement) stays live (60 s).
+# ``{n}`` stands for the number of a circuit, heat pump, pump or holiday slot
+# (one or two digits), so every circuit and heat pump gets the class of number 1.
 SIGNAL_CLASSES: dict[str, str] = {
     "SC.InstallationDate.Day": "static",
     "SC.InstallationDate.Month": "static",
     "SC.InstallationDate.Year": "static",
+    # Clocks without a meaning of their own and fixed wiring: hourly.
+    "SRC.RelativeTime": "system_metadata",
+    "SC.RTC.RelativeTimer": "system_metadata",
+    "SRC.CUHP.PC{n}ConnectedToLIN": "system_metadata",
+    "GWEEBUS.CommissioningStatus": "system_metadata",
+    # Holiday states: they hold for days.
+    "SC.HolidayNew.{n}.State": "settings",
+    "SC.HC{n}.HolidayMode": "settings",
+    "SC.DHW{n}.HolidayModeNew": "settings",
+    "SC.DHW{n}.HolidayAutoTD": "settings",
+    # Setpoints and limits: they change seldom and then stay.
+    "SC.HC{n}.FlowTempSetp": "settings",
+    "SC.HC{n}.MaxFlowTempSetp": "settings",
+    "SC.HC{n}.RTSD.CurrentRoomTempSetp": "settings",
+    "SRC.HC{n}.FlowCtrl.ReqFlowTemp": "settings",
+    "SRC.CUHP.EM.UsedLowerFlowTempSetp": "settings",
+    "SRC.CUHP.EM.UsedUpperFlowTempSetp": "settings",
+    "SRC.CUHP.HP{n}.MinCoolingTempSetpoint": "settings",
+    # A damped (slow) calculated value.
+    "SC.DampOutdTemp": "diagnostics",
+    # Totals: a counter misses nothing, only its history gets coarser.
+    "SRC.CUHP.Stats.ControlUnit": "energy",
+    "SRC.CUHP.HP{n}.Stats.CompressorCH": "energy",
+    "SRC.CUHP.HP{n}.Stats.CompressorDHW": "energy",
+    "SRC.CUHP.HP{n}.Stats.CompressorCooling": "energy",
+    "SRC.CUHP.HP{n}.Stats.CompStartsCooling": "energy",
+    # Modes that hold for hours or days, and a value held at a start.
+    # SRC.CUHP.Cooling.Active stays live: the calculated activity and the
+    # current COP use it to tell a cooling run (see derived_activity).
+    "SC.SeasonOpt.Mode": "settings",
+    "SRC.CUHP.SilentModeActive": "settings",
+    "SC.HC{n}.FPD.Active": "settings",
+    "SC.HC{n}.RTSD.PreventionEcoModeActive": "settings",
+    "GWEEBUS.Status": "diagnostics",
+    "SRC.CUHP.HP{n}.CompressorStartTemp": "diagnostics",
 }

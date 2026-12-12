@@ -138,6 +138,7 @@ from .holidays import (
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
 from .icom_profile import is_icom_gateway
+from .local_capacity_sensor import track_local_read_capacity_sensor
 from .local_only import (
     MAX_STATES,
     LocalOnlyDefinition,
@@ -759,6 +760,7 @@ def _setup_entities(
         track_tariff_sensor(entry, coordinator, async_add_entities)
         track_heat_source_list_sensors(entry, coordinator, async_add_entities)
         track_clock_deviation_sensor(entry, coordinator, async_add_entities)
+        track_local_read_capacity_sensor(entry, coordinator, async_add_entities)
         track_radio_devices(entry, coordinator, async_add_entities, RadioSignalSensor)
         track_zone_radio_devices(
             entry, coordinator, async_add_entities, ZoneRadioSignalSensor
