@@ -37,7 +37,7 @@ from .local_credentials import (
     load_local_access,
 )
 from .local_pause_stats import PauseCounter
-from .local_polling.capacity import ReadCapacity
+from .local_polling.capacity import ReadLoad
 from .local_polling.inventory import Freshness
 from .local_polling.policy import PollClass, category, validate_interval
 from .local_polling.service import LocalPollingService, PollSnapshot
@@ -398,14 +398,18 @@ class LocalSource:
             and self.context.configuration_current
         )
 
-    def read_capacity(self) -> ReadCapacity | None:
-        """LAT01: the read capacity of the running polling plan, None while
-        the source does not run."""
-        reader = getattr(self.service, "read_capacity", None)
-        if not callable(reader) or not self.current():
+    def read_load_available(self) -> bool:
+        """LAT01: whether the load of the read tracks can be worked out now
+        (the polling plan runs); cheap, without working it out."""
+        return callable(getattr(self.service, "read_load", None)) and self.current()
+
+    def read_load(self) -> ReadLoad | None:
+        """LAT01: the load of the read tracks of the running polling plan,
+        None while the source does not run."""
+        if not self.read_load_available():
             return None
-        capacity = reader()
-        return capacity if isinstance(capacity, ReadCapacity) else None
+        load = self.service.read_load()  # type: ignore[union-attr]
+        return load if isinstance(load, ReadLoad) else None
 
     def diagnostics(self) -> dict[str, object]:
         """Describe ages and discovery without values, credentials or device IDs."""
@@ -439,7 +443,7 @@ class LocalSource:
         hourly = (
             self.hourly_counts() if snapshot else {"disabled": 0, "without_entity": 0}
         )
-        capacity = self.read_capacity()
+        load = self.read_load()
         return {
             "condition": state.condition.value if state else "unavailable",
             "identity_confirmed": state.identity_confirmed if state else False,
@@ -455,8 +459,8 @@ class LocalSource:
             "connection_reuse": reuse() if callable(reuse) else None,
             # T1: the spacing between starts and the latency brake.
             "start_spacing": spacing() if callable(spacing) else None,
-            # LAT01: how much of the possible starts the plan needs.
-            "read_capacity": capacity.diagnostics() if capacity is not None else None,
+            # LAT01: the load of each read track.
+            "read_load": load.diagnostics() if load is not None else None,
             "discovery_cursor": snapshot.discovery_cursor if snapshot else 0,
             "discovery_complete": snapshot.discovery_exhausted if snapshot else False,
             "discovery_pause_seconds": snapshot.discovery_pause_seconds

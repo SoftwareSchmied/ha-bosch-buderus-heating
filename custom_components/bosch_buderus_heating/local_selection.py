@@ -56,8 +56,9 @@ if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
     from .coordinator import ResourceSnapshot
     from .local_api.models import LocalObservation
-    from .local_polling.capacity import ReadCapacity
+    from .local_polling.capacity import ReadLoad
     from .local_state import LocalSourceState
+    from .managed_local import LocalSource
     from .pointt import Resource
     from .pointt.models import JsonValue
 
@@ -377,20 +378,35 @@ class LocalSelection:
             for binding_id in self._local_bindings()
         )
 
-    def read_capacity(self) -> ReadCapacity | None:
-        """LAT01: the read capacity of this target's running K30/K40 local
-        accesses; None without one (or while it does not run)."""
-        from .local_polling.capacity import ReadCapacity, combine
+    def _k40_sources(self) -> list[tuple[str, LocalSource]]:
+        """The drivers of this target's local bindings that poll a K40/MX400
+        local access (LAT01); never an iCom or another driver."""
+        from .managed_local import LocalSource
 
-        found: list[ReadCapacity] = []
         drivers = getattr(self._runtime, "source_driver", None)
         if not callable(drivers):
-            return None
-        for binding_id in self._local_bindings():
-            reader = getattr(drivers(binding_id), "read_capacity", None)
-            if callable(reader) and isinstance(capacity := reader(), ReadCapacity):
-                found.append(capacity)
-        return combine(found)
+            return []
+        return [
+            (binding_id, driver)
+            for binding_id in self._local_bindings()
+            if isinstance(driver := drivers(binding_id), LocalSource)
+        ]
+
+    def read_load_available(self) -> bool:
+        """LAT01: whether a K40/MX400 local access of this target runs, so the
+        load of its read tracks can be worked out; without working it out."""
+        return any(driver.read_load_available() for _, driver in self._k40_sources())
+
+    def read_load(self) -> ReadLoad | None:
+        """LAT01: the load of the read tracks of this target's running
+        K40/MX400 local accesses; None without one (or while none runs)."""
+        from .local_polling.capacity import combine
+
+        return combine(
+            load
+            for _, driver in self._k40_sources()
+            if (load := driver.read_load()) is not None
+        )
 
     def subscribe_states(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call ``listener`` when the state of a local access changes (a pause,

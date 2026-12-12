@@ -1,12 +1,16 @@
-"""LAT01: how much of the reads a minute allows the local polling plan needs.
+"""LAT01: how much of a minute the local polling plan needs, per read track.
 
-The value is a planning figure, not a load of the gateway: the starts per
-minute the regular plan needs (60 / target interval of each confirmed, active
-reading, signals and resource paths alike, as the planner schedules them)
-over the starts a minute allows (the 60 seconds of a section without its
-reserve, divided by the current spacing between two starts, including the
-latency brake). Above 100 % the plan no longer fits into the minute and the
-readings fall behind their intervals. Nothing here sends a request.
+Each track (controller signals, other data points) reads one value at a time.
+The load of a track is a planning figure: the starts per minute its regular
+plan needs (60 / target interval of each confirmed, active reading of the
+track, as the planner schedules them) times the time one read occupies the
+track, over the 57 seconds of a minute in which reads start (the 60 seconds
+of a section without its reserve). One read occupies its track for the
+current spacing between two starts of the track (latency brake included), or
+for the average time its recent reads took end to end (from their start until
+their result was handled) when that is longer. Above 100 % the plan of the
+track no longer fits into the minute and its readings fall behind their
+intervals. Nothing here sends a request.
 """
 
 from __future__ import annotations
@@ -14,52 +18,96 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from ..local_budget import TRACKS, ReadTrack, track_for
 from .inventory import ResourceInventory
 from .policy import SECTION_RESERVE
 
 SECTION_SECONDS = 60.0
+USABLE_SECONDS = SECTION_SECONDS - SECTION_RESERVE
+
+
+def _milliseconds(value: float | None) -> float | None:
+    return round(value * 1000, 1) if value is not None else None
 
 
 @dataclass(frozen=True, slots=True)
-class ReadCapacity:
-    """Fixed figures only: no path, value or identifier."""
+class TrackLoad:
+    """Fixed figures of one track only: no path, value or identifier."""
 
-    # Starts per minute the plan needs and the minute allows.
+    # Starts per minute the plan of the track needs.
     needed: float
-    possible: float
-    # The current spacing between two starts and the median gateway time of
-    # the recent reads, in seconds (None before the first answer).
+    # The current spacing between two starts of the track (brake included),
+    # the average gateway time and the average end-to-end time of its recent
+    # reads, in seconds (None before the first answer).
     start_gap: float
-    median_response: float | None
-    brake_active: bool
+    average_response: float | None
+    average_read: float | None
+
+    @property
+    def occupied(self) -> float:
+        """How long one read occupies the track, in seconds."""
+        return max(self.start_gap, self.average_read or 0.0)
 
     @property
     def percent(self) -> int:
-        """The share of the possible starts the plan needs, not capped at 100."""
-        return round(self.needed / self.possible * 100) if self.possible > 0 else 0
+        """The share of a minute the track needs, not capped at 100."""
+        return round(self.needed * self.occupied / USABLE_SECONDS * 100)
 
-    def attributes(self) -> dict[str, object]:
-        return {
-            "needed_starts_per_minute": round(self.needed, 1),
-            "possible_starts_per_minute": round(self.possible, 1),
-            "start_gap_ms": round(self.start_gap * 1000),
-            "median_response_ms": round(self.median_response * 1000, 1)
-            if self.median_response is not None
-            else None,
-            "brake_active": self.brake_active,
-        }
+    @property
+    def response_ms(self) -> int | None:
+        """The average gateway time in whole milliseconds."""
+        return (
+            round(self.average_response * 1000)
+            if self.average_response is not None
+            else None
+        )
+
+    @property
+    def spacing_ms(self) -> int:
+        """The current spacing between two starts in whole milliseconds."""
+        return round(self.start_gap * 1000)
 
     def diagnostics(self) -> dict[str, object]:
-        return {"percent": self.percent, **self.attributes()}
+        return {
+            "percent": self.percent,
+            "needed_starts_per_minute": round(self.needed, 1),
+            "start_gap_ms": self.spacing_ms,
+            "average_response_ms": _milliseconds(self.average_response),
+            "average_read_ms": _milliseconds(self.average_read),
+        }
 
 
-def needed_starts(inventory: ResourceInventory) -> float:
-    """Starts per minute of the regular plan: each confirmed, active reading
-    with its current target interval (class, setting, paired cloud and the
-    hourly rule for unused signals included)."""
+@dataclass(frozen=True, slots=True)
+class ReadLoad:
+    """The load of both tracks of a running local access."""
+
+    signals: TrackLoad
+    data_points: TrackLoad
+    brake_active: bool
+
+    def track(self, track: ReadTrack) -> TrackLoad:
+        return self.signals if track is ReadTrack.SIGNALS else self.data_points
+
+    def diagnostics(self) -> dict[str, object]:
+        return {
+            "brake_active": self.brake_active,
+            **{track.value: self.track(track).diagnostics() for track in TRACKS},
+        }
+
+
+def needed_starts(
+    inventory: ResourceInventory, track: ReadTrack | None = None
+) -> float:
+    """Starts per minute of the regular plan of ``track`` (both without one):
+    each confirmed, active reading with its current target interval (class,
+    setting, paired cloud and the hourly rule for unused signals included)."""
     total = 0.0
     for record in inventory.records.values():
         if not record.confirmed or not record.active:
+            continue
+        if track is not None and track_for(record.request.definition.template) is not (
+            track
+        ):
             continue
         interval = inventory.period(record.request)
         if interval:
@@ -67,27 +115,29 @@ def needed_starts(inventory: ResourceInventory) -> float:
     return total
 
 
-def possible_starts(start_gap: float) -> float:
-    """Starts a minute allows with this spacing between two starts."""
-    usable = SECTION_SECONDS - SECTION_RESERVE
-    return usable / start_gap if start_gap > 0 else 0.0
+def _combine_track(items: list[TrackLoad]) -> TrackLoad:
+    responses = [item.average_response for item in items]
+    reads = [item.average_read for item in items]
+    return TrackLoad(
+        needed=sum(item.needed for item in items),
+        start_gap=max(item.start_gap for item in items),
+        average_response=max(
+            (value for value in responses if value is not None), default=None
+        ),
+        average_read=max((value for value in reads if value is not None), default=None),
+    )
 
 
-def combine(parts: Iterable[ReadCapacity]) -> ReadCapacity | None:
-    """Several local accesses of one gateway share its spacing: their needs
-    add up, the widest spacing counts."""
+def combine(parts: Iterable[ReadLoad]) -> ReadLoad | None:
+    """Several local accesses of one gateway share its tracks: their needs
+    add up, the widest spacing and the longest times count."""
     items = list(parts)
     if not items:
         return None
     if len(items) == 1:
         return items[0]
-    medians = [
-        item.median_response for item in items if item.median_response is not None
-    ]
-    return ReadCapacity(
-        needed=sum(item.needed for item in items),
-        possible=min(item.possible for item in items),
-        start_gap=max(item.start_gap for item in items),
-        median_response=max(medians) if medians else None,
+    return ReadLoad(
+        signals=_combine_track([item.signals for item in items]),
+        data_points=_combine_track([item.data_points for item in items]),
         brake_active=any(item.brake_active for item in items),
     )
