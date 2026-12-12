@@ -436,7 +436,8 @@ signals one after the other, the **data point track** every other reading.
   read spacing or, when longer, for the average time its last 32 reads took
   from their start until Home Assistant had handled their result. Not capped:
   above 100 % the plan of the track no longer fits into a minute and its
-  readings arrive later than their interval;
+  readings arrive later than their interval. The data point track counts one
+  slot, even while it borrows the slot of the idle signal track;
 - response time: the average gateway time of the last 32 reads of the track,
   from sending the request until the answer arrives (unknown before the first
   answer);

@@ -496,8 +496,10 @@ class ClaimingClient:
         self.calls = []
         self.hold = asyncio.Event()
 
-    async def read(self, request, **_options):
-        lease = self.budget.claim(track=track_for(request.definition.template))
+    async def read(self, request, *, borrow=False, **_options):
+        lease = self.budget.claim(
+            track=track_for(request.definition.template), borrow=borrow
+        )
         if lease is None:
             return ReadResult(request, ReadState.DEFERRED, problem=ReadProblem.BUSY)
         self.calls.append((self.clock(), request))
@@ -621,11 +623,14 @@ async def test_service_looks_again_shortly_while_another_reader_holds_a_track(
     clock.now = 1000.0
     polling, reader = service(clock)
     overdue(polling, clock(), REQUEST)
+    # Another reader holds both slots (a read-back of each track).
     foreign = polling.budget.claim()
+    other = polling.budget.claim(track=ReadTrack.SIGNALS)
     clock.advance(1)
     assert await polling._step() == pytest.approx(module.BUSY_WAIT)
     assert not reader.calls
     polling.budget.release(foreign)
+    polling.budget.release(other)
     await polling._step()
     await asyncio.sleep(0)
     assert len(reader.calls) == 1

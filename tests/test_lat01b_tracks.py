@@ -72,6 +72,7 @@ DASH = "\u2013"
 DATA_POINT = request_for_path("/heatSources/actualSupplyTemperature")
 OTHER_POINT = request_for_path("/heatSources/returnTemperature")
 SIGNAL_LIST = request_for_path("/signals")
+THIRD_POINT = request_for_path("/heatingCircuits/hc2/currentRoomSetpoint")
 
 
 def signal(name="SRC.OutdoorTemp"):
@@ -353,8 +354,128 @@ async def test_service_measures_the_end_to_end_time_of_its_reads(service):
     load = polling.read_load()
     assert load.data_points.needed == pytest.approx(1.0)
     assert load.data_points.average_read == pytest.approx(0.35)
-    # 1 start a minute x 350 ms (longer than the 200 ms spacing) / 57 s.
+    # 1 start a minute x 350 ms (longer than the 100 ms spacing) / 57 s.
     assert load.data_points.percent == round(0.35 / 57 * 100)
+
+
+# ------------------------------------------- borrowing the signal slot
+
+
+def test_the_data_point_track_borrows_the_slot_of_an_idle_signal_track():
+    clock = Clock()
+    budget = LocalReadBudget(CONTEXT, clock=clock)
+    first = budget.claim(track=DATA)
+    clock.advance(MINIMUM_START_GAP)
+    assert budget.claim(track=DATA) is None  # without borrowing: one per track
+    second = budget.claim(track=DATA, borrow=True)
+    assert second is not None and second.borrowed and not first.borrowed
+    budget.check_lease(second)  # admitted, not deferred
+    # Never more than two reads: no signal, no third data point.
+    clock.advance(MINIMUM_START_GAP)
+    assert budget.claim(track=SIGNALS) is None
+    assert budget.claim(track=DATA, borrow=True) is None
+    budget.release(first)
+    # The freed slot is open for a signal.
+    assert budget.claim(track=SIGNALS) is not None
+
+
+def test_borrowing_keeps_the_spacing_of_the_data_point_track():
+    clock = Clock()
+    budget = LocalReadBudget(CONTEXT, clock=clock)
+    assert budget.claim(track=DATA) is not None
+    assert budget.claim(track=DATA, borrow=True) is None
+    clock.advance(MINIMUM_START_GAP / 2)
+    assert budget.claim(track=DATA, borrow=True) is None
+    clock.advance(MINIMUM_START_GAP / 2)
+    assert budget.claim(track=DATA, borrow=True) is not None
+
+
+def test_never_two_signals_and_no_borrowing_beside_a_signal():
+    clock = Clock()
+    budget = LocalReadBudget(CONTEXT, clock=clock)
+    assert budget.claim(track=SIGNALS) is not None
+    clock.advance(MAXIMUM_START_GAP)
+    assert budget.claim(track=SIGNALS, borrow=True) is None
+    assert budget.busy_for(SIGNALS, borrow=True)
+    data = budget.claim(track=DATA, borrow=True)  # its own slot
+    assert data is not None and not data.borrowed
+    clock.advance(MAXIMUM_START_GAP)
+    assert budget.claim(track=DATA, borrow=True) is None  # two reads run
+
+
+def _borrowing_planner(signal_due):
+    inventory = ResourceInventory(CONTEXT.identity)
+    inventory.signal_ids = frozenset({"SRC.OutdoorTemp"})
+    planner = PollPlanner(inventory, 0)
+    no_discovery(planner)
+    for request, due in (
+        (DATA_POINT, 0),
+        (OTHER_POINT, 0),
+        (THIRD_POINT, 0),
+        (signal(), signal_due),
+    ):
+        record = inventory.add(request, 0)
+        inventory.accept(success(request, 0), 0)
+        record.due = due
+    return planner
+
+
+def test_planner_lends_the_signal_slot_only_while_signals_have_no_work():
+    planner = _borrowing_planner(signal_due=30)
+    first = planner.pick(1, DATA)
+    assert first is not None
+    assert planner.pick(1.05, DATA) is None  # the spacing of the track
+    second = planner.pick(1.1, DATA)
+    assert second is not None and second.borrow
+    assert planner.pick(1.2, DATA) is None and planner.pick(1.2) is None
+    # A signal that becomes due stops the lending ...
+    planner.finish(first, success(first.request, 1.3), 1.3)
+    planner.inventory.records[signal().target].due = 1.3
+    assert not planner.may_borrow(1.3)
+    assert planner.pick(1.3, DATA) is None
+    # ... and takes the slot that became free.
+    work = planner.pick(1.3)
+    assert work is not None and work.track is SIGNALS
+    assert planner.pick(1.4, SIGNALS) is None  # never two signals
+    assert planner.pick(1.4) is None  # never more than two reads
+
+
+def test_no_lending_while_a_signal_runs_or_is_asked_for():
+    planner = _borrowing_planner(signal_due=0)
+    assert not planner.may_borrow(1)  # a regular signal is due
+    work = planner.pick(1, SIGNALS)
+    data = planner.pick(1, DATA)
+    assert work is not None and data is not None and not data.borrow
+    assert not planner.may_borrow(1.1)  # a signal read runs
+    planner.finish(work, success(work.request, 1.2), 1.2)
+    assert planner.may_borrow(1.2)
+    planner.explicit((signal(),), 1.2)
+    assert not planner.may_borrow(1.2)  # an explicit signal read is asked for
+    assert planner.pick(1.3, DATA) is None
+
+
+async def test_service_borrows_the_signal_slot_for_data_points(service):
+    clock = Clock()
+    clock.now = 1000.0
+    polling, reader = service(clock)
+    for request in (DATA_POINT, OTHER_POINT, THIRD_POINT):
+        polling.inventory.add(request, clock() - 120)
+        polling.inventory.accept(success(request, clock() - 100), clock() - 100)
+        polling.inventory.records[request.target].due = clock() - 1
+    await polling._step()
+    await asyncio.sleep(0)
+    assert len(reader.calls) == 1
+    clock.advance(MINIMUM_START_GAP)
+    await polling._step()
+    await asyncio.sleep(0)
+    assert len(reader.calls) == 2
+    leases = polling.budget._state.root().leases
+    assert sum(lease.borrowed for lease in leases) == 1
+    clock.advance(MINIMUM_START_GAP)
+    await polling._step()
+    await asyncio.sleep(0)
+    assert len(reader.calls) == 2  # never more than two reads
+    reader.hold.set()
 
 
 # ------------------------------------------------------------ the load

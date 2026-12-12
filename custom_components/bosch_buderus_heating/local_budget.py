@@ -47,7 +47,8 @@ MINIMUM_RETRY_SECONDS = 0.2
 BRAKE_SECONDS = 300.0
 RESPONSE_WINDOW = 32
 BRAKE_REASONS = frozenset({"timeout", "server_error"})
-# LAT01: at most two reads at once, at most one per track.
+# LAT01: at most two reads at once, at most one per track; the data point
+# track may borrow the slot of the signal track while that has no work.
 MAXIMUM_PARALLEL = 2
 MAXIMUM_PER_TRACK = 1
 SETUP_WAIT_LIMIT = 120.0
@@ -188,6 +189,8 @@ class BudgetLease:
     # LAT01: the track of a read; None for a set-up operation, which holds
     # both tracks.
     track: ReadTrack | None = None
+    # LAT01: a second data point read in the slot of the signal track.
+    borrowed: bool = False
 
 
 class LocalReadBudget:
@@ -218,13 +221,25 @@ class LocalReadBudget:
         if self._manager is not None:
             self._manager.check_ready()
 
-    def busy_for(self, track: ReadTrack) -> bool:
+    def busy_for(self, track: ReadTrack, *, borrow: bool = False) -> bool:
         """No read of ``track`` can start now: one of it runs, two reads run,
-        or a set-up operation runs or waits (LAT01)."""
+        or a set-up operation runs or waits (LAT01).
+
+        ``borrow``: the caller knows the signal track has no work, so a
+        second data point read may use its slot while no signal read runs.
+        Never two signal reads, never more than two reads.
+        """
         state = self._state.root()
+        limit = MAXIMUM_PER_TRACK
+        if (
+            borrow
+            and track is ReadTrack.DATA_POINTS
+            and not any(lease.track is ReadTrack.SIGNALS for lease in state.leases)
+        ):
+            limit += 1
         return (
             len(state.leases) >= MAXIMUM_PARALLEL
-            or sum(lease.track is track for lease in state.leases) >= MAXIMUM_PER_TRACK
+            or sum(lease.track is track for lease in state.leases) >= limit
             or any(lease.exclusive for lease in state.leases)
             or state.exclusive_waiters > 0
         )
@@ -408,18 +423,27 @@ class LocalReadBudget:
         *,
         exclusive: bool = False,
         track: ReadTrack = ReadTrack.DATA_POINTS,
+        borrow: bool = False,
     ) -> BudgetLease | None:
         """Admit a read of ``track``, or a set-up operation (``exclusive``)
-        that holds both tracks; None when it cannot start now."""
+        that holds both tracks; None when it cannot start now. ``borrow``:
+        see ``busy_for``; the spacing of the track holds between all its
+        starts."""
         self._usable()
         state = self._state.root()
         now = self._clock()
         held = tuple(state.tracks) if exclusive else (track,)
         if max(
             state.pause_until, *(state.tracks[key].admission_at for key in held)
-        ) > now or (state.leases if exclusive else self.busy_for(track)):
+        ) > now or (state.leases if exclusive else self.busy_for(track, borrow=borrow)):
             return None
-        lease = BudgetLease(state, exclusive, track=None if exclusive else track)
+        lease = BudgetLease(
+            state,
+            exclusive,
+            track=None if exclusive else track,
+            borrowed=not exclusive
+            and any(other.track is track for other in state.leases),
+        )
         state.leases.add(lease)
         for key in held:
             state.tracks[key].admission_at = now + self.start_gap(now, track=key)
@@ -441,6 +465,7 @@ class LocalReadBudget:
             or lease not in admitted[:MAXIMUM_PARALLEL]
             or (
                 lease.track is not None
+                and not lease.borrowed
                 and any(
                     other.track is lease.track and other.sequence < lease.sequence
                     for other in admitted

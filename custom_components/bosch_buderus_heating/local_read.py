@@ -733,13 +733,14 @@ class LocalReadClient:
         )
 
     async def read(
-        self, request: ReadRequest, *, unconfirmed: bool = False
+        self, request: ReadRequest, *, unconfirmed: bool = False, borrow: bool = False
     ) -> ReadResult:
         """Read once or report deferral immediately. Never queue or retry here.
 
         ``unconfirmed``: the path never gave a value (a search read of the
         polling service); a single server error is then an error of this path
-        only (P80).
+        only (P80). ``borrow``: the polling service knows the signal track has
+        no work; a data point read may then use its slot (LAT01).
         """
         self._current()
         self._count(calls=1)
@@ -749,9 +750,9 @@ class LocalReadClient:
         # LAT01: a signal waits only for the previous signal, any other
         # reading only for the previous one of its own track.
         track = track_for(request.definition.template)
-        busy = self._budget.busy_for(track)
+        busy = self._budget.busy_for(track, borrow=borrow)
         try:
-            lease = self._budget.claim(track=track)
+            lease = self._budget.claim(track=track, borrow=borrow)
         except BudgetDeferred:
             lease = None
         except LocalBudgetError as error:

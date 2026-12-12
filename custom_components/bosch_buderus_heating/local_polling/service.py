@@ -83,7 +83,7 @@ def _below_minimum_firmware(observation: object) -> bool:
 
 class ReadClient(Protocol):
     async def read(
-        self, request: ReadRequest, *, unconfirmed: bool = False
+        self, request: ReadRequest, *, unconfirmed: bool = False, borrow: bool = False
     ) -> ReadResult: ...
     async def close(self) -> None: ...
 
@@ -663,7 +663,9 @@ class LocalPollingService:
             # only this path (see local_read), unless two come in a row.
             record = self.inventory.records.get(work.request.target)
             result = await self.client.read(
-                work.request, unconfirmed=record is not None and not record.confirmed
+                work.request,
+                unconfirmed=record is not None and not record.confirmed,
+                borrow=work.borrow,
             )
             sent = result.http_requests > 0
             if self._closed or not self._current() or self._blocked or self._fault:
@@ -789,8 +791,11 @@ class LocalPollingService:
             # LAT01: up to one read per track starts in a pass, each under
             # the spacing of its own track.
             for track in TRACKS:
+                # LAT01: the data point track may borrow the slot of the idle
+                # signal track.
+                borrow = track is ReadTrack.DATA_POINTS and self.planner.may_borrow(now)
                 if (
-                    self.budget.busy_for(track)
+                    self.budget.busy_for(track, borrow=borrow)
                     or self.budget.start_wait(now, track=track) > 0
                 ):
                     continue
@@ -820,8 +825,11 @@ class LocalPollingService:
             current = self._clock()
             waits = []
             for track in TRACKS:
-                if self.budget.busy_for(track):
-                    if not self.planner.room(track):
+                borrow = track is ReadTrack.DATA_POINTS and self.planner.may_borrow(
+                    current
+                )
+                if self.budget.busy_for(track, borrow=borrow):
+                    if not self.planner.room(track, current):
                         continue
                     waits.append(BUSY_WAIT)
                     continue
