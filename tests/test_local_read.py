@@ -152,19 +152,19 @@ async def test_pacing_has_no_waiting_queue_and_counts_actual_header_time(
     async def slow_connection(*args, **kwargs):
         # Time spent before the request starts (address lookup, handshake).
         result = await resolve(*args, **kwargs)
-        clock.advance(0.125)
+        clock.advance(0.0625)
         return result
 
     monkeypatch.setattr(transport, "_resolve", slow_connection)
     transport_client, budget = client(binding, clock)
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-        clock.advance(0.0625)
+        clock.advance(0.03125)
         result = await transport_client.read(REQUEST)
         assert result.state is ReadState.DEFERRED and result.http_requests == 0
         assert result.stop_access and result.problem == ReadProblem.PAUSED
         assert len(seen) == 1 and transport_client.metrics.tls_inspections == 1
-        clock.advance(0.0625)
+        clock.advance(0.03125)
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
         assert len(seen) == 2 and budget.remaining_seconds == SPACING
 

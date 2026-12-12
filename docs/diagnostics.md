@@ -609,7 +609,7 @@ and contains only counts, durations and fixed codes:
 
 Each local access under `connections[].local[]` also reports `start_spacing`,
 the spacing between the starts of two local reads (see
-[local polling](local-polling.md)): `base_ms` (200), `brake_active`,
+[local polling](local-polling.md)): `base_ms` (100, the shortest spacing), `brake_active`,
 `brake_reason` (`timeout` or `server_error`), `brake_remaining_seconds` and,
 under `tracks`, for `signals` and `data_points`: `current_ms` (the spacing
 of the track in effect now), `average_response_ms` and `response_samples` (the

@@ -87,13 +87,13 @@ is shared by both tracks. Each canonical request can be in flight only once,
 including when explicit callers are waiting for a regular request. Missed
 intervals do not create additional queued copies.
 
-The shared gateway budget spaces the starts of each track by at least 200 ms,
+The shared gateway budget spaces the starts of each track by at least 100 ms,
 measured from the start of a read. The scheduler starts up to one read per
 track in a pass and waits exactly until the due work and the spacing of a track
 allow its next start; work that is already due starts as soon as the spacing
 of its track has passed. It also leaves the final three seconds of each
 60-second section for already started work. Under ideal response times this
-allows at most 285 starts per track and section. Setup operations hold both
+allows at most 570 starts per track and section. Setup operations hold both
 tracks and can reduce available capacity. Independent gateways use stable
 initial offsets between zero and five seconds. Cloud intervals are unchanged.
 
@@ -102,10 +102,12 @@ read: from sending the request headers until the response headers arrive.
 Setting up the connection (address check, certificate inspection, a new TCP
 and TLS connection), reading and decoding the body and other work of Home
 Assistant are not part of it, so a busy Home Assistant host or the handshakes
-after a fallback from kept connections do not slow the reads. The spacing is at
-least 1.5 times the average gateway time of the last 32 reads of its track,
-so the signal track (about 360 ms on a K40/MX400) runs at about 540 ms and
-the data point track (about 30 ms) at the base spacing; one slow answer
+after a fallback from kept connections do not slow the reads. The spacing of a
+track is the average gateway time of its last 32 reads plus a margin of half
+that average, at most 100 ms, and never less than 100 ms (also before the
+first answer). So the signal track (about 360 ms on a K40/MX400) runs at about
+460 ms and the data point track (about 30 ms) at 100 ms; an average of 80 ms
+gives 120 ms, 200 ms gives 300 ms and 600 ms gives 700 ms. One slow answer
 widens the spacing of its track at once. After a timeout on a new connection
 or a server error (5xx) the spacing of both tracks doubles for five minutes.
 It is never more than one second. A timeout on a kept connection is most likely a
@@ -126,9 +128,9 @@ One read occupies its track for the current spacing (brake included) or, when
 longer, for the average time its last 32 reads took end to end (from their
 start until their result was handled by Home Assistant). By calculation, the
 reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
-reads at 31 ms) uses about 54 % of the signal track and 18 % of the data point
-track, about 100 % and 35 % while the brake is active; with the end-to-end
-times of a typical Home Assistant host about 55–65 % and 26 %. Above 100 %
+reads at 31 ms) uses about 46 % of the signal track and 9 % of the data point
+track, about 92 % and 18 % while the brake is active; with the end-to-end
+times of a typical Home Assistant host about 60 % and 24 % (simulated). Above 100 %
 the plan of a track no longer fits into a minute and its readings arrive later
 than their interval.
 

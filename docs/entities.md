@@ -440,13 +440,14 @@ signals one after the other, the **data point track** every other reading.
 - response time: the average gateway time of the last 32 reads of the track,
   from sending the request until the answer arrives (unknown before the first
   answer);
-- read spacing: the current spacing between two starts of the track, 1.5
-  times that average and at least 200 ms, doubled while the latency brake is
-  active, at most 1 s.
+- read spacing: the current spacing between two starts of the track: that
+  average plus half of it, at most 100 ms more, and at least 100 ms; doubled
+  while the latency brake is active, at most 1 s.
 
 By calculation, the reference plant (57 signal reads a minute at 360 ms,
-50 data point reads at 31 ms) shows about 54 % signal load at a read spacing
-of 540 ms and about 18 % data point load at 200 ms.
+50 data point reads at 31 ms) shows about 46 % signal load at a read spacing
+of 460 ms and about 9 % data point load at 100 ms. With the end-to-end times
+of a typical Home Assistant host, a simulation gives about 60 % and 24 %.
 
 The sensors are disabled by default, have no attributes and send no request.
 They are worked out once a minute and written only when their value changed;

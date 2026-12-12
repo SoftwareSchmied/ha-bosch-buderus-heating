@@ -113,20 +113,20 @@ def test_each_track_has_its_own_spacing_from_the_average():
     for _ in range(32):
         budget.observe(0.36, track=SIGNALS)
         budget.observe(0.031, track=DATA)
-    assert budget.start_gap(track=SIGNALS) == pytest.approx(0.54)
+    assert budget.start_gap(track=SIGNALS) == pytest.approx(0.46)
     assert budget.start_gap(track=DATA) == MINIMUM_START_GAP
     assert budget.average_response(SIGNALS) == pytest.approx(0.36)
     # Starts are spaced per track: a data point starts right after a signal.
     first = budget.claim(track=SIGNALS)
     budget.release(first)
-    assert budget.start_wait(track=SIGNALS) == pytest.approx(0.54)
+    assert budget.start_wait(track=SIGNALS) == pytest.approx(0.46)
     assert budget.start_wait(track=DATA) == 0
     assert budget.claim(track=DATA) is not None
     # The average follows one slow answer at once (a median would not).
     budget.observe(2.0, track=SIGNALS)
-    expected = 1.5 * (31 * 0.36 + 2.0) / 32
+    expected = (31 * 0.36 + 2.0) / 32 + 0.1
     assert budget.start_gap(track=SIGNALS) == pytest.approx(expected)
-    assert budget.start_gap(track=SIGNALS) > 0.54 + 0.07
+    assert budget.start_gap(track=SIGNALS) > 0.46 + 0.05
     for _ in range(32):
         budget.observe(5.0, track=SIGNALS)
     assert budget.start_gap(track=SIGNALS) == MAXIMUM_START_GAP
@@ -139,10 +139,10 @@ def test_the_brake_and_a_pause_hold_for_both_tracks():
         budget.observe(0.36, track=SIGNALS)
     budget.brake("server_error")
     assert budget.brake_active
-    assert budget.start_gap(track=DATA) == pytest.approx(0.4)
-    assert budget.start_gap(track=SIGNALS) == pytest.approx(1.0)  # 1.08, capped
-    clock.advance(300)
     assert budget.start_gap(track=DATA) == pytest.approx(0.2)
+    assert budget.start_gap(track=SIGNALS) == pytest.approx(0.92)
+    clock.advance(300)
+    assert budget.start_gap(track=DATA) == pytest.approx(0.1)
     budget.defer(30)
     for track in TRACKS:
         assert budget.claim(track=track) is None
@@ -156,10 +156,37 @@ def test_the_spacing_without_the_brake_is_available_per_track():
     for _ in range(32):
         budget.observe(0.36, track=SIGNALS)
     budget.brake("timeout")
-    assert budget.start_gap(track=SIGNALS, braked=False) == pytest.approx(0.54)
-    assert budget.start_gap(track=DATA, braked=False) == pytest.approx(0.2)
-    assert budget.start_gap(track=SIGNALS) == pytest.approx(1.0)
-    assert budget.start_gap(track=DATA) == pytest.approx(0.4)
+    assert budget.start_gap(track=SIGNALS, braked=False) == pytest.approx(0.46)
+    assert budget.start_gap(track=DATA, braked=False) == pytest.approx(0.1)
+    assert budget.start_gap(track=SIGNALS) == pytest.approx(0.92)
+    assert budget.start_gap(track=DATA) == pytest.approx(0.2)
+
+
+@pytest.mark.parametrize(
+    ("average_ms", "spacing_ms"),
+    [
+        (31, 100),
+        (80, 120),
+        (200, 300),
+        (360, 460),
+        (600, 700),
+        (900, 1000),
+        (1500, 1000),
+        (None, 100),
+    ],
+)
+def test_the_spacing_is_the_average_plus_a_bounded_margin(average_ms, spacing_ms):
+    """Average + min(half of it, 100 ms), at least 100 ms, at most 1 s;
+    the brake doubles it, still at most 1 s."""
+    budget = LocalReadBudget(CONTEXT, clock=Clock())
+    if average_ms is not None:
+        for _ in range(32):
+            budget.observe(average_ms / 1000, track=SIGNALS)
+    assert round(budget.start_gap(track=SIGNALS) * 1000) == spacing_ms
+    budget.brake("timeout")
+    braked = min(1000, 2 * spacing_ms)
+    assert round(budget.start_gap(track=SIGNALS) * 1000) == braked
+    assert round(budget.start_gap(track=SIGNALS, braked=False) * 1000) == spacing_ms
 
 
 async def test_a_setup_operation_holds_both_tracks():
@@ -289,13 +316,13 @@ def test_new_candidates_come_only_in_the_data_point_track():
 
 def test_wheel_and_next_start_are_kept_per_track():
     planner = _planner()
-    planner.start_gaps[SIGNALS] = 0.54
+    planner.start_gaps[SIGNALS] = 0.46
     first = planner.pick(1, SIGNALS)
     data = planner.pick(1, DATA)
     assert first is not None and data is not None
     assert planner.next_starts == {
-        SIGNALS: pytest.approx(1.54),
-        DATA: pytest.approx(1.2),
+        SIGNALS: pytest.approx(1.46),
+        DATA: pytest.approx(1.1),
     }
     assert planner.wheels == {SIGNALS: 1, DATA: 1} and planner.wheel == 1
     planner.wheel = 7
@@ -334,28 +361,28 @@ async def test_service_measures_the_end_to_end_time_of_its_reads(service):
 
 
 def test_load_of_the_reference_plant_by_calculation():
-    signals = TrackLoad(57, 0.54, 0.36, None)
-    data = TrackLoad(50, 0.2, 0.031, None)
-    assert (signals.percent, data.percent) == (54, 18)
-    # With the brake: 1.08 s capped at 1 s, and 400 ms.
-    assert TrackLoad(57, 1.0, 0.36, None).percent == 100
-    assert TrackLoad(50, 0.4, 0.031, None).percent == 35
+    signals = TrackLoad(57, 0.46, 0.36, None)
+    data = TrackLoad(50, 0.1, 0.031, None)
+    assert (signals.percent, data.percent) == (46, 9)
+    # With the brake: 920 ms and 200 ms.
+    assert TrackLoad(57, 0.92, 0.36, None).percent == 92
+    assert TrackLoad(50, 0.2, 0.031, None).percent == 18
     # An end-to-end time longer than the spacing counts instead.
-    assert TrackLoad(50, 0.2, 0.031, 0.3).percent == 26
-    assert TrackLoad(57, 0.54, 0.36, 0.5).percent == 54
+    assert TrackLoad(50, 0.1, 0.031, 0.3).percent == 26
+    assert TrackLoad(57, 0.46, 0.36, 0.5).percent == 50
     assert (signals.response_ms, data.response_ms, signals.spacing_ms) == (
         360,
         31,
-        540,
+        460,
     )
 
 
 def test_load_is_not_capped_at_100():
     """A large plant: 150 signals a minute at 450 ms each."""
-    signals = TrackLoad(150, 1.5 * 0.45, 0.45, None)
-    assert signals.percent == 178
-    assert TrackLoad(120, 0.2, 0.03, None).percent == 42
-    assert TrackLoad(0, 0.2, None, None).percent == 0
+    signals = TrackLoad(150, 0.45 + 0.1, 0.45, None)
+    assert signals.percent == 145
+    assert TrackLoad(120, 0.1, 0.03, None).percent == 21
+    assert TrackLoad(0, 0.1, None, None).percent == 0
 
 
 def test_needed_starts_per_track():
@@ -663,7 +690,7 @@ async def test_running_local_access_reports_its_load_and_pause_reason(hass, prep
     assert selection.read_load() == load and selection.read_load_available()
     report = source.diagnostics()["read_load"]
     assert set(report) == {"brake_active", "signals", "data_points"}
-    assert report["data_points"]["start_gap_ms"] == 200
+    assert report["data_points"]["start_gap_ms"] == 100
     assert selection.local_pause_reason() is None
     await source.service.budget.pause(600, "rate_limited")
     source.service.wake()
@@ -756,8 +783,8 @@ def test_reference_plant_keeps_its_live_values_in_both_tracks(monkeypatch):
         p95 = statistics.quantiles(intervals, n=20)[-1]
         assert median <= 60.5 and p95 <= 61.5, (track, median, p95)
     tracks = result.spacing["tracks"]
-    assert 500 <= tracks["signals"]["current_ms"] <= 650
-    assert tracks["data_points"]["current_ms"] == 200
+    assert 450 <= tracks["signals"]["current_ms"] <= 550
+    assert tracks["data_points"]["current_ms"] == 100
     load = result.load
     print(
         "REFERENCE",
@@ -774,8 +801,8 @@ def test_reference_plant_keeps_its_live_values_in_both_tracks(monkeypatch):
             for track in TRACKS
         },
     )
-    assert 50 <= load.signals.percent <= 75
-    assert 15 <= load.data_points.percent <= 40
+    assert 40 <= load.signals.percent <= 75
+    assert 5 <= load.data_points.percent <= 40
     assert load.brake_active is False
     assert result.health["gateway_wait_by_track"]["signals"]["samples"] > 0
 
@@ -796,7 +823,7 @@ def test_a_slow_gateway_keeps_the_kept_alive_reads_braked_per_track(monkeypatch)
     )
     tracks = result.spacing["tracks"]
     assert tracks["signals"]["current_ms"] == 1000
-    assert tracks["data_points"]["current_ms"] == 200
+    assert tracks["data_points"]["current_ms"] == 100
     # 80 signals a minute at 1 s each no longer fit: visible as load.
     assert result.load.signals.percent > 100
     assert statistics.median(result.by_track[ReadTrack.DATA_POINTS]) <= 60.5
