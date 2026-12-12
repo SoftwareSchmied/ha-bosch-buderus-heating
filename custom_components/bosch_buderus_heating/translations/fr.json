@@ -4754,6 +4754,26 @@
       "gateway_clock_deviation": {
         "name": "Écart de l'horloge de la passerelle (calculé)"
       },
+      "local_read_capacity": {
+        "name": "Capacité de lecture locale utilisée",
+        "state_attributes": {
+          "needed_starts_per_minute": {
+            "name": "Démarrages de lecture nécessaires par minute"
+          },
+          "possible_starts_per_minute": {
+            "name": "Démarrages de lecture possibles par minute"
+          },
+          "start_gap_ms": {
+            "name": "Intervalle entre démarrages (ms)"
+          },
+          "median_response_ms": {
+            "name": "Temps médian de la passerelle (ms)"
+          },
+          "brake_active": {
+            "name": "Frein actif"
+          }
+        }
+      },
       "hybrid_active_heat_source": {
         "name": "Source de chaleur utilisée",
         "state": {

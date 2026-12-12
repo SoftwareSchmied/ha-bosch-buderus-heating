@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
     from .coordinator import ResourceSnapshot
     from .local_api.models import LocalObservation
+    from .local_polling.capacity import ReadCapacity
     from .local_state import LocalSourceState
     from .pointt import Resource
     from .pointt.models import JsonValue
@@ -375,6 +376,21 @@ class LocalSelection:
             self._runtime.local_state(binding_id)
             for binding_id in self._local_bindings()
         )
+
+    def read_capacity(self) -> ReadCapacity | None:
+        """LAT01: the read capacity of this target's running K30/K40 local
+        accesses; None without one (or while it does not run)."""
+        from .local_polling.capacity import ReadCapacity, combine
+
+        found: list[ReadCapacity] = []
+        drivers = getattr(self._runtime, "source_driver", None)
+        if not callable(drivers):
+            return None
+        for binding_id in self._local_bindings():
+            reader = getattr(drivers(binding_id), "read_capacity", None)
+            if callable(reader) and isinstance(capacity := reader(), ReadCapacity):
+                found.append(capacity)
+        return combine(found)
 
     def subscribe_states(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call ``listener`` when the state of a local access changes (a pause,

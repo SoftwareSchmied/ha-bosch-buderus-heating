@@ -4754,6 +4754,26 @@
       "gateway_clock_deviation": {
         "name": "Uhrabweichung des Gateways (berechnet)"
       },
+      "local_read_capacity": {
+        "name": "Lokale Lesekapazität belegt",
+        "state_attributes": {
+          "needed_starts_per_minute": {
+            "name": "Benötigte Lesestarts pro Minute"
+          },
+          "possible_starts_per_minute": {
+            "name": "Mögliche Lesestarts pro Minute"
+          },
+          "start_gap_ms": {
+            "name": "Startabstand (ms)"
+          },
+          "median_response_ms": {
+            "name": "Median der Gateway-Zeit (ms)"
+          },
+          "brake_active": {
+            "name": "Bremse aktiv"
+          }
+        }
+      },
       "hybrid_active_heat_source": {
         "name": "Aktiver Wärmeerzeuger",
         "state": {

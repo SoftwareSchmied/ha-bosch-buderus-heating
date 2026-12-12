@@ -18,6 +18,7 @@ from ..local_probe import ProbeContext, TransportFailure
 from ..local_read import BUDGET_CLOSED, ReadProblem, ReadResult, ReadState
 from ..local_state import LocalCondition
 from ..local_transport import StaleLocalRequest
+from .capacity import ReadCapacity, needed_starts, possible_starts
 from .inventory import RENEW_MARGIN, ResourceInventory, ResourceRecord, ResourceView
 from .planner import ExplicitOperation, PollPlanner, Work
 from .policy import start_offset
@@ -241,6 +242,22 @@ class LocalPollingService:
         if self.budget.pause_seconds:
             return LocalCondition.PAUSED
         return LocalCondition.READY
+
+    def read_capacity(self) -> ReadCapacity:
+        """LAT01: the starts per minute the plan needs and the minute allows
+        with the current spacing (brake included); no request."""
+        gap = self.budget.start_gap()
+        spacing = self.budget.start_spacing()
+        median = spacing.get("median_response_ms")
+        return ReadCapacity(
+            needed=needed_starts(self.inventory),
+            possible=possible_starts(gap),
+            start_gap=gap,
+            median_response=median / 1000
+            if isinstance(median, int | float) and not isinstance(median, bool)
+            else None,
+            brake_active=spacing.get("brake_active") is True,
+        )
 
     def snapshot(self) -> PollSnapshot:
         now = self._clock()

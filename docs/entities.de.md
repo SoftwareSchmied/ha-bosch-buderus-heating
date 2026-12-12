@@ -468,6 +468,46 @@ ein hängendes Gateway weiter mit alten Werten antwortet, dieser Fall wird
 daher nicht erkannt; falls er eintritt, schick die Diagnosedatei, bevor du das
 Gateway neu startest.
 
+## Lokale Lesekapazität belegt
+
+<a id="local-read-capacity-used"></a>
+
+Jedes Gateway mit einem laufenden lokalen K30/K40-Zugang hat einen
+Diagnosesensor **Lokale Lesekapazität belegt** (in %, eindeutige ID
+`<gateway>:local_read_capacity`). Er ist standardmäßig aktiviert: Er sendet
+keine eigene Anfrage und hilft einzuschätzen, wie viel Spielraum der lokale
+Zugang noch hat. Er zeigt, wie viel der Lesevorgänge, die sich die Integration
+pro Minute selbst erlaubt, ihr lokaler Leseplan braucht:
+
+- benötigt: die Lesestarts pro Minute des Plans, 60 geteilt durch das
+  Intervall jedes Werts, den er regelmäßig liest (Signale des Reglers und
+  andere Werte gleichermaßen, mit dem Intervall, das gerade gilt, also auch
+  dem stündlichen Takt von Signalen, deren Entitäten alle deaktiviert sind);
+- möglich: 57 Sekunden (in den letzten drei Sekunden jeder Minute startet kein
+  Lesevorgang) geteilt durch den aktuellen Abstand zwischen zwei Starts; er
+  richtet sich nach den Antwortzeiten des Gateways und verdoppelt sich,
+  solange die Latenzbremse aktiv ist (siehe [lokale Abfrage](local-polling.md));
+- angezeigt: benötigt geteilt durch möglich, in ganzen Prozent.
+
+Das ist nicht die Auslastung des Gateways. Bis 100 % kann jeder lokale Wert
+pünktlich gelesen werden. Der Wert ist nicht nach oben begrenzt: Über 100 %
+passt der Plan nicht mehr in eine Minute, und lokale Werte kommen später als
+ihr Intervall. Ein Wert nahe 100 % lässt wenig Reserve, zum Beispiel für ein
+langsameres Gateway oder einen weiteren Client am Gateway. Lokale Entitäten zu
+deaktivieren, die du nicht brauchst, senkt ihn, weil ihre Signale dann nur
+noch stündlich gelesen werden.
+
+Die Attribute zeigen die benötigten und möglichen Lesestarts pro Minute
+(`needed_starts_per_minute`, `possible_starts_per_minute`), den aktuellen
+Abstand zwischen zwei Starts (`start_gap_ms`), den Median der Gateway-Zeit
+der letzten Lesevorgänge (`median_response_ms`) und ob die Bremse aktiv ist
+(`brake_active`). Der Sensor folgt den Aktualisierungen seines Gateways. Er
+wird angelegt, sobald ein lokaler Zugang läuft, und ist nicht verfügbar,
+solange er nicht läuft; ein Gateway ohne lokalen K30/K40-Zugang (auch eines
+mit lokalem iCom-Zugang) bekommt ihn nicht. Die
+[Diagnosedaten](diagnostics.de.md) zeigen dieselben Zahlen unter
+`read_capacity`.
+
 ## Störungen und Meldungen
 
 <a id="faults-and-notifications"></a>
@@ -1385,6 +1425,31 @@ Installation keine zeigt. Kennungen, Adressen, Netzwerk- und Datenschutzdaten
 werden nie zu Entitäten, ebenso wenig Strukturen ohne einzelnen Wert, die
 andere Funktionen speisen (zum Beispiel die Zonenkonfiguration oder die
 Gerätelisten).
+
+Signale des Reglers (`/signals/…`) beantwortet das Gateway etwa zehnmal so
+langsam wie andere Werte. Die meisten werden jede Minute gelesen: jeder
+Zustand, der ein kurzes Ereignis zeigen kann (Kompressor, Abtauen, Ventile,
+Heizstäbe, Pumpen und Relais, Warmwasser-Vorgänge, Sperren, Alarme, der
+Smart-Grid-Modus, Kühlung aktiv), und jeder Messwert. Signale, die kein kurzes
+Ereignis zeigen können, werden seltener gelesen, für jeden Heizkreis,
+Warmwasserkreis und jede Wärmepumpe gleich: Uhren ohne eigene Aussage und feste
+Verdrahtung (`SRC.RelativeTime`, `SC.RTC.RelativeTimer`,
+`SRC.CUHP.PC0ConnectedToLIN` bis `PC2ConnectedToLIN`,
+`GWEEBUS.CommissioningStatus`) stündlich; die Urlaubszustände
+(`SC.HolidayNew.1.State` bis `8`, `SC.HC1.HolidayMode`,
+`SC.DHW1.HolidayModeNew`, `SC.DHW1.HolidayAutoTD`), Soll- und Grenzwerte
+(`SC.HC1.FlowTempSetp`, `SC.HC1.MaxFlowTempSetp`,
+`SC.HC1.RTSD.CurrentRoomTempSetp`, `SRC.HC1.FlowCtrl.ReqFlowTemp`, die
+Vorlaufsollwerte des Energiemanagements, der minimale Kühl-Vorlaufsollwert),
+die gedämpfte Außentemperatur, die Laufzeit- und Startzähler
+(`SRC.CUHP.Stats.ControlUnit`, `SRC.CUHP.HP1.Stats.…`), Saison- und
+Flüstermodus, `SC.HC1.FPD.Active`, `SC.HC1.RTSD.PreventionEcoModeActive`,
+der EEBus-Status und die Kompressor-Starttemperatur alle 5 Minuten. Ein für den
+lokalen Zugang eingestelltes längeres Intervall gilt auch für sie, und ein
+Signal, dessen Entitäten alle deaktiviert sind, wird stündlich gelesen. Ein
+Zähler verpasst nichts; sein Verlauf bekommt nur weniger Punkte. Nach einer
+Änderung des Sollwerts kann *Vorlauf über Sollwert (berechnet)* bis zu
+5 Minuten den vorherigen Sollwert verwenden.
 
 Mit einem lokalen Zugang gibt es auf vielen Anlagen einige Werte nur lokal:
 Die Cloud bietet sie nicht an, der lokale Zugang liest sie mit seinem

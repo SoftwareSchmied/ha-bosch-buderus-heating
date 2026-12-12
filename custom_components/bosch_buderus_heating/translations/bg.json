@@ -4754,6 +4754,26 @@
       "gateway_clock_deviation": {
         "name": "Отклонение на часовника на шлюза (изчислено)"
       },
+      "local_read_capacity": {
+        "name": "Използван локален капацитет за четене",
+        "state_attributes": {
+          "needed_starts_per_minute": {
+            "name": "Необходими стартирания на четене в минута"
+          },
+          "possible_starts_per_minute": {
+            "name": "Възможни стартирания на четене в минута"
+          },
+          "start_gap_ms": {
+            "name": "Интервал между стартиранията (ms)"
+          },
+          "median_response_ms": {
+            "name": "Медиана на времето на шлюза (ms)"
+          },
+          "brake_active": {
+            "name": "Спирачката е активна"
+          }
+        }
+      },
       "hybrid_active_heat_source": {
         "name": "Активен топлинен източник",
         "state": {

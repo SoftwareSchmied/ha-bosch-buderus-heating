@@ -145,7 +145,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 54
+DIAGNOSTICS_SCHEMA_VERSION = 55
 # X147: the first field of a device's diagnostics (English, like the rest).
 DEVICE_DIAGNOSTICS_NOTE = (
     "This file covers one device only. The paths, the answers of the gateway "

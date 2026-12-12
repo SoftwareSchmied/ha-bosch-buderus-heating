@@ -4,6 +4,14 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 55 adds `read_capacity` to each local access under
+`connections[].local[]` (K30/K40): how much of the possible local read starts
+the polling plan needs, the same figure as the sensor *Local read capacity
+used* (see [local read capacity](entities.md#local-read-capacity-used)), with
+`percent`, `needed_starts_per_minute`, `possible_starts_per_minute`,
+`start_gap_ms`, `median_response_ms` and `brake_active`; `null` while the
+local access is not running. Numbers only, no path or value.
+
 Schema 54 counts a local answer that is the marker of a sensor that is not
 there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
 [source selection](source-selection.md)). It adds `entry_structure` to the
@@ -601,7 +609,9 @@ spacing in effect now), `median_response_ms` and `response_samples` (the median
 **gateway time** of the last 32 answered reads and their number, which the
 latency brake follows; `null` before the first answer), `brake_active`,
 `brake_reason` (`timeout` or `server_error`) and `brake_remaining_seconds`. It
-is `null` while the local access is not running.
+is `null` while the local access is not running. Next to it, `read_capacity`
+(schema 55) relates the starts per minute the polling plan needs to those this
+spacing allows.
 
 The local access uses two kinds of times, always in milliseconds:
 

@@ -14,6 +14,17 @@ Other settings, energy values and radio diagnostics use 300 seconds. Counters
 and the gateway firmware use 900 seconds, as do room-device and zone metadata
 such as battery level and names; descriptive system metadata uses an hour;
 static identifiers and the installation date signals use a day.
+Controller signals are live values, except those that cannot show a short
+event: clocks without a meaning of their own and fixed wiring use an hour;
+holiday states, setpoints and limits, the damped outdoor temperature, run-time
+and start counters and long-lived modes use 300 seconds
+(`SIGNAL_CLASSES`; `{n}` in an entry stands for the number of a circuit,
+heat pump, pump or holiday slot, so every circuit gets the class of number 1).
+`SRC.CUHP.Cooling.Active` stays live because the calculated activity and the
+current COP use it. A signal answer takes the gateway about ten times as long
+as one of a resource path, so these classes leave room in each minute. No
+signal is a paired reading, so the cap of a paired cloud reading below never
+shortens these classes.
 The signal directory uses 900 seconds and participates in initial discovery.
 History and administration require explicit requests.
 The eight domains a power limitation affects
@@ -88,7 +99,9 @@ connection the gateway dropped; it only counts for the fallback from kept
 connections. A gateway that asks for a pause (429 or 503 with Retry-After), a
 connection failure and the fallback keep their own pauses and take
 precedence; the brake only widens the spacing between starts. The diagnostics
-report the current spacing and the brake under `start_spacing` and the phases
+report the current spacing and the brake under `start_spacing`, the share of
+the possible starts the plan needs under `read_capacity` (also the sensor
+*Local read capacity used*), and the phases
 of the reads under `response_phases`.
 
 The next read of a resource is due one interval after the previous read

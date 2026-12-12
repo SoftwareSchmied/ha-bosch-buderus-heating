@@ -5,6 +5,14 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Local access: read capacity as a sensor:** each gateway with a running K30/K40 local access gets the diagnostic sensor *Local read capacity used* (German *Lokale Lesekapazität belegt*), enabled by default. It shows in percent how much of the reads the integration allows itself per minute its local polling plan needs: the read starts per minute the plan needs over those the current spacing between two starts allows (latency brake included). It is not the load of the gateway; above 100 % the plan no longer fits into a minute and local values arrive later than their interval. The attributes show the read starts needed and possible per minute, the spacing, the median gateway time and whether the brake is active. The diagnostics report the same figures as `read_capacity` (schema 55). No additional requests. I tested this with simulated answers.
+
+### Changed
+
+- **K30/K40 local access: signals that cannot show a short event are read less often:** the gateway answers a controller signal about ten times as slowly as other readings, and on my plant the local reads filled about 96 % of what the integration allows itself per minute. Clocks without a meaning of their own and fixed wiring (relative time, LIN connection of the pumps, EEBus commissioning) are now read every hour; the holiday states, supply and room setpoints and limits, the damped outdoor temperature, the compressor run-time and start counters, the season and silent mode, the EEBus status and the compressor start temperature every 5 minutes, for every heating circuit, hot water circuit and heat pump alike. Every state that can show a short event (compressor, defrost, valves, heaters, pumps and relays, hot water runs, blocks, alarms, smart grid mode, cooling active) and every measurement stays at one minute. A longer interval set for the local access and the hourly pace of signals whose entities are all disabled still apply; nothing is read more often than before. By my calculation this saves about 30 reads per minute on my plant, and the plan would use about 75 % instead of 96 %; I have not measured this on the plant yet. After a setpoint change, *Supply above setpoint (calculated)* can use the previous setpoint for up to 5 minutes. I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-12
 
 > [!IMPORTANT]
