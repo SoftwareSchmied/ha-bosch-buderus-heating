@@ -4934,6 +4934,15 @@
               "authentication_error": "Preverjanje pristnosti ni uspelo",
               "unknown": "Neznano"
             }
+          },
+          "local_pause_reason": {
+            "name": "Razlog za lokalni premor",
+            "state": {
+              "rate_limited": "Dosežena omejitev zahtev",
+              "service_unavailable": "Storitev ni na voljo",
+              "connection": "Ni povezave ali odgovora",
+              "failure": "Druga napaka"
+            }
           }
         }
       },

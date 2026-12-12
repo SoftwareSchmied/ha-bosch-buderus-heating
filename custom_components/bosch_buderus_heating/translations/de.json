@@ -4934,6 +4934,15 @@
               "authentication_error": "Authentifizierung fehlgeschlagen",
               "unknown": "Unbekannt"
             }
+          },
+          "local_pause_reason": {
+            "name": "Grund der lokalen Pause",
+            "state": {
+              "rate_limited": "Anfragelimit erreicht",
+              "service_unavailable": "Dienst nicht verfügbar",
+              "connection": "Keine Verbindung oder keine Antwort",
+              "failure": "Sonstiger Fehler"
+            }
           }
         }
       },

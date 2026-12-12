@@ -68,6 +68,14 @@ _T = TypeVar("_T")
 # A current local reading and the binding of the local access that supplied it.
 type _Reading = tuple[str, LocalObservation]
 
+# LAT01: why a K40/MX400 local access pauses, as shown by the sensor
+# "Gateway reachable"; any other code of the budget shows as ``failure``.
+LOCAL_PAUSE_REASONS: Final = (
+    "rate_limited",
+    "service_unavailable",
+    "connection",
+    "failure",
+)
 # A written value whose local read-back does not arrive within this time is
 # counted as unchecked; regular reads continue unchanged.
 WRITE_CHECK_SECONDS = 600.0
@@ -407,6 +415,20 @@ class LocalSelection:
             for _, driver in self._k40_sources()
             if (load := driver.read_load()) is not None
         )
+
+    def local_pause_reason(self) -> str | None:
+        """LAT01: why a paused K40/MX400 local access of this target pauses (a
+        fixed code of ``LOCAL_PAUSE_REASONS``), None while none pauses."""
+        from .local_state import LocalCondition
+
+        for binding_id, driver in self._k40_sources():
+            state = self._runtime.local_state(binding_id)
+            if getattr(state, "condition", None) is not LocalCondition.PAUSED:
+                continue
+            reason = driver.pause_reason
+            if reason is not None:
+                return reason if reason in LOCAL_PAUSE_REASONS else "failure"
+        return None
 
     def subscribe_states(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call ``listener`` when the state of a local access changes (a pause,

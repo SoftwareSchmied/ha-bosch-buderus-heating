@@ -4934,6 +4934,15 @@
               "authentication_error": "Η ταυτοποίηση απέτυχε",
               "unknown": "Άγνωστο"
             }
+          },
+          "local_pause_reason": {
+            "name": "Αιτία τοπικής παύσης",
+            "state": {
+              "rate_limited": "Συμπληρώθηκε το όριο αιτημάτων",
+              "service_unavailable": "Η υπηρεσία δεν είναι διαθέσιμη",
+              "connection": "Χωρίς σύνδεση ή χωρίς απάντηση",
+              "failure": "Άλλο σφάλμα"
+            }
           }
         }
       },

@@ -4934,6 +4934,15 @@
               "authentication_error": "Удостоверяването е неуспешно",
               "unknown": "Неизвестно"
             }
+          },
+          "local_pause_reason": {
+            "name": "Причина за локалната пауза",
+            "state": {
+              "rate_limited": "Достигнат е лимитът на заявките",
+              "service_unavailable": "Услугата не е налична",
+              "connection": "Няма връзка или отговор",
+              "failure": "Друга грешка"
+            }
           }
         }
       },

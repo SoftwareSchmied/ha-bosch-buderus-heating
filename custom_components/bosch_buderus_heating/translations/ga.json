@@ -4934,6 +4934,15 @@
               "authentication_error": "Theip ar fhíordheimhniú",
               "unknown": "Anaithnid"
             }
+          },
+          "local_pause_reason": {
+            "name": "Cúis an tsosa áitiúil",
+            "state": {
+              "rate_limited": "Sroicheadh teorainn na n-iarratas",
+              "service_unavailable": "Níl an tseirbhís ar fáil",
+              "connection": "Gan nasc ná freagra",
+              "failure": "Earráid eile"
+            }
           }
         }
       },
