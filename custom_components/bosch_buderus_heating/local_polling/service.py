@@ -13,12 +13,12 @@ from typing import Protocol
 from ..gateway_identity import GatewayNamespace, IdentityContext
 from ..local_api.catalog import ReadRequest
 from ..local_api.models import LocalObservation
-from ..local_budget import LocalBudgetError, LocalReadBudget
+from ..local_budget import TRACKS, LocalBudgetError, LocalReadBudget, ReadTrack
 from ..local_probe import ProbeContext, TransportFailure
 from ..local_read import BUDGET_CLOSED, ReadProblem, ReadResult, ReadState
 from ..local_state import LocalCondition
 from ..local_transport import StaleLocalRequest
-from .capacity import ReadCapacity, needed_starts, possible_starts
+from .capacity import ReadLoad, TrackLoad, needed_starts
 from .inventory import RENEW_MARGIN, ResourceInventory, ResourceRecord, ResourceView
 from .planner import ExplicitOperation, PollPlanner, Work
 from .policy import start_offset
@@ -243,20 +243,25 @@ class LocalPollingService:
             return LocalCondition.PAUSED
         return LocalCondition.READY
 
-    def read_capacity(self) -> ReadCapacity:
-        """LAT01: the starts per minute the plan needs and the minute allows
-        with the current spacing (brake included); no request."""
-        gap = self.budget.start_gap()
-        spacing = self.budget.start_spacing()
-        median = spacing.get("median_response_ms")
-        return ReadCapacity(
-            needed=needed_starts(self.inventory),
-            possible=possible_starts(gap),
-            start_gap=gap,
-            median_response=median / 1000
-            if isinstance(median, int | float) and not isinstance(median, bool)
-            else None,
-            brake_active=spacing.get("brake_active") is True,
+    def read_load(self) -> ReadLoad:
+        """LAT01: the load of each read track, from the starts per minute its
+        plan needs, its current spacing (brake included) and the times of its
+        recent reads; no request."""
+        now = self._clock()
+        budget = self.budget
+        loads = {
+            track: TrackLoad(
+                needed=needed_starts(self.inventory, track),
+                start_gap=budget.start_gap(now, track=track),
+                average_response=budget.average_response(track),
+                average_read=budget.average_read(track),
+            )
+            for track in TRACKS
+        }
+        return ReadLoad(
+            signals=loads[ReadTrack.SIGNALS],
+            data_points=loads[ReadTrack.DATA_POINTS],
+            brake_active=budget.brake_active,
         )
 
     def snapshot(self) -> PollSnapshot:
@@ -626,11 +631,12 @@ class LocalPollingService:
         if (
             started is not None
             and self._paused_at is not None
-            and started < self._paused_at
+            and started <= self._paused_at
         ):
             # Both reads of an unreachable gateway fail together: one that
-            # started before the running pause is the same failure and does
-            # not let the pause grow a second time.
+            # started before the running pause (LAT01: or in the same pass,
+            # one per track) is the same failure and does not let the pause
+            # grow a second time.
             return
         delay = ACCESS_BACKOFF[min(self._failures, len(ACCESS_BACKOFF) - 1)]
         self._failures = min(len(ACCESS_BACKOFF), self._failures + 1)
@@ -649,6 +655,9 @@ class LocalPollingService:
         await self.budget.pause(delay, reason)
 
     async def _read(self, work: Work) -> None:
+        # LAT01: whether the read reached the gateway; then its time from the
+        # start until its result was handled counts for the load figure.
+        sent = False
         try:
             # P80: a server error of a path that never gave a value pauses
             # only this path (see local_read), unless two come in a row.
@@ -656,6 +665,7 @@ class LocalPollingService:
             result = await self.client.read(
                 work.request, unconfirmed=record is not None and not record.confirmed
             )
+            sent = result.http_requests > 0
             if self._closed or not self._current() or self._blocked or self._fault:
                 return
             if result.state is ReadState.ACCESS_ERROR:
@@ -712,6 +722,8 @@ class LocalPollingService:
             _LOGGER.debug("A local read failed unexpectedly", exc_info=True)
             self._recover("local_poll_failed")
         finally:
+            if sent and work.started is not None:
+                self.budget.observe_read(self._clock() - work.started, track=work.track)
             self.planner.abandon(work)
             self._workers.pop(work.request.target, None)
             # The scheduler only; the expiry timer is woken by the
@@ -773,17 +785,21 @@ class LocalPollingService:
         if now >= self._next_prune:
             self.inventory.prune(now)
             self._next_prune = now + PRUNE_GAP
-        if (
-            self.condition is LocalCondition.READY
-            and not self.budget.busy
-            and self.budget.start_wait(now) <= 0
-        ):
-            self.planner.start_gap = self.budget.start_gap(now)
-            work = self.planner.pick(now)
-            if work is not None:
-                self._workers[work.request.target] = asyncio.create_task(
-                    self._read(work), name="local scheduled read"
-                )
+        if self.condition is LocalCondition.READY:
+            # LAT01: up to one read per track starts in a pass, each under
+            # the spacing of its own track.
+            for track in TRACKS:
+                if (
+                    self.budget.busy_for(track)
+                    or self.budget.start_wait(now, track=track) > 0
+                ):
+                    continue
+                self.planner.start_gaps[track] = self.budget.start_gap(now, track=track)
+                work = self.planner.pick(now, track)
+                if work is not None:
+                    self._workers[work.request.target] = asyncio.create_task(
+                        self._read(work), name="local scheduled read"
+                    )
         if self._blocked or self._fault:
             for task in tuple(self._workers.values()):
                 task.cancel()
@@ -794,19 +810,28 @@ class LocalPollingService:
         if self._fault is not None:
             delay = min(delay, max(0.01, self._fault_until - self._clock()))
         if self.condition is LocalCondition.READY:
-            # T1: one clock reading for both gates. The next start needs the
-            # planner (due work, its own spacing) and the shared budget (the
-            # spacing from the previous start, a pause); wait exactly for the
-            # later of the two. Busy (two reads or a setup operation): nothing
-            # can start; look again shortly, a finished read wakes at once.
+            # T1: one clock reading for both gates. The next start of a track
+            # needs the planner (due work, its own spacing) and the shared
+            # budget (the spacing from the previous start of the track, a
+            # pause); wait exactly for the later of the two, and for the
+            # track that can start first. A track busy with its own read
+            # waits for it: a finished read wakes at once. Busy otherwise (a
+            # setup operation, another reader): look again shortly.
             current = self._clock()
-            wait = max(
-                self.planner.next_wake(current) - current,
-                self.budget.start_wait(current),
-            )
-            if self.budget.busy:
-                wait = BUSY_WAIT
-            delay = min(delay, max(0.01, wait))
+            waits = []
+            for track in TRACKS:
+                if self.budget.busy_for(track):
+                    if not self.planner.room(track):
+                        continue
+                    waits.append(BUSY_WAIT)
+                    continue
+                waits.append(
+                    max(
+                        self.planner.next_wake(current, track) - current,
+                        self.budget.start_wait(current, track=track),
+                    )
+                )
+            delay = min(delay, max(0.01, min(waits, default=delay)))
         elif self.condition is LocalCondition.PAUSED:
             delay = min(delay, self.budget.pause_seconds)
         return delay

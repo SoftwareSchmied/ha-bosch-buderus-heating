@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating.local_api.models import (
     ResourceReference,
     ScalarValue,
 )
+from custom_components.bosch_buderus_heating.local_budget import ReadTrack
 from custom_components.bosch_buderus_heating.local_polling import (
     inventory as inventory_module,
 )
@@ -359,15 +360,28 @@ def test_invalid_observations_never_replace_current_values(kind):
 
 def test_planner_caps_parallelism_preserves_spacing_and_minute_reserve():
     planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
+    data, signals = ReadTrack.DATA_POINTS, ReadTrack.SIGNALS
     # T1/T2: 200 ms between starts, the final 3 s of each section reserved.
-    a = planner.pick(0)
-    assert a is not None and planner.pick(0.199) is None
-    b = planner.pick(0.2)
-    assert b is not None and planner.pick(0.5) is None
-    planner.finish(a, missing(a.request), 0.5)
+    # LAT01: one read per track, two at most.
+    a = planner.pick(0, data)
+    assert a is not None and a.track is data
+    assert planner.pick(0.2, data) is None  # its track is busy
+    planner.finish(a, missing(a.request), 0.1)
+    assert planner.pick(0.199, data) is None  # the spacing of the track
+    b = planner.pick(0.2, data)
+    assert b is not None
+    # Up to now no signal is known: the signal track has nothing to read.
+    assert planner.pick(0.2, signals) is None
+    # The search adds the signal list on its way; it runs in the signal
+    # track alongside.
+    planner.inventory.add(request_for_path("/signals"), 0.2)
+    s = planner.pick(0.2, signals)
+    assert s is not None and s.request.path == "/signals" and s.track is signals
+    assert planner.pick(0.5) is None  # two reads run
+    planner.finish(b, missing(b.request), 0.5)
     c = planner.pick(0.5)
-    assert c is not None
-    planner.finish(b, missing(b.request), 1)
+    assert c is not None and c.track is data
+    planner.finish(s, missing(s.request), 1)
     planner.finish(c, missing(c.request), 1)
     assert planner.pick(57) is None and planner.next_wake(57) == 60
     assert planner.pick(60) is not None
@@ -571,13 +585,16 @@ def test_saturated_lanes_receive_eighty_ten_ten_without_starvation():
     counts = Counter()
     for index in range(100):
         now = index * 0.25
-        planner.explicit((history(),), now)
-        work = planner.pick(now)
+        if index % 10 == 0:
+            planner.explicit((history(),), now)
+        work = planner.pick(now, ReadTrack.DATA_POINTS)
         assert work is not None
         counts[work.lane] += 1
+        # LAT01: pending explicit work comes first in its track.
+        assert (work.lane is Lane.EXPLICIT) == (index % 10 == 0)
         planner.finish(work, success(work.request, now), now)
-    assert counts == {Lane.REGULAR: 80, Lane.DISCOVERY: 10, Lane.EXPLICIT: 10}
-    assert len(planner.operations) <= 1 and not planner.inflight
+    assert counts == {Lane.REGULAR: 70, Lane.DISCOVERY: 20, Lane.EXPLICIT: 10}
+    assert not planner.operations and not planner.inflight
 
 
 def test_growing_discovery_population_is_promoted_without_resetting_search():
@@ -784,7 +801,7 @@ def test_slice_time_limit_and_explicit_deadline_reserve_are_independent():
     planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
     no_discovery(planner)
     operation = planner.explicit((history(),), 0)
-    assert planner._explicit(115) is None
+    assert planner._explicit(115, ReadTrack.DATA_POINTS) is None
     planner.expire_operations(120)
     assert operation.done and operation.problem == "deadline"
 

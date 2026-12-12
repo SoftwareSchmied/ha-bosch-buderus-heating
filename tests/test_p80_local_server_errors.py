@@ -210,6 +210,10 @@ class Run:
             now = clock()
             if service.condition is LocalCondition.PAUSED:
                 wait = service.budget.pause_seconds
+            elif service._workers:
+                # LAT01: a read that started meanwhile holds its track; the
+                # planner then waits for it to end, which only time brings.
+                wait = 0.05
             else:
                 wait = max(
                     service.planner.next_wake(now) - now,

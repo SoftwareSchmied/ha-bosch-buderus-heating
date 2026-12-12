@@ -292,7 +292,13 @@ async def running(service, clock, *requests):
 async def test_two_reads_failing_together_count_as_one_failure(polling):
     """PLAN-2: an unreachable gateway lets both running reads time out."""
     service, clock, gateway, _ = polling
-    second = request_for_path("/heatingCircuits/hc1/currentRoomSetpoint")
+    # LAT01: one read per track; a signal runs beside a data point.
+    second = make_request(
+        "/signals/{signalId}",
+        parameters={"signalId": "SRC.OutdoorTemp"},
+        signal_ids=("SRC.OutdoorTemp",),
+    )
+    service.inventory.signal_ids = frozenset({"SRC.OutdoorTemp"})
     await running(service, clock, REQUEST, second)
     gateway.hold = asyncio.Event()
     gateway.answer = lambda request: failure(request, problem=TransportFailure.CONNECT)

@@ -16,6 +16,7 @@ import pytest
 from custom_components.bosch_buderus_heating import local_keepalive as keepalive
 from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating import managed_local
+from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating.local_keepalive import (
     FALLBACK_SECONDS,
     REUSE_FAILURE_WINDOW,
@@ -450,16 +451,23 @@ async def test_overlapping_reads_are_counted(keepalive_gateway, clock):
         if not release.is_set():
             arrived[len(state.requests) - 1].set()
             await release.wait()
-        answer(writer)
+        path = raw.split(b" ", 2)[1].decode()
+        writer.write(wire_reply(payload(path), headers=KEEP))
 
     _, state, binding = await keepalive_gateway(wait_first)
     transport_client, _ = reuse_client(binding, clock)
+    # LAT01: one read per track; the second runs in the signal track.
+    signal = make_request(
+        "/signals/{signalId}",
+        parameters={"signalId": "SRC.OutdoorTemp"},
+        signal_ids=("SRC.OutdoorTemp",),
+    )
     async with transport_client:
         clock.advance()
         first = asyncio.create_task(transport_client.read(REQUEST))
         await asyncio.wait_for(arrived[0].wait(), 2)
         clock.advance()
-        second = asyncio.create_task(transport_client.read(REQUEST))
+        second = asyncio.create_task(transport_client.read(signal))
         await asyncio.wait_for(arrived[1].wait(), 2)
         release.set()
         assert (await first).state is ReadState.SUCCESS
