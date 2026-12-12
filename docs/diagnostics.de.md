@@ -54,12 +54,18 @@ Datenschutz-Block `contains_raw_resource_values: true` mit
 ### Was Schema 55 ergänzt
 
 Schema 55 ergänzt bei jedem lokalen Zugang unter `connections[].local[]`
-(K30/K40) `read_capacity`: wie viel der möglichen lokalen Lesestarts der
-Leseplan braucht, derselbe Wert wie der Sensor *Lokale Lesekapazität belegt*
-(siehe [lokale Lesekapazität](entities.de.md#local-read-capacity-used)), mit
-`percent`, `needed_starts_per_minute`, `possible_starts_per_minute`,
-`start_gap_ms`, `median_response_ms` und `brake_active`; `null`, solange
-der lokale Zugang nicht läuft. Nur Zahlen, kein Pfad und kein Wert.
+(K40/MX400) `read_load`: `brake_active` und für jede Lesespur (`signals` für
+die Signale des Reglers, `data_points` für alle anderen Werte) `percent` (die
+Auslastung, derselbe Wert wie die Sensoren *Lokaler Zugang – … Auslastung*,
+siehe [Lesespuren](entities.de.md#local-access-load-of-the-read-tracks)),
+`needed_starts_per_minute`, `start_gap_ms`, `average_response_ms` (der
+Durchschnitt der Gateway-Zeit) und `average_read_ms` (der Durchschnitt der
+Lesedauer von Anfang bis Ende); `null`, solange der lokale Zugang nicht läuft.
+`start_spacing` zeigt Abstand und Antwortzeiten je Spur unter `tracks`
+(`current_ms`, `average_response_ms`, `response_samples`, `average_read_ms`,
+`read_samples`), und die Lesestatistik des lokalen Zugangs ergänzt
+`gateway_wait_by_track` und `signal_list_gateway_wait` (die Gateway-Zeit der
+Signalliste `/signals` allein). Nur Zahlen, kein Pfad und kein Wert.
 
 ### Was Schema 54 ergänzt
 

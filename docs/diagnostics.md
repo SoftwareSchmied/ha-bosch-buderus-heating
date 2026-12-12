@@ -4,13 +4,18 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
-Schema 55 adds `read_capacity` to each local access under
-`connections[].local[]` (K30/K40): how much of the possible local read starts
-the polling plan needs, the same figure as the sensor *Local read capacity
-used* (see [local read capacity](entities.md#local-read-capacity-used)), with
-`percent`, `needed_starts_per_minute`, `possible_starts_per_minute`,
-`start_gap_ms`, `median_response_ms` and `brake_active`; `null` while the
-local access is not running. Numbers only, no path or value.
+Schema 55 adds `read_load` to each local access under
+`connections[].local[]` (K40/MX400): `brake_active` and, for each read
+track (`signals` and `data_points`, see [local polling](local-polling.md)),
+`percent` (the load, the same figure as the sensors *Local access – … load*,
+see [entities](entities.md#local-access-load-of-the-read-tracks)),
+`needed_starts_per_minute`, `start_gap_ms`, `average_response_ms` (the
+average gateway time) and `average_read_ms` (the average end-to-end time);
+`null` while the local access is not running. `start_spacing` reports the
+spacing per track under `tracks` (below), and the read health of a local
+access adds `gateway_wait_by_track` and `signal_list_gateway_wait` (the
+gateway time of the signal list `/signals` on its own). Numbers only, no path
+or value.
 
 Schema 54 counts a local answer that is the marker of a sensor that is not
 there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
@@ -604,14 +609,16 @@ and contains only counts, durations and fixed codes:
 
 Each local access under `connections[].local[]` also reports `start_spacing`,
 the spacing between the starts of two local reads (see
-[local polling](local-polling.md)): `base_ms` (200), `current_ms` (the
-spacing in effect now), `median_response_ms` and `response_samples` (the median
-**gateway time** of the last 32 answered reads and their number, which the
-latency brake follows; `null` before the first answer), `brake_active`,
-`brake_reason` (`timeout` or `server_error`) and `brake_remaining_seconds`. It
-is `null` while the local access is not running. Next to it, `read_capacity`
-(schema 55) relates the starts per minute the polling plan needs to those this
-spacing allows.
+[local polling](local-polling.md)): `base_ms` (200), `brake_active`,
+`brake_reason` (`timeout` or `server_error`), `brake_remaining_seconds` and,
+under `tracks`, for `signals` and `data_points`: `current_ms` (the spacing
+of the track in effect now), `average_response_ms` and `response_samples` (the
+average **gateway time** of the last 32 answered reads of the track and their
+number, which the latency brake follows; `null` before the first answer), and
+`average_read_ms` and `read_samples` (the average end-to-end time of the last
+32 reads of the track, from their start until their result was handled). It
+is `null` while the local access is not running. Next to it, `read_load`
+(schema 55) gives the load of each track.
 
 The local access uses two kinds of times, always in milliseconds:
 
@@ -621,9 +628,10 @@ The local access uses two kinds of times, always in milliseconds:
   includes setting up the connection but not the wait for the spacing between
   two requests and not saving a pause afterwards. A read that timed out counts
   with the time until the timeout;
-- the **gateway time** (`start_spacing.median_response_ms`,
-  `response_phases.gateway_wait`) runs from sending the request headers until
-  the response headers arrive.
+- the **gateway time** (`start_spacing.tracks.*.average_response_ms`,
+  `response_phases.gateway_wait`, `gateway_wait_by_track`,
+  `signal_list_gateway_wait`) runs from sending the request headers until the
+  response headers arrive.
 
 `response_phases` splits the answered reads of the last 256 into
 `connection_setup` (from the start of the read until the request headers are
@@ -632,7 +640,10 @@ connection), `gateway_wait` (the gateway time) and `body_and_decode` (reading
 and decoding the body, or closing an error answer), each with the number of
 samples and the median, 95th percentile and maximum. The three phases of a
 read add up to its response time. Time in which Home Assistant was busy with
-other work counts in the phase it falls into.
+other work counts in the phase it falls into. `gateway_wait_by_track` gives
+the gateway time of the same reads per track (`signals`, `data_points`) and
+`signal_list_gateway_wait` that of the signal list `/signals` alone, with the
+same figures.
 
 Schema 43 also reports how often readings are requested now, again as counts
 without paths, values or identifiers:

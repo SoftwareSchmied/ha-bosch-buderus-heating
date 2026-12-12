@@ -450,7 +450,11 @@ Attribute `cloud` und `local` zeigen den Zustand jedes Zugangs (Cloud:
 `certificate_changed`, `paused`, `sign_in_required` und `not_in_use`, wenn
 es keinen lokalen Zugang gibt), und `cloud_failure`
 die Kategorie der letzten fehlgeschlagenen Cloud-Aktualisierung, solange die
-Cloud nicht antwortet. Der Sensor wird selbst nie `unavailable`.
+Cloud nicht antwortet. Solange ein lokaler K40/MX400-Zugang pausiert, zeigt
+`local_pause_reason` den Grund: `rate_limited` (das Gateway hat um eine Pause
+gebeten, HTTP 429), `service_unavailable` (ein Serverfehler), `connection`
+(keine Verbindung oder keine Antwort in der Zeit) oder `failure` (alles
+andere). Der Sensor wird selbst nie `unavailable`.
 
 Er zeigt den strengen Zustand des letzten Zyklus. Andere Entitäten behalten
 ihre letzten Werte über eine fehlgeschlagene Aktualisierung hinweg einige
@@ -468,45 +472,52 @@ ein hängendes Gateway weiter mit alten Werten antwortet, dieser Fall wird
 daher nicht erkannt; falls er eintritt, schick die Diagnosedatei, bevor du das
 Gateway neu startest.
 
-## Lokale Lesekapazität belegt
+## Lokaler Zugang: Auslastung der Lesespuren
 
-<a id="local-read-capacity-used"></a>
+<a id="local-access-load-of-the-read-tracks"></a>
 
-Jedes Gateway mit einem laufenden lokalen K30/K40-Zugang hat einen
-Diagnosesensor **Lokale Lesekapazität belegt** (in %, eindeutige ID
-`<gateway>:local_read_capacity`). Er ist standardmäßig aktiviert: Er sendet
-keine eigene Anfrage und hilft einzuschätzen, wie viel Spielraum der lokale
-Zugang noch hat. Er zeigt, wie viel der Lesevorgänge, die sich die Integration
-pro Minute selbst erlaubt, ihr lokaler Leseplan braucht:
+Jedes Gateway mit einem laufenden lokalen K40/MX400-Zugang hat sechs
+Diagnosesensoren, die zeigen, wie ausgelastet seine beiden Lesespuren sind:
+Die **Signalspur** liest die Signale des Reglers nacheinander, die
+**Datenpunktspur** alle anderen Werte.
 
-- benötigt: die Lesestarts pro Minute des Plans, 60 geteilt durch das
-  Intervall jedes Werts, den er regelmäßig liest (Signale des Reglers und
-  andere Werte gleichermaßen, mit dem Intervall, das gerade gilt, also auch
-  dem stündlichen Takt von Signalen, deren Entitäten alle deaktiviert sind);
-- möglich: 57 Sekunden (in den letzten drei Sekunden jeder Minute startet kein
-  Lesevorgang) geteilt durch den aktuellen Abstand zwischen zwei Starts; er
-  richtet sich nach den Antwortzeiten des Gateways und verdoppelt sich,
-  solange die Latenzbremse aktiv ist (siehe [lokale Abfrage](local-polling.md));
-- angezeigt: benötigt geteilt durch möglich, in ganzen Prozent.
+| Sensor | Einheit | Eindeutige ID |
+|---|---|---|
+| **Lokaler Zugang – Signale Auslastung** | % | `<gateway>:local_signals_load` |
+| **Lokaler Zugang – Signale Antwortzeit** | ms | `<gateway>:local_signals_response_time` |
+| **Lokaler Zugang – Signale Leseabstand** | ms | `<gateway>:local_signals_read_spacing` |
+| **Lokaler Zugang – Datenpunkte Auslastung** | % | `<gateway>:local_data_points_load` |
+| **Lokaler Zugang – Datenpunkte Antwortzeit** | ms | `<gateway>:local_data_points_response_time` |
+| **Lokaler Zugang – Datenpunkte Leseabstand** | ms | `<gateway>:local_data_points_read_spacing` |
 
-Das ist nicht die Auslastung des Gateways. Bis 100 % kann jeder lokale Wert
-pünktlich gelesen werden. Der Wert ist nicht nach oben begrenzt: Über 100 %
-passt der Plan nicht mehr in eine Minute, und lokale Werte kommen später als
-ihr Intervall. Ein Wert nahe 100 % lässt wenig Reserve, zum Beispiel für ein
-langsameres Gateway oder einen weiteren Client am Gateway. Lokale Entitäten zu
-deaktivieren, die du nicht brauchst, senkt ihn, weil ihre Signale dann nur
-noch stündlich gelesen werden.
+- Auslastung: die Lesestarts pro Minute, die der Plan der Spur braucht
+  (60 geteilt durch das Intervall jedes Werts, den sie regelmäßig liest, mit
+  dem Intervall, das gerade gilt), mal die Zeit, die ein Lesevorgang die Spur
+  belegt, geteilt durch die 57 Sekunden einer Minute, in denen Lesevorgänge
+  starten. Ein Lesevorgang belegt seine Spur für den aktuellen Leseabstand
+  oder, wenn das länger ist, für die durchschnittliche Dauer der letzten 32
+  Lesevorgänge vom Start, bis Home Assistant ihr Ergebnis verarbeitet hat.
+  Nicht nach oben begrenzt: Über 100 % passt der Plan der Spur nicht mehr in
+  eine Minute, und ihre Werte kommen später als ihr Intervall;
+- Antwortzeit: der Durchschnitt der Gateway-Zeit der letzten 32 Lesevorgänge
+  der Spur, vom Senden der Anfrage bis zur Antwort (unbekannt vor der ersten
+  Antwort);
+- Leseabstand: der aktuelle Abstand zwischen zwei Starts der Spur, das
+  1,5-Fache dieses Durchschnitts und mindestens 200 ms, verdoppelt, solange
+  die Latenzbremse aktiv ist, höchstens 1 s (siehe
+  [lokale Abfrage](local-polling.md)).
 
-Die Attribute zeigen die benötigten und möglichen Lesestarts pro Minute
-(`needed_starts_per_minute`, `possible_starts_per_minute`), den aktuellen
-Abstand zwischen zwei Starts (`start_gap_ms`), den Median der Gateway-Zeit
-der letzten Lesevorgänge (`median_response_ms`) und ob die Bremse aktiv ist
-(`brake_active`). Der Sensor folgt den Aktualisierungen seines Gateways. Er
-wird angelegt, sobald ein lokaler Zugang läuft, und ist nicht verfügbar,
-solange er nicht läuft; ein Gateway ohne lokalen K30/K40-Zugang (auch eines
-mit lokalem iCom-Zugang) bekommt ihn nicht. Die
-[Diagnosedaten](diagnostics.de.md) zeigen dieselben Zahlen unter
-`read_capacity`.
+Gerechnet zeigt die Referenzanlage (57 Signal-Lesungen pro Minute mit 360 ms,
+50 Datenpunkt-Lesungen mit 31 ms) etwa 54 % Signal-Auslastung bei 540 ms
+Leseabstand und etwa 18 % Datenpunkt-Auslastung bei 200 ms.
+
+Die Sensoren sind standardmäßig deaktiviert, haben keine Attribute und senden
+keine Anfrage. Sie werden einmal pro Minute berechnet und nur geschrieben,
+wenn sich ihr Wert geändert hat; ein Start oder Stopp des lokalen Zugangs wird
+sofort gezeigt. Sie werden angelegt, sobald ein lokaler Zugang läuft, und sind
+nicht verfügbar, solange er nicht läuft; ein Gateway ohne lokalen
+K40/MX400-Zugang (auch eines mit lokalem iCom-Zugang) bekommt sie nicht. Die
+[Diagnosedaten](diagnostics.de.md) zeigen dieselben Zahlen unter `read_load`.
 
 ## Störungen und Meldungen
 

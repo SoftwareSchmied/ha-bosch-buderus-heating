@@ -391,7 +391,11 @@ either one does not answer, otherwise unknown. The attributes `cloud` and
 `ready`, `not_ready`, `starting`, `certificate_changed`, `paused`,
 `sign_in_required`, and `not_in_use` when there is no local access), and
 `cloud_failure` the category of the last failed cloud refresh while the
-cloud does not answer. The sensor never turns `unavailable` itself.
+cloud does not answer. While a K40/MX400 local access pauses,
+`local_pause_reason` tells why: `rate_limited` (the gateway asked for a pause,
+HTTP 429), `service_unavailable` (a server error), `connection` (no
+connection or no answer in time) or `failure` (any other). The sensor never
+turns `unavailable` itself.
 
 It shows the strict state of the last cycle. Other entities keep their last
 values over a failed refresh for a few minutes (see
@@ -407,40 +411,50 @@ that the cloud keeps answering with old values for a gateway that hangs, so this
 case is not detected; if it happens, send the diagnostics file before restarting
 the gateway.
 
-## Local read capacity used
+## Local access: load of the read tracks
 
-Each gateway with a running K30/K40 local access has a diagnostic sensor
-**Local read capacity used** (in %, unique ID `<gateway>:local_read_capacity`).
-It is enabled by default: it sends no request of its own and helps to judge
-how much room the local access still has. It shows how much of the reads the
-integration allows itself per minute its local polling plan needs:
+<a id="local-access-load-of-the-read-tracks"></a>
 
-- needed: the read starts per minute of the plan, 60 divided by the interval
-  of each reading it reads regularly (controller signals and other readings
-  alike, with the interval that applies now, so also the hourly pace of
-  signals whose entities are all disabled);
-- possible: 57 seconds (the last three seconds of each minute start no read)
-  divided by the current spacing between two starts, which follows the
-  answer times of the gateway and doubles while the latency brake is active
-  (see [local polling](local-polling.md));
-- shown: needed divided by possible, in whole percent.
+Each gateway with a running K40/MX400 local access has six diagnostic sensors
+that show how busy its two read tracks are (see
+[local polling](local-polling.md)): the **signal track** reads the controller
+signals one after the other, the **data point track** every other reading.
 
-It is not the load of the gateway. Up to 100 % every local reading can be read
-on time. The value is not capped: above 100 % the plan no longer fits into a
-minute, and local readings arrive later than their interval. A value close to
-100 % leaves little room, for example for a slower gateway or another client
-at the gateway. Disabling local entities you do not need lowers it, because
-their signals are then read only hourly.
+| Sensor | Unit | Unique ID |
+|---|---|---|
+| **Local access – Signals load** | % | `<gateway>:local_signals_load` |
+| **Local access – Signals response time** | ms | `<gateway>:local_signals_response_time` |
+| **Local access – Signals read spacing** | ms | `<gateway>:local_signals_read_spacing` |
+| **Local access – Data points load** | % | `<gateway>:local_data_points_load` |
+| **Local access – Data points response time** | ms | `<gateway>:local_data_points_response_time` |
+| **Local access – Data points read spacing** | ms | `<gateway>:local_data_points_read_spacing` |
 
-The attributes show the read starts needed and possible per minute
-(`needed_starts_per_minute`, `possible_starts_per_minute`), the current
-spacing between two starts (`start_gap_ms`), the median gateway time of the
-recent reads (`median_response_ms`) and whether the brake is active
-(`brake_active`). The sensor follows the updates of its gateway. It is
-created once a local access runs and is unavailable while it does not run;
-a gateway without a K30/K40 local access (also one with an iCom local access)
-does not get it. The [diagnostics](diagnostics.md) report the same figures
-under `read_capacity`.
+- load: the read starts per minute the plan of the track needs (60 divided by
+  the interval of each reading it reads regularly, with the interval that
+  applies now) times the time one read occupies the track, over the 57 seconds
+  of a minute in which reads start. A read occupies its track for the current
+  read spacing or, when longer, for the average time its last 32 reads took
+  from their start until Home Assistant had handled their result. Not capped:
+  above 100 % the plan of the track no longer fits into a minute and its
+  readings arrive later than their interval;
+- response time: the average gateway time of the last 32 reads of the track,
+  from sending the request until the answer arrives (unknown before the first
+  answer);
+- read spacing: the current spacing between two starts of the track, 1.5
+  times that average and at least 200 ms, doubled while the latency brake is
+  active, at most 1 s.
+
+By calculation, the reference plant (57 signal reads a minute at 360 ms,
+50 data point reads at 31 ms) shows about 54 % signal load at a read spacing
+of 540 ms and about 18 % data point load at 200 ms.
+
+The sensors are disabled by default, have no attributes and send no request.
+They are worked out once a minute and written only when their value changed;
+a start or stop of the local access is shown at once. They are created once a
+local access runs and are unavailable while it does not run; a gateway without
+a K40/MX400 local access (also one with an iCom local access) does not get
+them. The [diagnostics](diagnostics.md) report the same figures under
+`read_load`.
 
 ## Faults and notifications
 

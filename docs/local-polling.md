@@ -69,22 +69,33 @@ the fault list read before, within its own maximum age (0.9.4, #168; see
 [faults](faults.md#local-error-list)). Freshness continues to advance
 independently.
 
-One persistent scheduling wheel assigns four regular slots, one discovery slot,
-four regular slots and one explicit slot. With all lanes continuously eligible,
-their shares are 80%, 10% and 10%. Empty slots go to other eligible work. Regular
-requests follow oldest due time. Each canonical request can be in flight only
-once, including when explicit callers are waiting for a regular request.
-Missed intervals do not create additional queued copies.
+The reads run in two tracks. The gateway answers controller signals
+(`/signals/{signalId}` and the signal list `/signals`) one after the other
+and about ten times as slowly as other readings, which it answers alongside a
+signal. The **signal track** reads the signals, the **data point track**
+everything else. Each track runs at most one read at a time, so at most two
+reads run at once: one signal and one other reading.
 
-The shared gateway budget permits two concurrent operations and at least
-200 ms between starts, measured from the start of a read. The scheduler waits
-exactly until both the due work and this spacing allow the next start; work
-that is already due starts as soon as the spacing has passed. It also leaves
-the final three seconds of each 60-second section for already started work.
-Under ideal response times this allows at most 285 starts per section. Setup
-uses the same gateway budget and can reduce available capacity. Independent
-gateways use stable initial offsets between zero and five seconds. Cloud
-intervals are unchanged.
+Each track has its own scheduling wheel with four regular slots, one discovery
+slot and four further regular slots; the tenth slot goes to the search as
+well. Explicit reads (a read again after a change, at most eight reads, each
+operation within 120 seconds) come first in their track. Empty slots go to
+other eligible work. Regular requests follow oldest due time. New search
+candidates come only in the data point track; the signal list it finds on the
+way is read in the signal track, and the search slice (64 reads, then a pause)
+is shared by both tracks. Each canonical request can be in flight only once,
+including when explicit callers are waiting for a regular request. Missed
+intervals do not create additional queued copies.
+
+The shared gateway budget spaces the starts of each track by at least 200 ms,
+measured from the start of a read. The scheduler starts up to one read per
+track in a pass and waits exactly until the due work and the spacing of a track
+allow its next start; work that is already due starts as soon as the spacing
+of its track has passed. It also leaves the final three seconds of each
+60-second section for already started work. Under ideal response times this
+allows at most 285 starts per track and section. Setup operations hold both
+tracks and can reduce available capacity. Independent gateways use stable
+initial offsets between zero and five seconds. Cloud intervals are unchanged.
 
 A latency brake protects slower gateways. It follows the gateway time of a
 read: from sending the request headers until the response headers arrive.
@@ -92,17 +103,34 @@ Setting up the connection (address check, certificate inspection, a new TCP
 and TLS connection), reading and decoding the body and other work of Home
 Assistant are not part of it, so a busy Home Assistant host or the handshakes
 after a fallback from kept connections do not slow the reads. The spacing is at
-least 1.5 times the median gateway time of the last 32 reads. After a timeout
-on a new connection or a server error (5xx) it doubles for five minutes. It is
-never more than one second. A timeout on a kept connection is most likely a
+least 1.5 times the average gateway time of the last 32 reads of its track,
+so the signal track (about 360 ms on a K40/MX400) runs at about 540 ms and
+the data point track (about 30 ms) at the base spacing; one slow answer
+widens the spacing of its track at once. After a timeout on a new connection
+or a server error (5xx) the spacing of both tracks doubles for five minutes.
+It is never more than one second. A timeout on a kept connection is most likely a
 connection the gateway dropped; it only counts for the fallback from kept
 connections. A gateway that asks for a pause (429 or 503 with Retry-After), a
 connection failure and the fallback keep their own pauses and take
-precedence; the brake only widens the spacing between starts. The diagnostics
-report the current spacing and the brake under `start_spacing`, the share of
-the possible starts the plan needs under `read_capacity` (also the sensor
-*Local read capacity used*), and the phases
+precedence; a pause holds both tracks, the brake only widens the spacing
+between starts. The diagnostics report the spacing and the brake under
+`start_spacing`, the load of each track under `read_load` (also the six
+sensors *Local access – …*, see
+[entities](entities.md#local-access-load-of-the-read-tracks)), and the phases
 of the reads under `response_phases`.
+
+The load of a track is a planning figure: the read starts per minute its
+regular plan needs times the time one read occupies the track, over the
+57 seconds of a minute in which reads start, in whole percent and not capped.
+One read occupies its track for the current spacing (brake included) or, when
+longer, for the average time its last 32 reads took end to end (from their
+start until their result was handled by Home Assistant). By calculation, the
+reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
+reads at 31 ms) uses about 54 % of the signal track and 18 % of the data point
+track, about 100 % and 35 % while the brake is active; with the end-to-end
+times of a typical Home Assistant host about 55–65 % and 26 %. Above 100 %
+the plan of a track no longer fits into a minute and its readings arrive later
+than their interval.
 
 The next read of a resource is due one interval after the previous read
 started, so the time a read takes does not lengthen every interval. A deferred
