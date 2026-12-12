@@ -13,10 +13,13 @@ import pytest
 
 from custom_components.bosch_buderus_heating import local_read as reader
 from custom_components.bosch_buderus_heating import local_transport as transport
+from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating.local_budget import (
     LocalBudgetError,
     LocalBudgetManager,
     LocalReadBudget,
+    ReadTrack,
+    track_for,
 )
 from custom_components.bosch_buderus_heating.local_keepalive import ConnectionKind
 from custom_components.bosch_buderus_heating.local_polling import service as module
@@ -69,6 +72,11 @@ def phase(transport_client, name):
     return transport_client.health()["response_phases"][name]
 
 
+def data_spacing(budget):
+    """The spacing figures of the data point track (LAT01)."""
+    return budget.start_spacing()["tracks"]["data_points"]
+
+
 # T6: what the brake measures.
 
 
@@ -80,7 +88,7 @@ async def test_busy_home_assistant_before_the_request_does_not_brake(gateways, c
     transport_client, budget = client(binding, clock)
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-        budget._state.root().responses.clear()
+        budget._state.root().tracks[ReadTrack.DATA_POINTS].responses.clear()
         clock.advance(1)
 
         def block():
@@ -93,10 +101,10 @@ async def test_busy_home_assistant_before_the_request_does_not_brake(gateways, c
         busy = asyncio.create_task(hog())
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
         await busy
-    spacing = budget.start_spacing()
+    spacing = data_spacing(budget)
     # X104 (20-04): limits below the 300 ms the loop was busy, with room for
     # a slow test machine; counted, the time would brake to 450 ms.
-    assert spacing["median_response_ms"] < 250
+    assert spacing["average_response_ms"] < 250
     assert spacing["current_ms"] < 375
     # The time is still visible: it falls into a phase of its own.
     times = transport_client.health()["response_times"]
@@ -116,13 +124,13 @@ async def test_connection_setup_is_no_gateway_time(gateways, clock, monkeypatch)
 
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-        budget._state.root().responses.clear()
+        budget._state.root().tracks[ReadTrack.DATA_POINTS].responses.clear()
         clock.advance(1)
         transport_client._resolved = None
         monkeypatch.setattr(transport, "_resolve", slow_resolve)
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
     # Below the 250 ms of the address check, with room for a slow machine.
-    assert budget.start_spacing()["median_response_ms"] < 200
+    assert data_spacing(budget)["average_response_ms"] < 200
     assert phase(transport_client, "connection_setup")["maximum_ms"] >= 250
     assert phase(transport_client, "gateway_wait")["maximum_ms"] < 200
 
@@ -143,8 +151,8 @@ async def test_reading_and_decoding_the_body_is_no_gateway_time(
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
     # Below the 250 ms of decoding; counted, it would brake to 375 ms or more.
-    assert budget.start_spacing()["median_response_ms"] < 200
-    assert budget.start_spacing()["current_ms"] < 300
+    assert data_spacing(budget)["average_response_ms"] < 200
+    assert data_spacing(budget)["current_ms"] < 300
     assert phase(transport_client, "body_and_decode")["median_ms"] >= 250
 
 
@@ -159,8 +167,8 @@ async def test_a_slow_gateway_is_still_braked(gateways, clock):
     transport_client, budget = client(binding, clock)
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-    spacing = budget.start_spacing()
-    assert spacing["median_response_ms"] >= 350
+    spacing = data_spacing(budget)
+    assert spacing["average_response_ms"] >= 350
     assert spacing["current_ms"] >= 525  # 1.5 times the gateway time
     assert phase(transport_client, "gateway_wait")["median_ms"] >= 350
 
@@ -211,7 +219,7 @@ async def test_rate_limit_sample_excludes_saving_the_pause(
     async with transport_client:
         result = await transport_client.read(REQUEST)
     assert result.status == 429
-    assert handle.start_spacing()["median_response_ms"] < 1000
+    assert data_spacing(handle)["average_response_ms"] < 1000
     assert transport_client.health()["response_times"]["maximum_ms"] < 1500
     await manager.close()
 
@@ -401,6 +409,8 @@ class Profile(SimpleNamespace):
     cpu: float = 0.002  # decoding on the loop, blocking everything else
     timeout_every: int = 0
     kind: ConnectionKind = ConnectionKind.REUSED
+    # LAT01: the gateway time of a controller signal.
+    signal_gateway: float = 0.36
 
 
 class SimulatedClient(LocalReadClient):
@@ -429,7 +439,12 @@ class SimulatedClient(LocalReadClient):
                 problem=TransportFailure.TIMEOUT,
                 http_requests=1,
             )
-        wait = profile.gateway * rng.lognormvariate(0, 0.3)
+        base = (
+            profile.signal_gateway
+            if track_for(request.definition.template) is ReadTrack.SIGNALS
+            else profile.gateway
+        )
+        wait = base * rng.lognormvariate(0, 0.3)
         if rng.random() < 0.05:
             wait += rng.uniform(0.2, 0.5)
         await asyncio.sleep(wait)
@@ -453,7 +468,31 @@ class Store:
         return None
 
 
-def run_plant(monkeypatch, profile, *, warmup=240.0, measure=900.0, seed=3):
+def simulated_signal(index):
+    name = f"SRC.Simulated.Value{index}"
+    return make_request(
+        "/signals/{signalId}", parameters={"signalId": name}, signal_ids=(name,)
+    )
+
+
+def run_plant(monkeypatch, profile, **options):
+    """The live intervals and the spacing of the data point track."""
+    result = simulate_plant(monkeypatch, profile, **options)
+    return result.intervals, result.spacing["tracks"]["data_points"]
+
+
+def simulate_plant(
+    monkeypatch,
+    profile,
+    *,
+    warmup=240.0,
+    measure=900.0,
+    seed=3,
+    live_data=153,
+    live_signals=0,
+):
+    """A plant with ``live_data`` live data points (and a few slower ones)
+    and ``live_signals`` live controller signals (LAT01)."""
     loop = VirtualLoop()
     monkeypatch.setattr(reader, "monotonic", loop.time)
     monkeypatch.setattr(module, "start_offset", lambda scope: 0)
@@ -477,8 +516,13 @@ def run_plant(monkeypatch, profile, *, warmup=240.0, measure=900.0, seed=3):
         for request in candidates():
             groups[category(request)].append(request)
         now = loop.time()
+        signals = [simulated_signal(index) for index in range(live_signals)]
+        inventory.signal_ids = frozenset(
+            r.path.removeprefix("/signals/") for r in signals
+        )
         chosen = (
-            [(r, 60) for r in groups[PollClass.LIVE][:153]]
+            [(r, 60) for r in groups[PollClass.LIVE][:live_data]]
+            + [(r, 60) for r in signals]
             + [(r, 300) for r in groups[PollClass.SETTINGS][:5]]
             + [(r, 900) for r in groups[PollClass.METADATA][:10]]
             + [(r, 3600) for r in groups[PollClass.SYSTEM_METADATA][:6]]
@@ -491,6 +535,7 @@ def run_plant(monkeypatch, profile, *, warmup=240.0, measure=900.0, seed=3):
             if period == 60:
                 live.add(request.target)
         intervals, measuring = [], [False]
+        by_track = {track: [] for track in ReadTrack}
         accept = inventory.accept
 
         def spy(result, at, **kwargs):
@@ -503,6 +548,9 @@ def run_plant(monkeypatch, profile, *, warmup=240.0, measure=900.0, seed=3):
                 and record.actual_interval is not None
             ):
                 intervals.append(record.actual_interval)
+                by_track[track_for(result.request.definition.template)].append(
+                    record.actual_interval
+                )
             return value
 
         inventory.accept = spy
@@ -512,8 +560,17 @@ def run_plant(monkeypatch, profile, *, warmup=240.0, measure=900.0, seed=3):
         measuring[0] = True
         await asyncio.sleep(measure)
         spacing = budget.start_spacing()
+        load = polling.read_load()
+        health = read_client.health()
         await polling.close()
-        return intervals, spacing
+        return SimpleNamespace(
+            intervals=intervals,
+            by_track=by_track,
+            spacing=spacing,
+            load=load,
+            health=health,
+            reads=read_client.reads,
+        )
 
     try:
         return loop.run_until_complete(main())
@@ -530,13 +587,26 @@ def summary(intervals):
 
 
 @pytest.mark.parametrize(
-    ("setup", "after"),
-    [(0.06, 0.17), (0.08, 0.2), (0.1, 0.25)],
+    ("setup", "after", "live_data", "live_signals"),
+    [
+        (0.06, 0.17, 153, 0),
+        (0.08, 0.2, 153, 0),
+        # LAT01: one data point read at a time; at 380 ms end to end the
+        # data point track carries about 150 reads a minute, the reference
+        # plant needs 50 beside 57 signals.
+        (0.1, 0.25, 50, 57),
+        (0.06, 0.17, 50, 57),
+    ],
 )
-def test_live_values_hold_60_s_with_slow_home_assistant(monkeypatch, setup, after):
+def test_live_values_hold_60_s_with_slow_home_assistant(
+    monkeypatch, setup, after, live_data, live_signals
+):
     """The observed plant: 250-350 ms end to end, ~30 ms of it the gateway."""
     intervals, spacing = run_plant(
-        monkeypatch, Profile(setup=setup, gateway=0.03, after=after)
+        monkeypatch,
+        Profile(setup=setup, gateway=0.03, after=after),
+        live_data=live_data,
+        live_signals=live_signals,
     )
     median, p95, maximum = summary(intervals)
     assert median <= 60.5 and p95 <= 61.5 and maximum <= 66
@@ -548,6 +618,8 @@ def test_live_values_hold_60_s_in_the_keep_alive_fallback(monkeypatch):
     intervals, spacing = run_plant(
         monkeypatch,
         Profile(setup=0.15, gateway=0.03, after=0.17, kind=ConnectionKind.NEW),
+        live_data=50,
+        live_signals=57,
     )
     median, p95, maximum = summary(intervals)
     assert median <= 60.5 and p95 <= 61.5 and maximum <= 66

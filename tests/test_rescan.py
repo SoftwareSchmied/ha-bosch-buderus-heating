@@ -17,6 +17,7 @@ from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.local_budget import ReadTrack
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     ResourceInventory,
 )
@@ -202,7 +203,8 @@ def test_the_local_search_starts_again_in_its_slots() -> None:
     # A second request before the service reads again: already searching.
     assert LocalPollingService.rescan(service) == "running"
     service.wake.assert_called_once()
-    request = planner._discovery(100.0)  # within the usual search slots
+    # Within the usual search slots.
+    request = planner._discovery(100.0, ReadTrack.DATA_POINTS)
     assert request is not None
     assert not planner.exhausted and planner.cursor == 1
 

@@ -8,6 +8,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.coordinator import CYCLE_BUDGET_SECONDS
+from custom_components.bosch_buderus_heating.local_budget import ReadTrack
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RequestTimeout,
     ServiceUnavailable,
@@ -244,7 +245,7 @@ def test_the_record_limit_ends_the_search_until_the_next_rescan(monkeypatch):
 
     planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
     monkeypatch.setattr(planner_module, "MAX_RECORDS", 0)
-    assert planner._discovery(10.0) is None
+    assert planner._discovery(10.0, ReadTrack.DATA_POINTS) is None
     assert planner.exhausted
     assert planner.discovery_problem == "local_resource_limit"
     assert planner.next_wake(10.0) > 10.25  # no busy loop at the limit
