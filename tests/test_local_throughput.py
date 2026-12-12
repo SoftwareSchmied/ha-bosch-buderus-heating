@@ -78,15 +78,15 @@ def confirmed(planner, request, at, due=None):
 # T1: the latency brake and the spacing of the shared budget.
 
 
-def test_base_spacing_is_200_ms_from_the_start_of_a_read():
+def test_base_spacing_is_100_ms_from_the_start_of_a_read():
     clock = Clock()
     budget = LocalReadBudget(CONTEXT, clock=clock)
-    assert MINIMUM_START_GAP == 0.2 and budget.start_gap() == 0.2
+    assert MINIMUM_START_GAP == 0.1 and budget.start_gap() == 0.1
     lease = budget.claim()
-    assert lease is not None and budget.start_wait() == pytest.approx(0.2)
+    assert lease is not None and budget.start_wait() == pytest.approx(0.1)
     budget.release(lease)
     assert budget.claim() is None
-    clock.advance(0.2)
+    clock.advance(0.1)
     assert budget.start_wait() == 0 and budget.claim() is not None
 
 
@@ -96,8 +96,8 @@ async def test_header_spacing_does_not_delay_the_next_start():
     first = budget.claim()
     clock.advance(0.03)  # the connection and handshake before the headers
     await budget.start_http(first, lambda: True)
-    clock.advance(0.17)
-    # The start gate opened 200 ms after the start; the header gate is
+    clock.advance(0.07)
+    # The start gate opened 100 ms after the start; the header gate is
     # still closed for 30 ms but only spaces the next headers.
     assert budget.remaining_seconds == pytest.approx(0.03)
     assert budget.start_wait() == 0
@@ -109,25 +109,26 @@ def test_start_wait_uses_the_given_clock_reading_and_includes_a_pause():
     clock = Clock()
     budget = LocalReadBudget(CONTEXT, clock=clock)
     budget.claim()
-    assert budget.start_wait(clock() + 0.1) == pytest.approx(0.1)
+    assert budget.start_wait(clock() + 0.04) == pytest.approx(0.06)
     budget.defer(30)
     assert budget.start_wait() == pytest.approx(30)
 
 
 def test_brake_follows_the_average_gateway_time_and_stays_bounded():
-    # T6, LAT01: 1.5 times the average gateway time of the last 32 reads.
+    # T6, LAT01: the average gateway time of the last 32 reads plus half of
+    # it, at most 100 ms more; at least 100 ms, at most 1 s.
     clock = Clock()
     budget = LocalReadBudget(CONTEXT, clock=clock)
     for _ in range(32):
-        budget.observe(0.1)
-    assert budget.start_gap() == 0.2  # 150 ms: the base still applies
+        budget.observe(0.05)
+    assert budget.start_gap() == 0.1  # 75 ms: the minimum still applies
     for _ in range(16):
         budget.observe(0.2)
-    # 16 x 0.1 and 16 x 0.2: 150 ms on average, 225 ms.
-    assert budget.start_gap() == pytest.approx(0.225)
+    # 16 x 0.05 and 16 x 0.2: 125 ms on average, 187.5 ms.
+    assert budget.start_gap() == pytest.approx(0.1875)
     # One slow answer widens the spacing at once (a median would not).
     budget.observe(2.0)
-    assert budget.start_gap() == pytest.approx(1.5 * (15 * 0.1 + 16 * 0.2 + 2) / 32)
+    assert budget.start_gap() == pytest.approx(1.5 * (15 * 0.05 + 16 * 0.2 + 2) / 32)
     for _ in range(32):
         budget.observe(3.0)
     assert budget.start_gap() == 1.0
@@ -141,32 +142,32 @@ def test_timeout_or_server_error_doubles_the_spacing_for_five_minutes(reason):
     clock = Clock()
     budget = LocalReadBudget(CONTEXT, clock=clock)
     budget.brake(reason)
-    assert budget.start_gap() == pytest.approx(0.4)
+    assert budget.start_gap() == pytest.approx(0.2)
     # LAT01: the brake holds for both tracks.
-    assert budget.start_gap(track=ReadTrack.SIGNALS) == pytest.approx(0.4)
+    assert budget.start_gap(track=ReadTrack.SIGNALS) == pytest.approx(0.2)
     track = {
-        "current_ms": 400,
+        "current_ms": 200,
         "average_response_ms": None,
         "response_samples": 0,
         "average_read_ms": None,
         "read_samples": 0,
     }
     assert budget.start_spacing() == {
-        "base_ms": 200,
+        "base_ms": 100,
         "brake_active": True,
         "brake_reason": reason,
         "brake_remaining_seconds": 300,
         "tracks": {"signals": track, "data_points": track},
     }
     lease = budget.claim()
-    assert lease is not None and budget.start_wait() == pytest.approx(0.4)
+    assert lease is not None and budget.start_wait() == pytest.approx(0.2)
     for _ in range(32):
         budget.observe(0.4)
     # T7: doubled, but never more than 1 s.
     assert budget.start_gap() == 1.0
-    assert budget.start_gap(track=ReadTrack.SIGNALS) == pytest.approx(0.4)
+    assert budget.start_gap(track=ReadTrack.SIGNALS) == pytest.approx(0.2)
     clock.advance(BRAKE_SECONDS)
-    assert budget.start_gap() == pytest.approx(0.6)
+    assert budget.start_gap() == pytest.approx(0.5)
     spacing = budget.start_spacing()
     assert spacing["brake_active"] is False and spacing["brake_reason"] is None
     assert spacing["brake_remaining_seconds"] == 0
@@ -189,7 +190,7 @@ async def test_pause_takes_precedence_over_the_brake():
     assert budget.claim() is None
     clock.advance(1)
     assert budget.claim() is not None
-    assert budget.start_wait() == pytest.approx(0.4)
+    assert budget.start_wait() == pytest.approx(0.2)
 
 
 async def test_merged_gateway_keeps_the_brake_and_the_response_times(hass, tmp_path):
@@ -207,7 +208,7 @@ async def test_merged_gateway_keeps_the_brake_and_the_response_times(hass, tmp_p
     spacing = shared.start_spacing()
     assert spacing["brake_reason"] == "timeout"
     assert spacing["tracks"]["data_points"]["response_samples"] == 3
-    assert shared.start_gap() == pytest.approx(0.9)
+    assert shared.start_gap() == pytest.approx(0.8)
     # Known answer times of the gateway are kept, not replaced.
     later = LocalReadBudget(CONTEXT, clock=clock, manager=manager)
     later.observe(0.01)
@@ -283,9 +284,9 @@ async def test_timeout_after_the_headers_starts_the_brake(gateways, clock):
     assert result.state is ReadState.PATH_ERROR
     spacing = budget.start_spacing()
     assert spacing["brake_reason"] == "timeout"
-    assert data_spacing(budget)["current_ms"] == 400
+    assert data_spacing(budget)["current_ms"] == 200
     assert data_spacing(budget)["response_samples"] == 0
-    assert spacing["tracks"]["signals"]["current_ms"] == 400
+    assert spacing["tracks"]["signals"]["current_ms"] == 200
 
 
 @pytest.mark.usefixtures("socket_enabled")
@@ -596,9 +597,9 @@ async def test_service_starts_reads_at_the_budget_spacing(service):
     assert sorted(
         track_for(request.definition.template) for _, request in reader.calls
     ) == [DATA, ReadTrack.SIGNALS]
-    assert delay == pytest.approx(0.2)
+    assert delay == pytest.approx(0.1)
     # Each track waits for its own read: a finished read wakes the loop.
-    clock.advance(0.2)
+    clock.advance(0.1)
     assert await polling._step() == pytest.approx(60)
     assert len(reader.calls) == 2
     reader.hold.set()
@@ -610,7 +611,7 @@ async def test_service_starts_reads_at_the_budget_spacing(service):
     first = next(request for _, request in reader.calls if request is not SIGNAL)
     assert len(reader.calls) == 3
     assert {first, reader.calls[2][1]} == {REQUEST, OTHER}
-    assert reader.calls[2][0] - reader.calls[0][0] == pytest.approx(0.2)
+    assert reader.calls[2][0] - reader.calls[0][0] == pytest.approx(0.1)
 
 
 async def test_service_looks_again_shortly_while_another_reader_holds_a_track(
@@ -637,10 +638,10 @@ async def test_service_follows_the_brake(service):
     polling, reader = service(clock)
     overdue(polling, clock(), REQUEST, OTHER)
     polling.budget.brake("timeout")
-    assert await polling._step() == pytest.approx(0.4)
+    assert await polling._step() == pytest.approx(0.2)
     await asyncio.sleep(0)
-    assert polling.planner.next_starts[DATA] == pytest.approx(clock() + 0.4)
-    clock.advance(0.2)
+    assert polling.planner.next_starts[DATA] == pytest.approx(clock() + 0.2)
+    clock.advance(0.1)
     await polling._step()
     await asyncio.sleep(0)
     assert len(reader.calls) == 1

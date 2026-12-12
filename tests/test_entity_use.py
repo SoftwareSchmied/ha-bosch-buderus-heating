@@ -460,12 +460,12 @@ async def test_diagnostics_report_the_start_spacing(hass, prepared):
     await ready(hass, p)
     source = p.runtime.connection_driver("local").sources["local"]
     spacing = source.diagnostics()["start_spacing"]
-    assert spacing["base_ms"] == 200 and spacing["brake_active"] is False
+    assert spacing["base_ms"] == 100 and spacing["brake_active"] is False
     source.service.budget.brake("timeout")
     spacing = source.diagnostics()["start_spacing"]
     assert spacing["brake_reason"] == "timeout"
     # LAT01: the brake holds for both tracks.
-    assert all(track["current_ms"] >= 400 for track in spacing["tracks"].values())
+    assert all(track["current_ms"] >= 200 for track in spacing["tracks"].values())
     await source.close()
     assert source.diagnostics()["start_spacing"] is None
 

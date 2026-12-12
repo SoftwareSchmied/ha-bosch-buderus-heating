@@ -30,15 +30,20 @@ if TYPE_CHECKING:
 
     from .local_probe import ProbeContext
 
-# T1: the base spacing between two starts, measured from the start of a
-# read; the latency brake widens it for a slow or failing gateway.
-MINIMUM_START_GAP = 0.2
-# The brake (T6/T7, LAT01): per track 1.5 times the average gateway time of
-# its recent reads (from sending the request headers to receiving the
-# response headers), at most 1 s; after a timeout or a server error twice that
-# in both tracks for 5 minutes, still at most 1 s.
-BRAKE_FACTOR = 1.5
+# T1/LAT01: the spacing between two starts of a track, measured from the start
+# of a read: the average gateway time of the recent reads of the track (from
+# sending the request headers to receiving the response headers) plus a
+# margin of half that average, at most 100 ms; never below 100 ms (also
+# before the first answer) and never above 1 s. After a timeout or a server
+# error the brake doubles it in both tracks for 5 minutes, still at most 1 s.
+MINIMUM_START_GAP = 0.1
+SPACING_MARGIN_FACTOR = 0.5
+MAXIMUM_SPACING_MARGIN = 0.1
 MAXIMUM_START_GAP = 1.0
+# The shortest wait a deferred read or set-up operation is told to keep
+# before it asks again; separate from the start spacing, so that a busy track
+# is not asked more often than before.
+MINIMUM_RETRY_SECONDS = 0.2
 BRAKE_SECONDS = 300.0
 RESPONSE_WINDOW = 32
 BRAKE_REASONS = frozenset({"timeout", "server_error"})
@@ -93,8 +98,8 @@ class LocalBudgetError(ValueError):
 
 
 class BudgetDeferred(ValueError):
-    def __init__(self, seconds: float = MINIMUM_START_GAP) -> None:
-        self.seconds = max(MINIMUM_START_GAP, seconds)
+    def __init__(self, seconds: float = MINIMUM_RETRY_SECONDS) -> None:
+        self.seconds = max(MINIMUM_RETRY_SECONDS, seconds)
         super().__init__("local_budget_deferred")
 
 
@@ -266,10 +271,12 @@ class LocalReadBudget:
     ) -> float:
         """The current spacing between two starts of ``track``, in seconds.
 
-        The base spacing, at least ``BRAKE_FACTOR`` times the average gateway
-        time of the recent reads of the track (LAT01: the average, so a slow
-        answer widens the spacing at once); while the brake is active twice
-        that. Never more than ``MAXIMUM_START_GAP``. ``braked=False``: the
+        The average gateway time of the recent reads of the track (LAT01: the
+        average, so a slow answer widens the spacing at once) plus a margin of
+        ``SPACING_MARGIN_FACTOR`` times that average, at most
+        ``MAXIMUM_SPACING_MARGIN``; at least ``MINIMUM_START_GAP``, also
+        before the first answer. While the brake is active twice that. Never
+        more than ``MAXIMUM_START_GAP``. ``braked=False``: the
         spacing the answer times alone give, without the brake (to work out
         what a reading costs, whether the brake is active or not).
         """
@@ -279,7 +286,8 @@ class LocalReadBudget:
         gap = MINIMUM_START_GAP
         average = _average(state.tracks[track].responses)
         if average is not None:
-            gap = max(gap, BRAKE_FACTOR * average)
+            margin = min(SPACING_MARGIN_FACTOR * average, MAXIMUM_SPACING_MARGIN)
+            gap = max(gap, average + margin)
         if braked and now < state.brake_until:
             gap *= 2
         return min(MAXIMUM_START_GAP, gap)

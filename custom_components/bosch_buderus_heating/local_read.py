@@ -24,7 +24,7 @@ from .local_api.errors import LocalResourceError
 from .local_api.json import DEFAULT_LIMITS, JsonLimits
 from .local_api.models import DataIssue, LocalObservation
 from .local_budget import (
-    MINIMUM_START_GAP,
+    MINIMUM_RETRY_SECONDS,
     BudgetDeferred,
     BudgetLease,
     LocalBudgetError,
@@ -767,7 +767,7 @@ class LocalReadClient:
                 ReadState.DEFERRED,
                 problem=problem,
                 retry_after_seconds=max(
-                    MINIMUM_START_GAP, self._budget.remaining_for(track)
+                    MINIMUM_RETRY_SECONDS, self._budget.remaining_for(track)
                 ),
             )
         if self._active:
@@ -894,7 +894,7 @@ class LocalReadClient:
                     ReadState.DEFERRED,
                     problem=ReadProblem.REUSED_CONNECTION_CUT,
                     http_requests=attempt.headers,
-                    retry_after_seconds=MINIMUM_START_GAP,
+                    retry_after_seconds=MINIMUM_RETRY_SECONDS,
                 )
             return ReadResult(
                 request,
@@ -919,7 +919,7 @@ class LocalReadClient:
                     ReadState.DEFERRED,
                     problem=ReadProblem.REUSED_CONNECTION_CLOSED,
                     http_requests=attempt.headers,
-                    retry_after_seconds=MINIMUM_START_GAP,
+                    retry_after_seconds=MINIMUM_RETRY_SECONDS,
                 )
             return await self._access_error(request, attempt, TransportFailure.CONNECT)
 

@@ -169,7 +169,7 @@ async def test_a_slow_gateway_is_still_braked(gateways, clock):
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
     spacing = data_spacing(budget)
     assert spacing["average_response_ms"] >= 350
-    assert spacing["current_ms"] >= 525  # 1.5 times the gateway time
+    assert spacing["current_ms"] >= 450  # the gateway time and 100 ms
     assert phase(transport_client, "gateway_wait")["median_ms"] >= 350
 
 
@@ -269,8 +269,8 @@ def test_doubled_spacing_stays_at_most_one_second():
     clock = Clock()
     budget = LocalReadBudget(CONTEXT, clock=clock)
     for _ in range(32):
-        budget.observe(0.6)  # 1.5 times: 0.9 s
-    assert budget.start_gap() == pytest.approx(0.9)
+        budget.observe(0.6)  # plus 100 ms: 0.7 s
+    assert budget.start_gap() == pytest.approx(0.7)
     budget.brake("server_error")
     assert budget.start_gap() == 1.0
 
@@ -610,7 +610,7 @@ def test_live_values_hold_60_s_with_slow_home_assistant(
     )
     median, p95, maximum = summary(intervals)
     assert median <= 60.5 and p95 <= 61.5 and maximum <= 66
-    assert spacing["current_ms"] == 200
+    assert spacing["current_ms"] == 100
 
 
 def test_live_values_hold_60_s_in_the_keep_alive_fallback(monkeypatch):
@@ -623,7 +623,7 @@ def test_live_values_hold_60_s_in_the_keep_alive_fallback(monkeypatch):
     )
     median, p95, maximum = summary(intervals)
     assert median <= 60.5 and p95 <= 61.5 and maximum <= 66
-    assert spacing["current_ms"] == 200
+    assert spacing["current_ms"] == 100
 
 
 @pytest.mark.parametrize("kind", [ConnectionKind.REUSED, ConnectionKind.NEW])

@@ -361,14 +361,14 @@ def test_invalid_observations_never_replace_current_values(kind):
 def test_planner_caps_parallelism_preserves_spacing_and_minute_reserve():
     planner = PollPlanner(ResourceInventory(CONTEXT.identity), 0)
     data, signals = ReadTrack.DATA_POINTS, ReadTrack.SIGNALS
-    # T1/T2: 200 ms between starts, the final 3 s of each section reserved.
+    # T1/T2: 100 ms between starts, the final 3 s of each section reserved.
     # LAT01: one read per track, two at most.
     a = planner.pick(0, data)
     assert a is not None and a.track is data
-    assert planner.pick(0.2, data) is None  # its track is busy
-    planner.finish(a, missing(a.request), 0.1)
-    assert planner.pick(0.199, data) is None  # the spacing of the track
-    b = planner.pick(0.2, data)
+    assert planner.pick(0.1, data) is None  # its track is busy
+    planner.finish(a, missing(a.request), 0.05)
+    assert planner.pick(0.099, data) is None  # the spacing of the track
+    b = planner.pick(0.1, data)
     assert b is not None
     # Up to now no signal is known: the signal track has nothing to read.
     assert planner.pick(0.2, signals) is None

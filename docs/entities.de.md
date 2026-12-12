@@ -502,14 +502,16 @@ Die **Signalspur** liest die Signale des Reglers nacheinander, die
 - Antwortzeit: der Durchschnitt der Gateway-Zeit der letzten 32 Lesevorgänge
   der Spur, vom Senden der Anfrage bis zur Antwort (unbekannt vor der ersten
   Antwort);
-- Leseabstand: der aktuelle Abstand zwischen zwei Starts der Spur, das
-  1,5-Fache dieses Durchschnitts und mindestens 200 ms, verdoppelt, solange
-  die Latenzbremse aktiv ist, höchstens 1 s (siehe
+- Leseabstand: der aktuelle Abstand zwischen zwei Starts der Spur: dieser
+  Durchschnitt plus die Hälfte davon, höchstens 100 ms mehr, und mindestens
+  100 ms; verdoppelt, solange die Latenzbremse aktiv ist, höchstens 1 s (siehe
   [lokale Abfrage](local-polling.md)).
 
 Gerechnet zeigt die Referenzanlage (57 Signal-Lesungen pro Minute mit 360 ms,
-50 Datenpunkt-Lesungen mit 31 ms) etwa 54 % Signal-Auslastung bei 540 ms
-Leseabstand und etwa 18 % Datenpunkt-Auslastung bei 200 ms.
+50 Datenpunkt-Lesungen mit 31 ms) etwa 46 % Signal-Auslastung bei 460 ms
+Leseabstand und etwa 9 % Datenpunkt-Auslastung bei 100 ms. Mit den
+Ende-zu-Ende-Zeiten eines üblichen Home-Assistant-Hosts ergibt eine Simulation
+etwa 60 % und 24 %.
 
 Die Sensoren sind standardmäßig deaktiviert, haben keine Attribute und senden
 keine Anfrage. Sie werden einmal pro Minute berechnet und nur geschrieben,
