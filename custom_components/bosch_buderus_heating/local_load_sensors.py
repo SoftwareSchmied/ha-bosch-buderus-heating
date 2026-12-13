@@ -12,6 +12,8 @@ sensor only when its value changed; the updates of the coordinator write
 nothing. A change of availability (the local access starts or stops) is
 written at once. The sensors are created once a local access of the gateway
 runs (or one exists in the entity registry); an iCom local access has none.
+At setup without a configured local access (it was removed) their registry
+entries are removed, like those of the local-only readings.
 """
 
 from __future__ import annotations
@@ -246,10 +248,27 @@ def track_local_load_sensors(
     coordinator: BoschBuderusDataUpdateCoordinator,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the six sensors once a K40/MX400 local access of the gateway runs."""
+    """Add the six sensors once a K40/MX400 local access of the gateway runs.
+
+    At setup without a configured local access (it was removed) the registry
+    entries of the six sensors are removed, so they do not stay unavailable
+    for good; while running, a removed access only makes them unavailable (a
+    reload cleans up), like the local-only readings."""
     registry = er.async_get(coordinator.hass)
     keys = translation_keys()
     added = False
+    selection = _selection(coordinator)
+    if (
+        selection is not None
+        and getattr(coordinator, "read_only_view", False) is not True
+        and not selection.has_configured_local_access
+    ):
+        for key in keys:
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, unique_id(coordinator, key)
+            )
+            if entity_id is not None:
+                registry.async_remove(entity_id)
 
     def ready() -> bool:
         selection = _selection(coordinator)
