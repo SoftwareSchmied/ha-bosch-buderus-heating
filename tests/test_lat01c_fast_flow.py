@@ -170,7 +170,9 @@ async def test_fast_reads_are_chosen_confirmed_and_saved_without_a_restart(
     )
     use.refresh()
     manager, result = await _open(hass, entry, connection)
-    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    # RV095B2 F5: its only value disabled, nothing is read fast.
+    assert "local_fast_none" in result["menu_options"]
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_none"})
     assert "ignored_disabled" in _notes(result)
     assert result["description_placeholders"]["ignored_disabled"] == power
     assert result["data_schema"]({})["entities"] == []
@@ -179,6 +181,123 @@ async def test_fast_reads_are_chosen_confirmed_and_saved_without_a_restart(
     saved = management.current().to_options()["connections"][connection]
     assert saved["local_fast"] == {"enabled": False, "paths": []}
     assert len(probes) == started
+
+
+async def _two_saved(hass, running_local_owner, monkeypatch):
+    entry, management, connection, driver, _probes = await _local_access(
+        hass, running_local_owner
+    )
+    use = entity_use(hass, entry)
+    use.note("sensor", _Entity("000123:fast_power", POWER))
+    use.note("sensor", _Entity("000123:fast_modulation", MODULATION))
+    power = register(hass, entry, "sensor", "000123:fast_power", disabled=False)
+    modulation = register(
+        hass, entry, "sensor", "000123:fast_modulation", disabled=False
+    )
+    use.refresh()
+    _gave(driver.service, driver.service._clock(), POWER)
+    _gave(driver.service, driver.service._clock(), MODULATION)
+    monkeypatch.setattr(
+        driver, "fast_estimate", lambda paths: _estimate(30), raising=False
+    )
+    management.set_local_fast(management.edit(connection), True, [POWER, MODULATION])
+    return entry, management, connection, driver, power, modulation
+
+
+async def test_saving_keeps_a_saved_value_the_gateway_does_not_give_now(
+    hass, running_local_owner, monkeypatch
+):
+    """RV095B2 F3: a saved value that answers 404 now is shown as not read
+    now and stays chosen; saving the page unchanged keeps it, and it is read
+    fast again once the gateway gives it."""
+    from custom_components.bosch_buderus_heating.local_api.catalog import (
+        request_for_path,
+    )
+    from custom_components.bosch_buderus_heating.local_read import (
+        ReadResult,
+        ReadState,
+    )
+
+    entry, management, connection, driver, power, modulation = await _two_saved(
+        hass, running_local_owner, monkeypatch
+    )
+    inventory = driver.service.inventory
+    item = request_for_path(MODULATION)
+    inventory.accept(
+        ReadResult(item, ReadState.PATH_ERROR, 404, problem="not_found"),
+        driver.service._clock(),
+    )
+    assert not inventory.is_fast(item)
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert _notes(result) == ["load", "unread"]
+    assert result["description_placeholders"]["unread"] == modulation
+    defaults = result["data_schema"]({})
+    assert defaults == {"enabled": True, "entities": [power, modulation]}
+    result = await submit(hass, manager, result, defaults)
+    assert result["step_id"] == "result_connection_saved"
+    saved = management.current().to_options()["connections"][connection]
+    assert saved["local_fast"] == {"enabled": True, "paths": [POWER, MODULATION]}
+    _gave(driver.service, driver.service._clock(), MODULATION)
+    assert inventory.is_fast(item)
+    # Removed in the page: gone.
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    result = await submit(hass, manager, result, {"enabled": True, "entities": [power]})
+    saved = management.current().to_options()["connections"][connection]
+    assert saved["local_fast"] == {"enabled": True, "paths": [POWER]}
+
+
+async def test_a_declined_confirmation_shows_the_choice_just_made(
+    hass, running_local_owner, monkeypatch
+):
+    """RV095B2 F6: the confirmation declined, the page shows the choice just
+    made (switch on, the chosen values), not the saved one."""
+    entry, management, connection, driver, _power, modulation = await _two_saved(
+        hass, running_local_owner, monkeypatch
+    )
+    management.set_local_fast(management.edit(connection), False, [POWER, MODULATION])
+    monkeypatch.setattr(
+        driver, "fast_estimate", lambda paths: _estimate(85), raising=False
+    )
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast"})
+    assert result["data_schema"]({})["enabled"] is False
+    result = await submit(
+        hass, manager, result, {"enabled": True, "entities": [modulation]}
+    )
+    assert result["step_id"] == "local_fast_confirm"
+    result = await submit(hass, manager, result, {"confirm": False})
+    assert result["step_id"] == "local_fast"
+    assert result["data_schema"]({}) == {"enabled": True, "entities": [modulation]}
+    saved = management.current().to_options()["connections"][connection]
+    assert saved["local_fast"] == {"enabled": False, "paths": [POWER, MODULATION]}
+    # Submitted again and confirmed: saved.
+    result = await submit(
+        hass, manager, result, {"enabled": True, "entities": [modulation]}
+    )
+    assert result["step_id"] == "local_fast_confirm"
+    result = await submit(hass, manager, result, {"confirm": True})
+    saved = management.current().to_options()["connections"][connection]
+    assert saved["local_fast"] == {"enabled": True, "paths": [MODULATION]}
+
+
+async def test_without_a_load_the_choice_is_saved_without_the_check(
+    hass, running_local_owner, monkeypatch
+):
+    """RV095B2 (REPAIRS K10): while the access does not run, the load cannot
+    be worked out: the page says so and saves without the 80/100 % check."""
+    entry, _management, connection, driver, power, modulation = await _two_saved(
+        hass, running_local_owner, monkeypatch
+    )
+    monkeypatch.setattr(driver, "fast_estimate", lambda paths: None, raising=False)
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert _notes(result) == ["load_unknown"]
+    result = await submit(
+        hass, manager, result, {"enabled": True, "entities": [power, modulation]}
+    )
+    assert result["step_id"] == "result_connection_saved"
 
 
 async def test_more_than_ten_values_are_refused(hass, running_local_owner):
@@ -327,7 +446,8 @@ async def test_the_page_follows_the_profile_language_not_the_server(
     manager, result = await _open(hass, entry, connection)
     menu_placeholders = result["description_placeholders"]
     entries = [item for item in result["menu_options"] if item.startswith("local_")]
-    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert "local_fast_none" in entries
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_none"})
     notes = _notes(result)
     assert notes == ["load", "no_choice", "ignored_disabled"]
     placeholders = result["description_placeholders"]
@@ -355,6 +475,8 @@ async def test_the_page_follows_the_profile_language_not_the_server(
     page = " ".join(texts)
     assert "Auslastung der Datenpunkte jetzt:" in page
     assert "Nicht schnell gelesen: Entität deaktiviert" in page
-    assert "Schnell lesen (10 s): aktiv (0/10)" in page
+    # RV095B2 F5: switched on with nothing read fast: not "aktiv (0/10)".
+    assert "Schnell lesen (10 s): aktiv, gerade kein Wert schnell gelesen" in page
+    assert "(0/10)" not in page
     for english in ("Load of", "Not read fast", "entity disabled", "Fast reads"):
         assert english not in page

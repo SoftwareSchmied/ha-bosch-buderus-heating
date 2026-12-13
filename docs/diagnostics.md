@@ -23,8 +23,11 @@ Each such local access also reports `fast_reads` (see
 the paths read every 10 seconds now (`active`), chosen paths that are not
 (`ignored`, with a fixed reason: `not_eligible`, `no_entity`, `disabled`,
 `not_shown` or `unconfirmed`), `suspended`, `suspend_reason` (`brake`,
-`pause`, `hold` or `load`) and `extra_reads_per_minute`; `null` while the
-local access is not running. Each entry under `resources` adds `fast` and
+`pause`, `hold` or `load`), `extra_reads_per_minute` and `stored_ignored`
+(what of a stored choice this version could not use: `not_an_object`,
+`unknown_keys`, `invalid_enabled`, `invalid_paths`, `invalid_path` or
+`too_many_paths`; empty normally); `null` while the local access is not
+running. Each entry under `resources` adds `fast` and
 `read_interval_seconds` (how often the path is read now; its freshness keeps
 `target_interval_seconds`). These are resource paths, never values.
 

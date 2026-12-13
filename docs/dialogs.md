@@ -122,15 +122,21 @@ The saved interval stays and applies once a cloud access reads the system.
 
 A K40/MX400 local access can read up to ten chosen values every 10 seconds
 instead of at the usual interval. The page proposes values of the heat pump,
-hybrid system or boiler, offers only enabled entities that show the local value
-of a live reading (no controller signals), one per reading and the local one
-first, and lists chosen values that cannot be read fast, with the reason. It
+hybrid system or boiler among the enabled entities (a value whose entity is
+disabled by default, such as the compressor speed, only once it is enabled),
+offers only enabled entities that show the local value of a live reading (no
+controller signals), one per reading and the local one first, and lists chosen
+values that cannot be read fast, with the reason. A saved value stays chosen
+until you remove it, also while the gateway has not given it since the start
+or does not give it right now; the page lists it as not read right now. It
 also notes values not read since the start and how many more values **Use local
-values for existing entities** would offer. It shows the load of the data point track with the
-chosen values: from 80 % a confirmation is needed, above 100 % the choice is
-refused. A changed choice needs no restart. While the gateway answers slowly
-or pauses, or the data point track is fully loaded, the values are read at the
-usual interval; the menu entry shows which applies. Faster values add
+values for existing entities** would offer. It shows the load of the data point
+track with the chosen values: from 80 % a confirmation is needed, above 100 %
+the choice is refused; while the access does not run, the load cannot be worked
+out and the choice is saved without this check. A changed choice needs no
+restart. While the gateway answers slowly or pauses, or the data point track is
+fully loaded, the values are read at the usual interval; the menu entry shows
+which applies, or that none is read fast while the choice is on. Faster values add
 rows to the Home Assistant database. See
 [local polling](local-polling.md#fast-reads-10-s).
 
