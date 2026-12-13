@@ -143,7 +143,7 @@ reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
 reads at 31 ms) uses about 46 % of the signal track and 9 % of the data point
 track, about 92 % and 18 % while the brake is active; with the end-to-end
 times of a typical Home Assistant host about 62 % and 21 % (simulated). Above 100 %
-the plan of a track no longer fits into a minute and its readings arrive later
+the plan of a track no longer fits into the time it can use and its readings arrive later
 than their interval. Below 100 % single values can still come a few seconds
 later than their interval while the latency brake is active, because it
 doubles the spacing of both tracks. In my simulation of my plant with the
@@ -225,9 +225,11 @@ The fast reads fall back to the usual interval on their own, and return to
 - while the access pauses, and for 60 seconds after the pause;
 - for 60 seconds after a deferred read, a 429 or a server error (5xx);
 - while the load of the data point track with the fast reads would be above
-  100 %, checked every 10 seconds; once fallen back for the load, they return
-  only after at least 5 minutes and below 90 %, so a load close to 100 % does
-  not switch them on and off.
+  100 %, checked every 10 seconds; they fall back for the load only after
+  three checks in a row above 100 %, so a single peak of the estimate does not
+  stop them. Once fallen back for the load, they return only after at least
+  5 minutes and below 90 %, so a load close to 100 % does not switch them on
+  and off. A changed choice is checked anew at once.
 
 When they fall back, the next read of each fast value moves to its usual
 interval; when they return, the values start again spread over 10 seconds.
