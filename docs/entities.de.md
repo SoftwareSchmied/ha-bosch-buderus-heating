@@ -1638,8 +1638,10 @@ Warmwasserkreis 1 und Wärmepumpe 1 und werden in der Gruppe ihres Kreises
 oder Wärmeerzeugers benannt: zum Beispiel *Heizkreis 2 – Vorlauf-Sollwert
 (Signal)*, *Warmwasser 2 – Urlaubsmodus* oder *Wärmepumpe 2 –
 Kondensatwannentemperatur (TA4)* (die Gruppe von Wärmeerzeuger 2; ein Signal
-von Wärmepumpe 2 oder einer weiteren heißt immer *Wärmepumpe N*, auch bevor
-der Typ des Wärmeerzeugers gelesen ist). Die
+von Wärmepumpe 2 oder einer weiteren und jeder Wert, den nur der lokale Zugang
+für Wärmeerzeuger 2 oder einen weiteren liefert, etwa *Wärmepumpe 2 –
+Soledruck*, heißt immer *Wärmepumpe N*, auch bevor der Typ des Wärmeerzeugers
+gelesen ist). Die
 Pumpennamen eines weiteren Heizkreises haben keine Pumpenbezeichnung
 (*Volumenstrom*, *Heizkreispumpe (Relais)*, *Pumpenanforderung*, *Drehzahl
 Heizkreispumpe*): PC1 gehört zu Heizkreis 1. Die Signale von Heizkreis 1,
