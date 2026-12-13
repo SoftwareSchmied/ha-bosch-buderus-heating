@@ -15,12 +15,14 @@ from ..local_api.models import JsonValue, LocalObservation, ReferenceList
 from ..local_probe import TransportFailure
 from ..local_read import ReadProblem, ReadResult, ReadState
 from .policy import (
+    FAST_PERIOD,
     MAX_RECORDS,
     MAX_RETAINED_BYTES,
     MAX_RETAINED_NODES,
     MAX_SIGNALS,
     PollClass,
     category,
+    fast_eligible,
     period,
     validate_interval,
 )
@@ -145,11 +147,17 @@ class ResourceInventory:
         interval: int = 60,
         cap: Callable[[ReadRequest], int | None] | None = None,
         floor: Callable[[ReadRequest], int | None] | None = None,
+        fast: Callable[[], frozenset[str]] | None = None,
     ) -> None:
         self.context = context
         self.interval = validate_interval(interval)
         self._cap = cap
         self._floor = floor
+        # LAT01 C: the paths chosen for fast reads (already limited to the
+        # ones an enabled entity shows from its local value), and whether
+        # they are read at the usual pace for now (brake, pause, load).
+        self._fast = fast
+        self.fast_suspended = False
         self.records: dict[str, ResourceRecord] = {}
         self.signal_ids: frozenset[str] = frozenset()
         self.signal_problem: str | None = None
@@ -189,7 +197,46 @@ class ResourceInventory:
         return record
 
     def period(self, request: ReadRequest) -> int | None:
-        """Effective period, including the cap of a paired cloud reading.
+        """The period the next read is planned with.
+
+        LAT01 C: ``FAST_PERIOD`` for a chosen fast reading (``is_fast``),
+        otherwise the usual period (``base_period``).
+        """
+        value = self.base_period(request)
+        if value is not None and self.is_fast(request):
+            return FAST_PERIOD
+        return value
+
+    def fast_paths(self) -> frozenset[str]:
+        """The chosen fast paths, whether they are read fast now or not."""
+        return self._fast() if self._fast is not None else frozenset()
+
+    def is_fast(self, request: ReadRequest) -> bool:
+        """LAT01 C: whether this reading is read every ``FAST_PERIOD`` now.
+
+        Only a chosen live data point that gave a value and still gives it (a
+        missing or withdrawn one keeps its retry rules), and only while fast
+        reads are not suspended. The configured interval, the cap of a paired
+        cloud and the hourly rule do not apply to it.
+        """
+        return not self.fast_suspended and self.fast_ready(request)
+
+    def fast_ready(self, request: ReadRequest) -> bool:
+        """``is_fast`` without the suspension: chosen and readable fast."""
+        if self._fast is None:
+            return False
+        record = self.records.get(request.target)
+        return (
+            record is not None
+            and record.confirmed
+            and record.active
+            and not record.invalid
+            and record.request.path in self._fast()
+            and fast_eligible(record.request)
+        )
+
+    def base_period(self, request: ReadRequest) -> int | None:
+        """Usual period, including the cap of a paired cloud reading.
 
         ``floor`` slows a reading nobody shows (G3): never below it, and it
         never makes a reading more frequent.
@@ -226,8 +273,12 @@ class ResourceInventory:
         return moved
 
     def freshness_period(self, record: ResourceRecord) -> int | None:
-        """Period for ageing: never shorter than the one scheduled at the read."""
-        current = self.period(record.request)
+        """Period for ageing: never shorter than the one scheduled at the read.
+
+        LAT01 C: always from the usual period, also for a fast reading; a
+        reading read every 10 s does not become late after 20 s.
+        """
+        current = self.base_period(record.request)
         if current is None or record.scheduled_period is None:
             return current
         return max(current, record.scheduled_period)

@@ -490,9 +490,12 @@ def simulate_plant(
     seed=3,
     live_data=153,
     live_signals=0,
+    fast_count=0,
 ):
     """A plant with ``live_data`` live data points (and a few slower ones)
-    and ``live_signals`` live controller signals (LAT01)."""
+    and ``live_signals`` live controller signals (LAT01); the first
+    ``fast_count`` live data points are read fast (LAT01 C), their intervals
+    apart from the others."""
     loop = VirtualLoop()
     monkeypatch.setattr(reader, "monotonic", loop.time)
     monkeypatch.setattr(module, "start_offset", lambda scope: 0)
@@ -501,6 +504,10 @@ def simulate_plant(
     async def main():
         budget = LocalReadBudget(CONTEXT, clock=loop.time)
         read_client = SimulatedClient(loop, profile, budget, rng)
+        groups = {c: [] for c in PollClass}
+        for request in candidates():
+            groups[category(request)].append(request)
+        fast = frozenset(r.path for r in groups[PollClass.LIVE][:fast_count])
         polling = module.LocalPollingService(
             CONTEXT,
             read_client,
@@ -509,12 +516,10 @@ def simulate_plant(
             is_current=lambda: True,
             publish=lambda snapshot: None,
             clock=loop.time,
+            fast=lambda: fast,
         )
         no_discovery(polling.planner)
         inventory = polling.inventory
-        groups = {c: [] for c in PollClass}
-        for request in candidates():
-            groups[category(request)].append(request)
         now = loop.time()
         signals = [simulated_signal(index) for index in range(live_signals)]
         inventory.signal_ids = frozenset(
@@ -534,7 +539,7 @@ def simulate_plant(
             inventory.accept(success(request, observed), observed)
             if period == 60:
                 live.add(request.target)
-        intervals, measuring = [], [False]
+        intervals, measuring, fast_intervals = [], [False], []
         by_track = {track: [] for track in ReadTrack}
         accept = inventory.accept
 
@@ -547,6 +552,9 @@ def simulate_plant(
                 and result.state is ReadState.SUCCESS
                 and record.actual_interval is not None
             ):
+                if result.request.path in fast:
+                    fast_intervals.append(record.actual_interval)
+                    return value
                 intervals.append(record.actual_interval)
                 by_track[track_for(result.request.definition.template)].append(
                     record.actual_interval
@@ -562,6 +570,7 @@ def simulate_plant(
         spacing = budget.start_spacing()
         load = polling.read_load()
         health = read_client.health()
+        fast_state = polling.fast_state()
         await polling.close()
         return SimpleNamespace(
             intervals=intervals,
@@ -570,6 +579,9 @@ def simulate_plant(
             load=load,
             health=health,
             reads=read_client.reads,
+            fast_intervals=fast_intervals,
+            seconds=warmup + measure,
+            fast_state=fast_state,
         )
 
     try:

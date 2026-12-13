@@ -20,10 +20,16 @@ from dataclasses import dataclass
 
 from ..local_budget import TRACKS, ReadTrack, track_for
 from .inventory import ResourceInventory
-from .policy import SECTION_RESERVE
+from .policy import FAST_PERIOD, SECTION_RESERVE, fast_eligible
 
 SECTION_SECONDS = 60.0
 USABLE_SECONDS = SECTION_SECONDS - SECTION_RESERVE
+# LAT01 C: a choice of fast reads that brings the data point track to this
+# load or more asks for a confirmation; above the limit it is refused, and a
+# running access reads its fast readings at the usual pace while the track
+# would need more than the limit.
+FAST_WARN_PERCENT = 80
+FAST_LIMIT_PERCENT = 100
 
 
 def _milliseconds(value: float | None) -> float | None:
@@ -96,11 +102,17 @@ class ReadLoad:
 
 
 def needed_starts(
-    inventory: ResourceInventory, track: ReadTrack | None = None
+    inventory: ResourceInventory,
+    track: ReadTrack | None = None,
+    *,
+    base: bool = False,
 ) -> float:
     """Starts per minute of the regular plan of ``track`` (both without one):
     each confirmed, active reading with its current target interval (class,
-    setting, paired cloud and the hourly rule for unused signals included)."""
+    setting, paired cloud and the hourly rule for unused signals included;
+    LAT01 C: fast reads too). ``base``: with the usual interval of every
+    reading, as without fast reads."""
+    period = inventory.base_period if base else inventory.period
     total = 0.0
     for record in inventory.records.values():
         if not record.confirmed or not record.active:
@@ -109,10 +121,90 @@ def needed_starts(
             track
         ):
             continue
-        interval = inventory.period(record.request)
+        interval = period(record.request)
         if interval:
             total += SECTION_SECONDS / interval
     return total
+
+
+def fast_extra(inventory: ResourceInventory, paths: frozenset[str]) -> float:
+    """LAT01 C: the starts per minute that reading ``paths`` every
+    ``FAST_PERIOD`` seconds adds to their usual plan: 60 / 10 less the
+    60 / usual interval each already needs. Only readings that would be read
+    fast: confirmed, active, with a usable value, live data points."""
+    total = 0.0
+    for record in inventory.records.values():
+        if (
+            record.request.path not in paths
+            or not record.confirmed
+            or not record.active
+            or record.invalid
+            or not fast_eligible(record.request)
+        ):
+            continue
+        interval = inventory.base_period(record.request)
+        if interval:
+            total += max(
+                0.0, SECTION_SECONDS / FAST_PERIOD - SECTION_SECONDS / interval
+            )
+    return total
+
+
+@dataclass(frozen=True, slots=True)
+class FastEstimate:
+    """LAT01 C: the load of the data point track with a choice of fast reads.
+
+    Planning figures only (no request): the starts per minute of the usual
+    plan of the track plus the ones the fast reads add, times the time one
+    read occupies the track without the latency brake (fast reads stop while
+    it is active) or the average end-to-end time when that is longer.
+    """
+
+    base_percent: int
+    percent: int
+    extra_per_minute: float
+    counted: int
+
+    @property
+    def verdict(self) -> str:
+        return fast_verdict(self.percent)
+
+
+def fast_verdict(percent: int) -> str:
+    """``ok``, ``warn`` (from ``FAST_WARN_PERCENT``) or ``overload``
+    (above ``FAST_LIMIT_PERCENT``)."""
+    if percent > FAST_LIMIT_PERCENT:
+        return "overload"
+    if percent >= FAST_WARN_PERCENT:
+        return "warn"
+    return "ok"
+
+
+def fast_estimate(
+    inventory: ResourceInventory,
+    paths: frozenset[str],
+    spacing: float,
+    average_read: float | None,
+) -> FastEstimate:
+    """The load of the data point track with ``paths`` read fast; ``spacing``
+    is the spacing of the track without the brake."""
+    occupied = max(spacing, average_read or 0.0)
+    needed = needed_starts(inventory, ReadTrack.DATA_POINTS, base=True)
+    extra = fast_extra(inventory, paths)
+    counted = sum(
+        1
+        for record in inventory.records.values()
+        if record.request.path in paths
+        and record.confirmed
+        and record.active
+        and not record.invalid
+        and fast_eligible(record.request)
+    )
+
+    def percent(starts: float) -> int:
+        return round(starts * occupied / USABLE_SECONDS * 100)
+
+    return FastEstimate(percent(needed), percent(needed + extra), extra, counted)
 
 
 def _combine_track(items: list[TrackLoad]) -> TrackLoad:
