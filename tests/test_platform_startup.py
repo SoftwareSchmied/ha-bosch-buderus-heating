@@ -1,7 +1,7 @@
 """Load every HA platform for PointT devices that do not have a purifier."""
 
 from datetime import UTC, datetime
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.helpers import entity_registry as er
@@ -12,7 +12,11 @@ from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     ResourceSnapshot,
 )
-from custom_components.bosch_buderus_heating.pointt import Gateway, PointTClient
+from custom_components.bosch_buderus_heating.pointt import (
+    Gateway,
+    PointTClient,
+    ResourceNotFound,
+)
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_heating_controls import MODE, TARGET, scalar
@@ -72,6 +76,13 @@ async def test_all_platforms_load_without_purifier(hass, include_heating):
         patch(
             "custom_components.bosch_buderus_heating.async_unload_entry",
             side_effect=stop,
+        ),
+        # The hourly recordings run follows the real clock (minute 20); when
+        # the test runs at that moment, the run must not reach the network.
+        patch.object(
+            PointTClient,
+            "get_recording",
+            AsyncMock(side_effect=ResourceNotFound("/recordings", 404)),
         ),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
