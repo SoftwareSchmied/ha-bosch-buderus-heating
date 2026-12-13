@@ -132,6 +132,21 @@ festen Intervallen gelesen (siehe [ohne
 Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)). Das gespeicherte
 Intervall bleibt erhalten und gilt, sobald ein Cloud-Zugang die Anlage liest.
 
+## Schnell lesen (10 s)
+
+Ein lokaler K40/MX400-Zugang kann bis zu zehn gewählte Werte alle 10 Sekunden
+statt im normalen Intervall lesen. Die Seite schlägt Werte der Wärmepumpe oder
+des Kessels vor, bietet nur aktivierte Entitäten an, die den lokalen Wert eines
+Livewerts zeigen (keine Signale des Reglers), und nennt gewählte Werte, die
+nicht schnell gelesen werden können, mit dem Grund. Sie zeigt die Auslastung
+der Datenpunkt-Spur mit den gewählten Werten: Ab 80 % ist eine Bestätigung
+nötig, über 100 % wird die Auswahl abgelehnt. Eine geänderte Auswahl braucht
+keinen Neustart. Solange das Gateway langsam antwortet oder pausiert oder die
+Datenpunkt-Spur voll ausgelastet ist, werden die Werte im normalen Intervall
+gelesen; das Menü des Zugangs zeigt, was gerade gilt. Schnellere Werte
+erzeugen mehr Zeilen in der Datenbank von Home Assistant. Siehe
+[lokale Abfrage](local-polling.md#fast-reads-10-s).
+
 ## Abfrageprofil der Cloud
 
 **Standard** liest aktuelle Betriebswerte der Heizung jede Minute, Einstellungen

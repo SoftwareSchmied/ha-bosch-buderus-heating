@@ -67,6 +67,17 @@ Lesedauer von Anfang bis Ende); `null`, solange der lokale Zugang nicht läuft.
 `gateway_wait_by_track` und `signal_list_gateway_wait` (die Gateway-Zeit der
 Signalliste `/signals` allein). Nur Zahlen, kein Pfad und kein Wert.
 
+Jeder solche lokale Zugang meldet außerdem `fast_reads` (siehe
+[Schnell lesen](local-polling.md#fast-reads-10-s)): `enabled`, die gewählten
+`paths`, die jetzt alle 10 Sekunden gelesenen Pfade (`active`), gewählte Pfade,
+die es nicht werden (`ignored`, mit festem Grund: `not_eligible`, `no_entity`,
+`disabled`, `not_shown` oder `unconfirmed`), `suspended`, `suspend_reason`
+(`brake`, `pause`, `hold` oder `load`) und `extra_reads_per_minute`; `null`,
+solange der lokale Zugang nicht läuft. Jeder Eintrag unter `resources` ergänzt
+`fast` und `read_interval_seconds` (wie oft der Pfad jetzt gelesen wird; seine
+Aktualität richtet sich weiter nach `target_interval_seconds`). Das sind
+Ressourcenpfade, nie Werte.
+
 ### Was Schema 54 ergänzt
 
 Schema 54 zählt eine lokale Antwort, die den Marker eines fehlenden Fühlers
