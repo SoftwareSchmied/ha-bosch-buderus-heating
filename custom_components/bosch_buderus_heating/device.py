@@ -273,7 +273,13 @@ def grouped_entity_name(
         if logical.kind == "heat_source" and _is_heat_pump(
             coordinator, resource_path, logical.logical_id
         ):
-            group = group or _heat_pump_name(coordinator, logical.logical_id, language)
+            group = group or _heat_pump_name(
+                coordinator,
+                logical.logical_id,
+                language,
+                numbered=_HEAT_SOURCE_MODE_COLLECTION.fullmatch(resource_path)
+                is not None,
+            )
         group = group or _logical_name(logical.kind, logical.logical_id, language)
         return f"{group}{_GROUP_SEPARATOR}{name}"
     if resource_path == "/gateway" or resource_path.startswith("/gateway/"):
@@ -460,9 +466,28 @@ def _is_heat_pump(
     return normalized in {"heatpump", "waermepumpe"}
 
 
+# B2 (FX7): a heat source's own collection of heating or hot water.
+_HEAT_SOURCE_MODE_COLLECTION = re.compile(
+    r"/heatSources/hs\d+/emon/(?:ch|dhw)Consumption"
+)
+
+
 def _heat_pump_name(
-    coordinator: BoschBuderusDataUpdateCoordinator, logical_id: str, language: str
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    logical_id: str,
+    language: str,
+    *,
+    numbered: bool = False,
 ) -> str:
+    """The group name of a heat pump: with its number where the plant has
+    several heat sources.
+
+    ``numbered`` (B2, FX7): always with its number, for a heat pump's own
+    collection of heating or hot water. With one heat source the gateway's
+    collection of the same mode is named after that heat pump; the same name
+    would give one of them an entity ID with "_2" (where a hint of a hybrid
+    system keeps both, or the gateway's collection is found only later).
+    """
     heat_source_ids = {
         logical.logical_id
         for path in set(coordinator.resources) | set(coordinator.data or {})
@@ -470,7 +495,7 @@ def _heat_pump_name(
         and logical.kind == "heat_source"
     }
     label = localize(language, "Wärmepumpe", "Heat pump")
-    if len(heat_source_ids) <= 1:
+    if len(heat_source_ids) <= 1 and not numbered:
         return label
     suffix = re.search(r"(\d+)$", logical_id)
     return f"{label} {suffix.group(1) if suffix else logical_id}"
