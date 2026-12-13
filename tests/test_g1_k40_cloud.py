@@ -827,6 +827,141 @@ def _entity_names(hass, resources: dict[str, Resource]):
     return found
 
 
+@pytest.mark.parametrize(
+    "plant",
+    [
+        pytest.param(
+            (
+                _text("/heatSources/hs1/heatPumpType", "air"),
+                _text("/system/type", "hybrid_gas"),
+            ),
+            id="hybrid-system-type",
+        ),
+        pytest.param(
+            (
+                _text("/heatSources/hs1/heatPumpType", "air"),
+                _text("/heatSources/hybrid/activeHeatSource", "hs1"),
+            ),
+            id="hybrid-manager-heat-pump-hs1",
+        ),
+        pytest.param(
+            (
+                _text("/heatSources/hs2/heatPumpType", "air"),
+                _text("/heatSources/hybrid/activeHeatSource", "hs2"),
+            ),
+            id="hybrid-manager-heat-pump-hs2",
+        ),
+    ],
+)
+def test_kept_mode_counters_of_one_heat_pump_have_names_of_their_own(
+    hass, plant
+) -> None:
+    """B2 (FX7): one heat source and a hint of a hybrid system keep the heat
+    pump's collections next to the gateway's. The gateway's are named after
+    the single heat pump, so the heat pump's own carry its number: no two
+    counters with the same name (no entity ID with "_2")."""
+    source = plant[0].path.split("/")[2]
+    resources = {
+        item.path: item
+        for item in (
+            *plant,
+            _emon(GW_CH, PARTS),
+            _emon(GW_DHW, PARTS),
+            _emon(f"/heatSources/{source}/emon/chConsumption", PARTS),
+            _emon(f"/heatSources/{source}/emon/dhwConsumption", PARTS),
+            _emon(f"/heatSources/{source}/emon/totalConsumption", PARTS),
+        )
+    }
+    found = [
+        (key, name)
+        for key, name, enabled in _entity_names(hass, resources)
+        if enabled and (":emon:" in key or key.startswith(("heating_", "hot_water_")))
+    ]
+    names = [name for _, name in found]
+    assert len(names) == len(set(names)), names
+    own = [
+        name
+        for key, name in found
+        if key.startswith(
+            (
+                f"heatSources:{source}:emon:chConsumption:",
+                f"heatSources:{source}:emon:dhwConsumption:",
+            )
+        )
+    ]
+    number = source.removeprefix("hs")
+    assert len(own) == 8
+    assert all(name.startswith(f"Heat pump {number} \N{EN DASH} ") for name in own)
+    # The heat source's total keeps the name of the single heat pump (the
+    # gateway reports no total of its own here).
+    total = [
+        name
+        for key, name in found
+        if key.startswith(f"heatSources:{source}:emon:totalConsumption:")
+    ]
+    assert total
+    assert all(name.startswith("Heat pump \N{EN DASH} ") for name in total)
+
+
+async def test_a_gateway_collection_found_later_has_a_name_of_its_own(hass) -> None:
+    """B2 (RV095B FX7 nit 4): the heat pump's collection got its counters
+    before the gateway's collection of the same mode was found. The
+    gateway's counters added then get names (and entity IDs) of their own,
+    not the heat pump's with "_2"."""
+    from datetime import UTC, datetime
+    from unittest.mock import AsyncMock
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.coordinator import (
+        BoschBuderusDataUpdateCoordinator,
+        ResourceSnapshot,
+    )
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from custom_components.bosch_buderus_heating.sensor import (
+        _track_resource_sensors,
+    )
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass,
+        AsyncMock(),
+        Gateway("gateway-one", device_type="k40", firmware_version="15.00.01"),
+        entry,
+    )
+    heat_pump_type = _text("/heatSources/hs1/heatPumpType", "air")
+    heat_pump = _emon(HS1_CH, PARTS)
+    coordinator.resources = {item.path: item for item in (heat_pump_type, heat_pump)}
+    coordinator.update_interval = None
+    now = datetime.now(UTC)
+    coordinator.data = {
+        item.path: ResourceSnapshot(item, True, now)
+        for item in (heat_pump_type, heat_pump)
+    }
+    coordinator.last_update_success = True
+    added: list = []
+    _track_resource_sensors(entry, coordinator, added.extend)
+    gateway = _emon(GW_CH, PARTS)
+    coordinator.resources[GW_CH] = gateway
+    snapshots = dict(coordinator.data)
+    snapshots[GW_CH] = ResourceSnapshot(gateway, True, now)
+    coordinator.async_set_updated_data(snapshots)
+    counters = [
+        item
+        for item in added
+        if item.entity_description.resource_path in (GW_CH, HS1_CH)
+    ]
+    for item in counters:
+        item.hass = hass
+    assert {item.entity_description.resource_path for item in counters} == {
+        GW_CH,
+        HS1_CH,
+    }
+    names = [item.name for item in counters]
+    assert len(names) == len(set(names)), names
+
+
 @pytest.mark.parametrize("path", [HS2_CH, HS2_DHW])
 def test_a_mode_collection_without_values_gets_no_heater_counters(path) -> None:
     """RV095 STATS 3: before its first values a heat pump's collection of a
