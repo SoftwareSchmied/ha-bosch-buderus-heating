@@ -613,10 +613,11 @@ def test_several_local_accesses_add_up_per_track():
 
 
 class FakeSelection:
-    def __init__(self, load):
+    def __init__(self, load, *, configured=True):
         self.load = load
         self.listeners = []
         self.computed = 0
+        self.has_configured_local_access = configured
 
     def read_load_available(self):
         return self.load is not None
@@ -797,6 +798,59 @@ async def test_sensors_are_added_once_a_local_access_runs(hass):
     again = []
     sensors.track_local_load_sensors(entry, _coordinator(hass, selection), again.extend)
     assert len(again) == 6
+
+
+async def test_the_sensors_of_a_removed_local_access_are_removed(hass):
+    """RV095B2 ENTITIES N1: at setup without a configured local access (it
+    was removed) the six registry entries go, so the sensors do not stay
+    unavailable for good; other entities of the entry stay. A configured
+    access that does not run (switched off) keeps them."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from tests.ha_test_helpers import MockConfigEntry
+
+    config = MockConfigEntry(domain=DOMAIN)
+    config.add_to_hass(hass)
+    registry = er.async_get(hass)
+
+    def register_all():
+        return [
+            registry.async_get_or_create(
+                "sensor", DOMAIN, f"{GATEWAY}:{key}", config_entry=config
+            ).entity_id
+            for key in sensors.translation_keys()
+        ]
+
+    own = register_all()
+    others = [
+        registry.async_get_or_create(
+            "sensor", DOMAIN, f"{GATEWAY}:{key}", config_entry=config
+        ).entity_id
+        for key in ("local_only:signals:SRC.CUHP.HP1.Stats.Starts", "gateway:uuid")
+    ]
+    entry = SimpleNamespace(async_on_unload=lambda unsubscribe: None)
+
+    # Switched off, still configured: the sensors stay and are added.
+    kept = []
+    sensors.track_local_load_sensors(
+        entry, _coordinator(hass, FakeSelection(None)), kept.extend
+    )
+    assert len(kept) == 6
+    assert all(registry.async_get(entity_id) for entity_id in own)
+
+    # Removed: the six entries go, nothing is added, the others stay.
+    removed = FakeSelection(None, configured=False)
+    coordinator = _coordinator(hass, removed)
+    added = []
+    sensors.track_local_load_sensors(entry, coordinator, added.extend)
+    assert not added
+    assert not any(registry.async_get(entity_id) for entity_id in own)
+    assert all(registry.async_get(entity_id) for entity_id in others)
+    # Set up again later, the sensors come back once it runs.
+    removed.load = _load()
+    coordinator.listeners[0]()
+    assert len(added) == 6
 
 
 def test_names_and_icons_in_every_language():

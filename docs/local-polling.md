@@ -29,8 +29,7 @@ The signal directory uses 900 seconds and participates in initial discovery.
 History and administration require explicit requests.
 The eight domains a power limitation affects
 (`/system/powerConstraints/affectedDomain/…`) are live values; each has a sensor
-of its own, created disabled (four since 0.9.3-beta.7, the other four since
-0.9.3-beta.8; see
+of its own, created disabled (see
 [readings only the local access provides](entities.md#readings-only-the-local-access-provides)).
 No further request is made for them.
 
@@ -66,7 +65,7 @@ separately available. An overloaded queue never extends validity. A missing
 identity, a refused token, a changed certificate or an unavailable access make
 a value unavailable earlier. A pause of the access does not: it only slows the
 requests, and values read before stay available until they expire; so does
-the fault list read before, within its own maximum age (0.9.4, #168; see
+the fault list read before, within its own maximum age (#168; see
 [faults](faults.md#local-error-list)). Freshness continues to advance
 independently.
 
@@ -143,7 +142,7 @@ starts alone never count for more than its own 57 seconds. By calculation, the
 reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
 reads at 31 ms) uses about 46 % of the signal track and 9 % of the data point
 track, about 92 % and 18 % while the brake is active; with the end-to-end
-times of a typical Home Assistant host about 60 % and 21 % (simulated). Above 100 %
+times of a typical Home Assistant host about 62 % and 21 % (simulated). Above 100 %
 the plan of a track no longer fits into a minute and its readings arrive later
 than their interval. Below 100 % single values can still come a few seconds
 later than their interval while the latency brake is active, because it
@@ -240,7 +239,7 @@ paths are used, the stored value stays as it is until a choice is saved, and
 the diagnostics name what was ignored (`fast_reads.stored_ignored`).
 Home Assistant stores every change of a value, so faster values add rows to
 its database (recorder); long-term statistics are not affected. In my
-simulation of my plant ten fast values added about 48 reads a minute: the data point track went from about 25 % to 51 %,
+simulation of my plant ten fast values added about 48 reads a minute: the data point track went from about 21 % to 43 %,
 and the signals kept their intervals.
 
 ## Discovery without device inference
@@ -286,7 +285,7 @@ value usable only within its original validity period.
 
 New forbidden or missing paths retry after one, six and then 168 hours (a
 week); a changed answer schema keeps that pause. A path that gave a value
-before (0.9.4, #166) is never paused that long: after 403, 404 or 406 it is
+before (#166) is never paused that long: after 403, 404 or 406 it is
 retried after 30, 60, 120 and 300 seconds and then at least hourly, also when its
 period is longer; after a restart such a path is read at once. A path answering 409 (its
 function is switched off, for example the tariff function in the app) is no
@@ -295,7 +294,7 @@ and then every six hours. An answer that is no valid JSON (for example raw
 bytes inside a text) affects only that path. Invalid
 responses use 15 minutes, one hour and 24 hours. A server error (HTTP 5xx) of a
 path that never gave a value uses the same delays and pauses only that path,
-not the access (0.9.4, #168): some gateways answer a path they do not support
+not the access (#168): some gateways answer a path they do not support
 with a server error instead of 404, for example an MX400 for the radio
 readings `rfErrorCause` and `rfPairedStatus` of a paired RC120 RF. A second
 server error in a row, whatever the paths, still pauses the access, and so
