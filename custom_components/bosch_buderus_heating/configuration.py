@@ -32,6 +32,11 @@ LOCAL_KIND = "k40_local"
 # confirmed certificate) and "icom_access" (iCom gateway).
 _ACCESS_MARKER = re.compile(r"[a-z][a-z0-9_]{0,56}_access")
 POLLING_PROFILES = frozenset({"standard", "cloud_friendly"})
+# LAT01 C: the readings of a K40/MX400 local access read every 10 seconds
+# ("local_fast"): at most this many paths, each a concrete data point path.
+LOCAL_FAST_KEY = "local_fast"
+LOCAL_FAST_LIMIT = 10
+LOCAL_FAST_PATH_LENGTH = 256
 
 
 class ConfigurationError(ValueError):
@@ -481,6 +486,9 @@ def _options(
                     raise ConfigurationError("invalid_local_interval")
                 # P16c: "p16_local_writes" (beta.7 only) is no longer a
                 # choice; any stored value is ignored.
+                # LAT01 C: optional, ignored by older versions (no migration).
+                if LOCAL_FAST_KEY in option:
+                    validate_local_fast(option[LOCAL_FAST_KEY])
             if key == "targets":
                 order = _strings(option.get("read_order"))
                 assigned = {
@@ -496,6 +504,47 @@ def _options(
                 # access was removed; ignored by older versions.
                 if type(option.get("local_plant", False)) is not bool:
                     raise ConfigurationError("invalid_local_plant")
+
+
+def validate_local_fast(value: object) -> tuple[bool, tuple[str, ...]]:
+    """The stored choice "Fast reads (10 s)" of a local access (LAT01 C).
+
+    ``{"enabled": bool, "paths": [str, ...]}``: at most ``LOCAL_FAST_LIMIT``
+    different paths, each a concrete path without a query, never a controller
+    signal. Whether the gateway has a path is decided while it runs: a path a
+    later firmware no longer offers is ignored there, it never stops loading.
+    """
+    if not isinstance(value, Mapping) or set(value) - {"enabled", "paths"}:
+        raise ConfigurationError("invalid_local_fast")
+    enabled = value.get("enabled")
+    paths = value.get("paths")
+    if type(enabled) is not bool or not isinstance(paths, list):
+        raise ConfigurationError("invalid_local_fast")
+    if len(paths) > LOCAL_FAST_LIMIT or len(set(map(str, paths))) != len(paths):
+        raise ConfigurationError("invalid_local_fast")
+    for path in paths:
+        if (
+            not isinstance(path, str)
+            or not 1 < len(path) <= LOCAL_FAST_PATH_LENGTH
+            or not path.startswith("/")
+            or path == "/signals"
+            or path.startswith("/signals/")
+            or "?" in path
+            or any(character.isspace() for character in path)
+        ):
+            raise ConfigurationError("invalid_local_fast")
+    return enabled, tuple(paths)
+
+
+def local_fast_choice(option: Mapping[str, object]) -> tuple[bool, tuple[str, ...]]:
+    """The saved fast-read choice of one local access; off without one."""
+    value = option.get(LOCAL_FAST_KEY)
+    if value is None:
+        return False, ()
+    try:
+        return validate_local_fast(value)
+    except ConfigurationError:
+        return False, ()
 
 
 def load_configuration(
