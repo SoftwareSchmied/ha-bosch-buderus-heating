@@ -222,13 +222,17 @@ async def test_a_missing_section_of_the_prices_counts_as_the_prices(
 
 @pytest.mark.parametrize("lead", [60, 240, 1200])
 async def test_a_switch_shortly_before_the_hourly_search_names_nothing(
-    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory, lead: int
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, clock: Clock, lead: int
 ) -> None:
     """RV095B2 K2: the strategy was not cost for hours (the prices are
     searched once an hour) and is switched to cost ``lead`` seconds before
     the next search; the gateway offers the prices five minutes after the
     switch. The search starts again with its short gaps after the switch, so
-    the prices are found before an hour has passed and never named."""
+    the prices are found before an hour has passed and never named.
+
+    The time is frozen before ``clock`` takes the place of the coordinator's
+    clock: after an earlier test froze it, freezegun would otherwise put its
+    own clock there, and ``_next_due`` would not be on ``clock``'s scale."""
     cloud, coordinator, _controls = await _start_without_prices(
         hass, "maxRenewableShare", known=True
     )
