@@ -448,15 +448,16 @@ signals one after the other, the **data point track** every other reading.
 By calculation, the reference plant (57 signal reads a minute at 360 ms,
 50 data point reads at 31 ms) shows about 46 % signal load at a read spacing
 of 460 ms and about 9 % data point load at 100 ms. With the end-to-end times
-of a typical Home Assistant host, a simulation gives about 60 % and 24 %.
+of a typical Home Assistant host, a simulation gives about 62 % and 25 %.
 
 The sensors are disabled by default, have no attributes and send no request.
 They are worked out once a minute and written only when their value changed;
 a start or stop of the local access is shown at once. They are created once a
 local access runs and are unavailable while it does not run; a gateway without
 a K40/MX400 local access (also one with an iCom local access) does not get
-them. The [diagnostics](diagnostics.md) report the same figures under
-`read_load`.
+them. After the local access is removed, they are removed at the next start
+of the integration. The [diagnostics](diagnostics.md) report the same figures
+under `read_load`.
 
 ## Faults and notifications
 
@@ -1313,7 +1314,8 @@ silent mode, `SC.HC1.FPD.Active`, `SC.HC1.RTSD.PreventionEcoModeActive`,
 the EEBus status and the
 compressor start temperature every 5 minutes. A longer interval set for the
 local access applies to them as well, and a signal whose entities are all
-disabled is read hourly. A counter misses nothing; its history only gets
+disabled is read hourly, except counters, run times and faults. A counter
+misses nothing; its history only gets
 fewer points. After a setpoint changes, *Supply above setpoint (calculated)*
 can use the previous setpoint for up to 5 minutes.
 
