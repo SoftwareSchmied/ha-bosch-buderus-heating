@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
+from homeassistant.data_entry_flow import section as form_section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     EntitySelector,
@@ -173,15 +174,20 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         # removed here.
         usable = connection.unknown_access is None
         local = connection.kind == LOCAL_KIND and usable
-        from .connection_status import connection_description
+        from .connection_status import connection_description, fast_menu_entry
 
         self._back_target = "connections"
+        fast_entry, fast_count = fast_menu_entry(self._entry, edit.connection_id)
+        if fast_entry != "local_fast":
+            # LAT01 C: the entry names the state in its own translation.
+            self.add_page_step(fast_entry, self.async_step_local_fast)
         return self.async_show_menu(
             step_id="connection",
             description_placeholders={
                 "status": connection_description(
                     self.hass, self._entry, edit.connection_id
                 ),
+                "fast_count": str(fast_count),
             },
             menu_options=[
                 *(["connection_test"] if usable else []),
@@ -190,7 +196,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 *(["local_polling"] if local else []),
                 # LAT01 C: K40/MX400 only (an iCom access reads its own way).
                 *(
-                    ["local_fast"]
+                    [fast_entry]
                     if local and not is_icom_connection(connection.to_data())
                     else []
                 ),
@@ -497,7 +503,6 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """LAT01 C: up to 10 values of a K40/MX400 access read every 10 s."""
-        from .connection_status import fast_texts
         from .local_fast import fast_choice
         from .local_polling.capacity import fast_verdict
         from .local_polling.policy import FAST_LIMIT
@@ -511,7 +516,6 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         choice = fast_choice(self.hass, self._entry, edit.connection_id)
         if choice is None:
             return self.async_abort(reason="configuration_changed")
-        texts = fast_texts(self.hass)
         errors: dict[str, str] = {}
         percent = ""
         selected = choice.selected
@@ -557,14 +561,18 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                     include_entities=list(choice.candidates), multiple=True
                 )
             )
+        notes, placeholders = _fast_notes(choice, choice.paths_of(selected))
+        for name in notes:
+            # A note is a section without fields: its heading and text come
+            # from the translation, the placeholders hold numbers and IDs.
+            fields[vol.Optional(name)] = form_section(
+                vol.Schema({}), {"collapsed": False}
+            )
         return self.async_show_form(
             step_id="local_fast",
             data_schema=vol.Schema(fields),
             errors=errors,
-            description_placeholders={
-                **_fast_placeholders(choice, texts, choice.paths_of(selected)),
-                "percent": percent,
-            },
+            description_placeholders={**placeholders, "percent": percent},
         )
 
     async def async_step_local_fast_confirm(
@@ -692,41 +700,48 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
 
 
 def _per_minute(value: float) -> str:
-    """Reads per minute as the dialog shows them: whole when whole."""
-    rounded = round(value, 1)
-    return str(int(rounded)) if rounded == int(rounded) else str(rounded)
+    """Reads per minute as the dialog shows them: a whole number (no decimal
+    separator, which differs between languages)."""
+    return str(round(value))
 
 
-def _fast_placeholders(
-    choice: Any, texts: dict[str, str], paths: list[str]
-) -> dict[str, str]:
-    """LAT01 C: the load, the current pace and the values not read fast."""
+def _fast_notes(choice: Any, paths: list[str]) -> tuple[list[str], dict[str, str]]:
+    """LAT01 C: the notes of the fast-read page and their placeholders.
+
+    Every text is a translation (a section of the page); the placeholders
+    hold only numbers and entity IDs, so the page follows the language of
+    the user profile, not the one of the server.
+    """
+    from .local_fast import REASONS
+
+    placeholders = {
+        "now": "",
+        "fast": "",
+        "extra": "",
+        "more_local": "",
+        "pending": "",
+        **{f"ignored_{reason}": "" for reason in REASONS},
+    }
+    notes: list[str] = []
     estimate = choice.estimate(paths) if choice.running else None
     if estimate is None:
-        load = texts["fast_load_unknown"]
+        notes.append("load_unknown")
     else:
-        load = texts["fast_load"].format(
-            now=estimate.base_percent,
-            fast=estimate.percent,
-            extra=_per_minute(estimate.extra_per_minute),
-        )
-    status = getattr(choice.source, "fast_status", None)
-    current = status() if callable(status) and choice.enabled else None
-    state = (
-        texts["fast_state"].format(reason=texts[f"fast_reason_{current[1]}"])
-        if current is not None and current[1] is not None
-        else ""
-    )
-    notes = []
+        notes.append("load")
+        placeholders["now"] = str(estimate.base_percent)
+        placeholders["fast"] = str(estimate.percent)
+        placeholders["extra"] = _per_minute(estimate.extra_per_minute)
     if not choice.candidates:
-        notes.append(texts["fast_none"])
-    if choice.ignored:
-        notes.append(
-            texts["fast_ignored"].format(
-                items=", ".join(
-                    f"{label} ({texts['fast_why_' + reason]})"
-                    for label, reason in choice.ignored.values()
-                )
-            )
-        )
-    return {"load": load, "state": state, "note": " ".join(notes)}
+        notes.append("no_choice")
+    for reason in REASONS:
+        labels = [label for label, why in choice.ignored.values() if why == reason]
+        if labels:
+            notes.append(f"ignored_{reason}")
+            placeholders[f"ignored_{reason}"] = ", ".join(labels)
+    if choice.pending:
+        notes.append("pending")
+        placeholders["pending"] = str(len(choice.pending))
+    if choice.more_local:
+        notes.append("more_local")
+        placeholders["more_local"] = str(len(choice.more_local))
+    return notes, placeholders

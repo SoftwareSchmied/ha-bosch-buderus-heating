@@ -682,6 +682,11 @@
           "local_tokens": "Tokens på gatewayen",
           "local_polling": "Lokal forespørgselsfrekvens og status",
           "local_fast": "Hurtig læsning (10 s)",
+          "local_fast_on": "Hurtig læsning (10 s): til ({fast_count}/10)",
+          "local_fast_brake": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (latensbremse aktiv)",
+          "local_fast_pause": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (adgang på pause)",
+          "local_fast_hold": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (kort ventetid efter en pause eller en afvist læsning)",
+          "local_fast_load": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (datapunkter fuldt belastede)",
           "local_values": "Brug lokale værdier til eksisterende entiteter",
           "icom_setup": "Skift iCom-adgangsdata",
           "back": "← Tilbage"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Hurtig læsning (10 s)",
-        "description": "Op til 10 værdier fra denne adgang læses hvert 10. sekund i stedet for med det sædvanlige interval; intervallet for den lokale forespørgsel gælder ikke for dem. Kun aktiverede entiteter, der viser den lokale værdi af en liveværdi, kan vælges, ingen signaler fra regulatoren. {load} Fra 80 % kræves en bekræftelse; over 100 % afvises valget. Så længe gatewayen svarer langsomt eller holder pause, eller datapunkterne er fuldt belastede, læses værdierne med det sædvanlige interval. {state} Home Assistant gemmer hver ændring af en værdi: hurtigere værdier giver flere rækker i databasen (recorder); langtidsstatistikken påvirkes ikke. {note}",
+        "description": "Op til 10 værdier fra denne adgang læses hvert 10. sekund i stedet for med det sædvanlige interval; intervallet for den lokale forespørgsel gælder ikke for dem. Kun aktiverede entiteter, der viser den lokale værdi af en liveværdi, kan vælges, ingen signaler fra regulatoren. Fra 80 % belastning kræves en bekræftelse; over 100 % afvises valget. Så længe gatewayen svarer langsomt eller holder pause, eller datapunkterne er fuldt belastede, læses værdierne med det sædvanlige interval. Home Assistant gemmer hver ændring af en værdi: hurtigere værdier giver flere rækker i databasen (recorder); langtidsstatistikken påvirkes ikke.",
         "data": {
           "enabled": "Læs de valgte værdier hvert 10. sekund",
           "entities": "Værdier (højst 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Belastning af datapunkterne",
+            "description": "Belastning af datapunkterne nu: {now} %; med de valgte værdier: {fast} % ({extra} flere læsninger pr. minut)."
+          },
+          "load_unknown": {
+            "name": "Belastning af datapunkterne",
+            "description": "Belastningen kan beregnes, når adgangen kører; indtil da gemmes valget uden denne kontrol."
+          },
+          "no_choice": {
+            "name": "Ingen værdier at vælge",
+            "description": "Ingen entitet kan vælges lige nu: kun aktiverede entiteter, der viser den lokale værdi af en liveværdi, kan vælges."
+          },
+          "ignored_not_eligible": {
+            "name": "Ikke læst hurtigt: ikke en liveværdi",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Ikke læst hurtigt: ingen entitet",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Ikke læst hurtigt: entitet deaktiveret",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Ikke læst hurtigt: entiteten viser cloudværdien",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Ikke læst hurtigt: ingen værdi fra gatewayen",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Værdier, der endnu ikke er læst",
+            "description": "Endnu ikke læst siden start: {pending}. Disse værdier kan vælges, så snart gatewayen har besvaret dem; åbn denne side igen senere. Så længe der ikke er gemt et valg, beregnes forslaget på ny; et gemt valg forbliver uændret."
+          },
+          "more_local": {
+            "name": "Brug lokale værdier til eksisterende entiteter",
+            "description": "Yderligere værdier, der kunne vælges med denne indstilling slået til: {more_local}. Indstillingen findes i menuen for denne adgang."
+          }
         }
       },
       "local_fast_confirm": {

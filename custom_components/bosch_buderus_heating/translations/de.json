@@ -682,6 +682,11 @@
           "local_tokens": "Tokens auf dem Gateway",
           "local_polling": "Lokale Abfragehäufigkeit und Status",
           "local_fast": "Schnell lesen (10 s)",
+          "local_fast_on": "Schnell lesen (10 s): aktiv ({fast_count}/10)",
+          "local_fast_brake": "Schnell lesen (10 s): zurzeit im normalen Intervall (Bremse aktiv)",
+          "local_fast_pause": "Schnell lesen (10 s): zurzeit im normalen Intervall (Zugang pausiert)",
+          "local_fast_hold": "Schnell lesen (10 s): zurzeit im normalen Intervall (kurze Wartezeit nach einer Pause oder abgelehnten Lesung)",
+          "local_fast_load": "Schnell lesen (10 s): zurzeit im normalen Intervall (Datenpunkte voll ausgelastet)",
           "local_values": "Lokale Werte für vorhandene Entitäten",
           "icom_setup": "iCom-Zugangsdaten ändern",
           "back": "← Zurück"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Schnell lesen (10 s)",
-        "description": "Bis zu 10 Werte dieses Zugangs werden alle 10 Sekunden statt im normalen Intervall gelesen; das Intervall der lokalen Abfrage gilt für sie nicht. Wählbar sind nur aktivierte Entitäten, die den lokalen Wert eines Livewerts zeigen, keine Signale des Reglers. {load} Ab 80 % ist eine Bestätigung nötig, über 100 % wird die Auswahl abgelehnt. Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkte voll ausgelastet sind, werden die Werte im normalen Intervall gelesen. {state} Home Assistant speichert jede Änderung eines Werts: schnellere Werte erzeugen mehr Zeilen in der Datenbank (Recorder); die Langzeitstatistik ist nicht betroffen. {note}",
+        "description": "Bis zu 10 Werte dieses Zugangs werden alle 10 Sekunden statt im normalen Intervall gelesen; das Intervall der lokalen Abfrage gilt für sie nicht. Wählbar sind nur aktivierte Entitäten, die den lokalen Wert eines Livewerts zeigen, keine Signale des Reglers. Ab 80 % Auslastung ist eine Bestätigung nötig, über 100 % wird die Auswahl abgelehnt. Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkte voll ausgelastet sind, werden die Werte im normalen Intervall gelesen. Home Assistant speichert jede Änderung eines Werts: schnellere Werte erzeugen mehr Zeilen in der Datenbank (Recorder); die Langzeitstatistik ist nicht betroffen.",
         "data": {
           "enabled": "Gewählte Werte alle 10 Sekunden lesen",
           "entities": "Werte (höchstens 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Auslastung der Datenpunkte",
+            "description": "Auslastung der Datenpunkte jetzt: {now} %; mit den gewählten Werten: {fast} % ({extra} Lesungen pro Minute mehr)."
+          },
+          "load_unknown": {
+            "name": "Auslastung der Datenpunkte",
+            "description": "Die Auslastung lässt sich erst berechnen, wenn der Zugang läuft; bis dahin wird die Auswahl ohne diese Prüfung gespeichert."
+          },
+          "no_choice": {
+            "name": "Keine Werte wählbar",
+            "description": "Zurzeit ist keine Entität wählbar: wählbar sind nur aktivierte Entitäten, die den lokalen Wert eines Livewerts zeigen."
+          },
+          "ignored_not_eligible": {
+            "name": "Nicht schnell gelesen: kein Livewert",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Nicht schnell gelesen: keine Entität",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Nicht schnell gelesen: Entität deaktiviert",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Nicht schnell gelesen: Entität zeigt den Cloud-Wert",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Nicht schnell gelesen: kein Wert vom Gateway",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Noch nicht gelesene Werte",
+            "description": "Seit dem Start noch nicht gelesen: {pending}. Diese Werte sind wählbar, sobald das Gateway sie beantwortet hat; öffne diese Seite später noch einmal. Solange keine Auswahl gespeichert ist, wird der Vorschlag neu berechnet; eine gespeicherte Auswahl bleibt unverändert."
+          },
+          "more_local": {
+            "name": "Lokale Werte für vorhandene Entitäten",
+            "description": "Mit eingeschalteter Option zusätzlich wählbare Werte: {more_local}. Die Option steht im Menü dieses Zugangs."
+          }
         }
       },
       "local_fast_confirm": {

@@ -682,6 +682,11 @@
           "local_tokens": "Tokens en la pasarela",
           "local_polling": "Frecuencia de consulta local y estado",
           "local_fast": "Lectura rápida (10 s)",
+          "local_fast_on": "Lectura rápida (10 s): activada ({fast_count}/10)",
+          "local_fast_brake": "Lectura rápida (10 s): de momento con el intervalo habitual (freno de latencia activo)",
+          "local_fast_pause": "Lectura rápida (10 s): de momento con el intervalo habitual (acceso en pausa)",
+          "local_fast_hold": "Lectura rápida (10 s): de momento con el intervalo habitual (breve espera tras una pausa o una lectura rechazada)",
+          "local_fast_load": "Lectura rápida (10 s): de momento con el intervalo habitual (puntos de datos totalmente cargados)",
           "local_values": "Usar valores locales para las entidades existentes",
           "icom_setup": "Cambiar los datos de acceso iCom",
           "back": "← Atrás"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Lectura rápida (10 s)",
-        "description": "Hasta 10 valores de este acceso se leen cada 10 segundos en lugar de con el intervalo habitual; el intervalo de la consulta local no se aplica a ellos. Solo se pueden elegir entidades activadas que muestren el valor local de un valor en vivo, no señales del regulador. {load} A partir del 80 % se necesita una confirmación; por encima del 100 % la elección se rechaza. Mientras la pasarela responda lentamente o esté en pausa, o los puntos de datos estén totalmente cargados, los valores se leen con el intervalo habitual. {state} Home Assistant guarda cada cambio de un valor: los valores más rápidos añaden más filas a la base de datos (recorder); las estadísticas a largo plazo no se ven afectadas. {note}",
+        "description": "Hasta 10 valores de este acceso se leen cada 10 segundos en lugar de con el intervalo habitual; el intervalo de la consulta local no se aplica a ellos. Solo se pueden elegir entidades activadas que muestren el valor local de un valor en vivo, no señales del regulador. A partir de una carga del 80 % se necesita una confirmación; por encima del 100 % la elección se rechaza. Mientras la pasarela responda lentamente o esté en pausa, o los puntos de datos estén totalmente cargados, los valores se leen con el intervalo habitual. Home Assistant guarda cada cambio de un valor: los valores más rápidos añaden más filas a la base de datos (recorder); las estadísticas a largo plazo no se ven afectadas.",
         "data": {
           "enabled": "Leer los valores elegidos cada 10 segundos",
           "entities": "Valores (como máximo 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Carga de los puntos de datos",
+            "description": "Carga de los puntos de datos ahora: {now} %; con los valores elegidos: {fast} % ({extra} lecturas más por minuto)."
+          },
+          "load_unknown": {
+            "name": "Carga de los puntos de datos",
+            "description": "La carga se puede calcular cuando el acceso esté en marcha; hasta entonces la elección se guarda sin esta comprobación."
+          },
+          "no_choice": {
+            "name": "Ningún valor para elegir",
+            "description": "Ahora no se puede elegir ninguna entidad: solo se pueden elegir entidades activadas que muestren el valor local de un valor en vivo."
+          },
+          "ignored_not_eligible": {
+            "name": "No se leen rápido: no es un valor en vivo",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "No se leen rápido: sin entidad",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "No se leen rápido: entidad desactivada",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "No se leen rápido: la entidad muestra el valor de la nube",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "No se leen rápido: sin valor de la pasarela",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Valores aún no leídos",
+            "description": "Aún no leídos desde el inicio: {pending}. Estos valores se pueden elegir en cuanto la pasarela los haya respondido; vuelve a abrir esta página más tarde. Mientras no haya una elección guardada, la propuesta se calcula de nuevo; una elección guardada se mantiene."
+          },
+          "more_local": {
+            "name": "Usar valores locales para las entidades existentes",
+            "description": "Valores adicionales que se podrían elegir con esta opción activada: {more_local}. La opción está en el menú de este acceso."
+          }
         }
       },
       "local_fast_confirm": {

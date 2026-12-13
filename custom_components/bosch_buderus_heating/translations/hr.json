@@ -682,6 +682,11 @@
           "local_tokens": "Tokeni na pristupniku",
           "local_polling": "Učestalost lokalnog dohvaćanja i stanje",
           "local_fast": "Brzo čitanje (10 s)",
+          "local_fast_on": "Brzo čitanje (10 s): uključeno ({fast_count}/10)",
+          "local_fast_brake": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (kočnica kašnjenja aktivna)",
+          "local_fast_pause": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (pristup pauziran)",
+          "local_fast_hold": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (kratko čekanje nakon pauze ili odbijenog čitanja)",
+          "local_fast_load": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (podatkovne točke potpuno opterećene)",
           "local_values": "Koristi lokalne vrijednosti za postojeće entitete",
           "icom_setup": "Promijeni podatke za pristup iCom",
           "back": "← Natrag"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Brzo čitanje (10 s)",
-        "description": "Do 10 vrijednosti ovog pristupa čita se svakih 10 sekundi umjesto u uobičajenom intervalu; interval lokalnog dohvaćanja za njih ne vrijedi. Mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo, bez signala regulatora. {load} Od 80 % potrebna je potvrda; iznad 100 % odabir se odbija. Dok pristupnik odgovara sporo ili pauzira, ili su podatkovne točke potpuno opterećene, vrijednosti se čitaju u uobičajenom intervalu. {state} Home Assistant sprema svaku promjenu vrijednosti: brže vrijednosti dodaju više redaka u bazu podataka (recorder); dugoročna statistika nije pogođena. {note}",
+        "description": "Do 10 vrijednosti ovog pristupa čita se svakih 10 sekundi umjesto u uobičajenom intervalu; interval lokalnog dohvaćanja za njih ne vrijedi. Mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo, bez signala regulatora. Od 80 % opterećenja potrebna je potvrda; iznad 100 % odabir se odbija. Dok pristupnik odgovara sporo ili pauzira, ili su podatkovne točke potpuno opterećene, vrijednosti se čitaju u uobičajenom intervalu. Home Assistant sprema svaku promjenu vrijednosti: brže vrijednosti dodaju više redaka u bazu podataka (recorder); dugoročna statistika nije pogođena.",
         "data": {
           "enabled": "Čitanje odabranih vrijednosti svakih 10 sekundi",
           "entities": "Vrijednosti (najviše 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Opterećenje podatkovnih točaka",
+            "description": "Opterećenje podatkovnih točaka sada: {now} %; s odabranim vrijednostima: {fast} % ({extra} čitanja više u minuti)."
+          },
+          "load_unknown": {
+            "name": "Opterećenje podatkovnih točaka",
+            "description": "Opterećenje se može izračunati kad pristup radi; do tada se odabir sprema bez ove provjere."
+          },
+          "no_choice": {
+            "name": "Nema vrijednosti za odabir",
+            "description": "Trenutačno se ne može odabrati nijedan entitet: mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo."
+          },
+          "ignored_not_eligible": {
+            "name": "Bez brzog čitanja: nije vrijednost uživo",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Bez brzog čitanja: nema entiteta",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Bez brzog čitanja: entitet isključen",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Bez brzog čitanja: entitet prikazuje vrijednost iz oblaka",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Bez brzog čitanja: nema vrijednosti s pristupnika",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Još nepročitane vrijednosti",
+            "description": "Od pokretanja još nepročitano: {pending}. Te se vrijednosti mogu odabrati čim pristupnik na njih odgovori; ponovno otvorite ovu stranicu kasnije. Dok nijedan odabir nije spremljen, prijedlog se ponovno izračunava; spremljeni odabir ostaje nepromijenjen."
+          },
+          "more_local": {
+            "name": "Koristi lokalne vrijednosti za postojeće entitete",
+            "description": "Dodatne vrijednosti koje bi se mogle odabrati s uključenom opcijom: {more_local}. Opcija je u izborniku ovog pristupa."
+          }
         }
       },
       "local_fast_confirm": {

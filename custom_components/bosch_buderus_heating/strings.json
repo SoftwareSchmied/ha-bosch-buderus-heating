@@ -682,6 +682,11 @@
           "local_tokens": "Tokens on the gateway",
           "local_polling": "Local polling frequency and status",
           "local_fast": "Fast reads (10 s)",
+          "local_fast_on": "Fast reads (10 s): on ({fast_count}/10)",
+          "local_fast_brake": "Fast reads (10 s): at the usual interval for now (latency brake active)",
+          "local_fast_pause": "Fast reads (10 s): at the usual interval for now (access paused)",
+          "local_fast_hold": "Fast reads (10 s): at the usual interval for now (short wait after a pause or a refused read)",
+          "local_fast_load": "Fast reads (10 s): at the usual interval for now (data points fully loaded)",
           "local_values": "Use local values for existing entities",
           "icom_setup": "Change iCom access data",
           "back": "← Back"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Fast reads (10 s)",
-        "description": "Up to 10 values of this access are read every 10 seconds instead of at the usual interval; the interval of the local polling does not apply to them. Only enabled entities that show the local value of a live reading can be chosen, no controller signals. {load} From 80 % a confirmation is needed, above 100 % the choice is refused. While the gateway answers slowly or pauses, or while the data points are fully loaded, the values are read at the usual interval. {state} Home Assistant stores every change of a value: faster values add more rows to the database (recorder); long-term statistics are not affected. {note}",
+        "description": "Up to 10 values of this access are read every 10 seconds instead of at the usual interval; the interval of the local polling does not apply to them. Only enabled entities that show the local value of a live reading can be chosen, no controller signals. From a load of 80 % a confirmation is needed, above 100 % the choice is refused. While the gateway answers slowly or pauses, or while the data points are fully loaded, the values are read at the usual interval. Home Assistant stores every change of a value: faster values add more rows to the database (recorder); long-term statistics are not affected.",
         "data": {
           "enabled": "Read the chosen values every 10 seconds",
           "entities": "Values (at most 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Load of the data points",
+            "description": "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute)."
+          },
+          "load_unknown": {
+            "name": "Load of the data points",
+            "description": "The load can be worked out once the access runs; until then the choice is saved without this check."
+          },
+          "no_choice": {
+            "name": "No values to choose",
+            "description": "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen."
+          },
+          "ignored_not_eligible": {
+            "name": "Not read fast: not a live reading",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Not read fast: no entity",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Not read fast: entity disabled",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Not read fast: entity shows the cloud value",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Not read fast: no value from the gateway",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Values not read yet",
+            "description": "Not read since the start yet: {pending}. These values can be chosen once the gateway has answered them; open this page again later. As long as no choice is saved, the proposal is worked out anew; a saved choice stays as it is."
+          },
+          "more_local": {
+            "name": "Use local values for existing entities",
+            "description": "More values that could be chosen with this option switched on: {more_local}. The option is in the menu of this access."
+          }
         }
       },
       "local_fast_confirm": {

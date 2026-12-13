@@ -64,35 +64,6 @@ _TEXTS: dict[str, dict[str, str]] = {
             "Gateways eintragen. Meldet sich das Gateway unter einer neuen "
             "Adresse, bietet eine Reparaturmeldung an, sie zu übernehmen."
         ),
-        # LAT01 C: fast reads (10 s).
-        "fast_status": "Schnell lesen: {count} Werte alle 10 s.",
-        "fast_status_usual": "Schnell lesen: zurzeit im normalen Intervall ({reason}).",
-        "fast_reason_brake": "Bremse aktiv",
-        "fast_reason_pause": "Zugang pausiert",
-        "fast_reason_hold": "kurze Wartezeit nach einer Pause oder abgelehnten Lesung",
-        "fast_reason_load": "Datenpunkte voll ausgelastet",
-        "fast_load": (
-            "Auslastung der Datenpunkte jetzt: {now} %; mit den gewählten "
-            "Werten: {fast} % ({extra} Lesungen pro Minute mehr)."
-        ),
-        "fast_load_unknown": (
-            "Die Auslastung lässt sich erst berechnen, wenn der Zugang läuft; "
-            "bis dahin wird die Auswahl ohne diese Prüfung gespeichert."
-        ),
-        "fast_state": (
-            "Die gewählten Werte werden zurzeit im normalen Intervall gelesen "
-            "({reason})."
-        ),
-        "fast_ignored": "Nicht schnell gelesen: {items}.",
-        "fast_none": (
-            "Zurzeit ist keine Entität wählbar: wählbar sind nur aktivierte "
-            "Entitäten, die den lokalen Wert eines Livewerts zeigen."
-        ),
-        "fast_why_not_eligible": "kein Livewert",
-        "fast_why_no_entity": "keine Entität",
-        "fast_why_disabled": "Entität deaktiviert",
-        "fast_why_not_shown": "Entität zeigt den Cloud-Wert",
-        "fast_why_unconfirmed": "kein Wert vom Gateway",
     },
     "en": {
         "connected": "connected",
@@ -127,34 +98,6 @@ _TEXTS: dict[str, dict[str, str]] = {
             "(DHCP reservation) or enter the gateway's host name. If the gateway "
             "announces itself at a new address, a repair note offers to use it."
         ),
-        # LAT01 C: fast reads (10 s).
-        "fast_status": "Fast reads: {count} values every 10 s.",
-        "fast_status_usual": "Fast reads: at the usual interval for now ({reason}).",
-        "fast_reason_brake": "latency brake active",
-        "fast_reason_pause": "access paused",
-        "fast_reason_hold": "short wait after a pause or a refused read",
-        "fast_reason_load": "data points fully loaded",
-        "fast_load": (
-            "Load of the data points now: {now} %; with the chosen values: "
-            "{fast} % ({extra} more reads per minute)."
-        ),
-        "fast_load_unknown": (
-            "The load can be worked out once the access runs; until then the "
-            "choice is saved without this check."
-        ),
-        "fast_state": (
-            "The chosen values are read at the usual interval for now ({reason})."
-        ),
-        "fast_ignored": "Not read fast: {items}.",
-        "fast_none": (
-            "No entity can be chosen now: only enabled entities that show the "
-            "local value of a live reading can be chosen."
-        ),
-        "fast_why_not_eligible": "not a live reading",
-        "fast_why_no_entity": "no entity",
-        "fast_why_disabled": "entity disabled",
-        "fast_why_not_shown": "entity shows the cloud value",
-        "fast_why_unconfirmed": "no value from the gateway",
     },
 }
 
@@ -162,11 +105,6 @@ _TEXTS: dict[str, dict[str, str]] = {
 def _texts(hass: HomeAssistant) -> dict[str, str]:
     language = str(getattr(hass.config, "language", "en") or "en")
     return localize_all(language, _TEXTS["de"], _TEXTS["en"])
-
-
-def fast_texts(hass: HomeAssistant) -> dict[str, str]:
-    """LAT01 C: the texts of the fast reads in the language of the system."""
-    return _texts(hass)
 
 
 def _clock(when: datetime) -> str:
@@ -514,6 +452,31 @@ def _fast_status(
     return None
 
 
+# LAT01 C: the menu entry of the fast reads names their state with a
+# translation of its own (the profile language): chosen and read every 10 s,
+# or at the usual interval for one of these reasons. The status text above
+# the menu leaves them out.
+FAST_MENU = "local_fast"
+FAST_MENU_ON = "local_fast_on"
+FAST_MENU_REASONS = ("brake", "pause", "hold", "load")
+
+
+def fast_menu_entry(entry: ConfigEntry[Any], key: str) -> tuple[str, int]:
+    """The menu entry of the fast reads of an access and the number of values
+    read every 10 s."""
+    connections = _runtime(entry)
+    snapshot = connections.snapshot if connections is not None else None
+    fast = _fast_status(connections, snapshot, key)
+    if fast is None:
+        return FAST_MENU, 0
+    count, reason = fast
+    if reason is None:
+        return FAST_MENU_ON, count
+    if reason in FAST_MENU_REASONS:
+        return f"{FAST_MENU}_{reason}", count
+    return FAST_MENU, count
+
+
 def connection_description(
     hass: HomeAssistant, entry: ConfigEntry[Any], key: str
 ) -> str:
@@ -547,13 +510,6 @@ def connection_description(
         else:
             parts.append(
                 texts["interval"].format(seconds=options.get("local_interval", 60))
-            )
-        if (fast := _fast_status(connections, snapshot, key)) is not None:
-            count, reason = fast
-            parts.append(
-                texts["fast_status_usual"].format(reason=texts[f"fast_reason_{reason}"])
-                if reason is not None
-                else texts["fast_status"].format(count=count)
             )
         targets = {"targets": _options(entry, "targets")}
         if snapshot is not None and local_values_choice_applies(snapshot, key):

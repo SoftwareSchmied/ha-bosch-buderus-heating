@@ -682,6 +682,11 @@
           "local_tokens": "Tokeny na bráně",
           "local_polling": "Frekvence a stav místního dotazování",
           "local_fast": "Rychlé čtení (10 s)",
+          "local_fast_on": "Rychlé čtení (10 s): zapnuto ({fast_count}/10)",
+          "local_fast_brake": "Rychlé čtení (10 s): zatím v obvyklém intervalu (brzda latence aktivní)",
+          "local_fast_pause": "Rychlé čtení (10 s): zatím v obvyklém intervalu (přístup pozastaven)",
+          "local_fast_hold": "Rychlé čtení (10 s): zatím v obvyklém intervalu (krátké čekání po pauze nebo odmítnutém čtení)",
+          "local_fast_load": "Rychlé čtení (10 s): zatím v obvyklém intervalu (datové body plně vytížené)",
           "local_values": "Použít místní hodnoty pro existující entity",
           "icom_setup": "Změnit přístupové údaje iCom",
           "back": "← Zpět"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Rychlé čtení (10 s)",
-        "description": "Až 10 hodnot tohoto přístupu se čte každých 10 sekund místo v obvyklém intervalu; interval místního dotazování se na ně nevztahuje. Vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty, žádné signály regulátoru. {load} Od 80 % je nutné potvrzení; nad 100 % je výběr odmítnut. Dokud brána odpovídá pomalu nebo je přístup pozastaven, nebo jsou datové body plně vytížené, čtou se hodnoty v obvyklém intervalu. {state} Home Assistant ukládá každou změnu hodnoty: rychlejší hodnoty přidávají do databáze více řádků (recorder); dlouhodobé statistiky to neovlivní. {note}",
+        "description": "Až 10 hodnot tohoto přístupu se čte každých 10 sekund místo v obvyklém intervalu; interval místního dotazování se na ně nevztahuje. Vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty, žádné signály regulátoru. Od 80 % vytížení je nutné potvrzení; nad 100 % je výběr odmítnut. Dokud brána odpovídá pomalu nebo je přístup pozastaven, nebo jsou datové body plně vytížené, čtou se hodnoty v obvyklém intervalu. Home Assistant ukládá každou změnu hodnoty: rychlejší hodnoty přidávají do databáze více řádků (recorder); dlouhodobé statistiky to neovlivní.",
         "data": {
           "enabled": "Číst vybrané hodnoty každých 10 sekund",
           "entities": "Hodnoty (nejvýše 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Vytížení datových bodů",
+            "description": "Vytížení datových bodů nyní: {now} %; s vybranými hodnotami: {fast} % (o {extra} čtení za minutu více)."
+          },
+          "load_unknown": {
+            "name": "Vytížení datových bodů",
+            "description": "Vytížení lze spočítat, až přístup poběží; do té doby se výběr ukládá bez této kontroly."
+          },
+          "no_choice": {
+            "name": "Žádné hodnoty k výběru",
+            "description": "Nyní nelze vybrat žádnou entitu: vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty."
+          },
+          "ignored_not_eligible": {
+            "name": "Nečteno rychle: není aktuální hodnota",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Nečteno rychle: žádná entita",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Nečteno rychle: entita vypnutá",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Nečteno rychle: entita zobrazuje hodnotu z cloudu",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Nečteno rychle: žádná hodnota z brány",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Dosud nepřečtené hodnoty",
+            "description": "Od spuštění zatím nepřečteno: {pending}. Tyto hodnoty lze vybrat, jakmile na ně brána odpoví; otevřete tuto stránku později znovu. Dokud není uložen žádný výběr, návrh se spočítá znovu; uložený výběr zůstane beze změny."
+          },
+          "more_local": {
+            "name": "Použít místní hodnoty pro existující entity",
+            "description": "Další hodnoty, které by šlo vybrat se zapnutou volbou: {more_local}. Volba je v nabídce tohoto přístupu."
+          }
         }
       },
       "local_fast_confirm": {

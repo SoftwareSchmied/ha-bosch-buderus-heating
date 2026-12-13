@@ -682,6 +682,11 @@
           "local_tokens": "Žetoni na prehodu",
           "local_polling": "Pogostost lokalnega poizvedovanja in stanje",
           "local_fast": "Hitro branje (10 s)",
+          "local_fast_on": "Hitro branje (10 s): vklopljeno ({fast_count}/10)",
+          "local_fast_brake": "Hitro branje (10 s): zaenkrat v običajnem intervalu (zavora zakasnitev aktivna)",
+          "local_fast_pause": "Hitro branje (10 s): zaenkrat v običajnem intervalu (dostop v premoru)",
+          "local_fast_hold": "Hitro branje (10 s): zaenkrat v običajnem intervalu (kratko čakanje po premoru ali zavrnjenem branju)",
+          "local_fast_load": "Hitro branje (10 s): zaenkrat v običajnem intervalu (podatkovne točke popolnoma obremenjene)",
           "local_values": "Uporabi lokalne vrednosti za obstoječe entitete",
           "icom_setup": "Spremeni podatke za dostop iCom",
           "back": "← Nazaj"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Hitro branje (10 s)",
-        "description": "Do 10 vrednosti tega dostopa se bere vsakih 10 sekund namesto v običajnem intervalu; interval lokalnega poizvedovanja zanje ne velja. Izbrati je mogoče le omogočene entitete, ki prikazujejo lokalno vrednost vrednosti v živo, ne signalov regulatorja. {load} Od 80 % je potrebna potrditev; nad 100 % je izbira zavrnjena. Dokler prehod odgovarja počasi ali je v premoru ali so podatkovne točke popolnoma obremenjene, se vrednosti berejo v običajnem intervalu. {state} Home Assistant shrani vsako spremembo vrednosti: hitrejše vrednosti dodajo več vrstic v podatkovno bazo (recorder); dolgoročna statistika ni prizadeta. {note}",
+        "description": "Do 10 vrednosti tega dostopa se bere vsakih 10 sekund namesto v običajnem intervalu; interval lokalnega poizvedovanja zanje ne velja. Izbrati je mogoče le omogočene entitete, ki prikazujejo lokalno vrednost vrednosti v živo, ne signalov regulatorja. Od 80 % obremenitve je potrebna potrditev; nad 100 % je izbira zavrnjena. Dokler prehod odgovarja počasi ali je v premoru ali so podatkovne točke popolnoma obremenjene, se vrednosti berejo v običajnem intervalu. Home Assistant shrani vsako spremembo vrednosti: hitrejše vrednosti dodajo več vrstic v podatkovno bazo (recorder); dolgoročna statistika ni prizadeta.",
         "data": {
           "enabled": "Branje izbranih vrednosti vsakih 10 sekund",
           "entities": "Vrednosti (največ 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Obremenitev podatkovnih točk",
+            "description": "Obremenitev podatkovnih točk zdaj: {now} %; z izbranimi vrednostmi: {fast} % ({extra} branj več na minuto)."
+          },
+          "load_unknown": {
+            "name": "Obremenitev podatkovnih točk",
+            "description": "Obremenitev je mogoče izračunati, ko dostop deluje; do takrat se izbira shrani brez tega preverjanja."
+          },
+          "no_choice": {
+            "name": "Ni vrednosti za izbiro",
+            "description": "Trenutno ni mogoče izbrati nobene entitete: izbrati je mogoče le omogočene entitete, ki prikazujejo lokalno vrednost vrednosti v živo."
+          },
+          "ignored_not_eligible": {
+            "name": "Brez hitrega branja: ni vrednost v živo",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Brez hitrega branja: ni entitete",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Brez hitrega branja: entiteta onemogočena",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Brez hitrega branja: entiteta prikazuje vrednost iz oblaka",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Brez hitrega branja: ni vrednosti s prehoda",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Še neprebrane vrednosti",
+            "description": "Od zagona še neprebrano: {pending}. Te vrednosti je mogoče izbrati, ko prehod nanje odgovori; to stran pozneje znova odprite. Dokler ni shranjena nobena izbira, se predlog izračuna znova; shranjena izbira ostane nespremenjena."
+          },
+          "more_local": {
+            "name": "Uporabi lokalne vrednosti za obstoječe entitete",
+            "description": "Dodatne vrednosti, ki bi jih bilo mogoče izbrati z vklopljeno možnostjo: {more_local}. Možnost je v meniju tega dostopa."
+          }
         }
       },
       "local_fast_confirm": {
