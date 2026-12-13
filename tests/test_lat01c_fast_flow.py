@@ -1,6 +1,7 @@
 """LAT01 C: the dialog "Fast reads (10 s)" with the real options flow."""
 
 import pytest
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating.entity_use import entity_use
@@ -71,6 +72,15 @@ def _estimate(percent):
     return FastEstimate(20, percent, 5.0, 1)
 
 
+def _notes(result):
+    """The notes of the page: its sections without fields."""
+    return [
+        str(key)
+        for key, value in result["data_schema"].schema.items()
+        if isinstance(value, section)
+    ]
+
+
 async def test_fast_reads_are_chosen_confirmed_and_saved_without_a_restart(
     hass, running_local_owner, monkeypatch
 ):
@@ -101,7 +111,10 @@ async def test_fast_reads_are_chosen_confirmed_and_saved_without_a_restart(
     # No saved choice: the proposal, compressor power first.
     assert defaults["entities"][:2] == [power, modulation]
     placeholders = result["description_placeholders"]
-    assert "%" in placeholders["load"] and placeholders["note"] == ""
+    # The load is a note of its own (a translated section), only numbers
+    # fill it in; nothing else to note.
+    assert _notes(result) == ["load"]
+    assert placeholders["now"].isdigit() and placeholders["fast"].isdigit()
 
     estimates = {"value": _estimate(101)}
     monkeypatch.setattr(
@@ -132,11 +145,14 @@ async def test_fast_reads_are_chosen_confirmed_and_saved_without_a_restart(
     monkeypatch.undo()
 
     manager, result = await _open(hass, entry, connection)
-    assert (
-        "Fast reads: 2 values every 10 s."
-        in result["description_placeholders"]["status"]
-    )
-    result = await submit(hass, manager, result, {"next_step_id": "local_fast"})
+    # The menu entry names the state in its own translation; the status
+    # text built by the server leaves the fast reads out.
+    assert "local_fast_on" in result["menu_options"]
+    assert "local_fast" not in result["menu_options"]
+    assert result["description_placeholders"]["fast_count"] == "2"
+    assert "Fast reads" not in result["description_placeholders"]["status"]
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert result["step_id"] == "local_fast"
     assert result["data_schema"]({})["entities"] == [power, modulation]
     assert result["data_schema"]({})["enabled"] is True
     monkeypatch.setattr(
@@ -154,9 +170,9 @@ async def test_fast_reads_are_chosen_confirmed_and_saved_without_a_restart(
     )
     use.refresh()
     manager, result = await _open(hass, entry, connection)
-    result = await submit(hass, manager, result, {"next_step_id": "local_fast"})
-    note = result["description_placeholders"]["note"]
-    assert "entity disabled" in note
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert "ignored_disabled" in _notes(result)
+    assert result["description_placeholders"]["ignored_disabled"] == power
     assert result["data_schema"]({})["entities"] == []
     result = await submit(hass, manager, result, {"enabled": False, "entities": []})
     assert result["step_id"] == "result_connection_saved"
@@ -226,3 +242,119 @@ async def test_only_enabled_entities_are_offered_and_icom_has_no_fast_reads(
     assert local_fast.fast_choice(hass, entry, connection) is None
     manager, result = await _open(hass, entry, connection)
     assert "local_fast" not in result["menu_options"]
+
+
+class _Twin(_Entity):
+    def __init__(self, unique_id, path, local):
+        super().__init__(unique_id, path)
+        self.shows_local_reading = local
+
+
+async def test_a_path_with_twins_offers_and_proposes_its_local_entity(
+    hass, running_local_owner
+):
+    """A path shown by a cloud entity and by its local twin: one entity is
+    offered and proposed, the local one; the cloud one only while the local
+    one is disabled. The saved path opens with the local entity again."""
+    entry, management, connection, driver, _probes = await _local_access(
+        hass, running_local_owner
+    )
+    management.set_local_values(management.edit(connection), True)
+    use = entity_use(hass, entry)
+    # The cloud entity sorts first; the choice must not depend on that.
+    use.note("sensor", _Twin("000123:a_modulation_cloud", MODULATION, False))
+    use.note("sensor", _Twin("000123:b_modulation_local", MODULATION, True))
+    cloud = register(hass, entry, "sensor", "000123:a_modulation_cloud", disabled=False)
+    local = register(hass, entry, "sensor", "000123:b_modulation_local", disabled=False)
+    use.refresh()
+    _gave(driver.service, driver.service._clock(), MODULATION)
+
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast"})
+    selector = next(
+        value
+        for key, value in result["data_schema"].schema.items()
+        if key == "entities"
+    )
+    assert selector.config["include_entities"] == [local]
+    assert result["data_schema"]({})["entities"] == [local]
+    result = await submit(hass, manager, result, {"enabled": True, "entities": [local]})
+    assert result["step_id"] == "result_connection_saved"
+    saved = management.current().to_options()["connections"][connection]
+    assert saved["local_fast"] == {"enabled": True, "paths": [MODULATION]}
+
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert result["data_schema"]({})["entities"] == [local]
+
+    # The local twin disabled: the cloud entity shows the local value.
+    er.async_get(hass).async_update_entity(
+        local, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    use.refresh()
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    selector = next(
+        value
+        for key, value in result["data_schema"].schema.items()
+        if key == "entities"
+    )
+    assert selector.config["include_entities"] == [cloud]
+    assert result["data_schema"]({})["entities"] == [cloud]
+
+
+async def test_the_page_follows_the_profile_language_not_the_server(
+    hass, running_local_owner
+):
+    """Every text of the page and of the menu entry is a translation: with a
+    server in English the German profile sees German texts; the
+    placeholders hold only numbers and entity IDs."""
+    import re
+
+    from homeassistant.helpers.translation import async_get_translations
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+
+    hass.config.language = "en"
+    entry, management, connection, _driver, _probes = await _local_access(
+        hass, running_local_owner
+    )
+    use = entity_use(hass, entry)
+    use.note("sensor", _Entity("000123:fast_power", POWER))
+    power = register(hass, entry, "sensor", "000123:fast_power", disabled=True)
+    use.refresh()
+    management.set_local_fast(management.edit(connection), True, [POWER])
+    manager, result = await _open(hass, entry, connection)
+    menu_placeholders = result["description_placeholders"]
+    entries = [item for item in result["menu_options"] if item.startswith("local_")]
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    notes = _notes(result)
+    assert notes == ["load", "no_choice", "ignored_disabled"]
+    placeholders = result["description_placeholders"]
+    for key, value in placeholders.items():
+        assert re.fullmatch(
+            r"[0-9]*|[a-z_]+\.[a-z0-9_]+(, [a-z_]+\.[a-z0-9_]+)*", value
+        ), (
+            key,
+            value,
+        )
+    assert placeholders["ignored_disabled"] == power
+
+    german = await async_get_translations(hass, "de", "options", {DOMAIN})
+    step = f"component.{DOMAIN}.options.step.local_fast"
+    texts = [german[f"{step}.description"].format(**placeholders)]
+    for note in notes:
+        texts.append(german[f"{step}.sections.{note}.name"].format(**placeholders))
+        texts.append(
+            german[f"{step}.sections.{note}.description"].format(**placeholders)
+        )
+    menu = f"component.{DOMAIN}.options.step.connection.menu_options"
+    texts.extend(
+        german[f"{menu}.{item}"].format(**menu_placeholders) for item in entries
+    )
+    page = " ".join(texts)
+    assert "Auslastung der Datenpunkte jetzt:" in page
+    assert "Nicht schnell gelesen: Entität deaktiviert" in page
+    assert "Schnell lesen (10 s): aktiv (0/10)" in page
+    for english in ("Load of", "Not read fast", "entity disabled", "Fast reads"):
+        assert english not in page
