@@ -1024,10 +1024,14 @@ async def test_a_new_installation_names_a_heat_pumps_mode_counters_once(
     await _start(hass, entry)
     dash = " \N{EN DASH} "
     unique_id = "gw:heatSources:hs1:emon:chConsumption:compressor"
-    _register(hass, entry, device, unique_id, f"Heat pump 1{dash}Heating{dash}Compressor")
+    _register(
+        hass, entry, device, unique_id, f"Heat pump 1{dash}Heating{dash}Compressor"
+    )
     _added(hass, unique_id)
     await hass.async_block_till_done()
-    assert _entity_id(hass, unique_id) == "sensor.heat_pump_heat_pump_1_heating_compressor"
+    assert (
+        _entity_id(hass, unique_id) == "sensor.heat_pump_heat_pump_1_heating_compressor"
+    )
     assert _issue(hass, RENAMED_ISSUE, entry) is None
     await entry._async_process_on_unload(hass)
 
