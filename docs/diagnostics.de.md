@@ -59,8 +59,10 @@ die Signale des Reglers, `data_points` für alle anderen Werte) `percent` (die
 Auslastung, derselbe Wert wie die Sensoren *Lokaler Zugang – … Auslastung*,
 siehe [Lesespuren](entities.de.md#local-access-load-of-the-read-tracks)),
 `needed_starts_per_minute`, `start_gap_ms`, `average_response_ms` (der
-Durchschnitt der Gateway-Zeit) und `average_read_ms` (der Durchschnitt der
-Lesedauer von Anfang bis Ende); `null`, solange der lokale Zugang nicht läuft.
+Durchschnitt der Gateway-Zeit), `average_read_ms` (der Durchschnitt der
+Lesedauer von Anfang bis Ende) und `borrowable_seconds` (die Sekunden pro
+Minute, die die Spur von der Signalspur leihen darf und die ihre Auslastung
+mitzählt; bei der Signalspur immer 0); `null`, solange der lokale Zugang nicht läuft.
 `start_spacing` zeigt Abstand und Antwortzeiten je Spur unter `tracks`
 (`current_ms`, `average_response_ms`, `response_samples`, `average_read_ms`,
 `read_samples`), und die Lesestatistik des lokalen Zugangs ergänzt

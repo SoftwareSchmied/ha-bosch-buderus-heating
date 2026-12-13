@@ -127,20 +127,30 @@ sensors *Local access – …*, see
 [entities](entities.md#local-access-load-of-the-read-tracks)), and the phases
 of the reads under `response_phases`.
 
-The load of a track is a planning figure: the read starts per minute its
-regular plan needs times the time one read occupies the track, over the
-57 seconds of a minute in which reads start, in whole percent and not capped.
-One read occupies its track for the current spacing (brake included) or, when
-longer, for the average time its last 32 reads took end to end (from their
-start until their result was handled by Home Assistant). The data point track
-counts one slot: the borrowed slot of the signal track is free only while the
-signals have no work, so the load shows what the track carries on its own. By calculation, the
+The load of a track is a planning figure: the share of the time the track can
+use that its regular plan needs, in whole percent and not capped. The plan
+needs its read starts per minute times the time one read occupies the track:
+the current spacing (brake included) or, when longer, the average time its
+last 32 reads took end to end (from their start until their result was
+handled by Home Assistant). The signal track can use the 57 seconds of a
+minute in which reads start. The data point track can use them as well and,
+because it may borrow the slot of the idle signal track, half of the time the
+plan of the signal track leaves free (none before the signal track has
+finished a read). Only half, because signals keep priority: a borrowed read
+starts only while no signal is due and can still hold the slot when one
+becomes due. Its spacing holds between all its starts, borrowed or not, so its
+starts alone never count for more than its own 57 seconds. By calculation, the
 reference plant (K40/MX400, 57 signal reads a minute at 360 ms, 50 data point
 reads at 31 ms) uses about 46 % of the signal track and 9 % of the data point
 track, about 92 % and 18 % while the brake is active; with the end-to-end
-times of a typical Home Assistant host about 60 % and 24 % (simulated). Above 100 %
+times of a typical Home Assistant host about 60 % and 21 % (simulated). Above 100 %
 the plan of a track no longer fits into a minute and its readings arrive later
-than their interval.
+than their interval. Below 100 % single values can still come a few seconds
+later than their interval while the latency brake is active, because it
+doubles the spacing of both tracks. In my simulation of my plant with the
+brake active all the time, the signal track was at about 91 % and the live
+signals came at most about 7 s late; when single signal reads hung now and
+then on new connections, at most about 30 s, always long before they expire.
 
 The next read of a resource is due one interval after the previous read
 started, so the time a read takes does not lengthen every interval. A deferred

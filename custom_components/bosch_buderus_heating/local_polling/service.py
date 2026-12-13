@@ -24,9 +24,11 @@ from .capacity import (
     FastEstimate,
     ReadLoad,
     TrackLoad,
+    borrowable_seconds,
     fast_estimate,
     fast_extra,
     needed_starts,
+    read_load,
 )
 from .inventory import RENEW_MARGIN, ResourceInventory, ResourceRecord, ResourceView
 from .planner import ExplicitOperation, PollPlanner, Work
@@ -284,10 +286,10 @@ class LocalPollingService:
             )
             for track in TRACKS
         }
-        return ReadLoad(
-            signals=loads[ReadTrack.SIGNALS],
-            data_points=loads[ReadTrack.DATA_POINTS],
-            brake_active=budget.brake_active,
+        return read_load(
+            loads[ReadTrack.SIGNALS],
+            loads[ReadTrack.DATA_POINTS],
+            budget.brake_active,
         )
 
     def fast_estimate(self, paths: frozenset[str]) -> FastEstimate:
@@ -295,12 +297,20 @@ class LocalPollingService:
         fast, without the brake (fast reads stop while it is active); no
         request."""
         now = self._clock()
-        track = ReadTrack.DATA_POINTS
+        track, budget = ReadTrack.DATA_POINTS, self.budget
+        # The time the signal track leaves free, also without the brake.
+        signals = TrackLoad(
+            needed=needed_starts(self.inventory, ReadTrack.SIGNALS),
+            start_gap=budget.start_gap(now, track=ReadTrack.SIGNALS, braked=False),
+            average_response=budget.average_response(ReadTrack.SIGNALS),
+            average_read=budget.average_read(ReadTrack.SIGNALS),
+        )
         return fast_estimate(
             self.inventory,
             paths,
-            self.budget.start_gap(now, track=track, braked=False),
-            self.budget.average_read(track),
+            budget.start_gap(now, track=track, braked=False),
+            budget.average_read(track),
+            borrowable_seconds(signals),
         )
 
     def _fast_suspension(self, now: float) -> str | None:
