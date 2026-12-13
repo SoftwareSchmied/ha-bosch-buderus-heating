@@ -188,10 +188,17 @@ ELEVEN = [f"/x/{n}" for n in range(11)]
             ("too_many_paths",),
         ),
         (
+            # RV095B2 K4: a path stored twice is used once, named apart.
             {"enabled": True, "paths": [POWER, POWER]},
             True,
             (POWER,),
-            ("invalid_path",),
+            ("duplicate_paths",),
+        ),
+        (
+            {"enabled": True, "paths": [POWER, 3, MODULATION, POWER]},
+            True,
+            (POWER, MODULATION),
+            ("invalid_path", "duplicate_paths"),
         ),
         (
             {"enabled": True, "paths": [3, "/signals/SRC.OutdoorTemp", POWER]},
@@ -633,8 +640,7 @@ async def test_an_overloaded_data_point_track_puts_fast_values_back(fast_service
         polling.budget.observe_read(5.0, track=ReadTrack.DATA_POINTS)
     # (2 + 10) reads a minute x 5 s over 57 s: 105 %.
     assert polling.fast_estimate(frozenset({POWER, MODULATION})).percent == 105
-    polling._update_fast(clock())
-    assert polling.fast_reason == "load"
+    _fall_back_for_load(polling, clock)
     assert all(polling.inventory.period(r.request) == 60 for r in records)
     for _ in range(32):
         polling.budget.observe_read(0.3, track=ReadTrack.DATA_POINTS)
@@ -654,6 +660,56 @@ def _observe(polling, seconds):
         polling.budget.observe_read(seconds, track=ReadTrack.DATA_POINTS)
 
 
+def _fall_back_for_load(polling, clock):
+    """RV095B2 K1: the fast values fall back for the load only after
+    FAST_OVERLOAD_CHECKS checks in a row above 100 %, FAST_LOAD_CHECK
+    seconds apart; the last of them starts FAST_LOAD_HOLD."""
+    checks = service_module.FAST_OVERLOAD_CHECKS
+    assert checks == 3
+    for check in range(checks):
+        if check:
+            clock.advance(service_module.FAST_LOAD_CHECK)
+        polling._update_fast(clock())
+        assert polling.fast_reason == ("load" if check == checks - 1 else None)
+
+
+async def test_a_single_peak_of_the_load_keeps_the_fast_values(fast_service):
+    """RV095B2 K1: the estimate swings by 10-20 points on a slow host; a
+    check above 100 % between checks below it does not stop the fast
+    values, only three in a row do."""
+    clock = Clock()
+    polling, _ = fast_service(clock, {POWER, MODULATION})
+    _with_values(polling, clock, POWER, MODULATION)
+    for _ in range(20):
+        for seconds in (4.9, 4.9, 4.5):  # 103 %, 103 %, 95 %
+            _observe(polling, seconds)
+            polling._update_fast(clock())
+            assert polling.fast_reason is None
+            clock.advance(service_module.FAST_LOAD_CHECK)
+    _observe(polling, 4.9)
+    _fall_back_for_load(polling, clock)
+
+
+async def test_another_choice_is_not_held_back_by_the_load_of_the_last(
+    fast_service,
+):
+    """RV095B2 K1: fallen back for the load, a new choice is checked against
+    100 % at once, not against the 90 % and the minimum time of the old
+    fall back."""
+    clock = Clock()
+    polling, _ = fast_service(clock, {POWER, MODULATION})
+    _with_values(polling, clock, POWER, MODULATION)
+    _observe(polling, 4.9)  # 103 %
+    _fall_back_for_load(polling, clock)
+    _observe(polling, 4.5)  # 95 %: above 90 %, within FAST_LOAD_HOLD
+    clock.advance(service_module.FAST_LOAD_CHECK)
+    polling._update_fast(clock())
+    assert polling.fast_reason == "load"
+    polling.periods_changed()
+    polling._update_fast(clock())
+    assert polling.fast_reason is None
+
+
 async def test_the_load_gate_returns_only_below_90_percent(fast_service):
     """RV095B2 F1: fallen back above 100 %, the fast values return only
     below 90 %, never within FAST_LOAD_HOLD seconds."""
@@ -662,8 +718,7 @@ async def test_the_load_gate_returns_only_below_90_percent(fast_service):
     _with_values(polling, clock, POWER, MODULATION)
     _observe(polling, 4.9)  # (2 + 10) reads a minute: 103 %
     assert polling.fast_estimate(frozenset({POWER, MODULATION})).percent == 103
-    polling._update_fast(clock())
-    assert polling.fast_reason == "load"
+    _fall_back_for_load(polling, clock)
     _observe(polling, 4.7)  # 99 %: no longer above 100 %, not below 90 %
     for _ in range(60):
         clock.advance(service_module.FAST_LOAD_CHECK)
@@ -682,8 +737,7 @@ async def test_the_load_gate_holds_its_minimum_time(fast_service):
     polling, _ = fast_service(clock, {POWER, MODULATION})
     _with_values(polling, clock, POWER, MODULATION)
     _observe(polling, 4.9)
-    polling._update_fast(clock())
-    assert polling.fast_reason == "load"
+    _fall_back_for_load(polling, clock)
     _observe(polling, 0.3)  # far below 90 % at once
     for _ in range(29):
         clock.advance(service_module.FAST_LOAD_CHECK)
@@ -718,12 +772,14 @@ async def _reads_in_ten_minutes(fast_service, read_time):
 async def test_a_load_close_to_the_limit_really_slows_the_fast_values(fast_service):
     """RV095B2 F1: with read times 4 % longer while the fast reads run, the
     estimate swings around 100 %. Without hysteresis the gate switched every
-    10 s and the value was still read 60 times in 10 minutes."""
+    10 s and the value was still read 60 times in 10 minutes. RV095B2 K1:
+    a load always above 100 % falls back after three checks (20 s), one
+    fast read more than at the first check."""
     fast = await _reads_in_ten_minutes(fast_service, lambda fast: 1.0)
     over = await _reads_in_ten_minutes(fast_service, lambda fast: 5.0)
     near = await _reads_in_ten_minutes(fast_service, lambda fast: 4.9 if fast else 4.7)
     assert fast == (60, 1)
-    assert over == (10, 1)
+    assert over == (11, 2)
     assert near[0] <= 15 and near[1] <= 3
 
 
@@ -798,8 +854,7 @@ async def test_exactly_100_percent_still_reads_fast(fast_service):
         polling.budget.observe_read(9.6, track=ReadTrack.DATA_POINTS)
     assert polling.fast_estimate(frozenset({POWER})).percent == 101
     polling.periods_changed()  # another choice: checked anew at once
-    polling._update_fast(clock())
-    assert polling.fast_reason == "load"
+    _fall_back_for_load(polling, clock)
 
 
 async def test_the_scheduler_reads_a_fast_value_every_10_seconds(fast_service):
@@ -915,6 +970,12 @@ async def test_the_choice_is_saved_for_a_k40_access_only(hass):
         )
     assert management.current() == before
     management.set_local_fast(management.edit("local"), True, [POWER, MODULATION])
+    settings = management.current().to_options()["connections"]["local"]
+    assert settings["local_fast"] == {"enabled": True, "paths": [POWER, MODULATION]}
+    # RV095B2 K4: a path given twice is saved once.
+    management.set_local_fast(
+        management.edit("local"), True, [POWER, MODULATION, POWER]
+    )
     settings = management.current().to_options()["connections"]["local"]
     assert settings["local_fast"] == {"enabled": True, "paths": [POWER, MODULATION]}
     # Switched off, the paths stay for later.

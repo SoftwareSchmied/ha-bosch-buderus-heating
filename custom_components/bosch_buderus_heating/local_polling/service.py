@@ -76,12 +76,15 @@ BUSY_WAIT = 0.25
 # active, while the access pauses and for FAST_HOLD seconds after a pause or
 # after a deferred read, a rate limit (429) or a server error (5xx); also
 # while the data point track would need more than FAST_LIMIT_PERCENT with
-# them, worked out at most every FAST_LOAD_CHECK seconds. Once fallen back for
-# the load, they return only below FAST_RESUME_PERCENT and after at least
-# FAST_LOAD_HOLD seconds: an estimate close to 100 % does not switch them on
-# and off every check.
+# them, worked out at most every FAST_LOAD_CHECK seconds; they fall back for
+# the load only after FAST_OVERLOAD_CHECKS such checks in a row, so a single
+# peak of the estimate does not stop them. Once fallen back for the load, they
+# return only below FAST_RESUME_PERCENT and after at least FAST_LOAD_HOLD
+# seconds: an estimate close to 100 % does not switch them on and off every
+# check.
 FAST_HOLD = 60.0
 FAST_LOAD_CHECK = 10.0
+FAST_OVERLOAD_CHECKS = 3
 FAST_RESUME_PERCENT = 90
 FAST_LOAD_HOLD = 300.0
 
@@ -256,11 +259,12 @@ class LocalPollingService:
         self._expiry_at = math.inf
         # LAT01 C: why fast reads go at the usual pace now (None: they do
         # not), until when they wait after a pause or a refused read, and the
-        # last load check.
+        # last load check; the load checks above the limit in a row.
         self.fast_reason: str | None = None
         self._fast_hold_until = 0.0
         self._fast_load_at = -math.inf
         self._fast_overload = False
+        self._fast_over = 0
         self._fast_load_until = 0.0
 
     @property
@@ -334,8 +338,11 @@ class LocalPollingService:
             self._fast_load_at = now + FAST_LOAD_CHECK
             percent = self.fast_estimate(self.inventory.fast_paths()).percent
             if not self._fast_overload:
-                if percent > FAST_LIMIT_PERCENT:
+                over = self._fast_over + 1 if percent > FAST_LIMIT_PERCENT else 0
+                self._fast_over = over
+                if over >= FAST_OVERLOAD_CHECKS:
                     self._fast_overload = True
+                    self._fast_over = 0
                     self._fast_load_until = now + FAST_LOAD_HOLD
             elif percent < FAST_RESUME_PERCENT and now >= self._fast_load_until:
                 self._fast_overload = False
@@ -637,8 +644,12 @@ class LocalPollingService:
         entity was enabled): a shorter period applies from now on."""
         self.inventory.periods_changed(self._clock())
         self._shown_token = None
-        # LAT01 C: another choice of fast readings: its load is checked anew.
+        # LAT01 C: another choice of fast readings: its load is checked anew,
+        # not held back by a fall back for the load of the choice before.
         self._fast_load_at = -math.inf
+        self._fast_overload = False
+        self._fast_over = 0
+        self._fast_load_until = 0.0
         self.wake()
 
     def confirm_identity(self, context: IdentityContext) -> None:
