@@ -19,7 +19,7 @@ access adds `gateway_wait_by_track` and `signal_list_gateway_wait` (the
 gateway time of the signal list `/signals` on its own). Numbers only, no path
 or value.
 Each such local access also reports `fast_reads` (see
-[fast reads](local-polling.md#fast-reads-10-s)): `enabled`, the chosen `paths`,
+[fast reads](local-polling.md#fast-reads-10-s)): `enabled`, the chosen `paths` (empty while fast reads are off),
 the paths read every 10 seconds now (`active`), chosen paths that are not
 (`ignored`, with a fixed reason: `not_eligible`, `no_entity`, `disabled`,
 `not_shown` or `unconfirmed`), `suspended`, `suspend_reason` (`brake`,

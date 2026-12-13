@@ -71,7 +71,7 @@ Signalliste `/signals` allein). Nur Zahlen, kein Pfad und kein Wert.
 
 Jeder solche lokale Zugang meldet außerdem `fast_reads` (siehe
 [Schnell lesen](local-polling.md#fast-reads-10-s)): `enabled`, die gewählten
-`paths`, die jetzt alle 10 Sekunden gelesenen Pfade (`active`), gewählte Pfade,
+`paths` (leer, solange Schnell lesen aus ist), die jetzt alle 10 Sekunden gelesenen Pfade (`active`), gewählte Pfade,
 die es nicht werden (`ignored`, mit festem Grund: `not_eligible`, `no_entity`,
 `disabled`, `not_shown` oder `unconfirmed`), `suspended`, `suspend_reason`
 (`brake`, `pause`, `hold` oder `load`), `extra_reads_per_minute` und
