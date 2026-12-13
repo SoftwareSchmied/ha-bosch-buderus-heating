@@ -146,7 +146,9 @@ from .holidays import (
     parse_holiday_write_configuration,
 )
 from .hybrid_controls import CONTROL_PATHS as HYBRID_CONTROL_PATHS
-from .hybrid_controls import HybridGatewayUpdateRequired
+from .hybrid_controls import STRATEGY_PATH as HYBRID_STRATEGY_PATH
+from .hybrid_controls import HybridGatewayUpdateRequired, price_gaps_from
+from .hybrid_controls import prices_explained as hybrid_prices_explained
 from .hybrid_gateway_update import (
     ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY,
 )
@@ -850,6 +852,8 @@ class BoschBuderusDataUpdateCoordinator(
         # discovery got as not there, and since when they are noticed.
         self._unoffered: frozenset[str] = frozenset()
         self._unoffered_since: dict[str, datetime] = {}
+        # #138: the last time the hybrid strategy explained missing prices.
+        self._prices_explained_at: datetime | None = None
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -3605,7 +3609,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # never uses up an attempt on it.
                 if self.discovery_recovery.due(monotonic()):
                     await self._async_recover_missing(snapshots)
-                self._sync_missing_controls()
+                self._sync_missing_controls(snapshots)
                 if self.startup_data.healthy and self.startup_session.claim(
                     self.gateway.gateway_id, monotonic()
                 ):
@@ -6396,7 +6400,9 @@ class BoschBuderusDataUpdateCoordinator(
         notice = self._missing_controls
         return notice.count if notice is not None else 0
 
-    def _sync_missing_controls(self) -> None:
+    def _sync_missing_controls(
+        self, snapshots: Mapping[str, ResourceSnapshot] | None = None
+    ) -> None:
         """X149: name the controls whose reading has been missing for more than
         an hour in a repair notice; remove it once they are back."""
         missing = self.discovery_recovery.missing_since()
@@ -6408,12 +6414,22 @@ class BoschBuderusDataUpdateCoordinator(
             for path in self._unoffered
             if path not in self.resources
         }
+        # #138: while the hybrid strategy is not cost, the gateway may offer
+        # no energy prices; a missing price counts only from the last time
+        # the strategy explained it, so it is named an hour after the switch
+        # to cost at the earliest.
+        snapshot = (snapshots or {}).get(HYBRID_STRATEGY_PATH)
+        strategy = (
+            snapshot.resource
+            if snapshot is not None
+            else self.resources.get(HYBRID_STRATEGY_PATH)
+        )
+        if hybrid_prices_explained(strategy):
+            self._prices_explained_at = now
+        missing = price_gaps_from(missing, self._prices_explained_at)
+        unoffered = price_gaps_from(self._unoffered_since, self._prices_explained_at)
         notice = self._missing_controls
-        if (
-            not missing
-            and not self._unoffered_since
-            and (notice is None or not notice.count)
-        ):
+        if not missing and not unoffered and (notice is None or not notice.count):
             return
         if notice is None:
             notice = self._missing_controls = MissingControlsNotice(
@@ -6429,7 +6445,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self.gateway.gateway_id,
                 missing,
                 now,
-                self._unoffered_since,
+                unoffered,
             )
         )
 
