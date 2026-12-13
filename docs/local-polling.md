@@ -170,16 +170,25 @@ controller signal (`/signals/…`), no device path (`/devices/…`) and no path
 with a query. The dialog offers only enabled entities that show the local
 value of exactly one such reading: a reading only the local access provides,
 or a reading the cloud also provides when **Use local values for existing
-entities** is on (except counters). A reading is read fast only once the
-gateway has answered it in this run.
+entities** is on (except counters). Each reading is offered once: by its local
+entity, by its cloud entity only without an enabled local one. A reading is
+offered and read fast only once the gateway has answered it in this run; a
+saved reading the access has not asked for yet stays chosen.
 
 For a heat pump the dialog proposes, as far as the plant has them: the
 electrical power of the compressor, the modulation, the compressor speed, the
 refrigerant circuit status, the status and the electrical power of the
 auxiliary heater, the supply and return temperature, the flow temperature of
 the auxiliary heater and the condenser supply temperature (T0, TC0, TC1 and
-TC3). For a boiler it proposes the modulation, the flame status
-and the supply and return temperature.
+TC3). For a hybrid system it adds the burner status after the refrigerant
+circuit status. For a boiler it proposes the modulation, the flame status
+and the supply and return temperature. Places left free are filled, in this
+order, with the volume flow, the speed of the primary pump, the hot gas
+temperature, the fan speed of the outdoor unit and the air inlet temperature
+(TL2). Until something is saved, the proposal is worked out anew each time the
+page opens. The page notes how many readings the access has not asked for yet
+since its start, and, while **Use local values for existing entities** is off,
+how many more readings it would offer.
 
 The 10 seconds replace the usual interval of these readings: the configured
 live interval and the cap of a paired cloud reading do not apply to them.
@@ -200,8 +209,8 @@ The fast reads fall back to the usual interval on their own, and return to
 - while the load of the data point track with the fast reads would be above
   100 %, checked every 10 seconds.
 
-The menu of the access shows how many values are read every 10 seconds, or
-why they are read at the usual interval. Home Assistant stores every change of
+The menu entry **Fast reads (10 s)** shows how many values are read every 10
+seconds, or why they are read at the usual interval. Home Assistant stores every change of
 a value, so faster values add rows to its database (recorder); long-term
 statistics are not affected. In my simulation of my plant ten fast values added
 about 48 reads a minute: the data point track went from about 25 % to 51 %,
