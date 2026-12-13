@@ -19,6 +19,7 @@ Versioning after its first tagged preview.
 ### Fixed
 
 - **A single heat pump's counters of heating and hot water next to the gateway's:** where one heat pump keeps its own collections `/heatSources/{hs}/emon/chConsumption` and `dhwConsumption` next to the gateway's counters of the same mode, because something hints at a hybrid system or a boiler, they are now named with the number of the heat source (for example *Heat pump 1 – Heating – Heat produced*). Before, they had the same names as the gateway's counters, so one counter of each pair got an entity ID ending in `_2`; the same applied when the gateway's counters were found only after the heat pump's. Entity IDs already registered stay as they are. None of the diagnostics shared so far shows such a plant; I tested this with simulated answers.
+- **Local access: names of a second heat pump:** the readings only the local access provides for heat source 2 or a further one (for example *Brine pressure*, *Safety board status*, *Heat source return temperature*) are always named *Heat pump 2 – …*, like the signals of that heat pump, also before the type of the heat source is read. Before, they were named *Heat generator 2 – …* until then, so the entity IDs of a new installation depended on the order of the reads. Existing entities keep their entity IDs; only the shown name can change, unless you named it yourself. Heat source 1 keeps its names. I tested this with simulated answers.
 
 ## [0.9.5-beta.1] - 2026-12-12
 

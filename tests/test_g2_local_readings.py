@@ -44,6 +44,7 @@ from custom_components.bosch_buderus_heating.local_only import (
     entity_name,
     group_path_for,
     named_after_094,
+    named_spec,
     native_value,
     state_class,
 )
@@ -319,6 +320,71 @@ def test_a_second_heat_pump_is_named_after_its_heat_source(
     assert two.name == f"Heat pump 2{DASH}{name}"
     assert two.name != one.name
     assert two.entity_registry_enabled_default is True
+
+
+# B2: the readings of heat source 2 or a further one named in the group of
+# their path: documented ones, a reviewed one and a generic one.
+FURTHER_HEAT_SOURCE_READINGS = [
+    ("/heatSources/hs2/brineCircuit/pressure", "2"),
+    ("/heatSources/hs2/safetyBoard/status", "2"),
+    ("/heatSources/hs2/returnFlowTemp", "2"),
+    ("/heatSources/hs2/pumpVolumeFlow", "2"),
+    ("/heatSources/hs2/brineCircuit/collectorInflowTemp", "2"),
+    ("/heatSources/hs6/brineCircuit/pressure", "6"),
+]
+
+
+def _reading_sensor(coordinator, path: str) -> BoschBuderusLocalOnlySensor:
+    """The local-only sensor of a reading: reviewed, documented or generic."""
+    definition = definition_for(path) or named_spec(path)
+    if definition is None:
+        sensor, reason = local_sensor(answer(path, 1.5, unit="C"))
+        assert sensor is not None, reason
+        assert sensor.definition.key == "spec"
+        definition = sensor.definition
+    return BoschBuderusLocalOnlySensor(coordinator, path, definition)
+
+
+@pytest.mark.parametrize("known", list(_HEAT_SOURCES), ids=list(_HEAT_SOURCES))
+@pytest.mark.parametrize(
+    ("language", "label"), [("en", "Heat pump"), ("de", "Wärmepumpe")]
+)
+@pytest.mark.parametrize(("path", "number"), FURTHER_HEAT_SOURCE_READINGS)
+def test_a_reading_of_a_further_heat_pump_is_named_whatever_was_read_before(
+    hass: HomeAssistant, known, language, label, path, number
+) -> None:
+    # B2: like its signals (m20), never "Heat generator 2" while the type of
+    # the heat source is not read yet: the entity ID of a new installation
+    # does not depend on the order of the reads.
+    hass.config.language = language
+    coordinator = _coordinator(hass, resources=_HEAT_SOURCES[known])
+    sensor = _reading_sensor(coordinator, path)
+    name = entity_name(sensor._definition, path, language)
+    assert sensor.name == f"{label} {number}{DASH}{name}"
+    if number == "2":
+        signal_path = "/signals/SRC.CUHP.HP2.DripPanTemp"
+        signal_sensor = BoschBuderusLocalOnlySensor(
+            coordinator, signal_path, definition_for(signal_path)
+        )
+        assert sensor.name.split(DASH)[0] == signal_sensor.name.split(DASH)[0]
+
+
+@pytest.mark.parametrize(
+    ("known", "group"),
+    [
+        ("nothing read yet", "Heat generator 1"),
+        ("only heat source 1 known", "Heat pump"),
+    ],
+)
+def test_a_reading_of_heat_source_1_is_named_as_before(
+    hass: HomeAssistant, known, group
+) -> None:
+    # Heat source 1 may be the boiler of a hybrid system: its readings keep
+    # the group of their heat source as before.
+    hass.config.language = "en"
+    coordinator = _coordinator(hass, resources=_HEAT_SOURCES[known])
+    sensor = _reading_sensor(coordinator, "/heatSources/hs1/brineCircuit/pressure")
+    assert sensor.name == f"{group}{DASH}Brine pressure"
 
 
 def test_the_hot_water_holiday_mode_of_circuit_2_has_state_texts() -> None:
@@ -684,6 +750,11 @@ def test_an_undecided_hybrid_text_is_a_text() -> None:
         ("gw:local_only:signals:SC.HC1.FPD.Active", False),
         ("gw:local_only:heatSources:hs1:refrigerant:status", False),
         ("gw:heatingCircuits:hc1:mixerPosition", False),
+        # B2: always in the group "Heat pump N" now.
+        ("gw:local_only:heatSources:hs2:refrigerant:status", True),
+        ("gw:local_only:heatSources:hs2:supplyFlowCondenserTemp", True),
+        ("gw:local_only:heatSources:hs12:pumpVolumeFlow", True),
+        ("gw:heatSources:hs2:supplyFlowCondenserTemp", False),
     ],
 )
 def test_renamed_local_readings_keep_their_entity_ids(unique_id, named) -> None:
