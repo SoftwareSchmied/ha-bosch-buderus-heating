@@ -196,3 +196,33 @@ async def test_more_than_ten_values_are_refused(hass, running_local_owner):
     result = await submit(hass, manager, result, {"enabled": True, "entities": ids})
     assert result["errors"] == {"entities": "local_fast_too_many"}
     assert management.current() == before
+
+
+async def test_only_enabled_entities_are_offered_and_icom_has_no_fast_reads(
+    hass, running_local_owner, monkeypatch
+):
+    entry, _management, connection, driver, _probes = await _local_access(
+        hass, running_local_owner
+    )
+    use = entity_use(hass, entry)
+    use.note("sensor", _Entity("000123:fast_power", POWER))
+    use.note("sensor", _Entity("000123:fast_power_copy", POWER))
+    shown = register(hass, entry, "sensor", "000123:fast_power", disabled=False)
+    hidden = register(hass, entry, "sensor", "000123:fast_power_copy", disabled=True)
+    use.refresh()
+    _gave(driver.service, driver.service._clock(), POWER)
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast"})
+    schema = result["data_schema"].schema
+    selector = next(value for key, value in schema.items() if key == "entities")
+    offered = set(selector.config["include_entities"])
+    # The path has an enabled entity; its disabled twin is not offered.
+    assert shown in offered and hidden not in offered
+
+    from custom_components.bosch_buderus_heating import connection_flow, local_fast
+
+    monkeypatch.setattr(local_fast, "is_icom_connection", lambda data: True)
+    monkeypatch.setattr(connection_flow, "is_icom_connection", lambda data: True)
+    assert local_fast.fast_choice(hass, entry, connection) is None
+    manager, result = await _open(hass, entry, connection)
+    assert "local_fast" not in result["menu_options"]

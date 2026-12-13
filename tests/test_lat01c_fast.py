@@ -22,6 +22,7 @@ from custom_components.bosch_buderus_heating.entity_use import (
     shows_local_reading,
 )
 from custom_components.bosch_buderus_heating.local_api.catalog import (
+    ReadRequest,
     make_request,
     request_for_path,
 )
@@ -37,6 +38,7 @@ from custom_components.bosch_buderus_heating.local_fast import (
     path_eligible,
     path_reason,
     propose,
+    shows_local,
 )
 from custom_components.bosch_buderus_heating.local_polling import (
     service as service_module,
@@ -54,6 +56,7 @@ from custom_components.bosch_buderus_heating.local_polling.inventory import (
     ResourceInventory,
 )
 from custom_components.bosch_buderus_heating.local_polling.policy import (
+    CLASSES,
     FAST_LIMIT,
     FAST_PERIOD,
     PERIODS,
@@ -64,6 +67,7 @@ from custom_components.bosch_buderus_heating.local_polling.storage import (
     schedule_state,
 )
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
+from custom_components.bosch_buderus_heating.observations import pair_for_path
 from tests.test_local_budget import Clock
 from tests.test_local_polling import history, success
 from tests.test_local_probe import CONTEXT
@@ -111,29 +115,15 @@ def test_only_live_data_points_may_be_read_fast():
     assert not fast_eligible(request_for_path("/signals"))
     assert not fast_eligible(signal())
     assert not fast_eligible(history())
-    devices = next(
-        r
-        for r in (
-            request_for_path(p)
-            for p in (
-                "/devices/device1/actualTemperature",
-                "/devices/device1/battery",
-                "/devices/device1/actualHumidity",
-            )
-            if _known(p)
-        )
-    )
+    # No query either, should a live path ever take one.
+    with_query = ReadRequest(request(POWER).definition, POWER, (("refresh", True),))
+    assert not fast_eligible(with_query)
+    # A radio device sends its values rarely, also a live one.
+    devices = request_for_path("/devices/device1/roomtemperature")
+    assert CLASSES[devices.definition.template] == PollClass.LIVE.value
     assert not fast_eligible(devices)
     assert path_eligible(POWER) and not path_eligible("/signals/SRC.OutdoorTemp")
     assert not path_eligible("/no/such/path") and not path_eligible(SETTING)
-
-
-def _known(path):
-    try:
-        request_for_path(path)
-    except ValueError:
-        return False
-    return True
 
 
 # ------------------------------------------------------------ the option
@@ -406,6 +396,11 @@ def test_a_path_needs_an_enabled_entity_that_shows_its_local_value():
     assert path_reason(unpaired, cloud, True) == NOT_SHOWN
     assert path_reason(POWER, off, True) == DISABLED
     assert path_reason(POWER, None, True) == NO_ENTITY
+    # A counter shows its cloud value until the counts allow a change.
+    counter = "/heatSources/emon/chConsumption"
+    assert pair_for_path(counter).counter
+    assert not shows_local(counter, cloud, True)
+    assert shows_local(counter, local, False)
     assert path_reason("/signals/SRC.OutdoorTemp", local, True) == NOT_ELIGIBLE
     assert path_reason(SETTING, local, True) == NOT_ELIGIBLE
 
