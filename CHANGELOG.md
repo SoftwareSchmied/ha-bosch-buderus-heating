@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local access: names of a second heat pump:** the readings only the local access provides for heat source 2 or a further one (for example *Brine pressure*, *Safety board status*, *Heat source return temperature*) are always named *Heat pump 2 – …*, like the signals of that heat pump, also before the type of the heat source is read. Before, they were named *Heat generator 2 – …* until then, so the entity IDs of a new installation depended on the order of the reads. Existing entities keep their entity IDs; only the shown name can change, unless you named it yourself. Heat source 1 keeps its names. I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-12
 
 > [!IMPORTANT]
