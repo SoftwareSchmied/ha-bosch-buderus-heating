@@ -156,6 +156,11 @@ NAMED_AFTER_094: Final = (
     "/dhwCircuits/*/state",
     "/devices/*/etrv/temperatureGradient",
     "/devices/*/protocol",
+    # B2 (FX7): the counters of a heat pump's own collections of heating and
+    # hot water, named with the number of the heat source after 0.9.4 (the
+    # same names as the gateway's counters before, one of them with "_2").
+    "/heatSources/hs*/emon/chConsumption/*",
+    "/heatSources/hs*/emon/dhwConsumption/*",
 )
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"
