@@ -20,7 +20,9 @@ the older format) manages its gateways, polling and searches under the gear icon
   the gateways and other cloud devices used through it. Deselecting stops
   their queries and keeps their entities.
 - **Connections →** the cloud access **→ Polling frequency** chooses the
-  polling profile; a local access has **Local polling frequency and status**.
+  polling profile; a local access has **Local polling frequency and status**
+  and, for a K40/MX400, **Fast reads (10 s)**, which changes without a restart
+  of the access (see [local polling](local-polling.md#fast-reads-10-s)).
 - **Search the system again** in the main menu searches every system once more
   for parts and readings, without a reload (see below).
 

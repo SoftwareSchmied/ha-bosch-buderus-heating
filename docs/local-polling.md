@@ -36,6 +36,7 @@ No further request is made for them.
 
 The configured live interval accepts 60 through 900 seconds in 60-second steps.
 Each periodic class uses the larger of its own interval and that setting.
+Chosen [fast reads](#fast-reads-10-s) are read every 10 seconds instead.
 With **Use local values for existing entities** enabled, readings that the
 cloud also provides under the same documented path, except counters, are polled
 at least as often as the cloud polls them: the local interval is min(local
@@ -158,6 +159,53 @@ response, a gateway pause or a checkpoint does not keep old observations fresh.
 Closing cancels owned work and waits for cleanup. Cancelling a close waiter does
 not cancel cleanup. Current identity must be confirmed explicitly before reads;
 old generations, authentication failures and certificate changes stop supply.
+
+## Fast reads (10 s)
+
+A K40/MX400 local access can read up to ten chosen values every 10 seconds
+instead of at their usual interval (**Configure → Connections →** the local
+access **→ Fast reads (10 s)**). It is off by default; an iCom access does not
+offer it. Only live readings of the data point track can be chosen: no
+controller signal (`/signals/…`), no device path (`/devices/…`) and no path
+with a query. The dialog offers only enabled entities that show the local
+value of exactly one such reading: a reading only the local access provides,
+or a reading the cloud also provides when **Use local values for existing
+entities** is on (except counters). A reading is read fast only once the
+gateway has answered it in this run.
+
+For a heat pump the dialog proposes, as far as the plant has them: the
+electrical power of the compressor, the modulation, the compressor speed, the
+refrigerant circuit status, the status and the electrical power of the
+auxiliary heater, the supply and return temperature, the flow temperature of
+the auxiliary heater and the condenser supply temperature (T0, TC0, TC1 and
+TC3). For a boiler it proposes the modulation, the flame status
+and the supply and return temperature.
+
+The 10 seconds replace the usual interval of these readings: the configured
+live interval and the cap of a paired cloud reading do not apply to them.
+Their freshness keeps the usual interval, so a value becomes late and expires
+as without fast reads. The dialog shows the load of the data point track with
+the chosen values: each fast reading adds 6 − 60 / (usual interval) read starts
+per minute to the plan of the track (5 for a 60-second reading), and the load
+is worked out as above. From 80 % a confirmation is needed; above 100 % the
+choice is refused. A changed choice takes effect without a restart of
+the access.
+
+The fast reads fall back to the usual interval on their own, and return to
+10 seconds when the reason has passed:
+
+- while the latency brake is active;
+- while the access pauses, and for 60 seconds after the pause;
+- for 60 seconds after a deferred read, a 429 or a server error (5xx);
+- while the load of the data point track with the fast reads would be above
+  100 %, checked every 10 seconds.
+
+The menu of the access shows how many values are read every 10 seconds, or
+why they are read at the usual interval. Home Assistant stores every change of
+a value, so faster values add rows to its database (recorder); long-term
+statistics are not affected. In my simulation of my plant ten fast values added
+about 48 reads a minute: the data point track went from about 25 % to 51 %,
+and the signals kept their intervals.
 
 ## Discovery without device inference
 
