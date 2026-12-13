@@ -683,6 +683,7 @@
           "local_polling": "Frekvence a stav místního dotazování",
           "local_fast": "Rychlé čtení (10 s)",
           "local_fast_on": "Rychlé čtení (10 s): zapnuto ({fast_count}/10)",
+          "local_fast_none": "Rychlé čtení (10 s): zapnuto, teď se žádná hodnota nečte rychle",
           "local_fast_brake": "Rychlé čtení (10 s): zatím v obvyklém intervalu (brzda latence aktivní)",
           "local_fast_pause": "Rychlé čtení (10 s): zatím v obvyklém intervalu (přístup pozastaven)",
           "local_fast_hold": "Rychlé čtení (10 s): zatím v obvyklém intervalu (krátké čekání po pauze nebo odmítnutém čtení)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Nečteno rychle: žádná hodnota z brány",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Vybrané hodnoty teď nečtené",
+            "description": "{unread}: od spuštění zatím nepřečteno, nebo je brána teď neposkytuje. Zůstávají vybrané a budou se číst každých 10 sekund, jakmile je brána poskytne; chcete-li to ukončit, odeberte je z výběru."
           },
           "pending": {
             "name": "Dosud nepřečtené hodnoty",

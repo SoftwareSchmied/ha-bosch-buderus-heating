@@ -683,6 +683,7 @@
           "local_polling": "Local polling frequency and status",
           "local_fast": "Fast reads (10 s)",
           "local_fast_on": "Fast reads (10 s): on ({fast_count}/10)",
+          "local_fast_none": "Fast reads (10 s): on, no value read fast now",
           "local_fast_brake": "Fast reads (10 s): at the usual interval for now (latency brake active)",
           "local_fast_pause": "Fast reads (10 s): at the usual interval for now (access paused)",
           "local_fast_hold": "Fast reads (10 s): at the usual interval for now (short wait after a pause or a refused read)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Not read fast: no value from the gateway",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Chosen values not read right now",
+            "description": "{unread}: not read since the start yet, or the gateway does not give them right now. They stay chosen and are read every 10 seconds once the gateway gives them; to stop that, remove them from the choice."
           },
           "pending": {
             "name": "Values not read yet",

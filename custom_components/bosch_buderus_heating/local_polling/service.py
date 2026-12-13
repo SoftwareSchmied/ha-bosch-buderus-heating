@@ -73,9 +73,14 @@ BUSY_WAIT = 0.25
 # active, while the access pauses and for FAST_HOLD seconds after a pause or
 # after a deferred read, a rate limit (429) or a server error (5xx); also
 # while the data point track would need more than FAST_LIMIT_PERCENT with
-# them, worked out at most every FAST_LOAD_CHECK seconds.
+# them, worked out at most every FAST_LOAD_CHECK seconds. Once fallen back for
+# the load, they return only below FAST_RESUME_PERCENT and after at least
+# FAST_LOAD_HOLD seconds: an estimate close to 100 % does not switch them on
+# and off every check.
 FAST_HOLD = 60.0
 FAST_LOAD_CHECK = 10.0
+FAST_RESUME_PERCENT = 90
+FAST_LOAD_HOLD = 300.0
 
 
 def _firmware_string(observation: object) -> str | None:
@@ -253,6 +258,7 @@ class LocalPollingService:
         self._fast_hold_until = 0.0
         self._fast_load_at = -math.inf
         self._fast_overload = False
+        self._fast_load_until = 0.0
 
     @property
     def condition(self) -> LocalCondition:
@@ -315,24 +321,30 @@ class LocalPollingService:
             return "hold"
         if now >= self._fast_load_at:
             self._fast_load_at = now + FAST_LOAD_CHECK
-            self._fast_overload = (
-                self.fast_estimate(self.inventory.fast_paths()).percent
-                > FAST_LIMIT_PERCENT
-            )
+            percent = self.fast_estimate(self.inventory.fast_paths()).percent
+            if not self._fast_overload:
+                if percent > FAST_LIMIT_PERCENT:
+                    self._fast_overload = True
+                    self._fast_load_until = now + FAST_LOAD_HOLD
+            elif percent < FAST_RESUME_PERCENT and now >= self._fast_load_until:
+                self._fast_overload = False
         return "load" if self._fast_overload else None
 
     def _update_fast(self, now: float) -> None:
-        """LAT01 C: suspend or resume the fast reads; resumed, a fast reading
-        that is due by now is read at once."""
+        """LAT01 C: suspend or resume the fast reads. Suspended, the next read
+        of a fast reading moves to its usual interval; resumed, the fast
+        readings start again spread over one fast period (one that is due by
+        now stays due)."""
         inventory = self.inventory
         reason = self._fast_suspension(now) if inventory.fast_paths() else None
         self.fast_reason = reason
         suspended = reason is not None
         if suspended is inventory.fast_suspended:
             return
-        inventory.fast_suspended = suspended
-        if not suspended:
-            inventory.periods_changed(now)
+        if suspended:
+            inventory.suspend_fast()
+        else:
+            inventory.resume_fast(now)
 
     def _fast_refused(self, result: ReadResult) -> None:
         """A deferred read, a rate limit or a server error: the fast readings

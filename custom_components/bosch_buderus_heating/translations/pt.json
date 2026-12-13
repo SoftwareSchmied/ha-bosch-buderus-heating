@@ -683,6 +683,7 @@
           "local_polling": "Frequência de consulta local e estado",
           "local_fast": "Leitura rápida (10 s)",
           "local_fast_on": "Leitura rápida (10 s): ativa ({fast_count}/10)",
+          "local_fast_none": "Leitura rápida (10 s): ativa, agora nenhum valor é lido rapidamente",
           "local_fast_brake": "Leitura rápida (10 s): por agora no intervalo habitual (travão de latência ativo)",
           "local_fast_pause": "Leitura rápida (10 s): por agora no intervalo habitual (acesso em pausa)",
           "local_fast_hold": "Leitura rápida (10 s): por agora no intervalo habitual (breve espera após uma pausa ou uma leitura recusada)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Não lidos rapidamente: sem valor do gateway",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Valores escolhidos não lidos neste momento",
+            "description": "{unread}: ainda não lidos desde o arranque, ou o gateway não os fornece neste momento. Continuam escolhidos e são lidos a cada 10 segundos assim que o gateway os fornecer; para parar isso, retire-os da escolha."
           },
           "pending": {
             "name": "Valores ainda não lidos",

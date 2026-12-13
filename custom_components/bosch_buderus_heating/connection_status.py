@@ -458,6 +458,9 @@ def _fast_status(
 # the menu leaves them out.
 FAST_MENU = "local_fast"
 FAST_MENU_ON = "local_fast_on"
+# Switched on, but no chosen value is read fast now (RV095B2 F5): every
+# entity of the choice disabled, or no value from the gateway yet.
+FAST_MENU_NONE = "local_fast_none"
 FAST_MENU_REASONS = ("brake", "pause", "hold", "load")
 
 
@@ -471,7 +474,7 @@ def fast_menu_entry(entry: ConfigEntry[Any], key: str) -> tuple[str, int]:
         return FAST_MENU, 0
     count, reason = fast
     if reason is None:
-        return FAST_MENU_ON, count
+        return (FAST_MENU_ON if count else FAST_MENU_NONE), count
     if reason in FAST_MENU_REASONS:
         return f"{FAST_MENU}_{reason}", count
     return FAST_MENU, count

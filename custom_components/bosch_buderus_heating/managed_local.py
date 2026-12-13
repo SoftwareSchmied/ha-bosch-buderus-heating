@@ -225,6 +225,8 @@ class LocalSource:
         self._fast_key: tuple[object, int] | None = None
         self._fast_reasons: dict[str, str | None] = {}
         self._fast_enabled = False
+        # RV095B2 F4: what of the stored choice this version ignored.
+        self._fast_problems: tuple[str, ...] = ()
         self._fast_active: frozenset[str] = frozenset()
         self._fast_seen: frozenset[str] = frozenset()
         self._remove_fast_listener: Callable[[], None] | None = None
@@ -424,7 +426,7 @@ class LocalSource:
         local reading; the others with their reason in ``_fast_reasons``.
         Worked out again only after a change of the configuration or of the
         entities."""
-        from .configuration import local_fast_choice, local_values_enabled
+        from .configuration import LOCAL_FAST_KEY, local_values_enabled, read_local_fast
         from .local_fast import path_reason
 
         snapshot = context.runtime.snapshot
@@ -436,7 +438,10 @@ class LocalSource:
         settings = cast(dict[str, dict[str, Any]], options["connections"]).get(
             self.connection.identifier, {}
         )
-        enabled, paths = local_fast_choice(settings)
+        stored = settings.get(LOCAL_FAST_KEY)
+        enabled, paths, problems = (
+            read_local_fast(stored) if stored is not None else (False, (), ())
+        )
         reasons: dict[str, str | None] = {}
         if enabled:
             local_values = local_values_enabled(
@@ -446,7 +451,7 @@ class LocalSource:
             for path in paths:
                 reasons[path] = path_reason(path, single.get(path), local_values)
         self._fast_key, self._fast_reasons = key, reasons
-        self._fast_enabled = enabled
+        self._fast_enabled, self._fast_problems = enabled, problems
         self._fast_active = frozenset(
             path for path, reason in reasons.items() if reason is None
         )
@@ -512,6 +517,7 @@ class LocalSource:
             "suspended": state["suspended"],
             "suspend_reason": state["suspend_reason"],
             "extra_reads_per_minute": state["extra_reads_per_minute"],
+            "stored_ignored": list(self._fast_problems),
         }
 
     def _read_pace(self, request: ReadRequest) -> dict[str, object]:

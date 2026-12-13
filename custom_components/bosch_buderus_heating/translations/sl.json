@@ -683,6 +683,7 @@
           "local_polling": "Pogostost lokalnega poizvedovanja in stanje",
           "local_fast": "Hitro branje (10 s)",
           "local_fast_on": "Hitro branje (10 s): vklopljeno ({fast_count}/10)",
+          "local_fast_none": "Hitro branje (10 s): vklopljeno, trenutno se nobena vrednost ne bere hitro",
           "local_fast_brake": "Hitro branje (10 s): zaenkrat v običajnem intervalu (zavora zakasnitev aktivna)",
           "local_fast_pause": "Hitro branje (10 s): zaenkrat v običajnem intervalu (dostop v premoru)",
           "local_fast_hold": "Hitro branje (10 s): zaenkrat v običajnem intervalu (kratko čakanje po premoru ali zavrnjenem branju)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Brez hitrega branja: ni vrednosti s prehoda",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Izbrane vrednosti, ki se trenutno ne berejo",
+            "description": "{unread}: od zagona še neprebrano ali jih prehod trenutno ne daje. Ostanejo izbrane in se berejo vsakih 10 sekund, ko jih prehod da; če želite to ustaviti, jih odstranite iz izbire."
           },
           "pending": {
             "name": "Še neprebrane vrednosti",

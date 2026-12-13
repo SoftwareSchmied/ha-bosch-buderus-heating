@@ -272,6 +272,37 @@ class ResourceInventory:
                 record.due, moved = due, True
         return moved
 
+    def suspend_fast(self) -> None:
+        """LAT01 C: the fast readings go at the usual pace: one planned with
+        ``FAST_PERIOD`` is next due one usual period after its last read,
+        not 10 seconds after it."""
+        self.fast_suspended = True
+        for record in self.records.values():
+            if (
+                record.last_attempt is None
+                or record.scheduled_period != FAST_PERIOD
+                or not self.fast_ready(record.request)
+                or (usual := self.base_period(record.request)) is None
+            ):
+                continue
+            record.due = max(record.due, record.last_attempt + usual)
+
+    def resume_fast(self, now: float) -> None:
+        """LAT01 C: the fast readings are read fast again, spread over one
+        ``FAST_PERIOD`` after ``now`` (no burst of them at once); one
+        due earlier keeps its time."""
+        self.fast_suspended = False
+        ready = sorted(
+            (record.due, record.request.target, last, record)
+            for record in self.records.values()
+            if (last := record.last_attempt) is not None
+            and self.fast_ready(record.request)
+        )
+        for index, (_due, _target, last, record) in enumerate(ready, 1):
+            due = max(last + FAST_PERIOD, now + FAST_PERIOD * index / len(ready))
+            if due < record.due:
+                record.due = due
+
     def freshness_period(self, record: ResourceRecord) -> int | None:
         """Period for ageing: never shorter than the one scheduled at the read.
 
