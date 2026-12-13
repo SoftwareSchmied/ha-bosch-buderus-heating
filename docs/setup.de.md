@@ -683,9 +683,10 @@ Was das Entfernen bewirkt und was nicht:
   *Kostenoptimiert* ist (beobachtet an einem MX300 mit *Wärmepumpe optimiert*).
   In dieser Zeit nennt der Reparaturhinweis die Preis-Zahlen nicht, auch wenn
   der ganze Preisbereich fehlt. Nach dem Wechsel auf *Kostenoptimiert* zählen
-  sie erst ab dem Wechsel als fehlend, und Preise, die von einem früheren Start
-  bekannt sind, werden innerhalb weniger Minuten erneut gesucht; Preise, die
-  eine Stunde danach noch fehlen, werden genannt.
+  sie erst ab dem Wechsel als fehlend, und Preise, die ein früherer Start in
+  den letzten 30 Tagen gelesen hat, werden innerhalb weniger Minuten erneut
+  gesucht, ohne dass der Suchplan neu beginnt; Preise, die eine Stunde danach
+  noch fehlen, werden genannt.
 
 Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 `discovery_recovery`.

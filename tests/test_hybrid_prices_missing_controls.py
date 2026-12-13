@@ -17,6 +17,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    HOURLY_RECOVERY_SECONDS,
+    RECOVERY_SCHEDULE,
+    DiscoveryRecovery,
+)
 from custom_components.bosch_buderus_heating.hybrid_controls import (
     price_gaps_from,
     prices_explained,
@@ -258,6 +263,60 @@ async def test_a_switch_shortly_before_the_hourly_search_names_nothing(
     assert clock() - switched < 1800
     assert recovery.restarts == 0
     assert coordinator.missing_controls_named == 0
+
+
+@pytest.mark.parametrize("hourly", [False, True], ids=["schedule", "hourly"])
+def test_a_switch_to_cost_brings_searches_forward_without_a_restart(
+    hourly: bool,
+) -> None:
+    """RV095B2 (CHECK-DOCS K1): the switch to cost brings the next searches
+    forward to the first short gaps of the schedule after it; the schedule
+    goes on with its step, its attempts and an hourly search, so an
+    automation that switches often does not keep it at its start."""
+    recovery = DiscoveryRecovery()
+    recovery.plan(dict.fromkeys(PRICES, "http_404"), 10, 0.0, known=PRICES)
+    while recovery._step < 3 or (hourly and recovery.state != "hourly"):
+        now = recovery._next_due
+        assert now is not None
+        recovery.finish((), now, result="ok")
+    assert recovery.state == ("hourly" if hourly else "pending")
+    before = (recovery.state, recovery._step, recovery.attempts, recovery._started)
+    switched = now + 100
+    assert recovery._next_due == now + HOURLY_RECOVERY_SECONDS
+    assert recovery.search_soon(switched)
+    assert recovery._next_due == switched + RECOVERY_SCHEDULE[0]
+    for gap, following in ((300, 900), (900, 900 + HOURLY_RECOVERY_SECONDS)):
+        recovery.finish((), switched + gap, result="ok")
+        assert recovery._next_due == switched + following
+    state, step, attempts, started = before
+    assert (recovery.state, recovery._step, recovery._started) == (
+        state,
+        step,
+        started,
+    )
+    assert recovery.attempts == attempts + 2
+    assert recovery.restarts == 0
+
+
+async def test_an_automation_switching_the_strategy_does_not_hold_the_schedule(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, clock: Clock
+) -> None:
+    """RV095B2 (CHECK-DOCS K1): an automation switches between cost and
+    another strategy every two hours; the prices stay missing. The schedule
+    of the search ends after its day as without the switches (then hourly),
+    instead of starting again at every switch to cost."""
+    cloud, coordinator, _controls = await _start_without_prices(
+        hass, "maxRenewableShare", known=True
+    )
+    recovery = coordinator.discovery_recovery
+    value = "maxRenewableShare"
+    for _ in range(14):
+        value = "cost" if value != "cost" else "maxRenewableShare"
+        cloud.tree[STRATEGY] = _strategy(value)
+        await _run(coordinator, clock, freezer, 2 * 3600)
+    assert recovery.state == "hourly"
+    assert recovery._step == len(RECOVERY_SCHEDULE)
+    assert recovery.restarts == 0
 
 
 def test_which_strategies_explain_missing_prices() -> None:
