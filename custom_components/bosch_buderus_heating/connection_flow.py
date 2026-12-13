@@ -50,8 +50,10 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
     _entry: ConfigEntry[Any]
     _connection_edit: ConnectionEdit | None = None
     _connection_choices: dict[str, str] | None = None
-    # LAT01 C: a choice of fast reads waiting for its confirmation.
-    _fast_pending: tuple[bool, tuple[str, ...]] | None = None
+    # LAT01 C: a choice of fast reads waiting for its confirmation (switch,
+    # paths, chosen entities); a declined one opens the page with it again.
+    _fast_pending: tuple[bool, tuple[str, ...], tuple[str, ...]] | None = None
+    _fast_declined: tuple[bool, tuple[str, ...]] | None = None
 
     def _management(self) -> ConfigurationManagement:
         return ConfigurationManagement(self.hass, self._entry)
@@ -520,6 +522,12 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         percent = ""
         selected = choice.selected
         enabled = choice.enabled
+        declined, self._fast_declined = self._fast_declined, None
+        if user_input is None and declined is not None:
+            # RV095B2 F6: the confirmation declined: the page shows the
+            # choice just made, not the saved one.
+            enabled = declined[0]
+            selected = [item for item in declined[1] if item in choice.candidates]
         if user_input is not None:
             enabled = user_input.get("enabled") is True
             raw = user_input.get("entities", selected if choice.candidates else [])
@@ -539,7 +547,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                     errors["base"] = "local_fast_overload"
                     percent = str(estimate.percent)
                 elif estimate is not None and verdict == "warn":
-                    self._fast_pending = (enabled, tuple(paths))
+                    self._fast_pending = (enabled, tuple(paths), tuple(selected))
                     return self.async_show_form(
                         step_id="local_fast_confirm",
                         data_schema=vol.Schema(
@@ -583,8 +591,9 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         if user_input is None or pending is None:
             return await self.async_step_local_fast()
         if user_input.get("confirm") is not True:
+            self._fast_declined = (pending[0], pending[2])
             return await self.async_step_local_fast()
-        return await self._save_local_fast(*pending)
+        return await self._save_local_fast(pending[0], pending[1])
 
     async def _save_local_fast(
         self, enabled: bool, paths: list[str] | tuple[str, ...]
@@ -720,6 +729,7 @@ def _fast_notes(choice: Any, paths: list[str]) -> tuple[list[str], dict[str, str
         "extra": "",
         "more_local": "",
         "pending": "",
+        "unread": "",
         **{f"ignored_{reason}": "" for reason in REASONS},
     }
     notes: list[str] = []
@@ -738,6 +748,15 @@ def _fast_notes(choice: Any, paths: list[str]) -> tuple[list[str], dict[str, str
         if labels:
             notes.append(f"ignored_{reason}")
             placeholders[f"ignored_{reason}"] = ", ".join(labels)
+    if choice.unread:
+        # RV095B2: saved values that stay chosen although the gateway has not
+        # given them since the start or does not give them now.
+        notes.append("unread")
+        placeholders["unread"] = ", ".join(
+            entity_id
+            for entity_id, path in choice.candidates.items()
+            if path in choice.unread
+        )
     if choice.pending:
         notes.append("pending")
         placeholders["pending"] = str(len(choice.pending))

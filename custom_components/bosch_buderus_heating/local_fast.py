@@ -8,7 +8,9 @@ paired reading with "Use local values for existing entities" on). Each path
 is offered once: by its local entity, by its cloud entity only without an
 enabled local one. The access keeps the paths; a path whose entity was
 disabled or removed, or that the gateway stopped giving, is read at its usual
-pace again without an error. Nothing here sends a request.
+pace again without an error. A saved path with such an entity stays chosen in
+the dialog until it is removed there, also while the gateway has not given it
+since the start or does not give it now. Nothing here sends a request.
 """
 
 from __future__ import annotations
@@ -237,6 +239,9 @@ class FastChoice:
     # its start: offered once the gateway answered them (a saved one stays
     # chosen meanwhile).
     pending: set[str] = field(default_factory=set)
+    # RV095B2: saved paths offered and chosen although the gateway has not
+    # given them since the start or does not give them now; saving keeps them.
+    unread: set[str] = field(default_factory=set)
     # Paths that could be chosen with "Use local values for existing
     # entities" on (only while it is off and the system has the choice).
     more_local: set[str] = field(default_factory=set)
@@ -377,9 +382,13 @@ def fast_choice(
                 entity_id = _entity(registry, path, path_use, local_values)
                 if entity_id is None:
                     continue
-                if read or (path in paths and pending(inventory, path)):
-                    # A saved path not asked for yet stays chosen (#150).
+                if read or path in paths:
+                    # A saved path stays chosen until it is removed in the
+                    # dialog: also one not read yet since the start (#150) or
+                    # one the gateway does not give now (RV095B2).
                     choice.candidates.setdefault(entity_id, path)
+                    if not read:
+                        choice.unread.add(path)
                 elif pending(inventory, path):
                     choice.pending.add(path)
             elif (
@@ -403,6 +412,7 @@ def fast_choice(
         by_path.setdefault(path, entity_id)
     choice.pending -= set(by_path)
     choice.more_local -= set(by_path)
+    choice.unread &= set(by_path)
     wanted = list(paths) if saved else propose(by_path, choice.hybrid)
     choice.selected = [by_path[path] for path in wanted if path in by_path]
     return choice

@@ -182,11 +182,17 @@ value of exactly one such reading: a reading only the local access provides,
 or a reading the cloud also provides when **Use local values for existing
 entities** is on (except counters). Each reading is offered once: by its local
 entity, by its cloud entity only without an enabled local one. A reading is
-offered and read fast only once the gateway has answered it in this run; a
-saved reading the access has not asked for yet stays chosen.
+offered and read fast only once the gateway has answered it in this run. A
+saved reading stays chosen until it is removed in the dialog, also while the
+gateway has not answered it since the start or does not give it right now:
+the page lists it as not read right now, saving keeps it, and it is read every
+10 seconds again once the gateway gives it.
 
-For a heat pump the dialog proposes, as far as the plant has them: the
-electrical power of the compressor, the modulation, the compressor speed, the
+The proposal takes only readings with an enabled entity that shows the local
+value, so a value whose entity is disabled by default (such as the compressor
+speed) is proposed only after it was enabled. For a heat pump the dialog
+proposes, as far as the plant has them: the electrical power of the
+compressor, the modulation, the compressor speed, the
 refrigerant circuit status, the status and the electrical power of the
 auxiliary heater, the supply and return temperature, the flow temperature of
 the auxiliary heater and the condenser supply temperature (T0, TC0, TC1 and
@@ -207,8 +213,9 @@ as without fast reads. The dialog shows the load of the data point track with
 the chosen values: each fast reading adds 6 − 60 / (usual interval) read starts
 per minute to the plan of the track (5 for a 60-second reading), and the load
 is worked out as above. From 80 % a confirmation is needed; above 100 % the
-choice is refused. A changed choice takes effect without a restart of
-the access.
+choice is refused. While the access does not run, the load cannot be worked
+out: the page says so and saves the choice without this check. A changed
+choice takes effect without a restart of the access.
 
 The fast reads fall back to the usual interval on their own, and return to
 10 seconds when the reason has passed:
@@ -217,13 +224,23 @@ The fast reads fall back to the usual interval on their own, and return to
 - while the access pauses, and for 60 seconds after the pause;
 - for 60 seconds after a deferred read, a 429 or a server error (5xx);
 - while the load of the data point track with the fast reads would be above
-  100 %, checked every 10 seconds.
+  100 %, checked every 10 seconds; once fallen back for the load, they return
+  only after at least 5 minutes and below 90 %, so a load close to 100 % does
+  not switch them on and off.
+
+When they fall back, the next read of each fast value moves to its usual
+interval; when they return, the values start again spread over 10 seconds.
 
 The menu entry **Fast reads (10 s)** shows how many values are read every 10
-seconds, or why they are read at the usual interval. Home Assistant stores every change of
-a value, so faster values add rows to its database (recorder); long-term
-statistics are not affected. In my simulation of my plant ten fast values added
-about 48 reads a minute: the data point track went from about 25 % to 51 %,
+seconds, that none is while it is on (for example every chosen entity is
+disabled), or why they are read at the usual interval. A stored choice this
+version cannot read in full (for example written by a later version) never
+stops the entry from loading: the parts it cannot use are ignored, at most ten
+paths are used, the stored value stays as it is until a choice is saved, and
+the diagnostics name what was ignored (`fast_reads.stored_ignored`).
+Home Assistant stores every change of a value, so faster values add rows to
+its database (recorder); long-term statistics are not affected. In my
+simulation of my plant ten fast values added about 48 reads a minute: the data point track went from about 25 % to 51 %,
 and the signals kept their intervals.
 
 ## Discovery without device inference

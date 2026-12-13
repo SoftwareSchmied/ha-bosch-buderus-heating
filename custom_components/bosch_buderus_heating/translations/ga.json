@@ -683,6 +683,7 @@
           "local_polling": "Minicíocht fiosraithe áitiúil agus stádas",
           "local_fast": "Léamh tapa (10 s)",
           "local_fast_on": "Léamh tapa (10 s): ar siúl ({fast_count}/10)",
+          "local_fast_none": "Léamh tapa (10 s): ar siúl, níl aon luach á léamh go tapa anois",
           "local_fast_brake": "Léamh tapa (10 s): ag an ngnátheatramh faoi láthair (coscán moille gníomhach)",
           "local_fast_pause": "Léamh tapa (10 s): ag an ngnátheatramh faoi láthair (rochtain ar sos)",
           "local_fast_hold": "Léamh tapa (10 s): ag an ngnátheatramh faoi láthair (fanacht gearr tar éis sosa nó léimh a diúltaíodh)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Gan léamh tapa: gan luach ón ngeata",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Luachanna roghnaithe nach bhfuil á léamh anois",
+            "description": "{unread}: gan léamh fós ó thosaigh sé, nó níl an geata á dtabhairt anois. Fanann siad roghnaithe agus léitear iad gach 10 soicind a luaithe a thugann an geata iad; chun é sin a stopadh, bain den rogha iad."
           },
           "pending": {
             "name": "Luachanna nach bhfuil léite fós",

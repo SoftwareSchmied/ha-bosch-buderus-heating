@@ -74,8 +74,11 @@ Jeder solche lokale Zugang meldet außerdem `fast_reads` (siehe
 `paths`, die jetzt alle 10 Sekunden gelesenen Pfade (`active`), gewählte Pfade,
 die es nicht werden (`ignored`, mit festem Grund: `not_eligible`, `no_entity`,
 `disabled`, `not_shown` oder `unconfirmed`), `suspended`, `suspend_reason`
-(`brake`, `pause`, `hold` oder `load`) und `extra_reads_per_minute`; `null`,
-solange der lokale Zugang nicht läuft. Jeder Eintrag unter `resources` ergänzt
+(`brake`, `pause`, `hold` oder `load`), `extra_reads_per_minute` und
+`stored_ignored` (was diese Version von einer gespeicherten Auswahl nicht
+nutzen konnte: `not_an_object`, `unknown_keys`, `invalid_enabled`,
+`invalid_paths`, `invalid_path` oder `too_many_paths`; normalerweise leer);
+`null`, solange der lokale Zugang nicht läuft. Jeder Eintrag unter `resources` ergänzt
 `fast` und `read_interval_seconds` (wie oft der Pfad jetzt gelesen wird; seine
 Aktualität richtet sich weiter nach `target_interval_seconds`). Das sind
 Ressourcenpfade, nie Werte.

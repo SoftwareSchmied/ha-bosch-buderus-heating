@@ -12,6 +12,7 @@ from custom_components.bosch_buderus_heating.configuration import (
     LOCAL_FAST_LIMIT,
     ConfigurationError,
     local_fast_choice,
+    read_local_fast,
     validate_local_fast,
 )
 from custom_components.bosch_buderus_heating.configuration_changes import (
@@ -166,8 +167,54 @@ def test_a_valid_choice_is_kept(value):
 def test_an_invalid_choice_is_refused(value):
     with pytest.raises(ConfigurationError, match="invalid_local_fast"):
         validate_local_fast(value)
-    # A stored value this version cannot read counts as off.
-    assert local_fast_choice({"local_fast": value}) == (False, ())
+
+
+ELEVEN = [f"/x/{n}" for n in range(11)]
+
+
+@pytest.mark.parametrize(
+    ("value", "enabled", "paths", "ignored"),
+    [
+        (None, False, (), ("not_an_object",)),
+        ([], False, (), ("not_an_object",)),
+        ({"enabled": True}, True, (), ("invalid_paths",)),
+        ({"paths": [POWER]}, False, (POWER,), ("invalid_enabled",)),
+        ({"enabled": 1, "paths": [POWER]}, False, (POWER,), ("invalid_enabled",)),
+        ({"enabled": True, "paths": POWER}, True, (), ("invalid_paths",)),
+        (
+            {"enabled": True, "paths": ELEVEN},
+            True,
+            tuple(ELEVEN[:10]),
+            ("too_many_paths",),
+        ),
+        (
+            {"enabled": True, "paths": [POWER, POWER]},
+            True,
+            (POWER,),
+            ("invalid_path",),
+        ),
+        (
+            {"enabled": True, "paths": [3, "/signals/SRC.OutdoorTemp", POWER]},
+            True,
+            (POWER,),
+            ("invalid_path",),
+        ),
+        (
+            {"enabled": True, "paths": [POWER], "interval": 10},
+            True,
+            (POWER,),
+            ("unknown_keys",),
+        ),
+        ({"enabled": True, "paths": [POWER]}, True, (POWER,), ()),
+    ],
+)
+def test_a_stored_choice_is_read_as_far_as_it_can_be(value, enabled, paths, ignored):
+    """RV095B2 F4: what this version cannot use is ignored, never the whole
+    entry refused; at most ten paths are used."""
+    assert read_local_fast(value) == (enabled, paths, ignored)
+    stored = {"local_fast": value} if value is not None else {}
+    expected = (enabled, paths) if value is not None else (False, ())
+    assert local_fast_choice(stored) == expected
 
 
 def test_without_a_saved_choice_fast_reads_are_off():
@@ -591,14 +638,150 @@ async def test_an_overloaded_data_point_track_puts_fast_values_back(fast_service
     assert all(polling.inventory.period(r.request) == 60 for r in records)
     for _ in range(32):
         polling.budget.observe_read(0.3, track=ReadTrack.DATA_POINTS)
-    # Looked at again only after FAST_LOAD_CHECK seconds.
-    clock.advance(service_module.FAST_LOAD_CHECK - 0.1)
+    # Back to fast only after FAST_LOAD_HOLD seconds, looked at every
+    # FAST_LOAD_CHECK seconds.
+    clock.advance(service_module.FAST_LOAD_HOLD - 0.1)
     polling._update_fast(clock())
     assert polling.fast_reason == "load"
-    clock.advance(0.2)
+    clock.advance(service_module.FAST_LOAD_CHECK)
     polling._update_fast(clock())
     assert polling.fast_reason is None
     assert all(polling.inventory.period(r.request) == FAST_PERIOD for r in records)
+
+
+def _observe(polling, seconds):
+    for _ in range(32):
+        polling.budget.observe_read(seconds, track=ReadTrack.DATA_POINTS)
+
+
+async def test_the_load_gate_returns_only_below_90_percent(fast_service):
+    """RV095B2 F1: fallen back above 100 %, the fast values return only
+    below 90 %, never within FAST_LOAD_HOLD seconds."""
+    clock = Clock()
+    polling, _ = fast_service(clock, {POWER, MODULATION})
+    _with_values(polling, clock, POWER, MODULATION)
+    _observe(polling, 4.9)  # (2 + 10) reads a minute: 103 %
+    assert polling.fast_estimate(frozenset({POWER, MODULATION})).percent == 103
+    polling._update_fast(clock())
+    assert polling.fast_reason == "load"
+    _observe(polling, 4.7)  # 99 %: no longer above 100 %, not below 90 %
+    for _ in range(60):
+        clock.advance(service_module.FAST_LOAD_CHECK)
+        polling._update_fast(clock())
+        assert polling.fast_reason == "load"
+    _observe(polling, 4.2)  # 88 %
+    clock.advance(service_module.FAST_LOAD_CHECK)
+    polling._update_fast(clock())
+    assert polling.fast_reason is None
+    assert service_module.FAST_RESUME_PERCENT == 90
+    assert service_module.FAST_LOAD_HOLD == 300.0
+
+
+async def test_the_load_gate_holds_its_minimum_time(fast_service):
+    clock = Clock()
+    polling, _ = fast_service(clock, {POWER, MODULATION})
+    _with_values(polling, clock, POWER, MODULATION)
+    _observe(polling, 4.9)
+    polling._update_fast(clock())
+    assert polling.fast_reason == "load"
+    _observe(polling, 0.3)  # far below 90 % at once
+    for _ in range(29):
+        clock.advance(service_module.FAST_LOAD_CHECK)
+        polling._update_fast(clock())
+        assert polling.fast_reason == "load"
+    clock.advance(service_module.FAST_LOAD_CHECK)
+    polling._update_fast(clock())
+    assert polling.fast_reason is None
+
+
+async def _reads_in_ten_minutes(fast_service, read_time):
+    """Reads of one chosen value in 10 minutes with the real scheduler, the
+    read time depending on whether the fast reads run (RV095B2 X7)."""
+    clock = Clock()
+    polling, client = fast_service(clock, {POWER, MODULATION})
+    for record in _with_values(polling, clock, POWER, MODULATION):
+        record.due = clock()
+    changes, last = 0, "start"
+    for _ in range(600):
+        fast = not polling.inventory.fast_suspended
+        for _ in range(4):
+            polling.budget.observe_read(read_time(fast), track=ReadTrack.DATA_POINTS)
+        await polling._step()
+        for task in tuple(polling._workers.values()):
+            await task
+        if polling.fast_reason != last:
+            changes, last = changes + 1, polling.fast_reason
+        clock.advance(1)
+    return sum(1 for _, item in client.calls if item.path == POWER), changes
+
+
+async def test_a_load_close_to_the_limit_really_slows_the_fast_values(fast_service):
+    """RV095B2 F1: with read times 4 % longer while the fast reads run, the
+    estimate swings around 100 %. Without hysteresis the gate switched every
+    10 s and the value was still read 60 times in 10 minutes."""
+    fast = await _reads_in_ten_minutes(fast_service, lambda fast: 1.0)
+    over = await _reads_in_ten_minutes(fast_service, lambda fast: 5.0)
+    near = await _reads_in_ten_minutes(fast_service, lambda fast: 4.9 if fast else 4.7)
+    assert fast == (60, 1)
+    assert over == (10, 1)
+    assert near[0] <= 15 and near[1] <= 3
+
+
+async def test_falling_back_moves_the_next_fast_read_to_the_usual_interval(
+    fast_service,
+):
+    """RV095B2 F1: the read planned 10 s after the last one moves to the usual
+    interval; back to fast, the values start again spread over 10 s."""
+    clock = Clock()
+    polling, _ = fast_service(clock, {POWER, MODULATION})
+    records = _with_values(polling, clock, POWER, MODULATION)
+    start = clock()
+    for record in records:
+        polling.inventory.accept(success(record.request, start), start)
+        assert record.due == start + FAST_PERIOD
+    clock.advance(2)
+    polling.budget.brake("timeout")
+    polling._update_fast(clock())
+    assert polling.fast_reason == "brake"
+    assert [record.due for record in records] == [start + 60] * 2
+
+    # Back after a hold: spread over 10 s, not both due at the same moment.
+    clock = Clock()
+    polling, _ = fast_service(clock, {POWER, MODULATION})
+    records = _with_values(polling, clock, POWER, MODULATION)
+    start = clock()
+    polling._fast_refused(ReadResult(request(POWER), ReadState.DEFERRED))
+    polling._update_fast(clock())
+    assert polling.fast_reason == "hold"
+    clock.advance(55)
+    for record in records:
+        polling.inventory.accept(success(record.request, clock()), clock())
+    assert [record.due for record in records] == [start + 115] * 2
+    clock.advance(5.1)
+    polling._update_fast(clock())
+    assert polling.fast_reason is None
+    dues = sorted(record.due for record in records)
+    assert dues == [pytest.approx(start + 65.1), pytest.approx(start + 70.1)]
+
+    inv = inventory({POWER, MODULATION})
+    power, modulation = confirm(inv, POWER), confirm(inv, MODULATION)
+    inv.accept(success(power.request, 100.0), 100.0)
+    inv.accept(success(modulation.request, 101.0), 101.0)
+    assert (power.due, modulation.due) == (110.0, 111.0)
+    inv.suspend_fast()
+    assert (power.due, modulation.due) == (160.0, 161.0)
+    assert inv.period(power.request) == 60
+    inv.accept(success(power.request, 160.0), 160.0)
+    inv.accept(success(modulation.request, 161.0), 161.0)
+    assert (power.due, modulation.due) == (220.0, 221.0)
+    inv.resume_fast(170.0)
+    # Spread over the next 10 s, not both due at once.
+    assert (power.due, modulation.due) == (175.0, 180.0)
+    # One due by now keeps its time.
+    inv.suspend_fast()
+    power.due = 150.0
+    inv.resume_fast(200.0)
+    assert power.due == 150.0
 
 
 async def test_exactly_100_percent_still_reads_fast(fast_service):
@@ -687,7 +870,8 @@ def test_a_new_fast_choice_never_restarts_the_access(change, restarts):
 
 def test_an_entry_without_the_option_loads_unchanged():
     """No migration: a stored entry without "local_fast" loads as before and
-    keeps no such key; an invalid stored choice is refused like any other."""
+    keeps no such key; a stored choice this version cannot read in full
+    still loads."""
     from custom_components.bosch_buderus_heating.configuration import (
         STORAGE_MINOR_VERSION,
         load_configuration,
@@ -700,9 +884,18 @@ def test_an_entry_without_the_option_loads_unchanged():
     assert "local_fast" not in options["connections"]["local"]
     again = load_configuration(OWNER, data, options)
     assert again.to_options() == options
-    options["connections"]["local"]["local_fast"] = {"enabled": "yes", "paths": []}
-    with pytest.raises(ConfigurationError, match="invalid_local_fast"):
-        load_configuration(OWNER, data, options)
+    # RV095B2 F4: a stored choice this version cannot read in full (a later
+    # version, edited by hand) loads; it is kept as stored and read as far as
+    # it can be.
+    for value in (
+        {"enabled": "yes", "paths": []},
+        {"enabled": True, "paths": [f"/x/{n}" for n in range(12)]},
+        {"enabled": True, "paths": [MODULATION], "interval": 5},
+        "on",
+    ):
+        options["connections"]["local"]["local_fast"] = value
+        loaded = load_configuration(OWNER, data, options)
+        assert loaded.to_options()["connections"]["local"]["local_fast"] == value
 
 
 async def test_the_choice_is_saved_for_a_k40_access_only(hass):
@@ -767,6 +960,8 @@ async def test_entity_use_knows_the_entities_of_a_single_path(hass):
     disabled = entity("000123:return", RETURN, shows_local_reading=True)
     for item in (local, cloud, combined, disabled):
         use.note("sensor", item)
+    register(hass, entry, "sensor", "000123:power", disabled=False)
+    register(hass, entry, "sensor", "000123:modulation", disabled=False)
     register(hass, entry, "sensor", "000123:return")
     use.refresh()
     single = use.single_paths("000123")
@@ -781,6 +976,34 @@ async def test_entity_use_knows_the_entities_of_a_single_path(hass):
     assert use.single_paths("other") == {}
 
 
+async def test_a_removed_entity_no_longer_shows_its_path(hass):
+    """RV095B2 F2: an entity removed from the registry while the entry runs
+    (for example a local-only sensor handed over to the cloud entity) no
+    longer counts as an enabled local entity of its path."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.entity_use import entity_use
+    from tests.ha_test_helpers import MockConfigEntry
+    from tests.test_entity_use import entity, register
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    use = entity_use(hass, entry)
+    use.note("sensor", entity("000123:power", POWER, shows_local_reading=True))
+    entity_id = register(hass, entry, "sensor", "000123:power", disabled=False)
+    use.refresh()
+    assert use.single_paths("000123")[POWER].enabled_local
+    er.async_get(hass).async_remove(entity_id)
+    use.refresh()
+    assert POWER not in use.single_paths("000123")
+    assert path_reason(POWER, use.single_paths("000123").get(POWER), True) == NO_ENTITY
+    # Registered again: it counts again.
+    register(hass, entry, "sensor", "000123:power", disabled=False)
+    use.refresh()
+    assert use.single_paths("000123")[POWER].enabled_local
+
+
 # --------------------------------------------------- the running access
 
 
@@ -793,6 +1016,8 @@ def _gave(service, now, path):
 
 
 async def test_a_running_access_takes_a_new_choice_without_a_restart(hass, prepared):
+    from homeassistant.helpers import entity_registry as er
+
     from custom_components.bosch_buderus_heating.configuration_management import (
         ConfigurationManagement,
     )
@@ -808,6 +1033,7 @@ async def test_a_running_access_takes_a_new_choice_without_a_restart(hass, prepa
     probes = len(p.probes)
     use = entity_use(hass, p.entry)
     use.note("sensor", entity("000123:power", POWER, shows_local_reading=True))
+    power = register(hass, p.entry, "sensor", "000123:power", disabled=False)
     use.refresh()
     _gave(service, p.clock(), POWER)
     assert source.diagnostics()["fast_reads"]["enabled"] is False
@@ -828,6 +1054,7 @@ async def test_a_running_access_takes_a_new_choice_without_a_restart(hass, prepa
         "suspended": False,
         "suspend_reason": None,
         "extra_reads_per_minute": 5.0,
+        "stored_ignored": [],
     }
     row = next(item for item in report["resources"] if item["path"] == POWER)
     assert row["fast"] is True and row["read_interval_seconds"] == FAST_PERIOD
@@ -837,7 +1064,9 @@ async def test_a_running_access_takes_a_new_choice_without_a_restart(hass, prepa
     assert source.fast_status() == (1, None)
     json.dumps(report)
     # The entity disabled: the value is read at its usual pace again.
-    register(hass, p.entry, "sensor", "000123:power")
+    er.async_get(hass).async_update_entity(
+        power, disabled_by=er.RegistryEntryDisabler.USER
+    )
     use.refresh()
     await settle(hass)
     assert not service.inventory.is_fast(request(POWER))
@@ -848,6 +1077,21 @@ async def test_a_running_access_takes_a_new_choice_without_a_restart(hass, prepa
     await settle(hass)
     assert source.diagnostics()["fast_reads"]["enabled"] is False
     assert service.inventory.fast_paths() == frozenset()
+    assert source.service is service and len(p.probes) == probes
+    # RV095B2 F4: a stored value with a key this version does not know is
+    # used as far as it can be; the diagnostics name what was ignored.
+    current = management.current()
+    options = current.to_options()
+    options["connections"]["local"]["local_fast"] = {
+        "enabled": True,
+        "paths": [POWER],
+        "interval": 5,
+    }
+    management._save(current.to_data(), options)
+    await settle(hass)
+    report = source.diagnostics()["fast_reads"]
+    assert report["enabled"] is True and report["paths"] == [POWER]
+    assert report["stored_ignored"] == ["unknown_keys"]
     assert source.service is service and len(p.probes) == probes
     # The interval of the access still restarts it.
     management.set_local_interval(management.edit("local"), 120)
@@ -873,7 +1117,7 @@ async def test_a_cloud_entity_is_read_fast_only_with_local_values(hass, prepared
     )
     from custom_components.bosch_buderus_heating.entity_use import entity_use
     from tests.test_connection_runtime import settle
-    from tests.test_entity_use import entity
+    from tests.test_entity_use import entity, register
     from tests.test_managed_local import ready
 
     p = prepared
@@ -882,6 +1126,7 @@ async def test_a_cloud_entity_is_read_fast_only_with_local_values(hass, prepared
     service = source.service
     use = entity_use(hass, p.entry)
     use.note("sensor", entity("000123:modulation", MODULATION))
+    register(hass, p.entry, "sensor", "000123:modulation", disabled=False)
     use.refresh()
     _gave(service, p.clock(), MODULATION)
     management = ConfigurationManagement(hass, p.entry)

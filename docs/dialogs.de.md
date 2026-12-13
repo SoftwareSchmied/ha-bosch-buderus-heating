@@ -136,17 +136,24 @@ Intervall bleibt erhalten und gilt, sobald ein Cloud-Zugang die Anlage liest.
 
 Ein lokaler K40/MX400-Zugang kann bis zu zehn gewählte Werte alle 10 Sekunden
 statt im normalen Intervall lesen. Die Seite schlägt Werte der Wärmepumpe, der
-Hybridanlage oder des Kessels vor, bietet nur aktivierte Entitäten an, die den
-lokalen Wert eines Livewerts zeigen (keine Signale des Reglers), je Wert eine
-und die lokale zuerst, und nennt gewählte Werte, die nicht schnell gelesen
-werden können, mit dem Grund. Sie nennt außerdem Werte, die seit dem Start noch
-nicht gelesen wurden, und wie viele Werte **Lokale Werte für vorhandene
-Entitäten** zusätzlich anbieten würde. Sie zeigt die Auslastung
-der Datenpunkt-Spur mit den gewählten Werten: Ab 80 % ist eine Bestätigung
-nötig, über 100 % wird die Auswahl abgelehnt. Eine geänderte Auswahl braucht
-keinen Neustart. Solange das Gateway langsam antwortet oder pausiert oder die
-Datenpunkt-Spur voll ausgelastet ist, werden die Werte im normalen Intervall
-gelesen; der Menüeintrag zeigt, was gerade gilt. Schnellere Werte
+Hybridanlage oder des Kessels unter den aktivierten Entitäten vor (einen Wert,
+dessen Entität standardmäßig deaktiviert ist, etwa die Kompressordrehzahl, erst
+nach dem Aktivieren), bietet nur aktivierte Entitäten an, die den lokalen Wert
+eines Livewerts zeigen (keine Signale des Reglers), je Wert eine und die lokale
+zuerst, und nennt gewählte Werte, die nicht schnell gelesen werden können, mit
+dem Grund. Ein gespeicherter Wert bleibt gewählt, bis du ihn entfernst, auch
+solange das Gateway ihn seit dem Start noch nicht geliefert hat oder gerade
+nicht liefert; die Seite nennt ihn als gerade nicht gelesen. Sie nennt außerdem
+Werte, die seit dem Start noch nicht gelesen wurden, und wie viele Werte
+**Lokale Werte für vorhandene Entitäten** zusätzlich anbieten würde. Sie zeigt
+die Auslastung der Datenpunkt-Spur mit den gewählten Werten: Ab 80 % ist eine
+Bestätigung nötig, über 100 % wird die Auswahl abgelehnt; solange der Zugang
+nicht läuft, lässt sich die Auslastung nicht berechnen, und die Auswahl wird
+ohne diese Prüfung gespeichert. Eine geänderte Auswahl braucht keinen Neustart.
+Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkt-Spur
+voll ausgelastet ist, werden die Werte im normalen Intervall gelesen; der
+Menüeintrag zeigt, was gerade gilt, oder dass bei eingeschalteter Auswahl
+gerade kein Wert schnell gelesen wird. Schnellere Werte
 erzeugen mehr Zeilen in der Datenbank von Home Assistant. Siehe
 [lokale Abfrage](local-polling.md#fast-reads-10-s).
 
