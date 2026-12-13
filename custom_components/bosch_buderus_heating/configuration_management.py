@@ -465,7 +465,8 @@ class ConfigurationManagement:
         connection = before.connections[edit.connection_id]
         if connection.kind != LOCAL_KIND or is_icom_connection(connection.to_data()):
             raise ConfigurationError("unsupported_connection")
-        value = {"enabled": enabled, "paths": list(paths)}
+        # RV095B2 K4: a path given more than once is saved once.
+        value = {"enabled": enabled, "paths": list(dict.fromkeys(paths))}
         validate_local_fast(value)
         data, options = before.to_data(), before.to_options()
         section(options, "connections")[edit.connection_id][LOCAL_FAST_KEY] = cast(
