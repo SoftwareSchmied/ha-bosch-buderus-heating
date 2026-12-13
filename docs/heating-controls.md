@@ -1063,7 +1063,11 @@ when needed. They are in the *Configuration* category and also in the
   are the ones the system reports; the number shows that unit and converts
   nothing. A value outside the limits or off the step is refused, not
   rounded: the system would store it rounded and the change could never be
-  confirmed.
+  confirmed. Some systems offer no prices while the strategy is not *Cost
+  optimized* (seen on an MX300 with *Heat pump optimized*); the price numbers
+  are then unavailable, or not provided after a restart, and come back after
+  the switch to *Cost optimized*. The repair notice of missing
+  controls does not name them in that time.
 
 Every change is read again on the system right before it is sent, sent
 once, and confirmed by reading it back; it is never repeated. A value the
@@ -2608,7 +2612,12 @@ Reiter **Hybrid** von **Anlage bedienen**.
   (ein Hundertstel ohne Angabe) und Einheit sind die der Anlage; die Zahl
   zeigt diese Einheit und rechnet nichts um. Ein Wert außerhalb der Grenzen
   oder neben der Schrittweite wird abgelehnt, nicht gerundet: Die Anlage würde
-  ihn gerundet speichern, und die Änderung ließe sich nie bestätigen.
+  ihn gerundet speichern, und die Änderung ließe sich nie bestätigen. Manche
+  Anlagen bieten keine Preise an, solange die Strategie nicht *Kostenoptimiert*
+  ist (beobachtet an einem MX300 mit *Wärmepumpe optimiert*); die Preis-Zahlen
+  sind dann nicht verfügbar, nach einem Neustart nicht bereitgestellt, und
+  kommen nach dem Wechsel auf *Kostenoptimiert* zurück. Der
+  Reparaturhinweis fehlender Bedienelemente nennt sie in dieser Zeit nicht.
 
 Jede Änderung wird unmittelbar vor dem Senden auf der Anlage neu gelesen,
 einmal gesendet und durch erneutes Lesen bestätigt; sie wird nie
