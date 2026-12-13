@@ -7,6 +7,7 @@ import logging
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from time import monotonic
 from typing import Protocol
 
@@ -23,9 +24,11 @@ from .capacity import (
     FastEstimate,
     ReadLoad,
     TrackLoad,
+    borrowable_seconds,
     fast_estimate,
     fast_extra,
     needed_starts,
+    read_load,
 )
 from .inventory import RENEW_MARGIN, ResourceInventory, ResourceRecord, ResourceView
 from .planner import ExplicitOperation, PollPlanner, Work
@@ -283,10 +286,10 @@ class LocalPollingService:
             )
             for track in TRACKS
         }
-        return ReadLoad(
-            signals=loads[ReadTrack.SIGNALS],
-            data_points=loads[ReadTrack.DATA_POINTS],
-            brake_active=budget.brake_active,
+        return read_load(
+            loads[ReadTrack.SIGNALS],
+            loads[ReadTrack.DATA_POINTS],
+            budget.brake_active,
         )
 
     def fast_estimate(self, paths: frozenset[str]) -> FastEstimate:
@@ -294,12 +297,20 @@ class LocalPollingService:
         fast, without the brake (fast reads stop while it is active); no
         request."""
         now = self._clock()
-        track = ReadTrack.DATA_POINTS
+        track, budget = ReadTrack.DATA_POINTS, self.budget
+        # The time the signal track leaves free, also without the brake.
+        signals = TrackLoad(
+            needed=needed_starts(self.inventory, ReadTrack.SIGNALS),
+            start_gap=budget.start_gap(now, track=ReadTrack.SIGNALS, braked=False),
+            average_response=budget.average_response(ReadTrack.SIGNALS),
+            average_read=budget.average_read(ReadTrack.SIGNALS),
+        )
         return fast_estimate(
             self.inventory,
             paths,
-            self.budget.start_gap(now, track=track, braked=False),
-            self.budget.average_read(track),
+            budget.start_gap(now, track=track, braked=False),
+            budget.average_read(track),
+            borrowable_seconds(signals),
         )
 
     def _fast_suspension(self, now: float) -> str | None:
@@ -832,11 +843,31 @@ class LocalPollingService:
         finally:
             if sent and work.started is not None:
                 self.budget.observe_read(self._clock() - work.started, track=work.track)
-            self.planner.abandon(work)
-            self._workers.pop(work.request.target, None)
+            self._read_done(work)
             # The scheduler only; the expiry timer is woken by the
             # publication when a reading ages earlier than it looks next.
             self._wake.set()
+
+    def _read_done(self, work: Work, task: asyncio.Task[None] | None = None) -> None:
+        """A read ended: its place in the planner and its task are free.
+
+        Also the done callback of the task: a task cancelled before it ran
+        (a fault in the pass that started it) never enters its ``finally``,
+        and its read would otherwise hold its track for good.
+        """
+        self.planner.abandon(work)
+        target = work.request.target
+        if task is None or self._workers.get(target) is task:
+            self._workers.pop(target, None)
+
+    def _drop_stranded(self) -> None:
+        """Reads the planner still counts without a running task no longer
+        hold a place."""
+        for target, work in tuple(self.planner.inflight.items()):
+            task = self._workers.get(target)
+            if task is None or task.done():
+                self.planner.abandon(work)
+                self._workers.pop(target, None)
 
     def _save_due(self, now: float) -> tuple[object, object] | None:
         """The schedule to save now, or None when the file is still current.
@@ -885,6 +916,7 @@ class LocalPollingService:
         if self._fault is not None and now >= self._fault_until:
             # Start again with a clean state: nothing in flight, publish anew.
             self._fault, self._head = None, None
+            self._drop_stranded()
         if not self._loaded and self._fault is None:
             await self._load()
             now = self._clock()
@@ -909,9 +941,11 @@ class LocalPollingService:
                 self.planner.start_gaps[track] = self.budget.start_gap(now, track=track)
                 work = self.planner.pick(now, track)
                 if work is not None:
-                    self._workers[work.request.target] = asyncio.create_task(
+                    task = asyncio.create_task(
                         self._read(work), name="local scheduled read"
                     )
+                    self._workers[work.request.target] = task
+                    task.add_done_callback(partial(self._read_done, work))
         if self._blocked or self._fault:
             for task in tuple(self._workers.values()):
                 task.cancel()

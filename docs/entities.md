@@ -434,10 +434,13 @@ signals one after the other, the **data point track** every other reading.
   applies now) times the time one read occupies the track, over the 57 seconds
   of a minute in which reads start. A read occupies its track for the current
   read spacing or, when longer, for the average time its last 32 reads took
-  from their start until Home Assistant had handled their result. Not capped:
-  above 100 % the plan of the track no longer fits into a minute and its
-  readings arrive later than their interval. The data point track counts one
-  slot, even while it borrows the slot of the idle signal track;
+  from their start until Home Assistant had handled their result. The data
+  point track may also borrow the slot of the idle signal track, so half of
+  the time the signal track leaves free counts for it as well (see
+  [local polling](local-polling.md)). Not capped: above 100 % the plan of the
+  track no longer fits into the time it can use and its readings arrive later
+  than their interval; while the latency brake is active, single values can
+  come a few seconds late also below;
 - response time: the average gateway time of the last 32 reads of the track,
   from sending the request until the answer arrives (unknown before the first
   answer);
@@ -448,7 +451,7 @@ signals one after the other, the **data point track** every other reading.
 By calculation, the reference plant (57 signal reads a minute at 360 ms,
 50 data point reads at 31 ms) shows about 46 % signal load at a read spacing
 of 460 ms and about 9 % data point load at 100 ms. With the end-to-end times
-of a typical Home Assistant host, a simulation gives about 60 % and 24 %.
+of a typical Home Assistant host, a simulation gives about 60 % and 21 %.
 
 The sensors are disabled by default, have no attributes and send no request.
 They are worked out once a minute and written only when their value changed;

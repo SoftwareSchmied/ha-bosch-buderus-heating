@@ -497,10 +497,13 @@ Die **Signalspur** liest die Signale des Reglers nacheinander, die
   starten. Ein Lesevorgang belegt seine Spur für den aktuellen Leseabstand
   oder, wenn das länger ist, für die durchschnittliche Dauer der letzten 32
   Lesevorgänge vom Start, bis Home Assistant ihr Ergebnis verarbeitet hat.
-  Nicht nach oben begrenzt: Über 100 % passt der Plan der Spur nicht mehr in
-  eine Minute, und ihre Werte kommen später als ihr Intervall. Die
-  Datenpunktspur rechnet mit einem Platz, auch wenn sie den Platz der
-  untätigen Signalspur mitnutzt;
+  Die Datenpunktspur darf auch den Platz der untätigen Signalspur mitnutzen;
+  daher zählt für sie zusätzlich die Hälfte der Zeit, die die Signalspur frei
+  lässt (siehe [lokale Abfrage](local-polling.md)). Nicht nach oben begrenzt:
+  Über 100 % passt der Plan der Spur nicht mehr in die Zeit, die sie nutzen
+  kann, und ihre Werte kommen später als ihr Intervall; solange die
+  Latenzbremse aktiv ist, können einzelne Werte auch darunter einige Sekunden
+  später kommen;
 - Antwortzeit: der Durchschnitt der Gateway-Zeit der letzten 32 Lesevorgänge
   der Spur, vom Senden der Anfrage bis zur Antwort (unbekannt vor der ersten
   Antwort);
@@ -513,7 +516,7 @@ Gerechnet zeigt die Referenzanlage (57 Signal-Lesungen pro Minute mit 360 ms,
 50 Datenpunkt-Lesungen mit 31 ms) etwa 46 % Signal-Auslastung bei 460 ms
 Leseabstand und etwa 9 % Datenpunkt-Auslastung bei 100 ms. Mit den
 Ende-zu-Ende-Zeiten eines üblichen Home-Assistant-Hosts ergibt eine Simulation
-etwa 60 % und 24 %.
+etwa 60 % und 21 %.
 
 Die Sensoren sind standardmäßig deaktiviert, haben keine Attribute und senden
 keine Anfrage. Sie werden einmal pro Minute berechnet und nur geschrieben,

@@ -28,10 +28,14 @@ from custom_components.bosch_buderus_heating.local_budget import (
 )
 from custom_components.bosch_buderus_heating.local_keepalive import ConnectionKind
 from custom_components.bosch_buderus_heating.local_polling.capacity import (
+    BORROW_SHARE,
     ReadLoad,
     TrackLoad,
+    borrowable_seconds,
     combine,
+    fast_estimate,
     needed_starts,
+    read_load,
 )
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     ResourceInventory,
@@ -354,8 +358,11 @@ async def test_service_measures_the_end_to_end_time_of_its_reads(service):
     load = polling.read_load()
     assert load.data_points.needed == pytest.approx(1.0)
     assert load.data_points.average_read == pytest.approx(0.35)
-    # 1 start a minute x 350 ms (longer than the 100 ms spacing) / 57 s.
-    assert load.data_points.percent == round(0.35 / 57 * 100)
+    # 1 start a minute x 350 ms (longer than the 100 ms spacing) over the
+    # 57 s of the track and half of the 57 - 0.35 s the signal track leaves.
+    assert load.data_points.borrowable == pytest.approx((57 - 0.35) / 2)
+    assert load.data_points.percent == round(0.35 / (57 + (57 - 0.35) / 2) * 100)
+    assert load.signals.borrowable == 0
 
 
 # ------------------------------------------- borrowing the signal slot
@@ -506,6 +513,57 @@ def test_load_is_not_capped_at_100():
     assert TrackLoad(0, 0.1, None, None).percent == 0
 
 
+def test_the_data_point_track_counts_half_the_free_time_of_the_signal_track():
+    """RV095B2: a slow Home Assistant host, 153 live data points and the
+    signals of the reference plant (simulated): the data point track filled
+    105 % of its own minute while the borrowed slot carried the rest and
+    every value kept its minute."""
+    signals = TrackLoad(57.1, 0.504, 0.404, 0.7595)
+    data = TrackLoad(154.8, 0.1, 0.032, 0.3869)
+    assert data.percent == 105  # its own minute only
+    load = read_load(signals, data, False)
+    assert load.signals == signals
+    assert load.data_points.borrowable == pytest.approx(
+        BORROW_SHARE * (57 - 57.1 * 0.7595)
+    )
+    assert load.data_points.percent == 94
+    assert load.diagnostics()["data_points"]["borrowable_seconds"] == 6.8
+
+
+def test_borrowing_counts_only_what_the_signal_track_leaves():
+    data = TrackLoad(154.8, 0.1, 0.032, 0.3869)
+    # A full signal track leaves nothing to borrow.
+    full = TrackLoad(150, 0.55, 0.45, 0.6)
+    assert borrowable_seconds(full) == 0
+    assert read_load(full, data, False).data_points.percent == 105
+    # Before the signal track finished a read, its time is not known.
+    unknown = TrackLoad(0, 0.1, None, None)
+    assert borrowable_seconds(unknown) == 0
+    assert read_load(unknown, data, False).data_points.percent == 105
+    # The spacing holds between all starts of the track, borrowed or not:
+    # 600 starts at 100 ms never fit into its own minute.
+    idle = TrackLoad(0, 0.1, 0.36, 0.5)
+    assert borrowable_seconds(idle) == pytest.approx(28.5)
+    busy = TrackLoad(600, 0.1, 0.03, 0.1)
+    assert read_load(idle, busy, False).data_points.percent == 105
+    # A track without a plan stays at 0.
+    nothing = TrackLoad(0, 0.1, None, None)
+    assert read_load(idle, nothing, False).data_points.percent == 0
+
+
+def test_the_fast_estimate_counts_the_borrowable_time():
+    inventory = ResourceInventory(CONTEXT.identity, 60)
+    path = "/heatSources/compressor/powerElecActual"
+    record = inventory.add(request_for_path(path), 0)
+    inventory.accept(success(request_for_path(path), 0), 0)
+    assert record.confirmed
+    alone = fast_estimate(inventory, frozenset({path}), 0.1, 5.0)
+    borrowing = fast_estimate(inventory, frozenset({path}), 0.1, 5.0, 28.5)
+    # (1 + 5) starts a minute x 5 s: over 57 s, or over 57 + 28.5 s.
+    assert (alone.percent, borrowing.percent) == (53, 35)
+    assert (alone.base_percent, borrowing.base_percent) == (9, 6)
+
+
 def test_needed_starts_per_track():
     inventory = ResourceInventory(CONTEXT.identity, 60)
     inventory.signal_ids = frozenset({"SRC.OutdoorTemp", "SRC.Other"})
@@ -523,8 +581,10 @@ def test_several_local_accesses_add_up_per_track():
     )
     second = ReadLoad(TrackLoad(3, 0.6, 0.4, None), TrackLoad(10, 0.4, None, 0.3), True)
     both = combine([first, second])
+    # The data point track borrows half of the 57 - 60 x 0.6 = 21 s the
+    # shared signal track leaves free.
     assert both == ReadLoad(
-        TrackLoad(60, 0.6, 0.4, 0.6), TrackLoad(60, 0.4, 0.03, 0.3), True
+        TrackLoad(60, 0.6, 0.4, 0.6), TrackLoad(60, 0.4, 0.03, 0.3, 10.5), True
     )
     assert combine([first]) is first and combine([]) is None
     assert both.diagnostics() == {
@@ -535,13 +595,16 @@ def test_several_local_accesses_add_up_per_track():
             "start_gap_ms": 600,
             "average_response_ms": 400.0,
             "average_read_ms": 600.0,
+            "borrowable_seconds": 0.0,
         },
         "data_points": {
+            # Its starts alone fill 42 % of its own minute.
             "percent": 42,
             "needed_starts_per_minute": 60,
             "start_gap_ms": 400,
             "average_response_ms": 30.0,
             "average_read_ms": 300.0,
+            "borrowable_seconds": 10.5,
         },
     }
 
@@ -948,3 +1011,44 @@ def test_a_slow_gateway_keeps_the_kept_alive_reads_braked_per_track(monkeypatch)
     # 80 signals a minute at 1 s each no longer fit: visible as load.
     assert result.load.signals.percent > 100
     assert statistics.median(result.by_track[ReadTrack.DATA_POINTS]) <= 60.5
+
+
+def test_many_data_points_on_a_slow_host_stay_below_100_percent(monkeypatch):
+    """RV095B2: 153 live data points, 57 signals a minute and a slow Home
+    Assistant host: the borrowed slot carries what the own minute of the
+    data point track cannot, so its load stays below 100 % while every value
+    keeps its minute."""
+    result = simulate_plant(
+        monkeypatch,
+        Profile(setup=0.1, gateway=0.031, after=0.25, signal_gateway=0.36),
+        live_data=153,
+        live_signals=57,
+        measure=600.0,
+        seed=5,
+    )
+    data = result.load.data_points
+    assert round(data.seconds / 57 * 100) > 100  # its own minute alone
+    assert data.borrowable > 0
+    assert data.percent <= 100
+    intervals = result.by_track[ReadTrack.DATA_POINTS]
+    assert statistics.median(intervals) <= 60.5
+    assert statistics.quantiles(intervals, n=20)[-1] <= 61.5
+
+
+def test_fast_reads_go_on_when_the_borrowed_slot_carries_them(monkeypatch):
+    """RV095B2: 120 live data points, six of them fast, on a slow host: the
+    own minute of the data point track would be over 100 % and kept the
+    fast values at 60 s, though the borrowed slot carries them."""
+    result = simulate_plant(
+        monkeypatch,
+        Profile(setup=0.1, gateway=0.031, after=0.25, signal_gateway=0.36),
+        live_data=120,
+        live_signals=57,
+        fast_count=6,
+        measure=600.0,
+    )
+    # Counted on its own minute, the fast values went at 60 s throughout.
+    assert statistics.median(result.fast_intervals) <= 11
+    intervals = result.by_track[ReadTrack.DATA_POINTS]
+    assert statistics.median(intervals) <= 60.5
+    assert statistics.quantiles(intervals, n=20)[-1] <= 62

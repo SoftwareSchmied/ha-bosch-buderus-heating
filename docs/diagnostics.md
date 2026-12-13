@@ -10,7 +10,9 @@ track (`signals` and `data_points`, see [local polling](local-polling.md)),
 `percent` (the load, the same figure as the sensors *Local access – … load*,
 see [entities](entities.md#local-access-load-of-the-read-tracks)),
 `needed_starts_per_minute`, `start_gap_ms`, `average_response_ms` (the
-average gateway time) and `average_read_ms` (the average end-to-end time);
+average gateway time), `average_read_ms` (the average end-to-end time) and
+`borrowable_seconds` (the seconds a minute the track may borrow from the
+signal track, which its load counts; always 0 for the signal track);
 `null` while the local access is not running. `start_spacing` reports the
 spacing per track under `tracks` (below), and the read health of a local
 access adds `gateway_wait_by_track` and `signal_list_gateway_wait` (the
