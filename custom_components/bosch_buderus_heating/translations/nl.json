@@ -682,6 +682,11 @@
           "local_tokens": "Tokens op de gateway",
           "local_polling": "Lokale opvraagfrequentie en status",
           "local_fast": "Snel lezen (10 s)",
+          "local_fast_on": "Snel lezen (10 s): aan ({fast_count}/10)",
+          "local_fast_brake": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (latentierem actief)",
+          "local_fast_pause": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (toegang gepauzeerd)",
+          "local_fast_hold": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (korte wachttijd na een pauze of een geweigerde lezing)",
+          "local_fast_load": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (datapunten volledig belast)",
           "local_values": "Lokale waarden gebruiken voor bestaande entiteiten",
           "icom_setup": "iCom-toegangsgegevens wijzigen",
           "back": "← Terug"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Snel lezen (10 s)",
-        "description": "Tot 10 waarden van deze toegang worden elke 10 seconden gelezen in plaats van met het gebruikelijke interval; het interval van de lokale opvraging geldt niet voor ze. Alleen ingeschakelde entiteiten die de lokale waarde van een livewaarde tonen kunnen worden gekozen, geen signalen van de regelaar. {load} Vanaf 80 % is een bevestiging nodig; boven 100 % wordt de keuze geweigerd. Zolang de gateway traag antwoordt of pauzeert, of de datapunten volledig belast zijn, worden de waarden met het gebruikelijke interval gelezen. {state} Home Assistant slaat elke wijziging van een waarde op: snellere waarden voegen meer rijen toe aan de database (recorder); de langetermijnstatistieken veranderen niet. {note}",
+        "description": "Tot 10 waarden van deze toegang worden elke 10 seconden gelezen in plaats van met het gebruikelijke interval; het interval van de lokale opvraging geldt niet voor ze. Alleen ingeschakelde entiteiten die de lokale waarde van een livewaarde tonen kunnen worden gekozen, geen signalen van de regelaar. Vanaf 80 % belasting is een bevestiging nodig; boven 100 % wordt de keuze geweigerd. Zolang de gateway traag antwoordt of pauzeert, of de datapunten volledig belast zijn, worden de waarden met het gebruikelijke interval gelezen. Home Assistant slaat elke wijziging van een waarde op: snellere waarden voegen meer rijen toe aan de database (recorder); de langetermijnstatistieken veranderen niet.",
         "data": {
           "enabled": "Gekozen waarden elke 10 seconden lezen",
           "entities": "Waarden (maximaal 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Belasting van de datapunten",
+            "description": "Belasting van de datapunten nu: {now} %; met de gekozen waarden: {fast} % ({extra} lezingen per minuut meer)."
+          },
+          "load_unknown": {
+            "name": "Belasting van de datapunten",
+            "description": "De belasting kan worden berekend zodra de toegang draait; tot dan wordt de keuze zonder deze controle opgeslagen."
+          },
+          "no_choice": {
+            "name": "Geen waarden te kiezen",
+            "description": "Er kan nu geen entiteit worden gekozen: alleen ingeschakelde entiteiten die de lokale waarde van een livewaarde tonen kunnen worden gekozen."
+          },
+          "ignored_not_eligible": {
+            "name": "Niet snel gelezen: geen livewaarde",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Niet snel gelezen: geen entiteit",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Niet snel gelezen: entiteit uitgeschakeld",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Niet snel gelezen: entiteit toont de cloudwaarde",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Niet snel gelezen: geen waarde van de gateway",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Nog niet gelezen waarden",
+            "description": "Sinds de start nog niet gelezen: {pending}. Deze waarden kunnen worden gekozen zodra de gateway erop heeft geantwoord; open deze pagina later opnieuw. Zolang er geen keuze is opgeslagen, wordt het voorstel opnieuw berekend; een opgeslagen keuze blijft ongewijzigd."
+          },
+          "more_local": {
+            "name": "Lokale waarden gebruiken voor bestaande entiteiten",
+            "description": "Extra waarden die met deze optie ingeschakeld gekozen kunnen worden: {more_local}. De optie staat in het menu van deze toegang."
+          }
         }
       },
       "local_fast_confirm": {

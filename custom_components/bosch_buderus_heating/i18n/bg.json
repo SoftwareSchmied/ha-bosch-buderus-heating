@@ -998,22 +998,6 @@
     "Eco item 2": "Еко елемент 2",
     "EMS interface enabled": "EMS интерфейс активиран",
     "Temperature gradient": "Температурен градиент",
-    "Radio protocol": "Радиопротокол",
-    "Fast reads: {count} values every 10 s.": "Бързо четене: {count} стойности на всеки 10 s.",
-    "Fast reads: at the usual interval for now ({reason}).": "Бързо четене: засега в обичайния интервал ({reason}).",
-    "latency brake active": "активна спирачка при забавяне",
-    "access paused": "достъпът е на пауза",
-    "short wait after a pause or a refused read": "кратко изчакване след пауза или отказано четене",
-    "data points fully loaded": "точките с данни са напълно натоварени",
-    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Натоварване на точките с данни сега: {now} %; с избраните стойности: {fast} % ({extra} четения повече в минута).",
-    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Натоварването може да се изчисли, когато достъпът работи; дотогава изборът се запазва без тази проверка.",
-    "The chosen values are read at the usual interval for now ({reason}).": "Избраните стойности засега се четат в обичайния интервал ({reason}).",
-    "Not read fast: {items}.": "Без бързо четене: {items}.",
-    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "В момента не може да се избере нито един обект: могат да се избират само включени обекти, които показват локалната стойност на стойност в реално време.",
-    "not a live reading": "не е стойност в реално време",
-    "no entity": "няма обект",
-    "entity disabled": "обектът е изключен",
-    "entity shows the cloud value": "обектът показва стойността от облака",
-    "no value from the gateway": "няма стойност от шлюза"
+    "Radio protocol": "Радиопротокол"
   }
 }

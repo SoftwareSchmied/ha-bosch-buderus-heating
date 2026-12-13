@@ -682,6 +682,11 @@
           "local_tokens": "Tokens no gateway",
           "local_polling": "Frequência de consulta local e estado",
           "local_fast": "Leitura rápida (10 s)",
+          "local_fast_on": "Leitura rápida (10 s): ativa ({fast_count}/10)",
+          "local_fast_brake": "Leitura rápida (10 s): por agora no intervalo habitual (travão de latência ativo)",
+          "local_fast_pause": "Leitura rápida (10 s): por agora no intervalo habitual (acesso em pausa)",
+          "local_fast_hold": "Leitura rápida (10 s): por agora no intervalo habitual (breve espera após uma pausa ou uma leitura recusada)",
+          "local_fast_load": "Leitura rápida (10 s): por agora no intervalo habitual (pontos de dados totalmente carregados)",
           "local_values": "Utilizar valores locais para entidades existentes",
           "icom_setup": "Alterar os dados de acesso iCom",
           "back": "← Voltar"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Leitura rápida (10 s)",
-        "description": "Até 10 valores deste acesso são lidos a cada 10 segundos em vez de no intervalo habitual; o intervalo da consulta local não se aplica a eles. Só podem ser escolhidas entidades ativadas que mostrem o valor local de um valor em direto, nenhum sinal do controlador. {load} A partir de 80 % é necessária uma confirmação; acima de 100 % a escolha é recusada. Enquanto o gateway responder lentamente ou estiver em pausa, ou os pontos de dados estiverem totalmente carregados, os valores são lidos no intervalo habitual. {state} O Home Assistant guarda cada alteração de um valor: valores mais rápidos acrescentam mais linhas à base de dados (recorder); as estatísticas de longo prazo não são afetadas. {note}",
+        "description": "Até 10 valores deste acesso são lidos a cada 10 segundos em vez de no intervalo habitual; o intervalo da consulta local não se aplica a eles. Só podem ser escolhidas entidades ativadas que mostrem o valor local de um valor em direto, nenhum sinal do controlador. A partir de uma carga de 80 % é necessária uma confirmação; acima de 100 % a escolha é recusada. Enquanto o gateway responder lentamente ou estiver em pausa, ou os pontos de dados estiverem totalmente carregados, os valores são lidos no intervalo habitual. O Home Assistant guarda cada alteração de um valor: valores mais rápidos acrescentam mais linhas à base de dados (recorder); as estatísticas de longo prazo não são afetadas.",
         "data": {
           "enabled": "Ler os valores escolhidos a cada 10 segundos",
           "entities": "Valores (no máximo 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Carga dos pontos de dados",
+            "description": "Carga dos pontos de dados agora: {now} %; com os valores escolhidos: {fast} % ({extra} leituras a mais por minuto)."
+          },
+          "load_unknown": {
+            "name": "Carga dos pontos de dados",
+            "description": "A carga pode ser calculada quando o acesso estiver a funcionar; até lá a escolha é guardada sem esta verificação."
+          },
+          "no_choice": {
+            "name": "Nenhum valor para escolher",
+            "description": "De momento nenhuma entidade pode ser escolhida: só podem ser escolhidas entidades ativadas que mostrem o valor local de um valor em direto."
+          },
+          "ignored_not_eligible": {
+            "name": "Não lidos rapidamente: não é um valor em direto",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Não lidos rapidamente: sem entidade",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Não lidos rapidamente: entidade desativada",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Não lidos rapidamente: a entidade mostra o valor da nuvem",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Não lidos rapidamente: sem valor do gateway",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Valores ainda não lidos",
+            "description": "Ainda não lidos desde o arranque: {pending}. Estes valores podem ser escolhidos assim que o gateway lhes tiver respondido; volte a abrir esta página mais tarde. Enquanto nenhuma escolha estiver guardada, a proposta é recalculada; uma escolha guardada mantém-se."
+          },
+          "more_local": {
+            "name": "Utilizar valores locais para entidades existentes",
+            "description": "Valores adicionais que poderiam ser escolhidos com esta opção ligada: {more_local}. A opção está no menu deste acesso."
+          }
         }
       },
       "local_fast_confirm": {

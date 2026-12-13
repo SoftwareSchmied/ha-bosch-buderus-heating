@@ -682,6 +682,11 @@
           "local_tokens": "Jetons sur la passerelle",
           "local_polling": "Fréquence et état de l'interrogation locale",
           "local_fast": "Lecture rapide (10 s)",
+          "local_fast_on": "Lecture rapide (10 s) : activée ({fast_count}/10)",
+          "local_fast_brake": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (frein de latence actif)",
+          "local_fast_pause": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (accès en pause)",
+          "local_fast_hold": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (courte attente après une pause ou une lecture refusée)",
+          "local_fast_load": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (points de données entièrement chargés)",
           "local_values": "Utiliser les valeurs locales pour les entités existantes",
           "icom_setup": "Modifier les données d'accès iCom",
           "back": "← Retour"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Lecture rapide (10 s)",
-        "description": "Jusqu'à 10 valeurs de cet accès sont lues toutes les 10 secondes au lieu de l'intervalle habituel ; l'intervalle de l'interrogation locale ne s'applique pas à elles. Seules les entités activées qui affichent la valeur locale d'une valeur en direct peuvent être choisies, pas les signaux du régulateur. {load} À partir de 80 %, une confirmation est nécessaire ; au-delà de 100 %, le choix est refusé. Tant que la passerelle répond lentement ou fait une pause, ou que les points de données sont entièrement chargés, les valeurs sont lues à l'intervalle habituel. {state} Home Assistant enregistre chaque changement d'une valeur : des valeurs plus rapides ajoutent davantage de lignes à la base de données (recorder) ; les statistiques à long terme ne sont pas concernées. {note}",
+        "description": "Jusqu'à 10 valeurs de cet accès sont lues toutes les 10 secondes au lieu de l'intervalle habituel ; l'intervalle de l'interrogation locale ne s'applique pas à elles. Seules les entités activées qui affichent la valeur locale d'une valeur en direct peuvent être choisies, pas les signaux du régulateur. À partir d'une charge de 80 %, une confirmation est nécessaire ; au-delà de 100 %, le choix est refusé. Tant que la passerelle répond lentement ou fait une pause, ou que les points de données sont entièrement chargés, les valeurs sont lues à l'intervalle habituel. Home Assistant enregistre chaque changement d'une valeur : des valeurs plus rapides ajoutent davantage de lignes à la base de données (recorder) ; les statistiques à long terme ne sont pas concernées.",
         "data": {
           "enabled": "Lire les valeurs choisies toutes les 10 secondes",
           "entities": "Valeurs (10 au maximum)"
+        },
+        "sections": {
+          "load": {
+            "name": "Charge des points de données",
+            "description": "Charge des points de données actuellement : {now} % ; avec les valeurs choisies : {fast} % ({extra} lectures de plus par minute)."
+          },
+          "load_unknown": {
+            "name": "Charge des points de données",
+            "description": "La charge peut être calculée dès que l'accès fonctionne ; jusque-là, le choix est enregistré sans cette vérification."
+          },
+          "no_choice": {
+            "name": "Aucune valeur à choisir",
+            "description": "Aucune entité ne peut être choisie pour le moment : seules les entités activées qui affichent la valeur locale d'une valeur en direct peuvent l'être."
+          },
+          "ignored_not_eligible": {
+            "name": "Non lues rapidement : pas une valeur en direct",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Non lues rapidement : aucune entité",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Non lues rapidement : entité désactivée",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Non lues rapidement : l'entité affiche la valeur du cloud",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Non lues rapidement : aucune valeur de la passerelle",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Valeurs pas encore lues",
+            "description": "Pas encore lues depuis le démarrage : {pending}. Ces valeurs peuvent être choisies dès que la passerelle y a répondu ; rouvrez cette page plus tard. Tant qu'aucun choix n'est enregistré, la proposition est recalculée ; un choix enregistré reste inchangé."
+          },
+          "more_local": {
+            "name": "Utiliser les valeurs locales pour les entités existantes",
+            "description": "Valeurs supplémentaires qui pourraient être choisies avec cette option activée : {more_local}. L'option se trouve dans le menu de cet accès."
+          }
         }
       },
       "local_fast_confirm": {

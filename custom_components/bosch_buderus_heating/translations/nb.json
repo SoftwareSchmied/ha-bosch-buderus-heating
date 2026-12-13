@@ -682,6 +682,11 @@
           "local_tokens": "Tokens på gatewayen",
           "local_polling": "Lokal forespørselsfrekvens og status",
           "local_fast": "Rask lesing (10 s)",
+          "local_fast_on": "Rask lesing (10 s): på ({fast_count}/10)",
+          "local_fast_brake": "Rask lesing (10 s): foreløpig med det vanlige intervallet (latensbrems aktiv)",
+          "local_fast_pause": "Rask lesing (10 s): foreløpig med det vanlige intervallet (tilgang på pause)",
+          "local_fast_hold": "Rask lesing (10 s): foreløpig med det vanlige intervallet (kort ventetid etter en pause eller en avvist lesing)",
+          "local_fast_load": "Rask lesing (10 s): foreløpig med det vanlige intervallet (datapunkter fullt belastet)",
           "local_values": "Bruk lokale verdier for eksisterende entiteter",
           "icom_setup": "Endre iCom-tilgangsdata",
           "back": "← Tilbake"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Rask lesing (10 s)",
-        "description": "Opptil 10 verdier fra denne tilgangen leses hvert 10. sekund i stedet for med det vanlige intervallet; intervallet for den lokale forespørselen gjelder ikke for dem. Bare aktiverte entiteter som viser den lokale verdien av en liveverdi, kan velges, ingen signaler fra regulatoren. {load} Fra 80 % kreves en bekreftelse; over 100 % avvises valget. Så lenge gatewayen svarer sakte eller tar pause, eller datapunktene er fullt belastet, leses verdiene med det vanlige intervallet. {state} Home Assistant lagrer hver endring av en verdi: raskere verdier gir flere rader i databasen (recorder); langtidsstatistikken påvirkes ikke. {note}",
+        "description": "Opptil 10 verdier fra denne tilgangen leses hvert 10. sekund i stedet for med det vanlige intervallet; intervallet for den lokale forespørselen gjelder ikke for dem. Bare aktiverte entiteter som viser den lokale verdien av en liveverdi, kan velges, ingen signaler fra regulatoren. Fra 80 % belastning kreves en bekreftelse; over 100 % avvises valget. Så lenge gatewayen svarer sakte eller tar pause, eller datapunktene er fullt belastet, leses verdiene med det vanlige intervallet. Home Assistant lagrer hver endring av en verdi: raskere verdier gir flere rader i databasen (recorder); langtidsstatistikken påvirkes ikke.",
         "data": {
           "enabled": "Les de valgte verdiene hvert 10. sekund",
           "entities": "Verdier (høyst 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Belastning av datapunktene",
+            "description": "Belastning av datapunktene nå: {now} %; med de valgte verdiene: {fast} % ({extra} flere lesinger per minutt)."
+          },
+          "load_unknown": {
+            "name": "Belastning av datapunktene",
+            "description": "Belastningen kan beregnes når tilgangen kjører; inntil da lagres valget uten denne kontrollen."
+          },
+          "no_choice": {
+            "name": "Ingen verdier å velge",
+            "description": "Ingen entitet kan velges nå: bare aktiverte entiteter som viser den lokale verdien av en liveverdi, kan velges."
+          },
+          "ignored_not_eligible": {
+            "name": "Ikke lest raskt: ikke en liveverdi",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Ikke lest raskt: ingen entitet",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Ikke lest raskt: entitet deaktivert",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Ikke lest raskt: entiteten viser skyverdien",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Ikke lest raskt: ingen verdi fra gatewayen",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Verdier som ikke er lest ennå",
+            "description": "Ikke lest siden start ennå: {pending}. Disse verdiene kan velges så snart gatewayen har svart på dem; åpne denne siden igjen senere. Så lenge ingen valg er lagret, beregnes forslaget på nytt; et lagret valg forblir uendret."
+          },
+          "more_local": {
+            "name": "Bruk lokale verdier for eksisterende entiteter",
+            "description": "Flere verdier som kunne velges med dette alternativet slått på: {more_local}. Alternativet finnes i menyen for denne tilgangen."
+          }
         }
       },
       "local_fast_confirm": {

@@ -998,22 +998,6 @@
     "Eco item 2": "Eco-objekt 2",
     "EMS interface enabled": "EMS-gränssnitt aktiverat",
     "Temperature gradient": "Temperaturgradient",
-    "Radio protocol": "Radioprotokoll",
-    "Fast reads: {count} values every 10 s.": "Snabbläsning: {count} värden var 10:e sekund.",
-    "Fast reads: at the usual interval for now ({reason}).": "Snabbläsning: tills vidare med det vanliga intervallet ({reason}).",
-    "latency brake active": "latensbroms aktiv",
-    "access paused": "åtkomst pausad",
-    "short wait after a pause or a refused read": "kort väntetid efter en paus eller en avvisad läsning",
-    "data points fully loaded": "datapunkter fullt belastade",
-    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Belastning av datapunkterna nu: {now} %; med de valda värdena: {fast} % ({extra} fler läsningar per minut).",
-    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Belastningen kan beräknas när åtkomsten körs; tills dess sparas valet utan den här kontrollen.",
-    "The chosen values are read at the usual interval for now ({reason}).": "Tills vidare läses de valda värdena med det vanliga intervallet ({reason}).",
-    "Not read fast: {items}.": "Inte snabbläst: {items}.",
-    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Ingen entitet kan väljas just nu: bara aktiverade entiteter som visar det lokala värdet av ett livevärde kan väljas.",
-    "not a live reading": "inget livevärde",
-    "no entity": "ingen entitet",
-    "entity disabled": "entiteten inaktiverad",
-    "entity shows the cloud value": "entiteten visar molnvärdet",
-    "no value from the gateway": "inget värde från gatewayen"
+    "Radio protocol": "Radioprotokoll"
   }
 }

@@ -682,6 +682,11 @@
           "local_tokens": "Tokeny na bráne",
           "local_polling": "Frekvencia dopytovania a stav lokálneho prístupu",
           "local_fast": "Rýchle čítanie (10 s)",
+          "local_fast_on": "Rýchle čítanie (10 s): zapnuté ({fast_count}/10)",
+          "local_fast_brake": "Rýchle čítanie (10 s): zatiaľ v bežnom intervale (brzda latencie aktívna)",
+          "local_fast_pause": "Rýchle čítanie (10 s): zatiaľ v bežnom intervale (prístup pozastavený)",
+          "local_fast_hold": "Rýchle čítanie (10 s): zatiaľ v bežnom intervale (krátke čakanie po pauze alebo odmietnutom čítaní)",
+          "local_fast_load": "Rýchle čítanie (10 s): zatiaľ v bežnom intervale (dátové body plne vyťažené)",
           "local_values": "Použiť lokálne hodnoty pre existujúce entity",
           "icom_setup": "Zmeniť prístupové údaje iCom",
           "back": "← Späť"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Rýchle čítanie (10 s)",
-        "description": "Až 10 hodnôt tohto prístupu sa číta každých 10 sekúnd namiesto v bežnom intervale; interval lokálneho dopytovania sa na ne nevzťahuje. Vybrať možno len zapnuté entity, ktoré zobrazujú lokálnu hodnotu živej hodnoty, žiadne signály regulátora. {load} Od 80 % je potrebné potvrdenie; nad 100 % sa výber odmietne. Kým brána odpovedá pomaly alebo je prístup pozastavený, alebo sú dátové body plne vyťažené, hodnoty sa čítajú v bežnom intervale. {state} Home Assistant ukladá každú zmenu hodnoty: rýchlejšie hodnoty pridávajú do databázy viac riadkov (recorder); dlhodobé štatistiky to neovplyvní. {note}",
+        "description": "Až 10 hodnôt tohto prístupu sa číta každých 10 sekúnd namiesto v bežnom intervale; interval lokálneho dopytovania sa na ne nevzťahuje. Vybrať možno len zapnuté entity, ktoré zobrazujú lokálnu hodnotu živej hodnoty, žiadne signály regulátora. Od 80 % vyťaženia je potrebné potvrdenie; nad 100 % sa výber odmietne. Kým brána odpovedá pomaly alebo je prístup pozastavený, alebo sú dátové body plne vyťažené, hodnoty sa čítajú v bežnom intervale. Home Assistant ukladá každú zmenu hodnoty: rýchlejšie hodnoty pridávajú do databázy viac riadkov (recorder); dlhodobé štatistiky to neovplyvní.",
         "data": {
           "enabled": "Čítať vybrané hodnoty každých 10 sekúnd",
           "entities": "Hodnoty (najviac 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Vyťaženie dátových bodov",
+            "description": "Vyťaženie dátových bodov teraz: {now} %; s vybranými hodnotami: {fast} % (o {extra} čítaní za minútu viac)."
+          },
+          "load_unknown": {
+            "name": "Vyťaženie dátových bodov",
+            "description": "Vyťaženie sa dá vypočítať, až keď prístup beží; dovtedy sa výber ukladá bez tejto kontroly."
+          },
+          "no_choice": {
+            "name": "Žiadne hodnoty na výber",
+            "description": "Teraz nemožno vybrať žiadnu entitu: vybrať možno len zapnuté entity, ktoré zobrazujú lokálnu hodnotu živej hodnoty."
+          },
+          "ignored_not_eligible": {
+            "name": "Nečítané rýchlo: nie je živá hodnota",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Nečítané rýchlo: žiadna entita",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Nečítané rýchlo: entita vypnutá",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Nečítané rýchlo: entita zobrazuje hodnotu z cloudu",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Nečítané rýchlo: žiadna hodnota z brány",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Zatiaľ neprečítané hodnoty",
+            "description": "Od spustenia zatiaľ neprečítané: {pending}. Tieto hodnoty možno vybrať, keď na ne brána odpovie; otvorte túto stránku neskôr znova. Kým nie je uložený žiadny výber, návrh sa vypočíta znova; uložený výber zostane nezmenený."
+          },
+          "more_local": {
+            "name": "Použiť lokálne hodnoty pre existujúce entity",
+            "description": "Ďalšie hodnoty, ktoré by sa dali vybrať so zapnutou voľbou: {more_local}. Voľba je v ponuke tohto prístupu."
+          }
         }
       },
       "local_fast_confirm": {

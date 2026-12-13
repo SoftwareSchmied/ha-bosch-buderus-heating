@@ -682,6 +682,11 @@
           "local_tokens": "Yhdyskäytävän tunnukset",
           "local_polling": "Paikallinen kyselytiheys ja tila",
           "local_fast": "Nopea luku (10 s)",
+          "local_fast_on": "Nopea luku (10 s): päällä ({fast_count}/10)",
+          "local_fast_brake": "Nopea luku (10 s): toistaiseksi tavallisella välillä (viivejarru käytössä)",
+          "local_fast_pause": "Nopea luku (10 s): toistaiseksi tavallisella välillä (yhteys tauolla)",
+          "local_fast_hold": "Nopea luku (10 s): toistaiseksi tavallisella välillä (lyhyt odotus tauon tai hylätyn luvun jälkeen)",
+          "local_fast_load": "Nopea luku (10 s): toistaiseksi tavallisella välillä (datapisteet täysin kuormitettuja)",
           "local_values": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
           "icom_setup": "Muuta iCom-käyttötietoja",
           "back": "← Takaisin"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Nopea luku (10 s)",
-        "description": "Enintään 10 tämän yhteyden arvoa luetaan 10 sekunnin välein tavallisen välin sijaan; paikallisen kyselyn väli ei koske niitä. Valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon, eivät säätimen signaalit. {load} 80 %:sta alkaen tarvitaan vahvistus; yli 100 %:n valinta hylätään. Niin kauan kuin yhdyskäytävä vastaa hitaasti tai pitää taukoa tai datapisteet ovat täysin kuormitettuja, arvot luetaan tavallisella välillä. {state} Home Assistant tallentaa jokaisen arvon muutoksen: nopeammat arvot lisäävät tietokantaan enemmän rivejä (recorder); pitkän aikavälin tilastoihin tämä ei vaikuta. {note}",
+        "description": "Enintään 10 tämän yhteyden arvoa luetaan 10 sekunnin välein tavallisen välin sijaan; paikallisen kyselyn väli ei koske niitä. Valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon, eivät säätimen signaalit. 80 %:n kuormituksesta alkaen tarvitaan vahvistus; yli 100 %:n valinta hylätään. Niin kauan kuin yhdyskäytävä vastaa hitaasti tai pitää taukoa tai datapisteet ovat täysin kuormitettuja, arvot luetaan tavallisella välillä. Home Assistant tallentaa jokaisen arvon muutoksen: nopeammat arvot lisäävät tietokantaan enemmän rivejä (recorder); pitkän aikavälin tilastoihin tämä ei vaikuta.",
         "data": {
           "enabled": "Lue valitut arvot 10 sekunnin välein",
           "entities": "Arvot (enintään 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Datapisteiden kuormitus",
+            "description": "Datapisteiden kuormitus nyt: {now} %; valituilla arvoilla: {fast} % ({extra} lukua enemmän minuutissa)."
+          },
+          "load_unknown": {
+            "name": "Datapisteiden kuormitus",
+            "description": "Kuormitus voidaan laskea, kun yhteys on käynnissä; siihen asti valinta tallennetaan ilman tätä tarkistusta."
+          },
+          "no_choice": {
+            "name": "Ei valittavia arvoja",
+            "description": "Mitään entiteettiä ei voi nyt valita: valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon."
+          },
+          "ignored_not_eligible": {
+            "name": "Ei luettu nopeasti: ei reaaliaikainen arvo",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Ei luettu nopeasti: ei entiteettiä",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Ei luettu nopeasti: entiteetti poistettu käytöstä",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Ei luettu nopeasti: entiteetti näyttää pilviarvon",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Ei luettu nopeasti: ei arvoa yhdyskäytävältä",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Vielä lukemattomat arvot",
+            "description": "Käynnistyksen jälkeen vielä lukematta: {pending}. Nämä arvot voi valita heti, kun yhdyskäytävä on vastannut niihin; avaa tämä sivu myöhemmin uudelleen. Niin kauan kuin valintaa ei ole tallennettu, ehdotus lasketaan uudelleen; tallennettu valinta pysyy ennallaan."
+          },
+          "more_local": {
+            "name": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
+            "description": "Lisää arvoja, jotka voisi valita tämän asetuksen ollessa päällä: {more_local}. Asetus on tämän yhteyden valikossa."
+          }
         }
       },
       "local_fast_confirm": {

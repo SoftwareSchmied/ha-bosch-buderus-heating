@@ -682,6 +682,11 @@
           "local_tokens": "Tokeny na bramce",
           "local_polling": "Częstotliwość odpytywania lokalnego i stan",
           "local_fast": "Szybki odczyt (10 s)",
+          "local_fast_on": "Szybki odczyt (10 s): włączony ({fast_count}/10)",
+          "local_fast_brake": "Szybki odczyt (10 s): na razie w zwykłym odstępie (hamulec opóźnień aktywny)",
+          "local_fast_pause": "Szybki odczyt (10 s): na razie w zwykłym odstępie (dostęp wstrzymany)",
+          "local_fast_hold": "Szybki odczyt (10 s): na razie w zwykłym odstępie (krótkie oczekiwanie po przerwie lub odrzuconym odczycie)",
+          "local_fast_load": "Szybki odczyt (10 s): na razie w zwykłym odstępie (punkty danych w pełni obciążone)",
           "local_values": "Używaj wartości lokalnych dla istniejących encji",
           "icom_setup": "Zmień dane dostępu iCom",
           "back": "← Wstecz"
@@ -862,10 +867,52 @@
       },
       "local_fast": {
         "title": "Szybki odczyt (10 s)",
-        "description": "Do 10 wartości tego dostępu jest odczytywanych co 10 sekund zamiast w zwykłym odstępie; odstęp lokalnego odpytywania ich nie dotyczy. Można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu, bez sygnałów regulatora. {load} Od 80 % potrzebne jest potwierdzenie; powyżej 100 % wybór jest odrzucany. Dopóki bramka odpowiada wolno lub robi przerwę albo punkty danych są w pełni obciążone, wartości są odczytywane w zwykłym odstępie. {state} Home Assistant zapisuje każdą zmianę wartości: szybsze wartości dodają więcej wierszy do bazy danych (recorder); statystyki długoterminowe się nie zmieniają. {note}",
+        "description": "Do 10 wartości tego dostępu jest odczytywanych co 10 sekund zamiast w zwykłym odstępie; odstęp lokalnego odpytywania ich nie dotyczy. Można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu, bez sygnałów regulatora. Od 80 % obciążenia potrzebne jest potwierdzenie; powyżej 100 % wybór jest odrzucany. Dopóki bramka odpowiada wolno lub robi przerwę albo punkty danych są w pełni obciążone, wartości są odczytywane w zwykłym odstępie. Home Assistant zapisuje każdą zmianę wartości: szybsze wartości dodają więcej wierszy do bazy danych (recorder); statystyki długoterminowe się nie zmieniają.",
         "data": {
           "enabled": "Odczytuj wybrane wartości co 10 sekund",
           "entities": "Wartości (najwyżej 10)"
+        },
+        "sections": {
+          "load": {
+            "name": "Obciążenie punktów danych",
+            "description": "Obciążenie punktów danych teraz: {now} %; z wybranymi wartościami: {fast} % ({extra} odczytów na minutę więcej)."
+          },
+          "load_unknown": {
+            "name": "Obciążenie punktów danych",
+            "description": "Obciążenie można obliczyć, gdy dostęp działa; do tego czasu wybór jest zapisywany bez tej kontroli."
+          },
+          "no_choice": {
+            "name": "Brak wartości do wyboru",
+            "description": "Teraz nie można wybrać żadnej encji: można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu."
+          },
+          "ignored_not_eligible": {
+            "name": "Bez szybkiego odczytu: nie jest wartością bieżącą",
+            "description": "{ignored_not_eligible}"
+          },
+          "ignored_no_entity": {
+            "name": "Bez szybkiego odczytu: brak encji",
+            "description": "{ignored_no_entity}"
+          },
+          "ignored_disabled": {
+            "name": "Bez szybkiego odczytu: encja wyłączona",
+            "description": "{ignored_disabled}"
+          },
+          "ignored_not_shown": {
+            "name": "Bez szybkiego odczytu: encja pokazuje wartość z chmury",
+            "description": "{ignored_not_shown}"
+          },
+          "ignored_unconfirmed": {
+            "name": "Bez szybkiego odczytu: brak wartości z bramki",
+            "description": "{ignored_unconfirmed}"
+          },
+          "pending": {
+            "name": "Jeszcze nieodczytane wartości",
+            "description": "Od uruchomienia jeszcze nieodczytane: {pending}. Te wartości można wybrać, gdy bramka na nie odpowie; otwórz tę stronę później ponownie. Dopóki żaden wybór nie jest zapisany, propozycja jest obliczana od nowa; zapisany wybór pozostaje bez zmian."
+          },
+          "more_local": {
+            "name": "Używaj wartości lokalnych dla istniejących encji",
+            "description": "Dodatkowe wartości do wyboru po włączeniu tej opcji: {more_local}. Opcja znajduje się w menu tego dostępu."
+          }
         }
       },
       "local_fast_confirm": {
