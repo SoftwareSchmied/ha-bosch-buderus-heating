@@ -8,15 +8,24 @@ track, over the 57 seconds of a minute in which reads start (the 60 seconds
 of a section without its reserve). One read occupies its track for the
 current spacing between two starts of the track (latency brake included), or
 for the average time its recent reads took end to end (from their start until
-their result was handled) when that is longer. Above 100 % the plan of the
-track no longer fits into the minute and its readings fall behind their
-intervals. Nothing here sends a request.
+their result was handled) when that is longer.
+
+The data point track may also use the slot of the signal track while that has
+no work (LAT01 B), so its minute can hold more than one read at a time. Of the
+time the plan of the signal track leaves free, ``BORROW_SHARE`` counts for the
+data point track as well: signals keep priority, a borrowed read starts only
+while no signal is due and can still hold the slot when one becomes due. The
+spacing of the data point track holds between all its starts, borrowed or not,
+so its starts alone never count for more than its own minute. The load of a
+track is thus the share of the time it can use that its plan needs: above
+100 % the plan of the track no longer fits into the minute and its readings
+fall behind their intervals. Nothing here sends a request.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..local_budget import TRACKS, ReadTrack, track_for
 from .inventory import ResourceInventory
@@ -30,6 +39,12 @@ USABLE_SECONDS = SECTION_SECONDS - SECTION_RESERVE
 # would need more than the limit.
 FAST_WARN_PERCENT = 80
 FAST_LIMIT_PERCENT = 100
+# The share of the free time of the signal track that counts for the data
+# point track. In simulations of a slow Home Assistant host (153 live data
+# points, 57 signal reads a minute) with 0 to 10 fast reads, the readings
+# started to come later from about 100 % with this share; with all of the free
+# time they did so already from about 90 %.
+BORROW_SHARE = 0.5
 
 
 def _milliseconds(value: float | None) -> float | None:
@@ -48,6 +63,9 @@ class TrackLoad:
     start_gap: float
     average_response: float | None
     average_read: float | None
+    # Seconds a minute the track may use besides its own: the data point
+    # track the counted share of the free time of the signal track.
+    borrowable: float = 0.0
 
     @property
     def occupied(self) -> float:
@@ -55,9 +73,15 @@ class TrackLoad:
         return max(self.start_gap, self.average_read or 0.0)
 
     @property
+    def seconds(self) -> float:
+        """The seconds of a minute the plan of the track occupies."""
+        return self.needed * self.occupied
+
+    @property
     def percent(self) -> int:
-        """The share of a minute the track needs, not capped at 100."""
-        return round(self.needed * self.occupied / USABLE_SECONDS * 100)
+        """The share of the time the track can use that its plan needs, not
+        capped at 100."""
+        return _percent(self.needed, self.start_gap, self.average_read, self.borrowable)
 
     @property
     def response_ms(self) -> int | None:
@@ -80,7 +104,45 @@ class TrackLoad:
             "start_gap_ms": self.spacing_ms,
             "average_response_ms": _milliseconds(self.average_response),
             "average_read_ms": _milliseconds(self.average_read),
+            "borrowable_seconds": round(self.borrowable, 1),
         }
+
+
+def _percent(
+    needed: float, start_gap: float, average_read: float | None, borrowable: float
+) -> int:
+    """Starts and occupation of a track as a share of the time it can use:
+    its starts keep its spacing within its own minute, its reads may also
+    occupy the ``borrowable`` seconds."""
+    occupied = max(start_gap, average_read or 0.0)
+    share = max(
+        needed * start_gap / USABLE_SECONDS,
+        needed * occupied / (USABLE_SECONDS + max(0.0, borrowable)),
+    )
+    return round(share * 100)
+
+
+def borrowable_seconds(signals: TrackLoad) -> float:
+    """The seconds a minute the data point track may count from the signal
+    track: ``BORROW_SHARE`` of the time the plan of the signal track leaves
+    free (none when that plan fills the minute). None either before the
+    signal track has finished a read: until then its spacing is the 100 ms
+    minimum, and the time a signal read takes is not known yet."""
+    if signals.average_read is None:
+        return 0.0
+    return BORROW_SHARE * max(0.0, USABLE_SECONDS - signals.seconds)
+
+
+def read_load(
+    signals: TrackLoad, data_points: TrackLoad, brake_active: bool
+) -> ReadLoad:
+    """The load of both tracks; the data point track counts the time it may
+    borrow from the signal track."""
+    return ReadLoad(
+        signals,
+        replace(data_points, borrowable=borrowable_seconds(signals)),
+        brake_active,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,7 +219,9 @@ class FastEstimate:
     Planning figures only (no request): the starts per minute of the usual
     plan of the track plus the ones the fast reads add, times the time one
     read occupies the track without the latency brake (fast reads stop while
-    it is active) or the average end-to-end time when that is longer.
+    it is active) or the average end-to-end time when that is longer, over
+    the time the track can use (its own minute and the seconds it may borrow
+    from the signal track, see ``borrowable_seconds``).
     """
 
     base_percent: int
@@ -185,10 +249,11 @@ def fast_estimate(
     paths: frozenset[str],
     spacing: float,
     average_read: float | None,
+    borrowable: float = 0.0,
 ) -> FastEstimate:
     """The load of the data point track with ``paths`` read fast; ``spacing``
-    is the spacing of the track without the brake."""
-    occupied = max(spacing, average_read or 0.0)
+    is the spacing of the track without the brake, ``borrowable`` the
+    seconds a minute it may borrow from the signal track."""
     needed = needed_starts(inventory, ReadTrack.DATA_POINTS, base=True)
     extra = fast_extra(inventory, paths)
     counted = sum(
@@ -202,7 +267,7 @@ def fast_estimate(
     )
 
     def percent(starts: float) -> int:
-        return round(starts * occupied / USABLE_SECONDS * 100)
+        return _percent(starts, spacing, average_read, borrowable)
 
     return FastEstimate(percent(needed), percent(needed + extra), extra, counted)
 
@@ -222,14 +287,15 @@ def _combine_track(items: list[TrackLoad]) -> TrackLoad:
 
 def combine(parts: Iterable[ReadLoad]) -> ReadLoad | None:
     """Several local accesses of one gateway share its tracks: their needs
-    add up, the widest spacing and the longest times count."""
+    add up, the widest spacing and the longest times count, and the data
+    point track borrows from the free time of the shared signal track."""
     items = list(parts)
     if not items:
         return None
     if len(items) == 1:
         return items[0]
-    return ReadLoad(
-        signals=_combine_track([item.signals for item in items]),
-        data_points=_combine_track([item.data_points for item in items]),
-        brake_active=any(item.brake_active for item in items),
+    return read_load(
+        _combine_track([item.signals for item in items]),
+        _combine_track([item.data_points for item in items]),
+        any(item.brake_active for item in items),
     )
