@@ -513,15 +513,17 @@ Gerechnet zeigt die Referenzanlage (57 Signal-Lesungen pro Minute mit 360 ms,
 50 Datenpunkt-Lesungen mit 31 ms) etwa 46 % Signal-Auslastung bei 460 ms
 Leseabstand und etwa 9 % Datenpunkt-Auslastung bei 100 ms. Mit den
 Ende-zu-Ende-Zeiten eines üblichen Home-Assistant-Hosts ergibt eine Simulation
-etwa 60 % und 24 %.
+etwa 62 % und 25 %.
 
 Die Sensoren sind standardmäßig deaktiviert, haben keine Attribute und senden
 keine Anfrage. Sie werden einmal pro Minute berechnet und nur geschrieben,
 wenn sich ihr Wert geändert hat; ein Start oder Stopp des lokalen Zugangs wird
 sofort gezeigt. Sie werden angelegt, sobald ein lokaler Zugang läuft, und sind
 nicht verfügbar, solange er nicht läuft; ein Gateway ohne lokalen
-K40/MX400-Zugang (auch eines mit lokalem iCom-Zugang) bekommt sie nicht. Die
-[Diagnosedaten](diagnostics.de.md) zeigen dieselben Zahlen unter `read_load`.
+K40/MX400-Zugang (auch eines mit lokalem iCom-Zugang) bekommt sie nicht. Nach
+dem Entfernen des lokalen Zugangs werden sie beim nächsten Start der
+Integration entfernt. Die [Diagnosedaten](diagnostics.de.md) zeigen dieselben
+Zahlen unter `read_load`.
 
 ## Störungen und Meldungen
 
@@ -1461,8 +1463,8 @@ die gedämpfte Außentemperatur, die Laufzeit- und Startzähler
 Flüstermodus, `SC.HC1.FPD.Active`, `SC.HC1.RTSD.PreventionEcoModeActive`,
 der EEBus-Status und die Kompressor-Starttemperatur alle 5 Minuten. Ein für den
 lokalen Zugang eingestelltes längeres Intervall gilt auch für sie, und ein
-Signal, dessen Entitäten alle deaktiviert sind, wird stündlich gelesen. Ein
-Zähler verpasst nichts; sein Verlauf bekommt nur weniger Punkte. Nach einer
+Signal, dessen Entitäten alle deaktiviert sind, wird stündlich gelesen, außer
+Zählern, Laufzeiten und Störungen. Ein Zähler verpasst nichts; sein Verlauf bekommt nur weniger Punkte. Nach einer
 Änderung des Sollwerts kann *Vorlauf über Sollwert (berechnet)* bis zu
 5 Minuten den vorherigen Sollwert verwenden.
 
