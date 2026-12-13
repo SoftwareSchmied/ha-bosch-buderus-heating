@@ -1186,8 +1186,26 @@ NUMBERED_SIGNALS: tuple[LocalOnlyDefinition, ...] = tuple(
 )
 
 
+# B2: a reading of heat source 2 or a further one, named in the group of its
+# path (a documented reading, a reviewed one of a heat source).
+_FURTHER_HEAT_SOURCE = re.compile(r"/heatSources/hs" + _NUMBER + r"/.+")
+
+
 def heat_pump_number(definition: LocalOnlyDefinition, path: str) -> str | None:
-    """G2 (m20): the number of a signal of heat pump 2 or a further one."""
+    """G2 (m20): the number of a signal or reading of heat pump 2 or a
+    further one.
+
+    B2: also a reading of heat source 2 or a further one named in the group
+    of its path (``/heatSources/hs2/brineCircuit/pressure``). Like the
+    signals of that heat pump it is always named "Heat pump N", never "Heat
+    generator N" while the type of the heat source is not read yet: the name
+    of a new entity, and with it its entity ID, does not depend on the order
+    of the reads. Heat source 2 and further ones of a plant with the local
+    access are heat pumps (a cascade; the heat pump of a hybrid system).
+    """
+    if definition.group_path is None:
+        found = _FURTHER_HEAT_SOURCE.fullmatch(path)
+        return found["n"] if found is not None else None
     if definition.group_path != _HEAT_PUMP_GROUP:
         return None
     match = definition.pattern.fullmatch(path)
@@ -2211,8 +2229,13 @@ def keeps_earlier_activation(definition: LocalOnlyDefinition) -> bool:
 
 
 def named_after_094(path: str) -> bool:
-    """G2 (N15): a local-only reading that got its name after 0.9.4."""
-    if named_spec(path) is not None:
+    """G2 (N15): a local-only reading that got its name after 0.9.4.
+
+    B2: also every reading of heat source 2 or a further one, now always in
+    the group "Heat pump N" ("Heat generator N" before while the type was not
+    read): its new group name never moves its entity ID.
+    """
+    if named_spec(path) is not None or _FURTHER_HEAT_SOURCE.fullmatch(path):
         return True
     definition = definition_for(path)
     return definition is not None and definition.key in _NAMED_AFTER_094_KEYS
