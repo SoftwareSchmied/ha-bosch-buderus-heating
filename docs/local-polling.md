@@ -196,7 +196,9 @@ refrigerant circuit status, the status and the electrical power of the
 auxiliary heater, the supply and return temperature, the flow temperature of
 the auxiliary heater and the condenser supply temperature (T0, TC0, TC1 and
 TC3). For a hybrid system it adds the burner status after the refrigerant
-circuit status. For a boiler it proposes the modulation, the flame status
+circuit status; as the proposal holds at most ten values, the burner status
+then takes the place of the condenser supply temperature (TC3) when the plant
+has all the others. For a boiler it proposes the modulation, the flame status
 and the supply and return temperature. Places left free are filled, in this
 order, with the volume flow, the speed of the primary pump, the hot gas
 temperature, the fan speed of the outdoor unit and the air inlet temperature
