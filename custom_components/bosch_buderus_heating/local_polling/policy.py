@@ -11,6 +11,7 @@ from enum import StrEnum
 from functools import lru_cache
 from itertools import product
 
+from ..configuration import LOCAL_FAST_LIMIT
 from ..local_api.catalog import CATALOG, SOURCE_SHA256, ReadRequest, make_request
 from ._data import ANCHORS, CLASSES, SIGNAL_CLASSES
 
@@ -27,6 +28,13 @@ RESCAN_SECONDS = 86400.0
 # T2: the final seconds of each 60-second section start no read; reads
 # already started finish there.
 SECTION_RESERVE = 3.0
+# LAT01 C "Fast reads (10 s)": up to FAST_LIMIT chosen live data points of a
+# K40/MX400 local access are read every FAST_PERIOD seconds, whatever the
+# configured interval. Only the pace of the reads changes: their freshness
+# (late, expired) keeps the usual interval. Not part of REVISION: the
+# classes stay as they are.
+FAST_PERIOD = 10
+FAST_LIMIT = LOCAL_FAST_LIMIT
 POLICY_VERSION = 1
 REVISION = hashlib.sha256(
     repr(
@@ -124,6 +132,23 @@ def period(request: ReadRequest, configured: int, cap: int | None = None) -> int
         return None
     interval = max(standard, configured)
     return interval if cap is None else max(60, min(interval, cap))
+
+
+def fast_eligible(request: ReadRequest) -> bool:
+    """Whether a reading may be read every ``FAST_PERIOD`` seconds (LAT01 C).
+
+    Only live data points: never a controller signal or the signal list (they
+    share the slower signal track), never a query, never a radio device
+    (which sends its values rarely), never a setting or another class.
+    """
+    template = request.definition.template
+    return (
+        not request.query
+        and template != "/signals"
+        and not template.startswith("/signals/")
+        and not template.startswith("/devices")
+        and CLASSES.get(template) == PollClass.LIVE.value
+    )
 
 
 def _group_candidates(group: str) -> Iterator[ReadRequest]:

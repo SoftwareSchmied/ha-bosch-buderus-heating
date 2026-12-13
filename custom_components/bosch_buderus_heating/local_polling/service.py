@@ -18,7 +18,15 @@ from ..local_probe import ProbeContext, TransportFailure
 from ..local_read import BUDGET_CLOSED, ReadProblem, ReadResult, ReadState
 from ..local_state import LocalCondition
 from ..local_transport import StaleLocalRequest
-from .capacity import ReadLoad, TrackLoad, needed_starts
+from .capacity import (
+    FAST_LIMIT_PERCENT,
+    FastEstimate,
+    ReadLoad,
+    TrackLoad,
+    fast_estimate,
+    fast_extra,
+    needed_starts,
+)
 from .inventory import RENEW_MARGIN, ResourceInventory, ResourceRecord, ResourceView
 from .planner import ExplicitOperation, PollPlanner, Work
 from .policy import start_offset
@@ -61,6 +69,13 @@ SAVE_RETRY = (60.0, 120.0, 300.0, 600.0, 1800.0)
 # While the budget is busy (two reads or a setup operation), look again at
 # most this often; a finished read wakes the loop at once.
 BUSY_WAIT = 0.25
+# LAT01 C: fast reads go back to the usual pace while the latency brake is
+# active, while the access pauses and for FAST_HOLD seconds after a pause or
+# after a deferred read, a rate limit (429) or a server error (5xx); also
+# while the data point track would need more than FAST_LIMIT_PERCENT with
+# them, worked out at most every FAST_LOAD_CHECK seconds.
+FAST_HOLD = 60.0
+FAST_LOAD_CHECK = 10.0
 
 
 def _firmware_string(observation: object) -> str | None:
@@ -158,12 +173,15 @@ class LocalPollingService:
         floor: Callable[[ReadRequest], int | None] | None = None,
         period_token: Callable[[], tuple[object, ...]] | None = None,
         firmware_minimum: bool = True,
+        fast: Callable[[], frozenset[str]] | None = None,
     ) -> None:
         """``floor`` slows readings nobody shows (G3). ``period_token``
         returns objects that are replaced whenever ``cap`` or ``floor`` may
         answer differently; without it every publication asks them again.
         ``firmware_minimum`` is set for a K30/K40-class gateway, whose
-        firmware must reach the minimum (other gateways have none)."""
+        firmware must reach the minimum (other gateways have none).
+        ``fast`` returns the paths chosen for fast reads (LAT01 C); a reading
+        it adds or removes needs ``periods_changed``."""
         budget.check_scope(context)
         if context.identity.namespace is not GatewayNamespace.K40_LOCAL:
             raise ValueError("local_source_required")
@@ -174,7 +192,7 @@ class LocalPollingService:
             store,
         )
         self._current, self._publish_callback, self._clock = is_current, publish, clock
-        self.inventory = ResourceInventory(context.identity, interval, cap, floor)
+        self.inventory = ResourceInventory(context.identity, interval, cap, floor, fast)
         self.planner = PollPlanner(
             self.inventory,
             clock(),
@@ -228,6 +246,13 @@ class LocalPollingService:
         # wakes up next (it is woken earlier only for an earlier change).
         self._next_change = math.inf
         self._expiry_at = math.inf
+        # LAT01 C: why fast reads go at the usual pace now (None: they do
+        # not), until when they wait after a pause or a refused read, and the
+        # last load check.
+        self.fast_reason: str | None = None
+        self._fast_hold_until = 0.0
+        self._fast_load_at = -math.inf
+        self._fast_overload = False
 
     @property
     def condition(self) -> LocalCondition:
@@ -263,6 +288,84 @@ class LocalPollingService:
             data_points=loads[ReadTrack.DATA_POINTS],
             brake_active=budget.brake_active,
         )
+
+    def fast_estimate(self, paths: frozenset[str]) -> FastEstimate:
+        """LAT01 C: the load of the data point track with ``paths`` read
+        fast, without the brake (fast reads stop while it is active); no
+        request."""
+        now = self._clock()
+        track = ReadTrack.DATA_POINTS
+        return fast_estimate(
+            self.inventory,
+            paths,
+            self.budget.start_gap(now, track=track, braked=False),
+            self.budget.average_read(track),
+        )
+
+    def _fast_suspension(self, now: float) -> str | None:
+        """Why the chosen fast readings go at the usual pace now, if they do."""
+        budget = self.budget
+        if pause := budget.pause_seconds:
+            # Also for a while after the pause: no burst of fast reads at once.
+            self._fast_hold_until = max(self._fast_hold_until, now + pause + FAST_HOLD)
+            return "pause"
+        if budget.brake_active:
+            return "brake"
+        if now < self._fast_hold_until:
+            return "hold"
+        if now >= self._fast_load_at:
+            self._fast_load_at = now + FAST_LOAD_CHECK
+            self._fast_overload = (
+                self.fast_estimate(self.inventory.fast_paths()).percent
+                > FAST_LIMIT_PERCENT
+            )
+        return "load" if self._fast_overload else None
+
+    def _update_fast(self, now: float) -> None:
+        """LAT01 C: suspend or resume the fast reads; resumed, a fast reading
+        that is due by now is read at once."""
+        inventory = self.inventory
+        reason = self._fast_suspension(now) if inventory.fast_paths() else None
+        self.fast_reason = reason
+        suspended = reason is not None
+        if suspended is inventory.fast_suspended:
+            return
+        inventory.fast_suspended = suspended
+        if not suspended:
+            inventory.periods_changed(now)
+
+    def _fast_refused(self, result: ReadResult) -> None:
+        """A deferred read, a rate limit or a server error: the fast readings
+        go at the usual pace for ``FAST_HOLD`` seconds."""
+        status = result.status
+        if (
+            result.state is ReadState.DEFERRED
+            or status == 429
+            or (status is not None and status >= 500)
+        ):
+            self._fast_hold_until = max(
+                self._fast_hold_until, self._clock() + FAST_HOLD
+            )
+
+    def fast_state(self) -> dict[str, object]:
+        """LAT01 C: the fast reads for the diagnostics, without values."""
+        inventory = self.inventory
+        chosen = inventory.fast_paths()
+        ready = sorted(
+            record.request.path
+            for record in inventory.records.values()
+            if record.request.path in chosen and inventory.fast_ready(record.request)
+        )
+        suspended = bool(chosen) and self.fast_reason is not None
+        return {
+            "chosen": len(chosen),
+            "active": ready,
+            "suspended": suspended,
+            "suspend_reason": self.fast_reason if suspended else None,
+            "extra_reads_per_minute": 0.0
+            if suspended
+            else round(fast_extra(inventory, frozenset(ready)), 1),
+        }
 
     def snapshot(self) -> PollSnapshot:
         now = self._clock()
@@ -511,6 +614,8 @@ class LocalPollingService:
         entity was enabled): a shorter period applies from now on."""
         self.inventory.periods_changed(self._clock())
         self._shown_token = None
+        # LAT01 C: another choice of fast readings: its load is checked anew.
+        self._fast_load_at = -math.inf
         self.wake()
 
     def confirm_identity(self, context: IdentityContext) -> None:
@@ -670,6 +775,7 @@ class LocalPollingService:
             sent = result.http_requests > 0
             if self._closed or not self._current() or self._blocked or self._fault:
                 return
+            self._fast_refused(result)
             if result.state is ReadState.ACCESS_ERROR:
                 await self._access_error(result, work.started)
             previous = self.inventory.records.get(work.request.target)
@@ -787,6 +893,7 @@ class LocalPollingService:
         if now >= self._next_prune:
             self.inventory.prune(now)
             self._next_prune = now + PRUNE_GAP
+        self._update_fast(now)
         if self.condition is LocalCondition.READY:
             # LAT01: up to one read per track starts in a pass, each under
             # the spacing of its own track.
@@ -814,6 +921,14 @@ class LocalPollingService:
             delay = min(delay, max(0.01, self._next_save_check - self._clock()))
         if self._fault is not None:
             delay = min(delay, max(0.01, self._fault_until - self._clock()))
+        if self.fast_reason is not None:
+            # LAT01 C: look again when fast reads may resume.
+            delay = min(
+                delay,
+                max(0.01, self._fast_hold_until - self._clock())
+                if self.fast_reason == "hold"
+                else FAST_LOAD_CHECK,
+            )
         if self.condition is LocalCondition.READY:
             # T1: one clock reading for both gates. The next start of a track
             # needs the planner (due work, its own spacing) and the shared
