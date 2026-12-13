@@ -998,6 +998,22 @@
     "Eco item 2": "Eco-item 2",
     "EMS interface enabled": "EMS-interface ingeschakeld",
     "Temperature gradient": "Temperatuurgradiënt",
-    "Radio protocol": "Radioprotocol"
+    "Radio protocol": "Radioprotocol",
+    "Fast reads: {count} values every 10 s.": "Snel lezen: {count} waarden elke 10 s.",
+    "Fast reads: at the usual interval for now ({reason}).": "Snel lezen: voorlopig met het gebruikelijke interval ({reason}).",
+    "latency brake active": "latentierem actief",
+    "access paused": "toegang gepauzeerd",
+    "short wait after a pause or a refused read": "korte wachttijd na een pauze of een geweigerde lezing",
+    "data points fully loaded": "datapunten volledig belast",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Belasting van de datapunten nu: {now} %; met de gekozen waarden: {fast} % ({extra} lezingen per minuut meer).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "De belasting kan worden berekend zodra de toegang draait; tot dan wordt de keuze zonder deze controle opgeslagen.",
+    "The chosen values are read at the usual interval for now ({reason}).": "De gekozen waarden worden voorlopig met het gebruikelijke interval gelezen ({reason}).",
+    "Not read fast: {items}.": "Niet snel gelezen: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Er kan nu geen entiteit worden gekozen: alleen ingeschakelde entiteiten die de lokale waarde van een livewaarde tonen kunnen worden gekozen.",
+    "not a live reading": "geen livewaarde",
+    "no entity": "geen entiteit",
+    "entity disabled": "entiteit uitgeschakeld",
+    "entity shows the cloud value": "entiteit toont de cloudwaarde",
+    "no value from the gateway": "geen waarde van de gateway"
   }
 }

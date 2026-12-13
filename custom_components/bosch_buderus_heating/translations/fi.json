@@ -681,6 +681,7 @@
           "local_setup": "Muuta paikallista yhteyttä",
           "local_tokens": "Yhdyskäytävän tunnukset",
           "local_polling": "Paikallinen kyselytiheys ja tila",
+          "local_fast": "Nopea luku (10 s)",
           "local_values": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
           "icom_setup": "Muuta iCom-käyttötietoja",
           "back": "← Takaisin"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Paikallinen kysely",
         "description": "Tämä yhteys lukee koko järjestelmän. Vahvistetut resurssit: {known}, nyt saatavilla: {available}. Välit ovat tässä kiinteät: reaaliaikaiset arvot kahden minuutin välein, hitaammat arvot harvemmin; tarkat välit kuvataan dokumentaatiossa. Tämän yhteyden välillä ei siksi ole vaikutusta, eikä sitä näytetä; se pysyy tallennettuna ja on voimassa heti, kun pilviyhteys lukee järjestelmää."
+      },
+      "local_fast": {
+        "title": "Nopea luku (10 s)",
+        "description": "Enintään 10 tämän yhteyden arvoa luetaan 10 sekunnin välein tavallisen välin sijaan; paikallisen kyselyn väli ei koske niitä. Valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon, eivät säätimen signaalit. {load} 80 %:sta alkaen tarvitaan vahvistus; yli 100 %:n valinta hylätään. Niin kauan kuin yhdyskäytävä vastaa hitaasti tai pitää taukoa tai datapisteet ovat täysin kuormitettuja, arvot luetaan tavallisella välillä. {state} Home Assistant tallentaa jokaisen arvon muutoksen: nopeammat arvot lisäävät tietokantaan enemmän rivejä (recorder); pitkän aikavälin tilastoihin tämä ei vaikuta. {note}",
+        "data": {
+          "enabled": "Lue valitut arvot 10 sekunnin välein",
+          "entities": "Arvot (enintään 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Vahvista nopea luku",
+        "description": "Valituilla arvoilla yhdyskäytävän datapisteiden kuormitus olisi {percent} % ({extra} lukua enemmän minuutissa). 80 %:sta alkaen varaa jää vähän; jos yhdyskäytävä vastaa hitaasti tai pitää taukoa, arvot palaavat tavalliseen väliin. Kun kytkin on pois päältä, valinta avautuu uudelleen tallentamatta.",
+        "data": {
+          "confirm": "Tallenna valinta"
+        }
       },
       "local_values": {
         "title": "Paikalliset arvot olemassa oleville entiteeteille",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Vahvista tämä toiminto nimenomaisesti ennen jatkamista.",
       "local_busy": "Paikallinen yhteys on tällä hetkellä varattu tai tauolla. Odota ennen uutta yritystä.",
       "local_invalid_interval": "Valitse 60–900 sekuntia 60 sekunnin portain.",
+      "local_fast_too_many": "Enintään 10 arvoa voi valita.",
+      "local_fast_unsuitable": "Vain tarjotut entiteetit voi valita.",
+      "local_fast_overload": "Näillä arvoilla datapisteiden kuormitus olisi {percent} %, enemmän kuin yhdyskäytävä kestää; valintaa ei tallennettu.",
       "local_cloud_auth_required": "Kirjaudu pilviyhteyteen uudelleen, jotta ensimmäinen linkki voidaan varmentaa. Jo varmennettu paikallinen yhteys käynnistyy pilvestä riippumatta.",
       "local_cloud_rate_limited": "Pilvi rajoittaa tällä hetkellä pyyntöjä. Odota tauon päättymistä ja yritä tunnusten vertailua uudelleen.",
       "local_cloud_unavailable": "Pilven järjestelmätietoja ei voitu lukea. Tarkista pilviyhteys ja yritä tunnusten vertailua uudelleen.",

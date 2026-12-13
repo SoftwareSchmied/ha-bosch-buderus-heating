@@ -998,6 +998,22 @@
     "Eco item 2": "Mír Eco 2",
     "EMS interface enabled": "Comhéadan EMS cumasaithe",
     "Temperature gradient": "Grádán teochta",
-    "Radio protocol": "Prótacal raidió"
+    "Radio protocol": "Prótacal raidió",
+    "Fast reads: {count} values every 10 s.": "Léamh tapa: {count} luach gach 10 s.",
+    "Fast reads: at the usual interval for now ({reason}).": "Léamh tapa: ag an ngnátheatramh faoi láthair ({reason}).",
+    "latency brake active": "coscán moille gníomhach",
+    "access paused": "rochtain ar sos",
+    "short wait after a pause or a refused read": "fanacht gearr tar éis sosa nó léimh a diúltaíodh",
+    "data points fully loaded": "pointí sonraí faoi ualach iomlán",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Ualach na bpointí sonraí anois: {now} %; leis na luachanna roghnaithe: {fast} % ({extra} léamh breise in aghaidh an nóiméid).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Is féidir an t-ualach a ríomh nuair a bhíonn an rochtain ag rith; go dtí sin sábháiltear an rogha gan an seiceáil seo.",
+    "The chosen values are read at the usual interval for now ({reason}).": "Léitear na luachanna roghnaithe ag an ngnátheatramh faoi láthair ({reason}).",
+    "Not read fast: {items}.": "Gan léamh tapa: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Ní féidir aonán ar bith a roghnú anois: ní féidir ach aonáin chumasaithe a thaispeánann luach áitiúil luacha bheo a roghnú.",
+    "not a live reading": "ní luach beo é",
+    "no entity": "gan aonán",
+    "entity disabled": "aonán díchumasaithe",
+    "entity shows the cloud value": "taispeánann an t-aonán luach an scamaill",
+    "no value from the gateway": "gan luach ón ngeata"
   }
 }

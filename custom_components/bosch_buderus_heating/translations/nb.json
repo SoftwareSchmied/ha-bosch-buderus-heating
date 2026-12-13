@@ -681,6 +681,7 @@
           "local_setup": "Endre lokal tilgang",
           "local_tokens": "Tokens på gatewayen",
           "local_polling": "Lokal forespørselsfrekvens og status",
+          "local_fast": "Rask lesing (10 s)",
           "local_values": "Bruk lokale verdier for eksisterende entiteter",
           "icom_setup": "Endre iCom-tilgangsdata",
           "back": "← Tilbake"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Lokale forespørsler",
         "description": "Denne tilgangen leser hele anlegget. Bekreftede ressurser: {known}, tilgjengelige nå: {available}. Her er intervallene faste: liveverdier hvert annet minutt, tregere verdier sjeldnere; dokumentasjonen beskriver de nøyaktige intervallene. Intervallet for denne tilgangen har derfor ingen virkning og vises ikke; det forblir lagret og gjelder så snart en skytilgang leser anlegget."
+      },
+      "local_fast": {
+        "title": "Rask lesing (10 s)",
+        "description": "Opptil 10 verdier fra denne tilgangen leses hvert 10. sekund i stedet for med det vanlige intervallet; intervallet for den lokale forespørselen gjelder ikke for dem. Bare aktiverte entiteter som viser den lokale verdien av en liveverdi, kan velges, ingen signaler fra regulatoren. {load} Fra 80 % kreves en bekreftelse; over 100 % avvises valget. Så lenge gatewayen svarer sakte eller tar pause, eller datapunktene er fullt belastet, leses verdiene med det vanlige intervallet. {state} Home Assistant lagrer hver endring av en verdi: raskere verdier gir flere rader i databasen (recorder); langtidsstatistikken påvirkes ikke. {note}",
+        "data": {
+          "enabled": "Les de valgte verdiene hvert 10. sekund",
+          "entities": "Verdier (høyst 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Bekreft rask lesing",
+        "description": "Med de valgte verdiene ville gatewayens datapunkter være belastet med {percent} % ({extra} flere lesinger per minutt). Fra 80 % er det lite reserve igjen; svarer gatewayen sakte eller tar pause, går verdiene tilbake til det vanlige intervallet. Med bryteren av åpnes valget igjen uten å lagre.",
+        "data": {
+          "confirm": "Lagre valget"
+        }
       },
       "local_values": {
         "title": "Lokale verdier for eksisterende entiteter",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Bekreft denne handlingen uttrykkelig før du fortsetter.",
       "local_busy": "Lokal tilgang er opptatt eller satt på pause. Vent før du prøver igjen.",
       "local_invalid_interval": "Velg 60 til 900 sekunder i trinn på 60 sekunder.",
+      "local_fast_too_many": "Høyst 10 verdier kan velges.",
+      "local_fast_unsuitable": "Bare de tilbudte entitetene kan velges.",
+      "local_fast_overload": "Med disse verdiene ville datapunktene være belastet med {percent} %, mer enn gatewayen klarer; valget ble ikke lagret.",
       "local_cloud_auth_required": "Logg på skytilgangen igjen slik at den første koblingen kan verifiseres. En allerede verifisert lokal tilgang starter uavhengig av skyen.",
       "local_cloud_rate_limited": "Skyen begrenser forespørsler akkurat nå. Vent til pausen er over, og prøv identitetssammenligningen på nytt.",
       "local_cloud_unavailable": "Skyens anleggsinformasjon kunne ikke leses. Sjekk skytilgangen og prøv identitetssammenligningen på nytt.",

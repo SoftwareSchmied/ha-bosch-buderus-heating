@@ -681,6 +681,7 @@
           "local_setup": "Athraigh rochtain áitiúil",
           "local_tokens": "Comharthaí ar an ngeata",
           "local_polling": "Minicíocht fiosraithe áitiúil agus stádas",
+          "local_fast": "Léamh tapa (10 s)",
           "local_values": "Úsáid luachanna áitiúla d'aonáin atá ann cheana",
           "icom_setup": "Athraigh sonraí rochtana iCom",
           "back": "← Siar"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Fiosrú áitiúil",
         "description": "Léann an rochtain seo an córas ar fad. Acmhainní deimhnithe: {known}, ar fáil anois: {available}. Tá na heatraimh seasta anseo: luachanna beo gach dhá nóiméad, luachanna níos moille níos annaimhe; déanann an doiciméadú cur síos ar na heatraimh bheachta. Mar sin níl aon éifeacht ag eatramh na rochtana seo agus ní thaispeántar é; fanann sé sábháilte agus beidh feidhm leis a luaithe a léann rochtain néil an córas."
+      },
+      "local_fast": {
+        "title": "Léamh tapa (10 s)",
+        "description": "Léitear suas le 10 luach ón rochtain seo gach 10 soicind in ionad an ghnátheatraimh; ní bhaineann eatramh an fhiosraithe áitiúil leo. Ní féidir ach aonáin chumasaithe a thaispeánann luach áitiúil luacha bheo a roghnú, gan comharthaí an rialaitheora. {load} Ó 80 % ar aghaidh tá dearbhú ag teastáil; os cionn 100 % diúltaítear don rogha. Fad a fhreagraíonn an geata go mall nó a bhíonn sos ann, nó a bhíonn na pointí sonraí faoi ualach iomlán, léitear na luachanna leis an ngnátheatramh. {state} Sábhálann Home Assistant gach athrú ar luach: cuireann luachanna níos tapúla níos mó sraitheanna leis an mbunachar sonraí (recorder); ní théann sé i bhfeidhm ar na staitisticí fadtéarmacha. {note}",
+        "data": {
+          "enabled": "Na luachanna roghnaithe a léamh gach 10 soicind",
+          "entities": "Luachanna (10 ar a mhéad)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Dearbhaigh léamh tapa",
+        "description": "Leis na luachanna roghnaithe bheadh pointí sonraí an gheata faoi ualach {percent} % ({extra} léamh breise in aghaidh an nóiméid). Ó 80 % ar aghaidh is beag cúlchiste atá fágtha; má fhreagraíonn an geata go mall nó má ghlacann sé sos, filleann na luachanna ar an ngnátheatramh. Leis an lasc múchta, osclaítear an rogha arís gan sábháil.",
+        "data": {
+          "confirm": "Sábháil an rogha"
+        }
       },
       "local_values": {
         "title": "Luachanna áitiúla d'aonáin atá ann cheana",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Deimhnigh an gníomh seo go sainráite sula leanann tú ar aghaidh.",
       "local_busy": "Tá an rochtain áitiúil gnóthach nó curtha ar sos faoi láthair. Fan sula ndéanann tú iarracht arís.",
       "local_invalid_interval": "Roghnaigh 60 go 900 soicind i gcéimeanna 60 soicind.",
+      "local_fast_too_many": "Ní féidir níos mó ná 10 luach a roghnú.",
+      "local_fast_unsuitable": "Ní féidir ach na haonáin a thairgtear a roghnú.",
+      "local_fast_overload": "Leis na luachanna seo bheadh na pointí sonraí faoi ualach {percent} %, níos mó ná mar is féidir leis an ngeata a iompar; níor sábháladh an rogha.",
       "local_cloud_auth_required": "Sínigh isteach sa rochtain néil arís ionas gur féidir an chéad nasc a fhíorú. Tosaíonn rochtain áitiúil atá fíoraithe cheana go neamhspleách ar an néal.",
       "local_cloud_rate_limited": "Tá an néal ag cur srian le hiarratais faoi láthair. Fan go dtiocfaidh deireadh lena sos, ansin déan an chomparáid féiniúlachta arís.",
       "local_cloud_unavailable": "Níorbh fhéidir eolas córais an néil a léamh. Seiceáil an rochtain néil agus déan an chomparáid féiniúlachta arís.",

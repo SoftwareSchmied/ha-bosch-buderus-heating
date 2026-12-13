@@ -681,6 +681,7 @@
           "local_setup": "Modifica accesso locale",
           "local_tokens": "Token sul gateway",
           "local_polling": "Frequenza di interrogazione locale e stato",
+          "local_fast": "Lettura rapida (10 s)",
           "local_values": "Usa i valori locali per le entità esistenti",
           "icom_setup": "Modifica i dati di accesso iCom",
           "back": "← Indietro"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Interrogazione locale",
         "description": "Questo accesso legge l'intero impianto. Risorse confermate: {known}, disponibili ora: {available}. Qui gli intervalli sono fissi: i valori in tempo reale ogni due minuti, i valori più lenti meno spesso; la documentazione descrive gli intervalli esatti. L'intervallo di questo accesso quindi non ha effetto e non viene mostrato; resta salvato e si applica non appena un accesso cloud legge l'impianto."
+      },
+      "local_fast": {
+        "title": "Lettura rapida (10 s)",
+        "description": "Fino a 10 valori di questo accesso vengono letti ogni 10 secondi invece che con l'intervallo abituale; l'intervallo dell'interrogazione locale non vale per essi. Si possono scegliere solo entità attivate che mostrano il valore locale di un valore in tempo reale, nessun segnale del regolatore. {load} Dall'80 % serve una conferma; oltre il 100 % la scelta viene rifiutata. Finché il gateway risponde lentamente o è in pausa, oppure i punti dati sono a pieno carico, i valori vengono letti con l'intervallo abituale. {state} Home Assistant salva ogni variazione di un valore: valori più rapidi aggiungono più righe al database (recorder); le statistiche a lungo termine non sono interessate. {note}",
+        "data": {
+          "enabled": "Leggi i valori scelti ogni 10 secondi",
+          "entities": "Valori (al massimo 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Conferma la lettura rapida",
+        "description": "Con i valori scelti i punti dati del gateway sarebbero carichi al {percent} % ({extra} letture in più al minuto). Dall'80 % resta poca riserva; se il gateway risponde lentamente o va in pausa, i valori tornano all'intervallo abituale. Con l'interruttore spento la scelta si riapre senza salvare.",
+        "data": {
+          "confirm": "Salva la scelta"
+        }
       },
       "local_values": {
         "title": "Valori locali per le entità esistenti",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Conferma esplicitamente questa azione prima di continuare.",
       "local_busy": "L'accesso locale è al momento occupato o in pausa. Attendi prima di riprovare.",
       "local_invalid_interval": "Scegli da 60 a 900 secondi a passi di 60 secondi.",
+      "local_fast_too_many": "Si possono scegliere al massimo 10 valori.",
+      "local_fast_unsuitable": "Si possono scegliere solo le entità proposte.",
+      "local_fast_overload": "Con questi valori i punti dati sarebbero carichi al {percent} %, più di quanto il gateway possa sostenere; la scelta non è stata salvata.",
       "local_cloud_auth_required": "Accedi di nuovo all'accesso cloud, così da poter verificare il primo collegamento. Un accesso locale già verificato si avvia indipendentemente dal cloud.",
       "local_cloud_rate_limited": "Il cloud sta attualmente limitando le richieste. Attendi la fine della pausa, poi ripeti il confronto delle identità.",
       "local_cloud_unavailable": "Non è stato possibile leggere le informazioni di sistema del cloud. Controlla l'accesso cloud e ripeti il confronto delle identità.",
