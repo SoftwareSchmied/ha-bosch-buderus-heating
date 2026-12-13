@@ -683,6 +683,7 @@
           "local_polling": "Fréquence et état de l'interrogation locale",
           "local_fast": "Lecture rapide (10 s)",
           "local_fast_on": "Lecture rapide (10 s) : activée ({fast_count}/10)",
+          "local_fast_none": "Lecture rapide (10 s) : activée, aucune valeur lue rapidement pour l'instant",
           "local_fast_brake": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (frein de latence actif)",
           "local_fast_pause": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (accès en pause)",
           "local_fast_hold": "Lecture rapide (10 s) : à l'intervalle habituel pour le moment (courte attente après une pause ou une lecture refusée)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Non lues rapidement : aucune valeur de la passerelle",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Valeurs choisies non lues pour l'instant",
+            "description": "{unread} : pas encore lues depuis le démarrage, ou la passerelle ne les fournit pas pour l'instant. Elles restent choisies et sont lues toutes les 10 secondes dès que la passerelle les fournit ; pour arrêter cela, retirez-les du choix."
           },
           "pending": {
             "name": "Valeurs pas encore lues",

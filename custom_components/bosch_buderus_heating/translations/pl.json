@@ -683,6 +683,7 @@
           "local_polling": "Częstotliwość odpytywania lokalnego i stan",
           "local_fast": "Szybki odczyt (10 s)",
           "local_fast_on": "Szybki odczyt (10 s): włączony ({fast_count}/10)",
+          "local_fast_none": "Szybki odczyt (10 s): włączony, teraz żadna wartość nie jest odczytywana szybko",
           "local_fast_brake": "Szybki odczyt (10 s): na razie w zwykłym odstępie (hamulec opóźnień aktywny)",
           "local_fast_pause": "Szybki odczyt (10 s): na razie w zwykłym odstępie (dostęp wstrzymany)",
           "local_fast_hold": "Szybki odczyt (10 s): na razie w zwykłym odstępie (krótkie oczekiwanie po przerwie lub odrzuconym odczycie)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Bez szybkiego odczytu: brak wartości z bramki",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Wybrane wartości obecnie nieodczytywane",
+            "description": "{unread}: od uruchomienia jeszcze nieodczytane lub bramka obecnie ich nie podaje. Pozostają wybrane i są odczytywane co 10 sekund, gdy tylko bramka je poda; aby to zatrzymać, usuń je z wyboru."
           },
           "pending": {
             "name": "Jeszcze nieodczytane wartości",

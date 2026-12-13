@@ -683,6 +683,7 @@
           "local_polling": "Učestalost lokalnog dohvaćanja i stanje",
           "local_fast": "Brzo čitanje (10 s)",
           "local_fast_on": "Brzo čitanje (10 s): uključeno ({fast_count}/10)",
+          "local_fast_none": "Brzo čitanje (10 s): uključeno, trenutno se nijedna vrijednost ne čita brzo",
           "local_fast_brake": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (kočnica kašnjenja aktivna)",
           "local_fast_pause": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (pristup pauziran)",
           "local_fast_hold": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (kratko čekanje nakon pauze ili odbijenog čitanja)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Bez brzog čitanja: nema vrijednosti s pristupnika",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Odabrane vrijednosti koje se trenutno ne čitaju",
+            "description": "{unread}: od pokretanja još nepročitano ili ih pristupnik trenutno ne daje. Ostaju odabrane i čitaju se svakih 10 sekundi čim ih pristupnik da; da biste to zaustavili, uklonite ih iz odabira."
           },
           "pending": {
             "name": "Još nepročitane vrijednosti",

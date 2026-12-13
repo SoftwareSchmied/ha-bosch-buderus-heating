@@ -211,6 +211,79 @@ async def test_values_not_read_yet_are_counted_and_a_saved_one_stays(hass, prepa
     assert fast_choice(hass, entry, "local").pending == {STATUS}
 
 
+async def test_a_saved_value_stays_chosen_after_a_restart_until_read(hass, prepared):
+    """RV095B2 W1: after a restart a saved value restored from the schedule
+    (known, not read again yet) stays chosen and is shown as not read now;
+    saving the page keeps it."""
+    from custom_components.bosch_buderus_heating.configuration_management import (
+        ConfigurationManagement,
+    )
+    from custom_components.bosch_buderus_heating.local_polling.storage import (
+        checkpoint,
+        restore,
+    )
+
+    entry, service, ids = await _plant(
+        hass,
+        prepared,
+        ("000123:power", POWER, True, True),
+        ("000123:status", STATUS, True, True),
+    )
+    now = service._clock()
+    for path in (POWER, STATUS):
+        _gave(service, now, path)
+    management = ConfigurationManagement(hass, entry)
+    management.set_local_fast(management.edit("local"), True, [POWER, STATUS])
+    # The restart: the schedule is saved and restored; only POWER answered.
+    restore(service.planner, checkpoint(service.planner, now), now)
+    _gave(service, now, POWER)
+    record = service.inventory.records[STATUS]
+    assert record.confirmed and record.invalid and record.last_attempt is None
+    choice = fast_choice(hass, entry, "local")
+    assert choice.selected == [ids["000123:power"], ids["000123:status"]]
+    assert choice.paths_of(choice.selected) == [POWER, STATUS]
+    assert choice.unread == {STATUS} and choice.ignored == {}
+    # Read again: an ordinary chosen value.
+    _gave(service, now, STATUS)
+    assert fast_choice(hass, entry, "local").unread == set()
+
+
+async def test_a_saved_value_the_gateway_does_not_give_now_stays_chosen(hass, prepared):
+    """RV095B2 F3: a saved value that answers 404 now stays chosen (shown as
+    not read now); the access reads it fast again once it gives a value."""
+    from custom_components.bosch_buderus_heating.configuration_management import (
+        ConfigurationManagement,
+    )
+    from custom_components.bosch_buderus_heating.local_read import (
+        ReadResult,
+        ReadState,
+    )
+
+    entry, service, ids = await _plant(
+        hass,
+        prepared,
+        ("000123:power", POWER, True, True),
+        ("000123:status", STATUS, True, True),
+    )
+    now = service._clock()
+    for path in (POWER, STATUS):
+        _gave(service, now, path)
+    management = ConfigurationManagement(hass, entry)
+    management.set_local_fast(management.edit("local"), True, [POWER, STATUS])
+    item = request(STATUS)
+    service.inventory.accept(
+        ReadResult(item, ReadState.PATH_ERROR, 404, problem="not_found"), now
+    )
+    choice = fast_choice(hass, entry, "local")
+    assert choice.paths_of(choice.selected) == [POWER, STATUS]
+    assert choice.unread == {STATUS} and choice.ignored == {}
+    # A path not saved is not offered while the gateway does not give it.
+    management.set_local_fast(management.edit("local"), True, [POWER])
+    choice = fast_choice(hass, entry, "local")
+    assert ids["000123:status"] not in choice.candidates
+    assert choice.unread == set()
+
+
 async def test_a_failed_value_is_not_pending(hass, prepared):
     entry, service, _ids = await _plant(
         hass, prepared, ("000123:status", STATUS, True, True)
@@ -329,6 +402,10 @@ def test_the_status_text_has_no_fast_reads_and_the_menu_entry_names_them(
     assert connection_status.fast_menu_entry(None, "local") == ("local_fast", 0)
     states["value"] = (3, None)
     assert connection_status.fast_menu_entry(None, "local") == ("local_fast_on", 3)
+    # RV095B2 F5: on, but nothing read fast (all chosen entities disabled, or
+    # no value from the gateway yet): not "on (0/10)".
+    states["value"] = (0, None)
+    assert connection_status.fast_menu_entry(None, "local") == ("local_fast_none", 0)
     for reason in ("brake", "pause", "hold", "load"):
         states["value"] = (2, reason)
         assert connection_status.fast_menu_entry(None, "local") == (
@@ -349,13 +426,14 @@ def test_every_menu_entry_and_note_has_its_translation():
         "load_unknown",
         "no_choice",
         "pending",
+        "unread",
         "more_local",
         *(f"ignored_{reason}" for reason in REASONS),
     }
     for path in sorted((root / "translations").glob("*.json")):
         step = json.loads(path.read_text(encoding="utf-8"))["options"]["step"]
         menu = step["connection"]["menu_options"]
-        for entry in ("on", *connection_status.FAST_MENU_REASONS):
+        for entry in ("on", "none", *connection_status.FAST_MENU_REASONS):
             assert menu[f"local_fast_{entry}"].startswith(menu["local_fast"]), path
         assert "{fast_count}" in menu["local_fast_on"]
         sections = step["local_fast"]["sections"]
@@ -408,6 +486,7 @@ def test_the_notes_of_the_page_and_their_numbers():
             POWER: (POWER, "no_entity"),
         },
         pending={STATUS},
+        unread=set(),
         more_local={SUPPLY, RETURN},
     )
     notes, placeholders = _fast_notes(choice, [])
@@ -431,6 +510,7 @@ def test_the_notes_of_the_page_and_their_numbers():
         candidates={"sensor.power": POWER},
         ignored={},
         pending=set(),
+        unread=set(),
         more_local=set(),
     )
     assert _fast_notes(choice, [POWER])[0] == ["load_unknown"]

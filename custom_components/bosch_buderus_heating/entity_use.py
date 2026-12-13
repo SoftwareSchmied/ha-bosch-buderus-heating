@@ -205,7 +205,10 @@ class EntityUse:
             off = entry is not None and entry.disabled
             target = disabled if off else used
             target.setdefault(gateway, set()).update(paths)
-            if len(paths) == 1:
+            if len(paths) == 1 and entry is not None:
+                # LAT01 C: only a registered entity shows its path; one removed
+                # while the entry runs no longer counts (registering it again
+                # refreshes this).
                 single.setdefault(gateway, {}).setdefault(next(iter(paths)), []).append(
                     (domain, unique_id, local, not off)
                 )

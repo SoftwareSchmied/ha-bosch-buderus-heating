@@ -683,6 +683,7 @@
           "local_polling": "Lokale opvraagfrequentie en status",
           "local_fast": "Snel lezen (10 s)",
           "local_fast_on": "Snel lezen (10 s): aan ({fast_count}/10)",
+          "local_fast_none": "Snel lezen (10 s): aan, nu wordt geen waarde snel gelezen",
           "local_fast_brake": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (latentierem actief)",
           "local_fast_pause": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (toegang gepauzeerd)",
           "local_fast_hold": "Snel lezen (10 s): voorlopig met het gebruikelijke interval (korte wachttijd na een pauze of een geweigerde lezing)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Niet snel gelezen: geen waarde van de gateway",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Gekozen waarden die nu niet worden gelezen",
+            "description": "{unread}: sinds de start nog niet gelezen, of de gateway levert ze nu niet. Ze blijven gekozen en worden elke 10 seconden gelezen zodra de gateway ze levert; verwijder ze uit de keuze om dat te stoppen."
           },
           "pending": {
             "name": "Nog niet gelezen waarden",

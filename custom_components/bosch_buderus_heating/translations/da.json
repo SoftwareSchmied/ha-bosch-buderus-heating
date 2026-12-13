@@ -683,6 +683,7 @@
           "local_polling": "Lokal forespørgselsfrekvens og status",
           "local_fast": "Hurtig læsning (10 s)",
           "local_fast_on": "Hurtig læsning (10 s): til ({fast_count}/10)",
+          "local_fast_none": "Hurtig læsning (10 s): til, ingen værdi læses hurtigt lige nu",
           "local_fast_brake": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (latensbremse aktiv)",
           "local_fast_pause": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (adgang på pause)",
           "local_fast_hold": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (kort ventetid efter en pause eller en afvist læsning)",
@@ -904,6 +905,10 @@
           "ignored_unconfirmed": {
             "name": "Ikke læst hurtigt: ingen værdi fra gatewayen",
             "description": "{ignored_unconfirmed}"
+          },
+          "unread": {
+            "name": "Valgte værdier, der ikke læses lige nu",
+            "description": "{unread}: endnu ikke læst siden start, eller gatewayen leverer dem ikke lige nu. De forbliver valgt og læses hvert 10. sekund, så snart gatewayen leverer dem; fjern dem fra valget for at stoppe det."
           },
           "pending": {
             "name": "Værdier, der endnu ikke er læst",
