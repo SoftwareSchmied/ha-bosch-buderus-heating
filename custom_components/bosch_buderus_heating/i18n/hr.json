@@ -998,6 +998,22 @@
     "Eco item 2": "Eco stavka 2",
     "EMS interface enabled": "EMS sučelje uključeno",
     "Temperature gradient": "Temperaturni gradijent",
-    "Radio protocol": "Radijski protokol"
+    "Radio protocol": "Radijski protokol",
+    "Fast reads: {count} values every 10 s.": "Brzo čitanje: {count} vrijednosti svakih 10 s.",
+    "Fast reads: at the usual interval for now ({reason}).": "Brzo čitanje: zasad u uobičajenom intervalu ({reason}).",
+    "latency brake active": "kočnica kašnjenja aktivna",
+    "access paused": "pristup pauziran",
+    "short wait after a pause or a refused read": "kratko čekanje nakon pauze ili odbijenog čitanja",
+    "data points fully loaded": "podatkovne točke potpuno opterećene",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Opterećenje podatkovnih točaka sada: {now} %; s odabranim vrijednostima: {fast} % ({extra} čitanja više u minuti).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Opterećenje se može izračunati kad pristup radi; do tada se odabir sprema bez ove provjere.",
+    "The chosen values are read at the usual interval for now ({reason}).": "Odabrane vrijednosti zasad se čitaju u uobičajenom intervalu ({reason}).",
+    "Not read fast: {items}.": "Bez brzog čitanja: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Trenutačno se ne može odabrati nijedan entitet: mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo.",
+    "not a live reading": "nije vrijednost uživo",
+    "no entity": "nema entiteta",
+    "entity disabled": "entitet isključen",
+    "entity shows the cloud value": "entitet prikazuje vrijednost iz oblaka",
+    "no value from the gateway": "nema vrijednosti s pristupnika"
   }
 }

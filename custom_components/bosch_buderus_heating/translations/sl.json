@@ -681,6 +681,7 @@
           "local_setup": "Spremeni lokalni dostop",
           "local_tokens": "Žetoni na prehodu",
           "local_polling": "Pogostost lokalnega poizvedovanja in stanje",
+          "local_fast": "Hitro branje (10 s)",
           "local_values": "Uporabi lokalne vrednosti za obstoječe entitete",
           "icom_setup": "Spremeni podatke za dostop iCom",
           "back": "← Nazaj"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Lokalno poizvedovanje",
         "description": "Ta dostop bere celoten sistem. Potrjeni viri: {known}, trenutno na voljo: {available}. Razmiki so tu stalni: sprotne vrednosti vsaki dve minuti, počasnejše vrednosti redkeje; natančne razmike opisuje dokumentacija. Interval tega dostopa zato nima učinka in ni prikazan; ostane shranjen in velja, takoj ko dostop prek oblaka bere sistem."
+      },
+      "local_fast": {
+        "title": "Hitro branje (10 s)",
+        "description": "Do 10 vrednosti tega dostopa se bere vsakih 10 sekund namesto v običajnem intervalu; interval lokalnega poizvedovanja zanje ne velja. Izbrati je mogoče le omogočene entitete, ki prikazujejo lokalno vrednost vrednosti v živo, ne signalov regulatorja. {load} Od 80 % je potrebna potrditev; nad 100 % je izbira zavrnjena. Dokler prehod odgovarja počasi ali je v premoru ali so podatkovne točke popolnoma obremenjene, se vrednosti berejo v običajnem intervalu. {state} Home Assistant shrani vsako spremembo vrednosti: hitrejše vrednosti dodajo več vrstic v podatkovno bazo (recorder); dolgoročna statistika ni prizadeta. {note}",
+        "data": {
+          "enabled": "Branje izbranih vrednosti vsakih 10 sekund",
+          "entities": "Vrednosti (največ 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potrditev hitrega branja",
+        "description": "Z izbranimi vrednostmi bi bile podatkovne točke prehoda obremenjene {percent} % ({extra} branj več na minuto). Od 80 % ostane malo rezerve; če prehod odgovarja počasi ali je v premoru, se vrednosti vrnejo na običajni interval. Z izklopljenim stikalom se izbira znova odpre brez shranjevanja.",
+        "data": {
+          "confirm": "Shrani izbiro"
+        }
       },
       "local_values": {
         "title": "Lokalne vrednosti za obstoječe entitete",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Pred nadaljevanjem to dejanje izrecno potrdite.",
       "local_busy": "Lokalni dostop je trenutno zaseden ali v premoru. Počakajte, preden poskusite znova.",
       "local_invalid_interval": "Izberite od 60 do 900 sekund v korakih po 60 sekund.",
+      "local_fast_too_many": "Izbrati je mogoče največ 10 vrednosti.",
+      "local_fast_unsuitable": "Izbrati je mogoče le ponujene entitete.",
+      "local_fast_overload": "S temi vrednostmi bi bile podatkovne točke obremenjene {percent} %, več kot prehod zmore; izbira ni bila shranjena.",
       "local_cloud_auth_required": "Znova se prijavite v dostop prek oblaka, da bo mogoče preveriti prvo povezavo. Že preverjen lokalni dostop se zažene neodvisno od oblaka.",
       "local_cloud_rate_limited": "Oblak trenutno omejuje zahteve. Počakajte, da se premor izteče, nato znova poskusite primerjavo identitet.",
       "local_cloud_unavailable": "Podatkov o sistemu iz oblaka ni bilo mogoče prebrati. Preverite dostop prek oblaka in znova poskusite primerjavo identitet.",

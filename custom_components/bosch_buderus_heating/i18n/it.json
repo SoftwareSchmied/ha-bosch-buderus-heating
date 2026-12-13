@@ -998,6 +998,22 @@
     "Eco item 2": "Elemento Eco 2",
     "EMS interface enabled": "Interfaccia EMS attivata",
     "Temperature gradient": "Gradiente di temperatura",
-    "Radio protocol": "Protocollo radio"
+    "Radio protocol": "Protocollo radio",
+    "Fast reads: {count} values every 10 s.": "Lettura rapida: {count} valori ogni 10 s.",
+    "Fast reads: at the usual interval for now ({reason}).": "Lettura rapida: per ora con l'intervallo abituale ({reason}).",
+    "latency brake active": "freno di latenza attivo",
+    "access paused": "accesso in pausa",
+    "short wait after a pause or a refused read": "breve attesa dopo una pausa o una lettura rifiutata",
+    "data points fully loaded": "punti dati a pieno carico",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Carico dei punti dati ora: {now} %; con i valori scelti: {fast} % ({extra} letture in più al minuto).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Il carico si può calcolare quando l'accesso è in funzione; fino ad allora la scelta viene salvata senza questo controllo.",
+    "The chosen values are read at the usual interval for now ({reason}).": "I valori scelti vengono letti per ora con l'intervallo abituale ({reason}).",
+    "Not read fast: {items}.": "Non letti rapidamente: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Al momento non si può scegliere nessuna entità: si possono scegliere solo entità attivate che mostrano il valore locale di un valore in tempo reale.",
+    "not a live reading": "non è un valore in tempo reale",
+    "no entity": "nessuna entità",
+    "entity disabled": "entità disattivata",
+    "entity shows the cloud value": "l'entità mostra il valore del cloud",
+    "no value from the gateway": "nessun valore dal gateway"
   }
 }

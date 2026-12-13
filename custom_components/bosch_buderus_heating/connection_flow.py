@@ -7,6 +7,8 @@ from typing import Any, cast
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -47,6 +49,8 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
     _entry: ConfigEntry[Any]
     _connection_edit: ConnectionEdit | None = None
     _connection_choices: dict[str, str] | None = None
+    # LAT01 C: a choice of fast reads waiting for its confirmation.
+    _fast_pending: tuple[bool, tuple[str, ...]] | None = None
 
     def _management(self) -> ConfigurationManagement:
         return ConfigurationManagement(self.hass, self._entry)
@@ -184,6 +188,12 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 "connection_enabled",
                 *(["connection_targets"] if usable else []),
                 *(["local_polling"] if local else []),
+                # LAT01 C: K40/MX400 only (an iCom access reads its own way).
+                *(
+                    ["local_fast"]
+                    if local and not is_icom_connection(connection.to_data())
+                    else []
+                ),
                 *(
                     ["local_values"]
                     if local
@@ -483,6 +493,103 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             description_placeholders={"known": str(known), "available": str(available)},
         )
 
+    async def async_step_local_fast(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """LAT01 C: up to 10 values of a K40/MX400 access read every 10 s."""
+        from .connection_status import fast_texts
+        from .local_fast import fast_choice
+        from .local_polling.capacity import fast_verdict
+        from .local_polling.policy import FAST_LIMIT
+
+        edit = self._connection_edit
+        try:
+            if edit is None or self._management().edit(edit.connection_id) != edit:
+                raise ConfigurationError("configuration_changed")
+        except ConfigurationError:
+            return self.async_abort(reason="configuration_changed")
+        choice = fast_choice(self.hass, self._entry, edit.connection_id)
+        if choice is None:
+            return self.async_abort(reason="configuration_changed")
+        texts = fast_texts(self.hass)
+        errors: dict[str, str] = {}
+        percent = ""
+        selected = choice.selected
+        enabled = choice.enabled
+        if user_input is not None:
+            enabled = user_input.get("enabled") is True
+            raw = user_input.get("entities", selected if choice.candidates else [])
+            entities = [raw] if isinstance(raw, str) else list(raw or [])
+            selected = [item for item in entities if isinstance(item, str)]
+            paths = (
+                choice.paths_of(selected) if choice.candidates else list(choice.paths)
+            )
+            if len(set(selected)) > FAST_LIMIT or len(paths) > FAST_LIMIT:
+                errors["entities"] = "local_fast_too_many"
+            elif any(item not in choice.candidates for item in selected):
+                errors["entities"] = "local_fast_unsuitable"
+            else:
+                estimate = choice.estimate(paths) if enabled and paths else None
+                verdict = fast_verdict(estimate.percent) if estimate else "ok"
+                if estimate is not None and verdict == "overload":
+                    errors["base"] = "local_fast_overload"
+                    percent = str(estimate.percent)
+                elif estimate is not None and verdict == "warn":
+                    self._fast_pending = (enabled, tuple(paths))
+                    return self.async_show_form(
+                        step_id="local_fast_confirm",
+                        data_schema=vol.Schema(
+                            {vol.Required("confirm", default=False): BooleanSelector()}
+                        ),
+                        description_placeholders={
+                            "percent": str(estimate.percent),
+                            "extra": _per_minute(estimate.extra_per_minute),
+                        },
+                    )
+                else:
+                    return await self._save_local_fast(enabled, paths)
+        fields: dict[Any, Any] = {
+            vol.Required("enabled", default=enabled): BooleanSelector()
+        }
+        if choice.candidates:
+            fields[vol.Optional("entities", default=selected)] = EntitySelector(
+                EntitySelectorConfig(
+                    include_entities=list(choice.candidates), multiple=True
+                )
+            )
+        return self.async_show_form(
+            step_id="local_fast",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={
+                **_fast_placeholders(choice, texts, choice.paths_of(selected)),
+                "percent": percent,
+            },
+        )
+
+    async def async_step_local_fast_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """LAT01 C: a choice that loads the data point track to 80-100 %."""
+        pending, self._fast_pending = self._fast_pending, None
+        if user_input is None or pending is None:
+            return await self.async_step_local_fast()
+        if user_input.get("confirm") is not True:
+            return await self.async_step_local_fast()
+        return await self._save_local_fast(*pending)
+
+    async def _save_local_fast(
+        self, enabled: bool, paths: list[str] | tuple[str, ...]
+    ) -> ConfigFlowResult:
+        edit = self._connection_edit
+        try:
+            if edit is None:
+                raise ConfigurationError("configuration_changed")
+            self._management().set_local_fast(edit, enabled, paths)
+        except ConfigurationError:
+            return self.async_abort(reason="configuration_changed")
+        return await self._connection_saved()
+
     async def async_step_local_values(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -582,3 +689,44 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_connection_remove(user_input)
+
+
+def _per_minute(value: float) -> str:
+    """Reads per minute as the dialog shows them: whole when whole."""
+    rounded = round(value, 1)
+    return str(int(rounded)) if rounded == int(rounded) else str(rounded)
+
+
+def _fast_placeholders(
+    choice: Any, texts: dict[str, str], paths: list[str]
+) -> dict[str, str]:
+    """LAT01 C: the load, the current pace and the values not read fast."""
+    estimate = choice.estimate(paths) if choice.running else None
+    if estimate is None:
+        load = texts["fast_load_unknown"]
+    else:
+        load = texts["fast_load"].format(
+            now=estimate.base_percent,
+            fast=estimate.percent,
+            extra=_per_minute(estimate.extra_per_minute),
+        )
+    status = getattr(choice.source, "fast_status", None)
+    current = status() if callable(status) and choice.enabled else None
+    state = (
+        texts["fast_state"].format(reason=texts[f"fast_reason_{current[1]}"])
+        if current is not None and current[1] is not None
+        else ""
+    )
+    notes = []
+    if not choice.candidates:
+        notes.append(texts["fast_none"])
+    if choice.ignored:
+        notes.append(
+            texts["fast_ignored"].format(
+                items=", ".join(
+                    f"{label} ({texts['fast_why_' + reason]})"
+                    for label, reason in choice.ignored.values()
+                )
+            )
+        )
+    return {"load": load, "state": state, "note": " ".join(notes)}

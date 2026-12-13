@@ -998,6 +998,22 @@
     "Eco item 2": "Eco položka 2",
     "EMS interface enabled": "Rozhranie EMS zapnuté",
     "Temperature gradient": "Teplotný gradient",
-    "Radio protocol": "Rádiový protokol"
+    "Radio protocol": "Rádiový protokol",
+    "Fast reads: {count} values every 10 s.": "Rýchle čítanie: {count} hodnôt každých 10 s.",
+    "Fast reads: at the usual interval for now ({reason}).": "Rýchle čítanie: zatiaľ v bežnom intervale ({reason}).",
+    "latency brake active": "brzda latencie aktívna",
+    "access paused": "prístup pozastavený",
+    "short wait after a pause or a refused read": "krátke čakanie po pauze alebo odmietnutom čítaní",
+    "data points fully loaded": "dátové body plne vyťažené",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Vyťaženie dátových bodov teraz: {now} %; s vybranými hodnotami: {fast} % (o {extra} čítaní za minútu viac).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Vyťaženie sa dá vypočítať, až keď prístup beží; dovtedy sa výber ukladá bez tejto kontroly.",
+    "The chosen values are read at the usual interval for now ({reason}).": "Vybrané hodnoty sa zatiaľ čítajú v bežnom intervale ({reason}).",
+    "Not read fast: {items}.": "Nečítané rýchlo: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Teraz nemožno vybrať žiadnu entitu: vybrať možno len zapnuté entity, ktoré zobrazujú lokálnu hodnotu živej hodnoty.",
+    "not a live reading": "nie je živá hodnota",
+    "no entity": "žiadna entita",
+    "entity disabled": "entita vypnutá",
+    "entity shows the cloud value": "entita zobrazuje hodnotu z cloudu",
+    "no value from the gateway": "žiadna hodnota z brány"
   }
 }

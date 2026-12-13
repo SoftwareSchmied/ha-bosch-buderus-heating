@@ -998,6 +998,22 @@
     "Eco item 2": "Στοιχείο Eco 2",
     "EMS interface enabled": "Διεπαφή EMS ενεργή",
     "Temperature gradient": "Βαθμίδα θερμοκρασίας",
-    "Radio protocol": "Ραδιοπρωτόκολλο"
+    "Radio protocol": "Ραδιοπρωτόκολλο",
+    "Fast reads: {count} values every 10 s.": "Γρήγορη ανάγνωση: {count} τιμές κάθε 10 s.",
+    "Fast reads: at the usual interval for now ({reason}).": "Γρήγορη ανάγνωση: προς το παρόν με το συνηθισμένο διάστημα ({reason}).",
+    "latency brake active": "ενεργό φρένο καθυστέρησης",
+    "access paused": "πρόσβαση σε παύση",
+    "short wait after a pause or a refused read": "σύντομη αναμονή μετά από παύση ή απορριφθείσα ανάγνωση",
+    "data points fully loaded": "σημεία δεδομένων πλήρως φορτωμένα",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Φόρτος των σημείων δεδομένων τώρα: {now} %· με τις επιλεγμένες τιμές: {fast} % ({extra} αναγνώσεις περισσότερες ανά λεπτό).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Ο φόρτος μπορεί να υπολογιστεί όταν η πρόσβαση λειτουργεί· μέχρι τότε η επιλογή αποθηκεύεται χωρίς αυτόν τον έλεγχο.",
+    "The chosen values are read at the usual interval for now ({reason}).": "Οι επιλεγμένες τιμές διαβάζονται προς το παρόν με το συνηθισμένο διάστημα ({reason}).",
+    "Not read fast: {items}.": "Χωρίς γρήγορη ανάγνωση: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Αυτή τη στιγμή δεν μπορεί να επιλεγεί καμία οντότητα: μπορούν να επιλεγούν μόνο ενεργοποιημένες οντότητες που δείχνουν την τοπική τιμή μιας ζωντανής τιμής.",
+    "not a live reading": "δεν είναι ζωντανή τιμή",
+    "no entity": "καμία οντότητα",
+    "entity disabled": "η οντότητα είναι απενεργοποιημένη",
+    "entity shows the cloud value": "η οντότητα δείχνει την τιμή του cloud",
+    "no value from the gateway": "καμία τιμή από την πύλη"
   }
 }

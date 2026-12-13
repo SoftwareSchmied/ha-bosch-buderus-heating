@@ -681,6 +681,7 @@
           "local_setup": "Cambiar el acceso local",
           "local_tokens": "Tokens en la pasarela",
           "local_polling": "Frecuencia de consulta local y estado",
+          "local_fast": "Lectura rápida (10 s)",
           "local_values": "Usar valores locales para las entidades existentes",
           "icom_setup": "Cambiar los datos de acceso iCom",
           "back": "← Atrás"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Consulta local",
         "description": "Este acceso lee toda la instalación. Recursos confirmados: {known}, disponibles ahora: {available}. Aquí los intervalos son fijos: los valores en vivo cada dos minutos, los valores más lentos con menos frecuencia; la documentación describe los intervalos exactos. Por eso el intervalo de este acceso no tiene efecto y no se muestra; se mantiene guardado y se aplica en cuanto un acceso a la nube lee la instalación."
+      },
+      "local_fast": {
+        "title": "Lectura rápida (10 s)",
+        "description": "Hasta 10 valores de este acceso se leen cada 10 segundos en lugar de con el intervalo habitual; el intervalo de la consulta local no se aplica a ellos. Solo se pueden elegir entidades activadas que muestren el valor local de un valor en vivo, no señales del regulador. {load} A partir del 80 % se necesita una confirmación; por encima del 100 % la elección se rechaza. Mientras la pasarela responda lentamente o esté en pausa, o los puntos de datos estén totalmente cargados, los valores se leen con el intervalo habitual. {state} Home Assistant guarda cada cambio de un valor: los valores más rápidos añaden más filas a la base de datos (recorder); las estadísticas a largo plazo no se ven afectadas. {note}",
+        "data": {
+          "enabled": "Leer los valores elegidos cada 10 segundos",
+          "entities": "Valores (como máximo 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Confirmar la lectura rápida",
+        "description": "Con los valores elegidos, los puntos de datos de la pasarela estarían cargados al {percent} % ({extra} lecturas más por minuto). A partir del 80 % queda poca reserva; si la pasarela responde lentamente o hace una pausa, los valores vuelven al intervalo habitual. Con el interruptor desactivado, la elección se abre de nuevo sin guardar.",
+        "data": {
+          "confirm": "Guardar la elección"
+        }
       },
       "local_values": {
         "title": "Valores locales para las entidades existentes",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Confirma esta acción de forma explícita antes de continuar.",
       "local_busy": "El acceso local está ocupado o en pausa en este momento. Espera antes de volver a intentarlo.",
       "local_invalid_interval": "Elige de 60 a 900 segundos en pasos de 60 segundos.",
+      "local_fast_too_many": "Se pueden elegir como máximo 10 valores.",
+      "local_fast_unsuitable": "Solo se pueden elegir las entidades ofrecidas.",
+      "local_fast_overload": "Con estos valores, los puntos de datos estarían cargados al {percent} %, más de lo que la pasarela puede asumir; la elección no se ha guardado.",
       "local_cloud_auth_required": "Vuelve a iniciar sesión en el acceso a la nube para poder verificar el primer vínculo. Un acceso local ya verificado se inicia de forma independiente de la nube.",
       "local_cloud_rate_limited": "La nube está limitando las solicitudes en este momento. Espera a que termine su pausa y vuelve a intentar la comparación de identidades.",
       "local_cloud_unavailable": "No se pudo leer la información de la instalación de la nube. Comprueba el acceso a la nube y vuelve a intentar la comparación de identidades.",

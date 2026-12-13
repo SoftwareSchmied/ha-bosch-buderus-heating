@@ -681,6 +681,7 @@
           "local_setup": "Promjena lokalnog pristupa",
           "local_tokens": "Tokeni na pristupniku",
           "local_polling": "Učestalost lokalnog dohvaćanja i stanje",
+          "local_fast": "Brzo čitanje (10 s)",
           "local_values": "Koristi lokalne vrijednosti za postojeće entitete",
           "icom_setup": "Promijeni podatke za pristup iCom",
           "back": "← Natrag"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Lokalno dohvaćanje",
         "description": "Ovaj pristup čita cijeli sustav. Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Ovdje su razmaci fiksni: vrijednosti uživo svake dvije minute, sporije vrijednosti rjeđe; točne razmake opisuje dokumentacija. Interval ovog pristupa stoga nema učinka i ne prikazuje se; ostaje spremljen i vrijedi čim pristup putem oblaka čita sustav."
+      },
+      "local_fast": {
+        "title": "Brzo čitanje (10 s)",
+        "description": "Do 10 vrijednosti ovog pristupa čita se svakih 10 sekundi umjesto u uobičajenom intervalu; interval lokalnog dohvaćanja za njih ne vrijedi. Mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo, bez signala regulatora. {load} Od 80 % potrebna je potvrda; iznad 100 % odabir se odbija. Dok pristupnik odgovara sporo ili pauzira, ili su podatkovne točke potpuno opterećene, vrijednosti se čitaju u uobičajenom intervalu. {state} Home Assistant sprema svaku promjenu vrijednosti: brže vrijednosti dodaju više redaka u bazu podataka (recorder); dugoročna statistika nije pogođena. {note}",
+        "data": {
+          "enabled": "Čitanje odabranih vrijednosti svakih 10 sekundi",
+          "entities": "Vrijednosti (najviše 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potvrda brzog čitanja",
+        "description": "S odabranim vrijednostima podatkovne točke pristupnika bile bi opterećene {percent} % ({extra} čitanja više u minuti). Od 80 % ostaje malo rezerve; ako pristupnik odgovara sporo ili pauzira, vrijednosti se vraćaju na uobičajeni interval. S isključenim prekidačem odabir se ponovno otvara bez spremanja.",
+        "data": {
+          "confirm": "Spremi odabir"
+        }
       },
       "local_values": {
         "title": "Lokalne vrijednosti za postojeće entitete",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Izričito potvrdite ovu radnju prije nastavka.",
       "local_busy": "Lokalni pristup trenutno je zauzet ili pauziran. Pričekajte prije ponovnog pokušaja.",
       "local_invalid_interval": "Odaberite od 60 do 900 sekundi u koracima od 60 sekundi.",
+      "local_fast_too_many": "Može se odabrati najviše 10 vrijednosti.",
+      "local_fast_unsuitable": "Mogu se odabrati samo ponuđeni entiteti.",
+      "local_fast_overload": "S ovim vrijednostima podatkovne točke bile bi opterećene {percent} %, više nego što pristupnik može podnijeti; odabir nije spremljen.",
       "local_cloud_auth_required": "Ponovno se prijavite u pristup putem oblaka kako bi se prva veza mogla provjeriti. Već provjeren lokalni pristup pokreće se neovisno o oblaku.",
       "local_cloud_rate_limited": "Oblak trenutno ograničava zahtjeve. Pričekajte da njegova stanka završi, zatim ponovite usporedbu identiteta.",
       "local_cloud_unavailable": "Informacije o sustavu iz oblaka nisu se mogle pročitati. Provjerite pristup putem oblaka i ponovite usporedbu identiteta.",

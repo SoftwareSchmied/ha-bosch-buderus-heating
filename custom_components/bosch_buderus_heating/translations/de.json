@@ -681,6 +681,7 @@
           "local_setup": "Lokalen Zugang ändern",
           "local_tokens": "Tokens auf dem Gateway",
           "local_polling": "Lokale Abfragehäufigkeit und Status",
+          "local_fast": "Schnell lesen (10 s)",
           "local_values": "Lokale Werte für vorhandene Entitäten",
           "icom_setup": "iCom-Zugangsdaten ändern",
           "back": "← Zurück"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Lokale Abfragen",
         "description": "Dieser Zugang liest die ganze Anlage. Bestätigte Ressourcen: {known}, aktuell verfügbar: {available}. Die Abstände sind hier fest: Livewerte alle zwei Minuten, langsamere Werte seltener; die genauen Abstände beschreibt die Dokumentation. Das Intervall dieses Zugangs wirkt daher nicht und wird nicht angezeigt; es bleibt gespeichert und gilt, sobald ein Cloud-Zugang die Anlage liest."
+      },
+      "local_fast": {
+        "title": "Schnell lesen (10 s)",
+        "description": "Bis zu 10 Werte dieses Zugangs werden alle 10 Sekunden statt im normalen Intervall gelesen; das Intervall der lokalen Abfrage gilt für sie nicht. Wählbar sind nur aktivierte Entitäten, die den lokalen Wert eines Livewerts zeigen, keine Signale des Reglers. {load} Ab 80 % ist eine Bestätigung nötig, über 100 % wird die Auswahl abgelehnt. Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkte voll ausgelastet sind, werden die Werte im normalen Intervall gelesen. {state} Home Assistant speichert jede Änderung eines Werts: schnellere Werte erzeugen mehr Zeilen in der Datenbank (Recorder); die Langzeitstatistik ist nicht betroffen. {note}",
+        "data": {
+          "enabled": "Gewählte Werte alle 10 Sekunden lesen",
+          "entities": "Werte (höchstens 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Schnell lesen bestätigen",
+        "description": "Mit den gewählten Werten wären die Datenpunkte des Gateways zu {percent} % ausgelastet ({extra} Lesungen pro Minute mehr). Ab 80 % bleibt wenig Reserve; antwortet das Gateway langsam oder pausiert es, gilt für die Werte wieder das normale Intervall. Bei ausgeschaltetem Schalter öffnet sich die Auswahl wieder, ohne zu speichern.",
+        "data": {
+          "confirm": "Auswahl speichern"
+        }
       },
       "local_values": {
         "title": "Lokale Werte für vorhandene Entitäten",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Bestätige diese Aktion ausdrücklich, bevor du fortfährst.",
       "local_busy": "Der lokale Zugang ist gerade belegt oder pausiert. Warte, bevor du es erneut versuchst.",
       "local_invalid_interval": "Wähle 60 bis 900 Sekunden in Schritten von 60 Sekunden.",
+      "local_fast_too_many": "Höchstens 10 Werte sind wählbar.",
+      "local_fast_unsuitable": "Wählbar sind nur die angebotenen Entitäten.",
+      "local_fast_overload": "Mit diesen Werten wären die Datenpunkte zu {percent} % ausgelastet, mehr als das Gateway schafft; die Auswahl wurde nicht gespeichert.",
       "local_cloud_auth_required": "Melde den Cloud-Zugang erneut an, damit die erstmalige Zuordnung geprüft werden kann. Ein bereits bestätigter lokaler Zugang startet unabhängig von der Cloud.",
       "local_cloud_rate_limited": "Die Cloud erlaubt gerade keine weiteren Anfragen. Warte die Pause ab und wiederhole die Zuordnungsprüfung.",
       "local_cloud_unavailable": "Die Cloud-Systeminformationen konnten nicht gelesen werden. Prüfe den Cloud-Zugang und wiederhole die Zuordnungsprüfung.",

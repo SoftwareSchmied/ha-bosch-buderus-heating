@@ -681,6 +681,7 @@
           "local_setup": "Zmień dostęp lokalny",
           "local_tokens": "Tokeny na bramce",
           "local_polling": "Częstotliwość odpytywania lokalnego i stan",
+          "local_fast": "Szybki odczyt (10 s)",
           "local_values": "Używaj wartości lokalnych dla istniejących encji",
           "icom_setup": "Zmień dane dostępu iCom",
           "back": "← Wstecz"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Odpytywanie lokalne",
         "description": "Ten dostęp odczytuje całą instalację. Potwierdzone zasoby: {known}, obecnie dostępne: {available}. Odstępy są tu stałe: wartości bieżące co dwie minuty, wolniejsze wartości rzadziej; dokładne odstępy opisuje dokumentacja. Interwał tego dostępu nie ma więc wpływu i nie jest pokazywany; pozostaje zapisany i obowiązuje, gdy tylko dostęp przez chmurę odczytuje instalację."
+      },
+      "local_fast": {
+        "title": "Szybki odczyt (10 s)",
+        "description": "Do 10 wartości tego dostępu jest odczytywanych co 10 sekund zamiast w zwykłym odstępie; odstęp lokalnego odpytywania ich nie dotyczy. Można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu, bez sygnałów regulatora. {load} Od 80 % potrzebne jest potwierdzenie; powyżej 100 % wybór jest odrzucany. Dopóki bramka odpowiada wolno lub robi przerwę albo punkty danych są w pełni obciążone, wartości są odczytywane w zwykłym odstępie. {state} Home Assistant zapisuje każdą zmianę wartości: szybsze wartości dodają więcej wierszy do bazy danych (recorder); statystyki długoterminowe się nie zmieniają. {note}",
+        "data": {
+          "enabled": "Odczytuj wybrane wartości co 10 sekund",
+          "entities": "Wartości (najwyżej 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potwierdź szybki odczyt",
+        "description": "Z wybranymi wartościami punkty danych bramki byłyby obciążone w {percent} % ({extra} odczytów na minutę więcej). Od 80 % zostaje niewielka rezerwa; gdy bramka odpowiada wolno lub robi przerwę, wartości wracają do zwykłego odstępu. Przy wyłączonym przełączniku wybór otwiera się ponownie bez zapisywania.",
+        "data": {
+          "confirm": "Zapisz wybór"
+        }
       },
       "local_values": {
         "title": "Wartości lokalne dla istniejących encji",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Przed kontynuowaniem wyraźnie potwierdź tę czynność.",
       "local_busy": "Dostęp lokalny jest obecnie zajęty lub wstrzymany. Zaczekaj przed ponowną próbą.",
       "local_invalid_interval": "Wybierz od 60 do 900 sekund w krokach co 60 sekund.",
+      "local_fast_too_many": "Można wybrać najwyżej 10 wartości.",
+      "local_fast_unsuitable": "Można wybrać tylko oferowane encje.",
+      "local_fast_overload": "Z tymi wartościami punkty danych byłyby obciążone w {percent} %, bardziej niż bramka może udźwignąć; wybór nie został zapisany.",
       "local_cloud_auth_required": "Zaloguj się ponownie do dostępu przez chmurę, aby można było zweryfikować pierwsze powiązanie. Już zweryfikowany dostęp lokalny uruchamia się niezależnie od chmury.",
       "local_cloud_rate_limited": "Chmura obecnie ogranicza liczbę żądań. Zaczekaj na koniec pauzy, a następnie ponów porównanie tożsamości.",
       "local_cloud_unavailable": "Nie udało się odczytać informacji o instalacji z chmury. Sprawdź dostęp przez chmurę i ponów porównanie tożsamości.",

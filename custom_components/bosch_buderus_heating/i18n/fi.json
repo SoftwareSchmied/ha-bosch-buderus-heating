@@ -998,6 +998,22 @@
     "Eco item 2": "Eco-kohde 2",
     "EMS interface enabled": "EMS-liitäntä käytössä",
     "Temperature gradient": "Lämpötilagradientti",
-    "Radio protocol": "Radioprotokolla"
+    "Radio protocol": "Radioprotokolla",
+    "Fast reads: {count} values every 10 s.": "Nopea luku: {count} arvoa 10 sekunnin välein.",
+    "Fast reads: at the usual interval for now ({reason}).": "Nopea luku: toistaiseksi tavallisella välillä ({reason}).",
+    "latency brake active": "viivejarru käytössä",
+    "access paused": "yhteys tauolla",
+    "short wait after a pause or a refused read": "lyhyt odotus tauon tai hylätyn luvun jälkeen",
+    "data points fully loaded": "datapisteet täysin kuormitettuja",
+    "Load of the data points now: {now} %; with the chosen values: {fast} % ({extra} more reads per minute).": "Datapisteiden kuormitus nyt: {now} %; valituilla arvoilla: {fast} % ({extra} lukua enemmän minuutissa).",
+    "The load can be worked out once the access runs; until then the choice is saved without this check.": "Kuormitus voidaan laskea, kun yhteys on käynnissä; siihen asti valinta tallennetaan ilman tätä tarkistusta.",
+    "The chosen values are read at the usual interval for now ({reason}).": "Valitut arvot luetaan toistaiseksi tavallisella välillä ({reason}).",
+    "Not read fast: {items}.": "Ei luettu nopeasti: {items}.",
+    "No entity can be chosen now: only enabled entities that show the local value of a live reading can be chosen.": "Mitään entiteettiä ei voi nyt valita: valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon.",
+    "not a live reading": "ei reaaliaikainen arvo",
+    "no entity": "ei entiteettiä",
+    "entity disabled": "entiteetti poistettu käytöstä",
+    "entity shows the cloud value": "entiteetti näyttää pilviarvon",
+    "no value from the gateway": "ei arvoa yhdyskäytävältä"
   }
 }

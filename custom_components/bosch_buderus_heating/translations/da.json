@@ -681,6 +681,7 @@
           "local_setup": "Skift lokal adgang",
           "local_tokens": "Tokens på gatewayen",
           "local_polling": "Lokal forespørgselsfrekvens og status",
+          "local_fast": "Hurtig læsning (10 s)",
           "local_values": "Brug lokale værdier til eksisterende entiteter",
           "icom_setup": "Skift iCom-adgangsdata",
           "back": "← Tilbage"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Lokale forespørgsler",
         "description": "Denne adgang læser hele anlægget. Bekræftede ressourcer: {known}, tilgængelige nu: {available}. Her er intervallerne faste: liveværdier hvert andet minut, langsommere værdier sjældnere; dokumentationen beskriver de nøjagtige intervaller. Intervallet for denne adgang har derfor ingen virkning og vises ikke; det forbliver gemt og gælder, så snart en cloudadgang læser anlægget."
+      },
+      "local_fast": {
+        "title": "Hurtig læsning (10 s)",
+        "description": "Op til 10 værdier fra denne adgang læses hvert 10. sekund i stedet for med det sædvanlige interval; intervallet for den lokale forespørgsel gælder ikke for dem. Kun aktiverede entiteter, der viser den lokale værdi af en liveværdi, kan vælges, ingen signaler fra regulatoren. {load} Fra 80 % kræves en bekræftelse; over 100 % afvises valget. Så længe gatewayen svarer langsomt eller holder pause, eller datapunkterne er fuldt belastede, læses værdierne med det sædvanlige interval. {state} Home Assistant gemmer hver ændring af en værdi: hurtigere værdier giver flere rækker i databasen (recorder); langtidsstatistikken påvirkes ikke. {note}",
+        "data": {
+          "enabled": "Læs de valgte værdier hvert 10. sekund",
+          "entities": "Værdier (højst 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Bekræft hurtig læsning",
+        "description": "Med de valgte værdier ville gatewayens datapunkter være belastet med {percent} % ({extra} flere læsninger pr. minut). Fra 80 % er der kun lidt reserve tilbage; svarer gatewayen langsomt eller holder pause, går værdierne tilbage til det sædvanlige interval. Med kontakten slået fra åbnes valget igen uden at gemme.",
+        "data": {
+          "confirm": "Gem valget"
+        }
       },
       "local_values": {
         "title": "Lokale værdier til eksisterende entiteter",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Bekræft denne handling udtrykkeligt, før du fortsætter.",
       "local_busy": "Lokal adgang er optaget eller sat på pause lige nu. Vent, før du prøver igen.",
       "local_invalid_interval": "Vælg 60 til 900 sekunder i trin på 60 sekunder.",
+      "local_fast_too_many": "Der kan højst vælges 10 værdier.",
+      "local_fast_unsuitable": "Kun de tilbudte entiteter kan vælges.",
+      "local_fast_overload": "Med disse værdier ville datapunkterne være belastet med {percent} %, mere end gatewayen kan klare; valget blev ikke gemt.",
       "local_cloud_auth_required": "Log ind på cloudadgangen igen, så det første link kan verificeres. En allerede verificeret lokal adgang starter uafhængigt af cloud.",
       "local_cloud_rate_limited": "Cloud'en begrænser forespørgsler lige nu. Vent, til pausen er slut, og prøv derefter identitetssammenligningen igen.",
       "local_cloud_unavailable": "Cloudens anlægsoplysninger kunne ikke læses. Kontrollér cloudadgangen, og prøv identitetssammenligningen igen.",

@@ -681,6 +681,7 @@
           "local_setup": "Změna místního přístupu",
           "local_tokens": "Tokeny na bráně",
           "local_polling": "Frekvence a stav místního dotazování",
+          "local_fast": "Rychlé čtení (10 s)",
           "local_values": "Použít místní hodnoty pro existující entity",
           "icom_setup": "Změnit přístupové údaje iCom",
           "back": "← Zpět"
@@ -858,6 +859,21 @@
       "local_polling_tree": {
         "title": "Místní dotazování",
         "description": "Tento přístup čte celou soustavu. Potvrzené prostředky: {known}, nyní dostupné: {available}. Intervaly jsou zde pevné: aktuální hodnoty každé dvě minuty, pomalejší hodnoty méně často; přesné intervaly popisuje dokumentace. Interval tohoto přístupu proto nemá žádný účinek a nezobrazuje se; zůstává uložen a platí, jakmile soustavu čte cloudový přístup."
+      },
+      "local_fast": {
+        "title": "Rychlé čtení (10 s)",
+        "description": "Až 10 hodnot tohoto přístupu se čte každých 10 sekund místo v obvyklém intervalu; interval místního dotazování se na ně nevztahuje. Vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty, žádné signály regulátoru. {load} Od 80 % je nutné potvrzení; nad 100 % je výběr odmítnut. Dokud brána odpovídá pomalu nebo je přístup pozastaven, nebo jsou datové body plně vytížené, čtou se hodnoty v obvyklém intervalu. {state} Home Assistant ukládá každou změnu hodnoty: rychlejší hodnoty přidávají do databáze více řádků (recorder); dlouhodobé statistiky to neovlivní. {note}",
+        "data": {
+          "enabled": "Číst vybrané hodnoty každých 10 sekund",
+          "entities": "Hodnoty (nejvýše 10)"
+        }
+      },
+      "local_fast_confirm": {
+        "title": "Potvrdit rychlé čtení",
+        "description": "S vybranými hodnotami by datové body brány byly vytížené na {percent} % (o {extra} čtení za minutu více). Od 80 % zbývá jen malá rezerva; pokud brána odpovídá pomalu nebo přístup pozastaví, vrátí se hodnoty k obvyklému intervalu. S vypnutým přepínačem se výběr znovu otevře bez uložení.",
+        "data": {
+          "confirm": "Uložit výběr"
+        }
       },
       "local_values": {
         "title": "Místní hodnoty pro existující entity",
@@ -1396,6 +1412,9 @@
       "local_confirmation_required": "Před pokračováním tuto akci výslovně potvrďte.",
       "local_busy": "Místní přístup je momentálně zaneprázdněn nebo pozastaven. Před dalším pokusem počkejte.",
       "local_invalid_interval": "Zvolte 60 až 900 sekund v krocích po 60 sekundách.",
+      "local_fast_too_many": "Vybrat lze nejvýše 10 hodnot.",
+      "local_fast_unsuitable": "Vybrat lze jen nabízené entity.",
+      "local_fast_overload": "S těmito hodnotami by datové body byly vytížené na {percent} %, víc, než brána zvládne; výběr nebyl uložen.",
       "local_cloud_auth_required": "Přihlaste se znovu ke cloudovému přístupu, aby bylo možné ověřit první propojení. Již ověřený místní přístup se spouští nezávisle na cloudu.",
       "local_cloud_rate_limited": "Cloud momentálně omezuje počet požadavků. Počkejte na konec jeho pauzy a poté porovnání identity zopakujte.",
       "local_cloud_unavailable": "Informace o soustavě z cloudu se nepodařilo přečíst. Zkontrolujte cloudový přístup a porovnání identity zopakujte.",
