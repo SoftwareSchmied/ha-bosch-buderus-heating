@@ -1538,8 +1538,10 @@ have the same form and default activation as those of heating circuit 1, hot
 water circuit 1 and heat pump 1, and are named in the group of their circuit
 or heat source: for example *Heating circuit 2 – Supply setpoint (signal)*,
 *Hot water 2 – Holiday mode* or *Heat pump 2 – Drip pan temperature (TA4)*
-(the group of heat source 2; a signal of heat pump 2 or a further one is
-always named *Heat pump N*, also before the type of the heat source is read).
+(the group of heat source 2; a signal of heat pump 2 or a further one, and
+each reading only the local access provides for heat source 2 or a further
+one, such as *Heat pump 2 – Brine pressure*, is always named *Heat pump N*,
+also before the type of the heat source is read).
 The pump names of another heating circuit have
 no pump designation (*Flow rate*, *Heating circuit pump (relay)*, *Pump
 request*, *Heating circuit pump speed*): the PC1 designation belongs to

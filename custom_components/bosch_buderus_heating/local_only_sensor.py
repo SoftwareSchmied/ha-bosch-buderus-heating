@@ -147,7 +147,7 @@ class BoschBuderusLocalOnlySensor(
         language = coordinator.hass.config.language
         name = entity_name(definition, path, language)
         if (heat_pump := heat_pump_number(definition, path)) is not None:
-            # m20: never "Heat generator 2" while the type is not read yet.
+            # m20, B2: never "Heat generator 2" while the type is not read yet.
             self._attr_name = numbered_heat_pump_name(heat_pump, name, language)
         else:
             self._attr_name = grouped_entity_name(
