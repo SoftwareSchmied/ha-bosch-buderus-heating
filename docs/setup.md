@@ -616,8 +616,9 @@ What removal does and does not do:
   with *Heat pump optimized*). In that time the repair notice does not name
   the price numbers, also when the whole price section is missing. After a
   switch to *Cost optimized* they count as missing from the switch on, and
-  prices known from an earlier start are searched again within minutes;
-  prices still missing an hour later are named.
+  prices that an earlier start read within the last 30 days are searched
+  again within minutes, without starting the search schedule again; prices
+  still missing an hour later are named.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.

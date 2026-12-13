@@ -56,6 +56,9 @@ MAX_RESOURCES_PER_GATEWAY = 1024
 RECOVERY_SCHEDULE = (300, 900, 3600, 21600, 43200, 64800, 86400)
 HOURLY_RECOVERY_SECONDS = 3600
 MIN_RECOVERY_GAP_SECONDS = 300
+# #138/RV095B2: a switch of the hybrid strategy to cost brings this many
+# searches forward, at the first gaps of the schedule after the switch.
+SOON_SEARCHES = 2
 # START-2: a search without an answer moves without using an attempt. After
 # this many such postponements in a row (two hours at the minimum gap; an
 # answered search starts the count anew) the series ends until the next start,
@@ -769,6 +772,10 @@ class DiscoveryRecovery:
         # parts known before in between do not count.
         self._step = 0
         self._next_due: float | None = None
+        # RV095B2: the searches a switch of the hybrid strategy to cost brings
+        # forward (short gaps after the switch), without restarting the
+        # schedule.
+        self._soon: tuple[float, ...] = ()
 
     def plan(
         self,
@@ -803,6 +810,7 @@ class DiscoveryRecovery:
         self.last_result = None
         self._started = now
         self._step = 0
+        self._soon = ()
         if not missing:
             self.state = "none" if reference == 0 else "complete"
             self._next_due = None
@@ -976,7 +984,7 @@ class DiscoveryRecovery:
         if self.state == "hourly":
             # RV5: an answered search ends a series of rate limits.
             self.postponed = 0
-            self._next_due = now + HOURLY_RECOVERY_SECONDS
+            self._next_due = self._sooner(now, now + HOURLY_RECOVERY_SECONDS)
             _LOGGER.debug(
                 "%d previously known PointT resources are still missing; "
                 "searching again in one hour (%s)",
@@ -1006,6 +1014,15 @@ class DiscoveryRecovery:
             # P79: a part known before waits at most an hour, also between
             # the six-hour steps of the first day.
             self._next_due = min(self._next_due, now + HOURLY_RECOVERY_SECONDS)
+            self._next_due = self._sooner(now, self._next_due)
+
+    def _sooner(self, now: float, due: float) -> float:
+        """RV095B2: the time due, or the next search a switch to cost brought
+        forward if that comes first (never sooner than the minimum gap)."""
+        self._soon = tuple(at for at in self._soon if at > now)
+        if not self._soon or not self._known_missing():
+            return due
+        return min(due, max(self._soon[0], now + MIN_RECOVERY_GAP_SECONDS))
 
     def _known_missing(self) -> list[str]:
         return [path for path in self.missing if path in self.known]
@@ -1057,11 +1074,18 @@ class DiscoveryRecovery:
     def search_soon(self, now: float) -> bool:
         """#138: the hybrid strategy no longer explains missing energy prices
         (switched to cost); the gateway offers them again a few minutes later.
-        The search for parts known before starts again with the short gaps of
-        the schedule, so the hourly search, which may have come just before
-        the switch, does not keep them missing until an hour after it."""
-        if not self._start_again(now):
+        The parts known before are searched again at the first short gaps of
+        the schedule after the switch, so the hourly search, which may have
+        come just before it, does not keep them missing until an hour after
+        it. RV095B2: only these searches come sooner; the schedule itself
+        goes on (its step, its attempts and an hourly search stay), so an
+        automation that switches the strategy often does not keep it at its
+        start."""
+        if self.state not in ("pending", "hourly") or not self._known_missing():
             return False
+        self._soon = tuple(now + gap for gap in RECOVERY_SCHEDULE[:SOON_SEARCHES])
+        if self._next_due is None or self._next_due > self._soon[0]:
+            self._next_due = self._soon[0]
         _LOGGER.debug(
             "The hybrid strategy no longer explains missing energy prices; "
             "searching %d missing PointT resources again in %d minutes (%s)",
