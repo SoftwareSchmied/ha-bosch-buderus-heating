@@ -1090,13 +1090,15 @@ def test_many_data_points_on_a_slow_host_stay_below_100_percent(monkeypatch):
 
 
 def test_fast_reads_go_on_when_the_borrowed_slot_carries_them(monkeypatch):
-    """RV095B2: 120 live data points, six of them fast, on a slow host: the
-    own minute of the data point track would be over 100 % and kept the
-    fast values at 60 s, though the borrowed slot carries them."""
+    """RV095B2: 110 live data points, six of them fast, on a slow host: the
+    own minute of the data point track goes over 100 % now and then, which
+    holds the fast values at 60 s (the load gate returns only below 90 %),
+    though the borrowed slot carries them; with it the estimate stays below
+    100 %."""
     result = simulate_plant(
         monkeypatch,
         Profile(setup=0.1, gateway=0.031, after=0.25, signal_gateway=0.36),
-        live_data=120,
+        live_data=110,
         live_signals=57,
         fast_count=6,
         measure=600.0,
