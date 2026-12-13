@@ -112,7 +112,10 @@ def _plant(
 
 @pytest.mark.parametrize("local", [False, True], ids=["cloud", "cloud_and_local"])
 async def test_silent_mode_settings_no_longer_offered_are_named(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, local: bool
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    local: bool,
 ) -> None:
     cloud = RrcCloud(_tree(), forbidden={SECTION}, missing_as_500=False)
     clock = Clock()
@@ -126,6 +129,8 @@ async def test_silent_mode_settings_no_longer_offered_are_named(
             if entry.state is ConfigEntryState.LOADED:
                 assert await hass.config_entries.async_unload(entry.entry_id)
                 await hass.async_block_till_done()
+    # RV095B2 N3: the simulated local access runs without noise of its own.
+    assert "Reading the recordings failed" not in caplog.text
 
 
 async def _start(hass: HomeAssistant, entry: MockConfigEntry) -> None:

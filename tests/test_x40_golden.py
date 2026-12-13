@@ -3496,6 +3496,11 @@ def local_readings(extra: tuple[Any, ...] = ()) -> Iterator[None]:
         def subscribe(self, listener: Any, **_kwargs: Any) -> Callable[[], None]:
             return lambda: None
 
+        def source_driver(self, _binding_id: str) -> None:
+            # The readings come from the capture: no running source driver
+            # (the recordings then read from the cloud, without a failure).
+            return None
+
     original = ManagedPointTCoordinator.__init__
 
     def init(self: Any, source: Any, client: Any, gateway: Gateway) -> None:
