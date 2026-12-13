@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A single heat pump's counters of heating and hot water next to the gateway's:** where one heat pump keeps its own collections `/heatSources/{hs}/emon/chConsumption` and `dhwConsumption` next to the gateway's counters of the same mode, because something hints at a hybrid system or a boiler, they are now named with the number of the heat source (for example *Heat pump 1 – Heating – Heat produced*). Before, they had the same names as the gateway's counters, so one counter of each pair got an entity ID ending in `_2`; the same applied when the gateway's counters were found only after the heat pump's. Entity IDs already registered stay as they are. None of the diagnostics shared so far shows such a plant; I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-12
 
 > [!IMPORTANT]
