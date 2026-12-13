@@ -121,6 +121,8 @@ class BoschBuderusLocalOnlySensor(
 ):
     """One reading that only the local access of this plant provides."""
 
+    # LAT01 C: it always shows the local reading (fast reads may choose it).
+    shows_local_reading = True
     _attr_has_entity_name = True
     # O30: the native unit of the last reading, kept while there is none.
     _held_unit: str | None = None
