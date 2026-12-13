@@ -6,6 +6,7 @@ import asyncio
 import logging
 from collections import deque
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import asdict, replace
 from datetime import timedelta
 from time import monotonic
@@ -37,7 +38,7 @@ from .local_credentials import (
     load_local_access,
 )
 from .local_pause_stats import PauseCounter
-from .local_polling.capacity import ReadLoad
+from .local_polling.capacity import FastEstimate, ReadLoad
 from .local_polling.inventory import Freshness
 from .local_polling.policy import PollClass, category, validate_interval
 from .local_polling.service import LocalPollingService, PollSnapshot
@@ -218,6 +219,15 @@ class LocalSource:
         self._remove_use_listener: Callable[[], None] | None = None
         # B01: set by the repair note to end the wait before the next check.
         self._retry = asyncio.Event()
+        # LAT01 C: the chosen fast paths read fast (path -> None) or not
+        # (path -> reason), worked out once per configuration and entity use;
+        # the last set handed to the running service; its runtime listener.
+        self._fast_key: tuple[object, int] | None = None
+        self._fast_reasons: dict[str, str | None] = {}
+        self._fast_enabled = False
+        self._fast_active: frozenset[str] = frozenset()
+        self._fast_seen: frozenset[str] = frozenset()
+        self._remove_fast_listener: Callable[[], None] | None = None
 
     def refresh(self, paths: tuple[str, ...]) -> int:
         """Read these paths again soon, within the existing explicit-read limits.
@@ -398,6 +408,121 @@ class LocalSource:
             and self.context.configuration_current
         )
 
+    def fast_estimate(self, paths: frozenset[str]) -> FastEstimate | None:
+        """LAT01 C: the load of the data point track with ``paths`` read
+        every 10 s; None while the polling plan does not run. No request."""
+        reader = getattr(self.service, "fast_estimate", None)
+        if not callable(reader) or not self.current():
+            return None
+        estimate = reader(paths)
+        return estimate if isinstance(estimate, FastEstimate) else None
+
+    def _fast_choice(
+        self, context: SourceContext, use: EntityUse, gateway_id: str
+    ) -> frozenset[str]:
+        """LAT01 C: the saved fast paths an enabled entity shows from their
+        local reading; the others with their reason in ``_fast_reasons``.
+        Worked out again only after a change of the configuration or of the
+        entities."""
+        from .configuration import local_fast_choice, local_values_enabled
+        from .local_fast import path_reason
+
+        snapshot = context.runtime.snapshot
+        key = (snapshot, use.revision)
+        cached = self._fast_key
+        if cached is not None and cached[0] is snapshot and cached[1] == key[1]:
+            return self._fast_active
+        options = snapshot.to_options()
+        settings = cast(dict[str, dict[str, Any]], options["connections"]).get(
+            self.connection.identifier, {}
+        )
+        enabled, paths = local_fast_choice(settings)
+        reasons: dict[str, str | None] = {}
+        if enabled:
+            local_values = local_values_enabled(
+                snapshot, self.binding.target_id, options
+            )
+            single = use.single_paths(gateway_id)
+            for path in paths:
+                reasons[path] = path_reason(path, single.get(path), local_values)
+        self._fast_key, self._fast_reasons = key, reasons
+        self._fast_enabled = enabled
+        self._fast_active = frozenset(
+            path for path, reason in reasons.items() if reason is None
+        )
+        return self._fast_active
+
+    def fast_status(self) -> tuple[int, str | None] | None:
+        """LAT01 C: how many chosen readings are read fast and why they go
+        at the usual pace for now, if they do; None while off or not running."""
+        report = self.fast_diagnostics()
+        if report is None or report["enabled"] is not True:
+            return None
+        active = report["active"]
+        reason = report["suspend_reason"]
+        return (
+            len(active) if isinstance(active, list) else 0,
+            reason if isinstance(reason, str) else None,
+        )
+
+    def _fast_provider(
+        self, context: SourceContext, use: EntityUse, gateway_id: str
+    ) -> Callable[[], frozenset[str]]:
+        def fast() -> frozenset[str]:
+            return self._fast_choice(context, use, gateway_id)
+
+        return fast
+
+    def _fast_changed(self) -> None:
+        """LAT01 C: a changed choice applies to the running reads at once."""
+        service, context, gateway = self.service, self.context, self._gateway_id
+        if service is None or context is None or gateway is None or not self.current():
+            return
+        factory = self.connection.factory
+        active = self._fast_choice(
+            context, entity_use(factory.hass, factory.entry), gateway
+        )
+        if active != self._fast_seen:
+            self._fast_seen = active
+            service.periods_changed()
+
+    def fast_diagnostics(self) -> dict[str, object] | None:
+        """LAT01 C: the fast reads of this access, fixed codes and paths
+        only (no values)."""
+        service, context, gateway = self.service, self.context, self._gateway_id
+        if service is None or context is None or gateway is None or not self.current():
+            return None
+        factory = self.connection.factory
+        self._fast_choice(context, entity_use(factory.hass, factory.entry), gateway)
+        state = service.fast_state()
+        active = cast(list[str], state["active"])
+        ignored = {
+            path: reason or "unconfirmed"
+            for path, reason in self._fast_reasons.items()
+            if path not in active
+        }
+        return {
+            "enabled": self._fast_enabled,
+            "paths": sorted(_diagnostic_path(path) for path in self._fast_reasons),
+            "active": [_diagnostic_path(path) for path in active],
+            "ignored": {
+                _diagnostic_path(path): reason
+                for path, reason in sorted(ignored.items())
+            },
+            "suspended": state["suspended"],
+            "suspend_reason": state["suspend_reason"],
+            "extra_reads_per_minute": state["extra_reads_per_minute"],
+        }
+
+    def _read_pace(self, request: ReadRequest) -> dict[str, object]:
+        inventory = getattr(self.service, "inventory", None)
+        if inventory is None:
+            return {"fast": False, "read_interval_seconds": None}
+        return {
+            "fast": inventory.is_fast(request),
+            "read_interval_seconds": inventory.period(request),
+        }
+
     def read_load_available(self) -> bool:
         """LAT01: whether the load of the read tracks can be worked out now
         (the polling plan runs); cheap, without working it out."""
@@ -461,6 +586,8 @@ class LocalSource:
             "start_spacing": spacing() if callable(spacing) else None,
             # LAT01: the load of each read track.
             "read_load": load.diagnostics() if load is not None else None,
+            # LAT01 C: the readings chosen for reads every 10 s.
+            "fast_reads": self.fast_diagnostics(),
             "discovery_cursor": snapshot.discovery_cursor if snapshot else 0,
             "discovery_complete": snapshot.discovery_exhausted if snapshot else False,
             "discovery_pause_seconds": snapshot.discovery_pause_seconds
@@ -487,6 +614,9 @@ class LocalSource:
                     "target_interval_seconds": v.target_interval_seconds,
                     "actual_interval_seconds": v.actual_interval_seconds,
                     "problem": v.problem,
+                    # LAT01 C: how often it is read now; the target interval
+                    # above stays the one its freshness is judged by.
+                    **self._read_pace(v.request),
                 }
                 for v in snapshot.resources
             ]
@@ -907,6 +1037,10 @@ class LocalSource:
         if self._remove_use_listener is not None:
             self._remove_use_listener()
             self._remove_use_listener = None
+        if self._remove_fast_listener is not None:
+            remove, self._remove_fast_listener = self._remove_fast_listener, None
+            with suppress(ValueError):
+                remove()
 
     async def run(self, context: SourceContext) -> None:
         self.context = context
@@ -1002,11 +1136,20 @@ class LocalSource:
                     floor=self._unused_floor(use, access.gateway_id, self._hourly),
                     period_token=self._period_token(context, use, access.gateway_id),
                     firmware_minimum=self._firmware_minimum,
+                    fast=self._fast_provider(context, use, access.gateway_id),
                 )
                 self._stop_use_listener()
                 self._remove_use_listener = use.add_listener(
                     self.service.periods_changed
                 )
+                # LAT01 C: a changed choice of fast reads applies without a
+                # restart (the configuration changes, the access stays).
+                self._fast_seen = self._fast_choice(context, use, access.gateway_id)
+                subscribe = getattr(context.runtime, "subscribe", None)
+                if callable(subscribe):
+                    self._remove_fast_listener = subscribe(
+                        self._fast_changed, local_values=False
+                    )
                 self.service.confirm_identity(probe.identity)
                 await self.service.start()
         except LocalCredentialError:
@@ -1068,6 +1211,17 @@ def _hourly_reason(
     ):
         return "without_entity"
     return None
+
+
+def _diagnostic_path(path: str) -> str:
+    """A path as the diagnostics name it: radio devices and signals by their
+    template (their numbers are no part of a report)."""
+    if not path.startswith(("/devices/", "/signals/")):
+        return path
+    try:
+        return request_for_path(path).definition.template
+    except LocalResourceError:
+        return "/" + path.split("/", 2)[1]
 
 
 def _access_key(context: SourceContext, connection_id: str) -> str | None:
