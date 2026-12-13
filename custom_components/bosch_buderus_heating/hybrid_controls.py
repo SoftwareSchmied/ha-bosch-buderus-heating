@@ -50,6 +50,9 @@ GAS_PATH: Final = "/system/energyTariff/gas"
 OIL_PATH: Final = "/system/energyTariff/oil"
 FEED_IN_PATH: Final = "/system/energyTariff/pv"
 PRICE_PATHS: Final = (ELECTRICITY_PATH, GAS_PATH, OIL_PATH, FEED_IN_PATH)
+# The section of the prices; when it is missing as a whole, the repair notice
+# names the price controls below it.
+TARIFF_PATH: Final = "/system/energyTariff"
 CONTROL_PATHS: Final = frozenset({STRATEGY_PATH, *PRICE_PATHS})
 
 # The wire value of each strategy and the option key Home Assistant shows
@@ -116,7 +119,12 @@ def prices_explained(strategy: Resource | None) -> bool:
     offer: a strategy is reported and it is not ``cost`` (in any case). An
     MX300 offered no prices with ``maxRenewableShare``; a few minutes after
     the switch to ``cost`` they came back. Without a reported strategy
-    nothing is explained."""
+    nothing is explained.
+
+    The coordinator passes the last reading of the strategy: one the gateway
+    stops answering while running keeps explaining with its last value until
+    the next start; a start without it finds no strategy, so nothing is
+    explained then."""
     if strategy is None or not strategy.has_value:
         return False
     value = strategy.value
@@ -125,16 +133,22 @@ def prices_explained(strategy: Resource | None) -> bool:
     return value.strip().casefold() != "cost"
 
 
+def counts_as_price(path: str) -> bool:
+    """#138: a missing path the strategy explains: a price, or the section of
+    the prices as a whole (the repair notice names the prices below it)."""
+    return path in PRICE_PATHS or path == TARIFF_PATH
+
+
 def price_gaps_from(
     gaps: Mapping[str, datetime], explained: datetime | None
 ) -> dict[str, datetime]:
-    """#138: the gaps with each price counted from ``explained`` at the
-    earliest, the last time the strategy explained it; other paths keep
-    their time."""
+    """#138: the gaps with each price (and the section of the prices) counted
+    from ``explained`` at the earliest, the last time the strategy explained
+    it; other paths keep their time."""
     if explained is None:
         return dict(gaps)
     return {
-        path: max(since, explained) if path in PRICE_PATHS else since
+        path: max(since, explained) if counts_as_price(path) else since
         for path, since in gaps.items()
     }
 

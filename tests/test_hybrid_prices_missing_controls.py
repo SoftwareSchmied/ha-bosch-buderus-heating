@@ -73,10 +73,13 @@ def _key(path: str) -> str:
     return path.strip("/").replace("/", ":")
 
 
-async def _start_without_prices(hass: HomeAssistant, strategy: str, *, known: bool):
+async def _start_without_prices(
+    hass: HomeAssistant, strategy: str, *, known: bool, section: bool = False
+):
     """A start while the gateway offers no prices. ``known``: a previous
     start read them (the search looks for them); otherwise only the registry
-    entries of their controls are left (R111)."""
+    entries of their controls are left (R111). ``section``: the section of
+    the prices is missing as a whole as well."""
     entry = MockConfigEntry(domain=DOMAIN, version=3)
     entry.add_to_hass(hass)
     inventory = _inventory(hass)
@@ -93,6 +96,8 @@ async def _start_without_prices(hass: HomeAssistant, strategy: str, *, known: bo
     ]
     cloud = Cloud(_tree(strategy))
     cloud.down.update(dict.fromkeys(PRICES, 404))
+    if section:
+        cloud.down[TARIFF] = 404
     coordinator = _coordinator(hass, cloud, inventory, entry)
     await coordinator.async_refresh()
     assert coordinator.last_update_success
@@ -193,6 +198,64 @@ async def test_prices_still_missing_after_the_switch_count_from_it(
     assert _issues(hass) == []
 
 
+@pytest.mark.parametrize("strategy", ["maxRenewableShare", "cost"])
+async def test_a_missing_section_of_the_prices_counts_as_the_prices(
+    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory, strategy: str
+) -> None:
+    """RV095B2 K1: the gateway answers the whole section of the prices with
+    404. Its gap names the price controls below it; while another strategy
+    is set it is explained like the prices themselves, with cost it is named
+    after an hour as before."""
+    _cloud, coordinator, controls = await _start_without_prices(
+        hass, strategy, known=True, section=True
+    )
+    assert TARIFF in coordinator.discovery_recovery.missing_since()
+    await _run(coordinator, clock, freezer, 4 * 3600)
+    issues = _issues(hass)
+    if strategy != "cost":
+        assert issues == []
+        return
+    assert len(issues) == 1
+    entities = (issues[0].translation_placeholders or {})["entities"]
+    assert all(control.entity_id in entities for control in controls)
+
+
+@pytest.mark.parametrize("lead", [60, 240, 1200])
+async def test_a_switch_shortly_before_the_hourly_search_names_nothing(
+    hass: HomeAssistant, clock: Clock, freezer: FrozenDateTimeFactory, lead: int
+) -> None:
+    """RV095B2 K2: the strategy was not cost for hours (the prices are
+    searched once an hour) and is switched to cost ``lead`` seconds before
+    the next search; the gateway offers the prices five minutes after the
+    switch. The search starts again with its short gaps after the switch, so
+    the prices are found before an hour has passed and never named."""
+    cloud, coordinator, _controls = await _start_without_prices(
+        hass, "maxRenewableShare", known=True
+    )
+    recovery = coordinator.discovery_recovery
+    await _run(coordinator, clock, freezer, 7 * 3600)
+    assert _issues(hass) == []
+    while recovery._next_due is not None and recovery._next_due - clock() > lead:
+        _step(clock, freezer, 30)
+        await coordinator.async_refresh()
+    assert recovery._next_due is not None
+    cloud.tree[STRATEGY] = _strategy("cost")
+    switched = clock()
+    while not all(path in coordinator.resources for path in PRICES):
+        assert clock() - switched < 2 * 3600
+        _step(clock, freezer, 30)
+        await coordinator.async_refresh()
+        if clock() - switched >= 300:
+            for path in PRICES:
+                cloud.down.pop(path, None)
+        assert _issues(hass) == [], clock() - switched
+    # Found within the short gaps of the search after the switch; no restart
+    # after an outage is counted for it.
+    assert clock() - switched < 1800
+    assert recovery.restarts == 0
+    assert coordinator.missing_controls_named == 0
+
+
 def test_which_strategies_explain_missing_prices() -> None:
     assert prices_explained(_strategy("maxRenewableShare"))
     assert prices_explained(_strategy("heatPumpOnly"))
@@ -214,3 +277,5 @@ def test_price_gaps_count_from_the_last_explanation() -> None:
     assert price_gaps_from(gaps, explained) == {ELECTRICITY: explained, OUTDOOR: start}
     later = start + timedelta(hours=3)
     assert price_gaps_from({GAS: later}, explained) == {GAS: later}
+    # RV095B2 K1: the section of the prices counts like a price.
+    assert price_gaps_from({TARIFF: start}, explained) == {TARIFF: explained}

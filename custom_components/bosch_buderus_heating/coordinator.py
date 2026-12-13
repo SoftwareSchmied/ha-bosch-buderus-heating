@@ -147,7 +147,11 @@ from .holidays import (
 )
 from .hybrid_controls import CONTROL_PATHS as HYBRID_CONTROL_PATHS
 from .hybrid_controls import STRATEGY_PATH as HYBRID_STRATEGY_PATH
-from .hybrid_controls import HybridGatewayUpdateRequired, price_gaps_from
+from .hybrid_controls import (
+    HybridGatewayUpdateRequired,
+    counts_as_price,
+    price_gaps_from,
+)
 from .hybrid_controls import prices_explained as hybrid_prices_explained
 from .hybrid_gateway_update import (
     ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY,
@@ -854,6 +858,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._unoffered_since: dict[str, datetime] = {}
         # #138: the last time the hybrid strategy explained missing prices.
         self._prices_explained_at: datetime | None = None
+        self._prices_were_explained = False
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -6424,8 +6429,14 @@ class BoschBuderusDataUpdateCoordinator(
             if snapshot is not None
             else self.resources.get(HYBRID_STRATEGY_PATH)
         )
-        if hybrid_prices_explained(strategy):
+        explained = hybrid_prices_explained(strategy)
+        if explained:
             self._prices_explained_at = now
+        elif self._prices_were_explained and any(map(counts_as_price, missing)):
+            # Switched to cost: the prices come back within minutes, search
+            # them soon instead of at the next hourly search.
+            self.discovery_recovery.search_soon(monotonic())
+        self._prices_were_explained = explained
         missing = price_gaps_from(missing, self._prices_explained_at)
         unoffered = price_gaps_from(self._unoffered_since, self._prices_explained_at)
         notice = self._missing_controls

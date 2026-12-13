@@ -1042,15 +1042,9 @@ class DiscoveryRecovery:
         """X148: the gateway answers again after an outage (a power cut of the
         plant, for example): the search for parts known before starts again
         with the short gaps of the schedule."""
-        if self.state not in ("pending", "hourly") or not self._known_missing():
+        if not self._start_again(now):
             return False
-        self.state = "pending"
-        self.attempts = 0
-        self.postponed = 0
         self.restarts += 1
-        self._started = now
-        self._step = 0
-        self._next_due = now + RECOVERY_SCHEDULE[0]
         _LOGGER.info(
             "The gateway answers again after an outage; searching %d missing "
             "PointT resources again in %d minutes (%s)",
@@ -1058,6 +1052,36 @@ class DiscoveryRecovery:
             RECOVERY_SCHEDULE[0] // 60,
             ", ".join(self.templates()),
         )
+        return True
+
+    def search_soon(self, now: float) -> bool:
+        """#138: the hybrid strategy no longer explains missing energy prices
+        (switched to cost); the gateway offers them again a few minutes later.
+        The search for parts known before starts again with the short gaps of
+        the schedule, so the hourly search, which may have come just before
+        the switch, does not keep them missing until an hour after it."""
+        if not self._start_again(now):
+            return False
+        _LOGGER.debug(
+            "The hybrid strategy no longer explains missing energy prices; "
+            "searching %d missing PointT resources again in %d minutes (%s)",
+            len(self.missing),
+            RECOVERY_SCHEDULE[0] // 60,
+            ", ".join(self.templates()),
+        )
+        return True
+
+    def _start_again(self, now: float) -> bool:
+        """The schedule starts again from its first step, while parts known
+        before are missing and searched."""
+        if self.state not in ("pending", "hourly") or not self._known_missing():
+            return False
+        self.state = "pending"
+        self.attempts = 0
+        self.postponed = 0
+        self._started = now
+        self._step = 0
+        self._next_due = now + RECOVERY_SCHEDULE[0]
         return True
 
     def expire(self, paths: Iterable[str]) -> None:
