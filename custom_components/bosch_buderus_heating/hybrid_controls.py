@@ -37,6 +37,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Final
 
 from .pointt import Resource, WriteValidationError
@@ -108,6 +109,34 @@ _SAFE_TOKEN = re.compile(r"[A-Za-z0-9_-]{1,32}")
 def is_price_path(path: str) -> bool:
     """Whether ``path`` is one of the energy price settings."""
     return path in PRICE_PATHS
+
+
+def prices_explained(strategy: Resource | None) -> bool:
+    """#138: whether the strategy explains energy prices the gateway does not
+    offer: a strategy is reported and it is not ``cost`` (in any case). An
+    MX300 offered no prices with ``maxRenewableShare``; a few minutes after
+    the switch to ``cost`` they came back. Without a reported strategy
+    nothing is explained."""
+    if strategy is None or not strategy.has_value:
+        return False
+    value = strategy.value
+    if not isinstance(value, str) or not value.strip():
+        return False
+    return value.strip().casefold() != "cost"
+
+
+def price_gaps_from(
+    gaps: Mapping[str, datetime], explained: datetime | None
+) -> dict[str, datetime]:
+    """#138: the gaps with each price counted from ``explained`` at the
+    earliest, the last time the strategy explained it; other paths keep
+    their time."""
+    if explained is None:
+        return dict(gaps)
+    return {
+        path: max(since, explained) if path in PRICE_PATHS else since
+        for path, since in gaps.items()
+    }
 
 
 # P11.10: the date of the energy price reminder counts only while the

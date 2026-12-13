@@ -611,6 +611,11 @@ What removal does and does not do:
   again**. If the setting stays away and you no longer need the control, delete
   the entity; the notice then names it no longer. No answer in time does not
   count as "not there".
+- **Energy prices of a hybrid system:** some systems offer no energy prices
+  while the hybrid control strategy is not *Cost optimized* (seen on an MX300
+  with *Heat pump optimized*). In that time the repair notice does not name
+  the price numbers. After a switch to *Cost optimized* they count as missing
+  from the switch on; prices still missing an hour later are named.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.

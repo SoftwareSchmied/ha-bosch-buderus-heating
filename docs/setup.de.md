@@ -678,6 +678,12 @@ Was das Entfernen bewirkt und was nicht:
   durchsuchen**. Bleibt die Einstellung weg und brauchst du das Bedienelement
   nicht mehr, lösche die Entität; der Hinweis nennt sie dann nicht mehr. Keine
   Antwort in der vorgesehenen Zeit zählt nicht als „nicht vorhanden“.
+- **Energiepreise einer Hybridanlage:** Manche Anlagen bieten keine
+  Energiepreise an, solange die Hybrid-Regelungsstrategie nicht
+  *Kostenoptimiert* ist (beobachtet an einem MX300 mit *Wärmepumpe optimiert*).
+  In dieser Zeit nennt der Reparaturhinweis die Preis-Zahlen nicht. Nach dem
+  Wechsel auf *Kostenoptimiert* zählen sie erst ab dem Wechsel als fehlend;
+  Preise, die eine Stunde danach noch fehlen, werden genannt.
 
 Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 `discovery_recovery`.

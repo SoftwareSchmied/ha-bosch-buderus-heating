@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hybrid systems: no repair notice for energy prices the strategy hides:** some systems offer no energy prices while the hybrid control strategy is not *Cost optimized*; after the switch to *Cost optimized* they come back. A restart of Home Assistant in that time named the price numbers an hour later in the repair notice of missing controls. While another strategy is set, the notice no longer names them; after a switch to *Cost optimized*, prices still missing an hour later are named as before. Thanks to markoox for the report in #138. I tested this with simulated answers.
+
 ## [0.9.5-beta.1] - 2026-12-12
 
 > [!IMPORTANT]
