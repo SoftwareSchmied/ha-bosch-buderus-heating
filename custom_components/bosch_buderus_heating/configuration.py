@@ -559,9 +559,13 @@ def read_local_fast(value: object) -> tuple[bool, tuple[str, ...], tuple[str, ..
     if not isinstance(stored, list):
         problems.append("invalid_paths")
         stored = []
-    paths = list(dict.fromkeys(path for path in stored if _fast_path(path)))
-    if len(paths) != len(stored):
+    usable = [path for path in stored if _fast_path(path)]
+    if len(usable) != len(stored):
         problems.append("invalid_path")
+    # A path stored more than once is used once (RV095B2 K4).
+    paths = list(dict.fromkeys(usable))
+    if len(paths) != len(usable):
+        problems.append("duplicate_paths")
     if len(paths) > LOCAL_FAST_LIMIT:
         problems.append("too_many_paths")
         paths = paths[:LOCAL_FAST_LIMIT]
