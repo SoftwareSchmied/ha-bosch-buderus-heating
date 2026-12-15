@@ -5,6 +5,13 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Heating circuits (#182):** the repair notice of missing controls no longer
+  names manual setpoints in automatic mode or temporary setpoints in manual
+  mode. Missing setpoints are reported after one hour in the operating mode
+  that requires them. This applies independently to each heating circuit.
+
 ## [0.9.5-beta.2] - 2026-12-13
 
 > [!IMPORTANT]
