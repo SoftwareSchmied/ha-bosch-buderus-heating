@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Diagnostics: direct reads of a few controller signals when the cloud refuses the signal list (#155):** on a K30/K40 family gateway whose cloud answers `/signals` with 403, 404 or 405, I now read up to eight known signals directly, in one request in the cycle after the refused list and then at most once a day together with the list: the supply setpoint, the requested supply temperature, the room setpoint and the eco prevention state of each heating circuit the gateway has. `cloud_signals.direct_probe` shows per signal its path and the gateway's answer, and for an answered signal its type, unit and value. This is for the diagnostics only and creates no entity; a refused signal is asked again only the next day, and iCom gateways and gateways whose local access reads the signals itself send no additional request. The diagnostics use schema 56. Thank you, streichch, for the diagnostics in #155 that showed the refused signal list.
+
 ## [0.9.5-beta.2] - 2026-12-13
 
 > [!IMPORTANT]

@@ -626,6 +626,8 @@ def _clock_deviation(snapshots: Mapping[str, ResourceSnapshot]) -> int | None:
 LOCAL_CONTROL_READ_INTERVAL: Final = 120.0
 LOCAL_CONTROL_READ_VALIDITY: Final = 360.0
 _CIRCUIT_READING: Final = re.compile(r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)\d+/")
+# X143 option A (#155): a heating circuit of the gateway, by its readings.
+_PROBE_CIRCUIT: Final = re.compile(r"^/heatingCircuits/hc([1-9][0-9]?)(?:/|$)")
 
 
 # The system readings that guard a change of a heating circuit, also where
@@ -6773,6 +6775,24 @@ class BoschBuderusDataUpdateCoordinator(
             on_rate_limit=lambda error: self._activate_rate_limit_backoff(
                 error, monotonic()
             ),
+            probe_circuits=self._signal_probe_circuits,
+        )
+
+    def _signal_probe_circuits(self) -> tuple[int, ...]:
+        """X143 option A (#155): the heating circuits whose known signals are
+        read directly when the cloud refuses the list: those with a reading;
+        none while a local access of this gateway reads the signals itself."""
+        selection = self.local_selection
+        if selection is not None and selection.has_local_access:
+            return ()
+        return tuple(
+            sorted(
+                {
+                    int(match.group(1))
+                    for path in self.resources
+                    if (match := _PROBE_CIRCUIT.match(path))
+                }
+            )
         )
 
     def _update_hybrid_update_notice(self) -> None:
