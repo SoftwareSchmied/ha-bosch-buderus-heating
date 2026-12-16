@@ -893,6 +893,22 @@ optimisation states, and only as a number, true/false or a text the signal
 offers; never for any other signal. No entity is created from it. The request
 metrics count these reads as `signals`.
 
+`direct_probe` (schema 56) inside `cloud_signals` shows the direct reads of
+a few known signals when the cloud refuses `/signals` (HTTP 403, 404 or
+405): in the cycle after the refused list, one bulk request reads at most 8
+of `SC.HCn.FlowTempSetp`, `SRC.HCn.FlowCtrl.ReqFlowTemp`,
+`SC.HCn.RTSD.CurrentRoomTempSetp` and `SC.HCn.RTSD.PreventionEcoModeActive`,
+each name for every heating circuit of the gateway before the next name. A
+refused signal is asked again only with the next list, the next day; a
+failed request an hour later, after three failures in a row with the next
+list. A gateway whose local access reads the signals itself sends no such
+request. It holds `outcome` (`ok` when at least one signal answered,
+`refused` when all were refused, or the class of a failed request),
+`status`, `attempts`, `read_age_seconds`, `pending` and `signals`: per
+signal its `path` and `status` (the gateway's answer), and with an answer
+`type`, `unit` and `value` under the same rules as above. No entity is
+created from it; the request metrics count it as `signals`.
+
 `system_update_logs` (schema 52) appears for a gateway
 whose software update report (`/system/update/report`) was read. It holds
 the last 50 log lines of the report, at most 200 characters each:
