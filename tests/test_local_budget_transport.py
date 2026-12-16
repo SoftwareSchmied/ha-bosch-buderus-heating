@@ -15,7 +15,6 @@ from custom_components.bosch_buderus_heating.local_auth import (
     request_local_token,
 )
 from custom_components.bosch_buderus_heating.local_budget import (
-    MINIMUM_START_GAP,
     BudgetDeferred,
     LocalBudgetManager,
     ReadTrack,
@@ -62,10 +61,17 @@ async def probe(binding, budget, *, active=lambda: True):
 async def test_setup_probe_waits_for_reads_and_paces_each_actual_request(
     budget, gateways, monkeypatch
 ):
-    starts = []
+    loop = asyncio.get_running_loop()
+    granted = []
+    start_http = budget.start_http
+
+    async def recorded(*args, **kwargs):
+        await start_http(*args, **kwargs)
+        granted.append(loop.time())
+
+    monkeypatch.setattr(budget, "start_http", recorded)
 
     async def reply(raw, writer):
-        starts.append(asyncio.get_running_loop().time())
         path = ProbePath(raw.split(b" ")[1].decode())
         writer.write(wire_reply(response(path).body))
         await writer.drain()
@@ -88,8 +94,11 @@ async def test_setup_probe_waits_for_reads_and_paces_each_actual_request(
         assess_local_probe(exchange.responses, current_context=CONTEXT).status
         == ProbeStatus.READY_FOR_IDENTITY_COMPARISON
     )
-    assert len(requests) == len(starts) == inspect.await_count == 3
-    assert all(b - a >= MINIMUM_START_GAP - 0.02 for a, b in pairwise(starts))
+    assert len(requests) == len(granted) == inspect.await_count == 3
+    # The headers as the budget let them go, never closer than the documented
+    # 100 ms. I183: not their arrival at the test gateway, which a busy
+    # machine delays unevenly.
+    assert all(b - a >= 0.1 - 0.001 for a, b in pairwise(granted))
     assert not budget.busy
 
 

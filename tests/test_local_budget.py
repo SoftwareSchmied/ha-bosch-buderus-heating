@@ -10,7 +10,6 @@ import pytest
 
 from custom_components.bosch_buderus_heating import local_budget as module
 from custom_components.bosch_buderus_heating.local_budget import (
-    MINIMUM_START_GAP,
     BudgetDeferred,
     LocalBudgetError,
     LocalBudgetManager,
@@ -120,6 +119,7 @@ async def test_dns_alias_merge_rechecks_admission_before_tls(manager):
 
 
 async def test_http_pacing_and_exclusive_setup_use_same_gate():
+    loop = asyncio.get_running_loop()
     budget = LocalReadBudget(CONTEXT)
     first = budget.claim()
     # A read of the other track admitted alongside: the headers of the
@@ -127,16 +127,21 @@ async def test_http_pacing_and_exclusive_setup_use_same_gate():
     await asyncio.sleep(0.26)
     second = budget.claim(track=ReadTrack.SIGNALS)
     assert first is not None and second is not None
+    # The headers only once both admissions have passed: what the set-up
+    # operation below waits for is then the header gates, not the admission.
+    await asyncio.sleep(0.15)
     await budget.start_http(first, lambda: True)
-    times = [asyncio.get_running_loop().time()]
+    times = [loop.time()]
     await budget.start_http(second, lambda: True)
-    times.append(asyncio.get_running_loop().time())
+    times.append(loop.time())
     entered = asyncio.Event()
+    granted = []
 
     async def setup():
         async with budget.slot(is_current=lambda: True) as lease:
             entered.set()
             await budget.start_http(lease, lambda: True)
+            granted.append(loop.time())
             assert budget.claim() is None
 
     task = asyncio.create_task(setup())
@@ -144,28 +149,34 @@ async def test_http_pacing_and_exclusive_setup_use_same_gate():
     assert not entered.is_set()
     budget.release(first)
     budget.release(second)
-    began = asyncio.get_running_loop().time()
     await task
     # The other track did not wait for the headers of the first.
     assert times[1] - times[0] < 0.05
-    # The set-up operation waited for the header gates of both tracks.
-    assert asyncio.get_running_loop().time() - began >= MINIMUM_START_GAP - 0.06
+    # The set-up operation waited for the header gates of both tracks: its
+    # headers went at least the documented 100 ms after those of the second
+    # read. I183: measured from before those headers, so that a busy machine
+    # pausing the test in between cannot shorten what is measured.
+    assert granted[0] - times[0] >= 0.1 - 0.001
     assert not budget.busy
 
 
 async def test_actual_headers_are_spaced_even_when_admission_was_long_ago():
+    loop = asyncio.get_running_loop()
     budget = LocalReadBudget(CONTEXT)
     first = budget.claim()
     await asyncio.sleep(0.26)
+    began = loop.time()
     await budget.start_http(first, lambda: True)
     budget.release(first)
     # Admitted long after the previous start of its track; its headers
     # still keep the spacing to those of the previous read of the track.
     second = budget.claim()
     assert second is not None
-    began = asyncio.get_running_loop().time()
     await budget.start_http(second, lambda: True)
-    assert asyncio.get_running_loop().time() - began >= MINIMUM_START_GAP - 0.01
+    # The documented floor of 100 ms between the headers. I183: measured from
+    # before the first headers, so that a busy machine pausing the test
+    # between the two reads cannot shorten what is measured.
+    assert loop.time() - began >= 0.1 - 0.001
     budget.release(second)
 
 
