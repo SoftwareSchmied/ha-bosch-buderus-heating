@@ -169,26 +169,42 @@ async def test_pacing_has_no_waiting_queue_and_counts_actual_header_time(
         assert len(seen) == 2 and budget.remaining_seconds == SPACING
 
 
-async def test_real_clock_enforces_quarter_second_between_http_starts(gateways):
-    times = []
+async def test_real_clock_keeps_the_start_gap_between_http_starts(gateways):
+    _, seen, _, binding = await gateways(success)
+    loop = asyncio.get_running_loop()
+    budget = LocalReadBudget(CONTEXT)
+    granted = []
+    start_http = budget.start_http
 
-    async def reply(raw, writer):
-        times.append(asyncio.get_running_loop().time())
-        await success(raw, writer)
+    async def recorded(*args, **kwargs):
+        await start_http(*args, **kwargs)
+        granted.append(loop.time())
 
-    _, seen, _, binding = await gateways(reply)
+    budget.start_http = recorded
     async with LocalReadClient(
         CONTEXT,
         TOKEN,
         binding,
-        budget=LocalReadBudget(CONTEXT),
+        budget=budget,
         is_current=lambda: True,
     ) as transport_client:
-        await transport_client.read(REQUEST)
-        assert (await transport_client.read(REQUEST)).state is ReadState.DEFERRED
-        await asyncio.sleep(0.26)
-        await transport_client.read(REQUEST)
-    assert len(seen) == 2 and times[1] - times[0] >= 0.25
+        started = loop.time()
+        assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
+        result = await transport_client.read(REQUEST)
+        # I183: the gap counts from the start of the first read. Only when the
+        # second read ended within it is a deferral certain; a slow machine
+        # (two TLS handshakes on loopback) may already be past it.
+        if loop.time() - started < MINIMUM_START_GAP:
+            assert result.state is ReadState.DEFERRED
+        while result.state is ReadState.DEFERRED:
+            assert result.http_requests == 0 and len(seen) == 1
+            await asyncio.sleep(0.01)
+            result = await transport_client.read(REQUEST)
+        assert result.state is ReadState.SUCCESS
+    # The headers of the two reads, as the budget let them go: never closer
+    # than the documented floor of 100 ms (a fixed number, not the constant).
+    assert len(seen) == len(granted) == 2
+    assert granted[1] - granted[0] >= 0.1 - 0.001
 
 
 async def test_three_clients_share_two_inflight_requests_without_queuing(
