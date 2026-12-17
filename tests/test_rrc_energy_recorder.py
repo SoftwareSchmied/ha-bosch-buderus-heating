@@ -313,6 +313,12 @@ async def test_a_beta6_store_reads_the_whole_history_once_gas_in_m3(
     cloud = history_cloud([*items, day_record(today)], page=10, gas_unit="m3")
     since = datetime(2026, 10, 1, tzinfo=UTC)
     entry, stack = await start(hass, cloud, entry)
+    # The set-up saves some stores without delay, due at the frozen time
+    # itself; the event loop never reaches it (below the clock's resolution
+    # at this time) and spins until the time moves, while the recorder below
+    # works in its thread. That made the test take many times as long; in CI
+    # it ran into the 120 s limit.
+    freezer.tick(timedelta(milliseconds=1))
     gas = await sid(hass, "gas_heating")
     try:
         before = await recorded_rows(hass, {heating, gas}, since)
