@@ -451,8 +451,10 @@ async def test_179_a_gateway_without_its_own_id_is_asked_for_live_values_first(
     snapshot = _icom_snapshot()
     client = _Client({**SAME, STARTS_PATH: 5})
     original = client.get
+    asked = []
 
     async def slow(path, *, first=False):
+        asked.append(path)
         await asyncio.sleep(0.11)
         return await original(path, first=first)
 
@@ -462,7 +464,9 @@ async def test_179_a_gateway_without_its_own_id_is_asked_for_live_values_first(
     cloud = _Cloud({**SAME, STARTS_PATH: 5})
     proofs = await _verify(hass, snapshot, cloud)
     assert set(proofs) == {GATEWAY}
-    assert client.paths[:3] == [OUTDOOR_PATH, PRESSURE_PATH, STARTS_PATH]
+    # The order in which the values were asked for. I183: not the order of
+    # the answers, of which a busy machine gets fewer within the 0.4 s.
+    assert asked[:3] == [OUTDOOR_PATH, PRESSURE_PATH, STARTS_PATH]
 
 
 @pytest.mark.parametrize(
