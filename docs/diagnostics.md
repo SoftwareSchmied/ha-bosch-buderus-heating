@@ -4,6 +4,26 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 56 adds to the read health of each local access under
+`connections[].local[]` (K40/MX400) where a connection to the gateway
+failed (#186): `failure_stages` counts the failed reads per stage since the
+access started, and `recent_failures` keeps the last 10 of them. The stages
+are `tcp_connect` (no TCP connection: no answer in time, refused or
+unreachable), `tls_handshake` (TCP connected, the TLS handshake failed or got
+no answer in time), `certificate` (the handshake completed with another
+certificate than the confirmed one), `request_timeout` (the request was sent,
+or the connection was ready for it, and no answer came in time) and
+`response` (the answer began but broke off). Each case holds `at` (UTC),
+`stage`, `failure` (the fixed failure code, for example `request_timeout` or
+`connection_failed`), `connection` (`new`, `reused` or `null` before a
+connection), `inspection` (whether it happened during the separate
+certificate inspection) and `after_ms` (the time since the read began). The
+stage comes from what the read itself had reached; no further request,
+connection or packet is sent for it. Codes and times only, no address, path
+or value. From this schema on, `pauses_total` counts a pause of the access
+once until a read succeeds again, not once per pause step; a step that follows
+a failed probe read shows in `recent_failures` and in the debug log.
+
 Schema 55 adds `read_load` to each local access under
 `connections[].local[]` (K40/MX400): `brake_active` and, for each read
 track (`signals` and `data_points`, see [local polling](local-polling.md)),
@@ -1055,7 +1075,8 @@ Also without a new schema number:
   `last_pause` (UTC time and reason). They count every pause that began since
   the access started, beside the last 20 changes in `condition_changes`, so a
   series of short pauses over hours stays visible. A change of the reason during
-  one pause is not counted again;
+  one pause is not counted again; from schema 56 on, a pause lasts until a
+  read succeeds again, so the steps of one outage count once;
 - for a sign-in whose renewal was rejected after earlier failed attempts with
   the same refresh token, the rejection event adds `failed_before_rejection`
   (at most the last 5 attempts: `outcome`, `error_type`, `http_status` when

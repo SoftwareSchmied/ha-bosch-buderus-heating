@@ -20,9 +20,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating import gateway_reachable, managed_local
 from custom_components.bosch_buderus_heating import local_transport as transport
+from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating.local_polling.service import (
     ACCESS_BACKOFF,
     CONNECTION_BACKOFF,
@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.local_read import (
     ReadState,
 )
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
+from custom_components.bosch_buderus_heating.local_transport import FailureStage
 from tests.test_local_api import example
 from tests.test_local_keepalive import KEEP, always, reuse_client
 from tests.test_local_keepalive import keepalive_gateway as keepalive_gateway
@@ -143,7 +144,9 @@ class Front:
                 return
             if mode == "slow_tls":
                 await asyncio.sleep(self.delay)
-            up_reader, upstream = await asyncio.open_connection("127.0.0.1", self.target)
+            up_reader, upstream = await asyncio.open_connection(
+                "127.0.0.1", self.target
+            )
             await asyncio.gather(
                 self._pipe(reader, upstream), self._pipe(up_reader, writer)
             )
@@ -371,7 +374,7 @@ async def test_after_an_inspection_the_request_has_the_full_time_of_a_read(
 ) -> None:
     """The first read needs the inspection and a new connection: two slow
     handshakes of 0.25 s each fit, although together they exceed 0.4 s."""
-    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
     front.set("slow_tls", 0.25)
     async with transport_client:
         result = await _read(transport_client, budget, clock)
@@ -392,7 +395,7 @@ async def test_connection_failures_pause_at_most_five_minutes(
 ) -> None:
     """An hour without an answer: 60, 120, then 300 s for good, one probe
     each time; a rate limit or a server error still grows to 600 s."""
-    service, client, gateway, run = await _started(
+    service, client, _gateway, run = await _started(
         hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
     )
     try:
@@ -441,7 +444,7 @@ async def test_server_errors_still_grow_to_ten_minutes(
 async def test_available_again_only_after_a_successful_read(
     hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, caplog
 ) -> None:
-    service, client, gateway, run = await _started(
+    service, client, _gateway, run = await _started(
         hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
     )
     # The health history and its log line, fed like the managed source.
@@ -495,7 +498,9 @@ async def test_available_again_only_after_a_successful_read(
             gateway_reachable.READY,
         )
         messages = [
-            r.getMessage() for r in caplog.records if "available again" in r.getMessage()
+            r.getMessage()
+            for r in caplog.records
+            if "available again" in r.getMessage()
         ]
         assert len(messages) == 1
         seconds = int(messages[0].rsplit(" ", 2)[1])
@@ -505,3 +510,139 @@ async def test_available_again_only_after_a_successful_read(
         assert [c["condition"] for c in source._changes][-2:] == ["paused", "ready"]
     finally:
         await service.close()
+
+
+# ------------------------------- F4: the stage of a failure, no extra load
+
+
+def _cases(transport_client) -> list[dict[str, object]]:
+    return transport_client.health()["recent_failures"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "stage"),
+    [
+        ("tls_hang", FailureStage.TLS_HANDSHAKE),
+        ("tcp_timeout", FailureStage.TCP_CONNECT),
+    ],
+)
+@pytest.mark.parametrize("inspected", [False, True])
+async def test_a_timeout_names_its_stage(
+    keepalive_gateway, clock, front, caplog, mode, stage, inspected
+) -> None:
+    """TCP or TLS, with and without the certificate inspection before."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.bosch_buderus_heating")
+    transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
+    async with transport_client:
+        if not inspected:
+            assert (
+                await _read(transport_client, budget, clock)
+            ).state is ReadState.SUCCESS
+        attempts = front.attempts()
+        front.set(mode)
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TIMEOUT
+        health = transport_client.health()
+        assert health["failure_stages"] == {stage.value: 1}
+        (case,) = _cases(transport_client)
+        assert case["stage"] == stage.value and case["failure"] == "request_timeout"
+        assert case["inspection"] is inspected
+        assert case["connection"] == (None if inspected else "new")
+        assert 300 <= case["after_ms"] < 2000
+        assert set(case) == {
+            "at",
+            "stage",
+            "failure",
+            "connection",
+            "inspection",
+            "after_ms",
+        }
+        assert "127.0.0.1" not in repr(health)
+        assert any(
+            f"failed at stage {stage.value} (request_timeout)" in r.getMessage()
+            for r in caplog.records
+        )
+        # One connection attempt, nothing else sent for the stage.
+        if mode == "tls_hang":
+            assert front.attempts() - attempts == 1
+        assert result.http_requests == 0
+
+
+async def test_a_refused_connection_is_a_tcp_failure(
+    keepalive_gateway, clock, front, monkeypatch
+) -> None:
+    transport_client, budget, _ = await _client(keepalive_gateway, clock, front)
+    closed = socket.socket()
+    closed.bind(("127.0.0.1", 0))
+    port = closed.getsockname()[1]
+    closed.close()
+    async with transport_client:
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        front.set("tls_hang")  # drops the kept connection
+        monkeypatch.setattr(LocalEndpoint, "resource_port", port)
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.CONNECT
+        assert transport_client.health()["failure_stages"] == {"tcp_connect": 1}
+
+
+async def test_no_answer_to_a_sent_request_is_a_request_timeout(
+    keepalive_gateway, clock, front
+) -> None:
+    async def silent(raw, writer, number):
+        await asyncio.sleep(5)
+
+    transport_client, budget, state = await _client(
+        keepalive_gateway, clock, front, silent
+    )
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.PATH_ERROR
+        assert result.problem == TransportFailure.TIMEOUT
+        assert len(state.requests) == 1
+        assert transport_client.health()["failure_stages"] == {"request_timeout": 1}
+
+
+async def test_an_answer_that_breaks_off_is_a_response_failure(
+    keepalive_gateway, clock, front
+) -> None:
+    async def broken(raw, writer, number):
+        writer.write(
+            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+            b'Content-Length: 100\r\n\r\n{"id":'
+        )
+        await writer.drain()
+        return False
+
+    transport_client, budget, _ = await _client(keepalive_gateway, clock, front, broken)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.PATH_ERROR
+        assert transport_client.health()["failure_stages"] == {"response": 1}
+
+
+async def test_a_changed_certificate_is_a_certificate_failure(
+    keepalive_gateway, clock, front
+) -> None:
+    transport_client, budget, _ = await _client(keepalive_gateway, clock, front)
+    async with transport_client:
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        port = LocalEndpoint.resource_port
+        await keepalive_gateway(always, certificate=1)
+        front.target = LocalEndpoint.resource_port
+        LocalEndpoint.resource_port = port
+        front.set("tls_hang")
+        front.set("up")
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TLS_CHANGED
+        assert transport_client.health()["failure_stages"] == {"certificate": 1}
+
+
+async def test_the_failure_cases_are_bounded(keepalive_gateway, clock, front) -> None:
+    transport_client, budget, _ = await _client(keepalive_gateway, clock, front)
+    async with transport_client:
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        front.set("tls_hang")
+        for _ in range(12):
+            await _read(transport_client, budget, clock)
+        assert len(_cases(transport_client)) == 10
+        assert transport_client.health()["failure_stages"] == {"tls_handshake": 12}
