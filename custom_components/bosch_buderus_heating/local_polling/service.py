@@ -56,6 +56,12 @@ FAULT_WARNING_GAP = 3600.0
 # A longer Retry-After of the gateway is kept; a shorter one never ends the
 # growth.
 ACCESS_BACKOFF = (60.0, 120.0, 300.0, 600.0)
+# #186: a gateway that does not answer or refuses the connection waits at most
+# five minutes: a probe after the pause is a single connection attempt, while
+# a longer pause only keeps the values unavailable longer (a weak Wi-Fi link
+# recovers within minutes). Rate limits and server errors keep the growth to
+# 600 s, as the gateway asks for less load there.
+CONNECTION_BACKOFF = (60.0, 120.0, 300.0)
 # Search records of signals the gateway stopped listing are removed at most
 # this often (they are kept a day).
 PRUNE_GAP = 60.0
@@ -782,19 +788,19 @@ class LocalPollingService:
             # one per track) is the same failure and does not let the pause
             # grow a second time.
             return
-        delay = ACCESS_BACKOFF[min(self._failures, len(ACCESS_BACKOFF) - 1)]
-        self._failures = min(len(ACCESS_BACKOFF), self._failures + 1)
         if result.problem == ReadProblem.RATE_LIMITED:
+            reason = "rate_limited"
+        elif result.problem == ReadProblem.SERVICE_UNAVAILABLE:
+            reason = "service_unavailable"
+        else:
+            reason = "connection"
+        steps = CONNECTION_BACKOFF if reason == "connection" else ACCESS_BACKOFF
+        delay = steps[min(self._failures, len(steps) - 1)]
+        self._failures = min(len(ACCESS_BACKOFF), self._failures + 1)
+        if reason == "rate_limited":
             # A longer Retry-After is kept in full; a short or zero one does
             # not stop the growing pause.
             delay = max(delay, result.retry_after_seconds or 0.0)
-            reason = "rate_limited"
-        else:
-            reason = (
-                "service_unavailable"
-                if result.problem == ReadProblem.SERVICE_UNAVAILABLE
-                else "connection"
-            )
         self._paused_at = self._clock()
         self._probing = True
         await self.budget.pause(delay, reason)

@@ -20,6 +20,10 @@ import pytest
 
 from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating import local_transport as transport
+from custom_components.bosch_buderus_heating.local_polling.service import (
+    ACCESS_BACKOFF,
+    CONNECTION_BACKOFF,
+)
 from custom_components.bosch_buderus_heating.local_probe import (
     LocalEndpoint,
     TransportFailure,
@@ -173,7 +177,7 @@ class SignalGateway(Gateway):
 
     async def __call__(self, raw, writer, number):
         path = raw.split(b" ", 2)[1].decode()
-        if path == SIGNAL.path:
+        if path == SIGNAL.path and not self.down:
             self.reads[path].append(self.clock())
             body = json.dumps(example("/signals/" + SIGNAL_ID)).encode()
             writer.write(wire_reply(body, headers=dict(KEEP)))
@@ -370,3 +374,59 @@ async def test_after_an_inspection_the_request_has_the_full_time_of_a_read(
         result = await _read(transport_client, budget, clock)
         assert result.state is ReadState.SUCCESS, result
         assert transport_client.metrics.tls_inspections == 1
+
+
+# ------------------------------------ F3: at most 300 s for a lost link
+
+
+def _pause_steps(run) -> list[float]:
+    return [round(length) for length in run.pause_lengths]
+
+
+@pytest.mark.parametrize("mode", ["tls_hang", "tcp_timeout"])
+async def test_connection_failures_pause_at_most_five_minutes(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, mode
+) -> None:
+    """An hour without an answer: 60, 120, then 300 s for good, one probe
+    each time; a rate limit or a server error still grows to 600 s."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    try:
+        assert CONNECTION_BACKOFF == (60.0, 120.0, 300.0)
+        assert ACCESS_BACKOFF[-1] == 600.0
+        run.reset()
+        inspections = client.metrics.tls_inspections
+        front.set(mode)
+        await run.run(3600)
+        steps = _pause_steps(run)
+        assert steps[:3] == [60, 120, 300], steps
+        assert set(steps[3:]) == {300}, steps
+        assert max(run.pause_lengths) <= 300.0 + 1e-6
+        assert set(run.reasons) == {"connection"}
+        # One read per pause, each a single connection attempt (no second
+        # read, no inspection before it).
+        assert client.metrics.tls_inspections == inspections
+        if mode == "tls_hang":
+            # Both running reads failed together at the start of the outage;
+            # after that exactly one attempt per pause.
+            assert front.attempts(run.pause_times[0] + 1) == len(steps) - 1
+    finally:
+        await service.close()
+
+
+async def test_server_errors_still_grow_to_ten_minutes(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    service, _client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    try:
+        run.reset()
+        gateway.down = True  # every path answers 503
+        await run.run(3600)
+        steps = _pause_steps(run)
+        assert steps[:4] == [60, 120, 300, 600], steps
+        assert set(run.reasons) == {"service_unavailable"}
+    finally:
+        await service.close()
