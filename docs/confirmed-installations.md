@@ -29,19 +29,28 @@ Last updated: 2026-12-18.
 | [Bosch Compress 6000 AWM](#bosch-compress-6000-awm) | air-to-water heat pump | – | iCom IP module | energy recordings |
 | [Bosch Compress 6800i AW](#bosch-compress-6800i-aw) | air-to-water heat pump | UI 800 | K40RF | readings, local access, silent mode, temperatures |
 | [Bosch Compress 7800i LW](#bosch-compress-7800i-lw) | brine-to-water heat pump | – | K40RF | readings, local access, energy |
+| [Bosch boiler with UI 800 (model not stated)](#bosch-boiler-with-ui-800) | boiler | UI 800 | K30RF | readings of two heating circuits |
+| [Bosch heating system with K40RF (model not stated)](#bosch-heating-system-with-k40rf) | – | – | K40RF | local access |
 | [Buderus Logatherm WLW176i](#buderus-logatherm-wlw176i) | air-to-water heat pump | BC400 | MX400 (K40RF) | readings, controls, faults, operation without cloud |
 | [Buderus Logatherm WLW186i](#buderus-logatherm-wlw186i) | air-to-water heat pump | BC400 | MX400 (K40RF) | readings, heating and hot water controls, local access |
 | [Buderus Logatherm WLW196i](#buderus-logatherm-wlw196i) | air-to-water heat pump | – | MX300 (K30) | readings, holidays, dew point |
 | [Buderus Logatherm WLW MB AR](#buderus-logatherm-wlw-mb-ar) | heat pump in a hybrid system | BC400-FO, RC220 | MX400 (K40) | readings, local access |
 | [Buderus Logamax plus GB172](#buderus-logamax-plus-gb172) | gas condensing boiler | RC310 | KM200, MX400 (K40RF) | readings, local access, boost, temperatures |
 | [Buderus Logamax plus GB172i.2](#buderus-logamax-plus-gb172i2) | hybrid system | – | MX300 | readings, hybrid prices, energy |
+| [Buderus Logamax GB192](#buderus-logamax-gb192) | gas condensing boiler | RC310 | KM100 | cloud and local access, outdoor temperature, time programs |
 | [Buderus Logamax plus GBH192i.2](#buderus-logamax-plus-gbh192i2) | gas condensing boiler | – | MX300 | readings, energy, hot water, faults |
 | [Buderus Logano plus GB212](#buderus-logano-plus-gb212) | gas condensing boiler | TC100.2, RC310 | built-in Wi-Fi, KM200 | readings, zones, hot water, local access |
 | [Buderus Logano G125 BE](#buderus-logano-g125-be) | oil boiler | – | KM200 | start counter, holidays |
-| [Buderus Gas boiler with MC110](#buderus-gas-boiler-with-mc110) | gas boiler | – | iCom gateway | readings, local access, hot water, energy |
-| [Buderus Gas condensing boiler with solar](#buderus-gas-condensing-boiler-with-solar) | gas condensing boiler | – | MX300 (K30) | solar circuit readings |
+| [Buderus gas appliance (model not stated)](#buderus-gas-appliance) | gas appliance | – | cloud account | current power |
+| [Buderus gas boiler with MC110 (model not stated)](#buderus-gas-boiler-with-mc110) | gas boiler | – | iCom gateway | readings, local access, hot water, energy |
+| [Buderus gas condensing boiler with solar (model not stated)](#buderus-gas-condensing-boiler-with-solar) | gas condensing boiler | – | MX300 (K30) | solar circuit readings |
+| [Buderus heat pump with MX400 (model not stated)](#buderus-heat-pump-with-mx400) | heat pump | – | MX400 (K40) | readings and controls of two heating circuits, hot water |
+| [Buderus heating system with MX300 (model not stated)](#buderus-heating-system-with-mx300) | – | – | MX300 (K30) | readings of two heating circuits |
+| [Buderus heating system with MX400 (model not stated)](#buderus-heating-system-with-mx400) | – | – | MX400 (K40RF) | local access, cloud access |
+| [Buderus heating system (model and gateway not stated)](#buderus-heating-system-gateway-not-stated) | – | – | – | cloud sign-in |
 | [IVT Geo 600](#ivt-geo-600) | brine-to-water heat pump | – | K40RF | local access, readings |
 | [Junkers Supraeco T](#junkers-supraeco-t) | brine-to-water heat pump | HPC400 | iCom gateway | readings, local access |
+| [Heat pump (manufacturer and model not stated)](#heat-pump-manufacturer-not-stated) | heat pump | – | – | fault notifications |
 
 "–" means not stated in the report.
 
@@ -94,6 +103,28 @@ Last updated: 2026-12-18.
 - **Gateway:** K40RF, firmware 15.00.01
 - **Confirmed:** readings (cloud and local), brine temperatures, hot water,
   energy counters, compressor and electric heater power, local access
+
+### Bosch boiler with UI 800
+
+- **Variants:** model not stated, with an MM200 mixing module and two heating
+  circuits
+- **Type:** boiler (no heat pump), fuel not stated
+- **Controller:** UI 800
+- **Gateway:** K30RF, firmware 15.00.01
+- **Confirmed:** readings of both heating circuits over the cloud, among them
+  the target temperature, which follows the setback of the time program
+  (16 °C at night), and the active time program (reported by streichch in
+  #155; why the second circuit returns to its comfort level before the time
+  program does is still being checked)
+
+### Bosch heating system with K40RF
+
+- **Variants:** model not stated
+- **Gateway:** K40RF, firmware 15.00.01, with a HomeCom Easy cloud account
+- **Confirmed:** local access set up and read locally (reported by
+  disintegr8te in #139, at first with the reporter's own fix for a module
+  without a serial number; the integration has taken over that fix, a check
+  without the own fix was not reported)
 
 ### Buderus Logatherm WLW176i
 
@@ -171,6 +202,17 @@ Last updated: 2026-12-18.
   after the boiler, compressor power over the cloud (15 W with the heat pump in
   standby; a value while it runs was not yet reported)
 
+### Buderus Logamax GB192
+
+- **Variants:** GB192-15 iT150 H V2
+- **Type:** gas condensing boiler
+- **Controller:** Logamatic RC310
+- **Gateway:** KM100 (iCom, iCom_Low_NSC_v1), firmware 04.08.02
+- **Confirmed:** cloud and local access connected, gateway and heat generator
+  detected, outdoor temperature and heating time programs; most boiler,
+  heating circuit and hot water readings stayed unavailable (reported by
+  diverjb in discussion #111; the cause has not been found yet)
+
 ### Buderus Logamax plus GBH192i.2
 
 - **Variants:** GBH192i.2-25 H
@@ -207,6 +249,13 @@ Last updated: 2026-12-18.
   holidays taken worked, and the message that only five holidays can be added
   is correct)
 
+### Buderus gas appliance
+
+- **Variants:** model not stated
+- **Type:** gas appliance, without a gas or electricity counter
+- **Gateway:** cloud account (MyBuderus)
+- **Confirmed:** current power over the cloud (reported by flame4ever in #107)
+
 ### Buderus gas boiler with MC110
 
 - **Variants:** model not stated, Logamatic MC110 boiler control
@@ -227,6 +276,43 @@ Last updated: 2026-12-18.
   modulation, solar yield), still there after restarts (reported by ph15ch in
   #48)
 
+### Buderus heat pump with MX400
+
+- **Variants:** model not stated, with an auxiliary heater and two heating
+  circuits
+- **Type:** heat pump
+- **Gateway:** MX400 (K40)
+- **Confirmed:** readings and controls of both heating circuits (changes
+  checked in the Buderus app), the hot water temperatures of the different
+  modes shown and adjustable, used in automations (reported by
+  derderimmerlacht in #23)
+
+### Buderus heating system with MX300
+
+- **Variants:** model not stated
+- **Gateway:** MX300 (K30), firmware 15.00.01
+- **Confirmed:** both heating circuits with their names, their target in
+  automatic mode and their state, day and night temperatures as on the
+  controller (reported by markus1783 in #130); room temperature and setpoints
+  of heating circuit 1 over the cloud (reported by ckundel2008 in #162)
+
+### Buderus heating system with MX400
+
+- **Variants:** model not stated
+- **Gateway:** MX400 (K40RF), partly with firmware 16.00.01
+- **Confirmed:** the local access with firmware 16.00.01, after the gateway
+  had been restarted following its firmware update (reported by mslacken in
+  #177); set up over the cloud, with the heating circuit entities (reported by
+  dgsh1000 in discussion #111); a setup with the local access only, with
+  firmware 16; whether it ran was not reported (reported by yf86jtggjp-stack
+  in #147)
+
+### Buderus heating system, gateway not stated
+
+- **Variants:** model not stated, two installations
+- **Confirmed:** the sign-in over the cloud (reported by xmaka in #127), the
+  sign-in and its renewal (reported by Coleslav in #49)
+
 ### IVT Geo 600
 
 - **Variants:** Geo 612C
@@ -245,6 +331,12 @@ Last updated: 2026-12-18.
   oliw78 in #157 as looking good so far, after the private password had been
   set on the gateway with the IVT Anywhere app)
 
+### Heat pump, manufacturer not stated
+
+- **Type:** heat pump, manufacturer and model not stated
+- **Confirmed:** a fault notification with its fault codes and explanations
+  (reported by ColinFinck in discussion #120)
+
 ## Additional devices
 
 | Model | Type | Gateway | Confirmed |
@@ -254,6 +346,7 @@ Last updated: 2026-12-18.
 | [Bosch Power Charge 7000i S](#bosch-power-charge-7000i-s) | wallbox | cloud account | charging history, energy counter |
 | [Buderus Logawater Soft WE800i](#buderus-logawater-soft-we800i) | water softener | WX100 | readings, holiday mode state |
 | [Buderus Wireless room zones RT10RF/RC10RF](#buderus-wireless-room-zones-rt10rfrc10rf) | room thermostat zones | MX400 (K40) | readings, zone climate, child lock |
+| [IVT Aero 807 I](#ivt-aero-807-i) | air-to-air heat pump | cloud account | sign-in, detection, schedules |
 
 ### Bosch air conditioners
 
@@ -297,3 +390,11 @@ Last updated: 2026-12-18.
   and mode of the underfloor circuit), zone climate entities (reported to seem
   to work well), the child lock switch and the handling of the humidity
   placeholders (reported by petergoris-netizen in #131)
+
+### IVT Aero 807 I
+
+- **Model:** two units, one of them stated as Aero 807 I
+- **Type:** air-to-air heat pump
+- **Gateway:** cloud account
+- **Confirmed:** sign-in and detection of both units, their schedules read
+  (reported by vvyfvybtj6-sys in #187); readings and controls under test
