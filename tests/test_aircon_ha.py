@@ -36,6 +36,7 @@ from custom_components.bosch_buderus_heating.aircon_policies import (
     TEMPORARY_SETTING,
     TIMER_OFF,
     TIMER_ON,
+    TIMER_POLICY,
 )
 from tests.aircon_helpers import (  # noqa: F401
     GATEWAY,
@@ -147,7 +148,7 @@ async def test_without_power_path_no_off(hass):
     assert unit.puts == []
 
 
-@pytest.mark.parametrize("unit_name", ["F", "K", None])
+@pytest.mark.parametrize("unit_name", ["F", "K", "degF"])
 async def test_room_temperature_only_in_celsius(hass, unit_name):
     unit = FakeUnit()
     unit.set(ROOM_TEMPERATURE, unitOfMeasure=unit_name)
@@ -156,6 +157,24 @@ async def test_room_temperature_only_in_celsius(hass, unit_name):
     entity = climate_of(hass, coordinator)
     assert entity.native_current_temperature is None
     assert not entity.supported_features & Feature.TARGET_TEMPERATURE
+
+
+@pytest.mark.parametrize("unit_name", [None, ""])
+async def test_temperatures_without_a_unit_are_celsius_like_the_app(hass, unit_name):
+    """RAC-D08/D09: the apps ignore the unit and show degrees Celsius."""
+    unit = FakeUnit()
+    for path in (ROOM_TEMPERATURE, TEMPERATURE_SETPOINT):
+        if unit_name is None:
+            unit.resources[path].pop("unitOfMeasure")
+        else:
+            unit.set(path, unitOfMeasure=unit_name)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    entity = climate_of(hass, coordinator)
+    assert entity.native_current_temperature == 21.5
+    assert entity.supported_features & Feature.TARGET_TEMPERATURE
+    assert entity.native_target_temperature == 22.0
+    await entity.async_set_temperature(temperature=24)
+    assert unit.puts == [(TEMPERATURE_SETPOINT, 24.0)]
 
 
 async def test_missing_room_temperature_keeps_the_entity(hass):
@@ -245,15 +264,28 @@ async def test_climate_commands_write_one_path_each(hass):
     ]
 
 
-async def test_mode_on_a_switched_off_unit_is_refused_with_a_hint(hass):
+async def test_mode_on_a_switched_off_unit_sets_the_mode_then_switches_on(hass):
+    """RAC-D06: like the apps the mode goes to a switched-off unit; a mode
+    chosen in Home Assistant means a running unit, so it is switched on
+    afterwards with its own command (the unit starts in the new mode)."""
     unit = FakeUnit()
     unit.set(AC_CONTROL, value="off")
     coordinator, _, _ = await make_coordinator(hass, unit)
     entity = climate_of(hass, coordinator)
-    with pytest.raises(ServiceValidationError) as err:
-        await entity.async_set_hvac_mode(HVACMode.HEAT)
-    assert err.value.translation_key == "aircon_switched_off"
-    assert unit.puts == []
+    assert entity.hvac_mode is HVACMode.OFF
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == [(OPERATION_MODE, "heat"), (AC_CONTROL, "on")]
+    assert entity.hvac_mode is HVACMode.HEAT
+
+
+async def test_mode_on_a_switched_off_unit_stays_off_when_the_mode_fails(hass):
+    unit = FakeUnit()
+    unit.set(AC_CONTROL, value="off")
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    unit.apply_puts = False
+    with pytest.raises(HomeAssistantError):
+        await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == [(OPERATION_MODE, "heat")]
 
 
 async def test_temperature_with_mode_is_refused(hass):
@@ -289,7 +321,8 @@ async def test_cloud_pause_refuses_with_its_reason(hass):
     with pytest.raises(HomeAssistantError) as err:
         await climate_of(hass, coordinator).async_set_fan_mode("high")
     assert err.value.translation_key == "command_cloud_rate_limited"
-    assert unit.puts == [] and len(unit.bulk_calls) == 2
+    # Detection, the lists, the members of this unit read on their own.
+    assert unit.puts == [] and len(unit.bulk_calls) == 3
 
 
 async def test_unconfirmed_write_has_its_own_message(hass):
@@ -466,9 +499,10 @@ async def test_timer_number(hass):
 @pytest.mark.parametrize(
     "fields",
     [
-        {"minValue": 0.0},
+        {"minValue": -30.0},
         {"minValue": 30.0, "maxValue": 50.0},
         {"unitOfMeasure": "C"},
+        {"unitOfMeasure": "h"},
         {"writeable": 0},
     ],
 )
@@ -477,6 +511,19 @@ async def test_invalid_timer_leaf_gives_no_timer(hass, fields):
     unit.set(TIMER_ON, **fields)
     coordinator, _, _ = await make_coordinator(hass, unit)
     assert "airConditioning:timers:on" not in keys(_timers(coordinator))
+
+
+@pytest.mark.parametrize(
+    "fields", [{"minValue": 0.0}, {"unitOfMeasure": None}, {"unitOfMeasure": ""}]
+)
+async def test_timer_like_the_app_without_unit_or_from_zero(hass, fields):
+    """RAC-D10: the apps take minutes without checking the unit, from 0."""
+    unit = FakeUnit()
+    unit.set(TIMER_ON, **fields)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert "airConditioning:timers:on" in keys(_timers(coordinator))
+    await coordinator.async_write(TIMER_ON, 60, TIMER_POLICY)
+    assert unit.puts == [(TIMER_ON, 60.0)]
 
 
 async def test_end_temporary_button_sends_off(hass):

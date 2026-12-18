@@ -23,9 +23,9 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import write_window
 from custom_components.bosch_buderus_heating.aircon_policies import (
-    AC_CONTROL,
     OPERATION_MODE,
     OPERATION_MODE_POLICY,
+    PV_ENABLE,
 )
 from custom_components.bosch_buderus_heating.pointt import transport
 from custom_components.bosch_buderus_heating.pointt.const import (
@@ -223,7 +223,7 @@ async def test_an_air_conditioner_cycle_after_a_refused_change_is_free(hass):
     try:
         # The fresh reading refuses the change and is published inside the
         # write: that publication plans the next cycle.
-        unit.set(AC_CONTROL, value="off")
+        unit.set(PV_ENABLE, value="on")
         with pytest.raises(ContractRejected):
             await coordinator.async_write(OPERATION_MODE, "heat", OPERATION_MODE_POLICY)
         assert seen == [IN_A_WRITE]

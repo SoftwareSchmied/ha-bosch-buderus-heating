@@ -177,16 +177,18 @@ class AirconSelect(AirconControl, SelectEntity):
 
 
 def timer_valid(coordinator: AirconCoordinator, path: str) -> bool:
-    """A usable timer: minimum above 0 and room for at least one step."""
+    """A usable timer: minutes (RAC-D10: like the apps, also without a unit),
+    a minimum of at least 0 and room for at least one step."""
     resource = coordinator.resource(path)
     if resource is None or not coordinator.control_ready(path):
         return False
     minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
+    unit = resource.metadata.unit
     return (
-        DURATION_UNITS.get(resource.metadata.unit or "") == "min"
+        (unit in (None, "") or DURATION_UNITS.get(unit or "") == "min")
         and minimum is not None
         and maximum is not None
-        and minimum > 0
+        and minimum >= 0
         and maximum - minimum >= TIMER_STEP_MIN
     )
 

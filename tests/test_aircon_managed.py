@@ -9,6 +9,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.bosch_buderus_heating.aircon import DETECTION_PATHS
 from custom_components.bosch_buderus_heating.aircon_policies import (
     FAN_SPEED,
+    LISTED_PATHS,
     POLL_PATHS,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -78,7 +79,15 @@ async def test_air_conditioner_gateway_runs_its_own_coordinator(hass):
         assert coordinator.system == "midea"
         # No heating discovery: only the detection and the fixed read list.
         requested = [call[2] for call in backend.calls if call[:2] == ("bulk", AC)]
-        assert set(requested) <= {DETECTION_PATHS, POLL_PATHS}
+        # #187: the lists, then the members this unit's lists carry without a
+        # value, read on their own (from then on along with the lists).
+        assert requested[:2] == [DETECTION_PATHS, POLL_PATHS]
+        assert {path for paths in requested for path in paths} <= {
+            *DETECTION_PATHS,
+            *POLL_PATHS,
+            *LISTED_PATHS,
+            *(f"/airConditioning/switchPrograms/program{n}" for n in (1, 2)),
+        }
         assert not any(call[0] == "GET" and call[1] == AC for call in backend.calls)
         assert coordinator.client._token_provider is (
             source_for(owner, HEAT).client._token_provider
