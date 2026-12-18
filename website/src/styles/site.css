@@ -18,3 +18,17 @@
   border-radius: 0.75rem;
   box-shadow: var(--sl-shadow-lg);
 }
+/* Tables: slightly smaller text and cells, so that tables with several
+   columns fit the text column instead of scrolling sideways. */
+.sl-markdown-content table:not(:where(.not-content *)) {
+  font-size: var(--sl-text-sm);
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  padding-inline: 0.75rem;
+}
+.sl-markdown-content :is(th:first-child, td:first-child):not(:where(.not-content *)) {
+  padding-inline-start: 0;
+}
+.sl-markdown-content :is(th:last-child, td:last-child):not(:where(.not-content *)) {
+  padding-inline-end: 0;
+}
