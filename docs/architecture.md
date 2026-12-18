@@ -241,18 +241,21 @@ gateway runs. That is the job of three newer modules (see
   through `set_probe_results`, for the diagnostics only.
 
 The plant kind changes no name, control or unique ID. It reaches the rest of
-the integration in four places only: the heat generator sensor shows it with
+the integration in five places only: the heat generator sensor shows it with
 the components (`heat_generator_sensor.py`, contract 1 of its attributes,
 and a sensor for a plant without a named module); its hybrid evidence counts
 for the burner share (`burner_share.py`), so the performance factors of a
-hybrid system follow; it leads to reads (the energy recordings of a heat pump
+hybrid system follow; a boiler without a heat pump gets no performance
+factors, and their entries from earlier versions go
+(`performance_sensors.py`, `boiler_alone`); it leads to reads (the energy recordings of a heat pump
 behind an iCom gateway and the heat pump's own recordings of a hybrid system,
 `recordings/gating.py`, see [recordings](recordings.md)), whose entities come
 only from answers; and the optional component devices list the components
 (`component_devices.py`). A module without a hardware type takes its role
 from the component table (`heat_generator.py`). The plant kind is visible in
 the diagnostics (block `plant`) and in the stored row. Without a result
-(`None`) every consumer behaves as before.
+(`None`) every consumer behaves as before, except that the performance
+factors of a counter with burner energy wait for it.
 
 ## Gateway exchange
 

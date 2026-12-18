@@ -15,7 +15,8 @@ efficiency per period as well (``boiler_efficiency``).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Collection
 from datetime import timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final
@@ -27,14 +28,16 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .auxiliary_heater_note import auxiliary_heater_note
-from .burner_share import BURNER_SHARE, burner_share
+from .burner_share import BURNER_PART, BURNER_SHARE, burner_share
+from .const import DOMAIN
 from .cop_plausibility import LowCopWatch
 from .cop_start import StartPhase
-from .derived_inputs import read
+from .derived_inputs import read, resource_energy_part
 from .device import device_info_for_resource, grouped_entity_name
 from .entity_keys import semantic_key
 from .held_readings import cloud_usable
@@ -77,6 +80,7 @@ from .performance_history import (
     source_text,
 )
 from .performance_note import little_heat_attributes
+from .plant_inputs import current_plant, plant_settled
 from .recordings.gating import heat_pump_source_basis
 from .update_gate import follow_clock
 from .writes import context_of
@@ -87,6 +91,8 @@ if TYPE_CHECKING:
 
     from .coordinator import BoschBuderusDataUpdateCoordinator
     from .platform_scope import DiscoveryLifecycle
+
+_LOGGER = logging.getLogger(__name__)
 
 HEAT_SOURCES: Final = "/heatSources"
 ENABLED_FACTORS: Final = frozenset(
@@ -120,6 +126,14 @@ _LONG_PERIODS: Final = frozenset(
 
 def _key(path: str) -> str:
     return semantic_key(path, None)
+
+
+def factor_unique_id(gateway_id: str, mode: str, period: Period) -> str:
+    """The unique ID of the performance factor of a mode and period."""
+    return (
+        f"{gateway_id}:{_key(COLLECTIONS[mode])}"
+        f":calculated_performance_factor_{period.value}"
+    )
 
 
 def sync_once(
@@ -425,9 +439,8 @@ class PerformanceFactorSensor(
         self._period = period
         self._mode = mode
         self.resource_path = COLLECTIONS[mode]
-        self._attr_unique_id = (
-            f"{coordinator.gateway.gateway_id}:{_key(self.resource_path)}"
-            f":calculated_performance_factor_{period.value}"
+        self._attr_unique_id = factor_unique_id(
+            coordinator.gateway.gateway_id, mode, period
         )
         self._attr_name = grouped_entity_name(
             coordinator,
@@ -646,6 +659,154 @@ class PerformanceFactorSensor(
         """Calculated from readings the integration reads anyway."""
 
 
+# B3 (#155): a boiler alone gets no performance factors. Its collections
+# count the burner's fuel and the boiler's auxiliary electricity, so a factor
+# of them would never have a value (``burner_share``); the boiler efficiency
+# shows that plant's figures (``boiler_efficiency``).
+PLANT_BOILER: Final = "boiler"
+HEAT_PUMP_COMPONENT_ON_BOILER: Final = "heat_pump_component_on_boiler_plant"
+
+
+def boiler_alone(coordinator: BoschBuderusDataUpdateCoordinator) -> bool | None:
+    """Whether the plant is a boiler without a heat pump.
+
+    ``False`` as soon as anything shows a heat pump: a hybrid system or
+    hybrid manager, a heat source's own heat pump counters, a compressor in
+    the gateway's collection (``hybrid_system``) or a plant kind other than
+    a boiler. ``True`` only for the plant kind ``boiler`` of the plant
+    model without any of that; ``None`` while the plant kind is not known
+    (before the plant model's stored row is read, when its inputs contradict
+    each other, or with a heat pump component at the heat generator's place).
+    """
+    from .boiler_efficiency import hybrid_system
+
+    kind = _plant_kind(coordinator)
+    if kind is not None and kind != PLANT_BOILER:
+        return False
+    if hybrid_system(coordinator):
+        return False
+    return True if kind == PLANT_BOILER else None
+
+
+def _plant_kind(coordinator: BoschBuderusDataUpdateCoordinator) -> str | None:
+    """The plant kind of the plant model; ``None`` while not known, and for
+    a boiler whose component list shows a heat pump component at the heat
+    generator's place (not known either way)."""
+    try:
+        plant = current_plant(coordinator)
+    except Exception:  # without a plant kind it is not known
+        return None
+    if plant is None or (
+        plant.plant_kind == PLANT_BOILER
+        and HEAT_PUMP_COMPONENT_ON_BOILER in plant.conflicts
+    ):
+        return None
+    return plant.plant_kind
+
+
+def _gateway_factor(coordinator: BoschBuderusDataUpdateCoordinator, mode: str) -> bool:
+    """Whether the gateway's collection of a mode gets performance factors.
+
+    Not on a boiler alone. A collection that reports burner energy above
+    zero waits while the plant kind is not known, so that a boiler never
+    gets them for the time until its plant kind is known; any heat pump
+    found later adds them. A collection without burner energy (a heat
+    pump's, also with a burner part of zero) gets them at once, as before.
+    """
+    kind = _plant_kind(coordinator)
+    if kind is not None and kind != PLANT_BOILER:
+        return True
+    if kind is None:
+        resources = getattr(coordinator, "resources", None) or {}
+        resource = resources.get(COLLECTIONS[mode])
+        if resource is None:
+            return True
+        burner = resource_energy_part(resource, BURNER_PART)
+        if burner is None or burner <= 0:
+            return True
+    return boiler_alone(coordinator) is False
+
+
+def _cleanup_due(
+    coordinator: BoschBuderusDataUpdateCoordinator, added: Collection[str]
+) -> bool:
+    """Whether the entries of former performance factors may need removing:
+    no factor was added in this run, a collection offers the counters a
+    factor would take, and the plant is a boiler alone."""
+    if any(key.startswith("factor:") for key in added):
+        return False
+    if context_of(coordinator).rrc_plant:
+        return False
+    if not any(counter_possible(coordinator, mode) for mode in MODES):
+        return False
+    return boiler_alone(coordinator) is True
+
+
+@callback
+def remove_boiler_factors(
+    coordinator: BoschBuderusDataUpdateCoordinator, added: Collection[str]
+) -> int:
+    """B3 (#155): remove the registry entries earlier versions created for
+    the performance factors of a boiler alone; they are no longer provided.
+
+    Only once the plant is a boiler alone by current readings, only this
+    gateway's factor entries of this integration and config entry, never
+    one added in this run, never one of a read-only view, and never one the
+    user customised: a name, icon, area, label, a switch-off or hiding of
+    their own (the integration's rule for entries it removes) or an entity
+    ID set in Home Assistant. Those stay as they are. Returns the number of
+    entries removed.
+    """
+    from homeassistant.helpers.entity_platform import async_get_platforms
+
+    from . import _user_customised
+    from .given_entity_ids import entity_id_given
+
+    entry = getattr(coordinator, "config_entry", None)
+    if (
+        entry is None
+        or getattr(coordinator, "read_only_view", False) is True
+        or boiler_alone(coordinator) is not True
+        or not plant_settled(coordinator)
+    ):
+        return 0
+    hass = coordinator.hass
+    registry = er.async_get(hass)
+    gateway_id = coordinator.gateway.gateway_id
+    running = {
+        entity_id
+        for platform in async_get_platforms(hass, DOMAIN)
+        if platform.domain == "sensor"
+        for entity_id in platform.entities
+    }
+    removed = 0
+    for mode in MODES:
+        for period in Period:
+            if f"factor:{mode}:{period.value}" in added:
+                continue
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, factor_unique_id(gateway_id, mode, period)
+            )
+            found = registry.async_get(entity_id) if entity_id is not None else None
+            if (
+                found is None
+                or found.config_entry_id != entry.entry_id
+                or found.entity_id in running
+                or _user_customised(found)
+                or not entity_id_given(hass, registry, found)
+            ):
+                continue
+            registry.async_remove(found.entity_id)
+            removed += 1
+    if removed:
+        _LOGGER.info(
+            "Removed %d performance factor entities of a boiler without a heat "
+            "pump; they never had a value there",
+            removed,
+        )
+    return removed
+
+
 # ------------------------------------------------------------- tracking
 type _Factory = Callable[[], Entity]
 
@@ -669,7 +830,7 @@ def _candidates(
     modes = [
         mode
         for mode in MODES
-        if counter_possible(coordinator, mode)
+        if (counter_possible(coordinator, mode) and _gateway_factor(coordinator, mode))
         or (
             heat_pump_counter_possible(coordinator, mode)
             and burner_share(coordinator, COLLECTIONS[mode])
@@ -720,11 +881,17 @@ def track_performance_sensors(
     coordinator: BoschBuderusDataUpdateCoordinator,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add each performance sensor once its inputs exist."""
+    """Add each performance sensor once its inputs exist.
+
+    B3 (#155): on a boiler alone the entries of its former performance
+    factors are removed once per run (``remove_boiler_factors``).
+    """
     seen: set[str] = set()
+    cleaned = False
 
     @callback
     def discover() -> None:
+        nonlocal cleaned
         additions: list[Any] = []
         for key, create in _candidates(coordinator):
             if key not in seen:
@@ -732,6 +899,14 @@ def track_performance_sensors(
                 additions.append(create())
         if additions:
             async_add_entities(additions)
+        if not cleaned and _cleanup_due(coordinator, seen):
+            try:
+                remove_boiler_factors(coordinator, seen)
+            except Exception:  # a cleanup never stops the sensors
+                _LOGGER.debug("Performance factor entries not removed", exc_info=True)
+                cleaned = True
+            else:
+                cleaned = plant_settled(coordinator)
 
     discover()
     entry.async_on_unload(coordinator.async_add_listener(discover))

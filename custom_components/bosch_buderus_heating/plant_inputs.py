@@ -1294,6 +1294,16 @@ def current_plant(coordinator: object) -> PlantResult | None:
     return tracker.safe_current()
 
 
+def plant_settled(coordinator: object) -> bool:
+    """The current result rests on current readings: no input its evidence
+    needs is taken from the stored row (for instance during an outage)."""
+    tracker = existing_tracker(coordinator)
+    if tracker is None or not tracker.loaded:
+        return False
+    result = tracker.safe_current()
+    return result is not None and not _uses_stored(result, set(tracker.inputs_restored))
+
+
 def current_inputs(coordinator: object) -> PlantInputs | None:
     """The inputs of the current plant result (current or stored readings);
     ``None`` while unknown."""

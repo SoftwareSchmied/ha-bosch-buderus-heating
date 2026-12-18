@@ -184,6 +184,22 @@ def _join(words: tuple[str | None, ...], name: str) -> str:
     return " ".join(name if word is None else word for word in words)
 
 
+def entity_id_given(
+    hass: HomeAssistant, registry: er.EntityRegistry, entry: er.RegistryEntry
+) -> bool:
+    """Whether the entity ID of an entry is one Home Assistant gave to the
+    name the integration last registered for it (``original_name``), as it
+    is or with Home Assistant's number. False for an entity ID set in Home
+    Assistant, and when it cannot be told (no registered name)."""
+    name = entry.original_name
+    if not name:
+        return False
+    return any(
+        given_number(entry.domain, _join(words, name), entry.entity_id) is not None
+        for words in _full_names(hass, registry, entry)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class _Move:
     target: str
