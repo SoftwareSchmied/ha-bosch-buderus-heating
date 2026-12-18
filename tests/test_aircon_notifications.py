@@ -69,8 +69,10 @@ async def test_an_empty_list_adds_both_entities_switched_off(hass) -> None:
     assert coordinator.last_update_success
     assert coordinator.notifications_read
     # One bulk request per cycle, with the list in it.
-    assert len(unit.bulk_calls) == 2  # detection, then the cycle
-    assert NOTIFICATIONS in unit.bulk_calls[-1]
+    # Detection, then the cycle (with the list in it), then the members this
+    # unit's function lists carry without a value (#187).
+    assert len(unit.bulk_calls) == 3
+    assert NOTIFICATIONS in unit.bulk_calls[1]
     added: list = []
     scope = _scope(coordinator)
     track_aircon_fault_sensor(scope, added.extend)
@@ -132,7 +134,7 @@ async def test_a_refused_list_adds_nothing(hass, status) -> None:
     track_aircon_fault_sensor(_scope(coordinator), added.extend)
     track_aircon_notification_event(_scope(coordinator), added.extend)
     assert added == []
-    assert len(unit.bulk_calls) == 2
+    assert len(unit.bulk_calls) == 3
 
 
 async def test_the_entities_follow_once_the_list_answers(hass) -> None:

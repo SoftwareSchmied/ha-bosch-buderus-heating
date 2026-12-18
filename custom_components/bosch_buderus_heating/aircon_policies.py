@@ -44,7 +44,9 @@ SCHEDULE_CONFIGURATION: Final = f"{BASE}/switchPrograms/configuration"
 TEMPORARY_SETTING: Final = f"{BASE}/switchPrograms/temporarySetting/enabled"
 STANDARD_FUNCTIONS: Final = f"{BASE}/standardFunctions"
 ADVANCED_FUNCTIONS: Final = f"{BASE}/advancedFunctions"
+SCHEDULE_LIST: Final = f"{BASE}/switchPrograms/list"
 PV_ENABLE: Final = "/pv/enable"
+PV_LIST: Final = "/pv/list"
 
 # The extra functions switched over PointT, one path each; the path
 # is never put together from a free name (only these five).
@@ -56,7 +58,7 @@ ADVANCED_FUNCTION_PATHS: Final = (
     ECO_MODE,
 )
 
-# The functions ``standardFunctions`` lists (each also needs its own leaf).
+# The functions ``standardFunctions`` lists.
 STANDARD_FUNCTION_PATHS: Final = frozenset(
     {
         AC_CONTROL,
@@ -70,6 +72,8 @@ STANDARD_FUNCTION_PATHS: Final = frozenset(
 )
 
 STRING_TYPES: Final = frozenset({"stringValue"})
+# RAC-D12: an empty value of the louvres is "none" in the apps.
+NO_SETTING: Final = frozenset({""})
 ON_OFF: Final = frozenset({"on", "off"})
 OPERATION_MODES: Final = frozenset({"auto", "cool", "heat", "dry", "fanOnly"})
 # These modes are not allowed while the unit runs on solar power.
@@ -92,6 +96,8 @@ QUICK_AIR_FLOW_VALUES: Final = frozenset(
 )
 # The program number is the last character of its ID.
 PROGRAM_IDS: Final = frozenset(f"program{index}" for index in range(1, 10))
+# RAC-D16: the programs the apps read and show (the unit has two).
+READ_PROGRAM_IDS: Final = ("program1", "program2")
 
 # A room unit: a setpoint outside this range is refused even when the
 # reported limits are wider (broken metadata).
@@ -102,7 +108,6 @@ TIMER_STEP_MIN: Final = 30.0
 TIMER_READ_BACK_TOLERANCE_MIN: Final = 2.0
 
 # Refusal tokens; each is the translation key of the error shown.
-SWITCHED_OFF: Final = "aircon_switched_off"
 PV_MODE_BLOCKED: Final = "aircon_pv_mode_blocked"
 VALUE_NOT_ALLOWED: Final = "aircon_value_not_allowed"
 
@@ -115,14 +120,13 @@ def _reading(related: Mapping[str, Resource], path: str) -> object:
 def operation_mode_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
-    """A mode change needs a switched-on unit (one path per command) and is
-    refused for auto and heat while solar operation is on.
+    """A mode change is refused for auto and heat while solar operation is
+    on. RAC-D06: like the apps, the mode is also sent to a switched-off unit
+    (the climate entity switches the unit on afterwards, see
+    ``AirconClimate.async_set_hvac_mode``).
 
-    A unit without an on/off setting has only its modes; a unit that has one
-    but whose reading the write could not get is refused before this check
-    (``AirconCoordinator.async_write``)."""
-    if AC_CONTROL in related and _reading(related, AC_CONTROL) != "on":
-        return SWITCHED_OFF
+    A unit with a solar state whose reading the write could not get is
+    refused before this check (``AirconCoordinator.async_write``)."""
     if value in PV_BLOCKED_MODES and _reading(related, PV_ENABLE) == "on":
         return PV_MODE_BLOCKED
     return None
@@ -223,6 +227,8 @@ AIR_FLOW_VERTICAL_POLICY: Final = EnumWritePolicy(
     VERTICAL_AIR_FLOWS,
     known_only=True,
     min_options=2,
+    # RAC-D12: "" is the "none" of the apps, never an option to write.
+    ignored_options=NO_SETTING,
 )
 AIR_FLOW_HORIZONTAL_POLICY: Final = EnumWritePolicy(
     f"^{AIR_FLOW_HORIZONTAL}$",
@@ -230,6 +236,8 @@ AIR_FLOW_HORIZONTAL_POLICY: Final = EnumWritePolicy(
     HORIZONTAL_AIR_FLOWS,
     known_only=True,
     min_options=2,
+    # RAC-D12: "" is the "none" of the apps, never an option to write.
+    ignored_options=NO_SETTING,
 )
 QUICK_AIR_FLOWS_POLICY: Final = EnumWritePolicy(
     f"^{QUICK_AIR_FLOWS}$",
@@ -237,6 +245,8 @@ QUICK_AIR_FLOWS_POLICY: Final = EnumWritePolicy(
     QUICK_AIR_FLOW_VALUES,
     known_only=True,
     min_options=2,
+    # RAC-D12: "" is the "none" of the apps, never an option to write.
+    ignored_options=NO_SETTING,
 )
 ACTIVE_PROGRAM_POLICY: Final = EnumWritePolicy(
     f"^{ACTIVE_PROGRAM}$",
@@ -252,10 +262,15 @@ TEMPORARY_SETTING_POLICY: Final = EnumWritePolicy(
     known_only=True,
     value_check=temporary_setting_check,
 )
+# RAC-D09/D10: like the apps, a setpoint or timer without a unit counts in
+# degrees Celsius or minutes; a reported other unit still gives no control.
+SETPOINT_UNITS: Final = frozenset({"", "C"})
+TIMER_UNITS: Final = frozenset({"", "m", "min", "mins", "minutes"})
 SETPOINT_POLICY: Final = NumberWritePolicy(
     f"^{TEMPERATURE_SETPOINT}$",
     "C",
     1.0,
+    accepted_units=SETPOINT_UNITS,
     strict_grid=True,
     create_entity=False,
     value_check=setpoint_check,
@@ -264,6 +279,7 @@ TIMER_POLICY: Final = NumberWritePolicy(
     rf"^{BASE}/timers/(?:on|off)$",
     "mins",
     TIMER_STEP_MIN,
+    accepted_units=TIMER_UNITS,
     sentinel_value=0.0,
     value_check=timer_check,
     confirm_if=timer_confirmed,
@@ -291,28 +307,57 @@ WRITE_GUARDS: Final[Mapping[str, tuple[str, ...]]] = {
     OPERATION_MODE: (AC_CONTROL, PV_ENABLE),
 }
 
-# Read in one bulk request per cycle (the fixed list of the unit without the
-# solar commissioning details, which are neither shown nor written).
+# #187: the functions each list carries, as the apps read them: the apps
+# never read one of these paths on its own, they take value, unit, limits,
+# options and writability from the list's references (some units refuse the
+# single reading with 403). A function the readable list does not name is not
+# offered by the unit.
+#
+# RAC-D17/D01: the schedule state and the solar state come from their lists as
+# well (``switchPrograms/list``, ``/pv/list``); these two lists do not
+# decide which functions the unit offers (``OFFERING_LISTS``): a member they
+# do not carry is read on its own.
+LIST_MEMBERS: Final[Mapping[str, tuple[str, ...]]] = {
+    STANDARD_FUNCTIONS: (
+        AC_CONTROL,
+        OPERATION_MODE,
+        TEMPERATURE_SETPOINT,
+        ROOM_TEMPERATURE,
+        FAN_SPEED,
+        AIR_FLOW_HORIZONTAL,
+        AIR_FLOW_VERTICAL,
+        QUICK_AIR_FLOWS,
+    ),
+    ADVANCED_FUNCTIONS: (*ADVANCED_FUNCTION_PATHS, TIMER_ON, TIMER_OFF),
+    SCHEDULE_LIST: (
+        SCHEDULE_ENABLED,
+        ACTIVE_PROGRAM,
+        SCHEDULE_CONFIGURATION,
+        TEMPORARY_SETTING,
+    ),
+    PV_LIST: (PV_ENABLE,),
+}
+OFFERING_LISTS: Final = frozenset({STANDARD_FUNCTIONS, ADVANCED_FUNCTIONS})
+FUNCTION_LISTS: Final = tuple(LIST_MEMBERS)
+# Every function a list carries, in reading order.
+LISTED_PATHS: Final = tuple(path for paths in LIST_MEMBERS.values() for path in paths)
+# The list each function belongs to.
+LIST_OF: Final[Mapping[str, str]] = {
+    path: listing for listing, paths in LIST_MEMBERS.items() for path in paths
+}
+
+NOTIFICATIONS: Final = "/notifications"
+# Read in one bulk request per cycle, as the apps read the unit: the two
+# function lists, the schedule list and the solar list (each with the values
+# of its members) and the notifications; no solar commissioning details,
+# which are neither shown nor written. A member is read on its own only where
+# its list carries no value for it or the unit has no readable list
+# (``AirconCoordinator._read``).
 POLL_PATHS: Final = (
-    AC_CONTROL,
-    OPERATION_MODE,
-    TEMPERATURE_SETPOINT,
-    ROOM_TEMPERATURE,
-    FAN_SPEED,
-    AIR_FLOW_HORIZONTAL,
-    AIR_FLOW_VERTICAL,
-    QUICK_AIR_FLOWS,
-    *ADVANCED_FUNCTION_PATHS,
-    TIMER_ON,
-    TIMER_OFF,
-    SCHEDULE_ENABLED,
-    ACTIVE_PROGRAM,
-    SCHEDULE_CONFIGURATION,
-    TEMPORARY_SETTING,
     STANDARD_FUNCTIONS,
     ADVANCED_FUNCTIONS,
-    PV_ENABLE,
+    SCHEDULE_LIST,
+    PV_LIST,
     # P01.7: the unit's notifications, read along (no request of their own).
-    "/notifications",
+    NOTIFICATIONS,
 )
-NOTIFICATIONS: Final = "/notifications"

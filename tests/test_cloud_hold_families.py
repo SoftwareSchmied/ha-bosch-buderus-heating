@@ -55,6 +55,7 @@ from custom_components.bosch_buderus_heating.wallbox_sensor import WallboxSensor
 from tests.aircon_helpers import (  # noqa: F401
     FakeUnit,
     aircon_cleanup,
+    cycle_paths,
     make_coordinator,
 )
 from tests.helpers.rrc_absence import absence_tree
@@ -478,7 +479,7 @@ async def test_air_conditioner_with_only_server_errors_in_the_answer_is_held(
 ) -> None:
     coordinator, unit, _ = await make_coordinator(hass)
     climate = _climate(hass, coordinator)
-    unit.status.update(dict.fromkeys((*POLL_PATHS, *coordinator._program_paths()), 503))
+    unit.status.update(dict.fromkeys(cycle_paths(coordinator), 503))
     await coordinator.async_refresh()
     assert coordinator.error == "no_reading"
     assert not coordinator.last_update_success and climate.available
@@ -493,7 +494,7 @@ async def test_air_conditioner_holds_a_wave_of_406_answers(
     coordinator, unit, _ = await make_coordinator(hass)
     climate = _climate(hass, coordinator)
     values = (climate.hvac_mode, climate.native_current_temperature)
-    paths = (*POLL_PATHS, *coordinator._program_paths())
+    paths = cycle_paths(coordinator)
     unit.status.update(dict.fromkeys(paths, 406))
     unit.status[paths[0]] = other
     for failed in range(1, GRACE_CYCLES + 1):
@@ -517,7 +518,7 @@ async def test_air_conditioner_406_next_to_a_reading_stays_a_refusal(
     """A 406 next to a reading with data is no wave: it answers for its path."""
     coordinator, unit, _ = await make_coordinator(hass)
     climate = _climate(hass, coordinator)
-    paths = (*POLL_PATHS, *coordinator._program_paths())
+    paths = cycle_paths(coordinator)
     unit.status.update(dict.fromkeys(paths[1:], 406))
     await coordinator.async_refresh()
     assert coordinator.last_update_success and climate.available
@@ -535,9 +536,7 @@ async def test_air_conditioner_without_an_answer_in_time_is_held(
     """P03.2: items the cloud got no answer for in time are no refusal."""
     coordinator, unit, _ = await make_coordinator(hass)
     climate = _climate(hass, coordinator)
-    unit.status.update(
-        dict.fromkeys((*POLL_PATHS, *coordinator._program_paths()), status)
-    )
+    unit.status.update(dict.fromkeys(cycle_paths(coordinator), status))
     await coordinator.async_refresh()
     assert not coordinator.last_update_success and climate.available
 
@@ -967,7 +966,7 @@ async def test_air_conditioner_holds_a_wave_next_to_a_path_it_never_offers(
     assert coordinator.last_update_success
     climate = _climate(hass, coordinator)
     values = (climate.hvac_mode, climate.native_current_temperature)
-    paths = (*POLL_PATHS, *coordinator._program_paths())
+    paths = cycle_paths(coordinator)
     unit.status.update(dict.fromkeys(paths, 406))
     unit.status[NOTIFICATIONS] = settled
     for failed in range(1, GRACE_CYCLES + 1):
@@ -990,7 +989,7 @@ async def test_air_conditioner_holds_server_errors_next_to_a_path_it_never_offer
     unit.status[NOTIFICATIONS] = 404
     coordinator, unit, _ = await make_coordinator(hass, unit)
     climate = _climate(hass, coordinator)
-    unit.status.update(dict.fromkeys((*POLL_PATHS, *coordinator._program_paths()), 503))
+    unit.status.update(dict.fromkeys(cycle_paths(coordinator), 503))
     unit.status[NOTIFICATIONS] = 404
     await coordinator.async_refresh()
     assert coordinator.error == "no_reading"
@@ -1009,7 +1008,7 @@ async def test_air_conditioner_a_path_refused_for_the_first_time_is_no_wave(
     coordinator, unit, _ = await make_coordinator(hass)
     assert NOTIFICATIONS not in unit.status and paths_read(coordinator)
     climate = _climate(hass, coordinator)
-    paths = (*POLL_PATHS, *coordinator._program_paths())
+    paths = cycle_paths(coordinator)
     unit.status.update(dict.fromkeys(paths, 406))
     unit.status[paths[0]] = 404
     await coordinator.async_refresh()
@@ -1025,7 +1024,7 @@ async def test_air_conditioner_a_settled_path_answering_otherwise_is_no_wave(
     unit.status[NOTIFICATIONS] = 404
     coordinator, unit, _ = await make_coordinator(hass, unit)
     climate = _climate(hass, coordinator)
-    paths = (*POLL_PATHS, *coordinator._program_paths())
+    paths = cycle_paths(coordinator)
     unit.status.update(dict.fromkeys(paths, 406))
     unit.status[NOTIFICATIONS] = 403
     await coordinator.async_refresh()

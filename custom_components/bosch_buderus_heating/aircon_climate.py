@@ -1,7 +1,8 @@
 """Climate entity of an air conditioner on a PointT gateway.
 
-On/off writes ``acControl``, the mode ``operationMode`` (only while the
-unit is on: one path per command), the target ``temperatureSetpoint``, the
+On/off writes ``acControl``, the mode ``operationMode`` (RAC-D06: like
+the apps also to a switched-off unit, which a mode chosen here then switches
+on with a second command), the target ``temperatureSetpoint``, the
 fan ``fanSpeed``, the louvres ``airFlowVertical``/``airFlowHorizontal`` and
 the eco preset ``ecoMode``. Options come from the reported
 ``allowedValues`` alone. No ``hvac_action``: a mode does not show whether
@@ -96,6 +97,10 @@ def track_aircon_climates(
 
 
 def _celsius(unit: object) -> bool:
+    """RAC-D08/D09: like the apps, a temperature without a unit is in degrees
+    Celsius; a reported other unit is not shown (no wrong value)."""
+    if unit is None or unit == "":
+        return True
     return isinstance(unit, str) and TEMPERATURE_UNITS.get(unit) == "°C"
 
 
@@ -299,9 +304,15 @@ class AirconClimate(AirconEntity, ClimateEntity):
         token = offered.get(HVACMode(hvac_mode))
         if token is None:
             raise invalid_command()
-        # A switched-off unit is refused on the fresh reading (switch it on
-        # first); the mode is never sent together with a power change.
+        # RAC-D06: like the apps, the mode is sent also while the unit is off
+        # (the unit keeps it); a mode chosen here means a running unit, so a
+        # unit still off after the confirmed mode is switched on with its own
+        # command. The mode goes first, so the unit starts in it.
         await self._write(OPERATION_MODE, token, OPERATION_MODE_POLICY)
+        if self.coordinator.value(AC_CONTROL) == "off" and (
+            self.coordinator.control_ready(AC_CONTROL)
+        ):
+            await self._power("on")
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if "hvac_mode" in kwargs:

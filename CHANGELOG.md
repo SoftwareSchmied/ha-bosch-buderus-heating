@@ -5,6 +5,13 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Air conditioners on a PointT gateway: values from the function lists, like in the apps:** some units (seen with two Sharp air conditioners) refuse every single reading of power, mode, target and room temperature, fan, louvres and setback with 403, while their function lists `standardFunctions` and `advancedFunctions` carry these readings in full. The climate entity and these controls were missing. The integration now reads the units like the Bosch and IVT apps: only the function lists, the schedule list, the solar list and the notification list, and takes values, limits, options and write flags from there. A function is read on its own path only when its list names it without a value or the unit does not offer the list. A change still sends exactly one PUT to the function's own path; the fresh reading before it and the confirmation after it read the list again. This also reads fewer paths: with the units of #187 between 5 and 11 per unit and cycle instead of 25, depending on what the schedule list carries. Existing entities keep their entity IDs.
+- **Air conditioners on a PointT gateway: no stricter than the apps:** a mode chosen on a switched-off unit is sent and the unit is then switched on (before: refused with "switch it on first"); temperatures without a unit are taken as Celsius and timers without a unit as minutes, also from 0; an empty louvre position counts as no setting and is never offered. Schedule sensors exist for program 1 and program 2, the two programs the apps show.
+
+Thanks to vvyfvybtj6-sys for the report and the diagnostics in #187. I tested this with simulated answers built from these diagnostics; a test on a real unit is still open.
+
 ## [0.9.5-beta.2] - 2026-12-13
 
 > [!IMPORTANT]

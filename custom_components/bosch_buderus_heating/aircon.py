@@ -4,8 +4,15 @@ A separate backend from the air conditioners of the second cloud
 (``bacon``): the unit is a gateway of the PointT account list and is read
 and written through normal PointT resources below ``/airConditioning``.
 One bulk request per cycle reads a fixed list of paths; nothing runs the
-heating discovery. Writes go through the shared write service with the slow
-read-back schedule, one PUT per action and no retry. The weekly programs are
+heating discovery. #187: like the apps, the functions (power, mode, setpoint,
+room temperature, fan, louvres, extra functions, timers), the schedule state
+and the solar state are taken from the references of their lists, which
+carry each member with its value and metadata; a member is read on its own
+only where its list carries no value for it or the unit has no readable
+list. Writes go through the shared write service with the slow read-back
+schedule, one PUT per action on the member's own path and no retry; the
+fresh reading before and the read-back after it read the list the value came
+from. The weekly programs are
 read along in the same bulk request and changed through the shared program
 write (``switch_program_service``): fresh reading of the program and its
 configuration, one PUT of the whole week, read-back, no retry.
@@ -19,7 +26,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -32,14 +39,19 @@ from homeassistant.util import dt as dt_util
 
 from .aircon_policies import (
     ACTIVE_PROGRAM,
-    ADVANCED_FUNCTION_PATHS,
     ADVANCED_FUNCTIONS,
+    LIST_MEMBERS,
+    LIST_OF,
+    LISTED_PATHS,
     NOTIFICATIONS,
+    OFFERING_LISTS,
     POLL_PATHS,
     PROGRAM_IDS,
+    PV_LIST,
+    READ_PROGRAM_IDS,
     SCHEDULE_BASE,
     SCHEDULE_CONFIGURATION,
-    STANDARD_FUNCTION_PATHS,
+    SCHEDULE_LIST,
     STANDARD_FUNCTIONS,
     WRITE_GUARDS,
 )
@@ -59,7 +71,12 @@ from .pointt import (
     WriteValidationError,
 )
 from .pointt.const import WRITE_TOTAL_TIMEOUT
-from .pointt.exceptions import RateLimited, SourceStopped
+from .pointt.exceptions import (
+    InvalidPayload,
+    RateLimited,
+    ResourceOmitted,
+    SourceStopped,
+)
 from .refusal_wave import (
     SETTLED_REFUSALS,
     settled_refusal,
@@ -148,6 +165,53 @@ def system_type(bus: object, model: object) -> SystemType | None:
     return None
 
 
+def embedded(listing: Resource | None, path: str) -> Resource | None:
+    """#187: the reading of ``path`` a list carries in its references (value
+    and metadata; the program configuration with its mode objects), or
+    None."""
+    if listing is None:
+        return None
+    for reference in listing.references:
+        resource = reference.resource
+        if (
+            reference.path == path
+            and resource is not None
+            and (
+                resource.has_value
+                or (path == SCHEDULE_CONFIGURATION and resource.program_fields)
+            )
+        ):
+            return resource
+    return None
+
+
+def _list_state(item: BatchItemResult) -> str:
+    """How a list answered: ``read``, ``refused`` (the unit has no usable
+    list: 403, 404 or an answer that is no list) or ``unanswered`` (no
+    answer this cycle: a server error, a refusal wave, a timeout, an omitted
+    path)."""
+    if item.ok and item.resource is not None:
+        return "read"
+    if item.status in SETTLED_REFUSALS:
+        return "refused"
+    if (
+        item.status == 200
+        and isinstance(item.error, InvalidPayload)
+        and not isinstance(item.error, ResourceOmitted)
+    ):
+        return "refused"
+    return "unanswered"
+
+
+# The names of the lists in the diagnostics.
+LIST_NAMES: Final = {
+    STANDARD_FUNCTIONS: "standard",
+    ADVANCED_FUNCTIONS: "advanced",
+    SCHEDULE_LIST: "schedule",
+    PV_LIST: "solar",
+}
+
+
 DAYS: Final = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 MAX_SWITCH_POINTS: Final = 7 * 24
 
@@ -213,6 +277,8 @@ class AirconSnapshot:
     resources: Mapping[str, Resource] = field(default_factory=dict)
     missing: Mapping[str, str] = field(default_factory=dict)
     received: float = 0.0
+    # #187: the members taken from a list, with that list.
+    sources: Mapping[str, str] = field(default_factory=dict)
 
 
 def _no_answer(err: Exception) -> bool:
@@ -275,6 +341,13 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         )
         self.notifications_read = False
         self._faults_loaded = False
+        # #187: the members read on their own (their list carries no value
+        # for them, or the unit has no readable list), read along with the
+        # lists from the next cycle on; how each list answered in the last
+        # cycle with readings, and when it was last read.
+        self._leaf_paths: tuple[str, ...] = ()
+        self._list_states: dict[str, str] = {}
+        self._lists_read: dict[str, datetime] = {}
 
     # Readings
 
@@ -314,23 +387,28 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         return resource.value if resource is not None and resource.has_value else None
 
     def referenced(self, path: str) -> bool:
-        """Whether the unit names the function in its function list.
+        """Whether the unit names the function in its function lists.
 
-        The standard functions (power, mode, setpoint, fan, louvres) are
-        checked against ``standardFunctions``, the five extra functions
-        against ``advancedFunctions``; without a readable list the readable
-        leaf decides alone. Timers, schedules and the solar state are no
-        listed functions.
+        #187: as in the apps, the standard functions (power, mode, setpoint,
+        room temperature, fan, louvres) belong to ``standardFunctions``, the
+        extra functions and the timers to ``advancedFunctions``
+        (``LIST_MEMBERS``). A function either list names counts; otherwise
+        its own readable list decides, and without one the readable leaf
+        decides alone. Schedules and the solar state are no offered
+        functions (``OFFERING_LISTS``).
         """
-        if path in ADVANCED_FUNCTION_PATHS:
-            listing = self.data.resources.get(ADVANCED_FUNCTIONS)
-        elif path in STANDARD_FUNCTION_PATHS:
-            listing = self.data.resources.get(STANDARD_FUNCTIONS)
-        else:
+        own = LIST_OF.get(path)
+        if own not in OFFERING_LISTS:
             return True
-        if listing is None or not listing.references:
+        if any(
+            reference.path == path
+            for listing in OFFERING_LISTS
+            if (resource := self.data.resources.get(listing)) is not None
+            for reference in resource.references
+        ):
             return True
-        return any(reference.path == path for reference in listing.references)
+        listing = self.data.resources.get(own)
+        return listing is None or not listing.references
 
     def control_context(self) -> ControlContext:
         """The write context of every control of the unit."""
@@ -361,22 +439,36 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 self.settle_hold()
 
     async def _read(self) -> AirconSnapshot:
+        resources: dict[str, Resource] = {}
+        missing: dict[str, str] = {}
         try:
             if self.detection == "pending":
                 await self._detect()
             if self.system is None:
                 self.error = None
                 return AirconSnapshot(received=monotonic())
-            paths = (*POLL_PATHS, *self._program_paths())
+            # #187: the lists and the notifications, the members read on their
+            # own in the last cycle and the offered programs: one request.
+            paths = (*POLL_PATHS, *self._leaf_paths, *self._program_paths())
             # Paths the unit does not offer (403 or 404 in the last cycle with
             # readings, for example its notifications) answer so every time.
             settled = self._settled_refusals()
-            # P21.9: a wave of 406 answers is a short refusal of the whole
-            # gateway; its items count as answers without data (held).
-            results = without_refusal_wave(
-                await self.client.get_resources_bulk(self.gateway.gateway_id, paths),
-                settled,
-            )
+            results = await self._bulk(paths, settled)
+            self._collect(results, paths, resources, missing)
+            states = {
+                item.path: _list_state(item)
+                for item in results
+                if item.path in LIST_MEMBERS
+            }
+            sources, needed = self._from_lists(resources, missing, states)
+            # A member whose list carries no value for it, first seen in this
+            # cycle (or a unit without a readable list): read on its own in a
+            # second request, from the next cycle on along with the lists.
+            extra = tuple(path for path in needed if path not in paths)
+            if extra:
+                more = await self._bulk(extra, settled)
+                self._collect(more, extra, resources, missing)
+                results = (*results, *more)
         except AuthenticationError as err:
             self.error = "authentication"
             raise ConfigEntryAuthFailed("Air conditioner sign-in failed") from err
@@ -389,18 +481,6 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             if explicit_refusal(getattr(err, "status", None)):
                 self.hold_refuses()
             raise UpdateFailed("Air conditioner request failed") from err
-        resources: dict[str, Resource] = {}
-        missing: dict[str, str] = {}
-        for item in results:
-            if item.status == 429 or isinstance(item.error, RateLimited):
-                self.error = "rate_limited"
-                raise UpdateFailed("Air conditioner requests are paused")
-            if item.ok and item.resource is not None and item.path in paths:
-                resources[item.path] = item.resource
-            elif item.path in paths:
-                missing[item.path] = (
-                    f"http_{item.status}" if item.status else "invalid_payload"
-                )
         await self._read_notifications(results)
         if not resources:
             # Offline or unreachable: every entity becomes unavailable (after
@@ -414,7 +494,96 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 self.hold_refuses()
             raise UpdateFailed("The air conditioner answered no path")
         self.error = None
-        return AirconSnapshot(resources, missing, monotonic())
+        self._leaf_paths = needed
+        self._list_states = states
+        now = dt_util.utcnow()
+        for listing, state in states.items():
+            if state == "read":
+                self._lists_read[listing] = now
+        return AirconSnapshot(resources, missing, monotonic(), sources)
+
+    async def _bulk(
+        self, paths: tuple[str, ...], settled: Mapping[str, int]
+    ) -> tuple[BatchItemResult, ...]:
+        """One bulk request of the cycle. P21.9: a wave of 406 answers is a
+        short refusal of the whole gateway; its items count as answers
+        without data (held)."""
+        return without_refusal_wave(
+            await self.client.get_resources_bulk(self.gateway.gateway_id, paths),
+            settled,
+        )
+
+    def _collect(
+        self,
+        results: tuple[BatchItemResult, ...],
+        paths: tuple[str, ...],
+        resources: dict[str, Resource],
+        missing: dict[str, str],
+    ) -> None:
+        for item in results:
+            if item.status == 429 or isinstance(item.error, RateLimited):
+                self.error = "rate_limited"
+                raise UpdateFailed("Air conditioner requests are paused")
+            if item.ok and item.resource is not None and item.path in paths:
+                resources[item.path] = item.resource
+                missing.pop(item.path, None)
+            elif item.path in paths:
+                missing[item.path] = (
+                    f"http_{item.status}" if item.status else "invalid_payload"
+                )
+
+    def _from_lists(
+        self,
+        resources: dict[str, Resource],
+        missing: dict[str, str],
+        states: Mapping[str, str],
+    ) -> tuple[dict[str, str], tuple[str, ...]]:
+        """#187: the members with the reading their list carries, as in the
+        apps, and the members still to be read on their own.
+
+        A member a readable list carries with a value takes that reading (a
+        reading of its own path in this cycle gives way to it). One a list
+        names without a value, one whose own list the unit does not offer
+        (403, 404, no list) or names nothing, and one of the schedule or
+        solar list that list does not carry, is read on its own. Without an
+        answer of its list in this cycle only a member read on its own before
+        stays so; a function a readable function list does not name is not
+        offered (not kept)."""
+        sources: dict[str, str] = {}
+        needed: list[str] = []
+        listings = {
+            listing: resources[listing]
+            for listing in LIST_MEMBERS
+            if listing in resources
+        }
+        for path in LISTED_PATHS:
+            named = False
+            for listing, resource in listings.items():
+                if not any(reference.path == path for reference in resource.references):
+                    continue
+                named = True
+                reading = embedded(resource, path)
+                if reading is not None:
+                    resources[path] = reading
+                    missing.pop(path, None)
+                    sources[path] = listing
+                    break
+            if path in sources:
+                continue
+            own = LIST_OF[path]
+            own_listing = listings.get(own)
+            if (
+                named
+                or (own_listing is not None and not own_listing.references)
+                or (own_listing is not None and own not in OFFERING_LISTS)
+                or (own_listing is None and states.get(own) == "refused")
+                or (own_listing is None and path in self._leaf_paths)
+            ):
+                needed.append(path)
+            else:
+                resources.pop(path, None)
+                missing.pop(path, None)
+        return sources, tuple(needed)
 
     def _settled_refusals(self) -> dict[str, int]:
         """The paths that answered 403 or 404 in the last cycle with readings,
@@ -453,14 +622,14 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
 
     def _program_paths(self) -> tuple[str, ...]:
         """The programs the unit offered in the last cycle (the allowed values
-        of the active program, at most nine), read along in the same bulk
-        request: no request of their own."""
+        of the active program), read along in the same bulk request: no
+        request of their own. RAC-D16: only the two programs the apps read."""
         active = self.data.resources.get(ACTIVE_PROGRAM)
         if active is None:
             return ()
         named = [*active.metadata.allowed_values, active.value]
         return tuple(
-            program_path(program) for program in sorted(PROGRAM_IDS) if program in named
+            program_path(program) for program in READ_PROGRAM_IDS if program in named
         )
 
     def program_paths(self) -> tuple[str, ...]:
@@ -580,9 +749,14 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         if not self.current() or path not in self.data.resources:
             raise WriteValidationError("The control has no current reading")
         gateway_id = self.gateway.gateway_id
+        # #187: a member taken from a list is read through that list, before
+        # the change and for its read-back (as the apps reload the list after
+        # a change); the PUT goes to its own path.
+        source = self.data.sources.get(path)
+        reader = self._list_reader(source) if source is not None else None
         async with self._transaction(path=path):
             guards = WRITE_GUARDS.get(path, ())
-            fresh = await self._fresh(gateway_id, (path, *guards))
+            fresh = await self._fresh_readings(gateway_id, (path, *guards))
             resource = fresh.get(path)
             if resource is None:
                 raise WriteValidationError("The control cannot be read now")
@@ -604,6 +778,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                         related=fresh,
                         on_sent=self._sent,
                         context=AIRCON_CONTEXT,
+                        reader=reader,
                     )
                 elif (
                     isinstance(policy, NumberWritePolicy)
@@ -619,6 +794,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                         related=fresh,
                         on_sent=self._sent,
                         context=AIRCON_CONTEXT,
+                        reader=reader,
                     )
                 else:
                     raise WriteValidationError("Value does not match the control")
@@ -678,7 +854,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             async with self._transaction(
                 PROGRAM_WRITE_DEADLINE_SECONDS, kind=KIND_SWITCH_PROGRAM, path=path
             ):
-                fresh = await self._fresh(gateway_id, (path, SCHEDULE_CONFIGURATION))
+                fresh = await self._fresh_readings(
+                    gateway_id, (path, SCHEDULE_CONFIGURATION)
+                )
                 program = fresh.get(path)
                 if program is None:
                     raise WriteValidationError("The program cannot be read now")
@@ -740,6 +918,40 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 read[item.path] = item.resource
         return read
 
+    async def _fresh_readings(
+        self, gateway_id: str, paths: tuple[str, ...]
+    ) -> dict[str, Resource]:
+        """#187: the current readings of ``paths`` in one request: a member
+        taken from a list through that list (with every member the list
+        carries again), any other path on its own."""
+        sources = self.data.sources
+        read = await self._fresh(
+            gateway_id, tuple(dict.fromkeys(sources.get(path, path) for path in paths))
+        )
+        fresh = {path: resource for path, resource in read.items()}
+        for listing in LIST_MEMBERS:
+            if listing not in read:
+                continue
+            for member in LIST_MEMBERS[listing]:
+                if sources.get(member) != listing:
+                    continue
+                reading = embedded(read[listing], member)
+                if reading is not None:
+                    fresh[member] = reading
+        return fresh
+
+    def _list_reader(self, listing: str) -> Callable[[str, str], Awaitable[Resource]]:
+        """#187: the read-back of a member through its list."""
+
+        async def read(gateway_id: str, path: str) -> Resource:
+            resource = await self.client.get_resource(gateway_id, listing)
+            reading = embedded(resource, path)
+            if reading is None:
+                raise InvalidPayload("The list carried no value for the change")
+            return reading
+
+        return read
+
     def _publish(self, fresh: Mapping[str, Resource]) -> None:
         if not fresh:
             return
@@ -750,7 +962,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             if path not in fresh
         }
         self.async_set_updated_data(
-            AirconSnapshot(resources, missing, self.data.received)
+            AirconSnapshot(resources, missing, self.data.received, self.data.sources)
         )
 
     # Diagnostics
@@ -770,6 +982,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 ("advanced", resources.get(ADVANCED_FUNCTIONS)),
             )
         }
+        sources = self.data.sources
         return {
             "profile": "pointt_air_conditioner",
             "write_support": True,
@@ -795,6 +1008,19 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 path for path in resources if self.control_ready(path)
             ),
             "function_references": functions,
+            # #187: how each list answered, how many members it named and
+            # carried with a value (types and field names only, no values),
+            # when it was last read, and where each member's reading came from.
+            "lists": self._list_diagnostics(),
+            "value_sources": {
+                "list": sorted(path for path in sources if path in resources),
+                "own_path": sorted(
+                    path
+                    for path in LISTED_PATHS
+                    if path in resources and path not in sources
+                ),
+            },
+            "own_path_reads": list(self._leaf_paths),
             "active_program_read": len(resources) < len(self.data.resources),
             "programs_read": len(self.program_paths()),
             "program_edit_issues": self._program_issues(),
@@ -805,6 +1031,30 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             # masked paths and fixed codes, no values or programs.
             "write_traces": self.write_traces.as_dict(),
         }
+
+    def _list_diagnostics(self) -> dict[str, object]:
+        report: dict[str, object] = {}
+        for listing, name in LIST_NAMES.items():
+            resource = self.data.resources.get(listing)
+            carried = [
+                reference.resource
+                for reference in (resource.references if resource else ())
+                if reference.resource is not None
+            ]
+            read_at = self._lists_read.get(listing)
+            report[name] = {
+                "state": self._list_states.get(listing, "not_read"),
+                "references": len(resource.references) if resource else None,
+                "with_value": len(carried),
+                "types": sorted(
+                    {item.metadata.resource_type or "none" for item in carried}
+                ),
+                "unknown_fields": sorted(
+                    {field for item in carried for field in item.unknown_fields}
+                )[:20],
+                "read_at": read_at.isoformat(timespec="seconds") if read_at else None,
+            }
+        return report
 
     def _program_issues(self) -> list[str]:
         """Why each program cannot be changed (``editable`` otherwise);
