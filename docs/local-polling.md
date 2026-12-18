@@ -308,7 +308,13 @@ not count towards two in a row, so two such paths that are due together pause
 it at most once. Timeouts use five, 15, 60 minutes
 and then a day. These retries still need a discovery slot. Access failures use
 60, 120, 300 and then 600 seconds through the shared persistent budget, also
-after a 429. A longer Retry-After is kept up to 24 hours (see
+after a 429; a connection failure or a timeout before an answer (reason
+`connection`) stays at 300 seconds from its third step on (#186). When a pause
+ends, a single read probes the gateway, whatever the track; both tracks read
+again only after a read succeeded, and until then the access still reports
+`paused` (with the reason of the pause that ended), so the recovery, its log
+line and *Gateway reachable* follow a successful read, not the end of a pause.
+The same holds after a pause another reader of the gateway started. A longer Retry-After is kept up to 24 hours (see
 [cloud pauses](cloud-pauses.md)); a short or zero one does not stop the
 growing pause. When both running reads fail together (an
 unreachable gateway), the read that started before the pause counts as the

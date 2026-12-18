@@ -1058,6 +1058,44 @@ gespeicherten Token mit dem neu bestätigten Zertifikat an das Gerät; der Dialo
 warnt vorher davor, wähle es also nur, wenn du sicher bist, dass es dein eigenes
 Gateway ist.
 
+### Der lokale Zugang pausiert immer wieder
+
+<a id="the-local-access-pauses-again-and-again"></a>
+
+Ein lokaler K40/MX400-Zugang pausiert seine Lesevorgänge, wenn das Gateway
+nicht rechtzeitig antwortet oder die Verbindung ablehnt: 60 Sekunden, dann 120,
+dann 300 Sekunden für jeden weiteren Fehlschlag in Folge; eine
+Anfragebegrenzung (HTTP 429) oder ein Serverfehler kann bis 600 Sekunden
+wachsen. Endet eine Pause, prüft ein einzelner Lesevorgang das Gateway. Erst
+wenn er gelingt, gilt der Zugang wieder als verfügbar (Protokollzeile *The local
+access is available again after N s*, **Gateway erreichbar** an), und beide
+Lesespuren lesen wie gewohnt. Werte bleiben drei Intervalle lang gültig, eine
+kurze Pause zeigt also keine Lücke.
+
+Häufige Pausen mit dem Grund `connection` (Attribut `local_pause_reason` von
+**Gateway erreichbar**) kommen meist vom Netzwerk zwischen Home Assistant und
+dem Gateway, sehr oft von einer schwachen WLAN-Verbindung des Gateways: Prüfe
+Signalstärke und Wiederholungen im Router oder Access Point. Am meisten helfen
+ein Signal besser als etwa -65 dBm, ein Access Point oder Mesh-Knoten näher am
+Gateway, ein fester 2,4-GHz-Kanal (1, 6 oder 11, 20 MHz breit) oder ein
+Netzwerkkabel, wo die Installation es erlaubt. Die Diagnose zeigt ohne
+zusätzliche Anfrage, wo eine Verbindung scheiterte, unter
+`connections[].local[]` in `failure_stages` und `recent_failures` (siehe
+[Diagnose](diagnostics.de.md)):
+
+| Stufe | Bedeutung |
+|---|---|
+| `tcp_connect` | Keine TCP-Verbindung: Das Gateway antwortete nicht rechtzeitig, lehnte ab oder war nicht erreichbar. Meist das Netzwerk oder ein ausgelastetes oder neu startendes Gateway. |
+| `tls_handshake` | TCP verbunden, aber die verschlüsselte Verbindung kam nicht rechtzeitig zustande. Meist Paketverlust auf einer schwachen Verbindung. |
+| `certificate` | Das Gateway zeigte ein anderes Zertifikat. Der Zugang stoppt, siehe [Das Zertifikat des lokalen Gateways hat sich geändert](#the-local-gateway-certificate-changed). |
+| `request_timeout` | Die Anfrage wurde gesendet, und keine Antwort kam rechtzeitig. |
+| `response` | Die Antwort begann, brach aber ab. |
+
+Das Debug-Protokoll der Integration nennt jeden fehlgeschlagenen Lesevorgang mit
+Stufe und Dauer und jede Pause mit Länge und Grund. Ein Neuladen oder eine
+Konfigurationsänderung ist nicht nötig: Der Zugang erholt sich von selbst,
+sobald das Gateway wieder antwortet.
+
 ### Die gespeicherte Konfiguration kann nicht gelesen werden
 
 Startet der Eintrag nicht und meldet, dass seine gespeicherte Konfiguration

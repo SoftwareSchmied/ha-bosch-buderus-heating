@@ -5,6 +5,14 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local access (K40/MX400): faster and calmer recovery on a weak link (#186):** after a pause, the local access recovered more slowly than the gateway did and often paused again at once. When a pause ends, a single read now checks the gateway, and only after it succeeds do both read tracks read again; before, two reads started together, and when one of them got no answer in time the access paused again although the other one had been answered. After a timeout or a refused connection at the gateway's only address, the next read goes straight to the same address without a separate certificate check; that check had only two seconds, which a slow handshake on a weak Wi-Fi link exceeded, and it now gets the time of a read when it is still needed (first read, another address, a TLS error). The certificate stays pinned as strictly as before: every new connection checks the full certificate's SHA-256 before the token is sent, and another certificate still stops the access. Connection failures now pause for 60, 120 and then at most 300 seconds instead of up to 600 seconds; rate limits and server errors keep their longer pauses. *Gateway reachable*, the log line "available again after N s" and the pause counter in the diagnostics now follow the first successful read, not the end of a pause, so one outage shows as one pause. Thank you very much, lalavtata-rgb, for the very thorough report in #186 with diagnostics, gateway history and log excerpts; it showed the two-second certificate checks and the parallel reads behind most of the pauses. I tested this with real polling cycles against a simulated gateway on the loopback interface that accepts connections but does not answer the TLS handshake, drops connection attempts, answers the handshake late, or comes back with another certificate, and replayed the pause timeline of 17 December from the report; it has not run against a gateway on a weak Wi-Fi link yet.
+
+### Added
+
+- **Diagnostics: the stage of a failed local connection (#186):** the read health of each K40/MX400 local access now shows where failed connections failed: `tcp_connect`, `tls_handshake`, `certificate`, `request_timeout` or `response`, counted in `failure_stages` and with the last ten cases (time, failure code, connection kind, whether the certificate check ran, duration) in `recent_failures`. The stage comes from what the read itself reached; no further request is sent for it. The debug log names each failed read with its stage and each pause with its length and reason. The setup guide has a new troubleshooting section on repeated pauses with notes on Wi-Fi. The diagnostics use schema 56.
+
 ## [0.9.5-beta.2] - 2026-12-13
 
 > [!IMPORTANT]
