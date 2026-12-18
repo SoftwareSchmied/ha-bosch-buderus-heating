@@ -774,3 +774,54 @@ async def test_an_answer_of_the_gateway_ends_the_probe(
             assert service.budget.pause_reason == "service_unavailable"
     finally:
         await service.close()
+
+
+# ------------- RV095B3: direct reads wait for the probe (recordings, system)
+
+
+async def test_a_direct_read_waits_for_the_probe_read(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    service, client, _gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    source = managed_local.LocalSource(
+        SimpleNamespace(closed=False),
+        "local",
+        SimpleNamespace(to_data=lambda: {"locator": {"value": "gateway"}}),
+    )
+    source.service, source.client = service, client
+    source.context = SimpleNamespace(configuration_current=True)
+    monkeypatch.setattr(managed_local, "PROBE_WAIT_SECONDS", 0.01)
+    reads = Concurrency(client)
+    try:
+        assert source._probe_wait(LIVE[0]) is None
+        front.set("tls_hang")
+        await _until_paused(run)
+        # The pause ends; the probe read starts and hangs in the handshake.
+        clock.advance(service.budget.pause_seconds + 0.01)
+        service.wake()
+        for _ in range(50):
+            await asyncio.sleep(0)
+            if service._workers:
+                break
+        assert len(service._workers) == 1 and service.budget.pause_seconds == 0
+        assert service.probing
+        # The access still counts as paused, with the reason of the pause, for
+        # the managed source as well (attribute of *Gateway reachable*).
+        assert source.pause_reason == "connection"
+        reads.reset()
+        result = await source.read_explicit(LIVE[0])
+        assert result is not None and result.state is ReadState.DEFERRED
+        assert result.problem == ReadProblem.BUSY
+        assert await source.read_system() == "busy"
+        # No second read went to the gateway beside the probe.
+        assert reads.most == 1
+        await run.idle()
+        front.set("up")
+        await run.run(service.budget.pause_seconds + 0.01)
+        assert service.condition is LocalCondition.READY
+        assert not service.probing and source.pause_reason is None
+        assert source._probe_wait(LIVE[0]) is None
+    finally:
+        await service.close()

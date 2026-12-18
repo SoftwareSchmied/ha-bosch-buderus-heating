@@ -50,7 +50,13 @@ from .local_probe import (
     TransportFailure,
     assess_local_probe,
 )
-from .local_read import RESPONSE_PHASES, LocalReadClient, ReadResult, ReadState
+from .local_read import (
+    RESPONSE_PHASES,
+    LocalReadClient,
+    ReadProblem,
+    ReadResult,
+    ReadState,
+)
 from .local_selection import (
     UNUSED_SIGNAL_PERIOD,
     paired_cloud_interval,
@@ -70,6 +76,9 @@ SYSTEM_READ_ATTEMPTS = 6
 SYSTEM_READ_WAIT_SECONDS = 4.0
 # Within the comparison's 30 s limit, so a busy access is reported as busy.
 SYSTEM_READ_SECONDS = 20.0
+# #186: how long a direct read waits before it looks again while the polling
+# service probes the gateway after a pause.
+PROBE_WAIT_SECONDS = 2.0
 # A start that failed on the stored local pauses is tried again after these.
 START_RETRY = (60.0, 120.0, 240.0, 480.0, 900.0)
 # B01: the start check stops for good only on these problems (and on another
@@ -317,8 +326,9 @@ class LocalSource:
 
         Uses the running client and its read limits; the answer must still
         belong to the verified gateway. While the regular reads hold the
-        access, the read waits for its turn a few times; ``"busy"`` if it
-        never gets one. None when the source is not running, paused,
+        access or probe the gateway after a pause (#186), the read waits for
+        its turn a few times; ``"busy"`` if it never gets one. None when
+        the source is not running, paused,
         unreachable or the answer is not a complete system record.
         """
         client = self.client
@@ -329,9 +339,10 @@ class LocalSource:
         locator = cast(dict[str, Any], self.binding.to_data()["locator"])
         reader = _IdentityClient(client, str(locator["value"]))
         deadline = monotonic() + SYSTEM_READ_SECONDS
+        request = request_for_path("/system/basicInfo")
         for attempt in range(SYSTEM_READ_ATTEMPTS):
             try:
-                result = await reader.read(request_for_path("/system/basicInfo"))
+                result = self._probe_wait(request) or await reader.read(request)
             except StaleLocalRequest:
                 return None
             except asyncio.CancelledError:
@@ -369,8 +380,9 @@ class LocalSource:
         """Read one resource on request of a feature (the recordings).
 
         Uses the running client and its limits like ``read_system``: while
-        the regular reads hold the access, it waits for its turn a few times
-        and then returns the deferred result. Never retried after an answer.
+        the regular reads hold the access or probe the gateway after a pause
+        (#186), it waits for its turn a few times and then returns the
+        deferred result. Never retried after an answer.
         None when the source is not running or was closed during the read.
         """
         client = self.client
@@ -380,7 +392,7 @@ class LocalSource:
         result: ReadResult | None = None
         for attempt in range(SYSTEM_READ_ATTEMPTS):
             try:
-                result = await client.read(request)
+                result = self._probe_wait(request) or await client.read(request)
             except StaleLocalRequest:
                 return None
             except asyncio.CancelledError:
@@ -401,6 +413,21 @@ class LocalSource:
             if not self.current():
                 return None
         return result if self.current() else None
+
+    def _probe_wait(self, request: ReadRequest) -> ReadResult | None:
+        """#186: while the polling service probes the gateway after a pause,
+        a direct read does not go beside its single probe read: it is busy
+        and looks again shortly. None when it may read now; during the pause
+        itself the shared budget defers it as before."""
+        service = getattr(self, "service", None)
+        if getattr(service, "probing", False) is not True:
+            return None
+        return ReadResult(
+            request,
+            ReadState.DEFERRED,
+            problem=ReadProblem.BUSY,
+            retry_after_seconds=PROBE_WAIT_SECONDS,
+        )
 
     def current(self) -> bool:
         return (
