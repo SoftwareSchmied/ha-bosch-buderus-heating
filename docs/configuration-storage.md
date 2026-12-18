@@ -505,7 +505,7 @@ storage transition. Local product access is not enabled.
 
 ## Local access is read-only
 
-The [official K40/MX400 documentation](https://github.com/bosch-home-comfort/api-docs/blob/main/docs/k-40-rf.md)
+The [official K40/MX400 Open Local API specification](https://github.com/bosch-home-comfort/api-docs/blob/9b278213c8bdde530615a903338874babcdb5d71/openapi/k40-local.yaml)
 describes the current local appliance API as read-only. The local storage shape
 requires `open_api.read`; storing additional metadata does not grant a local
 appliance write operation. Creating an access token is a separate authentication
