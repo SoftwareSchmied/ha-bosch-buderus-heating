@@ -747,7 +747,13 @@ class LocalSource:
         """
         service = self.service
         if service is not None:
-            return service.budget.pause_reason
+            reason = service.budget.pause_reason
+            if reason is None:
+                # #186: the probe read after a pause has not succeeded yet;
+                # the access still counts as paused for the same reason.
+                recovering = getattr(service, "recovering_reason", None)
+                reason = recovering if isinstance(recovering, str) else None
+            return reason
         if self._condition is LocalCondition.PAUSED and self._changes:
             reason = self._changes[-1].get("reason")
             return reason if isinstance(reason, str) else None
