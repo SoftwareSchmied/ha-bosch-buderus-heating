@@ -30,7 +30,7 @@ gateway also work with a local access only, without the cloud.
 | [**K40/K40RF**](systems/mx400-k40.md) – MX400 internet module, K40 RF Connect-Key | ✅ | ✅ | via the cloud | ✅ readings |
 | [**iCom**](systems/km200-icom.md) – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module | ✅ | ✅ | ✅ | ✅ |
 | [**K30/K30RF**](systems/mx300-k30.md) – MX300 internet module, K30 RF Connect-Key | ✅ | – | – | – |
-| [**K21/K21RF**](systems/mx300-k30.md#what-about-the-mx210-and-mx220-k21k21rf) – Connect-Key | ✅ | – | – | – |
+| [**K21/K21RF**](systems/mx300-k30.md#what-about-the-mx210-and-mx220-k21k21rf) – MX210/MX220 internet module, K21 Connect-Key | ✅ | – | – | – |
 | [**Room controllers**](systems/room-controllers.md) – TC100.2, EasyControl CT200 | ✅ | – | – | – |
 | [**Wallboxes**](pointt-wallboxes.md) – Power Charge 7000i S | ✅ | – | – | – |
 | [**Air conditioners and air care**](systems/more-devices.md) – air conditioners, dehumidifiers, air purifiers | ✅ | – | – | – |

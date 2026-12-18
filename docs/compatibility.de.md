@@ -20,7 +20,7 @@ iCom-Gateway auch nur mit einem lokalen Zugang funktionieren, ohne die Cloud.
 | [**K40/K40RF**](systems/mx400-k40.de.md) – Internetmodul MX400, Connect-Key K40 RF | ✅ | ✅ | über die Cloud | ✅ Werte |
 | [**iCom**](systems/km200-icom.de.md) – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IP-Modul von IVT/Bosch | ✅ | ✅ | ✅ | ✅ |
 | [**K30/K30RF**](systems/mx300-k30.de.md) – Internetmodul MX300, Connect-Key K30 RF | ✅ | – | – | – |
-| [**K21/K21RF**](systems/mx300-k30.de.md#was-ist-mit-mx210-und-mx220-k21k21rf) – Connect-Key | ✅ | – | – | – |
+| [**K21/K21RF**](systems/mx300-k30.de.md#was-ist-mit-mx210-und-mx220-k21k21rf) – Internetmodul MX210/MX220, Connect-Key K21 | ✅ | – | – | – |
 | [**Raumregler**](systems/room-controllers.de.md) – TC100.2, EasyControl CT200 | ✅ | – | – | – |
 | [**Wallboxen**](pointt-wallboxes.md) – Power Charge 7000i S | ✅ | – | – | – |
 | [**Klimageräte und Luft**](systems/more-devices.de.md) – Klimageräte, Luftentfeuchter, Luftreiniger | ✅ | – | – | – |
