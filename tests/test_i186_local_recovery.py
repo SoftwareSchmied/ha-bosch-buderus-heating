@@ -20,7 +20,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.bosch_buderus_heating import gateway_reachable, managed_local
+from custom_components.bosch_buderus_heating import (
+    gateway_reachable,
+    local_read,
+    managed_local,
+)
 from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating.local_api.catalog import make_request
 from custom_components.bosch_buderus_heating.local_polling.service import (
@@ -370,10 +374,12 @@ async def test_a_changed_certificate_after_a_timeout_is_still_refused(
 
 
 async def test_after_an_inspection_the_request_has_the_full_time_of_a_read(
-    keepalive_gateway, clock, front
+    keepalive_gateway, clock, front, monkeypatch
 ) -> None:
     """The first read needs the inspection and a new connection: two slow
-    handshakes of 0.25 s each fit, although together they exceed 0.4 s."""
+    handshakes of 0.25 s each fit, although together they exceed 0.4 s and
+    the margin of the inspection."""
+    monkeypatch.setattr(local_read, "INSPECTION_MARGIN", 0.05)
     transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
     front.set("slow_tls", 0.25)
     async with transport_client:
@@ -646,3 +652,24 @@ async def test_the_failure_cases_are_bounded(keepalive_gateway, clock, front) ->
             await _read(transport_client, budget, clock)
         assert len(_cases(transport_client)) == 10
         assert transport_client.health()["failure_stages"] == {"tls_handshake": 12}
+
+
+async def test_a_closed_socket_remembers_whether_tcp_stood() -> None:
+    """The socket of a new connection keeps the answer when it closes: the
+    HTTP library may close it before the failed read looks at it."""
+    server = await asyncio.start_server(lambda r, w: None, "127.0.0.1", 0)
+    address = server.sockets[0].getsockname()
+    try:
+        connected = local_read._TracedSocket(socket.AF_INET, socket.SOCK_STREAM)
+        connected.setblocking(False)
+        await asyncio.get_running_loop().sock_connect(connected, address)
+        assert connected.tcp_connected()
+        connected.close()
+        assert connected.tcp_seen is True and connected.tcp_connected()
+        unused = local_read._TracedSocket(socket.AF_INET, socket.SOCK_STREAM)
+        assert not unused.tcp_connected()
+        unused.close()
+        assert unused.tcp_seen is False and not unused.tcp_connected()
+    finally:
+        server.close()
+        await server.wait_closed()
