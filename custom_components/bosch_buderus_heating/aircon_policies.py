@@ -135,12 +135,16 @@ def operation_mode_check(
 def setpoint_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
-    """Only a plausible room temperature in Celsius."""
+    """Only a plausible room temperature in Celsius, in whole degrees.
+
+    RAC-D14: the apps send whole degrees only (they do not read the unit's
+    step); a reported finer step does not allow half degrees here either."""
     low, high = PLAUSIBLE_SETPOINT_C
     if (
         isinstance(value, bool)
         or not isinstance(value, int | float)
         or not low <= value <= high
+        or not float(value).is_integer()
     ):
         return VALUE_NOT_ALLOWED
     return None
@@ -302,9 +306,16 @@ AIRCON_NUMBER_POLICIES: Final[tuple[NumberWritePolicy, ...]] = (
     TIMER_POLICY,
 )
 
-# What a write reads together with its own path right before the PUT.
+# What a write reads together with its own path right before the PUT and
+# needs: a unit with a solar state that cannot be read now gets no mode change.
 WRITE_GUARDS: Final[Mapping[str, tuple[str, ...]]] = {
-    OPERATION_MODE: (AC_CONTROL, PV_ENABLE),
+    OPERATION_MODE: (PV_ENABLE,),
+}
+# What a write reads along without needing it (RAC-D06: the on/off state, so
+# the climate entity knows whether to switch the unit on after a mode; like
+# the apps, a mode change is never refused because of it).
+WRITE_READ_ALONG: Final[Mapping[str, tuple[str, ...]]] = {
+    OPERATION_MODE: (AC_CONTROL,),
 }
 
 # #187: the functions each list carries, as the apps read them: the apps

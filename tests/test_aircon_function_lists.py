@@ -10,10 +10,12 @@ own; the solar state, eco and sleep mode answer 404.
 """
 
 import copy
+from datetime import timedelta
 
 import pytest
 from homeassistant.components.climate.const import ClimateEntityFeature as Feature
 from homeassistant.components.climate.const import HVACMode
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.aircon import DETECTION_PATHS
 from custom_components.bosch_buderus_heating.aircon_climate import AirconClimate
@@ -56,6 +58,7 @@ from custom_components.bosch_buderus_heating.aircon_policies import (
 )
 from custom_components.bosch_buderus_heating.pointt import WriteNotConfirmed
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    InvalidPayload,
     ResourceForbidden,
 )
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
@@ -66,6 +69,7 @@ from custom_components.bosch_buderus_heating.pointt.parsers import (
 from tests.aircon_helpers import (  # noqa: F401
     FakeUnit,
     aircon_cleanup,
+    fixture,
     make_coordinator,
 )
 
@@ -420,18 +424,47 @@ async def test_the_schedule_list_carries_its_members(hass):
 
 
 async def test_unanswered_list_is_held_and_returns(hass):
+    """W1: a list without an answer in a cycle (server error, timeout) keeps
+    the last readings of its members within the validity limit of a cloud
+    reading (three polling intervals); nothing is read on its own instead."""
     coordinator, unit, _ = await make_coordinator(hass, ListUnit())
     entity = climate_of(hass, coordinator)
     unit.status[STANDARD_FUNCTIONS] = 503
     await coordinator.async_refresh()
-    # The other readings answered: the climate values of this cycle are
-    # missing, nothing is read on its own instead.
     assert coordinator.last_update_success
-    assert entity.native_target_temperature is None
+    assert entity.native_target_temperature == 22.0
+    assert entity.native_current_temperature == 21.5
+    assert entity.hvac_mode is HVACMode.COOL
+    assert coordinator.data.sources[TEMPERATURE_SETPOINT] == STANDARD_FUNCTIONS
+    report = coordinator.diagnostics()
+    assert set(report["value_sources"]["held"]) == set(STANDARD)
+    assert report["lists"]["standard"]["state"] == "unanswered"
     assert not unit.requested() & unit.forbidden
+    # A second cycle without an answer, still within the limit.
+    await coordinator.async_refresh()
+    assert entity.native_target_temperature == 22.0
+    # The list's last answer lies beyond the limit: no longer held.
+    coordinator._lists_read[STANDARD_FUNCTIONS] -= timedelta(minutes=4)
+    await coordinator.async_refresh()
+    assert entity.native_target_temperature is None
+    assert entity.hvac_mode is None
+    assert coordinator.diagnostics()["value_sources"]["held"] == []
     del unit.status[STANDARD_FUNCTIONS]
     await coordinator.async_refresh()
     assert entity.native_target_temperature == 22.0
+    assert coordinator.diagnostics()["value_sources"]["held"] == []
+
+
+async def test_a_list_refused_after_a_reading_is_not_held(hass):
+    """W1: an explicit refusal of the list (403) is an answer: its members
+    are read on their own (refused here as well), nothing is held."""
+    coordinator, unit, _ = await make_coordinator(hass, ListUnit())
+    unit.status[STANDARD_FUNCTIONS] = 403
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert climate_of(hass, coordinator).native_target_temperature is None
+    assert coordinator.diagnostics()["value_sources"]["held"] == []
+    assert coordinator.data.missing[TEMPERATURE_SETPOINT] == "http_403"
 
 
 async def test_whole_cycle_without_answer_holds_the_values(hass):
@@ -535,6 +568,75 @@ async def test_climate_mode_on_a_switched_off_unit_of_187(hass):
     assert not unit.requested() & unit.forbidden
 
 
+class ModeShownOnlyWhileOn(ListUnit):
+    """K1: a switched-off unit that reports a mode set while off only once it
+    runs (``ever=False``: not even then)."""
+
+    def __init__(self, *, ever=True):
+        super().__init__()
+        self.set(AC_CONTROL, value="off")
+        self.ever = ever
+        self.shown_while_off = self.resources[OPERATION_MODE]["value"]
+
+    def payload(self, path):
+        payload = super().payload(path)
+        running = self.resources[AC_CONTROL]["value"] == "on"
+        if path == STANDARD_FUNCTIONS and not (running and self.ever):
+            for reference in payload["references"]:
+                if reference.get("id") == OPERATION_MODE:
+                    reference["value"] = self.shown_while_off
+        return payload
+
+
+async def test_a_mode_shown_only_once_the_unit_runs_still_switches_it_on(hass):
+    coordinator, unit, _ = await make_coordinator(hass, ModeShownOnlyWhileOn())
+    entity = climate_of(hass, coordinator)
+    assert entity.hvac_mode is HVACMode.OFF
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    # The mode stayed unconfirmed while off; the unit is switched on anyway
+    # and then shows the mode: no error, one PUT each.
+    assert unit.puts == [(OPERATION_MODE, "heat"), (AC_CONTROL, "on")]
+    assert entity.hvac_mode is HVACMode.HEAT
+    assert not unit.requested() & unit.forbidden
+
+
+async def test_a_mode_not_shown_after_switching_on_is_unconfirmed(hass):
+    coordinator, unit, _ = await make_coordinator(
+        hass, ModeShownOnlyWhileOn(ever=False)
+    )
+    entity = climate_of(hass, coordinator)
+    with pytest.raises(HomeAssistantError) as caught:
+        await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert caught.value.translation_key == "aircon_write_not_confirmed"
+    # Nothing is sent twice; the unit runs and shows its mode as it reports it.
+    assert unit.puts == [(OPERATION_MODE, "heat"), (AC_CONTROL, "on")]
+    assert coordinator.value(AC_CONTROL) == "on"
+    assert entity.hvac_mode is HVACMode.COOL
+
+
+async def test_an_unconfirmed_mode_on_a_running_unit_switches_nothing(hass):
+    unit = ListUnit()
+    unit.apply_puts = False
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    before = len(unit.bulk_calls)
+    with pytest.raises(HomeAssistantError) as caught:
+        await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
+    assert caught.value.translation_key == "aircon_write_not_confirmed"
+    assert unit.puts == [(OPERATION_MODE, "heat")]
+    # Only the fresh reading before the PUT: no further reading of the mode.
+    assert len(unit.bulk_calls) == before + 1
+
+
+async def test_a_mode_on_a_unit_that_cannot_be_switched_on_is_sent_alone(hass):
+    """W2 (N08): on/off not writable: the mode is sent like in the apps, the
+    unit is not switched on and nothing is refused."""
+    unit = ListUnit()
+    unit.set(AC_CONTROL, value="off", writeable=0)
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == [(OPERATION_MODE, "heat")]
+
+
 async def test_a_writable_flag_in_the_list_decides(hass):
     unit = ListUnit()
     unit.set(FAN_SPEED, writeable=0)
@@ -572,6 +674,79 @@ async def test_only_the_two_programs_of_the_apps_are_read(hass):
     assert not any(path.endswith("program3") for path in cycle)
 
 
+# Decisions without a test before (W2)
+
+
+async def test_a_solar_list_without_the_solar_state_reads_it_on_its_own(hass):
+    """A readable solar list that does not carry ``/pv/enable``: the solar
+    state is read on its own path, so auto and heat stay locked while it is
+    on."""
+    unit = ListUnit()
+    unit.resources["/pv/surplusAvailable"] = {
+        "id": "/pv/surplusAvailable",
+        "type": "stringValue",
+        "value": "off",
+    }
+    unit.members[PV_LIST] = ("/pv/surplusAvailable",)
+    unit.resources[PV_ENABLE] = {**fixture()["resources"][PV_ENABLE], "value": "on"}
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    assert coordinator._list_states[PV_LIST] == "read"
+    assert PV_ENABLE in coordinator._leaf_paths
+    assert coordinator.value(PV_ENABLE) == "on"
+    entity = climate_of(hass, coordinator)
+    for mode in (HVACMode.HEAT, HVACMode.HEAT_COOL):
+        with pytest.raises(ServiceValidationError) as caught:
+            await entity.async_set_hvac_mode(mode)
+        assert caught.value.translation_key == "aircon_pv_mode_blocked"
+    assert unit.puts == []
+    await entity.async_set_hvac_mode(HVACMode.DRY)
+    assert unit.puts == [(OPERATION_MODE, "dry")]
+
+
+async def test_a_schedule_list_without_the_configuration_reads_it_on_its_own(hass):
+    unit = ListUnit(schedule_list=True)
+    unit.members[SCHEDULE_LIST] = (SCHEDULE_ENABLED, ACTIVE_PROGRAM, TEMPORARY_SETTING)
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    assert coordinator.resource(SCHEDULE_CONFIGURATION) is not None
+    assert SCHEDULE_CONFIGURATION in coordinator._leaf_paths
+    assert coordinator.data.sources[ACTIVE_PROGRAM] == SCHEDULE_LIST
+
+
+class UnreadableScheduleList(ListUnit):
+    """The schedule list answers 200 with a body that is no list."""
+
+    async def get_resources_bulk(self, gateway_id, paths, **kwargs):
+        results = await super().get_resources_bulk(gateway_id, paths, **kwargs)
+        return tuple(
+            BatchItemResult(
+                gateway_id, item.path, 200, None, error=InvalidPayload("no list")
+            )
+            if item.path == SCHEDULE_LIST
+            else item
+            for item in results
+        )
+
+
+async def test_a_list_answer_that_is_no_list_falls_back_to_single_readings(hass):
+    coordinator, _unit, _ = await make_coordinator(
+        hass, UnreadableScheduleList(schedule_list=True)
+    )
+    assert coordinator._list_states[SCHEDULE_LIST] == "refused"
+    assert ACTIVE_PROGRAM in coordinator._leaf_paths
+    assert coordinator.value(ACTIVE_PROGRAM) == "program1"
+
+
+async def test_a_member_read_on_its_own_stays_when_its_list_is_unanswered(hass):
+    coordinator, unit, _ = await make_coordinator(hass, ListUnit())
+    await coordinator.async_refresh()
+    assert ACTIVE_PROGRAM in coordinator._leaf_paths
+    unit.status[SCHEDULE_LIST] = 503
+    await coordinator.async_refresh()
+    assert coordinator._list_states[SCHEDULE_LIST] == "unanswered"
+    assert ACTIVE_PROGRAM in unit.bulk_calls[-1]
+    assert coordinator.value(ACTIVE_PROGRAM) == "program1"
+
+
 # Diagnostics (F4)
 
 
@@ -589,6 +764,13 @@ async def test_diagnostics_tell_where_each_value_came_from(hass):
     assert ROOM_TEMPERATURE not in report["value_sources"]["own_path"]
     assert PV_ENABLE in report["own_path_reads"]
     assert "http_403" not in report["missing_paths"].values()
+    # K8: the metadata of each member, without values.
+    setpoint = lists["standard"]["members"]["temperatureSetpoint"]
+    assert (setpoint["unit"], setpoint["min"], setpoint["max"]) == ("C", 16.0, 30.0)
+    assert setpoint["writeable"] and setpoint["has_value"]
+    assert lists["standard"]["members"]["operationMode"]["options"] >= 2
+    assert set(lists["advanced"]["members"]) >= {"timers/on", "setbackMode"}
+    assert report["value_sources"]["held"] == []
     text = repr(report)
     for value in ("cool", "22.0", "21.5", "center"):
         assert value not in text

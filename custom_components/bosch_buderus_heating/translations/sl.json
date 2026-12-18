@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Ta nastavitev velja samo za sončno polnjenje. Najprej preklopite način polnjenja na sončno. Ta sprememba ni bila poslana."
     },
-    "aircon_switched_off": {
-      "message": "Klimatska naprava je izklopljena. Najprej jo vklopite, nato spremenite način. Nič ni bilo poslano."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klimatska naprava deluje v solarnem načinu, zato načina samodejno in ogrevanje nista na voljo. Najprej izklopite solarni način (stikalo »Solarno delovanje«, kjer je na voljo). Nič ni bilo poslano."
     },

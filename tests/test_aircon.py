@@ -251,12 +251,18 @@ async def test_setpoint_outside_limits_or_grid_is_refused_unsent(hass, value):
     assert coordinator.writes_refused == 1
 
 
-async def test_reported_half_degree_step_allows_half_degrees(hass):
+async def test_reported_half_degree_step_still_takes_whole_degrees(hass):
+    """RAC-D14: the apps send whole degrees only, whatever step the unit
+    reports."""
     unit = FakeUnit()
     unit.set(TEMPERATURE_SETPOINT, stepSize=0.5)
     coordinator, _, _ = await make_coordinator(hass, unit)
-    await coordinator.async_write(TEMPERATURE_SETPOINT, 22.5, SETPOINT_POLICY)
-    assert unit.puts == [(TEMPERATURE_SETPOINT, 22.5)]
+    with pytest.raises(ContractRejected) as err:
+        await coordinator.async_write(TEMPERATURE_SETPOINT, 22.5, SETPOINT_POLICY)
+    assert err.value.reason == "aircon_value_not_allowed"
+    assert unit.puts == []
+    await coordinator.async_write(TEMPERATURE_SETPOINT, 23, SETPOINT_POLICY)
+    assert unit.puts == [(TEMPERATURE_SETPOINT, 23.0)]
 
 
 async def test_plausibility_limits_wide_metadata(hass):

@@ -76,7 +76,11 @@ without a value, or every member of a list the unit does not offer (403,
 404), is read on its own path instead, in a second request the first time and
 then together with the lists. A function the readable function list does not
 name is not offered by the unit and is not read. A path the unit does not
-answer leaves its function out. When the unit answers
+answer leaves its function out. A list that gets no answer in one cycle
+(server error, timeout) while the other paths answer keeps the last readings
+of its members for up to three polling intervals after its last answer, like
+every other cloud reading; a list the unit refuses (403, 404) keeps nothing.
+When the unit answers
 no path at all (offline), every entity becomes unavailable. A request that fails
 without an answer (no connection, timeout, server error, request limit) is held
 over a short blip like every other cloud family: the entities keep their last
@@ -109,19 +113,21 @@ untested on a real installation.
   none and never offered), and the preset `eco`. The room and target
   temperature are in Celsius, also when the unit reports no unit (as in the
   apps); a temperature reported in another unit is not shown. The target
-  temperature uses the reported limits and step (1 °C without a step) and is
+  temperature uses the reported limits and moves in whole degrees like in the
+  apps (a coarser reported step stays), and is
   offered while the unit reports it as writable and the value lies within the
   limits; a value set in °F goes to the nearest step. Choosing a mode on a
   switched-off unit sets the mode and then switches the unit on (two
-  changes, the mode first); a unit without an on/off setting has only its
-  modes. There is no `hvac_action`: a mode does not show whether the
+  changes, the mode first); a unit without a writable on/off setting only
+  gets the mode. There is no `hvac_action`: a mode does not show whether the
   compressor runs.
 - **Extra controls** exist only when the unit reports their path as writable
   and, for the functions, lists them in `standardFunctions` or
   `advancedFunctions`. Ionizer and similar functions that cannot be switched
   over PointT are never created.
 - **Timers:** in minutes (also when the unit reports no unit), only in steps
-  of 30 minutes from the reported minimum, or 0 to stop. A timer can switch the unit on or off later without anyone present.
+  of 30 minutes from the reported minimum, or 0 to stop. A timer can switch
+  the unit on or off later without anyone present.
 - **Frost-protection heating** keeps heating while the unit is otherwise off.
 - **Schedules:** switching the schedule on or off, choosing the active
   program and ending a temporary change. The switch points of the active
@@ -173,9 +179,10 @@ When the previous day ends with the unit on, the written week holds an explicit
 
 ## Changes
 
-Each action writes exactly one path: a fresh reading (and of power and solar
+Each change writes exactly one path: a fresh reading (and of power and solar
 state for a mode change), exactly one PUT on the function's own path, a
-read-back after 1, 2, 4 and 8 seconds, never a second PUT. For a function
+read-back after 1, 2, 4 and 8 seconds, never a second PUT. Choosing a mode on
+a switched-off unit makes two changes (see below). For a function
 taken from a list, the fresh reading and the read-back read that list again,
 as the apps reload the list after a change; the function's own path is only
 written. Values outside the reported limits,
@@ -185,7 +192,10 @@ removes the control.
 
 - **Mode change while switched off:** sent like in the apps; the climate
   entity then switches the unit on with a second change, so it starts in the
-  chosen mode. If the mode is not confirmed, the unit is not switched on.
+  chosen mode. A unit that shows a mode set while off only once it runs is
+  switched on all the same, and the mode is read once more; if it still
+  differs, the change is reported as not confirmed. A missing on/off reading
+  does not block a mode change; the unit is then not switched on.
 - **Mode with a temperature in one call:** refused; change them separately.
 - **Solar operation:** while `/pv/enable` reads `on`, the modes auto and heat
   are refused. Without a readable solar state nothing is
@@ -207,9 +217,11 @@ offered controls, the number of listed functions, whether the active program
 was read and the count of sent and refused changes. `lists` tells for each
 list (`standard`, `advanced`, `schedule`, `solar`) how it answered
 (`read`, `refused`, `unanswered`), how many members it names and carries
-with a value, their types and unknown field names, and when it was last read;
-`value_sources` names the paths taken from a list and those read on their
-own, `own_path_reads` the paths read on their own in every cycle. `programs_read` counts
+with a value, their types and unknown field names, when it was last read and,
+in `members`, for each member it carries its type, unit, limits, step, write
+flag, number of options and whether a value came along (not the value);
+`value_sources` names the paths taken from a list, those read on their
+own and those `held` from a list without an answer, `own_path_reads` the paths read on their own in every cycle. `programs_read` counts
 the programs with a current reading, `program_edit_issues` lists why they
 cannot be changed (for example `program_configuration_missing`,
 `program_limits_missing`,
@@ -303,7 +315,12 @@ Liste, die das Gerät nicht anbietet (403, 404), werden stattdessen über ihren
 eigenen Pfad gelesen, beim ersten Mal in einem zweiten Abruf, danach zusammen
 mit den Listen. Eine Funktion, die die lesbare Funktionsliste nicht nennt,
 bietet das Gerät nicht an; sie wird nicht gelesen. Ein Pfad, den das Gerät
-nicht beantwortet, lässt seine Funktion weg. Beantwortet das Gerät gar keinen Pfad (offline),
+nicht beantwortet, lässt seine Funktion weg. Eine Liste, die in einem Zyklus
+keine Antwort erhält (Serverfehler, Zeitüberschreitung), während die anderen
+Pfade antworten, behält die letzten Werte ihrer Einträge bis zu drei
+Abrufintervalle nach ihrer letzten Antwort, wie jeder andere Cloud-Messwert;
+eine Liste, die das Gerät ablehnt (403, 404), behält nichts. Beantwortet das
+Gerät gar keinen Pfad (offline),
 werden alle Entitäten nicht verfügbar. Ein Abruf, der ohne Antwort scheitert
 (keine Verbindung, Zeitüberschreitung, Serverfehler, Anfragelimit), wird wie
 bei jeder anderen Cloud-Familie über eine kurze Störung hinweg gehalten: Die
@@ -336,23 +353,25 @@ echten Anlage ungetestet.
   horizontale Lamellen mit den eigenen Stellungen des Geräts (bei einem Gerät
   mit nur Ein/Aus die Standardwerte `on`/`off`; eine leere Stellung wird als
   keine gezeigt und nie angeboten) und die Voreinstellung `eco`. Raum- und
-  Solltemperatur sind in Celsius, auch wenn das Gerät keine Einheit meldet (wie
-  in den Apps); eine in einer anderen Einheit gemeldete Temperatur wird nicht
-  gezeigt. Die Solltemperatur verwendet die gemeldeten Grenzen und die
-  Schrittweite (1 °C ohne Schrittweite) und wird angeboten, solange das Gerät
+  Solltemperatur sind in Celsius, auch wenn das Gerät keine Einheit meldet (so
+  halten es auch die Apps); eine in einer anderen Einheit gemeldete Temperatur wird nicht
+  gezeigt. Die Solltemperatur verwendet die gemeldeten Grenzen und geht, wie bei
+  den Apps, in ganzen Grad (eine gröbere gemeldete Schrittweite bleibt) und wird
+  angeboten, solange das Gerät
   sie als beschreibbar meldet und der Wert innerhalb der Grenzen liegt; ein in
   °F gesetzter Wert wird auf den nächsten Schritt gelegt. Eine Betriebsart, die
   bei ausgeschaltetem Gerät gewählt wird, wird gesetzt und das Gerät danach
   eingeschaltet (zwei Änderungen, zuerst die Betriebsart); ein Gerät ohne
-  Ein/Aus-Einstellung hat nur seine Betriebsarten. Es gibt kein
+  beschreibbare Ein/Aus-Einstellung erhält nur die Betriebsart. Es gibt kein
   `hvac_action`: Eine Betriebsart zeigt nicht, ob der Kompressor läuft.
 - **Zusätzliche Bedienelemente** gibt es nur, wenn das Gerät ihren Pfad als
   beschreibbar meldet und, bei den Funktionen, sie in `standardFunctions` oder
   `advancedFunctions` aufführt. Ionisator und ähnliche Funktionen, die sich
   über PointT nicht schalten lassen, werden nie angelegt.
 - **Timer:** in Minuten (auch wenn das Gerät keine Einheit meldet), nur in
-  Schritten von 30 Minuten ab dem gemeldeten Minimum, oder 0 zum Stoppen. Ein Timer kann das Gerät später ein- oder ausschalten, ohne dass
-  jemand anwesend ist.
+  Schritten von 30 Minuten ab dem gemeldeten Minimum, oder 0 zum Stoppen. Ein
+  Timer kann das Gerät später ein- oder ausschalten, ohne dass jemand
+  anwesend ist.
 - **Frostschutz-Heizen** heizt weiter, während das Gerät sonst aus ist.
 - **Zeitprogramme:** das Zeitprogramm ein- oder ausschalten, das aktive
   Programm wählen und eine temporäre Abweichung beenden. Die Schaltpunkte des
@@ -407,10 +426,11 @@ geschriebene Woche für diesen Tag ein ausdrückliches `off` um 00:00.
 
 ### Änderungen
 
-Jede Aktion schreibt genau einen Pfad: ein frisches Lesen (bei einem Wechsel
+Jede Änderung schreibt genau einen Pfad: ein frisches Lesen (bei einem Wechsel
 der Betriebsart auch von Ein/Aus und Solarzustand), genau ein PUT auf den
 eigenen Pfad der Funktion, ein Rücklesen nach 1, 2, 4 und 8 Sekunden, nie ein
-zweites PUT. Bei einer Funktion aus einer Liste lesen das frische Lesen und das
+zweites PUT. Eine Betriebsart bei ausgeschaltetem Gerät ergibt zwei Änderungen
+(siehe unten). Bei einer Funktion aus einer Liste lesen das frische Lesen und das
 Rücklesen diese Liste erneut, so wie die Apps die Liste nach einer Änderung neu
 laden; der eigene Pfad der Funktion wird nur geschrieben. Werte
 außerhalb der gemeldeten Grenzen, neben der Schrittweite oder nicht in
@@ -418,10 +438,14 @@ außerhalb der gemeldeten Grenzen, neben der Schrittweite oder nicht in
 die das Gerät mit `used=false` meldet, wird abgelehnt; `available=false`
 entfernt das Bedienelement.
 
-- **Wechsel der Betriebsart bei ausgeschaltetem Gerät:** wird wie in den Apps
-  gesendet; die Klima-Entität schaltet das Gerät danach mit einer zweiten
-  Änderung ein, sodass es in der gewählten Betriebsart startet. Wird die
-  Betriebsart nicht bestätigt, wird das Gerät nicht eingeschaltet.
+- **Wechsel der Betriebsart bei ausgeschaltetem Gerät:** wird gesendet, so wie
+  die Apps es tun; die Klima-Entität schaltet das Gerät danach mit einer zweiten
+  Änderung ein, sodass es in der gewählten Betriebsart startet. Ein Gerät, das
+  eine im Aus-Zustand gesetzte Betriebsart erst im Betrieb meldet, wird
+  trotzdem eingeschaltet, und die Betriebsart wird noch einmal gelesen; weicht
+  sie dann noch ab, wird die Änderung als nicht bestätigt gemeldet. Eine
+  fehlende Ein/Aus-Lesung sperrt keinen Wechsel der Betriebsart; das Gerät wird
+  dann nicht eingeschaltet.
 - **Betriebsart mit Temperatur in einem Aufruf:** wird abgelehnt; ändere beides
   getrennt.
 - **Solarbetrieb:** Solange `/pv/enable` `on` liefert, werden die Betriebsarten
@@ -446,8 +470,11 @@ das aktive Programm gelesen wurde, und die Anzahl gesendeter und abgelehnter
 Änderungen. `lists` nennt für jede Liste (`standard`, `advanced`,
 `schedule`, `solar`), wie sie geantwortet hat (`read`, `refused`,
 `unanswered`), wie viele Einträge sie nennt und mit Wert enthält, deren Typen
-und unbekannte Feldnamen und wann sie zuletzt gelesen wurde; `value_sources`
-nennt die Pfade aus einer Liste und die einzeln gelesenen, `own_path_reads` die
+und unbekannte Feldnamen, wann sie zuletzt gelesen wurde und in `members` für
+jeden enthaltenen Eintrag Typ, Einheit, Grenzen, Schrittweite,
+Schreibkennung, Anzahl der Auswahlwerte und ob ein Wert mitkam (nicht den
+Wert); `value_sources` nennt die Pfade aus einer Liste, die einzeln gelesenen
+und die aus einer Liste ohne Antwort gehaltenen (`held`), `own_path_reads` die
 Pfade, die in jedem Zyklus einzeln gelesen werden. `programs_read` zählt die Programme mit aktuellem Messwert,
 `program_edit_issues` nennt, warum sie sich nicht ändern lassen (zum Beispiel
 `program_configuration_missing`, `program_limits_missing`,
