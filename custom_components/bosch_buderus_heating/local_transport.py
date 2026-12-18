@@ -194,9 +194,17 @@ async def _inspect(
     *,
     budget: LocalReadBudget | None = None,
     lease: BudgetLease | None = None,
+    timeout: float | None = None,
 ) -> CertificateObservation:
+    """Observe the certificate of the first peer that completes a handshake.
+
+    Each peer has ``PEER_TIMEOUT`` for the connection and the handshake;
+    with ``timeout`` (the read client, #186) the peers share that time, so a
+    single address gets as long as a read.
+    """
     _current(is_current)
     peers = await _resolve(context.endpoint)
+    peer_timeout = PEER_TIMEOUT if timeout is None else timeout / len(peers)
     if budget is not None:
         assert lease is not None
         await budget.bind_peers(peers)
@@ -207,13 +215,13 @@ async def _inspect(
         _current(is_current)
         writer: asyncio.StreamWriter | None = None
         try:
-            async with asyncio.timeout(PEER_TIMEOUT):
+            async with asyncio.timeout(peer_timeout):
                 _, writer = await asyncio.open_connection(
                     peer,
                     role.port,
                     ssl=tls,
                     server_hostname=context.endpoint.host.partition("%")[0],
-                    ssl_handshake_timeout=PEER_TIMEOUT,
+                    ssl_handshake_timeout=peer_timeout,
                 )
                 session = writer.get_extra_info("ssl_object")
                 if session is None:

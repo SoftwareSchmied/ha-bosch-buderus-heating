@@ -19,13 +19,22 @@ from contextlib import suppress
 import pytest
 
 from custom_components.bosch_buderus_heating.local_api.catalog import make_request
-from custom_components.bosch_buderus_heating.local_probe import LocalEndpoint
-from custom_components.bosch_buderus_heating.local_read import LocalReadLimits
+from custom_components.bosch_buderus_heating import local_transport as transport
+from custom_components.bosch_buderus_heating.local_probe import (
+    LocalEndpoint,
+    TransportFailure,
+)
+from custom_components.bosch_buderus_heating.local_read import (
+    LocalReadLimits,
+    ReadProblem,
+    ReadState,
+)
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from tests.test_local_api import example
-from tests.test_local_keepalive import KEEP
+from tests.test_local_keepalive import KEEP, always, reuse_client
 from tests.test_local_keepalive import keepalive_gateway as keepalive_gateway
 from tests.test_local_probe import CONTEXT
+from tests.test_local_read import REQUEST
 from tests.test_local_read import clock as clock
 from tests.test_local_transport import certificates as certificates
 from tests.test_local_transport import wire_reply
@@ -262,3 +271,102 @@ async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
         assert service._failures == 0
     finally:
         await service.close()
+
+
+# ------------------------------- F2: no extra inspection, same strict pin
+
+
+async def _client(keepalive_gateway, clock, front, responder=always):
+    _, state, binding = await keepalive_gateway(responder)
+    await front.start(LocalEndpoint.resource_port)
+    transport_client, budget = reuse_client(binding, clock, limits=LIMITS)
+    return transport_client, budget, state
+
+
+async def _read(transport_client, budget, clock):
+    clock.advance(max(budget.remaining_seconds, 1.0))
+    result = await transport_client.read(REQUEST)
+    if result.problem == ReadProblem.REUSED_CONNECTION_CLOSED:
+        # The kept connection the front dropped: read again at once, as the
+        # polling service does, over a new connection.
+        clock.advance(max(budget.remaining_seconds, 1.0))
+        result = await transport_client.read(REQUEST)
+    return result
+
+
+async def test_a_slow_handshake_no_longer_fails_the_certificate_inspection(
+    keepalive_gateway, clock, front, monkeypatch
+) -> None:
+    """The 2-second case: the separate inspection had less time than a read
+    (2 of 5 seconds, here 0.1 of 0.4); a handshake in between failed it."""
+    monkeypatch.setattr(transport, "PEER_TIMEOUT", 0.1)
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    front.set("slow_tls", 0.2)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.SUCCESS, result
+        assert transport_client.metrics.tls_inspections == 1
+        assert len(state.requests) == 1
+
+
+@pytest.mark.parametrize("mode", ["tls_hang", "tcp_timeout"])
+async def test_a_timeout_at_the_same_address_needs_no_new_inspection(
+    keepalive_gateway, clock, front, mode
+) -> None:
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    async with transport_client:
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        front.set(mode)
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.ACCESS_ERROR
+        assert result.problem == TransportFailure.TIMEOUT
+        assert budget.pause_seconds > 0
+        attempts = front.attempts()
+        front.set("up")
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        # One connection for the request only, no inspection before it.
+        assert transport_client.metrics.tls_inspections == 1
+        assert front.attempts() - attempts == 1
+        assert len(state.requests) == 2
+
+
+async def test_a_changed_certificate_after_a_timeout_is_still_refused(
+    keepalive_gateway, clock, front
+) -> None:
+    """Without the inspection the request's own pin refuses another
+    certificate before anything (the token) is sent, and the access stops."""
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    async with transport_client:
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        front.set("tls_hang")
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TIMEOUT
+        # The gateway comes back with another certificate at the same address.
+        port = LocalEndpoint.resource_port
+        _, replaced, _ = await keepalive_gateway(always, certificate=1)
+        front.target = LocalEndpoint.resource_port
+        LocalEndpoint.resource_port = port
+        front.set("up")
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.ACCESS_ERROR
+        assert result.problem == TransportFailure.TLS_CHANGED
+        assert result.http_requests == 0 and not replaced.requests
+        assert transport_client.metrics.tls_inspections == 1
+        attempts = front.attempts()
+        again = await _read(transport_client, budget, clock)
+        assert again.problem == TransportFailure.TLS_CHANGED
+        assert front.attempts() == attempts and not replaced.requests
+        assert len(state.requests) == 1
+
+
+async def test_after_an_inspection_the_request_has_the_full_time_of_a_read(
+    keepalive_gateway, clock, front
+) -> None:
+    """The first read needs the inspection and a new connection: two slow
+    handshakes of 0.25 s each fit, although together they exceed 0.4 s."""
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    front.set("slow_tls", 0.25)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.SUCCESS, result
+        assert transport_client.metrics.tls_inspections == 1

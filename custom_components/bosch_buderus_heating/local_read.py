@@ -38,6 +38,10 @@ from .local_probe import ProbeContext, TransportFailure
 from .local_transport import CertificateBinding, PortRole, StaleLocalRequest
 
 DEFAULT_FAILURE_PAUSE = 60.0
+# #186: a separate certificate inspection gets the time of a read; the read's
+# deadline then allows for it and a little more, and the request after it has
+# the full time of a read again.
+INSPECTION_MARGIN = 0.5
 # A resolved address list is used again for this long (O48). Every new
 # resolution runs the address checks; a connection failure resolves anew.
 RESOLVE_REUSE_SECONDS = 60.0
@@ -212,6 +216,8 @@ class _Attempt:
     # answer before this one was a server error.
     unconfirmed: bool = False
     after_server_error: bool = False
+    # #186: the deadline of the read, moved for a certificate inspection.
+    limit: asyncio.Timeout | None = None
 
 
 class LocalReadClient:
@@ -474,10 +480,20 @@ class LocalReadClient:
         delay: float | None = None,
     ) -> ReadResult:
         if problem not in {ReadProblem.RATE_LIMITED, ReadProblem.SERVICE_UNAVAILABLE}:
-            # The next read resolves the address and inspects the certificate
-            # again (another address, a restarted gateway); an answered
-            # request keeps the peer.
-            self._peer = None
+            # The next read resolves the address again. It inspects the
+            # certificate again (another address, a restarted gateway) unless
+            # the gateway did not answer in time or refused the connection at
+            # its only address and still has that address (#186): the request
+            # pins the same full-certificate SHA-256 before it sends anything,
+            # so the inspection would only add a handshake on a weak link. An
+            # endpoint with several addresses inspects again, so that another
+            # address can answer. An answered request keeps the peer.
+            if not (
+                problem in {TransportFailure.TIMEOUT, TransportFailure.CONNECT}
+                and self._resolved is not None
+                and self._resolved[0] == (self._peer,)
+            ):
+                self._peer = None
             self._resolved = None
         if problem in {ReadProblem.AUTH_REQUIRED, TransportFailure.TLS_CHANGED}:
             self._halted = problem
@@ -604,6 +620,10 @@ class LocalReadClient:
             self._peer = None
             self._resolved = None
         self._count(tls_inspections=1)
+        # #186: the inspection has the time of a read (formerly two seconds,
+        # which a slow handshake on a weak link exceeded); the request after
+        # it then has the full time of a read again.
+        self._extend(attempt, INSPECTION_MARGIN)
         observation = await transport._inspect(
             self._context,
             PortRole.RESOURCES,
@@ -611,9 +631,18 @@ class LocalReadClient:
             self._binding.sha256,
             budget=self._budget,
             lease=attempt.lease,
+            timeout=self._limits.timeout,
         )
+        self._extend(attempt)
         self._peer = observation.peer
         return observation.peer
+
+    def _extend(self, attempt: _Attempt, margin: float = 0.0) -> None:
+        """Give the read the time of a read (and ``margin``) from now on."""
+        if attempt.limit is not None:
+            attempt.limit.reschedule(
+                asyncio.get_running_loop().time() + self._limits.timeout + margin
+            )
 
     async def _resolve(self) -> tuple[str, ...]:
         """The endpoint's checked addresses, resolved at most once a minute."""
@@ -827,11 +856,14 @@ class LocalReadClient:
     ) -> ReadResult:
         deadline = asyncio.get_running_loop().time() + self._limits.timeout
         try:
-            async with asyncio.timeout_at(deadline):
+            async with asyncio.timeout_at(deadline) as limit:
+                attempt.limit = limit
                 try:
                     result = await self._get(request, attempt)
                     if result.state is ReadState.SUCCESS:
-                        if asyncio.get_running_loop().time() >= deadline:
+                        if asyncio.get_running_loop().time() >= (
+                            limit.when() or deadline
+                        ):
                             raise TimeoutError
                         self._count(successes=1)
                     return result
