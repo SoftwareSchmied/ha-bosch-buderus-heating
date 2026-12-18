@@ -31,8 +31,6 @@ Zuletzt aktualisiert: 2026-12-18.
 | [Bosch Compress 6000 AWM](#bosch-compress-6000-awm) | Luft-Wasser-Wärmepumpe | – | iCom-IP-Modul | Energie-Aufzeichnungen |
 | [Bosch Compress 6800i AW](#bosch-compress-6800i-aw) | Luft-Wasser-Wärmepumpe | UI 800 | K40RF | Werte, lokaler Zugang, Silent-Modus, Temperaturen |
 | [Bosch Compress 7800i LW](#bosch-compress-7800i-lw) | Sole-Wasser-Wärmepumpe | – | K40RF | Werte, lokaler Zugang, Energie |
-| [Bosch Kessel mit UI 800 (Modell nicht angegeben)](#bosch-kessel-mit-ui-800) | Kessel | UI 800 | K30RF | Werte von zwei Heizkreisen |
-| [Bosch Heizungsanlage mit K40RF (Modell nicht angegeben)](#bosch-heizungsanlage-mit-k40rf) | – | – | K40RF | lokaler Zugang |
 | [Buderus Logatherm WLW176i](#buderus-logatherm-wlw176i) | Luft-Wasser-Wärmepumpe | BC400 | MX400 (K40RF) | Werte, Bedienung, Störungen, Betrieb ohne Cloud |
 | [Buderus Logatherm WLW186i](#buderus-logatherm-wlw186i) | Luft-Wasser-Wärmepumpe | BC400 | MX400 (K40RF) | Werte, Heizung und Warmwasser bedienen, lokaler Zugang |
 | [Buderus Logatherm WLW196i](#buderus-logatherm-wlw196i) | Luft-Wasser-Wärmepumpe | – | MX300 (K30) | Werte, Urlaub, Taupunkt |
@@ -43,16 +41,8 @@ Zuletzt aktualisiert: 2026-12-18.
 | [Buderus Logamax plus GBH192i.2](#buderus-logamax-plus-gbh192i2) | Gas-Brennwertkessel | – | MX300 | Werte, Energie, Warmwasser, Störungen |
 | [Buderus Logano plus GB212](#buderus-logano-plus-gb212) | Gas-Brennwertkessel | TC100.2, RC310 | eingebautes WLAN, KM200 | Werte, Zonen, Warmwasser, lokaler Zugang |
 | [Buderus Logano G125 BE](#buderus-logano-g125-be) | Ölkessel | – | KM200 | Startzähler, Urlaub |
-| [Buderus Gasgerät (Modell nicht angegeben)](#buderus-gasgerät) | Gasgerät | – | Cloud-Konto | aktuelle Leistung |
-| [Buderus Gaskessel mit MC110 (Modell nicht angegeben)](#buderus-gaskessel-mit-mc110) | Gaskessel | – | iCom-Gateway | Werte, lokaler Zugang, Warmwasser, Energie |
-| [Buderus Gas-Brennwertkessel mit Solar (Modell nicht angegeben)](#buderus-gas-brennwertkessel-mit-solar) | Gas-Brennwertkessel | – | MX300 (K30) | Werte des Solarkreises |
-| [Buderus Wärmepumpe mit MX400 (Modell nicht angegeben)](#buderus-wärmepumpe-mit-mx400) | Wärmepumpe | – | MX400 (K40) | Werte und Bedienung von zwei Heizkreisen, Warmwasser |
-| [Buderus Heizungsanlage mit MX300 (Modell nicht angegeben)](#buderus-heizungsanlage-mit-mx300) | – | – | MX300 (K30) | Werte von zwei Heizkreisen |
-| [Buderus Heizungsanlage mit MX400 (Modell nicht angegeben)](#buderus-heizungsanlage-mit-mx400) | – | – | MX400 (K40RF) | lokaler Zugang, Cloud-Zugang |
-| [Buderus Heizungsanlage (Modell und Gateway nicht angegeben)](#buderus-heizungsanlage-gateway-nicht-angegeben) | – | – | – | Anmeldung an der Cloud |
 | [IVT Geo 600](#ivt-geo-600) | Sole-Wasser-Wärmepumpe | – | K40RF | lokaler Zugang, Werte |
 | [Junkers Supraeco T](#junkers-supraeco-t) | Sole-Wasser-Wärmepumpe | HPC400 | iCom-Gateway | Werte, lokaler Zugang |
-| [Wärmepumpe (Hersteller und Modell nicht angegeben)](#wärmepumpe-hersteller-nicht-angegeben) | Wärmepumpe | – | – | Störungsmeldungen |
 
 „–“ heißt: im Bericht nicht angegeben.
 
@@ -108,28 +98,6 @@ Zuletzt aktualisiert: 2026-12-18.
 - **Bestätigt:** Werte (Cloud und lokal), Soletemperaturen, Warmwasser,
   Energiezähler, Leistung von Verdichter und elektrischem Zuheizer, lokaler
   Zugang
-
-### Bosch Kessel mit UI 800
-
-- **Varianten:** Modell nicht angegeben, mit einem Mischermodul MM200 und zwei
-  Heizkreisen
-- **Art:** Kessel (keine Wärmepumpe), Brennstoff nicht angegeben
-- **Regler:** UI 800
-- **Gateway:** K30RF, Firmware 15.00.01
-- **Bestätigt:** Werte beider Heizkreise über die Cloud, darunter die
-  Solltemperatur, die der Absenkung des Zeitprogramms folgt (nachts 16 °C),
-  und das aktive Zeitprogramm (gemeldet von streichch in #155; warum der
-  zweite Heizkreis früher als das Zeitprogramm auf seine Komfortstufe
-  zurückgeht, wird noch geprüft)
-
-### Bosch Heizungsanlage mit K40RF
-
-- **Varianten:** Modell nicht angegeben
-- **Gateway:** K40RF, Firmware 15.00.01, mit einem Cloud-Konto bei HomeCom Easy
-- **Bestätigt:** lokaler Zugang eingerichtet und lokal gelesen (gemeldet von
-  disintegr8te in #139, zunächst mit einer eigenen Korrektur des Meldenden für
-  ein Modul ohne Seriennummer; die Integration hat diese Korrektur übernommen,
-  eine Prüfung ohne die eigene Korrektur wurde nicht gemeldet)
 
 ### Buderus Logatherm WLW176i
 
@@ -256,71 +224,6 @@ Zuletzt aktualisiert: 2026-12-18.
   fünf belegten Urlauben funktionierte, und die Meldung, dass nur fünf Urlaube
   angelegt werden können, ist richtig)
 
-### Buderus Gasgerät
-
-- **Varianten:** Modell nicht angegeben
-- **Art:** Gasgerät, ohne Gas- oder Stromzähler
-- **Gateway:** Cloud-Konto (MyBuderus)
-- **Bestätigt:** aktuelle Leistung über die Cloud (gemeldet von flame4ever in
-  #107)
-
-### Buderus Gaskessel mit MC110
-
-- **Varianten:** Modell nicht angegeben, Kesselregelung Logamatic MC110
-- **Art:** Gaskessel
-- **Gateway:** iCom-Gateway (iCom_Low_NSC_v1), Firmware 04.08.02
-- **Bestätigt:** Cloud und lokaler Zugang gleichzeitig, Warmwasserbedienung,
-  der Energieverlauf und seine Stundenwerte in der Langzeitstatistik, mit
-  getrennten Statistiken für Heizung, Warmwasser und die Summe (gemeldet von
-  rainerblum in #179; die Vollständigkeit des Verlaufs wurde noch geprüft)
-
-### Buderus Gas-Brennwertkessel mit Solar
-
-- **Varianten:** Modell nicht angegeben, mit Solarthermie
-- **Art:** Gas-Brennwertkessel
-- **Gateway:** MX300 (K30)
-- **Bestätigt:** Werte des Solarkreises (Kollektortemperatur, Temperatur unten
-  im Speicher, maximale Speichertemperatur, erreichte Höchsttemperatur,
-  Pumpenmodulation, Solarertrag), auch nach Neustarts vorhanden (gemeldet von
-  ph15ch in #48)
-
-### Buderus Wärmepumpe mit MX400
-
-- **Varianten:** Modell nicht angegeben, mit elektrischem Zuheizer und zwei
-  Heizkreisen
-- **Art:** Wärmepumpe
-- **Gateway:** MX400 (K40)
-- **Bestätigt:** Werte und Bedienung beider Heizkreise (Änderungen in der
-  Buderus-App geprüft), die Warmwassertemperaturen der verschiedenen
-  Betriebsarten angezeigt und einstellbar, in Automationen genutzt (gemeldet
-  von derderimmerlacht in #23)
-
-### Buderus Heizungsanlage mit MX300
-
-- **Varianten:** Modell nicht angegeben
-- **Gateway:** MX300 (K30), Firmware 15.00.01
-- **Bestätigt:** beide Heizkreise mit ihren Namen, ihrem Sollwert im
-  Automatikbetrieb und ihrem Zustand, Tag- und Nachttemperaturen wie am Regler
-  (gemeldet von markus1783 in #130); Raumtemperatur und Sollwerte von
-  Heizkreis 1 über die Cloud (gemeldet von ckundel2008 in #162)
-
-### Buderus Heizungsanlage mit MX400
-
-- **Varianten:** Modell nicht angegeben
-- **Gateway:** MX400 (K40RF), teils mit Firmware 16.00.01
-- **Bestätigt:** der lokale Zugang mit Firmware 16.00.01, nachdem das Gateway
-  nach seinem Firmware-Update neu gestartet worden war (gemeldet von mslacken
-  in #177); über die Cloud eingerichtet, mit den Entitäten des Heizkreises
-  (gemeldet von dgsh1000 in Diskussion #111); eine Einrichtung nur mit dem
-  lokalen Zugang, mit Firmware 16; ob sie danach lief, wurde nicht gemeldet
-  (gemeldet von yf86jtggjp-stack in #147)
-
-### Buderus Heizungsanlage, Gateway nicht angegeben
-
-- **Varianten:** Modell nicht angegeben, zwei Installationen
-- **Bestätigt:** die Anmeldung an der Cloud (gemeldet von xmaka in #127), die
-  Anmeldung und ihre Erneuerung (gemeldet von Coleslav in #49)
-
 ### IVT Geo 600
 
 - **Varianten:** Geo 612C
@@ -339,29 +242,15 @@ Zuletzt aktualisiert: 2026-12-18.
   oliw78 in #157 sieht es bisher gut aus, nachdem das private Passwort mit der
   App IVT Anywhere am Gateway gesetzt worden war)
 
-### Wärmepumpe, Hersteller nicht angegeben
-
-- **Art:** Wärmepumpe, Hersteller und Modell nicht angegeben
-- **Bestätigt:** eine Störungsmeldung mit ihren Fehlercodes und Erklärungen
-  (gemeldet von ColinFinck in Diskussion #120)
-
 ## Weitere Geräte
 
 | Modell | Art | Gateway | Bestätigt |
 |---|---|---|---|
-| [Bosch Klimageräte](#bosch-klimageräte) | Klimagerät | Cloud-Konto | Verfügbarkeit, Raumtemperatur |
 | [Bosch Dry 6000i](#bosch-dry-6000i) | Luftentfeuchter | Cloud-Konto | Bedienung |
 | [Bosch Power Charge 7000i S](#bosch-power-charge-7000i-s) | Wallbox | Cloud-Konto | Ladeverlauf, Energiezähler |
 | [Buderus Logawater Soft WE800i](#buderus-logawater-soft-we800i) | Wasserenthärter | WX100 | Werte, Zustand des Urlaubsmodus |
 | [Buderus Funk-Raumzonen RT10RF/RC10RF](#buderus-funk-raumzonen-rt10rfrc10rf) | Raumthermostat-Zonen | MX400 (K40) | Werte, Zonen-Klima, Kindersicherung |
 | [IVT Aero 807 I](#ivt-aero-807-i) | Luft-Luft-Wärmepumpe | Cloud-Konto | Anmeldung, Erkennung, Zeitprogramme |
-
-### Bosch Klimageräte
-
-- **Modell:** nicht angegeben, zwei Geräte
-- **Gateway:** Cloud-Konto (HomeCom Easy)
-- **Bestätigt:** Verfügbarkeit und Raumtemperatur (gemeldet von mehball in
-  #136: zwei Tage stabil, die Temperatur blieb sichtbar)
 
 ### Bosch Dry 6000i
 
