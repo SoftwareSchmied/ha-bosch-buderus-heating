@@ -27,6 +27,9 @@ from custom_components.bosch_buderus_heating import (
 )
 from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating.local_api.catalog import make_request
+from custom_components.bosch_buderus_heating.local_polling import (
+    service as service_module,
+)
 from custom_components.bosch_buderus_heating.local_polling.service import (
     ACCESS_BACKOFF,
     CONNECTION_BACKOFF,
@@ -217,8 +220,10 @@ class Concurrency:
         self.most = self.now
 
 
-async def _started(hass, keepalive_gateway, clock, tmp_path, monkeypatch, front):
-    gateway = SignalGateway(clock)
+async def _started(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, kind=None
+):
+    gateway = (kind or SignalGateway)(clock)
     service, client = await _service(
         hass, keepalive_gateway, clock, tmp_path, monkeypatch, gateway
     )
@@ -673,3 +678,99 @@ async def test_a_closed_socket_remembers_whether_tcp_stood() -> None:
     finally:
         server.close()
         await server.wait_closed()
+
+
+# ------------------- RV095B3: any answer of the gateway ends the probe
+
+
+class AnsweringGateway(SignalGateway):
+    """Answers every path with ``status`` while it is set."""
+
+    def __init__(self, clock):
+        super().__init__(clock)
+        self.status: int | None = None
+
+    async def __call__(self, raw, writer, number):
+        if self.status is None:
+            await super().__call__(raw, writer, number)
+            return
+        path = raw.split(b" ", 2)[1].decode()
+        self.reads[path].append(self.clock())
+        writer.write(wire_reply(b"{}", status=self.status, headers=dict(KEEP)))
+
+
+def _answered_reads(gateway) -> int:
+    return sum(len(times) for times in gateway.reads.values())
+
+
+@pytest.mark.parametrize(
+    ("state", "status", "problem", "answered"),
+    [
+        (ReadState.PATH_ERROR, 404, ReadProblem.NOT_FOUND, True),
+        (ReadState.PATH_ERROR, 400, ReadProblem.HTTP_ERROR, True),
+        (ReadState.PATH_ERROR, 409, ReadProblem.CONFLICT, True),
+        (ReadState.PATH_ERROR, 302, TransportFailure.REDIRECT, True),
+        (ReadState.PATH_ERROR, 200, "decode_failed", True),
+        (ReadState.PATH_ERROR, 403, ReadProblem.FORBIDDEN, False),
+        (ReadState.PATH_ERROR, 408, TransportFailure.TIMEOUT, False),
+        (ReadState.PATH_ERROR, 200, TransportFailure.TIMEOUT, False),
+        (ReadState.PATH_ERROR, 200, TransportFailure.INVALID_RESPONSE, False),
+        (ReadState.PATH_ERROR, None, TransportFailure.TIMEOUT, False),
+        (ReadState.PATH_ERROR, 500, ReadProblem.SERVICE_UNAVAILABLE, False),
+        (ReadState.PATH_ERROR, 503, ReadProblem.SERVICE_UNAVAILABLE, False),
+        (ReadState.ACCESS_ERROR, 401, ReadProblem.AUTH_REQUIRED, False),
+        (ReadState.ACCESS_ERROR, 429, ReadProblem.RATE_LIMITED, False),
+        (ReadState.ACCESS_ERROR, None, TransportFailure.TLS, False),
+        (ReadState.DEFERRED, None, ReadProblem.BUSY, False),
+    ],
+)
+def test_which_answers_show_the_gateway_reachable(
+    state, status, problem, answered
+) -> None:
+    result = local_read.ReadResult(REQUEST, state, status, problem)
+    assert service_module._answered(result) is answered
+
+
+@pytest.mark.parametrize(
+    ("status", "reachable"),
+    [(404, True), (400, True), (403, False), (408, False), (503, False)],
+)
+async def test_an_answer_of_the_gateway_ends_the_probe(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, status, reachable
+) -> None:
+    """A 404 or 400 over the pinned connection shows the gateway reachable:
+    the probe ends without a successful read. 403 stays with the handling of
+    a refused access, 408 counts as no answer in time and 503 pauses with
+    its own backoff."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, AnsweringGateway
+    )
+    reads = Concurrency(client)
+    try:
+        front.set("tls_hang")
+        await _until_paused(run)
+        failures = service._failures
+        gateway.status = status
+        front.set("up")
+        before = _answered_reads(gateway)
+        reads.reset()
+        await run.run(service.budget.pause_seconds + 0.01)
+        # The probe read reached the gateway and got its answer.
+        assert reads.most == 1
+        assert _answered_reads(gateway) - before >= 1
+        access = gateway_reachable.local_access((service.snapshot(),))
+        if reachable:
+            assert not service._probing
+            assert service.condition is LocalCondition.READY
+            assert service.recovering_reason is None
+            assert access == (True, gateway_reachable.READY)
+            # Only a working read resets the backoff.
+            assert service._failures == failures
+        else:
+            assert service._probing
+            assert service.condition is LocalCondition.PAUSED
+            assert access == (False, gateway_reachable.PAUSED)
+        if status == 503:
+            assert service.budget.pause_reason == "service_unavailable"
+    finally:
+        await service.close()

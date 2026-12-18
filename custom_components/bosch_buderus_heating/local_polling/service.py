@@ -163,6 +163,28 @@ class _Shown:
         )
 
 
+def _answered(result: ReadResult) -> bool:
+    """#186: whether a read that did not succeed still had an answer of the
+    gateway that shows it reachable again after a pause.
+
+    Any status from the gateway came over a connection whose certificate
+    matched the pinned SHA-256, so the link works (a 404 of a path being
+    searched, a 400, a redirect, an answer the decoder could not read). Not
+    counted: no answer in time (also 408), an answer that broke off, a
+    server error (5xx, and 429 and 503 pause with their own backoff), and
+    401 and 403, which stay with the handling of a refused access.
+    """
+    status = result.status
+    return (
+        result.state is ReadState.PATH_ERROR
+        and status is not None
+        and status < 500
+        and status not in {401, 403, 408, 429}
+        and result.problem
+        not in {TransportFailure.TIMEOUT, TransportFailure.INVALID_RESPONSE}
+    )
+
+
 def _same(first: tuple[object, ...] | None, second: tuple[object, ...]) -> bool:
     return (
         first is not None
@@ -284,8 +306,9 @@ class LocalPollingService:
         """The condition published to the entities and the diagnostics.
 
         #186: after a pause the access is available again only once a read
-        succeeded: until then it still counts as paused, also for the log
-        line of the recovery and for *Gateway reachable*.
+        succeeded or the gateway answered one (see ``_answered``): until
+        then it still counts as paused, also for the log line of the
+        recovery and for *Gateway reachable*.
         """
         condition = self._read_condition
         if condition is LocalCondition.READY and self._probing:
@@ -883,6 +906,15 @@ class LocalPollingService:
                     # read again.
                     self._probing = False
                     _LOGGER.debug("Local access answers again after a pause")
+            elif self._probing and _answered(result):
+                # #186: the gateway answered the probe (for example a 404 of
+                # a searched path): it is reachable again, both tracks read
+                # again. The backoff is not reset; only a working read does.
+                self._probing = False
+                _LOGGER.debug(
+                    "Local access answers again after a pause (HTTP %s)",
+                    result.status,
+                )
             self.planner.finish(work, result, self._clock())
             if firmware_changed:
                 self.planner.reconsider(self._clock())
