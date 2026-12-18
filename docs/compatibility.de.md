@@ -13,6 +13,21 @@ iCom-Gateway auch nur mit einem lokalen Zugang funktionieren, ohne die Cloud.
 
 ## Unterstützte Systeme im Überblick
 
+**Was auf welchem Gateway funktioniert:**
+
+| Gateway oder Gerät | Cloud | Lokale Werte | Lokale Änderungen | Ohne Cloud-Konto |
+|---|:---:|:---:|:---:|:---:|
+| [**K40/K40RF**](systems/mx400-k40.de.md) – Internetmodul MX400, Connect-Key K40 RF | ✅ | ✅ | über die Cloud | ✅ Werte |
+| [**iCom**](systems/km200-icom.de.md) – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IP-Modul von IVT/Bosch | ✅ | ✅ | ✅ | ✅ |
+| [**K30/K30RF**](systems/mx300-k30.de.md) – Internetmodul MX300, Connect-Key K30 RF | ✅ | – | – | – |
+| [**K21/K21RF**](systems/mx300-k30.de.md#was-ist-mit-mx210-und-mx220-k21k21rf) – Connect-Key | ✅ | – | – | – |
+| [**Raumregler**](systems/room-controllers.de.md) – TC100.2, EasyControl CT200 | ✅ | – | – | – |
+| [**Wallboxen**](pointt-wallboxes.md) – Power Charge 7000i S | ✅ | – | – | – |
+| [**Klimageräte und Luft**](systems/more-devices.de.md) – Klimageräte, Luftentfeuchter, Luftreiniger | ✅ | – | – | – |
+| [**Wasser**](systems/more-devices.de.md) – Warmwasserbereiter, WE800i und andere Wasserenthärter | ✅ | – | – | – |
+
+<sub>Der lokale Zugang auf K40/K40RF braucht die Gateway-Firmware 15.00.01 oder neuer.</sub>
+
 Die Integration nutzt die Cloud-Schnittstelle, die sich die Heizungs-Apps von
 Bosch, Buderus und den anderen Marken der Gruppe teilen. Was funktioniert,
 hängt von den Ressourcen ab, die das jeweilige Konto, Gateway, der Regler und
