@@ -232,6 +232,11 @@ class LocalPollingService:
         # When this service last paused the access after a failed read: a
         # read that started before it belongs to the same failure.
         self._paused_at: float | None = None
+        # #186: after a pause of the access only one read runs (a probe) until
+        # a read succeeds; then both tracks read again. Two reads starting
+        # together on a weak link made a new pause likely although the
+        # gateway answered one of them.
+        self._probing = False
         self._next_prune = 0.0
         # What the schedule file holds, without the time that passes.
         self._saved_state: tuple[object, object] | None = None
@@ -791,6 +796,7 @@ class LocalPollingService:
                 else "connection"
             )
         self._paused_at = self._clock()
+        self._probing = True
         await self.budget.pause(delay, reason)
 
     async def _read(self, work: Work) -> None:
@@ -837,6 +843,11 @@ class LocalPollingService:
                 self.planner.firmware = version
             if result.state is ReadState.SUCCESS:
                 self._failures = 0  # the backoff restarts after a working read
+                if self._probing:
+                    # #186: the probe after a pause succeeded: both tracks
+                    # read again.
+                    self._probing = False
+                    _LOGGER.debug("Local access answers again after a pause")
             self.planner.finish(work, result, self._clock())
             if firmware_changed:
                 self.planner.reconsider(self._clock())
@@ -949,10 +960,17 @@ class LocalPollingService:
             self.inventory.prune(now)
             self._next_prune = now + PRUNE_GAP
         self._update_fast(now)
+        if self.budget.pause_seconds:
+            # #186: also a pause another reader of the gateway started (the
+            # start check, a stored pause): one probe read when it ends.
+            self._probing = True
         if self.condition is LocalCondition.READY:
             # LAT01: up to one read per track starts in a pass, each under
-            # the spacing of its own track.
+            # the spacing of its own track. #186: after a pause only one read
+            # in all until a read succeeds.
             for track in TRACKS:
+                if self._probing and self._workers:
+                    break
                 # LAT01: the data point track may borrow the slot of the idle
                 # signal track.
                 borrow = track is ReadTrack.DATA_POINTS and self.planner.may_borrow(now)
@@ -986,7 +1004,10 @@ class LocalPollingService:
                 if self.fast_reason == "hold"
                 else FAST_LOAD_CHECK,
             )
-        if self.condition is LocalCondition.READY:
+        if self.condition is LocalCondition.READY and not (
+            self._probing and self._workers
+        ):
+            # #186: while the probe read runs, its end wakes the scheduler.
             # T1: one clock reading for both gates. The next start of a track
             # needs the planner (due work, its own spacing) and the shared
             # budget (the spacing from the previous start of the track, a

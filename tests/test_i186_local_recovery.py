@@ -1,0 +1,264 @@
+"""#186: recovery of a K40/MX400 local access on a weak Wi-Fi link.
+
+Real polling cycles (HTTPS loopback gateway, synthetic clock, see
+test_p80_local_server_errors) through a TCP front that behaves like a gateway
+that answers only now and then: it accepts the TCP connection but never
+answers the TLS handshake, it does not answer the TCP connection at all (a
+listening socket whose queue is full drops the SYN), or it answers the
+handshake only after a delay. The reads use a short timeout so that a failed
+read takes a fraction of a second of real time.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import socket
+from contextlib import suppress
+
+import pytest
+
+from custom_components.bosch_buderus_heating.local_api.catalog import make_request
+from custom_components.bosch_buderus_heating.local_probe import LocalEndpoint
+from custom_components.bosch_buderus_heating.local_read import LocalReadLimits
+from custom_components.bosch_buderus_heating.local_state import LocalCondition
+from tests.test_local_api import example
+from tests.test_local_keepalive import KEEP
+from tests.test_local_keepalive import keepalive_gateway as keepalive_gateway
+from tests.test_local_probe import CONTEXT
+from tests.test_local_read import clock as clock
+from tests.test_local_transport import certificates as certificates
+from tests.test_local_transport import wire_reply
+from tests.test_p80_local_server_errors import LIVE, Gateway, Run, _service
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+SIGNAL_ID = "SC.HC1.FlowTempSetp"
+SIGNAL = make_request(
+    "/signals/{signalId}", parameters={"signalId": SIGNAL_ID}, signal_ids=(SIGNAL_ID,)
+)
+
+# A failed read waits this long in real time; the pauses use the synthetic
+# clock.
+LIMITS = LocalReadLimits(timeout=0.4)
+
+
+class Front:
+    """A TCP front of the loopback gateway, like a gateway on a weak link.
+
+    Modes: ``up`` passes every byte on; ``tls_hang`` accepts the TCP
+    connection and never answers the TLS handshake; ``tcp_timeout`` does not
+    answer the TCP connection (the SYN is dropped); ``slow_tls`` passes the
+    connection on after ``delay`` seconds. A mode other than ``up`` also
+    drops the connections kept open so far.
+    """
+
+    def __init__(self, monkeypatch, clock):
+        self.monkeypatch, self.clock = monkeypatch, clock
+        self.mode = "up"
+        self.delay = 0.0
+        self.accepted: list[tuple[float, str]] = []
+        self._writers: set[asyncio.StreamWriter] = set()
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._fillers: list[socket.socket] = []
+
+    async def start(self, target: int) -> None:
+        self.target = target
+        self.server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
+        self.port = self.server.sockets[0].getsockname()[1]
+        # A listening socket with a full queue: further SYNs are dropped and
+        # a connection attempt hangs as on a lost link.
+        self.hole = socket.socket()
+        self.hole.bind(("127.0.0.1", 0))
+        self.hole.listen(0)
+        address = self.hole.getsockname()
+        for _ in range(3):
+            filler = socket.socket()
+            filler.setblocking(False)
+            filler.connect_ex(address)
+            self._fillers.append(filler)
+        await asyncio.sleep(0.05)
+        probe = socket.socket()
+        probe.setblocking(False)
+        probe.connect_ex(address)
+        try:
+            _, writable, _ = await asyncio.to_thread(
+                __import__("select").select, [], [probe], [], 0.3
+            )
+            if writable and not probe.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR):
+                pytest.skip("this system accepts a connection on a full queue")
+        finally:
+            probe.close()
+        self.set("up")
+
+    def set(self, mode: str, delay: float = 0.0) -> None:
+        self.mode, self.delay = mode, delay
+        self.monkeypatch.setattr(
+            LocalEndpoint,
+            "resource_port",
+            self.hole.getsockname()[1] if mode == "tcp_timeout" else self.port,
+        )
+        if mode != "up":
+            for writer in tuple(self._writers):
+                writer.transport.abort()
+
+    def attempts(self, since: float = -1.0) -> int:
+        return sum(at >= since for at, _ in self.accepted)
+
+    async def _pipe(self, reader, writer) -> None:
+        with suppress(OSError, asyncio.IncompleteReadError):
+            while data := await reader.read(65536):
+                writer.write(data)
+                await writer.drain()
+        writer.transport.abort()
+
+    async def _handle(self, reader, writer) -> None:
+        task = asyncio.current_task()
+        assert task is not None
+        self._tasks.add(task)
+        self._writers.add(writer)
+        mode = self.mode
+        self.accepted.append((self.clock(), mode))
+        upstream = None
+        try:
+            if mode == "tls_hang":
+                with suppress(OSError):
+                    while await reader.read(65536):
+                        pass
+                return
+            if mode == "slow_tls":
+                await asyncio.sleep(self.delay)
+            up_reader, upstream = await asyncio.open_connection("127.0.0.1", self.target)
+            await asyncio.gather(
+                self._pipe(reader, upstream), self._pipe(up_reader, writer)
+            )
+        finally:
+            self._writers.discard(writer)
+            writer.transport.abort()
+            if upstream is not None:
+                upstream.transport.abort()
+            self._tasks.discard(task)
+
+    async def close(self) -> None:
+        self.server.close()
+        for writer in tuple(self._writers):
+            writer.transport.abort()
+        for task in tuple(self._tasks):
+            task.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await self.server.wait_closed()
+        for filler in self._fillers:
+            filler.close()
+        self.hole.close()
+
+
+@pytest.fixture
+async def front(monkeypatch, clock):
+    result = Front(monkeypatch, clock)
+    yield result
+    await result.close()
+
+
+class SignalGateway(Gateway):
+    """The gateway of P80 with one controller signal as well: the signal
+    track and the data point track read side by side (LAT01)."""
+
+    async def __call__(self, raw, writer, number):
+        path = raw.split(b" ", 2)[1].decode()
+        if path == SIGNAL.path:
+            self.reads[path].append(self.clock())
+            body = json.dumps(example("/signals/" + SIGNAL_ID)).encode()
+            writer.write(wire_reply(body, headers=dict(KEEP)))
+            return
+        await super().__call__(raw, writer, number)
+
+
+class Concurrency:
+    """The reads in flight at once, per phase of a test."""
+
+    def __init__(self, client):
+        self.now = 0
+        self.most = 0
+        read = client.read
+
+        async def counted(*args, **kwargs):
+            self.now += 1
+            self.most = max(self.most, self.now)
+            try:
+                return await read(*args, **kwargs)
+            finally:
+                self.now -= 1
+
+        client.read = counted
+
+    def reset(self) -> None:
+        self.most = self.now
+
+
+async def _started(hass, keepalive_gateway, clock, tmp_path, monkeypatch, front):
+    gateway = SignalGateway(clock)
+    service, client = await _service(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, gateway
+    )
+    client._limits = LIMITS
+    await front.start(LocalEndpoint.resource_port)
+    run = Run(service, clock, gateway)
+    service.inventory.signal_ids = frozenset({SIGNAL_ID})
+    service.planner.hints((*LIVE, SIGNAL), clock())
+    await service.start()
+    service.confirm_identity(CONTEXT.identity)
+    await run.run(60)
+    assert service.condition is LocalCondition.READY
+    return service, client, gateway, run
+
+
+async def _until_paused(run, limit: float = 120.0) -> None:
+    service = run.service
+    end = run.clock() + limit
+    while service.budget.pause_seconds == 0 and run.clock() < end:
+        await run.run(0.5)
+    assert service.budget.pause_seconds > 0
+
+
+# ------------------------------------------------------ F1: one probe read
+
+
+@pytest.mark.parametrize("mode", ["tls_hang", "tcp_timeout"])
+async def test_after_a_pause_only_one_probe_read_until_one_succeeds(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, mode
+) -> None:
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    reads = Concurrency(client)
+    try:
+        # Both read slots are in use while the gateway answers (LAT01).
+        service.request((*LIVE, SIGNAL))
+        await run.run(5)
+        assert reads.most == 2
+        front.set(mode)
+        await _until_paused(run)
+        for _ in range(3):
+            # Each pause ends with a single read, which fails again.
+            reads.reset()
+            since = clock()
+            await run.run(service.budget.pause_seconds + 0.01)
+            await _until_paused(run)
+            assert reads.most == 1, mode
+            if mode == "tls_hang":
+                assert front.attempts(since) == 1
+        front.set("up")
+        reads.reset()
+        before = len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path])
+        await run.run(service.budget.pause_seconds + 0.01)
+        # The probe read succeeded; then both slots read again.
+        assert reads.most == 1 and not service._probing
+        assert len(gateway.reads[LIVE[0].path]) + len(gateway.reads[SIGNAL.path]) > (
+            before
+        )
+        service.request((*LIVE, SIGNAL))
+        await run.run(5)
+        assert reads.most == 2
+        assert service.condition is LocalCondition.READY
+        assert service._failures == 0
+    finally:
+        await service.close()
