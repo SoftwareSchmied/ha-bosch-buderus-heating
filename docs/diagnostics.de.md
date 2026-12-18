@@ -71,10 +71,14 @@ geschah) und `after_ms` (die Zeit seit Beginn des Lesevorgangs). Die Stufe
 ergibt sich aus dem, was der Lesevorgang selbst erreicht hatte; dafür wird keine
 weitere Anfrage, Verbindung oder kein weiteres Paket gesendet. Nur Codes und
 Zeiten, keine Adresse, kein Pfad und kein Wert. Ab diesem Schema zählt
-`pauses_total` eine Pause des Zugangs einmal, bis wieder ein Lesevorgang
-gelingt, nicht einmal je Pausenstufe; eine Stufe nach einem fehlgeschlagenen
-Prüf-Lesevorgang zeigen `recent_failures` und das Debug-Protokoll (siehe
+`pauses_total` eine Pause des Zugangs einmal, bis das Gateway wieder auf
+einen Lesevorgang antwortet, nicht einmal je Pausenstufe; eine Stufe nach einem
+fehlgeschlagenen Prüf-Lesevorgang zeigen `recent_failures` und das
+Debug-Protokoll (siehe
 [Der lokale Zugang pausiert immer wieder](setup.de.md#the-local-access-pauses-again-and-again)).
+Solange der einzelne Lesevorgang nach einer Pause fällig ist oder läuft,
+meldet der Zugang weiter `paused`, obwohl die Pause selbst vorbei ist: Ihr
+Rest `gateway_pause_seconds` ist dann 0.
 
 Schema 56 ergänzt außerdem `direct_probe` in `cloud_signals` (#155): Verweigert
 die Cloud die Signalliste eines Gateways der K30/K40-Familie (HTTP 403, 404

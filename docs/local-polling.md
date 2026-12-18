@@ -311,9 +311,15 @@ and then a day. These retries still need a discovery slot. Access failures use
 after a 429; a connection failure or a timeout before an answer (reason
 `connection`) stays at 300 seconds from its third step on (#186). When a pause
 ends, a single read probes the gateway, whatever the track; both tracks read
-again only after a read succeeded, and until then the access still reports
-`paused` (with the reason of the pause that ended), so the recovery, its log
-line and *Gateway reachable* follow a successful read, not the end of a pause.
+again only after the gateway answered a read, and until then the access still
+reports `paused` (with the reason of the pause that ended), so the recovery,
+its log line and *Gateway reachable* follow an answer, not the end of a pause.
+An answer is a successful read or any other HTTP answer over the pinned
+connection (for example 404 for a path being searched, or 400); it does not
+reset the growing pause, only a successful read does. No answer in time (also
+408), an answer that broke off, a server error, 429, 401 and 403 do not end
+the probe. While the probe runs, the reads the recordings and the system
+information request directly wait for it like for a busy access.
 The same holds after a pause another reader of the gateway started. A longer Retry-After is kept up to 24 hours (see
 [cloud pauses](cloud-pauses.md)); a short or zero one does not stop the
 growing pause. When both running reads fail together (an

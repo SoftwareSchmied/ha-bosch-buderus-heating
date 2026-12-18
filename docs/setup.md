@@ -955,9 +955,11 @@ A K40/MX400 local access pauses its reads when the gateway does not answer in
 time or refuses the connection: 60 seconds, then 120, then 300 seconds for
 each further failure in a row; a rate limit (HTTP 429) or a server error can
 grow to 600 seconds. When a pause ends, a single read checks the gateway. Only
-when it succeeds does the access count as available again (log line *The
-local access is available again after N s*, **Gateway reachable** on), and both
-read tracks read as usual. Values stay valid for three intervals, so a short
+when the gateway answers it does the access count as available again (log
+line *The local access is available again after N s*, **Gateway reachable**
+on), and both read tracks read as usual. A successful read counts, and so
+does another HTTP answer such as 404 for a path the gateway does not have;
+no answer in time, a server error, 429, 401 and 403 do not. Values stay valid for three intervals, so a short
 pause shows no gap.
 
 Frequent pauses with `connection` as the reason (attribute

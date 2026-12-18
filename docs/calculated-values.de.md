@@ -303,8 +303,10 @@ ihrem Anlagentyp; solange er noch nicht bekannt ist, warten die
 Arbeitszahlen eines Zählers mit Brennerenergie. Einträge solcher
 Arbeitszahlen aus früheren Versionen werden entfernt, außer sie wurden in
 Home Assistant geändert (Name, Entitäts-ID, Symbol, Bereich, Labels,
-ausgeschaltet oder ausgeblendet); eine später erkannte Wärmepumpe bekommt
-ihre Arbeitszahlen.
+ausgeschaltet oder ausgeblendet); ein nur aktivierter Eintrag wird ebenfalls
+entfernt, er hatte dort nie einen Wert. Eine später erkannte Wärmepumpe
+bekommt ihre Arbeitszahlen wieder, und Home Assistant stellt einen entfernten
+Eintrag mit seiner Entitäts-ID und seinen Einstellungen wieder her.
 
 ### Aktuelle Leistungszahl
 
