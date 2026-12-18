@@ -55,13 +55,16 @@
 
 **What works on which gateway:**
 
-| Gateway | Cloud | Local readings | Local changes | Without a cloud account |
+| Gateway or device | Cloud | Local readings | Local changes | Without a cloud account |
 |---|:---:|:---:|:---:|:---:|
-| **K40/K40RF** – MX400 internet module, K40 RF Connect-Key | ✅ | ✅ | via the cloud | ✅ readings |
-| **iCom** – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module | ✅ | ✅ | ✅ | ✅ |
-| **K30/K30RF** – MX300 internet module, K30 RF Connect-Key | ✅ | – | – | – |
-| **Room controllers** – TC100.2, CT200 | ✅ | – | – | – |
-| **More devices** – wallboxes, air conditioners, dehumidifiers, air purifiers, water heaters, WE800i water softener | ✅ | – | – | – |
+| [**K40/K40RF**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/mx400-k40/) – MX400 internet module, K40 RF Connect-Key | ✅ | ✅ | via the cloud | ✅ readings |
+| [**iCom**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/km200-icom/) – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module | ✅ | ✅ | ✅ | ✅ |
+| [**K30/K30RF**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/mx300-k30/) – MX300 internet module, K30 RF Connect-Key | ✅ | – | – | – |
+| [**K21/K21RF**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/mx300-k30/#what-about-the-mx210-and-mx220-k21k21rf) – MX210/MX220 internet module, K21 Connect-Key | ✅ | – | – | – |
+| [**Room controllers**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/room-controllers/) – TC100.2, EasyControl CT200 | ✅ | – | – | – |
+| [**Wallboxes**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/wallboxes/) – Power Charge 7000i S | ✅ | – | – | – |
+| [**Air conditioners and air care**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/more-devices/) – air conditioners, dehumidifiers, air purifiers | ✅ | – | – | – |
+| [**Water**](https://softwareschmied.github.io/ha-bosch-buderus-heating/systems/more-devices/) – water heaters, WE800i and other water softeners | ✅ | – | – | – |
 
 <sub>Local access on K40/K40RF needs gateway firmware 15.00.01 or newer.</sub>
 
