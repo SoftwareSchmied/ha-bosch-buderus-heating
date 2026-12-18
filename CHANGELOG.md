@@ -5,6 +5,23 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+## [0.9.5-beta.3] - 2026-12-18
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - Pre-release for testing; 0.9.4 stays the stable release. Make a backup before the update. The Marketplace offers this version once beta versions are shown for the integration (*Show beta versions*).
+> - **Boilers without a heat pump:** up to 21 *Performance factor (calculated)* entries of the gateway's energy counters are removed, also the ones you enabled; they never had a value there. Entries you renamed, gave another entity ID, icon, area or labels, switched off or hid stay as entities that are no longer provided and can be deleted. If a heat pump is found later, the factors come back with their entity IDs and settings.
+> - **Air conditioners on a PointT gateway (#187):** the values come from the function lists, like in the apps. Schedule sensors exist only for program 1 and program 2; sensors of programs 3 to 9 that an earlier version created stay as unavailable entities and can be deleted under **Settings → Devices & services → Entities**. A mode chosen on a switched-off unit now switches it on, and the target temperature moves in whole degrees.
+> - **K40/MX400 local access: pauses and recovery (#186):** after connection failures the access pauses for 60, 120 and then at most 300 seconds. When a pause ends, a single read checks the gateway; *Gateway reachable* comes back on and the log says "available again" only once the gateway answers, not when the pause ends, and `pauses_total` counts one outage once.
+> - **Diagnostics schema 56:** each local access shows where failed connections failed (`failure_stages`, `recent_failures`, #186). On a K30/K40 family gateway whose cloud refuses the signal list, `cloud_signals.direct_probe` shows up to eight known signals read directly, in one additional cloud request a day (#155).
+
+This beta answers reports: the K40/MX400 local access recovers more calmly after pauses on a weak link (#186), air conditioners on a PointT gateway are read from their function lists like in the apps (#187), boilers without a heat pump no longer get performance factors that stay unknown, and the diagnostics read a few known signals directly when the cloud refuses the signal list (#155). Tests that depended on the speed of the test machine are more robust (#183).
+
+**Where I would appreciate help:** if your K40/MX400 local access pauses often, please attach the diagnostics of the entry to #186 after a day (**⋮** next to the entry under "Hubs" → **Download diagnostics**, file name `config_entry-…`); `failure_stages` shows where the connections fail. If you have an air conditioner on a PointT gateway, please tell me in #187 whether its values, modes and target temperature work.
+
+Unless an item says otherwise, I tested it with simulated gateways and answers only.
+
 ### Added
 
 - **Diagnostics: direct reads of a few controller signals when the cloud refuses the signal list (#155):** on a K30/K40 family gateway whose cloud answers `/signals` with 403, 404 or 405, I now read up to eight known signals directly, in one request in the cycle after the refused list and then once a day together with the list (a request without a usable answer, such as a server error or a timeout, is repeated an hour later, at most three requests in a row; after a rate limit it waits for the end of the pause): the supply setpoint, the requested supply temperature, the room setpoint and the eco prevention state of each heating circuit the gateway has. `cloud_signals.direct_probe` shows per signal its path and the gateway's answer, and for an answered signal its type, unit and value. This is for the diagnostics only and creates no entity; a refused signal is asked again only the next day, and iCom gateways and gateways whose local access reads the signals itself send no additional request. The diagnostics use schema 56. Thank you, streichch, for the diagnostics in #155 that showed the refused signal list. I tested this with simulated answers.
@@ -20,6 +37,10 @@ Versioning after its first tagged preview.
 ### Documentation
 
 - **Link to the official Open Local API specification:** the note that the local access is read-only linked a page of the official K40/MX400 documentation that has since been removed; it now links the official Open Local API specification (`openapi/k40-local.yaml`), which states the read-only access.
+
+### Development
+
+- **Tests on slower machines (#183):** four tests depended on the speed of the test machine: the start gap test of the local reads, two checks of the spacing between request headers and a check of the order of the first live values; they now measure from a point a pause of the machine can only lengthen. A test of the gas history no longer spins the event loop while time stands still and takes about 4 seconds instead of up to a minute. Only tests changed. Thanks to CHLINDE for reporting the failing test in #183.
 
 ## [0.9.5-beta.2] - 2026-12-13
 
