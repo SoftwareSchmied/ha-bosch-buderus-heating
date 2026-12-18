@@ -1206,6 +1206,9 @@ async def test_health_counts_failure_classes_times_and_deferrals(gateways, clock
             },
             "signal_list_gateway_wait": {"samples": 0},
             "deferred_reasons": {},
+            # #186: failed connections by stage, none so far.
+            "failure_stages": {},
+            "recent_failures": [],
         }
         for _ in range(4):
             await transport_client.read(REQUEST)
