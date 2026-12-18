@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "This setting applies to solar charging only. Switch the charging mode to solar first. This change was not sent."
     },
-    "aircon_switched_off": {
-      "message": "The air conditioner is switched off. Switch it on first, then change the mode. Nothing was sent."
-    },
     "aircon_pv_mode_blocked": {
       "message": "The air conditioner runs in solar operation, so the modes auto and heat are not available. Switch off solar operation first (switch \"Solar operation\", where available). Nothing was sent."
     },

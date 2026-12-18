@@ -38,6 +38,9 @@ from custom_components.bosch_buderus_heating.aircon_policies import (
     TIMER_ON,
     TIMER_POLICY,
 )
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ResourceForbidden,
+)
 from tests.aircon_helpers import (  # noqa: F401
     GATEWAY,
     FakeUnit,
@@ -207,11 +210,12 @@ async def test_setpoint_feature_needs_a_valid_writable_range(hass, fields):
     assert unit.puts == []
 
 
-async def test_reported_step_is_the_target_step(hass):
+async def test_the_target_step_is_whole_degrees_like_the_apps(hass):
+    # RAC-D14: a reported half-degree step still moves in whole degrees.
     unit = FakeUnit()
     unit.set(TEMPERATURE_SETPOINT, stepSize=0.5)
     coordinator, _, _ = await make_coordinator(hass, unit)
-    assert climate_of(hass, coordinator).target_temperature_step == 0.5
+    assert climate_of(hass, coordinator).target_temperature_step == 1.0
 
 
 async def test_on_off_louvres_use_the_standard_values(hass):
@@ -278,14 +282,28 @@ async def test_mode_on_a_switched_off_unit_sets_the_mode_then_switches_on(hass):
     assert entity.hvac_mode is HVACMode.HEAT
 
 
-async def test_mode_on_a_switched_off_unit_stays_off_when_the_mode_fails(hass):
+async def test_mode_on_a_switched_off_unit_stays_off_when_the_mode_is_refused(hass):
+    unit = FakeUnit()
+    unit.set(AC_CONTROL, value="off")
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    unit.put_error = ResourceForbidden(OPERATION_MODE, 403)
+    with pytest.raises(HomeAssistantError) as caught:
+        await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
+    assert caught.value.translation_key == "write_failed"
+    assert unit.puts == [(OPERATION_MODE, "heat")]
+
+
+async def test_unconfirmed_mode_on_a_switched_off_unit_still_switches_it_on(hass):
+    """K1: a sent mode the unit does not confirm while off does not keep it
+    off; nothing is sent twice."""
     unit = FakeUnit()
     unit.set(AC_CONTROL, value="off")
     coordinator, _, _ = await make_coordinator(hass, unit)
     unit.apply_puts = False
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as caught:
         await climate_of(hass, coordinator).async_set_hvac_mode(HVACMode.HEAT)
-    assert unit.puts == [(OPERATION_MODE, "heat")]
+    assert caught.value.translation_key == "aircon_write_not_confirmed"
+    assert unit.puts == [(OPERATION_MODE, "heat"), (AC_CONTROL, "on")]
 
 
 async def test_temperature_with_mode_is_refused(hass):

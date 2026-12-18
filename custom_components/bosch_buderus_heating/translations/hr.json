@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Ova postavka vrijedi samo za solarno punjenje. Najprije prebacite način punjenja na solarno. Ova promjena nije poslana."
     },
-    "aircon_switched_off": {
-      "message": "Klima-uređaj je isključen. Najprije ga uključite, zatim promijenite način rada. Ništa nije poslano."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klima-uređaj radi u solarnom načinu, pa načini automatski i grijanje nisu dostupni. Najprije isključite solarni način (prekidač \"Solarni rad\", ako postoji). Ništa nije poslano."
     },

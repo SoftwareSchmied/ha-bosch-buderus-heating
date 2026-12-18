@@ -40,6 +40,7 @@ from homeassistant.util import dt as dt_util
 from .aircon_policies import (
     ACTIVE_PROGRAM,
     ADVANCED_FUNCTIONS,
+    BASE,
     LIST_MEMBERS,
     LIST_OF,
     LISTED_PATHS,
@@ -54,6 +55,7 @@ from .aircon_policies import (
     SCHEDULE_LIST,
     STANDARD_FUNCTIONS,
     WRITE_GUARDS,
+    WRITE_READ_ALONG,
 )
 from .cloud_hold import GRACE_MAX_SECONDS
 from .configuration_access import EntryConfiguration
@@ -212,6 +214,15 @@ LIST_NAMES: Final = {
 }
 
 
+# W1: the members of a list that does not answer in a cycle (server error,
+# timeout) keep their last reading from that list for three polling intervals
+# after its last answer, the validity limit of every cloud reading
+# (``coordinator.VALIDITY_INTERVALS``); the slack covers the cycle's own
+# duration. An explicit refusal of the list (403, 404) ends them at once.
+LIST_HOLD_INTERVALS: Final = 3
+LIST_HOLD_SLACK_SECONDS: Final = 15
+
+
 DAYS: Final = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 MAX_SWITCH_POINTS: Final = 7 * 24
 
@@ -281,6 +292,31 @@ class AirconSnapshot:
     sources: Mapping[str, str] = field(default_factory=dict)
 
 
+# K8: at most this many members of a list in the diagnostics.
+MAX_DIAGNOSTIC_MEMBERS: Final = 32
+
+
+def _member_name(path: str) -> str:
+    """A member path without the common prefix (``/airConditioning/``)."""
+    return path.removeprefix(f"{BASE}/").removeprefix("/")
+
+
+def _member_metadata(resource: Resource) -> dict[str, object]:
+    """K8: what a list says about a member, without its value: unit, limits,
+    step, write flag, number of options and whether a value came along."""
+    metadata = resource.metadata
+    return {
+        "type": metadata.resource_type or "none",
+        "unit": metadata.unit,
+        "min": metadata.minimum,
+        "max": metadata.maximum,
+        "step": metadata.step_size,
+        "writeable": metadata.writable,
+        "options": len(metadata.allowed_values),
+        "has_value": resource.has_value,
+    }
+
+
 def _no_answer(err: Exception) -> bool:
     """A failed cycle that got no answer: no connection, a timeout, a server
     error or a limit, but no explicit refusal of the request."""
@@ -346,6 +382,8 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         # lists from the next cycle on; how each list answered in the last
         # cycle with readings, and when it was last read.
         self._leaf_paths: tuple[str, ...] = ()
+        # W1: the members held from a list that did not answer.
+        self._held_paths: tuple[str, ...] = ()
         self._list_states: dict[str, str] = {}
         self._lists_read: dict[str, datetime] = {}
 
@@ -460,7 +498,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 for item in results
                 if item.path in LIST_MEMBERS
             }
-            sources, needed = self._from_lists(resources, missing, states)
+            sources, needed, held = self._from_lists(resources, missing, states)
             # A member whose list carries no value for it, first seen in this
             # cycle (or a unit without a readable list): read on its own in a
             # second request, from the next cycle on along with the lists.
@@ -482,7 +520,8 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 self.hold_refuses()
             raise UpdateFailed("Air conditioner request failed") from err
         await self._read_notifications(results)
-        if not resources:
+        if not resources.keys() - set(held):
+            # W1: readings held from a list are no answer of this cycle.
             # Offline or unreachable: every entity becomes unavailable (after
             # the hold over a short blip) and the unit is not detected again.
             # An explicit refusal is never held.
@@ -495,6 +534,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             raise UpdateFailed("The air conditioner answered no path")
         self.error = None
         self._leaf_paths = needed
+        self._held_paths = held
         self._list_states = states
         now = dt_util.utcnow()
         for listing, state in states.items():
@@ -537,9 +577,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         resources: dict[str, Resource],
         missing: dict[str, str],
         states: Mapping[str, str],
-    ) -> tuple[dict[str, str], tuple[str, ...]]:
+    ) -> tuple[dict[str, str], tuple[str, ...], tuple[str, ...]]:
         """#187: the members with the reading their list carries, as in the
-        apps, and the members still to be read on their own.
+        apps, the members still to be read on their own and the members held.
 
         A member a readable list carries with a value takes that reading (a
         reading of its own path in this cycle gives way to it). One a list
@@ -548,9 +588,15 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         solar list that list does not carry, is read on its own. Without an
         answer of its list in this cycle only a member read on its own before
         stays so; a function a readable function list does not name is not
-        offered (not kept)."""
+        offered (not kept).
+
+        W1: a member taken from a list that got no answer in this cycle
+        (server error, timeout) keeps its last reading from that list within
+        the validity limit (``_list_hold_valid``), as a single reading
+        without an answer keeps its last good value."""
         sources: dict[str, str] = {}
         needed: list[str] = []
+        held: list[str] = []
         listings = {
             listing: resources[listing]
             for listing in LIST_MEMBERS
@@ -570,6 +616,19 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                     break
             if path in sources:
                 continue
+            previous = self.data.sources.get(path)
+            if (
+                previous is not None
+                and previous not in listings
+                and states.get(previous) == "unanswered"
+                and self._list_hold_valid(previous)
+                and (last := self.data.resources.get(path)) is not None
+            ):
+                resources[path] = last
+                missing.pop(path, None)
+                sources[path] = previous
+                held.append(path)
+                continue
             own = LIST_OF[path]
             own_listing = listings.get(own)
             if (
@@ -583,7 +642,16 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             else:
                 resources.pop(path, None)
                 missing.pop(path, None)
-        return sources, tuple(needed)
+        return sources, tuple(needed), tuple(held)
+
+    def _list_hold_valid(self, listing: str) -> bool:
+        """W1: whether the last answer of ``listing`` is within the validity
+        limit of a cloud reading (three polling intervals)."""
+        read_at = self._lists_read.get(listing)
+        limit = timedelta(
+            seconds=LIST_HOLD_INTERVALS * self.interval + LIST_HOLD_SLACK_SECONDS
+        )
+        return read_at is not None and dt_util.utcnow() - read_at <= limit
 
     def _settled_refusals(self) -> dict[str, int]:
         """The paths that answered 403 or 404 in the last cycle with readings,
@@ -756,7 +824,9 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         reader = self._list_reader(source) if source is not None else None
         async with self._transaction(path=path):
             guards = WRITE_GUARDS.get(path, ())
-            fresh = await self._fresh_readings(gateway_id, (path, *guards))
+            fresh = await self._fresh_readings(
+                gateway_id, (path, *WRITE_READ_ALONG.get(path, ()), *guards)
+            )
             resource = fresh.get(path)
             if resource is None:
                 raise WriteValidationError("The control cannot be read now")
@@ -764,7 +834,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             if any(
                 guard in self.data.resources and guard not in fresh for guard in guards
             ):
-                # A reading the change depends on (the unit's on/off state)
+                # A reading the change depends on (the unit's solar state)
                 # exists on this unit but cannot be read now.
                 raise WriteValidationError("A reading of the change cannot be read now")
             try:
@@ -952,6 +1022,19 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
 
         return read
 
+    async def async_reading_shows(self, path: str, value: object) -> bool:
+        """RAC-D06: read ``path`` fresh (through its list), publish it and
+        tell whether it shows ``value``; a reading that fails shows
+        nothing. Nothing is sent."""
+        try:
+            async with self._lock:
+                fresh = await self._fresh_readings(self.gateway.gateway_id, (path,))
+        except PointTError:
+            return False
+        self._publish(fresh)
+        reading = fresh.get(path)
+        return reading is not None and reading.has_value and reading.value == value
+
     def _publish(self, fresh: Mapping[str, Resource]) -> None:
         if not fresh:
             return
@@ -1019,6 +1102,8 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                     for path in LISTED_PATHS
                     if path in resources and path not in sources
                 ),
+                # W1: held from a list that did not answer in the last cycle.
+                "held": sorted(self._held_paths),
             },
             "own_path_reads": list(self._leaf_paths),
             "active_program_read": len(resources) < len(self.data.resources),
@@ -1053,6 +1138,12 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                     {field for item in carried for field in item.unknown_fields}
                 )[:20],
                 "read_at": read_at.isoformat(timespec="seconds") if read_at else None,
+                # K8: the metadata of each member the list carries (no values),
+                # to compare units, limits, steps and write flags with the apps.
+                "members": {
+                    _member_name(item.path): _member_metadata(item)
+                    for item in carried[:MAX_DIAGNOSTIC_MEMBERS]
+                },
             }
         return report
 

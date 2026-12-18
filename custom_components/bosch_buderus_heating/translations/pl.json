@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "To ustawienie dotyczy tylko ładowania solarnego. Najpierw przełącz tryb ładowania na solarny. Ta zmiana nie została wysłana."
     },
-    "aircon_switched_off": {
-      "message": "Klimatyzator jest wyłączony. Najpierw go włącz, a potem zmień tryb. Nic nie zostało wysłane."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klimatyzator pracuje w trybie solarnym, dlatego tryby auto i grzanie są niedostępne. Najpierw wyłącz pracę solarną (przełącznik „Praca solarna”, jeśli jest dostępny). Nic nie zostało wysłane."
     },

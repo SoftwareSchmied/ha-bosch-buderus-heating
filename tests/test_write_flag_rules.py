@@ -391,13 +391,14 @@ async def test_aircon_without_an_on_off_setting_changes_its_mode(hass):
     assert unit.puts == [(OPERATION_MODE, "heat")]
 
 
-async def test_aircon_with_an_unreadable_on_off_setting_sends_no_mode(hass):
+async def test_aircon_with_an_unreadable_on_off_setting_still_sends_the_mode(hass):
+    # K2: like the apps, a mode change needs no on/off reading; the unit is
+    # only switched on when it reads off.
     coordinator, unit, _ = await make_coordinator(hass)
     entity = aircon_climate(hass, coordinator)
     unit.status[AC_CONTROL] = 503
-    with pytest.raises(ServiceValidationError):
-        await entity.async_set_hvac_mode(HVACMode.HEAT)
-    assert unit.puts == []
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == [(OPERATION_MODE, "heat")]
 
 
 async def test_aircon_solar_operation_still_refuses_the_mode(hass):
