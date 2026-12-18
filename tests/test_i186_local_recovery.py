@@ -17,6 +17,7 @@ import logging
 import socket
 from contextlib import suppress
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -72,7 +73,8 @@ class Front:
     Modes: ``up`` passes every byte on; ``tls_hang`` accepts the TCP
     connection and never answers the TLS handshake; ``tcp_timeout`` does not
     answer the TCP connection (the SYN is dropped); ``slow_tls`` passes the
-    connection on after ``delay`` seconds. A mode other than ``up`` also
+    connection on after ``delay`` seconds; ``no_tls`` answers the TLS
+    handshake with plain text (a TLS failure). A mode other than ``up`` also
     drops the connections kept open so far.
     """
 
@@ -148,6 +150,12 @@ class Front:
                 with suppress(OSError):
                     while await reader.read(65536):
                         pass
+                return
+            if mode == "no_tls":
+                with suppress(OSError):
+                    await reader.read(65536)
+                    writer.write(b"HTTP/1.1 400 Bad Request\r\n\r\n")
+                    await writer.drain()
                 return
             if mode == "slow_tls":
                 await asyncio.sleep(self.delay)
@@ -825,3 +833,158 @@ async def test_a_direct_read_waits_for_the_probe_read(
         assert source._probe_wait(LIVE[0]) is None
     finally:
         await service.close()
+
+
+# ------------- RV095B3: a pause of another reader ends with one probe read
+
+
+async def test_a_pause_of_another_reader_ends_with_one_probe_read(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    """The start check or a stored pause: no failed read of the service, yet
+    a single read probes the gateway after it, and the access counts as
+    paused until that read succeeded."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    reads = Concurrency(client)
+    starts: list[LocalCondition] = []
+    read = client.read
+
+    async def watched(*args, **kwargs):
+        starts.append(service.condition)
+        return await read(*args, **kwargs)
+
+    client.read = watched
+    try:
+        service.request((*LIVE, SIGNAL))
+        await run.run(5)
+        assert reads.most == 2
+        assert service._paused_at is None
+        await service.budget.pause(60, "connection")
+        service.request((*LIVE, SIGNAL))
+        await run.run(30)
+        assert service.condition is LocalCondition.PAUSED
+        reads.reset()
+        starts.clear()
+        before = _answered_reads(gateway)
+        await run.run(service.budget.pause_seconds + 0.01)
+        # One read at a time; the first one probed while the access still
+        # counted as paused.
+        assert reads.most == 1
+        assert starts[0] is LocalCondition.PAUSED
+        assert _answered_reads(gateway) - before >= 1
+        assert service.condition is LocalCondition.READY and not service._probing
+    finally:
+        await service.close()
+
+
+# ------------------------- RV095B3: gaps of the mutation check (LOCAL K4)
+
+
+async def test_a_tls_failure_drops_the_inspected_peer(
+    keepalive_gateway, clock, front
+) -> None:
+    """Only no answer in time or a refused connection keep the peer; after
+    a TLS failure the next read inspects the certificate again."""
+    transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
+    async with transport_client:
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        assert transport_client.metrics.tls_inspections == 1
+        front.set("no_tls")
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.ACCESS_ERROR
+        assert result.problem == TransportFailure.TLS
+        front.set("up")
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        assert transport_client.metrics.tls_inspections == 2
+
+
+async def test_the_inspection_shares_the_time_of_a_read_among_the_addresses(
+    keepalive_gateway, clock, front, monkeypatch
+) -> None:
+    """With two addresses the first one, which never answers, gets half of
+    the time; the second one still answers within the time of one read."""
+    transport_client, _budget, _state = await _client(keepalive_gateway, clock, front)
+    opened = asyncio.open_connection
+
+    async def connect(host, port, **kwargs):
+        if host == "192.0.2.1":
+            await asyncio.sleep(30)
+        return await opened(host, port, **kwargs)
+
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    monkeypatch.setattr(
+        transport, "_resolve", AsyncMock(return_value=("192.0.2.1", "127.0.0.1"))
+    )
+    loop = asyncio.get_running_loop()
+    async with transport_client:
+        started = loop.time()
+        observation = await transport._inspect(
+            transport_client._context,
+            transport.PortRole.RESOURCES,
+            lambda: True,
+            transport_client._binding.sha256,
+            shared_seconds=1.0,
+        )
+        elapsed = loop.time() - started
+    assert observation.peer == "127.0.0.1"
+    assert 0.45 <= elapsed < 0.9, elapsed
+
+
+async def test_the_inspection_refuses_another_certificate(
+    keepalive_gateway, clock, front
+) -> None:
+    """The first read after a start inspects; a gateway with another
+    certificate fails in the inspection itself, before a request connection
+    is opened, and names the certificate stage."""
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    port = LocalEndpoint.resource_port
+    _, replaced, _ = await keepalive_gateway(always, certificate=1)
+    front.target = LocalEndpoint.resource_port
+    LocalEndpoint.resource_port = port
+    async with transport_client:
+        with pytest.raises(transport.LocalTransportError) as raised:
+            await transport._inspect(
+                transport_client._context,
+                transport.PortRole.RESOURCES,
+                lambda: True,
+                transport_client._binding.sha256,
+                shared_seconds=1.0,
+            )
+        assert raised.value.failure == TransportFailure.TLS_CHANGED
+        assert raised.value.stage is FailureStage.CERTIFICATE
+        attempts = front.attempts()
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TLS_CHANGED
+        assert result.http_requests == 0
+        # Only the inspection's connection: no request connection after it.
+        assert front.attempts() - attempts == 1
+        (case,) = _cases(transport_client)
+        assert case["stage"] == "certificate" and case["inspection"] is True
+        assert not replaced.requests and not state.requests
+
+
+async def test_a_ready_connection_without_a_sent_request_is_a_request_timeout(
+    keepalive_gateway, clock, front
+) -> None:
+    """TCP and TLS of the request connection completed, the request was not
+    sent in time: the stage is the request, not the handshake."""
+
+    async def silent(raw, writer, number):
+        await asyncio.sleep(5)
+
+    transport_client, budget, _state = await _client(
+        keepalive_gateway, clock, front, silent
+    )
+
+    async def unseen(session, trace, params) -> None:
+        return None
+
+    # As if the deadline came after the connection and before the headers.
+    transport_client._headers_sent = unseen
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TIMEOUT
+        assert transport_client.health()["failure_stages"] == {"request_timeout": 1}
