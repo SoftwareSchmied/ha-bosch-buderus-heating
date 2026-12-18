@@ -440,7 +440,7 @@ ein Gateway hängt, ohne sich darauf zu verlassen, dass andere Entitäten
 | Zugang | An | Aus | Unbekannt |
 |---|---|---|---|
 | Cloud | die letzte Aktualisierung bekam Werte des Gateways | die Cloud antwortete nicht verwertbar: ein Gateway- oder PointT-Fehler, eine Zeitüberschreitung, keine Antwort oder die Schutzpause nach wiederholten Fehlern | der Anmeldedienst antwortete nicht, eine neue Anmeldung ist nötig, eine Pause wegen Anfragebegrenzung, oder der Cloud-Zugang ist gestoppt oder wird nicht verwendet |
-| Lokal | der lokale Zugang ist bereit (nach einer Pause: sobald wieder ein Lesevorgang gelang) | er ist pausiert oder nicht verfügbar | er startet, braucht ein neues Token oder muss ein geändertes Zertifikat bestätigen, oder es gibt keinen lokalen Zugang |
+| Lokal | der lokale Zugang ist bereit (nach einer Pause: sobald das Gateway wieder auf einen Lesevorgang antwortete) | er ist pausiert oder nicht verfügbar | er startet, braucht ein neues Token oder muss ein geändertes Zertifikat bestätigen, oder es gibt keinen lokalen Zugang |
 
 Mit beiden Zugängen ist der Sensor an, wenn einer von beiden antwortet,
 sonst aus, wenn einer von beiden nicht antwortet, sonst unbekannt. Die

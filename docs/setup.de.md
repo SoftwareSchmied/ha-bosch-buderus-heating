@@ -1067,9 +1067,12 @@ nicht rechtzeitig antwortet oder die Verbindung ablehnt: 60 Sekunden, dann 120,
 dann 300 Sekunden für jeden weiteren Fehlschlag in Folge; eine
 Anfragebegrenzung (HTTP 429) oder ein Serverfehler kann bis 600 Sekunden
 wachsen. Endet eine Pause, prüft ein einzelner Lesevorgang das Gateway. Erst
-wenn er gelingt, gilt der Zugang wieder als verfügbar (Protokollzeile *The local
-access is available again after N s*, **Gateway erreichbar** an), und beide
-Lesespuren lesen wie gewohnt. Werte bleiben drei Intervalle lang gültig, eine
+wenn das Gateway darauf antwortet, gilt der Zugang wieder als verfügbar
+(Protokollzeile *The local access is available again after N s*, **Gateway
+erreichbar** an), und beide Lesespuren lesen wie gewohnt. Es zählt ein
+gelungener Lesevorgang und auch eine andere HTTP-Antwort wie 404 für einen
+Pfad, den das Gateway nicht hat; keine Antwort in der Zeit, ein Serverfehler,
+429, 401 und 403 zählen nicht. Werte bleiben drei Intervalle lang gültig, eine
 kurze Pause zeigt also keine Lücke.
 
 Häufige Pausen mit dem Grund `connection` (Attribut `local_pause_reason` von

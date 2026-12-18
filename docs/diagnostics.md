@@ -21,8 +21,11 @@ certificate inspection) and `after_ms` (the time since the read began). The
 stage comes from what the read itself had reached; no further request,
 connection or packet is sent for it. Codes and times only, no address, path
 or value. From this schema on, `pauses_total` counts a pause of the access
-once until a read succeeds again, not once per pause step; a step that follows
-a failed probe read shows in `recent_failures` and in the debug log.
+once until the gateway answers a read again, not once per pause step; a step
+that follows a failed probe read shows in `recent_failures` and in the debug
+log. While the single read after a pause is due or runs, the access still
+reports `paused` although the pause itself has ended: its remaining
+`gateway_pause_seconds` is then 0.
 
 Schema 56 also adds `direct_probe` inside `cloud_signals` (#155): when the
 cloud refuses the signal list of a K30/K40 family gateway (HTTP 403, 404 or
