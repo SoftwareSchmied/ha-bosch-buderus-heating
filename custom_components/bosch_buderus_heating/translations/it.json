@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Questa impostazione vale solo per la ricarica solare. Passa prima la modalità di ricarica a solare. Questa modifica non è stata inviata."
     },
-    "aircon_switched_off": {
-      "message": "Il climatizzatore è spento. Accendilo prima, poi cambia la modalità. Non è stato inviato nulla."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Il climatizzatore funziona in modalità solare, quindi le modalità auto e riscaldamento non sono disponibili. Disattiva prima il funzionamento solare (interruttore “Funzionamento solare”, se disponibile). Non è stato inviato nulla."
     },

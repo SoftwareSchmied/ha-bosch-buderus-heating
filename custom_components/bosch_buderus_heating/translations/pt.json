@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Esta definição aplica-se apenas ao carregamento solar. Mude primeiro o modo de carregamento para solar. Esta alteração não foi enviada."
     },
-    "aircon_switched_off": {
-      "message": "O ar condicionado está desligado. Ligue-o primeiro e depois altere o modo. Nada foi enviado."
-    },
     "aircon_pv_mode_blocked": {
       "message": "O ar condicionado funciona em modo solar, por isso os modos automático e aquecimento não estão disponíveis. Desative primeiro o funcionamento solar (interruptor \"Funcionamento solar\", quando disponível). Nada foi enviado."
     },

@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Toto nastavení platí jen pro solární nabíjení. Nejprve přepněte režim nabíjení na solární. Tato změna nebyla odeslána."
     },
-    "aircon_switched_off": {
-      "message": "Klimatizace je vypnutá. Nejprve ji zapněte a potom změňte režim. Nic nebylo odesláno."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klimatizace běží v solárním provozu, proto nejsou režimy automatika a topení k dispozici. Nejprve vypněte solární provoz (přepínač „Solární provoz“, je-li k dispozici). Nic nebylo odesláno."
     },

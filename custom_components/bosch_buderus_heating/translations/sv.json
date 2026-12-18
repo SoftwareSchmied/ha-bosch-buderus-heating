@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Den här inställningen gäller bara solladdning. Byt först laddläget till sol. Den här ändringen skickades inte."
     },
-    "aircon_switched_off": {
-      "message": "Luftkonditioneringen är avstängd. Slå på den först och byt sedan läge. Inget skickades."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Luftkonditioneringen går i soldrift, därför är lägena auto och värme inte tillgängliga. Stäng först av soldriften (omkopplaren \"Soldrift\", där den finns). Inget skickades."
     },

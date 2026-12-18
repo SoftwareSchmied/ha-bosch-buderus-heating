@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating import coordinator as coordinator_m
 from custom_components.bosch_buderus_heating.aircon_policies import (
     AC_CONTROL,
     OPERATION_MODE,
+    PV_ENABLE,
     TEMPERATURE_SETPOINT,
 )
 from custom_components.bosch_buderus_heating.circuit_control_writes import (
@@ -390,21 +391,24 @@ async def test_aircon_without_an_on_off_setting_changes_its_mode(hass):
     assert unit.puts == [(OPERATION_MODE, "heat")]
 
 
-async def test_aircon_with_an_unreadable_on_off_setting_sends_no_mode(hass):
+async def test_aircon_with_an_unreadable_on_off_setting_still_sends_the_mode(hass):
+    # K2: like the apps, a mode change needs no on/off reading; the unit is
+    # only switched on when it reads off.
     coordinator, unit, _ = await make_coordinator(hass)
     entity = aircon_climate(hass, coordinator)
     unit.status[AC_CONTROL] = 503
-    with pytest.raises(ServiceValidationError):
-        await entity.async_set_hvac_mode(HVACMode.HEAT)
-    assert unit.puts == []
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    assert unit.puts == [(OPERATION_MODE, "heat")]
 
 
-async def test_aircon_switched_off_still_refuses_the_mode(hass):
+async def test_aircon_solar_operation_still_refuses_the_mode(hass):
+    # RAC-D06: a switched-off unit takes a mode like in the apps; the solar
+    # block stays a refusal with its hint.
     coordinator, unit, _ = await make_coordinator(hass)
-    unit.set(AC_CONTROL, value="off")
+    unit.set(PV_ENABLE, value="on")
     await coordinator.async_refresh()
     entity = aircon_climate(hass, coordinator)
     with pytest.raises(ServiceValidationError) as caught:
         await entity.async_set_hvac_mode(HVACMode.HEAT)
-    assert caught.value.translation_key == "aircon_switched_off"
+    assert caught.value.translation_key == "aircon_pv_mode_blocked"
     assert unit.puts == []

@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Deze instelling geldt alleen voor zonneladen. Zet de laadmodus eerst op zon. Deze wijziging is niet verzonden."
     },
-    "aircon_switched_off": {
-      "message": "De airconditioner is uitgeschakeld. Schakel hem eerst in en wijzig daarna de modus. Er is niets verzonden."
-    },
     "aircon_pv_mode_blocked": {
       "message": "De airconditioner draait op zonnebedrijf, daarom zijn de modi automatisch en verwarmen niet beschikbaar. Schakel eerst het zonnebedrijf uit (schakelaar \"Zonnebedrijf\", indien beschikbaar). Er is niets verzonden."
     },

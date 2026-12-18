@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Denne innstillingen gjelder bare sollading. Bytt først lademodus til sol. Denne endringen ble ikke sendt."
     },
-    "aircon_switched_off": {
-      "message": "Klimaanlegget er slått av. Slå det på først, og bytt deretter modus. Ingenting ble sendt."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Klimaanlegget går i soldrift, så modusene auto og varme er ikke tilgjengelige. Slå av soldrift først (bryteren «Soldrift», der den finnes). Ingenting ble sendt."
     },
