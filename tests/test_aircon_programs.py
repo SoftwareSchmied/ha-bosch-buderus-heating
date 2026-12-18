@@ -440,7 +440,9 @@ def test_body_is_an_object_with_parameters():
 async def test_offered_programs_are_read_in_the_cycle_bulk(hass):
     coordinator, unit, _ = await program_coordinator(hass)
     assert P1 in unit.bulk_calls[-1] and P2 in unit.bulk_calls[-1]
-    assert len(unit.bulk_calls) == 3  # detection, first cycle, second cycle
+    # Detection, first cycle (lists, then the members read on their own),
+    # second cycle.
+    assert len(unit.bulk_calls) == 4
     assert coordinator.program_paths() == (P1, P2)
     assert coordinator.program_active(P1) is True
     assert coordinator.program_active(P2) is False

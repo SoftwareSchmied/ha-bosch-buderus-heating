@@ -83,6 +83,11 @@ class ResourceReference:
 
     path: str
     name: str | None = None
+    # #187: the complete resource (value and metadata) a function list of an
+    # air conditioner carries in its reference, as the apps read it
+    # (``parsers.EMBEDDED_REFERENCE_CONTAINERS``); None for a reference that
+    # names only a path. Never part of the hash (a resource has none).
+    resource: Resource | None = field(default=None, hash=False)
 
 
 @dataclass(frozen=True, slots=True)

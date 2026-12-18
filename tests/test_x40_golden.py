@@ -440,11 +440,12 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_device": frozenset({"device_changed"}),
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9) or a backlog entry (X97, X112.B).
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9), a backlog entry (X97, X112.B) or the
+# fix of an issue (I187).
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
-    r"|FX\d+(?:\.[A-Za-z0-9]+)?"
+    r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -1212,6 +1213,16 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset({"pointt_air_conditioner"}),
         (Allow("requests", r"/notifications"),),
         "The notifications of an air conditioner are read along.",
+    ),
+    # I187: like the apps, an air conditioner reads its lists (functions,
+    # schedule, solar) and takes the values from their references; this
+    # fixture's lists carry none, so its members are read on their own in a
+    # request of their own after the lists in the first cycle, then with them.
+    GoldenException(
+        "I187",
+        frozenset({"pointt_air_conditioner"}),
+        (Allow("requests", r"/(?:airConditioning|pv)/.+"),),
+        "The air conditioner is read through its lists, as the apps read it.",
     ),
     # P04.2: the tank temperature of a solar circuit is read as an optional
     # child of the listed solar circuit (these fixtures do not have it).

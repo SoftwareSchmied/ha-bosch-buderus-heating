@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Este ajuste solo se aplica a la carga solar. Cambia primero el modo de carga a solar. Este cambio no se envió."
     },
-    "aircon_switched_off": {
-      "message": "El aire acondicionado está apagado. Enciéndelo primero y después cambia el modo. No se ha enviado nada."
-    },
     "aircon_pv_mode_blocked": {
       "message": "El aire acondicionado funciona en modo solar, por lo que los modos automático y calor no están disponibles. Desactiva primero el modo solar (interruptor «Funcionamiento solar», si existe). No se ha enviado nada."
     },

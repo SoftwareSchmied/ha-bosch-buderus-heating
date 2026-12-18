@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Diese Einstellung gilt nur für das Solarladen. Bitte zuerst die Ladebetriebsart auf Solar stellen. Diese Änderung wurde nicht gesendet."
     },
-    "aircon_switched_off": {
-      "message": "Das Klimagerät ist ausgeschaltet. Schalte es zuerst ein und ändere dann die Betriebsart. Es wurde nichts gesendet."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Das Klimagerät läuft im Solarbetrieb, daher sind die Betriebsarten Automatik und Heizen nicht verfügbar. Zuerst den Solarbetrieb ausschalten (Schalter „Solarbetrieb“, falls vorhanden). Es wurde nichts gesendet."
     },

@@ -120,14 +120,18 @@ async def test_one_bulk_request_per_cycle_after_detection(hass):
     coordinator, unit, _ = await make_coordinator(hass)
     assert coordinator.system == "midea"
     assert coordinator.detection == "detected"
-    assert unit.bulk_calls == [DETECTION_PATHS, POLL_PATHS]
-    assert len(POLL_PATHS) <= 30
+    # #187: the lists first; this unit's lists carry no values, so its
+    # members are read on their own once in a second request ...
+    leaves = coordinator._leaf_paths
+    assert unit.bulk_calls == [DETECTION_PATHS, POLL_PATHS, leaves]
+    assert TEMPERATURE_SETPOINT in leaves and len(POLL_PATHS) <= 30
     assert unit.gets == [] and unit.puts == []
     await coordinator.async_refresh()
-    # The offered programs are read along in the same request.
-    assert unit.bulk_calls[2:] == [
+    # ... and from then on along with the lists; the offered programs too.
+    assert unit.bulk_calls[3:] == [
         (
             *POLL_PATHS,
+            *leaves,
             f"{B}/switchPrograms/program1",
             f"{B}/switchPrograms/program2",
         )
@@ -232,8 +236,8 @@ async def test_setpoint_is_sent_once_and_confirmed(hass):
     assert result.value == 24.0
     assert coordinator.value(TEMPERATURE_SETPOINT) == 24.0
     # The fresh reading is one bulk request that is never retried.
-    assert unit.bulk_calls[2] == (TEMPERATURE_SETPOINT,)
-    assert unit.bulk_kwargs[2] == {"retryable": False}
+    assert unit.bulk_calls[3] == (TEMPERATURE_SETPOINT,)
+    assert unit.bulk_kwargs[3] == {"retryable": False}
     assert sleeps.delays == [1.0]
     assert coordinator.writes_sent == 1
 
@@ -247,12 +251,18 @@ async def test_setpoint_outside_limits_or_grid_is_refused_unsent(hass, value):
     assert coordinator.writes_refused == 1
 
 
-async def test_reported_half_degree_step_allows_half_degrees(hass):
+async def test_reported_half_degree_step_still_takes_whole_degrees(hass):
+    """RAC-D14: the apps send whole degrees only, whatever step the unit
+    reports."""
     unit = FakeUnit()
     unit.set(TEMPERATURE_SETPOINT, stepSize=0.5)
     coordinator, _, _ = await make_coordinator(hass, unit)
-    await coordinator.async_write(TEMPERATURE_SETPOINT, 22.5, SETPOINT_POLICY)
-    assert unit.puts == [(TEMPERATURE_SETPOINT, 22.5)]
+    with pytest.raises(ContractRejected) as err:
+        await coordinator.async_write(TEMPERATURE_SETPOINT, 22.5, SETPOINT_POLICY)
+    assert err.value.reason == "aircon_value_not_allowed"
+    assert unit.puts == []
+    await coordinator.async_write(TEMPERATURE_SETPOINT, 23, SETPOINT_POLICY)
+    assert unit.puts == [(TEMPERATURE_SETPOINT, 23.0)]
 
 
 async def test_plausibility_limits_wide_metadata(hass):
@@ -394,16 +404,15 @@ async def test_rate_limit_on_the_fresh_reading_sends_nothing(hass):
     assert unit.puts == []
 
 
-async def test_mode_change_on_a_switched_off_unit_is_refused(hass):
+async def test_mode_change_on_a_switched_off_unit_is_sent_like_the_app(hass):
+    """RAC-D06: the apps send a mode also to a switched-off unit (no guard);
+    the write reads the power state along and publishes it."""
     coordinator, unit, _ = await make_coordinator(hass)
-    # The cache still says on; the fresh reading decides.
+    # The cache still says on; the fresh reading tells off.
     unit.set(AC_CONTROL, value="off")
-    with pytest.raises(ContractRejected) as err:
-        await coordinator.async_write(OPERATION_MODE, "heat", OPERATION_MODE_POLICY)
-    assert err.value.reason == "aircon_switched_off"
-    assert unit.puts == []
-    assert unit.bulk_calls[-1] == (OPERATION_MODE, AC_CONTROL, PV_ENABLE)
-    # The refusal published the fresh reading.
+    await coordinator.async_write(OPERATION_MODE, "heat", OPERATION_MODE_POLICY)
+    assert unit.puts == [(OPERATION_MODE, "heat")]
+    assert unit.bulk_calls[3] == (OPERATION_MODE, AC_CONTROL, PV_ENABLE)
     assert coordinator.value(AC_CONTROL) == "off"
 
 

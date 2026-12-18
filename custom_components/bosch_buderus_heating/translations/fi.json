@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Tämä asetus koskee vain aurinkolatausta. Vaihda ensin lataustilaksi aurinko. Tätä muutosta ei lähetetty."
     },
-    "aircon_switched_off": {
-      "message": "Ilmalämpöpumppu on pois päältä. Kytke se ensin päälle ja vaihda sitten tila. Mitään ei lähetetty."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Ilmalämpöpumppu toimii aurinkokäytöllä, joten automaatti- ja lämmitystila eivät ole käytettävissä. Kytke ensin aurinkokäyttö pois päältä (kytkin \"Aurinkokäyttö\", jos käytettävissä). Mitään ei lähetetty."
     },

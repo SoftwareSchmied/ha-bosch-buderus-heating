@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Ní bhaineann an socrú seo ach le luchtú gréine. Athraigh an mód luchtaithe go gréine ar dtús. Níor seoladh an t-athrú seo."
     },
-    "aircon_switched_off": {
-      "message": "Tá an t-aerchóiritheoir múchta. Las ar dtús é, ansin athraigh an mód. Níor seoladh aon rud."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Tá an t-aerchóiritheoir ag oibriú ar chumhacht gréine, mar sin níl na móid uathoibríoch agus téamh ar fáil. Cuir an t-oibriú gréine as ar dtús (an lasc “Oibriú gréine”, más ann di). Níor seoladh aon rud."
     },

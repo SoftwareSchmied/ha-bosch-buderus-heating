@@ -560,6 +560,10 @@ def _context(context: ControlContext | None) -> ControlContext:
     return context if context is not None else GENERIC_CONTEXT
 
 
+# #187: reads one resource of a gateway (gateway ID, path) for a write.
+type Reader = Callable[[str, str], Awaitable[Resource]]
+
+
 class WriteService:
     """Validate, write once, and confirm the resulting resource value."""
 
@@ -620,6 +624,7 @@ class WriteService:
         context: ControlContext | None = None,
         related: Mapping[str, Resource] | None = None,
         on_sent: Callable[[], None] | None = None,
+        reader: Reader | None = None,
     ) -> WriteResult:
         """Write an allowlisted enum and return only a confirmed result.
 
@@ -627,21 +632,26 @@ class WriteService:
         received from the gateway (C35); it replaces a reading of our own.
         ``related`` holds the current readings a contract rule may compare
         with; ``on_sent`` is called once the write request goes out.
+        ``reader`` reads the resource instead of a reading of its own path
+        (#187: an air conditioner's member through its list).
         """
+        read = reader or self._client.get_resource
         request = WriteRequest(gateway_id, resource.path, value)
         live = current is not None and current.path == resource.path
         if live and current is not None:
             resource = current
         elif _reads_fresh(resource.path, policy, context):
-            resource = await self._client.get_resource(gateway_id, resource.path)
+            resource = await read(gateway_id, resource.path)
         _validate_enum(resource, request, policy, context, related)
         if not policy.always_send and _enum_already_set(policy, resource, value):
             if not live:
-                resource = await self._client.get_resource(gateway_id, resource.path)
+                resource = await read(gateway_id, resource.path)
                 _validate_enum(resource, request, policy, context, related)
             if _enum_already_set(policy, resource, value):
                 return WriteResult(request, resource)
-        return await self._async_write(request, resource, policy, context, on_sent)
+        return await self._async_write(
+            request, resource, policy, context, on_sent, reader=reader
+        )
 
     async def async_write_number(
         self,
@@ -654,6 +664,7 @@ class WriteService:
         context: ControlContext | None = None,
         related: Mapping[str, Resource] | None = None,
         on_sent: Callable[[], None] | None = None,
+        reader: Reader | None = None,
     ) -> WriteResult:
         """Write a bounded finite number and return only a confirmed result.
 
@@ -661,7 +672,9 @@ class WriteService:
         received from the gateway (C35); it replaces a reading of our own.
         ``related`` holds the current readings a contract rule may compare
         with; ``on_sent`` is called once the write request goes out.
+        ``reader`` as in ``async_write_enum``.
         """
+        read = reader or self._client.get_resource
         wire: float | int = value
         if policy.wire_integer:
             # S2: the contract says int; a fraction would be refused or cut.
@@ -678,13 +691,13 @@ class WriteService:
         if live and current is not None:
             resource = current
         elif _reads_fresh(resource.path, policy, context):
-            resource = await self._client.get_resource(gateway_id, resource.path)
+            resource = await read(gateway_id, resource.path)
         _validate_number(resource, request, policy, context, related)
         if not _confirmed_by_reading(policy, wire) and _confirms(
             policy, resource.value, wire
         ):
             if not live:
-                resource = await self._client.get_resource(gateway_id, resource.path)
+                resource = await read(gateway_id, resource.path)
                 _validate_number(resource, request, policy, context, related)
             if _confirms(policy, resource.value, wire):
                 return WriteResult(request, resource)
@@ -695,6 +708,7 @@ class WriteService:
             context,
             on_sent,
             related=related,
+            reader=reader,
         )
 
     async def _async_write(
@@ -706,6 +720,7 @@ class WriteService:
         on_sent: Callable[[], None] | None,
         *,
         related: Mapping[str, Resource] | None = None,
+        reader: Reader | None = None,
     ) -> WriteResult:
         """A request that certainly never left ends with ``WriteNotSent``
         instead of a read-back (X72; P16c: the other way of an iCom plant may
@@ -762,7 +777,7 @@ class WriteService:
         for delay in self.read_back_delays(context, policy):
             await self._sleep(delay)
             try:
-                confirmed = await self._client.get_resource(
+                confirmed = await (reader or self._client.get_resource)(
                     request.gateway_id, resource.path
                 )
             except (RequestTimeout, ServiceUnavailable) as err:

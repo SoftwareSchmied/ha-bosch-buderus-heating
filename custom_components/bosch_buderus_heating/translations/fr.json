@@ -2391,9 +2391,6 @@
     "wallbox_not_solar": {
       "message": "Ce réglage ne concerne que la charge solaire. Passez d'abord le mode de charge sur solaire. Cette modification n'a pas été envoyée."
     },
-    "aircon_switched_off": {
-      "message": "Le climatiseur est éteint. Allumez-le d'abord, puis changez le mode. Rien n'a été envoyé."
-    },
     "aircon_pv_mode_blocked": {
       "message": "Le climatiseur fonctionne en mode solaire ; les modes auto et chauffage ne sont donc pas disponibles. Désactivez d'abord le mode solaire (interrupteur « Fonctionnement solaire », s'il est disponible). Rien n'a été envoyé."
     },

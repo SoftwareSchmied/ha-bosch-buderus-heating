@@ -194,12 +194,47 @@ def parse_part_number(payload: object) -> str:
     )
 
 
+# #187: the lists of an air conditioner (functions, schedule, solar) carry
+# each member as a complete resource in their references (value, unit, limits,
+# options, writability); the apps read the values only there, as some units
+# refuse reading a function on its own (403). Only these lists keep such a
+# resource, every other container keeps the path and name alone.
+EMBEDDED_REFERENCE_CONTAINERS = frozenset(
+    {
+        "/airConditioning/standardFunctions",
+        "/airConditioning/advancedFunctions",
+        "/airConditioning/switchPrograms/list",
+        "/pv/list",
+    }
+)
+# A bound of the kept resources per list (memory protection); entries beyond
+# it keep their path only.
+MAX_EMBEDDED_REFERENCES = 32
+
+
+# The fields of a reference that only names its target.
+_REFERENCE_FIELDS = frozenset({"id", "path", "uri", "name"})
+
+
+def _embedded_resource(item: Mapping[str, object], path: str) -> Resource | None:
+    """The resource a reference carries (an entry with more than its path),
+    parsed by the rules of a single reading; None for a path-only entry or
+    one that cannot be read as a resource (its path stays)."""
+    if not set(item) - _REFERENCE_FIELDS or path in EMBEDDED_REFERENCE_CONTAINERS:
+        return None
+    try:
+        return parse_resource(item, path=path)
+    except InvalidPayload:
+        return None
+
+
 def _parse_references(
-    value: object, issues: list[str] | None = None
+    value: object, issues: list[str] | None = None, *, embedded: bool = False
 ) -> tuple[ResourceReference, ...]:
     """The references of a container. X91: a list that is no list, or an
     entry with a path that is no valid resource path, names nothing to read;
-    the other entries and the reading itself stay (noted in ``issues``)."""
+    the other entries and the reading itself stay (noted in ``issues``).
+    ``embedded``: keep the resource each entry carries (#187)."""
     if value is None:
         return ()
     if not isinstance(value, list):
@@ -207,6 +242,7 @@ def _parse_references(
             issues.append("references")
         return ()
     parsed: list[ResourceReference] = []
+    kept = 0
     for item in value:
         if isinstance(item, str):
             path: object = item
@@ -224,10 +260,17 @@ def _parse_references(
             if issues is not None and "references" not in issues:
                 issues.append("references")
             continue
+        resource = (
+            _embedded_resource(item, reference_path)
+            if embedded and isinstance(item, Mapping) and kept < MAX_EMBEDDED_REFERENCES
+            else None
+        )
+        kept += resource is not None
         parsed.append(
             ResourceReference(
                 path=reference_path,
                 name=name if isinstance(name, str) else None,
+                resource=resource,
             )
         )
     return tuple(parsed)
@@ -589,7 +632,11 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         # X91: a type that is no text is not reported; the value stays.
         metadata_issues.append("type")
         resource_type = None
-    references = _parse_references(data.get("references"), metadata_issues)
+    references = _parse_references(
+        data.get("references"),
+        metadata_issues,
+        embedded=resource_path in EMBEDDED_REFERENCE_CONTAINERS,
+    )
     return Resource(
         path=resource_path,
         value=_json_value(data.get("value")),

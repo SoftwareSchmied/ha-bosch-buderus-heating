@@ -1252,7 +1252,7 @@ gateway reports them:
 | Zone programs | `/zones/{zone}/switchPrograms/heating` and `.../cooling` | Temperature as text (or as a number, as read) | range and step are reported |
 | Ventilation program | `/ventilation/zone1/switchPrograms/cp` | `min`, `red`, `nom`, `max`, `dem`, `off` | the levels are listed as references of `ventilationLevels`; only those are offered |
 | WDDW2 hot water program | `/dhwCircuits/dhw1/switchPrograms/program1` | Whole degrees as text, or `off` | `manualSetpoint` reports its range; the unit is switched on, runs in schedule mode and has a time zone |
-| Air conditioner programs (PointT gateway of type `rac`) | `/airConditioning/switchPrograms/program1` ... `program9` | Mode, temperature and fan speed, such as `cool 24.0 auto`, or `off` | the program configuration is readable; see [air conditioners on a PointT gateway](pointt-air-conditioners.md#changing-switch-points) |
+| Air conditioner programs (PointT gateway of type `rac`) | `/airConditioning/switchPrograms/program1`, `program2` | Mode, temperature and fan speed, such as `cool 24.0 auto`, or `off` | the program configuration is readable; see [air conditioners on a PointT gateway](pointt-air-conditioners.md#changing-switch-points) |
 
 Every one of them also needs the reported limits (`maxNbOfSwitchPoints`,
 `maxNbOfSwitchPointsPerDay`, `switchPointTimeRaster`); I never assume
@@ -2808,7 +2808,7 @@ Gateway sie meldet:
 | Zonenprogramme | `/zones/{zone}/switchPrograms/heating` und `.../cooling` | Temperatur als Text (oder als Zahl, wie gelesen) | Bereich und Schritt gemeldet werden |
 | Lüftungsprogramm | `/ventilation/zone1/switchPrograms/cp` | `min`, `red`, `nom`, `max`, `dem`, `off` | die Stufen als Verweise von `ventilationLevels` aufgeführt sind; nur diese werden angeboten |
 | WDDW2-Warmwasserprogramm | `/dhwCircuits/dhw1/switchPrograms/program1` | Ganze Grad als Text oder `off` | `manualSetpoint` seinen Bereich meldet; das Gerät ist eingeschaltet, läuft im Zeitprogrammbetrieb und hat eine Zeitzone |
-| Programme von Klimageräten (PointT-Gateway vom Typ `rac`) | `/airConditioning/switchPrograms/program1` ... `program9` | Betriebsart, Temperatur und Lüfterstufe, etwa `cool 24.0 auto`, oder `off` | die Konfiguration des Programms lesbar ist; siehe [Klimageräte an einem PointT-Gateway](pointt-air-conditioners.md#schaltpunkte-ändern) |
+| Programme von Klimageräten (PointT-Gateway vom Typ `rac`) | `/airConditioning/switchPrograms/program1`, `program2` | Betriebsart, Temperatur und Lüfterstufe, etwa `cool 24.0 auto`, oder `off` | die Konfiguration des Programms lesbar ist; siehe [Klimageräte an einem PointT-Gateway](pointt-air-conditioners.md#schaltpunkte-ändern) |
 
 Jedes davon braucht außerdem die gemeldeten Grenzen (`maxNbOfSwitchPoints`,
 `maxNbOfSwitchPointsPerDay`, `switchPointTimeRaster`); Standardwerte nehme
