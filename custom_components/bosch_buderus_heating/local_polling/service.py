@@ -324,6 +324,12 @@ class LocalPollingService:
         return None
 
     @property
+    def probing(self) -> bool:
+        """#186: a pause ended and the gateway has not answered a read since:
+        only the probe read of this service may go to the gateway."""
+        return self._probing and self._read_condition is LocalCondition.READY
+
+    @property
     def _read_condition(self) -> LocalCondition:
         """Whether reads may start: a pause that ended allows the probe."""
         if self._blocked == ReadProblem.AUTH_REQUIRED:
