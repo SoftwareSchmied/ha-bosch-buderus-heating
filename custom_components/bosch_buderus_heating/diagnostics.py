@@ -145,7 +145,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 55
+DIAGNOSTICS_SCHEMA_VERSION = 56
 # X147: the first field of a device's diagnostics (English, like the rest).
 DEVICE_DIAGNOSTICS_NOTE = (
     "This file covers one device only. The paths, the answers of the gateway "
@@ -1010,7 +1010,9 @@ def _gateway_diagnostics(
         "startup_inventory": coordinator.startup_inventory_diagnostics(monotonic()),
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
         # X143: the controller signals the cloud lists: names, types and units,
-        # values of a few setpoints and states only; K30/K40 family only.
+        # values of a few setpoints and states only; K30/K40 family only. With
+        # a refused list, `direct_probe` shows the direct reads of a few known
+        # signals (paths and answers, values of the same short list only).
         **(
             {"cloud_signals": signals.diagnostics(monotonic())}
             if (signals := getattr(coordinator, "cloud_signals", None)) is not None

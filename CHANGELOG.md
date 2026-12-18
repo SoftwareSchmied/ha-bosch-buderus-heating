@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Diagnostics: direct reads of a few controller signals when the cloud refuses the signal list (#155):** on a K30/K40 family gateway whose cloud answers `/signals` with 403, 404 or 405, I now read up to eight known signals directly, in one request in the cycle after the refused list and then at most once a day together with the list: the supply setpoint, the requested supply temperature, the room setpoint and the eco prevention state of each heating circuit the gateway has. `cloud_signals.direct_probe` shows per signal its path and the gateway's answer, and for an answered signal its type, unit and value. This is for the diagnostics only and creates no entity; a refused signal is asked again only the next day, and iCom gateways and gateways whose local access reads the signals itself send no additional request. The diagnostics use schema 56. Thank you, streichch, for the diagnostics in #155 that showed the refused signal list. I tested this with simulated answers.
+
 ### Fixed
 
 - **Boilers without a heat pump: no performance factors that stay unknown:** on a boiler alone, the integration created up to 21 *Performance factor (calculated)* entities (seven of them enabled) for the gateway's energy counters. These counters include the burner's fuel and the boiler's auxiliary electricity, so the factors never had a value; the boiler's figures are its *Boiler efficiency (calculated)*. Such a plant, told by its plant kind, no longer gets them; while the plant kind is not known yet, the factors of a counter with burner energy wait, and a heat pump found later gets its factors. Heat pumps and hybrid systems keep theirs. Entries of these factors from earlier versions are removed, unless you changed them in Home Assistant (name, entity ID, icon, area, labels, switched off or hidden). I tested this with simulated answers. Thanks to streichch for the diagnostics in #155.
