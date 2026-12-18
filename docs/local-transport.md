@@ -44,7 +44,8 @@ It does not change Home Assistant's shared TLS configuration or cloud sessions.
   Each admitted path has five seconds for inspection and HTTP together. Standalone
   probes used by isolated callers retain the original 15-second overall limit.
   Each candidate peer
-  gets at most two seconds for its initial connection and TLS handshake.
+  gets at most two seconds for its initial connection and TLS handshake; the
+  read client gives its inspection the time of a read, shared by the peers.
 - TLS stream cleanup has a separate quarter-second bound and can briefly extend
   cancellation cleanup. Cancelled requests propagate cancellation.
 - At most the first 16 resolver results are considered. Unsafe addresses are

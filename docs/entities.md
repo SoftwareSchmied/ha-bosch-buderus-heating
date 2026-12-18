@@ -382,7 +382,7 @@ turning `unavailable`.
 | Access | On | Off | Unknown |
 |---|---|---|---|
 | Cloud | the last refresh got readings of the gateway | the cloud did not answer usably: a gateway or PointT error, a timeout, no answer, or the protection pause after repeated errors | the sign-in service did not answer, a new sign-in is required, a rate-limit pause, or the cloud access is stopped or not in use |
-| Local | the local access is ready | it is paused or unavailable | it is starting, needs a new token or must confirm a changed certificate, or there is no local access |
+| Local | the local access is ready (after a pause: once a read succeeded again) | it is paused or unavailable | it is starting, needs a new token or must confirm a changed certificate, or there is no local access |
 
 With both accesses the sensor is on when either one answers, otherwise off when
 either one does not answer, otherwise unknown. The attributes `cloud` and

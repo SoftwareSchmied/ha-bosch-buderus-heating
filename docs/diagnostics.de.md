@@ -51,6 +51,41 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Was Schema 56 ergänzt
+
+Schema 56 ergänzt die Lesestatistik jedes lokalen Zugangs unter
+`connections[].local[]` (K40/MX400) um die Stelle, an der eine Verbindung zum
+Gateway scheiterte (#186): `failure_stages` zählt die fehlgeschlagenen
+Lesevorgänge je Stufe seit dem Start des Zugangs, `recent_failures` behält die
+letzten 10 davon. Die Stufen sind `tcp_connect` (keine TCP-Verbindung: keine
+Antwort in der Zeit, abgelehnt oder nicht erreichbar), `tls_handshake` (TCP
+verbunden, der TLS-Handshake scheiterte oder bekam keine Antwort in der Zeit),
+`certificate` (der Handshake gelang mit einem anderen als dem bestätigten
+Zertifikat), `request_timeout` (die Anfrage war gesendet oder die Verbindung
+dafür bereit, und keine Antwort kam in der Zeit) und `response` (die Antwort
+begann, brach aber ab). Jeder Fall enthält `at` (UTC), `stage`, `failure`
+(den festen Fehlercode, zum Beispiel `request_timeout` oder
+`connection_failed`), `connection` (`new`, `reused` oder `null` vor einer
+Verbindung), `inspection` (ob es während der eigenen Zertifikatsprüfung
+geschah) und `after_ms` (die Zeit seit Beginn des Lesevorgangs). Die Stufe
+ergibt sich aus dem, was der Lesevorgang selbst erreicht hatte; dafür wird keine
+weitere Anfrage, Verbindung oder kein weiteres Paket gesendet. Nur Codes und
+Zeiten, keine Adresse, kein Pfad und kein Wert. Ab diesem Schema zählt
+`pauses_total` eine Pause des Zugangs einmal, bis wieder ein Lesevorgang
+gelingt, nicht einmal je Pausenstufe; eine Stufe nach einem fehlgeschlagenen
+Prüf-Lesevorgang zeigen `recent_failures` und das Debug-Protokoll (siehe
+[Der lokale Zugang pausiert immer wieder](setup.de.md#the-local-access-pauses-again-and-again)).
+
+Schema 56 ergänzt außerdem `direct_probe` in `cloud_signals` (#155): Verweigert
+die Cloud die Signalliste eines Gateways der K30/K40-Familie (HTTP 403, 404
+oder 405), zeigt es die direkten Lesevorgänge von höchstens 8 bekannten
+Signalen (Vorlauf-Sollwert, angeforderte Vorlauftemperatur, Raum-Sollwert und
+Eco-Verhinderungszustand je Heizkreis): je Signal `path` und die Antwort des
+Gateways, bei einer Antwort `type`, `unit` und `value`. Ein verweigertes Signal
+wird erst am nächsten Tag erneut gefragt. Daraus entsteht keine Entität; die
+Anfrage-Statistik zählt die Anfrage als `signals`. iCom-Gateways und Gateways,
+deren lokaler Zugang die Signale selbst liest, senden keine solche Anfrage.
+
 ### Was Schema 55 ergänzt
 
 Schema 55 ergänzt bei jedem lokalen Zugang unter `connections[].local[]`

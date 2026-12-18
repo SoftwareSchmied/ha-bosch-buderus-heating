@@ -698,7 +698,11 @@ async def test_pre_http_connection_failures_are_sanitized(
 async def test_missing_tls_certificate_is_rejected_and_connection_closed(
     monkeypatch, tls_object
 ):
-    writer = Mock(get_extra_info=Mock(return_value=tls_object), wait_closed=AsyncMock())
+    writer = Mock(
+        get_extra_info=Mock(return_value=tls_object),
+        wait_closed=AsyncMock(),
+        start_tls=AsyncMock(),
+    )
     monkeypatch.setattr(transport, "_resolve", AsyncMock(return_value=("192.0.2.5",)))
     monkeypatch.setattr(
         asyncio, "open_connection", AsyncMock(return_value=(Mock(), writer))
