@@ -13,12 +13,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import socket
 from contextlib import suppress
+from types import SimpleNamespace
 
 import pytest
 
 from custom_components.bosch_buderus_heating.local_api.catalog import make_request
+from custom_components.bosch_buderus_heating import gateway_reachable, managed_local
 from custom_components.bosch_buderus_heating import local_transport as transport
 from custom_components.bosch_buderus_heating.local_polling.service import (
     ACCESS_BACKOFF,
@@ -428,5 +431,77 @@ async def test_server_errors_still_grow_to_ten_minutes(
         steps = _pause_steps(run)
         assert steps[:4] == [60, 120, 300, 600], steps
         assert set(run.reasons) == {"service_unavailable"}
+    finally:
+        await service.close()
+
+
+# --------------------------- F5: available again only after a read succeeds
+
+
+async def test_available_again_only_after_a_successful_read(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, caplog
+) -> None:
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    # The health history and its log line, fed like the managed source.
+    source = managed_local.LocalSource(SimpleNamespace(closed=False), "local", None)
+    monkeypatch.setattr(managed_local, "monotonic", clock)
+    caplog.set_level(logging.INFO, logger=managed_local.__name__)
+    observe = run._observe
+
+    def observed() -> None:
+        observe()
+        source._note(service.condition, service.budget.pause_reason)
+
+    run._observe = observed
+    observed()
+    starts: list[tuple[LocalCondition, object, object]] = []
+    read = client.read
+
+    async def watched(*args, **kwargs):
+        # The state at the start of each read: the entities' view.
+        starts.append(
+            (
+                service.condition,
+                gateway_reachable.local_access((service.snapshot(),)),
+                service.budget.pause_reason or service.recovering_reason,
+            )
+        )
+        return await read(*args, **kwargs)
+
+    client.read = watched
+    try:
+        front.set("tls_hang")
+        await _until_paused(run)
+        down_at = run.pause_times[0]
+        starts.clear()
+        await run.run(60 + 120 + 300 + 5)
+        # Three probes failed; at each start the access still counted as
+        # paused, with the reason of the pause, and the gateway as not
+        # reachable through it.
+        assert len(starts) == 3
+        assert {item[0] for item in starts} == {LocalCondition.PAUSED}
+        assert {item[1] for item in starts} == {(False, gateway_reachable.PAUSED)}
+        assert {item[2] for item in starts} == {"connection"}
+        assert not [r for r in caplog.records if "available again" in r.getMessage()]
+        front.set("up")
+        starts.clear()
+        await run.run(service.budget.pause_seconds + 0.01)
+        assert starts[0][0] is LocalCondition.PAUSED
+        assert service.condition is LocalCondition.READY
+        assert gateway_reachable.local_access((service.snapshot(),)) == (
+            True,
+            gateway_reachable.READY,
+        )
+        messages = [
+            r.getMessage() for r in caplog.records if "available again" in r.getMessage()
+        ]
+        assert len(messages) == 1
+        seconds = int(messages[0].rsplit(" ", 2)[1])
+        assert seconds == pytest.approx(clock() - down_at, abs=5)
+        # One pause in the history for the whole outage, not one per step.
+        assert source._pauses.diagnostics()["pauses_total"] == 1
+        assert [c["condition"] for c in source._changes][-2:] == ["paused", "ready"]
     finally:
         await service.close()

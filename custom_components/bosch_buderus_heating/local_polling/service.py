@@ -243,6 +243,7 @@ class LocalPollingService:
         # together on a weak link made a new pause likely although the
         # gateway answered one of them.
         self._probing = False
+        self._probe_reason: str | None = None
         self._next_prune = 0.0
         # What the schedule file holds, without the time that passes.
         self._saved_state: tuple[object, object] | None = None
@@ -280,6 +281,28 @@ class LocalPollingService:
 
     @property
     def condition(self) -> LocalCondition:
+        """The condition published to the entities and the diagnostics.
+
+        #186: after a pause the access is available again only once a read
+        succeeded: until then it still counts as paused, also for the log
+        line of the recovery and for *Gateway reachable*.
+        """
+        condition = self._read_condition
+        if condition is LocalCondition.READY and self._probing:
+            return LocalCondition.PAUSED
+        return condition
+
+    @property
+    def recovering_reason(self) -> str | None:
+        """The reason of the pause that ended, while the probe read after it
+        has not succeeded yet (a fixed code); otherwise None."""
+        if self._probing and self._read_condition is LocalCondition.READY:
+            return self._probe_reason
+        return None
+
+    @property
+    def _read_condition(self) -> LocalCondition:
+        """Whether reads may start: a pause that ended allows the probe."""
         if self._blocked == ReadProblem.AUTH_REQUIRED:
             return LocalCondition.AUTH_REQUIRED
         if self._blocked == TransportFailure.TLS_CHANGED:
@@ -802,7 +825,13 @@ class LocalPollingService:
             # not stop the growing pause.
             delay = max(delay, result.retry_after_seconds or 0.0)
         self._paused_at = self._clock()
-        self._probing = True
+        self._probing, self._probe_reason = True, reason
+        _LOGGER.debug(
+            "Local reads pause for %d s (%s, failure %d in a row)",
+            delay,
+            reason,
+            self._failures,
+        )
         await self.budget.pause(delay, reason)
 
     async def _read(self, work: Work) -> None:
@@ -970,7 +999,9 @@ class LocalPollingService:
             # #186: also a pause another reader of the gateway started (the
             # start check, a stored pause): one probe read when it ends.
             self._probing = True
-        if self.condition is LocalCondition.READY:
+            self._probe_reason = self.budget.pause_reason
+        condition = self._read_condition
+        if condition is LocalCondition.READY:
             # LAT01: up to one read per track starts in a pass, each under
             # the spacing of its own track. #186: after a pause only one read
             # in all until a read succeeds.
@@ -1010,7 +1041,8 @@ class LocalPollingService:
                 if self.fast_reason == "hold"
                 else FAST_LOAD_CHECK,
             )
-        if self.condition is LocalCondition.READY and not (
+        condition = self._read_condition
+        if condition is LocalCondition.READY and not (
             self._probing and self._workers
         ):
             # #186: while the probe read runs, its end wakes the scheduler.
@@ -1039,7 +1071,7 @@ class LocalPollingService:
                     )
                 )
             delay = min(delay, max(0.01, min(waits, default=delay)))
-        elif self.condition is LocalCondition.PAUSED:
+        elif condition is LocalCondition.PAUSED:
             delay = min(delay, self.budget.pause_seconds)
         return delay
 
