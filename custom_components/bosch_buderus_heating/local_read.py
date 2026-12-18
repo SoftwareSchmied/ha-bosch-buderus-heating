@@ -216,8 +216,11 @@ class _Attempt:
     # answer before this one was a server error.
     unconfirmed: bool = False
     after_server_error: bool = False
-    # #186: the deadline of the read, moved for a certificate inspection.
+    # #186: the deadline of the read, moved for a certificate inspection;
+    # whether the read went to the only address of the endpoint, inspected
+    # before (then a timeout keeps it).
     limit: asyncio.Timeout | None = None
+    sole_peer: bool = False
 
 
 class LocalReadClient:
@@ -490,8 +493,7 @@ class LocalReadClient:
             # address can answer. An answered request keeps the peer.
             if not (
                 problem in {TransportFailure.TIMEOUT, TransportFailure.CONNECT}
-                and self._resolved is not None
-                and self._resolved[0] == (self._peer,)
+                and attempt.sole_peer
             ):
                 self._peer = None
             self._resolved = None
@@ -616,6 +618,7 @@ class LocalReadClient:
             await self._budget.bind_peers(peers)
             self._budget.check_lease(attempt.lease)
             if peer in peers:
+                attempt.sole_peer = peers == (peer,)
                 return peer
             self._peer = None
             self._resolved = None
