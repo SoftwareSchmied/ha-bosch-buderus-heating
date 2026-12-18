@@ -949,6 +949,41 @@ the stored token to the device with the newly confirmed certificate; the
 dialog warns about this first, so choose it only if you are sure that it is
 your own gateway.
 
+### The local access pauses again and again
+
+A K40/MX400 local access pauses its reads when the gateway does not answer in
+time or refuses the connection: 60 seconds, then 120, then 300 seconds for
+each further failure in a row; a rate limit (HTTP 429) or a server error can
+grow to 600 seconds. When a pause ends, a single read checks the gateway. Only
+when it succeeds does the access count as available again (log line *The
+local access is available again after N s*, **Gateway reachable** on), and both
+read tracks read as usual. Values stay valid for three intervals, so a short
+pause shows no gap.
+
+Frequent pauses with `connection` as the reason (attribute
+`local_pause_reason` of **Gateway reachable**) mostly come from the network
+between Home Assistant and the gateway, very often a weak Wi-Fi link of the
+gateway: check its signal strength and retries in the router or access point.
+A signal better than about -65 dBm, an access point or mesh node closer to the
+gateway, a fixed 2.4 GHz channel (1, 6 or 11, 20 MHz wide) or a network cable
+where the installation allows it help most. The diagnostics show where a
+connection failed, without any additional request, under
+`connections[].local[]` in `failure_stages` and `recent_failures` (see
+[diagnostics](diagnostics.md)):
+
+| Stage | Meaning |
+|---|---|
+| `tcp_connect` | No TCP connection: the gateway did not answer in time, refused or was unreachable. Mostly the network or a gateway that is busy or restarting. |
+| `tls_handshake` | TCP connected, but the encrypted connection did not complete in time. Mostly packet loss on a weak link. |
+| `certificate` | The gateway showed another certificate. The access stops, see [The local gateway certificate changed](#the-local-gateway-certificate-changed). |
+| `request_timeout` | The request was sent and no answer came in time. |
+| `response` | The answer began but broke off. |
+
+The debug log of the integration names each failed read with its stage and
+duration, and each pause with its length and reason. No reload or
+configuration change is needed: the access recovers by itself once the
+gateway answers again.
+
 ### The saved configuration cannot be read
 
 If the entry does not start and reports that its saved configuration cannot

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import ipaddress
 import math
 import socket
@@ -14,6 +15,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from enum import StrEnum
 from types import SimpleNamespace
+from typing import Any
 
 import aiohttp
 from yarl import URL
@@ -34,6 +36,8 @@ from .local_probe import (
     normalize_local_address,
 )
 
+# #186: whether aiohttp accepts a socket factory (aiohttp 3.12 and later).
+SOCKET_FACTORY = "socket_factory" in inspect.signature(aiohttp.TCPConnector).parameters
 # Setup budgets, not manufacturer limits or polling intervals.
 REQUEST_TIMEOUT = 5.0
 PROBE_TIMEOUT = 15.0
@@ -58,11 +62,30 @@ class PortRole(StrEnum):
         )
 
 
+class FailureStage(StrEnum):
+    """Where a connection to the gateway failed (#186), fixed codes only."""
+
+    # No TCP connection: no answer in time, refused or unreachable.
+    TCP_CONNECT = "tcp_connect"
+    # TCP connected, the TLS handshake failed or got no answer in time.
+    TLS_HANDSHAKE = "tls_handshake"
+    # The handshake completed with another certificate than the confirmed one.
+    CERTIFICATE = "certificate"
+    # The request was sent (or the connection was ready), no answer in time.
+    REQUEST_TIMEOUT = "request_timeout"
+    # The answer began but broke off or the connection closed without one.
+    RESPONSE = "response"
+
+
 class LocalTransportError(Exception):
     """Expose a fixed category, never an SSL exception or private endpoint."""
 
-    def __init__(self, failure: TransportFailure) -> None:
+    def __init__(
+        self, failure: TransportFailure, stage: FailureStage | None = None
+    ) -> None:
         self.failure = failure
+        # #186: the stage a certificate inspection failed at, when known.
+        self.stage = stage
         super().__init__(failure.value)
 
 
@@ -194,54 +217,75 @@ async def _inspect(
     *,
     budget: LocalReadBudget | None = None,
     lease: BudgetLease | None = None,
+    shared_seconds: float | None = None,
+    stage: Callable[[FailureStage], None] | None = None,
 ) -> CertificateObservation:
+    """Observe the certificate of the first peer that completes a handshake.
+
+    Each peer has ``PEER_TIMEOUT`` for the connection and the handshake;
+    with ``shared_seconds`` (the read client, #186) the peers share that time, so a
+    single address gets as long as a read. The TCP connection and the TLS
+    handshake are separate steps, so a failure names its stage; ``stage`` is
+    told each step as it begins.
+    """
     _current(is_current)
     peers = await _resolve(context.endpoint)
+    peer_timeout = (
+        PEER_TIMEOUT if shared_seconds is None else shared_seconds / len(peers)
+    )
     if budget is not None:
         assert lease is not None
         await budget.bind_peers(peers)
         budget.check_lease(lease)
     tls = await asyncio.to_thread(_inspection_context)
     last_failure = TransportFailure.CONNECT
+    last_stage = FailureStage.TCP_CONNECT
     for peer in peers:
         _current(is_current)
         writer: asyncio.StreamWriter | None = None
+        step = FailureStage.TCP_CONNECT
+        if stage is not None:
+            stage(step)
         try:
-            async with asyncio.timeout(PEER_TIMEOUT):
-                _, writer = await asyncio.open_connection(
-                    peer,
-                    role.port,
-                    ssl=tls,
+            async with asyncio.timeout(peer_timeout):
+                _, writer = await asyncio.open_connection(peer, role.port)
+                step = FailureStage.TLS_HANDSHAKE
+                if stage is not None:
+                    stage(step)
+                await writer.start_tls(
+                    tls,
                     server_hostname=context.endpoint.host.partition("%")[0],
-                    ssl_handshake_timeout=PEER_TIMEOUT,
+                    ssl_handshake_timeout=peer_timeout,
                 )
                 session = writer.get_extra_info("ssl_object")
                 if session is None:
-                    raise LocalTransportError(TransportFailure.TLS)
+                    raise LocalTransportError(TransportFailure.TLS, step)
                 certificate = session.getpeercert(binary_form=True)
                 if not certificate:
-                    raise LocalTransportError(TransportFailure.TLS)
+                    raise LocalTransportError(TransportFailure.TLS, step)
                 digest = hashlib.sha256(certificate).digest()
                 if expected_pin is not None and digest != expected_pin:
                     # Never hide a certificate change by trying another peer.
-                    raise LocalTransportError(TransportFailure.TLS_CHANGED)
+                    raise LocalTransportError(
+                        TransportFailure.TLS_CHANGED, FailureStage.CERTIFICATE
+                    )
                 observation = CertificateObservation(
                     context, role, digest, peer, session.version()
                 )
         except ssl.SSLError:
-            raise LocalTransportError(TransportFailure.TLS) from None
+            raise LocalTransportError(TransportFailure.TLS, step) from None
         except TimeoutError:
-            last_failure = TransportFailure.TIMEOUT
+            last_failure, last_stage = TransportFailure.TIMEOUT, step
             continue
         except OSError:
-            last_failure = TransportFailure.CONNECT
+            last_failure, last_stage = TransportFailure.CONNECT, step
             continue
         finally:
             if writer is not None:
                 await _close(writer)
         _current(is_current)
         return observation
-    raise LocalTransportError(last_failure)
+    raise LocalTransportError(last_failure, last_stage)
 
 
 async def inspect_local_certificate(
@@ -322,6 +366,7 @@ def create_local_session(
     trace_configs: list[aiohttp.TraceConfig] | None = None,
     maximum_connections: int = 1,
     keep_alive: bool = False,
+    socket_factory: Callable[[Any], socket.socket] | None = None,
 ) -> aiohttp.ClientSession:
     """Own local sockets and check the fingerprint on every new connection.
 
@@ -332,12 +377,23 @@ def create_local_session(
     checked once per connection, right after the handshake and before the
     first request line is written.
     """
+    # #186: ``socket_factory`` lets the read client tell a failed TCP
+    # connection from a failed TLS handshake, without any further request.
+    sockets: dict[str, Any] = (
+        {"socket_factory": socket_factory}
+        if socket_factory is not None and SOCKET_FACTORY
+        else {}
+    )
     connector = (
         aiohttp.TCPConnector(
-            limit=maximum_connections, keepalive_timeout=KEEPALIVE_IDLE_SECONDS
+            limit=maximum_connections,
+            keepalive_timeout=KEEPALIVE_IDLE_SECONDS,
+            **sockets,
         )
         if keep_alive
-        else aiohttp.TCPConnector(force_close=True, limit=maximum_connections)
+        else aiohttp.TCPConnector(
+            force_close=True, limit=maximum_connections, **sockets
+        )
     )
     return aiohttp.ClientSession(
         trust_env=False,

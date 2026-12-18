@@ -563,6 +563,8 @@ class LocalSource:
                 "response_times": {"samples": 0},
                 "response_phases": {phase: {"samples": 0} for phase in RESPONSE_PHASES},
                 "deferred_reasons": {},
+                "failure_stages": {},
+                "recent_failures": [],
             }
         )
         reuse = getattr(self.client, "connection_reuse", None)
@@ -747,7 +749,13 @@ class LocalSource:
         """
         service = self.service
         if service is not None:
-            return service.budget.pause_reason
+            paused = service.budget.pause_reason
+            if paused is None:
+                # #186: the probe read after a pause has not succeeded yet;
+                # the access still counts as paused for the same reason.
+                recovering = getattr(service, "recovering_reason", None)
+                paused = recovering if isinstance(recovering, str) else None
+            return paused
         if self._condition is LocalCondition.PAUSED and self._changes:
             reason = self._changes[-1].get("reason")
             return reason if isinstance(reason, str) else None

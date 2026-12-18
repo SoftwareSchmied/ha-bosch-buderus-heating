@@ -56,6 +56,12 @@ FAULT_WARNING_GAP = 3600.0
 # A longer Retry-After of the gateway is kept; a shorter one never ends the
 # growth.
 ACCESS_BACKOFF = (60.0, 120.0, 300.0, 600.0)
+# #186: a gateway that does not answer or refuses the connection waits at most
+# five minutes: a probe after the pause is a single connection attempt, while
+# a longer pause only keeps the values unavailable longer (a weak Wi-Fi link
+# recovers within minutes). Rate limits and server errors keep the growth to
+# 600 s, as the gateway asks for less load there.
+CONNECTION_BACKOFF = (60.0, 120.0, 300.0)
 # Search records of signals the gateway stopped listing are removed at most
 # this often (they are kept a day).
 PRUNE_GAP = 60.0
@@ -232,6 +238,12 @@ class LocalPollingService:
         # When this service last paused the access after a failed read: a
         # read that started before it belongs to the same failure.
         self._paused_at: float | None = None
+        # #186: after a pause of the access only one read runs (a probe) until
+        # a read succeeds; then both tracks read again. Two reads starting
+        # together on a weak link made a new pause likely although the
+        # gateway answered one of them.
+        self._probing = False
+        self._probe_reason: str | None = None
         self._next_prune = 0.0
         # What the schedule file holds, without the time that passes.
         self._saved_state: tuple[object, object] | None = None
@@ -269,6 +281,28 @@ class LocalPollingService:
 
     @property
     def condition(self) -> LocalCondition:
+        """The condition published to the entities and the diagnostics.
+
+        #186: after a pause the access is available again only once a read
+        succeeded: until then it still counts as paused, also for the log
+        line of the recovery and for *Gateway reachable*.
+        """
+        condition = self._read_condition
+        if condition is LocalCondition.READY and self._probing:
+            return LocalCondition.PAUSED
+        return condition
+
+    @property
+    def recovering_reason(self) -> str | None:
+        """The reason of the pause that ended, while the probe read after it
+        has not succeeded yet (a fixed code); otherwise None."""
+        if self._probing and self._read_condition is LocalCondition.READY:
+            return self._probe_reason
+        return None
+
+    @property
+    def _read_condition(self) -> LocalCondition:
+        """Whether reads may start: a pause that ended allows the probe."""
         if self._blocked == ReadProblem.AUTH_REQUIRED:
             return LocalCondition.AUTH_REQUIRED
         if self._blocked == TransportFailure.TLS_CHANGED:
@@ -777,20 +811,27 @@ class LocalPollingService:
             # one per track) is the same failure and does not let the pause
             # grow a second time.
             return
-        delay = ACCESS_BACKOFF[min(self._failures, len(ACCESS_BACKOFF) - 1)]
-        self._failures = min(len(ACCESS_BACKOFF), self._failures + 1)
         if result.problem == ReadProblem.RATE_LIMITED:
+            reason = "rate_limited"
+        elif result.problem == ReadProblem.SERVICE_UNAVAILABLE:
+            reason = "service_unavailable"
+        else:
+            reason = "connection"
+        steps = CONNECTION_BACKOFF if reason == "connection" else ACCESS_BACKOFF
+        delay = steps[min(self._failures, len(steps) - 1)]
+        self._failures = min(len(ACCESS_BACKOFF), self._failures + 1)
+        if reason == "rate_limited":
             # A longer Retry-After is kept in full; a short or zero one does
             # not stop the growing pause.
             delay = max(delay, result.retry_after_seconds or 0.0)
-            reason = "rate_limited"
-        else:
-            reason = (
-                "service_unavailable"
-                if result.problem == ReadProblem.SERVICE_UNAVAILABLE
-                else "connection"
-            )
         self._paused_at = self._clock()
+        self._probing, self._probe_reason = True, reason
+        _LOGGER.debug(
+            "Local reads pause for %d s (%s, failure %d in a row)",
+            delay,
+            reason,
+            self._failures,
+        )
         await self.budget.pause(delay, reason)
 
     async def _read(self, work: Work) -> None:
@@ -837,6 +878,11 @@ class LocalPollingService:
                 self.planner.firmware = version
             if result.state is ReadState.SUCCESS:
                 self._failures = 0  # the backoff restarts after a working read
+                if self._probing:
+                    # #186: the probe after a pause succeeded: both tracks
+                    # read again.
+                    self._probing = False
+                    _LOGGER.debug("Local access answers again after a pause")
             self.planner.finish(work, result, self._clock())
             if firmware_changed:
                 self.planner.reconsider(self._clock())
@@ -949,10 +995,19 @@ class LocalPollingService:
             self.inventory.prune(now)
             self._next_prune = now + PRUNE_GAP
         self._update_fast(now)
-        if self.condition is LocalCondition.READY:
+        if self.budget.pause_seconds:
+            # #186: also a pause another reader of the gateway started (the
+            # start check, a stored pause): one probe read when it ends.
+            self._probing = True
+            self._probe_reason = self.budget.pause_reason
+        condition = self._read_condition
+        if condition is LocalCondition.READY:
             # LAT01: up to one read per track starts in a pass, each under
-            # the spacing of its own track.
+            # the spacing of its own track. #186: after a pause only one read
+            # in all until a read succeeds.
             for track in TRACKS:
+                if self._probing and self._workers:
+                    break
                 # LAT01: the data point track may borrow the slot of the idle
                 # signal track.
                 borrow = track is ReadTrack.DATA_POINTS and self.planner.may_borrow(now)
@@ -986,7 +1041,9 @@ class LocalPollingService:
                 if self.fast_reason == "hold"
                 else FAST_LOAD_CHECK,
             )
-        if self.condition is LocalCondition.READY:
+        condition = self._read_condition
+        if condition is LocalCondition.READY and not (self._probing and self._workers):
+            # #186: while the probe read runs, its end wakes the scheduler.
             # T1: one clock reading for both gates. The next start of a track
             # needs the planner (due work, its own spacing) and the shared
             # budget (the spacing from the previous start of the track, a
@@ -1012,7 +1069,7 @@ class LocalPollingService:
                     )
                 )
             delay = min(delay, max(0.01, min(waits, default=delay)))
-        elif self.condition is LocalCondition.PAUSED:
+        elif condition is LocalCondition.PAUSED:
             delay = min(delay, self.budget.pause_seconds)
         return delay
 
