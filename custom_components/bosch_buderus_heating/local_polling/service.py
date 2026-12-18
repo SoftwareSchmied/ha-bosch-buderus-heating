@@ -1042,9 +1042,7 @@ class LocalPollingService:
                 else FAST_LOAD_CHECK,
             )
         condition = self._read_condition
-        if condition is LocalCondition.READY and not (
-            self._probing and self._workers
-        ):
+        if condition is LocalCondition.READY and not (self._probing and self._workers):
             # #186: while the probe read runs, its end wakes the scheduler.
             # T1: one clock reading for both gates. The next start of a track
             # needs the planner (due work, its own spacing) and the shared
