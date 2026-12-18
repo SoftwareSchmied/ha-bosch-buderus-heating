@@ -34,9 +34,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .auxiliary_heater_note import auxiliary_heater_note
 from .burner_share import BURNER_PART, BURNER_SHARE, burner_share
+from .const import DOMAIN
 from .cop_plausibility import LowCopWatch
 from .cop_start import StartPhase
-from .const import DOMAIN
 from .derived_inputs import read, resource_energy_part
 from .device import device_info_for_resource, grouped_entity_name
 from .entity_keys import semantic_key

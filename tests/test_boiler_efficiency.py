@@ -211,9 +211,10 @@ async def test_a_boiler_gets_its_efficiency_per_mode_and_period(
     assert total.state_class == "measurement"
     assert total.suggested_display_precision == 0
     assert "derived_from" in total._unrecorded_attributes
-    # The performance factors stay as they were (unknown: burner share).
+    # B3 (#155): no performance factors while the plant kind is not known
+    # (burner energy, no heat pump); a boiler alone never gets them.
     factors = [key for key in created if key.startswith("factor:")]
-    assert len(factors) == 21
+    assert factors == []
     assert efficiency_name("en", Period.CURRENT_YEAR, "ch") == (
         "Heating \N{EN DASH} Boiler efficiency this year (calculated)"
     )
