@@ -393,9 +393,9 @@ class PollPlanner:
     def probe(self, now: float) -> None:
         """#186: the probe read after a pause, when nothing is due.
 
-        Without explicit work and without a due reading, the confirmed
-        reading due first is due now: one read shows whether the gateway
-        answers again. Its next read then counts from this one.
+        Without explicit work and without a due reading that can start, the
+        confirmed reading due first is due now: one read shows whether the
+        gateway answers again. Its next read then counts from this one.
         """
         if any(
             request.target not in operation.results
@@ -403,12 +403,21 @@ class PollPlanner:
             for request in operation.requests
         ):
             return
+        # A search slice whose time ran out pauses the search now, as the
+        # next pick would find.
+        self._advance_slice(now)
         waiting = [
             (r.due, r.created, target, r)
             for target, r in self.inventory.records.items()
             if r.active and target not in self.inflight
         ]
-        if any(item[0] <= now for item in waiting):
+        # Due counts only what a pick can start: a reading not confirmed yet
+        # waits while the search pauses between two slices, so it would leave
+        # the access paused until that pause ends.
+        if any(
+            item[0] <= now and (item[3].confirmed or now >= self.discovery_pause_until)
+            for item in waiting
+        ):
             return
         confirmed = [item for item in waiting if item[3].confirmed]
         if confirmed:
