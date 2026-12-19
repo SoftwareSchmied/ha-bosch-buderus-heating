@@ -93,7 +93,7 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
-from .control_gaps import gaps_from
+from .control_gaps import gaps_from, setpoint_gap_explanations
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
@@ -6436,44 +6436,30 @@ class BoschBuderusDataUpdateCoordinator(
         self,
         snapshots: Mapping[str, ResourceSnapshot],
         now: datetime,
+        gaps: Iterable[str],
     ) -> None:
-        """#182: account for setpoints not offered in the current mode.
+        """#182: account for setpoints the current mode of their heating
+        circuit or zone side does not use (``setpoint_gap_explanations``);
+        each side follows its own mode."""
 
-        A heating circuit and each side of a zone offer the manual setpoint
-        in ``manual`` and the temporary one in ``auto`` only; each follows
-        its own mode.
-        """
-        explained: set[str] = set()
-        required: set[str] = set()
+        def fresh(path: str) -> object:
+            snapshot = snapshots.get(path)
+            if snapshot is None or not _snapshot_is_fresh(snapshot):
+                return None
+            return snapshot.resource.value
 
-        for mode_path, snapshot in snapshots.items():
-            if not mode_path.endswith("/operationMode"):
-                continue
-            if not _snapshot_is_fresh(snapshot):
-                continue
-
-            targets = _mode_target_paths(mode_path)
-            if not targets:
-                continue
-
-            manual, temporary = targets
-            mode = snapshot.resource.value
-
-            if mode == "auto":
-                explained.add(manual)
-                required.add(temporary)
-            elif mode == "manual":
-                explained.add(temporary)
-                required.add(manual)
+        explained, required = setpoint_gap_explanations(
+            fresh, snapshots, gaps, icom=self.control_context().icom
+        )
 
         # Start a new grace period when a setpoint becomes required again.
         for path in explained | (required & self._setpoints_were_explained):
             self._setpoints_explained_at[path] = now
 
-        # The mode off or a mode that is unknown or cannot be read explains
-        # nothing: a setpoint still missing then is reported an hour after its
-        # mode last explained it. The remembered set only marks the setpoints
-        # whose grace period starts again once their mode requires them.
+        # A setpoint neither explained nor required keeps its last
+        # explanation: it is reported an hour after it. The remembered set
+        # only marks the setpoints whose grace period starts again once their
+        # mode requires them.
         self._setpoints_were_explained.difference_update(required)
         self._setpoints_were_explained.update(explained)
 
@@ -6515,7 +6501,7 @@ class BoschBuderusDataUpdateCoordinator(
 
         # #182: the operating mode may explain missing setpoints.
         current = snapshots if snapshots is not None else (self.data or {})
-        self._update_setpoint_gap_explanations(current, now)
+        self._update_setpoint_gap_explanations(current, now, (*missing, *unoffered))
 
         missing = gaps_from(missing, self._setpoints_explained_at)
         unoffered = gaps_from(unoffered, self._setpoints_explained_at)
