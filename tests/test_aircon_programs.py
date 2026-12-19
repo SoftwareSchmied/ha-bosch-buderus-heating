@@ -876,3 +876,138 @@ async def test_dialog_offers_no_program_without_configuration(hass):
     flow = flow_of(hass, coordinator)
     result = await flow.async_step_switch_programs()
     assert result["type"] == "abort" and result["reason"] == "no_switch_programs"
+
+
+# #187 / GESAMT K3: the sensors of programs 3 to 9 an earlier version created ---
+
+
+async def test_sensors_of_programs_3_to_9_are_removed_once(hass, caplog):
+    """Only program 1 and program 2 are read (RAC-D16), so the sensors of
+    programs 3 to 9 an earlier version created stayed unavailable. They go,
+    found by their unique ID, unless customised or with an entity ID set in
+    Home Assistant; other entries, gateways, config entries and integrations
+    stay, and so does a program the unit provides after all."""
+    import dataclasses
+    import logging
+
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import slugify
+
+    from custom_components.bosch_buderus_heating.aircon_program_sensor import (
+        RETIRED_PROGRAMS,
+        remove_retired_programs,
+        track_aircon_program_sensors,
+    )
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+    from tests.aircon_helpers import GATEWAY
+    from tests.ha_test_helpers import MockConfigEntry
+
+    caplog.set_level(logging.INFO)
+    coordinator, _, _ = await program_coordinator(hass)
+    entry = coordinator.config_entry
+    other_entry = MockConfigEntry(domain=DOMAIN)
+    other_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    assert tuple(f"program{index}" for index in range(3, 10)) == RETIRED_PROGRAMS
+
+    def add(program, gateway=GATEWAY, config_entry=entry, platform=DOMAIN):
+        name = f"Schedule {program[-1]}"
+        return registry.async_get_or_create(
+            "sensor",
+            platform,
+            f"{gateway}:airConditioning:switchPrograms:{program}",
+            config_entry=config_entry,
+            original_name=name,
+            suggested_object_id=slugify(name),
+        ).entity_id
+
+    retired = {
+        program: add(
+            program, config_entry=other_entry if program == "program6" else entry
+        )
+        for program in RETIRED_PROGRAMS
+    }
+    kept = [
+        add("program1"),
+        add("program2"),
+        add("program3", gateway="other-gateway"),
+        add("program4", gateway="third-gateway", config_entry=other_entry),
+        add("program5", gateway="fourth-gateway", platform="other_integration"),
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{GATEWAY}:airConditioning:roomTemperature",
+            config_entry=entry,
+        ).entity_id,
+    ]
+    registry.async_update_entity(retired["program3"], name="Mine")
+    registry.async_update_entity(
+        retired["program4"], new_entity_id="sensor.my_own_schedule"
+    )
+    retired["program4"] = "sensor.my_own_schedule"
+    # Program 5 provided after all: its sensor stays.
+    provided = f"{P1[:-1]}5"
+    coordinator.data = dataclasses.replace(
+        coordinator.data,
+        resources={
+            **coordinator.data.resources,
+            provided: next(iter(coordinator.data.resources.values())),
+        },
+    )
+    # Program 6 of this gateway belongs to another config entry: it stays.
+    stays = {"program3", "program4", "program5", "program6"}
+    scope = PlatformScope("", lambda _: None, aircons=(coordinator,))
+    assert remove_retired_programs(scope) == len(RETIRED_PROGRAMS) - len(stays)
+    for program, entity_id in retired.items():
+        assert (registry.async_get(entity_id) is None) is (program not in stays), (
+            program
+        )
+    for entity_id in kept:
+        assert registry.async_get(entity_id) is not None, entity_id
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.endswith("aircon_program_sensor")
+        and record.levelno == logging.INFO
+    ]
+    assert messages == [
+        "Removed 3 air conditioner schedule sensors of programs 3 to 9; "
+        "only program 1 and program 2 are read, like in the apps"
+    ]
+    # Repeating it changes nothing and logs nothing.
+    before = set(registry.entities)
+    assert remove_retired_programs(scope) == 0
+    assert set(registry.entities) == before
+    # The sensor platform runs the cleanup before it adds its sensors.
+    added = []
+    left = add("program9")
+    track_aircon_program_sensors(scope, added.extend)
+    assert registry.async_get(left) is None
+
+
+async def test_a_failing_program_cleanup_never_stops_the_sensors(hass, monkeypatch):
+    from custom_components.bosch_buderus_heating import aircon_program_sensor
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+
+    coordinator, _, _ = await program_coordinator(hass)
+    calls = []
+
+    def fail(_scope):
+        calls.append(1)
+        raise RuntimeError("registry")
+
+    monkeypatch.setattr(aircon_program_sensor, "remove_retired_programs", fail)
+    scope = PlatformScope("", lambda _: None, aircons=(coordinator,))
+    added = []
+    aircon_program_sensor.track_aircon_program_sensors(scope, added.extend)
+    assert calls == [1]
+    assert added
+    assert [entity.unique_id for entity in added] == [
+        f"{coordinator.gateway.gateway_id}:{path.strip('/').replace('/', ':')}"
+        for path in coordinator.program_paths()
+    ]

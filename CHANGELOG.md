@@ -5,6 +5,16 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+> [!IMPORTANT]
+> **Before you update**
+>
+> - **Air conditioners on a PointT gateway (#187):** the schedule sensors of programs 3 to 9 that an earlier version created are removed once; only the ones you renamed, gave another entity ID, icon, area or labels, switched off or hid stay as unavailable entities and can be deleted under **Settings → Devices & services → Entities**.
+
+### Fixed
+
+- **Air conditioners on a PointT gateway: no unavailable schedule sensors of programs 3 to 9 (#187):** the integration reads program 1 and program 2, like the apps, so the sensors of programs 3 to 9 that an earlier version created stayed unavailable. They are now removed once when the air conditioner's sensors are set up, found by their unique ID: only this integration's entries of that gateway and config entry, and only for a program the unit does not provide. Entries you changed in Home Assistant (name, entity ID, icon, area, labels, switched off or hidden) stay. The log names how many were removed. I tested this with simulated answers.
+- **Boilers without a heat pump: performance factor entries removed only after two runs (#155):** the entries of former performance factors are now removed only when the plant is a boiler alone by its current readings and was one at the previous start of the integration as well, so a single wrong result for a hybrid system no longer removes them. Plants that were boilers before remove them at the first start as before. I tested this with simulated answers.
+
 ## [0.9.5-beta.3] - 2026-12-18
 
 > [!IMPORTANT]

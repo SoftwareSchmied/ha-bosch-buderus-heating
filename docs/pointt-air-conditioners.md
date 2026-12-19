@@ -140,7 +140,11 @@ untested on a real installation.
   the program sets now (`off` before the first switch point of a day),
   with the switch points, the scheduled temperature and fan
   speed, whether it is the active program and whether it can be changed.
-  A program with a point in an unknown form gets no sensor.
+  A program with a point in an unknown form gets no sensor. Sensors of
+  programs 3 to 9 that an earlier version created are removed once, unless
+  they were changed in Home Assistant (name, entity ID, icon, area, labels,
+  switched off or hidden); such a changed one stays as an unavailable entity
+  and can be deleted under **Settings → Devices & services → Entities**.
 
 ## Changing switch points
 
@@ -385,6 +389,11 @@ echten Anlage ungetestet.
   Schaltpunkt eines Tages), mit den Schaltpunkten, der geplanten Temperatur und
   Lüfterstufe, ob es das aktive Programm ist und ob es sich ändern lässt. Ein
   Programm mit einem Schaltpunkt in unbekannter Form erhält keinen Sensor.
+  Sensoren der Programme 3 bis 9, die eine frühere Version angelegt hat,
+  werden einmal entfernt, außer sie wurden in Home Assistant geändert (Name,
+  Entitäts-ID, Symbol, Bereich, Labels, ausgeschaltet oder ausgeblendet); ein
+  so geänderter bleibt als nicht verfügbare Entität und lässt sich unter
+  **Einstellungen → Geräte & Dienste → Entitäten** löschen.
 
 ### Schaltpunkte ändern
 
