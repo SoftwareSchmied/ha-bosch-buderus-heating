@@ -60,7 +60,7 @@ async def test_zone_program_point_uses_a_number_field(hass, environment):
     point = await flow.async_step_switch_program_day({"point": "0"})
     assert point["step_id"] == "switch_program_point_value"
     fields = {str(key): value for key, value in point["data_schema"].schema.items()}
-    assert set(fields) == {"time", "value", "delete"}
+    assert set(fields) == {"time", "value", "delete", "back"}
     assert fields["value"].config["min"] == 5.0
     assert fields["value"].config["step"] == 0.5
     assert point["description_placeholders"]["minimum"] == "5"

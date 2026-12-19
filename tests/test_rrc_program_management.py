@@ -902,7 +902,7 @@ async def test_dialog_creates_a_program_with_a_suggested_name(
     form = await flow.async_step_rrc_programs({"program": "new:1"})
     assert form["step_id"] == "rrc_program_new"
     defaults = {str(key): key.default() for key in form["data_schema"].schema}
-    assert defaults == {"name": "New schedule"}
+    assert defaults == {"name": "New schedule", "back": False}
     result = await flow.async_step_rrc_program_new({"name": "a" * 33})
     assert result["step_id"] == "result_rrc_program_created"
     # The stored (shortened) name is reported.
@@ -940,7 +940,7 @@ async def test_dialog_renames_and_reports_the_stored_name(hass, coordinator, gat
     form = await flow.async_step_rrc_schedule({"action": "rename"})
     assert form["step_id"] == "rrc_program_rename"
     defaults = {str(key): key.default() for key in form["data_schema"].schema}
-    assert defaults == {"name": "Programm 1"}
+    assert defaults == {"name": "Programm 1", "back": False}
     same = await flow.async_step_rrc_program_rename({"name": " Programm 1 "})
     assert same["errors"] == {"base": "switch_program_no_changes"}
     result = await flow.async_step_rrc_program_rename({"name": "Wohnen"})
@@ -968,7 +968,7 @@ async def test_dialog_copy_reports_a_partial_copy(hass, coordinator, gateway):
     await open_program(flow)
     form = await flow.async_step_rrc_schedule({"action": "copy_program"})
     defaults = {str(key): key.default() for key in form["data_schema"].schema}
-    assert defaults == {"name": "Programm 1 2"}
+    assert defaults == {"name": "Programm 1 2", "back": False}
     gateway.fail_next_write(400, method="PUT")
     result = await flow.async_step_rrc_program_copy({"name": "Kopie"})
     # Not the form again: sending the same copy once more would create a

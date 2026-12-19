@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Thermal disinfection",
           "holiday_fix_temperature": "Constant temperature",
-          "holiday_delete": "Delete holiday period completely"
+          "holiday_delete": "Delete holiday period completely",
+          "back": "← Back without saving"
         },
         "data_description": {
           "holiday_name": "Leave empty to use the default name.",
-          "holiday_end": "With whole days, the last day of the holiday; with a time, the moment normal operation resumes."
+          "holiday_end": "With whole days, the last day of the holiday; with a time, the moment normal operation resumes.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Thermal disinfection",
           "holiday_fix_temperature": "Constant temperature",
-          "holiday_delete": "Delete holiday period completely"
+          "holiday_delete": "Delete holiday period completely",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Configure holiday",
         "description": "This device provides a holiday mode that can be switched on and off. It does not store holiday periods.",
         "data": {
-          "holiday_mode": "Holiday mode"
+          "holiday_mode": "Holiday mode",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Weekday",
           "week_view": "Weekly view",
-          "action": "Action"
+          "action": "Action",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Time",
           "temperature": "Temperature",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Delete switch points",
         "description": "**{program}**\n\n{points}\n\nChoose the switch points to delete; all of them may be deleted. The day before and after is shown next; nothing is sent before that.",
         "data": {
-          "points": "Switch points"
+          "points": "Switch points",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_copy": {
         "title": "Copy a day",
         "description": "**{program}**\n\n**{day}:** {points}\n\nChoose the days that get the switch points of {day}; their own switch points are replaced. The changed days are shown before and after next; nothing is sent before that.",
         "data": {
-          "days": "Days"
+          "days": "Days",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Time",
           "level": "Level",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_copy": {
         "title": "Copy day",
         "description": "**{program}**\n\n**{day}:** {points}\n\nChoose the days that get the same switch points. Their current switch points are replaced.",
         "data": {
-          "days": "Days"
+          "days": "Days",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Change program type",
         "description": "**{circuit}**\n\nCurrent program type: {current}. Choose the new program type of this heating circuit. The next step explains what the change means before anything is sent.",
         "data": {
-          "target": "New program type"
+          "target": "New program type",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Operate appliance",
         "description": "Choose a section and adjust the settings. **Apply** sends only your changes, one after another, and checks each by reading it back.",
         "data": {
-          "controls": "Controls"
+          "controls": "Controls",
+          "back": "← Back without saving"
         },
-        "submit": "Apply"
+        "submit": "Apply",
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "connections": {
         "title": "Connections",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Reset hot water schedule",
         "description": "**{program}**\n\nThe hot water schedule is replaced by the default program of the room controller; the controller decides what it contains. Changes that are not saved yet are discarded. The request is sent once, then the schedule is read back.",
         "data": {
-          "confirm": "Replace the schedule with the default program"
+          "confirm": "Replace the schedule with the default program",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Time",
           "value": "Temperature",
           "off": "Off instead of a temperature",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nChoose a time in five-minute steps and a temperature from 5 to 30 °C in 0.5 °C steps. The time repeats weekly in the heating system's local time. Changes affect all assigned zones.",
         "data": {
           "time": "Time",
-          "temperature": "Temperature"
+          "temperature": "Temperature",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Mode",
           "value": "Temperature",
           "fan": "Fan speed",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Runs like",
           "name": "Name",
           "start": "First day",
-          "end": "Last day"
+          "end": "Last day",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "New heating schedule",
         "description": "Enter a name for the new heating schedule. A name longer than 32 bytes (fewer characters with umlauts or emoji) is shortened like in the app, never inside a character; the stored name is shown afterwards. The schedule is created once and confirmed by reading the list of schedules.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_program_rename": {
         "title": "Rename heating schedule",
         "description": "**{program}**\n\nEnter the new name. A name longer than 32 bytes is shortened like in the app, never inside a character. The name is sent once and read back.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_program_copy": {
         "title": "Copy heating schedule",
         "description": "**{program}**\n\nA new heating schedule with the switch points of this one is created. Enter its name; a name longer than 32 bytes is shortened like in the app. If the switch points cannot be copied, the new schedule stays empty; nothing is deleted or sent again.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_program_delete": {
         "title": "Delete heating schedule",
         "description": "**{program}**\n\nZones that use this schedule: {zones}\n\nThe schedule is deleted on the room controller. The assignment of these zones is not changed; what the controller does with them afterwards is not confirmed. The request is sent once and the list of schedules is read back.",
         "data": {
-          "confirm": "Delete this schedule"
+          "confirm": "Delete this schedule",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "result_rrc_program_created": {

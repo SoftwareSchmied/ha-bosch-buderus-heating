@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ilmanvaihto",
           "holiday_thermal_disinfection": "Lämpödesinfiointi",
           "holiday_fix_temperature": "Vakiolämpötila",
-          "holiday_delete": "Poista lomajakso kokonaan"
+          "holiday_delete": "Poista lomajakso kokonaan",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
           "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä.",
-          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu."
+          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ilmanvaihto",
           "holiday_thermal_disinfection": "Lämpödesinfiointi",
           "holiday_fix_temperature": "Vakiolämpötila",
-          "holiday_delete": "Poista lomajakso kokonaan"
+          "holiday_delete": "Poista lomajakso kokonaan",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Määritä loma",
         "description": "Tämä laite tarjoaa lomatilan, jonka voi kytkeä päälle ja pois. Se ei tallenna lomajaksoja.",
         "data": {
-          "holiday_mode": "Lomatila"
+          "holiday_mode": "Lomatila",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Viikonpäivä",
           "week_view": "Viikkonäkymä",
-          "action": "Toiminto"
+          "action": "Toiminto",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Aika",
           "temperature": "Lämpötila",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Poista kytkentäpisteitä",
         "description": "**{program}**\n\n{points}\n\nValitse poistettavat kytkentäpisteet; kaikki saa poistaa. Seuraavaksi näytetään päivä ennen ja jälkeen; mitään ei lähetetä sitä ennen.",
         "data": {
-          "points": "Kytkentäpisteet"
+          "points": "Kytkentäpisteet",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_copy": {
         "title": "Kopioi päivä",
         "description": "**{program}**\n\n**{day}:** {points}\n\nValitse päivät, jotka saavat päivän {day} kytkentäpisteet; niiden omat kytkentäpisteet korvataan. Seuraavaksi muutetut päivät näytetään ennen ja jälkeen; mitään ei lähetetä sitä ennen.",
         "data": {
-          "days": "Päivät"
+          "days": "Päivät",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Aika",
           "level": "Taso",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_copy": {
         "title": "Kopioi päivä",
         "description": "**{program}**\n\n**{day}:** {points}\n\nValitse päivät, jotka saavat samat kytkentäpisteet. Niiden nykyiset kytkentäpisteet korvataan.",
         "data": {
-          "days": "Päivät"
+          "days": "Päivät",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Muuta ohjelmatyyppiä",
         "description": "**{circuit}**\n\nNykyinen ohjelmatyyppi: {current}. Valitse tämän lämmityspiirin uusi ohjelmatyyppi. Seuraava vaihe selittää, mitä muutos tarkoittaa, ennen kuin mitään lähetetään.",
         "data": {
-          "target": "Uusi ohjelmatyyppi"
+          "target": "Uusi ohjelmatyyppi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Käytä laitetta",
         "description": "Valitse osio ja säädä asetuksia. **Käytä** lähettää vain tekemäsi muutokset yksi kerrallaan ja tarkistaa jokaisen lukemalla sen takaisin.",
         "data": {
-          "controls": "Ohjaukset"
+          "controls": "Ohjaukset",
+          "back": "← Takaisin tallentamatta"
         },
-        "submit": "Käytä"
+        "submit": "Käytä",
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "connections": {
         "title": "Yhteydet",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Palauta lämpimän käyttöveden aikaohjelma",
         "description": "**{program}**\n\nLämpimän käyttöveden aikaohjelma korvataan huonesäätimen oletusohjelmalla; säädin päättää, mitä se sisältää. Tallentamattomat muutokset hylätään. Pyyntö lähetetään kerran, minkä jälkeen aikaohjelma luetaan takaisin.",
         "data": {
-          "confirm": "Korvaa aikaohjelma oletusohjelmalla"
+          "confirm": "Korvaa aikaohjelma oletusohjelmalla",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Aika",
           "value": "Lämpötila",
           "off": "Pois lämpötilan sijaan",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nValitse aika viiden minuutin portain ja lämpötila 5–30 °C 0,5 °C:n portain. Aika toistuu viikoittain lämmitysjärjestelmän paikallisessa ajassa. Muutokset vaikuttavat kaikkiin liitettyihin vyöhykkeisiin.",
         "data": {
           "time": "Aika",
-          "temperature": "Lämpötila"
+          "temperature": "Lämpötila",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Seuraava vaihe",
           "day": "Viikonpäivä",
-          "week_view": "Viikkonäkymä"
+          "week_view": "Viikkonäkymä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Toimintatila",
           "value": "Lämpötila",
           "fan": "Puhaltimen nopeus",
-          "delete": "Poista tämä kytkentäpiste"
+          "delete": "Poista tämä kytkentäpiste",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Toimii kuten",
           "name": "Nimi",
           "start": "Ensimmäinen päivä",
-          "end": "Viimeinen päivä"
+          "end": "Viimeinen päivä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Uusi lämmitysaikaohjelma",
         "description": "Anna uudelle lämmitysaikaohjelmalle nimi. Yli 32 tavun nimi (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja) lyhennetään kuten sovelluksessa, ei koskaan merkin keskeltä; tallennettu nimi näytetään jälkeenpäin. Aikaohjelma luodaan kerran ja vahvistetaan lukemalla aikaohjelmien luettelo.",
         "data": {
-          "name": "Nimi"
+          "name": "Nimi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_program_rename": {
         "title": "Nimeä lämmitysaikaohjelma uudelleen",
         "description": "**{program}**\n\nAnna uusi nimi. Yli 32 tavun nimi lyhennetään kuten sovelluksessa, ei koskaan merkin keskeltä. Nimi lähetetään kerran ja luetaan takaisin.",
         "data": {
-          "name": "Nimi"
+          "name": "Nimi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_program_copy": {
         "title": "Kopioi lämmitysaikaohjelma",
         "description": "**{program}**\n\nLuodaan uusi lämmitysaikaohjelma, jossa on tämän aikaohjelman kytkentäpisteet. Anna sille nimi; yli 32 tavun nimi lyhennetään kuten sovelluksessa. Jos kytkentäpisteitä ei voida kopioida, uusi aikaohjelma jää tyhjäksi; mitään ei poisteta eikä lähetetä uudelleen.",
         "data": {
-          "name": "Nimi"
+          "name": "Nimi",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rrc_program_delete": {
         "title": "Poista lämmitysaikaohjelma",
         "description": "**{program}**\n\nTätä aikaohjelmaa käyttävät vyöhykkeet: {zones}\n\nAikaohjelma poistetaan huonesäätimestä. Näiden vyöhykkeiden liitosta ei muuteta; sitä, mitä säädin tekee niille sen jälkeen, ei ole vahvistettu. Pyyntö lähetetään kerran ja aikaohjelmien luettelo luetaan takaisin.",
         "data": {
-          "confirm": "Poista tämä aikaohjelma"
+          "confirm": "Poista tämä aikaohjelma",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "result_rrc_program_created": {

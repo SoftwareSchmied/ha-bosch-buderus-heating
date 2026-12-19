@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
           "holiday_fix_temperature": "Température constante",
-          "holiday_delete": "Supprimer complètement la période de vacances"
+          "holiday_delete": "Supprimer complètement la période de vacances",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
           "holiday_name": "Laissez vide pour utiliser le nom par défaut.",
-          "holiday_end": "Avec des jours entiers, le dernier jour des vacances ; avec une heure, le moment où le fonctionnement normal reprend."
+          "holiday_end": "Avec des jours entiers, le dernier jour des vacances ; avec une heure, le moment où le fonctionnement normal reprend.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
           "holiday_fix_temperature": "Température constante",
-          "holiday_delete": "Supprimer complètement la période de vacances"
+          "holiday_delete": "Supprimer complètement la période de vacances",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Configurer les vacances",
         "description": "Cet appareil dispose d'un mode vacances qui peut être activé et désactivé. Il n'enregistre pas de périodes de vacances.",
         "data": {
-          "holiday_mode": "Mode vacances"
+          "holiday_mode": "Mode vacances",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Jour de la semaine",
           "week_view": "Vue hebdomadaire",
-          "action": "Action"
+          "action": "Action",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Heure",
           "temperature": "Température",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Supprimer des points de commutation",
         "description": "**{program}**\n\n{points}\n\nChoisissez les points de commutation à supprimer ; tous peuvent être supprimés. Le jour avant et après la modification est affiché ensuite ; rien n'est envoyé avant.",
         "data": {
-          "points": "Points de commutation"
+          "points": "Points de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_copy": {
         "title": "Copier un jour",
         "description": "**{program}**\n\n**{day} :** {points}\n\nChoisissez les jours qui reçoivent les points de commutation de {day} ; leurs propres points de commutation sont remplacés. Les jours modifiés sont affichés ensuite avant et après la modification ; rien n'est envoyé avant.",
         "data": {
-          "days": "Jours"
+          "days": "Jours",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Heure",
           "level": "Niveau",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_copy": {
         "title": "Copier le jour",
         "description": "**{program}**\n\n**{day} :** {points}\n\nChoisissez les jours qui reçoivent les mêmes points de commutation. Leurs points de commutation actuels sont remplacés.",
         "data": {
-          "days": "Jours"
+          "days": "Jours",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Modifier le type de programme",
         "description": "**{circuit}**\n\nType de programme actuel : {current}. Choisissez le nouveau type de programme de ce circuit de chauffage. L'étape suivante explique ce que signifie la modification avant que quoi que ce soit ne soit envoyé.",
         "data": {
-          "target": "Nouveau type de programme"
+          "target": "Nouveau type de programme",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Commander l'appareil",
         "description": "Choisissez une section et ajustez les réglages. **Appliquer** n'envoie que vos modifications, l'une après l'autre, et vérifie chacune en la relisant.",
         "data": {
-          "controls": "Commandes"
+          "controls": "Commandes",
+          "back": "← Retour sans enregistrer"
         },
-        "submit": "Appliquer"
+        "submit": "Appliquer",
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "connections": {
         "title": "Connexions",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Réinitialiser le programme de l'eau chaude",
         "description": "**{program}**\n\nLe programme de l'eau chaude est remplacé par le programme par défaut du régulateur d'ambiance ; c'est le régulateur qui décide de son contenu. Les modifications pas encore enregistrées sont abandonnées. La demande est envoyée une seule fois, puis le programme est relu.",
         "data": {
-          "confirm": "Remplacer le programme par le programme par défaut"
+          "confirm": "Remplacer le programme par le programme par défaut",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Heure",
           "value": "Température",
           "off": "Arrêt au lieu d'une température",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nChoisissez une heure par pas de cinq minutes et une température de 5 à 30 °C par pas de 0,5 °C. L'heure se répète chaque semaine à l'heure locale de l'installation de chauffage. Les modifications concernent toutes les zones affectées.",
         "data": {
           "time": "Heure",
-          "temperature": "Température"
+          "temperature": "Température",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Étape suivante",
           "day": "Jour de la semaine",
-          "week_view": "Vue hebdomadaire"
+          "week_view": "Vue hebdomadaire",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Mode",
           "value": "Température",
           "fan": "Vitesse du ventilateur",
-          "delete": "Supprimer ce point de commutation"
+          "delete": "Supprimer ce point de commutation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Se déroule comme",
           "name": "Nom",
           "start": "Premier jour",
-          "end": "Dernier jour"
+          "end": "Dernier jour",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nouveau programme de chauffage",
         "description": "Saisissez un nom pour le nouveau programme de chauffage. Un nom de plus de 32 octets (moins de caractères avec des caractères accentués ou des emojis) est raccourci comme dans l'application, jamais au milieu d'un caractère ; le nom enregistré est affiché ensuite. Le programme est créé une seule fois et confirmé par la lecture de la liste des programmes.",
         "data": {
-          "name": "Nom"
+          "name": "Nom",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_program_rename": {
         "title": "Renommer le programme de chauffage",
         "description": "**{program}**\n\nSaisissez le nouveau nom. Un nom de plus de 32 octets est raccourci comme dans l'application, jamais au milieu d'un caractère. Le nom est envoyé une seule fois puis relu.",
         "data": {
-          "name": "Nom"
+          "name": "Nom",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_program_copy": {
         "title": "Copier le programme de chauffage",
         "description": "**{program}**\n\nUn nouveau programme de chauffage avec les points de commutation de celui-ci est créé. Saisissez son nom ; un nom de plus de 32 octets est raccourci comme dans l'application. Si les points de commutation ne peuvent pas être copiés, le nouveau programme reste vide ; rien n'est supprimé ni renvoyé.",
         "data": {
-          "name": "Nom"
+          "name": "Nom",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rrc_program_delete": {
         "title": "Supprimer le programme de chauffage",
         "description": "**{program}**\n\nZones qui utilisent ce programme : {zones}\n\nLe programme est supprimé sur le régulateur d'ambiance. L'affectation de ces zones n'est pas modifiée ; ce que le régulateur en fait ensuite n'est pas confirmé. La demande est envoyée une seule fois et la liste des programmes est relue.",
         "data": {
-          "confirm": "Supprimer ce programme"
+          "confirm": "Supprimer ce programme",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "result_rrc_program_created": {

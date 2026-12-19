@@ -20,6 +20,24 @@ Dialog verhält.
   gesetzte Bestätigung, etwa beim Entfernen eines Zugangs, führt ebenfalls
   zurück. Die Seiten einer Einrichtung oder Anmeldung behalten ihren eigenen
   Weg und enden wie bisher mit X.
+- Ein Formular, das aus einer Auswahl geöffnet wird, endet mit demselben
+  Schalter: ein Urlaub oder der Urlaubsmodus unter **Urlaubszeiten
+  verwalten**; die Woche, ein Schaltpunkt, das Kopieren eines Tages, die Art
+  des Zeitprogramms und das Zurücksetzen der Warmwasserwoche eines
+  Raumreglers unter **Zeitprogramme Heizung und Warmwasser**; die Woche
+  eines Programms, ein Schaltpunkt, das Kopieren eines Tages, ein neues,
+  umbenanntes, kopiertes oder gelöschtes Programm und ein Sondertag unter
+  **Zeitprogramme Raumregler**;
+  und **Anlage bedienen**. Eingeschaltet führt die Schaltfläche zurück zu der
+  Auswahl, aus der das Formular kam (von einem Schaltpunkt zu seinem Tag,
+  vom Kopieren eines Tages oder einer Programmaktion zur Woche), und nichts
+  wird gespeichert oder gesendet. Eine Auswahl mit nur einem Eintrag öffnet
+  diesen sofort (eine einzige Anlage zum Bedienen, ein einziger
+  Urlaubsmodus); der Weg zurück führt dann zum Hauptmenü. Ein Formular mit
+  einem Feld, das leer beginnt und ausgefüllt werden muss (ein neuer Urlaub,
+  ein neuer Schaltpunkt, ein neuer Sondertag), hat keinen Schalter, weil Home
+  Assistant ein Formular nur mit ausgefüllten Pflichtfeldern absendet; X
+  schließt es.
 - Der Dialog von Home Assistant hat keine eigene Zurück-Schaltfläche, und
   Esc gehört zu Home Assistant, nicht zur Integration: Es geht nie einen
   Schritt zurück. Je nach Home-Assistant-Version bewirkt es nichts oder

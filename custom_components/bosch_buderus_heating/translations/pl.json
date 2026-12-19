@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Wentylacja",
           "holiday_thermal_disinfection": "Dezynfekcja termiczna",
           "holiday_fix_temperature": "Stała temperatura",
-          "holiday_delete": "Usuń okres urlopu całkowicie"
+          "holiday_delete": "Usuń okres urlopu całkowicie",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
           "holiday_name": "Pozostaw puste, aby użyć nazwy domyślnej.",
-          "holiday_end": "Przy całych dniach ostatni dzień urlopu, z godziną moment, od którego wznawiana jest normalna praca."
+          "holiday_end": "Przy całych dniach ostatni dzień urlopu, z godziną moment, od którego wznawiana jest normalna praca.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Wentylacja",
           "holiday_thermal_disinfection": "Dezynfekcja termiczna",
           "holiday_fix_temperature": "Stała temperatura",
-          "holiday_delete": "Usuń okres urlopu całkowicie"
+          "holiday_delete": "Usuń okres urlopu całkowicie",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Skonfiguruj urlop",
         "description": "To urządzenie udostępnia tryb urlopowy, który można włączać i wyłączać. Nie zapisuje okresów urlopu.",
         "data": {
-          "holiday_mode": "Tryb urlopowy"
+          "holiday_mode": "Tryb urlopowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Dzień tygodnia",
           "week_view": "Widok tygodniowy",
-          "action": "Działanie"
+          "action": "Działanie",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Godzina",
           "temperature": "Temperatura",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Usuń punkty przełączenia",
         "description": "**{program}**\n\n{points}\n\nWybierz punkty przełączenia do usunięcia; można usunąć wszystkie. W następnym kroku zostanie pokazany dzień przed zmianą i po niej; wcześniej nic nie jest wysyłane.",
         "data": {
-          "points": "Punkty przełączenia"
+          "points": "Punkty przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_copy": {
         "title": "Kopiuj dzień",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWybierz dni, które mają otrzymać punkty przełączenia z dnia {day}; ich własne punkty przełączenia zostaną zastąpione. W następnym kroku zostaną pokazane zmienione dni przed zmianą i po niej; wcześniej nic nie jest wysyłane.",
         "data": {
-          "days": "Dni"
+          "days": "Dni",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Godzina",
           "level": "Poziom",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_copy": {
         "title": "Kopiuj dzień",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWybierz dni, które otrzymają te same punkty przełączenia. Ich dotychczasowe punkty przełączenia zostaną zastąpione.",
         "data": {
-          "days": "Dni"
+          "days": "Dni",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Zmień typ programu",
         "description": "**{circuit}**\n\nBieżący typ programu: {current}. Wybierz nowy typ programu dla tego obiegu grzewczego. Następny krok wyjaśnia, co oznacza ta zmiana, zanim cokolwiek zostanie wysłane.",
         "data": {
-          "target": "Nowy typ programu"
+          "target": "Nowy typ programu",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Obsługa urządzenia",
         "description": "Wybierz sekcję i dostosuj ustawienia. **Zastosuj** wysyła tylko Twoje zmiany, jedna po drugiej, i sprawdza każdą przez ponowne odczytanie.",
         "data": {
-          "controls": "Elementy sterowania"
+          "controls": "Elementy sterowania",
+          "back": "← Wstecz bez zapisywania"
         },
-        "submit": "Zastosuj"
+        "submit": "Zastosuj",
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "connections": {
         "title": "Połączenia",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Zresetuj program ciepłej wody użytkowej",
         "description": "**{program}**\n\nProgram ciepłej wody użytkowej zostanie zastąpiony programem domyślnym regulatora pokojowego; to regulator decyduje o jego zawartości. Niezapisane zmiany zostaną odrzucone. Żądanie jest wysyłane raz, a następnie program czasowy jest odczytywany ponownie.",
         "data": {
-          "confirm": "Zastąp program czasowy programem domyślnym"
+          "confirm": "Zastąp program czasowy programem domyślnym",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Godzina",
           "value": "Temperatura",
           "off": "Wyłączony zamiast temperatury",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nWybierz godzinę w krokach pięciominutowych i temperaturę od 5 do 30 °C w krokach co 0,5 °C. Godzina powtarza się co tydzień w czasie lokalnym instalacji grzewczej. Zmiany dotyczą wszystkich przypisanych stref.",
         "data": {
           "time": "Godzina",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Następny krok",
           "day": "Dzień tygodnia",
-          "week_view": "Widok tygodniowy"
+          "week_view": "Widok tygodniowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Tryb",
           "value": "Temperatura",
           "fan": "Prędkość wentylatora",
-          "delete": "Usuń ten punkt przełączenia"
+          "delete": "Usuń ten punkt przełączenia",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Przebiega jak",
           "name": "Nazwa",
           "start": "Pierwszy dzień",
-          "end": "Ostatni dzień"
+          "end": "Ostatni dzień",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nowy program czasowy grzania",
         "description": "Wpisz nazwę nowego programu czasowego grzania. Nazwa dłuższa niż 32 bajty (mniej znaków przy polskich znakach diakrytycznych lub emoji) zostanie skrócona tak jak w aplikacji, nigdy w środku znaku; zapisana nazwa zostanie potem wyświetlona. Program czasowy jest tworzony raz i potwierdzany odczytem listy programów czasowych.",
         "data": {
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_program_rename": {
         "title": "Zmień nazwę programu czasowego grzania",
         "description": "**{program}**\n\nWpisz nową nazwę. Nazwa dłuższa niż 32 bajty zostanie skrócona tak jak w aplikacji, nigdy w środku znaku. Nazwa jest wysyłana raz i odczytywana ponownie.",
         "data": {
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiuj program czasowy grzania",
         "description": "**{program}**\n\nZostanie utworzony nowy program czasowy grzania z punktami przełączenia tego programu. Wpisz jego nazwę; nazwa dłuższa niż 32 bajty zostanie skrócona tak jak w aplikacji. Jeśli nie da się skopiować punktów przełączenia, nowy program czasowy pozostanie pusty; nic nie zostanie usunięte ani wysłane ponownie.",
         "data": {
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rrc_program_delete": {
         "title": "Usuń program czasowy grzania",
         "description": "**{program}**\n\nStrefy, które używają tego programu czasowego: {zones}\n\nProgram czasowy zostanie usunięty na regulatorze pokojowym. Przypisanie tych stref nie zostanie zmienione; nie jest potwierdzone, co regulator zrobi z nimi później. Żądanie jest wysyłane raz, a następnie lista programów czasowych jest odczytywana ponownie.",
         "data": {
-          "confirm": "Usuń ten program czasowy"
+          "confirm": "Usuń ten program czasowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "result_rrc_program_created": {
