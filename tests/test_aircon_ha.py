@@ -496,6 +496,54 @@ async def test_active_schedule_select(hass):
     assert unit.puts == [(ACTIVE_PROGRAM, "program2")]
 
 
+# RAC-CHECK K5: the active program offers program 1 and program 2 -------------
+
+
+@pytest.mark.parametrize(
+    ("active", "offered", "current"),
+    [
+        ("program1", ["program1", "program2"], "program1"),
+        # Active outside the two, but offered by the unit: shown.
+        ("program4", ["program1", "program2", "program4"], "program4"),
+        # Outside the unit's offered values: no option, as before.
+        ("program7", ["program1", "program2"], None),
+        ("weekend", ["program1", "program2"], None),
+    ],
+)
+async def test_active_schedule_offers_the_programs_the_apps_show(
+    hass, active, offered, current
+):
+    unit = FakeUnit()
+    unit.set(
+        ACTIVE_PROGRAM,
+        value=active,
+        allowedValues=[f"program{index}" for index in range(1, 6)],
+    )
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    assert coordinator.value(ACTIVE_PROGRAM) == active
+    select = dict(_selects(coordinator))[
+        "airConditioning:switchPrograms:activeProgram"
+    ]()
+    select.hass = hass
+    assert select.options == offered
+    assert select.current_option == current
+    assert select.state == current
+    with pytest.raises(ServiceValidationError):
+        await select.async_select_option("program3")
+    assert unit.puts == []
+    await select.async_select_option("program2")
+    assert unit.puts == [(ACTIVE_PROGRAM, "program2")]
+
+
+async def test_no_active_schedule_select_with_one_program_of_the_apps(hass):
+    unit = FakeUnit()
+    unit.set(ACTIVE_PROGRAM, value="program1", allowedValues=["program1", "program3"])
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert "airConditioning:switchPrograms:activeProgram" not in dict(
+        _selects(coordinator)
+    )
+
+
 async def test_timer_number(hass):
     coordinator, unit, _ = await make_coordinator(hass)
     timer = dict(_timers(coordinator))["airConditioning:timers:off"]()

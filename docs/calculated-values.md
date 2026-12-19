@@ -278,7 +278,10 @@ include the burner's fuel and the boiler's auxiliary electricity, so a factor
 would never have a value there (its figures are the boiler efficiency). Such
 a plant is told by its plant kind; while the plant kind is not known yet, the
 factors of a counter with burner energy wait. Entries of such factors from
-earlier versions are removed, unless they were changed in Home Assistant
+earlier versions are removed once the plant is told a boiler by its current
+readings and was one at the previous start of the integration as well (so a
+single wrong result for a hybrid system removes nothing), unless they were
+changed in Home Assistant
 (name, entity ID, icon, area, labels, switched off or hidden); an entry that
 was only enabled is removed as well, it never had a value there. A heat pump
 found later gets its factors again, and Home Assistant restores a removed

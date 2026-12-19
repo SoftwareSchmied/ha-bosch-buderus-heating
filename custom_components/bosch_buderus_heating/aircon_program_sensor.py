@@ -1,16 +1,19 @@
 """The weekly programs of an air conditioner on a PointT gateway as sensors.
 
-One enum sensor per program the unit reports (``program1`` ... ``program9``):
-the operation mode the program sets now, its switch points and limits as
+One enum sensor per program the unit reports and the integration reads
+(``program1`` and ``program2``, the two the apps show, RAC-D16): the
+operation mode the program sets now, its switch points and limits as
 attributes. It is the target of the action ``set_switch_points``; the same
 program can be changed in the options dialog. Like the heating programs it
 is enabled when first created if the unit reports the program as writable,
 otherwise disabled; an existing entity keeps its setting. Expected, untested
-on a real installation.
+on a real installation. The sensors of programs 3 to 9 an earlier version
+created are removed once (``remove_retired_programs``).
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
@@ -21,18 +24,31 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorEntityDescription,
 )
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .aircon import AirconCoordinator
+from .aircon import AirconCoordinator, program_path
 from .aircon_entity import AirconEntity, option_key, track_aircon_entities
+from .aircon_policies import PROGRAM_IDS, READ_PROGRAM_IDS
 from .aircon_program_rules import MODES, OFF, Setting, parse_setting
+from .const import DOMAIN
 from .platform_scope import PlatformScope
 from .switch_program_edit import edit_issue
 from .switch_programs import DAYS, SwitchProgramAssessment, assess_switch_program
 
+_LOGGER = logging.getLogger(__name__)
+
 # The enum options: ``off`` and the modes as Home Assistant options.
 STATES: Final = (OFF, *(option_key(mode) for mode in MODES))
+# #187: the programs earlier versions read and this one no longer reads.
+RETIRED_PROGRAMS: Final = tuple(sorted(PROGRAM_IDS.difference(READ_PROGRAM_IDS)))
+
+
+def program_key(path: str) -> str:
+    """The key of a program sensor; its unique ID is ``<gateway>:<key>``."""
+    return path.strip("/").replace("/", ":")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -53,7 +69,7 @@ class AirconProgramSensor(AirconEntity, SensorEntity):
     entity_description: AirconProgramDescription
 
     def __init__(self, coordinator: AirconCoordinator, path: str) -> None:
-        super().__init__(coordinator, path.strip("/").replace("/", ":"))
+        super().__init__(coordinator, program_key(path))
         self.entity_description = AirconProgramDescription(key=path, resource_path=path)
         self._attr_translation_placeholders = {"number": path[-1]}
         self._attr_options = list(STATES)
@@ -120,8 +136,67 @@ def _programs(
             yield path, partial(AirconProgramSensor, coordinator, path)
 
 
+@callback
+def remove_retired_programs(scope: PlatformScope) -> int:
+    """#187: remove the sensors of programs 3 to 9 an earlier version created.
+
+    The integration reads only program 1 and program 2, like the apps
+    (RAC-D16), so these sensors stayed unavailable. Only the program sensor
+    entries of this integration, config entry and gateway, found by their
+    unique ID, only for a program the unit does not provide now, and never
+    one the user customised: a name, icon, area, label, a switch-off or
+    hiding of their own (the integration's rule for entries it removes) or
+    an entity ID set in Home Assistant. Those stay as they are. Returns the
+    number of entries removed.
+    """
+    from . import _user_customised
+    from .given_entity_ids import entity_id_given
+
+    removed = 0
+    for coordinator in scope.aircons:
+        entry = coordinator.config_entry
+        if entry is None:
+            continue
+        hass = coordinator.hass
+        registry = er.async_get(hass)
+        gateway_id = coordinator.gateway.gateway_id
+        for program in RETIRED_PROGRAMS:
+            path = program_path(program)
+            if path in coordinator.data.resources:
+                continue  # provided after all: the sensor stays
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, f"{gateway_id}:{program_key(path)}"
+            )
+            found = registry.async_get(entity_id) if entity_id is not None else None
+            if (
+                found is None
+                or found.config_entry_id != entry.entry_id
+                or _user_customised(found)
+                or not entity_id_given(hass, registry, found)
+            ):
+                continue
+            registry.async_remove(found.entity_id)
+            removed += 1
+    if removed:
+        _LOGGER.info(
+            "Removed %d air conditioner schedule sensors of programs 3 to 9; "
+            "only program 1 and program 2 are read, like in the apps",
+            removed,
+        )
+    return removed
+
+
 def track_aircon_program_sensors(
     scope: PlatformScope, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add a sensor for each readable program once."""
+    """Add a sensor for each readable program once.
+
+    Once per setup, before the sensors are added, the sensors of programs
+    3 to 9 an earlier version created are removed
+    (``remove_retired_programs``); a failure there never stops the sensors.
+    """
+    try:
+        remove_retired_programs(scope)
+    except Exception:  # a cleanup never stops the sensors
+        _LOGGER.debug("Schedule sensors of programs 3 to 9 not removed", exc_info=True)
     track_aircon_entities(scope, async_add_entities, _programs)
