@@ -93,7 +93,7 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
-from .control_gaps import gaps_from
+from .control_gaps import gaps_from, setpoint_gap_explanations
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
@@ -6411,43 +6411,55 @@ class BoschBuderusDataUpdateCoordinator(
         notice = self._missing_controls
         return notice.count if notice is not None else 0
 
+    def _note_found_by_read(self) -> None:
+        """K2: a missing part that a regular or targeted read (such as the
+        setpoint read after a mode change) has answered with a value since
+        is found again, as if the search had found it; a single failed read
+        later does not name it as missing since the start."""
+        recovery = self.discovery_recovery
+        if not recovery.missing:
+            return
+        found = recovery.found_by_read(
+            [
+                path
+                for path in recovery.missing
+                if (resource := self.resources.get(path)) is not None
+                and holds_value(resource)
+            ]
+        )
+        if found and self.inventory is not None:
+            self.inventory.record(
+                self.gateway, {path: self.resources[path] for path in found}
+            )
+
     def _update_setpoint_gap_explanations(
         self,
         snapshots: Mapping[str, ResourceSnapshot],
         now: datetime,
+        gaps: Iterable[str],
     ) -> None:
-        """#182: account for setpoints not offered in the current mode."""
-        explained: set[str] = set()
-        required: set[str] = set()
+        """#182: account for setpoints the current mode of their heating
+        circuit or zone side does not use (``setpoint_gap_explanations``);
+        each side follows its own mode."""
 
-        for mode_path, snapshot in snapshots.items():
-            if not mode_path.startswith("/heatingCircuits/"):
-                continue
-            if not _snapshot_is_fresh(snapshot):
-                continue
+        def fresh(path: str) -> object:
+            snapshot = snapshots.get(path)
+            if snapshot is None or not _snapshot_is_fresh(snapshot):
+                return None
+            return snapshot.resource.value
 
-            targets = _mode_target_paths(mode_path)
-            if not targets:
-                continue
-
-            manual, temporary = targets
-            mode = snapshot.resource.value
-
-            if mode == "auto":
-                explained.add(manual)
-                required.add(temporary)
-            elif mode == "manual":
-                explained.add(temporary)
-                required.add(manual)
+        explained, required = setpoint_gap_explanations(
+            fresh, snapshots, gaps, icom=self.control_context().icom
+        )
 
         # Start a new grace period when a setpoint becomes required again.
         for path in explained | (required & self._setpoints_were_explained):
             self._setpoints_explained_at[path] = now
 
-        # The mode off or a mode that is unknown or cannot be read explains
-        # nothing: a setpoint still missing then is reported an hour after its
-        # mode last explained it. The remembered set only marks the setpoints
-        # whose grace period starts again once their mode requires them.
+        # A setpoint neither explained nor required keeps its last
+        # explanation: it is reported an hour after it. The remembered set
+        # only marks the setpoints whose grace period starts again once their
+        # mode requires them.
         self._setpoints_were_explained.difference_update(required)
         self._setpoints_were_explained.update(explained)
 
@@ -6456,6 +6468,7 @@ class BoschBuderusDataUpdateCoordinator(
     ) -> None:
         """X149: name the controls whose reading has been missing for more than
         an hour in a repair notice; remove it once they are back."""
+        self._note_found_by_read()
         missing = self.discovery_recovery.missing_since()
         # R111: also the settings the gateway no longer offers, as long as
         # they stay missing; the inventory may no longer expect them.
@@ -6488,20 +6501,10 @@ class BoschBuderusDataUpdateCoordinator(
 
         # #182: the operating mode may explain missing setpoints.
         current = snapshots if snapshots is not None else (self.data or {})
-        self._update_setpoint_gap_explanations(current, now)
+        self._update_setpoint_gap_explanations(current, now, (*missing, *unoffered))
 
         missing = gaps_from(missing, self._setpoints_explained_at)
         unoffered = gaps_from(unoffered, self._setpoints_explained_at)
-
-        # A targeted read may recover a setpoint before the next discovery.
-        for path in tuple(missing):
-            if not path.startswith("/heatingCircuits/"):
-                continue
-            mode_path = f"{path.rsplit('/', 1)[0]}/operationMode"
-            if path in _mode_target_paths(mode_path) and _snapshot_is_fresh(
-                current.get(path)
-            ):
-                del missing[path]
 
         notice = self._missing_controls
         if not missing and not unoffered and (notice is None or not notice.count):
