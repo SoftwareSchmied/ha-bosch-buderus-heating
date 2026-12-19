@@ -687,6 +687,16 @@ Was das Entfernen bewirkt und was nicht:
   den letzten 30 Tagen gelesen hat, werden innerhalb weniger Minuten erneut
   gesucht, ohne dass der Suchplan neu beginnt; Preise, die eine Stunde danach
   noch fehlen, werden genannt.
+- **Sollwerte der anderen Betriebsart:** Manche Gateways (beobachtet an einem
+  KM200 mit iCom) bieten den manuellen Sollwert eines Heizkreises im
+  Automatikbetrieb nicht an, und eine Zone bietet nur den Sollwert ihrer
+  aktuellen Betriebsart an. Einen Sollwert, den die Betriebsart seines
+  Heizkreises oder seiner Zone ausblendet, nennt der Reparaturhinweis nicht;
+  nach dem Wechsel in die Betriebsart, die ihn nutzt, nennt er ihn erst, wenn
+  er eine Stunde danach noch fehlt. Jeder Heizkreis und jede Seite einer Zone
+  folgt der eigenen Betriebsart. In `off` oder solange die Betriebsart
+  unbekannt ist oder nicht gelesen werden kann, wird ein fehlender Sollwert
+  eine Stunde, nachdem die Betriebsart ihn zuletzt ausgeblendet hat, genannt.
 
 Die Diagnosedaten zeigen beides je Gateway unter `startup_inventory` und
 `discovery_recovery`.

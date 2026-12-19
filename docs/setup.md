@@ -619,6 +619,15 @@ What removal does and does not do:
   prices that an earlier start read within the last 30 days are searched
   again within minutes, without starting the search schedule again; prices
   still missing an hour later are named.
+- **Setpoints of the other operating mode:** some gateways (seen on a KM200
+  with iCom) do not offer a heating circuit's manual setpoint while the
+  circuit runs in automatic mode, and a zone offers only the setpoint of its
+  current mode. The repair notice does not name a setpoint that the mode of
+  its heating circuit or zone hides; after a switch to the mode that uses it,
+  it is named only if it is still missing an hour later. Each heating circuit
+  and each side of a zone follows its own mode. In `off`, or while the mode
+  is unknown or cannot be read, a missing setpoint is named an hour after
+  the mode last hid it.
 
 Diagnostics show both under `startup_inventory` and `discovery_recovery` for
 each gateway.

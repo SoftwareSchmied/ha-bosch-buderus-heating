@@ -6411,17 +6411,43 @@ class BoschBuderusDataUpdateCoordinator(
         notice = self._missing_controls
         return notice.count if notice is not None else 0
 
+    def _note_found_by_read(self) -> None:
+        """K2: a missing part that a regular or targeted read (such as the
+        setpoint read after a mode change) has answered with a value since
+        is found again, as if the search had found it; a single failed read
+        later does not name it as missing since the start."""
+        recovery = self.discovery_recovery
+        if not recovery.missing:
+            return
+        found = recovery.found_by_read(
+            [
+                path
+                for path in recovery.missing
+                if (resource := self.resources.get(path)) is not None
+                and holds_value(resource)
+            ]
+        )
+        if found and self.inventory is not None:
+            self.inventory.record(
+                self.gateway, {path: self.resources[path] for path in found}
+            )
+
     def _update_setpoint_gap_explanations(
         self,
         snapshots: Mapping[str, ResourceSnapshot],
         now: datetime,
     ) -> None:
-        """#182: account for setpoints not offered in the current mode."""
+        """#182: account for setpoints not offered in the current mode.
+
+        A heating circuit and each side of a zone offer the manual setpoint
+        in ``manual`` and the temporary one in ``auto`` only; each follows
+        its own mode.
+        """
         explained: set[str] = set()
         required: set[str] = set()
 
         for mode_path, snapshot in snapshots.items():
-            if not mode_path.startswith("/heatingCircuits/"):
+            if not mode_path.endswith("/operationMode"):
                 continue
             if not _snapshot_is_fresh(snapshot):
                 continue
@@ -6456,6 +6482,7 @@ class BoschBuderusDataUpdateCoordinator(
     ) -> None:
         """X149: name the controls whose reading has been missing for more than
         an hour in a repair notice; remove it once they are back."""
+        self._note_found_by_read()
         missing = self.discovery_recovery.missing_since()
         # R111: also the settings the gateway no longer offers, as long as
         # they stay missing; the inventory may no longer expect them.
@@ -6492,16 +6519,6 @@ class BoschBuderusDataUpdateCoordinator(
 
         missing = gaps_from(missing, self._setpoints_explained_at)
         unoffered = gaps_from(unoffered, self._setpoints_explained_at)
-
-        # A targeted read may recover a setpoint before the next discovery.
-        for path in tuple(missing):
-            if not path.startswith("/heatingCircuits/"):
-                continue
-            mode_path = f"{path.rsplit('/', 1)[0]}/operationMode"
-            if path in _mode_target_paths(mode_path) and _snapshot_is_fresh(
-                current.get(path)
-            ):
-                del missing[path]
 
         notice = self._missing_controls
         if not missing and not unoffered and (notice is None or not notice.count):
