@@ -307,7 +307,11 @@
         "description": "Le anomalie dell'impianto di riscaldamento compaiono sotto la campanella di Home Assistant. Con più installazioni, seleziona quelle per cui vuoi ricevere le notifiche. Notifiche ed eliminazioni sono condivise da tutti gli utenti. Il loro testo usa la lingua del sistema. Eliminare una notifica non conferma un'anomalia sull'apparecchio. Le anomalie nuove o più critiche compaiono di nuovo. Le modifiche hanno effetto immediato.",
         "data": {
           "fault_notifications": "Mostra le anomalie dell'impianto di riscaldamento",
-          "notify_warnings_and_maintenance": "Mostra anche avvisi e manutenzione nella notifica della campanella"
+          "notify_warnings_and_maintenance": "Mostra anche avvisi e manutenzione nella notifica della campanella",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilazione",
           "holiday_thermal_disinfection": "Disinfezione termica",
           "holiday_fix_temperature": "Temperatura costante",
-          "holiday_delete": "Elimina completamente il periodo di vacanza"
+          "holiday_delete": "Elimina completamente il periodo di vacanza",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
           "holiday_name": "Lascia vuoto per usare il nome predefinito.",
-          "holiday_end": "Con giorni interi l'ultimo giorno di vacanza, con un orario il momento in cui riprende il funzionamento normale."
+          "holiday_end": "Con giorni interi l'ultimo giorno di vacanza, con un orario il momento in cui riprende il funzionamento normale.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilazione",
           "holiday_thermal_disinfection": "Disinfezione termica",
           "holiday_fix_temperature": "Temperatura costante",
-          "holiday_delete": "Elimina completamente il periodo di vacanza"
+          "holiday_delete": "Elimina completamente il periodo di vacanza",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Configura vacanza",
         "description": "Questo dispositivo offre una modalità vacanza che può essere attivata e disattivata. Non memorizza periodi di vacanza.",
         "data": {
-          "holiday_mode": "Modalità vacanza"
+          "holiday_mode": "Modalità vacanza",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Giorno della settimana",
           "week_view": "Vista settimanale",
-          "action": "Azione"
+          "action": "Azione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Ora",
           "temperature": "Temperatura",
-          "delete": "Elimina questo punto di commutazione"
+          "delete": "Elimina questo punto di commutazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_confirm": {
         "title": "Salva punto di commutazione",
-        "description": "**{program}**\n\n**Prima:** {before}\n\n**Dopo:** {after}\n\nLa modifica viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}"
+        "description": "**{program}**\n\n**Prima:** {before}\n\n**Dopo:** {after}\n\nLa modifica viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "rrc_day": {
         "title": "Scegli il punto di commutazione",
@@ -458,19 +486,33 @@
         "title": "Elimina punti di commutazione",
         "description": "**{program}**\n\n{points}\n\nScegli i punti di commutazione da eliminare; possono essere eliminati anche tutti. Nel passo successivo il giorno viene mostrato prima e dopo la modifica; prima di allora non viene inviato nulla.",
         "data": {
-          "points": "Punti di commutazione"
+          "points": "Punti di commutazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_copy": {
         "title": "Copia un giorno",
         "description": "**{program}**\n\n**{day}:** {points}\n\nScegli i giorni che ricevono i punti di commutazione di {day}; i loro punti di commutazione vengono sostituiti. Nel passo successivo i giorni modificati vengono mostrati prima e dopo la modifica; prima di allora non viene inviato nulla.",
         "data": {
-          "days": "Giorni"
+          "days": "Giorni",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_copy_confirm": {
         "title": "Salva i giorni copiati",
-        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}"
+        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "switch_programs": {
         "title": "Seleziona programma orario",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Ora",
           "level": "Livello",
-          "delete": "Elimina questo punto di commutazione"
+          "delete": "Elimina questo punto di commutazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_copy": {
         "title": "Copia giorno",
         "description": "**{program}**\n\n**{day}:** {points}\n\nScegli i giorni che ricevono gli stessi punti di commutazione. I loro punti di commutazione attuali vengono sostituiti.",
         "data": {
-          "days": "Giorni"
+          "days": "Giorni",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_confirm": {
         "title": "Salva programma orario",
-        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli."
+        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Salva programma orario",
-        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\n**Al salvataggio:**\n\n{notes}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli."
+        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\n**Al salvataggio:**\n\n{notes}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "switch_program_mode": {
         "title": "Modifica tipo di programma",
         "description": "**{circuit}**\n\nTipo di programma attuale: {current}. Scegli il nuovo tipo di programma di questo circuito di riscaldamento. Il passo successivo spiega cosa comporta la modifica prima che venga inviato qualcosa.",
         "data": {
-          "target": "Nuovo tipo di programma"
+          "target": "Nuovo tipo di programma",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Conferma tipo di programma",
         "description": "**{circuit}**\n\n{current} → {target}\n\nL'impianto di riscaldamento legge poi ogni punto di commutazione dei programmi A e B con il nuovo tipo; i punti di commutazione non vengono convertiti. Finché non reimposti i programmi, il circuito può riscaldare in base ai punti di commutazione letti in questo nuovo modo. Viene inviato solo il tipo di programma, una volta, e poi riletto; in seguito il programma A viene mostrato come lo segnala l'impianto di riscaldamento. Questa modifica dovrebbe funzionare, ma non è ancora stata provata su un impianto reale.",
         "data": {
-          "confirm": "Ho capito che i punti di commutazione vengono letti con il nuovo tipo"
+          "confirm": "Ho capito che i punti di commutazione vengono letti con il nuovo tipo",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Comanda l'apparecchio",
         "description": "Scegli una sezione e regola le impostazioni. **Applica** invia solo le tue modifiche, una dopo l'altra, e verifica ciascuna rileggendola.",
         "data": {
-          "controls": "Comandi"
+          "controls": "Comandi",
+          "back": "← Indietro senza salvare"
         },
-        "submit": "Applica"
+        "submit": "Applica",
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "connections": {
         "title": "Connessioni",
@@ -697,21 +787,33 @@
         "title": "Abilita o disabilita l'accesso",
         "description": "La disabilitazione riguarda solo questo accesso. Le altre connessioni continuano a funzionare. Impianti ed entità vengono conservati. Con l'accesso cloud disattivato, un impianto iCom con un accesso locale abilitato viene letto e comandato completamente tramite esso.",
         "data": {
-          "enabled": "Accesso abilitato"
+          "enabled": "Accesso abilitato",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_forget": {
         "title": "Dimentica gli impianti deselezionati",
         "description": "Questi impianti sono disattivati per questo accesso. Gli impianti dimenticati non vengono più elencati qui e un nuovo login non deve più trovarli. I loro dispositivi e le loro entità restano in Home Assistant finché non li elimini. Se il gateway è stato sostituito, mantieni invece l'impianto attivo: una nota di riparazione propone allora di proseguirlo con la sua cronologia.",
         "data": {
-          "bindings": "Impianti"
+          "bindings": "Impianti",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_targets": {
         "title": "Impianti e dispositivi",
         "description": "Scegli i destinatari che devono usare questo accesso. Gli altri continuano a usare le proprie connessioni in modo indipendente.",
         "data": {
-          "targets": "Usa per"
+          "targets": "Usa per",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Frequenza di interrogazione",
         "description": "**Standard** legge i valori di esercizio attuali ogni minuto e le impostazioni e i valori energetici ogni 5 minuti. **Leggero per il cloud** raddoppia questi intervalli. I guasti attivi vengono controllati ogni minuto con **Standard** e ogni due minuti con **Leggero per il cloud**; i soli messaggi di manutenzione e informativi mantengono i 5 minuti.",
         "data": {
-          "polling_profile": "Profilo di interrogazione"
+          "polling_profile": "Profilo di interrogazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Seleziona gli impianti e i dispositivi da usare tramite questa connessione cloud. I dispositivi già configurati restano elencati anche quando temporaneamente non disponibili. Deselezionarli interrompe le loro interrogazioni e conserva le loro entità.",
         "data": {
           "gateway_ids": "Gateway",
-          "bacon_device_ids": "Dispositivi cloud aggiuntivi"
+          "bacon_device_ids": "Dispositivi cloud aggiuntivi",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Interrogazione locale",
         "description": "Risorse confermate: {known}, disponibili ora: {available}. L'intervallo è l'obiettivo per i valori in tempo reale; i valori più lenti vengono letti meno spesso. La documentazione descrive gli intervalli esatti.",
         "data": {
-          "interval": "Intervallo desiderato per i valori in tempo reale"
+          "interval": "Intervallo desiderato per i valori in tempo reale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Fino a 10 valori di questo accesso vengono letti ogni 10 secondi invece che con l'intervallo abituale; l'intervallo dell'interrogazione locale non vale per essi. Si possono scegliere solo entità attivate che mostrano il valore locale di un valore in tempo reale, nessun segnale del regolatore. Da un carico dell'80 % serve una conferma; oltre il 100 % la scelta viene rifiutata. Finché il gateway risponde lentamente o è in pausa, oppure i punti dati sono a pieno carico, i valori vengono letti con l'intervallo abituale. Home Assistant salva ogni variazione di un valore: valori più rapidi aggiungono più righe al database (recorder); le statistiche a lungo termine non sono interessate.",
         "data": {
           "enabled": "Leggi i valori scelti ogni 10 secondi",
-          "entities": "Valori (al massimo 10)"
+          "entities": "Valori (al massimo 10)",
+          "back": "← Indietro senza salvare"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Usa i valori locali per le entità esistenti",
             "description": "Altri valori selezionabili con questa opzione attivata: {more_local}. L'opzione si trova nel menu di questo accesso."
           }
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Valori locali per le entità esistenti",
         "description": "Finché il cloud è attivo, questa opzione stabilisce se i sensori esistenti usano il valore locale di una grandezza fornita da entrambi gli accessi. Senza cloud vengono sempre usati i valori locali. Impostazioni e comandi passano ancora dal cloud, tranne che per un gateway iCom: con questa opzione una modifica passa prima dall'accesso locale, altrimenti prima dal cloud, e l'altra via subentra quando la prima non può accettarla. ID delle entità, nomi e cronologia restano invariati.",
         "data": {
-          "enabled": "Usa i valori locali"
+          "enabled": "Usa i valori locali",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rescan": {
         "title": "Cerca di nuovo nell'impianto",
-        "description": "Cerca ancora una volta nell'impianto componenti e valori, tramite l'accesso cloud e l'accesso locale. Usalo dopo aver aggiunto o modificato dei componenti. La ricerca viene eseguita con il prossimo aggiornamento regolare e nei limiti consueti per le richieste; non rimuove mai un'entità e i valori che non vengono ritrovati restano come sono."
+        "description": "Cerca ancora una volta nell'impianto componenti e valori, tramite l'accesso cloud e l'accesso locale. Usalo dopo aver aggiunto o modificato dei componenti. La ricerca viene eseguita con il prossimo aggiornamento regolare e nei limiti consueti per le richieste; non rimuove mai un'entità e i valori che non vengono ritrovati restano come sono.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "recordings": {
         "title": "Registrazioni dell'impianto",
         "description": "La pompa di calore registra energia, avvii e tempo di funzionamento ora per ora. L'integrazione li mostra come entità e può importare i valori orari nelle statistiche a lungo termine (dashboard energia, schede statistiche). Serie trovate: {series}, importate: {imported}.",
         "data": {
           "recordings_import": "Importa i valori orari nelle statistiche a lungo termine",
-          "delete_statistics": "Elimina le statistiche importate"
+          "delete_statistics": "Elimina le statistiche importate",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
           "recordings_import": "Nella dashboard energia usa queste statistiche oppure le entità dei contatori, non entrambe. Disattivando, quanto importato resta.",
-          "delete_statistics": "La pagina successiva chiede una conferma."
+          "delete_statistics": "La pagina successiva chiede una conferma.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "recordings_delete": {
         "title": "Elimina le statistiche importate",
         "description": "Elimina tutte le statistiche importate dalle registrazioni dell'impianto di questa voce e disattiva l'importazione. Le entità e le registrazioni proprie dell'impianto restano. L'operazione non può essere annullata.",
         "data": {
-          "confirm": "Sì, elimina le statistiche importate"
+          "confirm": "Sì, elimina le statistiche importate",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "components": {
         "title": "Componenti dell'impianto",
         "description": "Gli impianti di questa voce segnalano questi componenti:\n\n{components}\n\nCon **Mostra i componenti come dispositivi** attivo, ogni componente riceve un proprio dispositivo, collegato tramite il dispositivo del gateway. Questi dispositivi non hanno entità; ogni entità resta sul dispositivo del gateway. La disattivazione rimuove di nuovo questi dispositivi; se riattivata entro 30 giorni, mantengono i loro nomi e le loro aree. L'elenco e i nomi dei dispositivi seguono la lingua del server di Home Assistant.",
         "data": {
-          "component_devices": "Mostra i componenti come dispositivi"
+          "component_devices": "Mostra i componenti come dispositivi",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
-          "component_devices": "Disattivato per impostazione predefinita. Un componente segnalato in seguito riceve il suo dispositivo quando compare. Un dispositivo eliminato torna al prossimo avvio finché questa opzione è attiva."
+          "component_devices": "Disattivato per impostazione predefinita. Un componente segnalato in seguito riceve il suo dispositivo quando compare. Un dispositivo eliminato torna al prossimo avvio finché questa opzione è attiva.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Ripristina programma acqua calda",
         "description": "**{program}**\n\nIl programma dell'acqua calda viene sostituito dal programma predefinito del regolatore ambiente; è il regolatore a decidere cosa contiene. Le modifiche non ancora salvate vengono scartate. La richiesta viene inviata una volta, poi il programma viene riletto.",
         "data": {
-          "confirm": "Sostituisci il programma con il programma predefinito"
+          "confirm": "Sostituisci il programma con il programma predefinito",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Ora",
           "value": "Temperatura",
           "off": "Spento invece di una temperatura",
-          "delete": "Elimina questo punto di commutazione"
+          "delete": "Elimina questo punto di commutazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nScegli un orario a passi di cinque minuti e una temperatura da 5 a 30 °C a passi di 0,5 °C. L'orario si ripete ogni settimana nell'ora locale dell'impianto di riscaldamento. Le modifiche riguardano tutte le zone assegnate.",
         "data": {
           "time": "Ora",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Consenti l'autenticazione prima di un avvio",
           "wallbox_authentication_name": "Nome di autenticazione (facoltativo)",
-          "wallbox_history": "Leggi la cronologia di ricarica"
+          "wallbox_history": "Leggi la cronologia di ricarica",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
           "wallbox_authentication": "Disattivato per impostazione predefinita. Dal software 5.1.0 un avvio si autentica prima; con software meno recente l'avvio viene inviato da solo.",
           "wallbox_authentication_name": "Il nome che l'app del produttore usa per l'autenticazione; può restare vuoto.",
-          "wallbox_history": "Disattivato per impostazione predefinita. Circa ogni 30 minuti (ogni 60 minuti nel profilo leggero per il cloud) vengono letti l'ultima ricarica (inizio, fine, durata, energia) e l'energia di questo mese dalla rete e dal solare. Nomi di schede, utenti o autenticazione non vengono mai letti."
+          "wallbox_history": "Disattivato per impostazione predefinita. Circa ogni 30 minuti (ogni 60 minuti nel profilo leggero per il cloud) vengono letti l'ultima ricarica (inizio, fine, durata, energia) e l'energia di questo mese dalla rete e dal solare. Nomi di schede, utenti o autenticazione non vengono mai letti.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "Passo successivo",
           "day": "Giorno della settimana",
-          "week_view": "Vista settimanale"
+          "week_view": "Vista settimanale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Modalità",
           "value": "Temperatura",
           "fan": "Velocità della ventola",
-          "delete": "Elimina questo punto di commutazione"
+          "delete": "Elimina questo punto di commutazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Funziona come",
           "name": "Nome",
           "start": "Primo giorno",
-          "end": "Ultimo giorno"
+          "end": "Ultimo giorno",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Salva giorno speciale",
-        "description": "**Prima:** {before}\n\n**Dopo:** {after}\n\nIl giorno speciale viene inviato una volta e poi riletto dagli elenchi di eventi del regolatore ambiente."
+        "description": "**Prima:** {before}\n\n**Dopo:** {after}\n\nIl giorno speciale viene inviato una volta e poi riletto dagli elenchi di eventi del regolatore ambiente.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Risultato",
@@ -1300,28 +1476,44 @@
         "title": "Nuovo programma di riscaldamento",
         "description": "Inserisci un nome per il nuovo programma di riscaldamento. Un nome più lungo di 32 byte (meno caratteri con lettere accentate o emoji) viene accorciato come nell'app, mai all'interno di un carattere; il nome memorizzato viene mostrato in seguito. Il programma viene creato una volta e confermato leggendo l'elenco dei programmi.",
         "data": {
-          "name": "Nome"
+          "name": "Nome",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_program_rename": {
         "title": "Rinomina programma di riscaldamento",
         "description": "**{program}**\n\nInserisci il nuovo nome. Un nome più lungo di 32 byte viene accorciato come nell'app, mai all'interno di un carattere. Il nome viene inviato una volta e riletto.",
         "data": {
-          "name": "Nome"
+          "name": "Nome",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_program_copy": {
         "title": "Copia programma di riscaldamento",
         "description": "**{program}**\n\nViene creato un nuovo programma di riscaldamento con i punti di commutazione di questo. Inserisci il suo nome; un nome più lungo di 32 byte viene accorciato come nell'app. Se i punti di commutazione non possono essere copiati, il nuovo programma resta vuoto; nulla viene eliminato o inviato di nuovo.",
         "data": {
-          "name": "Nome"
+          "name": "Nome",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rrc_program_delete": {
         "title": "Elimina programma di riscaldamento",
         "description": "**{program}**\n\nZone che usano questo programma: {zones}\n\nIl programma viene eliminato sul regolatore ambiente. L'assegnazione di queste zone non viene modificata; cosa faccia poi il regolatore con esse non è confermato. La richiesta viene inviata una volta e l'elenco dei programmi viene riletto.",
         "data": {
-          "confirm": "Elimina questo programma"
+          "confirm": "Elimina questo programma",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Indietro",
         "add": "Aggiungi un punto di commutazione",
         "delete": "Elimina più punti di commutazione"
       }

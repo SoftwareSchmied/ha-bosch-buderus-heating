@@ -239,6 +239,7 @@ async def test_an_overlap_found_only_when_sending_returns_to_the_filled_form(
     shown = {
         str(key): key.description["suggested_value"]
         for key in result["data_schema"].schema
+        if str(key) != "back"
     }
     assert shown == values
     assert cloud.written() == []

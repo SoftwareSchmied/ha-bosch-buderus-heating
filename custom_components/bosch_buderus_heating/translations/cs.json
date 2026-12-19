@@ -307,7 +307,11 @@
         "description": "Poruchy topné soustavy se zobrazují pod zvonkem v Home Assistantu. Při více instalacích vyberte ty, pro které chcete oznámení. Oznámení a jejich skrytí jsou společné pro všechny uživatele. Jejich text používá jazyk systému. Skrytí oznámení nepotvrzuje poruchu na spotřebiči. Nové nebo závažnější poruchy se zobrazí znovu. Změny se projeví okamžitě.",
         "data": {
           "fault_notifications": "Zobrazovat poruchy topné soustavy",
-          "notify_warnings_and_maintenance": "Zobrazovat v oznámení pod zvonkem také varování a údržbu"
+          "notify_warnings_and_maintenance": "Zobrazovat v oznámení pod zvonkem také varování a údržbu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
-          "holiday_delete": "Odstranit období dovolené úplně"
+          "holiday_delete": "Odstranit období dovolené úplně",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název.",
-          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz."
+          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
-          "holiday_delete": "Odstranit období dovolené úplně"
+          "holiday_delete": "Odstranit období dovolené úplně",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Nastavení dovolené",
         "description": "Toto zařízení nabízí režim dovolené, který lze zapnout a vypnout. Neukládá období dovolené.",
         "data": {
-          "holiday_mode": "Režim dovolené"
+          "holiday_mode": "Režim dovolené",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Den v týdnu",
           "week_view": "Týdenní přehled",
-          "action": "Akce"
+          "action": "Akce",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Čas",
           "temperature": "Teplota",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_confirm": {
         "title": "Uložit spínací bod",
-        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
+        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "rrc_day": {
         "title": "Výběr spínacího bodu",
@@ -458,19 +486,33 @@
         "title": "Smazání spínacích bodů",
         "description": "**{program}**\n\n{points}\n\nZvolte spínací body, které chcete smazat; smazat lze i všechny. Následně se zobrazí den před změnou a po ní; do té doby se nic neodesílá.",
         "data": {
-          "points": "Spínací body"
+          "points": "Spínací body",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_copy": {
         "title": "Kopírování dne",
         "description": "**{program}**\n\n**{day}:** {points}\n\nZvolte dny, které převezmou spínací body dne {day}; jejich vlastní spínací body budou nahrazeny. Změněné dny se poté zobrazí před změnou a po ní; do té doby se nic neodesílá.",
         "data": {
-          "days": "Dny"
+          "days": "Dny",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_copy_confirm": {
         "title": "Uložení zkopírovaných dnů",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_programs": {
         "title": "Výběr časového programu",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Čas",
           "level": "Stupeň",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_copy": {
         "title": "Kopírování dne",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVyberte dny, které dostanou stejné spínací body. Jejich dosavadní spínací body budou nahrazeny.",
         "data": {
-          "days": "Dny"
+          "days": "Dny",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_confirm": {
         "title": "Uložení časového programu",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Uložení časového programu",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_program_mode": {
         "title": "Změna typu programu",
         "description": "**{circuit}**\n\nAktuální typ programu: {current}. Zvolte nový typ programu tohoto topného okruhu. Další krok vysvětlí, co změna znamená, ještě než se cokoli odešle.",
         "data": {
-          "target": "Nový typ programu"
+          "target": "Nový typ programu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Potvrzení typu programu",
         "description": "**{circuit}**\n\n{current} → {target}\n\nTopná soustava pak čte všechny spínací body programů A a B podle nového typu; spínací body se nepřevádějí. Dokud programy znovu nenastavíte, může okruh topit podle spínacích bodů čtených tímto novým způsobem. Odešle se pouze typ programu, a to jednou, a poté se zpětně načte; následně se program A zobrazí tak, jak ho hlásí topná soustava. Očekává se, že tato změna funguje, ale na skutečné instalaci zatím nebyla vyzkoušena.",
         "data": {
-          "confirm": "Rozumím, že spínací body se budou číst podle nového typu"
+          "confirm": "Rozumím, že spínací body se budou číst podle nového typu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Obsluha spotřebiče",
         "description": "Vyberte sekci a upravte nastavení. **Použít** odešle pouze vaše změny, jednu po druhé, a každou ověří zpětným přečtením.",
         "data": {
-          "controls": "Ovládání"
+          "controls": "Ovládání",
+          "back": "← Zpět bez uložení"
         },
-        "submit": "Použít"
+        "submit": "Použít",
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "connections": {
         "title": "Připojení",
@@ -697,21 +787,33 @@
         "title": "Zapnout nebo vypnout přístup",
         "description": "Vypnutí se týká pouze tohoto přístupu. Ostatní připojení nadále běží. Soustavy a entity zůstávají zachovány. Je-li cloudový přístup vypnutý, soustava iCom se zapnutým místním přístupem se přes něj plně čte i ovládá.",
         "data": {
-          "enabled": "Přístup zapnut"
+          "enabled": "Přístup zapnut",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_forget": {
         "title": "Zapomenout nevybrané soustavy",
         "description": "Tyto soustavy jsou pro tento přístup vypnuty. Zapomenuté soustavy se zde již nezobrazují a nové přihlášení je již nemusí najít. Jejich zařízení a entity zůstávají v Home Assistantu, dokud je neodstraníte. Pokud byla brána vyměněna, ponechte soustavu raději zapnutou: oznámení o opravě pak nabídne její pokračování i s historií.",
         "data": {
-          "bindings": "Soustavy"
+          "bindings": "Soustavy",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_targets": {
         "title": "Soustavy a zařízení",
         "description": "Vyberte cíle, které mají tento přístup používat. Ostatní cíle nadále používají svá připojení nezávisle.",
         "data": {
-          "targets": "Použít pro"
+          "targets": "Použít pro",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Frekvence dotazování",
         "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se kontrolují každou minutu u profilu **Standardní** a každé dvě minuty u profilu **Šetrný ke cloudu**; samotná hlášení údržby a informační hlášení ponechávají 5 minut.",
         "data": {
-          "polling_profile": "Profil dotazování"
+          "polling_profile": "Profil dotazování",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Vyberte soustavy a zařízení, která se mají používat prostřednictvím tohoto cloudového připojení. Dříve nakonfigurovaná zařízení zůstávají uvedena, i když jsou dočasně nedostupná. Zrušením výběru se zastaví jejich dotazování a entity zůstanou zachovány.",
         "data": {
           "gateway_ids": "Brány",
-          "bacon_device_ids": "Další cloudová zařízení"
+          "bacon_device_ids": "Další cloudová zařízení",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Místní dotazování",
         "description": "Potvrzené prostředky: {known}, nyní dostupné: {available}. Interval je cílem pro aktuální hodnoty; pomalejší hodnoty se čtou méně často. Přesné intervaly popisuje dokumentace.",
         "data": {
-          "interval": "Cílový interval pro aktuální hodnoty"
+          "interval": "Cílový interval pro aktuální hodnoty",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Až 10 hodnot tohoto přístupu se čte každých 10 sekund místo v obvyklém intervalu; interval místního dotazování se na ně nevztahuje. Vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty, žádné signály regulátoru. Od 80 % vytížení je nutné potvrzení; nad 100 % je výběr odmítnut. Dokud brána odpovídá pomalu nebo je přístup pozastaven, nebo jsou datové body plně vytížené, čtou se hodnoty v obvyklém intervalu. Home Assistant ukládá každou změnu hodnoty: rychlejší hodnoty přidávají do databáze více řádků (recorder); dlouhodobé statistiky to neovlivní.",
         "data": {
           "enabled": "Číst vybrané hodnoty každých 10 sekund",
-          "entities": "Hodnoty (nejvýše 10)"
+          "entities": "Hodnoty (nejvýše 10)",
+          "back": "← Zpět bez uložení"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Použít místní hodnoty pro existující entity",
             "description": "Další hodnoty, které by šlo vybrat se zapnutou volbou: {more_local}. Volba je v nabídce tohoto přístupu."
           }
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Místní hodnoty pro existující entity",
         "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom: s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",
         "data": {
-          "enabled": "Použít místní hodnoty"
+          "enabled": "Použít místní hodnoty",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rescan": {
         "title": "Znovu vyhledat soustavu",
-        "description": "Znovu prohledá soustavu kvůli součástem a hodnotám, přes cloudový i místní přístup. Použijte po přidání nebo změně komponent. Vyhledávání proběhne při příští pravidelné aktualizaci a v rámci obvyklých omezení počtu dotazů; nikdy neodstraní žádnou entitu a hodnoty, které znovu nenajde, zůstanou, jak jsou."
+        "description": "Znovu prohledá soustavu kvůli součástem a hodnotám, přes cloudový i místní přístup. Použijte po přidání nebo změně komponent. Vyhledávání proběhne při příští pravidelné aktualizaci a v rámci obvyklých omezení počtu dotazů; nikdy neodstraní žádnou entitu a hodnoty, které znovu nenajde, zůstanou, jak jsou.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "recordings": {
         "title": "Záznam systému",
         "description": "Tepelné čerpadlo zaznamenává energii, starty a dobu provozu po hodinách. Integrace je zobrazuje jako entity a může hodinové hodnoty převzít do dlouhodobé statistiky (energetický panel, karty statistiky). Nalezené řady: {series}, převzaté: {imported}.",
         "data": {
           "recordings_import": "Převzít hodinové hodnoty do dlouhodobé statistiky",
-          "delete_statistics": "Smazat převzatou statistiku"
+          "delete_statistics": "Smazat převzatou statistiku",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "recordings_import": "V energetickém panelu použijte buď tuto statistiku, nebo entity počítadel, ne obojí. Po vypnutí převzaté hodnoty zůstanou.",
-          "delete_statistics": "Další stránka si vyžádá potvrzení."
+          "delete_statistics": "Další stránka si vyžádá potvrzení.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "recordings_delete": {
         "title": "Smazat převzatou statistiku",
         "description": "Smaže všechny statistiky převzaté ze záznamu systému tohoto záznamu a vypne převzetí. Entity a vlastní záznam systému zůstanou. Tuto akci nelze vrátit.",
         "data": {
-          "confirm": "Ano, smazat převzatou statistiku"
+          "confirm": "Ano, smazat převzatou statistiku",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "components": {
         "title": "Komponenty soustavy",
         "description": "Soustavy této položky hlásí tyto komponenty:\n\n{components}\n\nKdyž je zapnuto **Zobrazit komponenty jako zařízení**, každá komponenta dostane vlastní zařízení připojené přes zařízení brány. Tato zařízení nemají žádné entity; každá entita zůstává u zařízení brány. Vypnutí tato zařízení opět odstraní; po opětovném zapnutí do 30 dnů si zachovají své názvy a oblasti. Seznam i názvy zařízení se řídí jazykem serveru Home Assistant.",
         "data": {
-          "component_devices": "Zobrazit komponenty jako zařízení"
+          "component_devices": "Zobrazit komponenty jako zařízení",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
-          "component_devices": "Ve výchozím stavu vypnuto. Komponenta nahlášená později dostane své zařízení, jakmile se objeví. Smazané zařízení se vrátí při příštím spuštění, dokud je toto zapnuto."
+          "component_devices": "Ve výchozím stavu vypnuto. Komponenta nahlášená později dostane své zařízení, jakmile se objeví. Smazané zařízení se vrátí při příštím spuštění, dokud je toto zapnuto.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Obnovení časového programu teplé vody",
         "description": "**{program}**\n\nČasový program teplé vody se nahradí výchozím programem prostorového regulátoru; jeho obsah určuje regulátor. Dosud neuložené změny se zahodí. Požadavek se odešle jednou, poté se časový program zpětně načte.",
         "data": {
-          "confirm": "Nahradit časový program výchozím programem"
+          "confirm": "Nahradit časový program výchozím programem",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Čas",
           "value": "Teplota",
           "off": "Vypnuto místo teploty",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nZvolte čas v pětiminutových krocích a teplotu od 5 do 30 °C v krocích po 0,5 °C. Čas se opakuje každý týden v místním čase topné soustavy. Změny se týkají všech přiřazených zón.",
         "data": {
           "time": "Čas",
-          "temperature": "Teplota"
+          "temperature": "Teplota",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Povolit ověření před spuštěním",
           "wallbox_authentication_name": "Název pro ověření (volitelný)",
-          "wallbox_history": "Číst historii nabíjení"
+          "wallbox_history": "Číst historii nabíjení",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "wallbox_authentication": "Ve výchozím stavu vypnuto. Od softwaru 5.1.0 se při startu nejprve provede ověření; u staršího softwaru se odešle jen start.",
           "wallbox_authentication_name": "Název, který aplikace výrobce používá k ověření; může zůstat prázdný.",
-          "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou."
+          "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Režim",
           "value": "Teplota",
           "fan": "Rychlost ventilátoru",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Probíhá jako",
           "name": "Název",
           "start": "První den",
-          "end": "Poslední den"
+          "end": "Poslední den",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Uložení zvláštního dne",
-        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru."
+        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Výsledek",
@@ -1300,28 +1476,44 @@
         "title": "Nový časový program topení",
         "description": "Zadejte název nového časového programu topení. Název delší než 32 bajtů (s diakritikou nebo emoji je to méně znaků) se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku; uložený název se poté zobrazí. Časový program se vytvoří jednou a potvrdí se načtením seznamu časových programů.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_rename": {
         "title": "Přejmenování časového programu topení",
         "description": "**{program}**\n\nZadejte nový název. Název delší než 32 bajtů se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku. Název se odešle jednou a zpětně načte.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_copy": {
         "title": "Kopírování časového programu topení",
         "description": "**{program}**\n\nVytvoří se nový časový program topení se spínacími body tohoto programu. Zadejte jeho název; název delší než 32 bajtů se zkrátí stejně jako v aplikaci. Pokud spínací body nelze zkopírovat, nový časový program zůstane prázdný; nic se nesmaže ani znovu neodešle.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_delete": {
         "title": "Smazání časového programu topení",
         "description": "**{program}**\n\nZóny, které tento časový program používají: {zones}\n\nČasový program se na prostorovém regulátoru smaže. Přiřazení těchto zón se nemění; co s nimi regulátor poté udělá, není potvrzeno. Požadavek se odešle jednou a seznam časových programů se zpětně načte.",
         "data": {
-          "confirm": "Smazat tento časový program"
+          "confirm": "Smazat tento časový program",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Zpět",
         "add": "Přidat spínací bod",
         "delete": "Smazat několik spínacích bodů"
       }

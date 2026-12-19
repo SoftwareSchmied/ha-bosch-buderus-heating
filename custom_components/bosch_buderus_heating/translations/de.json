@@ -307,7 +307,11 @@
         "description": "Anlagenstörungen erscheinen unter der Glocke in Home Assistant. Bei mehreren Anlagen wähle diejenigen aus, für die du Meldungen erhalten möchtest. Die Meldungen und ihr Entfernen gelten für alle Benutzer. Die Texte verwenden die Systemsprache. Das Entfernen quittiert keine Störung an der Anlage. Neue oder kritischere Störungen werden erneut angezeigt. Änderungen gelten sofort.",
         "data": {
           "fault_notifications": "Anlagenstörungen anzeigen",
-          "notify_warnings_and_maintenance": "Warnungen und Wartungsmeldungen auch in der Glocken-Benachrichtigung anzeigen"
+          "notify_warnings_and_maintenance": "Warnungen und Wartungsmeldungen auch in der Glocken-Benachrichtigung anzeigen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Lüftung",
           "holiday_thermal_disinfection": "Thermische Desinfektion",
           "holiday_fix_temperature": "Konstante Temperatur",
-          "holiday_delete": "Urlaubszeit vollständig löschen"
+          "holiday_delete": "Urlaubszeit vollständig löschen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
           "holiday_name": "Leer lassen, um den Standardnamen zu verwenden.",
-          "holiday_end": "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, ab dem wieder der normale Betrieb gilt."
+          "holiday_end": "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, ab dem wieder der normale Betrieb gilt.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Lüftung",
           "holiday_thermal_disinfection": "Thermische Desinfektion",
           "holiday_fix_temperature": "Konstante Temperatur",
-          "holiday_delete": "Urlaubszeit vollständig löschen"
+          "holiday_delete": "Urlaubszeit vollständig löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Urlaub konfigurieren",
         "description": "Dieses Gerät bietet einen Urlaubsmodus zum Ein- und Ausschalten. Es speichert dafür keine Urlaubszeiträume.",
         "data": {
-          "holiday_mode": "Urlaubsmodus"
+          "holiday_mode": "Urlaubsmodus",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Wochentag",
           "week_view": "Wochenansicht",
-          "action": "Aktion"
+          "action": "Aktion",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Uhrzeit",
           "temperature": "Temperatur",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_confirm": {
         "title": "Schaltpunkt speichern",
-        "description": "**{program}**\n\n**Vorher:** {before}\n\n**Nachher:** {after}\n\nDie Änderung wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}"
+        "description": "**{program}**\n\n**Vorher:** {before}\n\n**Nachher:** {after}\n\nDie Änderung wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "rrc_day": {
         "title": "Schaltpunkt auswählen",
@@ -458,19 +486,33 @@
         "title": "Schaltpunkte löschen",
         "description": "**{program}**\n\n{points}\n\nWähle die Schaltpunkte, die gelöscht werden sollen; es dürfen auch alle sein. Als Nächstes wird der Tag vorher und nachher gezeigt; vorher wird nichts gesendet.",
         "data": {
-          "points": "Schaltpunkte"
+          "points": "Schaltpunkte",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_copy": {
         "title": "Tag kopieren",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWähle die Tage, die die Schaltpunkte von {day} bekommen; ihre eigenen Schaltpunkte werden ersetzt. Als Nächstes werden die geänderten Tage vorher und nachher gezeigt; vorher wird nichts gesendet.",
         "data": {
-          "days": "Tage"
+          "days": "Tage",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_copy_confirm": {
         "title": "Kopierte Tage speichern",
-        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}"
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "switch_programs": {
         "title": "Zeitprogramm auswählen",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Uhrzeit",
           "level": "Stufe",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_copy": {
         "title": "Tag kopieren",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWähle die Tage, die dieselben Schaltpunkte bekommen sollen. Ihre bisherigen Schaltpunkte werden ersetzt.",
         "data": {
-          "days": "Tage"
+          "days": "Tage",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_confirm": {
         "title": "Zeitprogramm speichern",
-        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Zeitprogramm speichern",
-        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\n**Beim Speichern:**\n\n{notes}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\n**Beim Speichern:**\n\n{notes}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "switch_program_mode": {
         "title": "Programmart ändern",
         "description": "**{circuit}**\n\nAktuelle Programmart: {current}. Wähle die neue Programmart dieses Heizkreises. Der nächste Schritt erklärt, was die Änderung bedeutet, bevor etwas gesendet wird.",
         "data": {
-          "target": "Neue Programmart"
+          "target": "Neue Programmart",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Programmart bestätigen",
         "description": "**{circuit}**\n\n{current} → {target}\n\nDie Heizungsanlage liest danach jeden Schaltpunkt der Programme A und B mit der neuen Art; die Schaltpunkte werden nicht umgerechnet. Bis du die Programme neu setzt, kann der Kreis nach so neu gelesenen Schaltpunkten heizen. Gesendet wird nur die Programmart, einmal, danach wird sie zurückgelesen; anschließend wird Programm A so gezeigt, wie die Heizungsanlage es meldet. Diese Änderung ist erwartet, aber an keiner echten Anlage getestet.",
         "data": {
-          "confirm": "Mir ist klar, dass die Schaltpunkte mit der neuen Art gelesen werden"
+          "confirm": "Mir ist klar, dass die Schaltpunkte mit der neuen Art gelesen werden",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Anlage bedienen",
         "description": "Wähle einen Bereich und passe die gewünschten Einstellungen an. **Übernehmen** sendet nur deine Änderungen, nacheinander, und prüft jede durch Zurücklesen.",
         "data": {
-          "controls": "Bedienung"
+          "controls": "Bedienung",
+          "back": "← Zurück, ohne zu speichern"
         },
-        "submit": "Übernehmen"
+        "submit": "Übernehmen",
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "connections": {
         "title": "Verbindungen",
@@ -697,21 +787,33 @@
         "title": "Zugang ein- oder ausschalten",
         "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten. Ist der Cloud-Zugang ausgeschaltet, wird eine iCom-Anlage mit eingeschaltetem lokalem Zugang vollständig über diesen gelesen und bedient.",
         "data": {
-          "enabled": "Zugang eingeschaltet"
+          "enabled": "Zugang eingeschaltet",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_forget": {
         "title": "Abgewählte Anlagen vergessen",
         "description": "Diese Anlagen sind für diesen Zugang abgeschaltet. Vergessene Anlagen stehen hier nicht mehr, und eine neue Anmeldung muss sie nicht mehr finden. Ihre Geräte und Entitäten bleiben in Home Assistant, bis du sie löschst. Wurde das Gateway getauscht, lass die Anlage stattdessen eingeschaltet: Ein Reparaturhinweis bietet dann an, sie mit ihrem Verlauf weiterzuführen.",
         "data": {
-          "bindings": "Anlagen"
+          "bindings": "Anlagen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_targets": {
         "title": "Anlagen und Geräte",
         "description": "Wähle die Ziele, für die dieser Zugang verwendet werden soll. Andere Ziele nutzen ihre Zugänge unabhängig weiter.",
         "data": {
-          "targets": "Verwenden für"
+          "targets": "Verwenden für",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Abfragehäufigkeit",
         "description": "**Standard** liest aktuelle Betriebswerte jede Minute sowie Einstellungen und Energiewerte alle 5 Minuten. **Cloud-schonend** verdoppelt diese Abstände. Aktive Störungen werden mit **Standard** jede Minute und mit **Cloud-schonend** alle zwei Minuten geprüft; Wartungs- und Infomeldungen allein ändern die 5 Minuten nicht.",
         "data": {
-          "polling_profile": "Abfrageprofil"
+          "polling_profile": "Abfrageprofil",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Wähle die Anlagen und Geräte für diesen Cloud-Zugang aus. Bereits konfigurierte Geräte bleiben auch bei vorübergehender Nichterreichbarkeit aufgelistet. Abwählen beendet ihre Abfragen und erhält ihre Entitäten.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Weitere Cloud-Geräte"
+          "bacon_device_ids": "Weitere Cloud-Geräte",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Lokale Abfragen",
         "description": "Bestätigte Ressourcen: {known}, aktuell verfügbar: {available}. Das Intervall ist das Ziel für Livewerte; langsamere Werte werden seltener gelesen. Die genauen Abstände beschreibt die Dokumentation.",
         "data": {
-          "interval": "Zielintervall für Livewerte"
+          "interval": "Zielintervall für Livewerte",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Bis zu 10 Werte dieses Zugangs werden alle 10 Sekunden statt im normalen Intervall gelesen; das Intervall der lokalen Abfrage gilt für sie nicht. Wählbar sind nur aktivierte Entitäten, die den lokalen Wert eines Livewerts zeigen, keine Signale des Reglers. Ab 80 % Auslastung ist eine Bestätigung nötig, über 100 % wird die Auswahl abgelehnt. Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkte voll ausgelastet sind, werden die Werte im normalen Intervall gelesen. Home Assistant speichert jede Änderung eines Werts: schnellere Werte erzeugen mehr Zeilen in der Datenbank (Recorder); die Langzeitstatistik ist nicht betroffen.",
         "data": {
           "enabled": "Gewählte Werte alle 10 Sekunden lesen",
-          "entities": "Werte (höchstens 10)"
+          "entities": "Werte (höchstens 10)",
+          "back": "← Zurück, ohne zu speichern"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Lokale Werte für vorhandene Entitäten",
             "description": "Mit eingeschalteter Option zusätzlich wählbare Werte: {more_local}. Die Option steht im Menü dieses Zugangs."
           }
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Lokale Werte für vorhandene Entitäten",
         "description": "Solange die Cloud läuft, entscheidet diese Option, ob vorhandene Sensoren den lokalen Wert einer Messgröße verwenden, die beide Zugänge liefern. Ohne Cloud werden immer die lokalen Werte verwendet. Einstellungen und Bedienung laufen weiter über die Cloud, außer bei einem iCom-Gateway: Mit dieser Option geht eine Änderung zuerst über den lokalen Zugang, sonst zuerst über die Cloud, und der andere Weg übernimmt, wenn der erste sie nicht annehmen kann. Entitäts-IDs, Namen und Verläufe bleiben unverändert.",
         "data": {
-          "enabled": "Lokale Werte verwenden"
+          "enabled": "Lokale Werte verwenden",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rescan": {
         "title": "Anlage neu durchsuchen",
-        "description": "Durchsucht die Anlage noch einmal nach Bauteilen und Messwerten, über den Cloud-Zugang und den lokalen Zugang. Sinnvoll, nachdem Komponenten hinzugekommen sind oder sich geändert haben. Die Suche läuft mit der nächsten regulären Aktualisierung und innerhalb der üblichen Grenzen für Anfragen; sie entfernt keine Entität, und Messwerte, die sie nicht erneut findet, bleiben erhalten."
+        "description": "Durchsucht die Anlage noch einmal nach Bauteilen und Messwerten, über den Cloud-Zugang und den lokalen Zugang. Sinnvoll, nachdem Komponenten hinzugekommen sind oder sich geändert haben. Die Suche läuft mit der nächsten regulären Aktualisierung und innerhalb der üblichen Grenzen für Anfragen; sie entfernt keine Entität, und Messwerte, die sie nicht erneut findet, bleiben erhalten.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "recordings": {
         "title": "Anlagenaufzeichnung",
         "description": "Die Wärmepumpe zeichnet Energie, Starts und Laufzeit stündlich auf. Die Integration zeigt sie als Entitäten und kann die Stundenwerte in die Langzeitstatistik übernehmen (Energie-Dashboard, Statistikkarten). Gefundene Reihen: {series}, übernommen: {imported}.",
         "data": {
           "recordings_import": "Stundenwerte in die Langzeitstatistik übernehmen",
-          "delete_statistics": "Übernommene Statistik löschen"
+          "delete_statistics": "Übernommene Statistik löschen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
           "recordings_import": "Im Energie-Dashboard entweder diese Statistik oder die Zähler-Entitäten verwenden, nicht beide. Beim Ausschalten bleibt Übernommenes erhalten.",
-          "delete_statistics": "Die nächste Seite fragt nach einer Bestätigung."
+          "delete_statistics": "Die nächste Seite fragt nach einer Bestätigung.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "recordings_delete": {
         "title": "Übernommene Statistik löschen",
         "description": "Löscht alle aus der Anlagenaufzeichnung dieses Eintrags übernommenen Statistiken und schaltet die Übernahme aus. Die Entitäten und die Aufzeichnung der Anlage bleiben. Das lässt sich nicht rückgängig machen.",
         "data": {
-          "confirm": "Ja, übernommene Statistik löschen"
+          "confirm": "Ja, übernommene Statistik löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "components": {
         "title": "Anlagenkomponenten",
         "description": "Die Anlagen dieses Eintrags melden diese Komponenten:\n\n{components}\n\nMit **Komponenten als Geräte anzeigen** erhält jede Komponente ein eigenes Gerät, verbunden über das Gerät des Gateways. Diese Geräte haben keine Entitäten; jede Entität bleibt am Gerät des Gateways. Ausschalten entfernt diese Geräte wieder; innerhalb von 30 Tagen wieder eingeschaltet, behalten sie ihre Namen und Bereiche. Liste und Gerätenamen folgen der Sprache des Home-Assistant-Servers.",
         "data": {
-          "component_devices": "Komponenten als Geräte anzeigen"
+          "component_devices": "Komponenten als Geräte anzeigen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
-          "component_devices": "Standardmäßig aus. Eine später gemeldete Komponente erhält ihr Gerät, sobald sie erscheint. Ein gelöschtes Gerät kommt beim nächsten Start wieder, solange dies eingeschaltet ist."
+          "component_devices": "Standardmäßig aus. Eine später gemeldete Komponente erhält ihr Gerät, sobald sie erscheint. Ein gelöschtes Gerät kommt beim nächsten Start wieder, solange dies eingeschaltet ist.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Warmwasserprogramm zurücksetzen",
         "description": "**{program}**\n\nDas Warmwasserprogramm wird durch das Standardprogramm des Raumreglers ersetzt; was es enthält, bestimmt der Regler. Noch nicht gespeicherte Änderungen werden verworfen. Die Anfrage wird einmal gesendet, danach wird das Programm zurückgelesen.",
         "data": {
-          "confirm": "Zeitprogramm durch das Standardprogramm ersetzen"
+          "confirm": "Zeitprogramm durch das Standardprogramm ersetzen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Uhrzeit",
           "value": "Temperatur",
           "off": "Aus statt einer Temperatur",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nWähle eine Uhrzeit in Schritten von fünf Minuten und eine Temperatur von 5 bis 30 °C in Schritten von 0,5 °C. Die Zeit gilt jede Woche in der Ortszeit der Heizungsanlage. Änderungen gelten für alle zugeordneten Zonen.",
         "data": {
           "time": "Uhrzeit",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Authentifizierung vor einem Start erlauben",
           "wallbox_authentication_name": "Authentifizierungsname (optional)",
-          "wallbox_history": "Ladeverlauf lesen"
+          "wallbox_history": "Ladeverlauf lesen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
           "wallbox_authentication": "Standardmäßig aus. Ab Software 5.1.0 authentifiziert ein Start zuerst; bei älterer Software wird der Start allein gesendet.",
           "wallbox_authentication_name": "Der Name, den die Hersteller-App zur Authentifizierung verwendet; darf leer bleiben.",
-          "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen."
+          "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Betriebsart",
           "value": "Temperatur",
           "fan": "Lüfterstufe",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Geregelt wie",
           "name": "Name",
           "start": "Erster Tag",
-          "end": "Letzter Tag"
+          "end": "Letzter Tag",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Sondertag speichern",
-        "description": "**Vorher:** {before}\n\n**Nachher:** {after}\n\nDer Sondertag wird einmal gesendet und danach aus den Ereignislisten des Raumreglers zurückgelesen."
+        "description": "**Vorher:** {before}\n\n**Nachher:** {after}\n\nDer Sondertag wird einmal gesendet und danach aus den Ereignislisten des Raumreglers zurückgelesen.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Ergebnis",
@@ -1300,28 +1476,44 @@
         "title": "Neues Zeitprogramm",
         "description": "Gib einen Namen für das neue Zeitprogramm ein. Ein Name mit mehr als 32 Byte (weniger Zeichen mit Umlauten oder Emoji) wird wie in der App gekürzt, nie mitten in einem Zeichen; danach wird der gespeicherte Name angezeigt. Das Programm wird einmal angelegt und durch Lesen der Programmliste bestätigt.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_program_rename": {
         "title": "Zeitprogramm umbenennen",
         "description": "**{program}**\n\nGib den neuen Namen ein. Ein Name mit mehr als 32 Byte wird wie in der App gekürzt, nie mitten in einem Zeichen. Der Name wird einmal gesendet und zurückgelesen.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_program_copy": {
         "title": "Zeitprogramm kopieren",
         "description": "**{program}**\n\nEs wird ein neues Zeitprogramm mit den Schaltpunkten dieses Programms angelegt. Gib seinen Namen ein; ein Name mit mehr als 32 Byte wird wie in der App gekürzt. Können die Schaltpunkte nicht kopiert werden, bleibt das neue Programm ohne sie; es wird nichts gelöscht oder erneut gesendet.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_program_delete": {
         "title": "Zeitprogramm löschen",
         "description": "**{program}**\n\nZonen, die dieses Programm verwenden: {zones}\n\nDas Programm wird im Raumregler gelöscht. Die Zuordnung dieser Zonen wird nicht geändert; was der Regler danach mit ihnen tut, ist nicht bestätigt. Die Anfrage wird einmal gesendet und die Programmliste zurückgelesen.",
         "data": {
-          "confirm": "Dieses Zeitprogramm löschen"
+          "confirm": "Dieses Zeitprogramm löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Zurück",
         "add": "Schaltpunkt hinzufügen",
         "delete": "Mehrere Schaltpunkte löschen"
       }

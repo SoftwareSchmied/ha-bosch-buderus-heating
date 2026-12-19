@@ -307,7 +307,11 @@
         "description": "Heating system faults appear under the bell in Home Assistant. For multiple installations, select those you want notifications for. Notifications and dismissals are shared by all users. Their text uses the system language. Dismissing a notification does not acknowledge a fault on the appliance. New or more critical faults appear again. Changes take effect immediately.",
         "data": {
           "fault_notifications": "Show heating system faults",
-          "notify_warnings_and_maintenance": "Also show warnings and maintenance in the bell notification"
+          "notify_warnings_and_maintenance": "Also show warnings and maintenance in the bell notification",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Thermal disinfection",
           "holiday_fix_temperature": "Constant temperature",
-          "holiday_delete": "Delete holiday period completely"
+          "holiday_delete": "Delete holiday period completely",
+          "back": "← Back without saving"
         },
         "data_description": {
           "holiday_name": "Leave empty to use the default name.",
-          "holiday_end": "With whole days, the last day of the holiday; with a time, the moment normal operation resumes."
+          "holiday_end": "With whole days, the last day of the holiday; with a time, the moment normal operation resumes.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Thermal disinfection",
           "holiday_fix_temperature": "Constant temperature",
-          "holiday_delete": "Delete holiday period completely"
+          "holiday_delete": "Delete holiday period completely",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Configure holiday",
         "description": "This device provides a holiday mode that can be switched on and off. It does not store holiday periods.",
         "data": {
-          "holiday_mode": "Holiday mode"
+          "holiday_mode": "Holiday mode",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Weekday",
           "week_view": "Weekly view",
-          "action": "Action"
+          "action": "Action",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Time",
           "temperature": "Temperature",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_confirm": {
         "title": "Save switch point",
-        "description": "**{program}**\n\n**Before:** {before}\n\n**After:** {after}\n\nThe change is sent once and then read back. It applies to all assigned zones.\n\n{note}"
+        "description": "**{program}**\n\n**Before:** {before}\n\n**After:** {after}\n\nThe change is sent once and then read back. It applies to all assigned zones.\n\n{note}",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "rrc_day": {
         "title": "Choose switch point",
@@ -458,19 +486,33 @@
         "title": "Delete switch points",
         "description": "**{program}**\n\n{points}\n\nChoose the switch points to delete; all of them may be deleted. The day before and after is shown next; nothing is sent before that.",
         "data": {
-          "points": "Switch points"
+          "points": "Switch points",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_copy": {
         "title": "Copy a day",
         "description": "**{program}**\n\n**{day}:** {points}\n\nChoose the days that get the switch points of {day}; their own switch points are replaced. The changed days are shown before and after next; nothing is sent before that.",
         "data": {
-          "days": "Days"
+          "days": "Days",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_copy_confirm": {
         "title": "Save the copied days",
-        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. It applies to all assigned zones.\n\n{note}"
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. It applies to all assigned zones.\n\n{note}",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "switch_programs": {
         "title": "Select schedule",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Time",
           "level": "Level",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_copy": {
         "title": "Copy day",
         "description": "**{program}**\n\n**{day}:** {points}\n\nChoose the days that get the same switch points. Their current switch points are replaced.",
         "data": {
-          "days": "Days"
+          "days": "Days",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_confirm": {
         "title": "Save schedule",
-        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Save schedule",
-        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\n**When saving:**\n\n{notes}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\n**When saving:**\n\n{notes}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "switch_program_mode": {
         "title": "Change program type",
         "description": "**{circuit}**\n\nCurrent program type: {current}. Choose the new program type of this heating circuit. The next step explains what the change means before anything is sent.",
         "data": {
-          "target": "New program type"
+          "target": "New program type",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Confirm program type",
         "description": "**{circuit}**\n\n{current} → {target}\n\nThe heating system then reads every switch point of the programs A and B with the new type; the switch points are not converted. Until you set the programs anew, the circuit can heat by switch points read in this new way. Only the program type is sent, once, and then read back; afterwards program A is shown as the heating system reports it. This change is expected to work but has not been tested on a real installation.",
         "data": {
-          "confirm": "I understand that the switch points are read with the new type"
+          "confirm": "I understand that the switch points are read with the new type",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Operate appliance",
         "description": "Choose a section and adjust the settings. **Apply** sends only your changes, one after another, and checks each by reading it back.",
         "data": {
-          "controls": "Controls"
+          "controls": "Controls",
+          "back": "← Back without saving"
         },
-        "submit": "Apply"
+        "submit": "Apply",
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "connections": {
         "title": "Connections",
@@ -697,21 +787,33 @@
         "title": "Switch access on or off",
         "description": "Disabling affects only this access. Other connections continue running. Systems and entities are retained. With the cloud access switched off, an iCom system with an enabled local access is read and controlled in full through it.",
         "data": {
-          "enabled": "Access switched on"
+          "enabled": "Access switched on",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_forget": {
         "title": "Forget deselected systems",
         "description": "These systems are switched off for this access. Forgotten systems are no longer listed here and a new sign-in no longer needs to find them. Their devices and entities stay in Home Assistant until you delete them. If the gateway was exchanged, keep the system switched on instead: a repair note then offers to continue it with its history.",
         "data": {
-          "bindings": "Systems"
+          "bindings": "Systems",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_targets": {
         "title": "Systems and devices",
         "description": "Choose the targets that should use this access. Other targets continue using their connections independently.",
         "data": {
-          "targets": "Use for"
+          "targets": "Use for",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Polling frequency",
         "description": "**Standard** reads current operating values every minute and settings and energy values every 5 minutes. **Cloud-friendly** doubles these intervals. Active faults are checked every minute with **Standard** and every two minutes with **Cloud-friendly**; maintenance and information messages alone keep the 5 minutes.",
         "data": {
-          "polling_profile": "Polling profile"
+          "polling_profile": "Polling profile",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Select the systems and devices to use through this cloud connection. Previously configured devices remain listed even when temporarily unavailable. Deselecting stops their queries and keeps their entities.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Additional cloud devices"
+          "bacon_device_ids": "Additional cloud devices",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Local polling",
         "description": "Confirmed resources: {known}, available now: {available}. The interval is the target for live values; slower values are read less often. The documentation describes the exact timing.",
         "data": {
-          "interval": "Target interval for live values"
+          "interval": "Target interval for live values",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Up to 10 values of this access are read every 10 seconds instead of at the usual interval; the interval of the local polling does not apply to them. Only enabled entities that show the local value of a live reading can be chosen, no controller signals. From a load of 80 % a confirmation is needed, above 100 % the choice is refused. While the gateway answers slowly or pauses, or while the data points are fully loaded, the values are read at the usual interval. Home Assistant stores every change of a value: faster values add more rows to the database (recorder); long-term statistics are not affected.",
         "data": {
           "enabled": "Read the chosen values every 10 seconds",
-          "entities": "Values (at most 10)"
+          "entities": "Values (at most 10)",
+          "back": "← Back without saving"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Use local values for existing entities",
             "description": "More values that could be chosen with this option switched on: {more_local}. The option is in the menu of this access."
           }
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Local values for existing entities",
         "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used. Settings and controls keep using the cloud, except on an iCom gateway: with this option on, a change goes through the local access first, otherwise through the cloud first, and the other way takes over when the first cannot take it. Entity IDs, names and history stay unchanged.",
         "data": {
-          "enabled": "Use local values"
+          "enabled": "Use local values",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rescan": {
         "title": "Search the system again",
-        "description": "Searches the system once more for parts and readings, through the cloud access and the local access. Use it after adding or changing components. The search runs with the next regular update and within the usual limits for requests; it never removes an entity, and readings it does not find again stay as they are."
+        "description": "Searches the system once more for parts and readings, through the cloud access and the local access. Use it after adding or changing components. The search runs with the next regular update and within the usual limits for requests; it never removes an entity, and readings it does not find again stay as they are.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "recordings": {
         "title": "Plant recordings",
         "description": "The heat pump records its energy, starts and working time per hour. The integration shows them as entities and can import the hourly values into the long-term statistics (energy dashboard, statistics cards). Series found: {series}, imported: {imported}.",
         "data": {
           "recordings_import": "Import the hourly values into the long-term statistics",
-          "delete_statistics": "Delete the imported statistics"
+          "delete_statistics": "Delete the imported statistics",
+          "back": "← Back without saving"
         },
         "data_description": {
           "recordings_import": "Use either these statistics or the counter entities in the energy dashboard, not both. Switching off keeps what was imported.",
-          "delete_statistics": "The next page asks for a confirmation."
+          "delete_statistics": "The next page asks for a confirmation.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "recordings_delete": {
         "title": "Delete the imported statistics",
         "description": "Deletes every statistic imported from the plant recordings of this entry and switches the import off. The entities and the plant's own recordings stay. This cannot be undone.",
         "data": {
-          "confirm": "Yes, delete the imported statistics"
+          "confirm": "Yes, delete the imported statistics",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "components": {
         "title": "System components",
         "description": "The systems of this entry report these components:\n\n{components}\n\nWith **Show components as devices** on, each component gets a device of its own, connected through the gateway's device. These devices hold no entities; every entity stays on the gateway's device. Switching it off removes these devices again; switched on again within 30 days, they keep their names and areas. The list and the device names follow the language of the Home Assistant server.",
         "data": {
-          "component_devices": "Show components as devices"
+          "component_devices": "Show components as devices",
+          "back": "← Back without saving"
         },
         "data_description": {
-          "component_devices": "Off by default. A component reported later gets its device when it appears. A device you delete comes back at the next start while this is on."
+          "component_devices": "Off by default. A component reported later gets its device when it appears. A device you delete comes back at the next start while this is on.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Reset hot water schedule",
         "description": "**{program}**\n\nThe hot water schedule is replaced by the default program of the room controller; the controller decides what it contains. Changes that are not saved yet are discarded. The request is sent once, then the schedule is read back.",
         "data": {
-          "confirm": "Replace the schedule with the default program"
+          "confirm": "Replace the schedule with the default program",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Time",
           "value": "Temperature",
           "off": "Off instead of a temperature",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nChoose a time in five-minute steps and a temperature from 5 to 30 °C in 0.5 °C steps. The time repeats weekly in the heating system's local time. Changes affect all assigned zones.",
         "data": {
           "time": "Time",
-          "temperature": "Temperature"
+          "temperature": "Temperature",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Allow authentication before a start",
           "wallbox_authentication_name": "Authentication name (optional)",
-          "wallbox_history": "Read charging history"
+          "wallbox_history": "Read charging history",
+          "back": "← Back without saving"
         },
         "data_description": {
           "wallbox_authentication": "Off by default. From software 5.1.0 a start authenticates first; with older software the start is sent alone.",
           "wallbox_authentication_name": "The name the vendor app uses for authentication; may stay empty.",
-          "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read."
+          "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "Next step",
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Mode",
           "value": "Temperature",
           "fan": "Fan speed",
-          "delete": "Delete this switch point"
+          "delete": "Delete this switch point",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Runs like",
           "name": "Name",
           "start": "First day",
-          "end": "Last day"
+          "end": "Last day",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Save special day",
-        "description": "**Before:** {before}\n\n**After:** {after}\n\nThe special day is sent once and then read back from the event lists of the room controller."
+        "description": "**Before:** {before}\n\n**After:** {after}\n\nThe special day is sent once and then read back from the event lists of the room controller.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Result",
@@ -1300,28 +1476,44 @@
         "title": "New heating schedule",
         "description": "Enter a name for the new heating schedule. A name longer than 32 bytes (fewer characters with umlauts or emoji) is shortened like in the app, never inside a character; the stored name is shown afterwards. The schedule is created once and confirmed by reading the list of schedules.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_program_rename": {
         "title": "Rename heating schedule",
         "description": "**{program}**\n\nEnter the new name. A name longer than 32 bytes is shortened like in the app, never inside a character. The name is sent once and read back.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_program_copy": {
         "title": "Copy heating schedule",
         "description": "**{program}**\n\nA new heating schedule with the switch points of this one is created. Enter its name; a name longer than 32 bytes is shortened like in the app. If the switch points cannot be copied, the new schedule stays empty; nothing is deleted or sent again.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rrc_program_delete": {
         "title": "Delete heating schedule",
         "description": "**{program}**\n\nZones that use this schedule: {zones}\n\nThe schedule is deleted on the room controller. The assignment of these zones is not changed; what the controller does with them afterwards is not confirmed. The request is sent once and the list of schedules is read back.",
         "data": {
-          "confirm": "Delete this schedule"
+          "confirm": "Delete this schedule",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Back",
         "add": "Add a switch point",
         "delete": "Delete several switch points"
       }

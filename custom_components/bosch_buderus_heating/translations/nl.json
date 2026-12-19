@@ -307,7 +307,11 @@
         "description": "Storingen van de verwarmingsinstallatie verschijnen onder de bel in Home Assistant. Selecteer bij meerdere installaties degene waarvoor je notificaties wilt. Notificaties en het negeren ervan gelden voor alle gebruikers. De tekst gebruikt de systeemtaal. Een notificatie negeren bevestigt een storing op het apparaat niet. Nieuwe of kritiekere storingen verschijnen opnieuw. Wijzigingen worden direct van kracht.",
         "data": {
           "fault_notifications": "Storingen van de verwarmingsinstallatie tonen",
-          "notify_warnings_and_maintenance": "Ook waarschuwingen en onderhoud tonen in de notificatie onder de bel"
+          "notify_warnings_and_maintenance": "Ook waarschuwingen en onderhoud tonen in de notificatie onder de bel",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
           "holiday_fix_temperature": "Constante temperatuur",
-          "holiday_delete": "Vakantieperiode volledig verwijderen"
+          "holiday_delete": "Vakantieperiode volledig verwijderen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
           "holiday_name": "Laat leeg om de standaardnaam te gebruiken.",
-          "holiday_end": "Bij hele dagen de laatste vakantiedag, met een tijd het moment waarop de normale werking hervat wordt."
+          "holiday_end": "Bij hele dagen de laatste vakantiedag, met een tijd het moment waarop de normale werking hervat wordt.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
           "holiday_fix_temperature": "Constante temperatuur",
-          "holiday_delete": "Vakantieperiode volledig verwijderen"
+          "holiday_delete": "Vakantieperiode volledig verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Vakantie configureren",
         "description": "Dit apparaat heeft een vakantiemodus die aan en uit kan worden gezet. Er worden geen vakantieperiodes opgeslagen.",
         "data": {
-          "holiday_mode": "Vakantiemodus"
+          "holiday_mode": "Vakantiemodus",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Weekdag",
           "week_view": "Weekoverzicht",
-          "action": "Actie"
+          "action": "Actie",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Tijd",
           "temperature": "Temperatuur",
-          "delete": "Dit schakelpunt verwijderen"
+          "delete": "Dit schakelpunt verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_confirm": {
         "title": "Schakelpunt opslaan",
-        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}"
+        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "rrc_day": {
         "title": "Schakelpunt kiezen",
@@ -458,19 +486,33 @@
         "title": "Schakelpunten verwijderen",
         "description": "**{program}**\n\n{points}\n\nKies de schakelpunten die je wilt verwijderen; ze mogen allemaal worden verwijderd. Daarna wordt de dag voor en na de wijziging getoond; daarvoor wordt niets verzonden.",
         "data": {
-          "points": "Schakelpunten"
+          "points": "Schakelpunten",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_copy": {
         "title": "Een dag kopiëren",
         "description": "**{program}**\n\n**{day}:** {points}\n\nKies de dagen die de schakelpunten van {day} krijgen; hun eigen schakelpunten worden vervangen. Daarna worden de gewijzigde dagen voor en na getoond; daarvoor wordt niets verzonden.",
         "data": {
-          "days": "Dagen"
+          "days": "Dagen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_copy_confirm": {
         "title": "Gekopieerde dagen opslaan",
-        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}"
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "switch_programs": {
         "title": "Tijdprogramma selecteren",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Tijd",
           "level": "Niveau",
-          "delete": "Dit schakelpunt verwijderen"
+          "delete": "Dit schakelpunt verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_copy": {
         "title": "Dag kopiëren",
         "description": "**{program}**\n\n**{day}:** {points}\n\nKies de dagen die dezelfde schakelpunten krijgen. Hun huidige schakelpunten worden vervangen.",
         "data": {
-          "days": "Dagen"
+          "days": "Dagen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_confirm": {
         "title": "Tijdprogramma opslaan",
-        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten."
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Tijdprogramma opslaan",
-        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\n**Bij het opslaan:**\n\n{notes}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten."
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\n**Bij het opslaan:**\n\n{notes}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "switch_program_mode": {
         "title": "Programmatype wijzigen",
         "description": "**{circuit}**\n\nHuidig programmatype: {current}. Kies het nieuwe programmatype van dit verwarmingscircuit. De volgende stap legt uit wat de wijziging betekent voordat er iets wordt verzonden.",
         "data": {
-          "target": "Nieuw programmatype"
+          "target": "Nieuw programmatype",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Programmatype bevestigen",
         "description": "**{circuit}**\n\n{current} → {target}\n\nDe verwarmingsinstallatie leest daarna elk schakelpunt van de programma's A en B met het nieuwe type; de schakelpunten worden niet omgezet. Totdat je de programma's opnieuw instelt, kan het circuit verwarmen volgens schakelpunten die op deze nieuwe manier worden gelezen. Alleen het programmatype wordt verzonden, één keer, en daarna teruggelezen; daarna wordt programma A getoond zoals de verwarmingsinstallatie het meldt. Deze wijziging werkt naar verwachting, maar is nog niet getest met een echte installatie.",
         "data": {
-          "confirm": "Ik begrijp dat de schakelpunten met het nieuwe type worden gelezen"
+          "confirm": "Ik begrijp dat de schakelpunten met het nieuwe type worden gelezen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Apparaat bedienen",
         "description": "Kies een onderdeel en pas de instellingen aan. **Toepassen** verstuurt alleen je wijzigingen, na elkaar, en controleert elke door deze terug te lezen.",
         "data": {
-          "controls": "Bediening"
+          "controls": "Bediening",
+          "back": "← Terug zonder opslaan"
         },
-        "submit": "Toepassen"
+        "submit": "Toepassen",
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "connections": {
         "title": "Verbindingen",
@@ -697,21 +787,33 @@
         "title": "Toegang in- of uitschakelen",
         "description": "Uitschakelen heeft alleen invloed op deze toegang. Andere verbindingen blijven actief. Installaties en entiteiten blijven behouden. Met de cloudtoegang uitgeschakeld wordt een iCom-installatie met een ingeschakelde lokale toegang volledig via die toegang uitgelezen en bediend.",
         "data": {
-          "enabled": "Toegang ingeschakeld"
+          "enabled": "Toegang ingeschakeld",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_forget": {
         "title": "Niet-geselecteerde installaties vergeten",
         "description": "Deze installaties zijn voor deze toegang uitgeschakeld. Vergeten installaties worden hier niet meer vermeld en een nieuwe aanmelding hoeft ze niet meer te vinden. Hun apparaten en entiteiten blijven in Home Assistant staan totdat je ze verwijdert. Als de gateway is vervangen, laat de installatie dan ingeschakeld: een reparatiemelding biedt dan aan om haar met haar geschiedenis voort te zetten.",
         "data": {
-          "bindings": "Installaties"
+          "bindings": "Installaties",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_targets": {
         "title": "Installaties en apparaten",
         "description": "Kies de doelen die deze toegang moeten gebruiken. Andere doelen blijven hun verbindingen onafhankelijk gebruiken.",
         "data": {
-          "targets": "Gebruiken voor"
+          "targets": "Gebruiken voor",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Opvraagfrequentie",
         "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden met **Standaard** elke minuut en met **Cloudvriendelijk** elke twee minuten gecontroleerd; alleen onderhouds- en informatiemeldingen houden de 5 minuten aan.",
         "data": {
-          "polling_profile": "Opvraagprofiel"
+          "polling_profile": "Opvraagprofiel",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Selecteer de installaties en apparaten die via deze cloudverbinding moeten worden gebruikt. Eerder geconfigureerde apparaten blijven vermeld, ook als ze tijdelijk niet beschikbaar zijn. Deselecteren stopt hun opvragingen en behoudt hun entiteiten.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Extra cloudapparaten"
+          "bacon_device_ids": "Extra cloudapparaten",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Lokale opvraging",
         "description": "Bevestigde resources: {known}, nu beschikbaar: {available}. Het interval is het doel voor livewaarden; tragere waarden worden minder vaak gelezen. De documentatie beschrijft de exacte intervallen.",
         "data": {
-          "interval": "Streefinterval voor livewaarden"
+          "interval": "Streefinterval voor livewaarden",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Tot 10 waarden van deze toegang worden elke 10 seconden gelezen in plaats van met het gebruikelijke interval; het interval van de lokale opvraging geldt niet voor ze. Alleen ingeschakelde entiteiten die de lokale waarde van een livewaarde tonen kunnen worden gekozen, geen signalen van de regelaar. Vanaf 80 % belasting is een bevestiging nodig; boven 100 % wordt de keuze geweigerd. Zolang de gateway traag antwoordt of pauzeert, of de datapunten volledig belast zijn, worden de waarden met het gebruikelijke interval gelezen. Home Assistant slaat elke wijziging van een waarde op: snellere waarden voegen meer rijen toe aan de database (recorder); de langetermijnstatistieken veranderen niet.",
         "data": {
           "enabled": "Gekozen waarden elke 10 seconden lezen",
-          "entities": "Waarden (maximaal 10)"
+          "entities": "Waarden (maximaal 10)",
+          "back": "← Terug zonder opslaan"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Lokale waarden gebruiken voor bestaande entiteiten",
             "description": "Extra waarden die met deze optie ingeschakeld gekozen kunnen worden: {more_local}. De optie staat in het menu van deze toegang."
           }
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Lokale waarden voor bestaande entiteiten",
         "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt. Instellingen en bediening blijven via de cloud lopen, behalve bij een iCom-gateway: met deze optie gaat een wijziging eerst via de lokale toegang, anders eerst via de cloud, en de andere weg neemt het over als de eerste haar niet kan aannemen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",
         "data": {
-          "enabled": "Lokale waarden gebruiken"
+          "enabled": "Lokale waarden gebruiken",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rescan": {
         "title": "De installatie opnieuw zoeken",
-        "description": "Zoekt de installatie nog eens naar onderdelen en meetwaarden, via de cloudtoegang en de lokale toegang. Gebruik dit na het toevoegen of wijzigen van componenten. Het zoeken gebeurt bij de volgende reguliere update en binnen de gebruikelijke limieten voor verzoeken; er wordt nooit een entiteit verwijderd en meetwaarden die niet opnieuw worden gevonden, blijven zoals ze zijn."
+        "description": "Zoekt de installatie nog eens naar onderdelen en meetwaarden, via de cloudtoegang en de lokale toegang. Gebruik dit na het toevoegen of wijzigen van componenten. Het zoeken gebeurt bij de volgende reguliere update en binnen de gebruikelijke limieten voor verzoeken; er wordt nooit een entiteit verwijderd en meetwaarden die niet opnieuw worden gevonden, blijven zoals ze zijn.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "recordings": {
         "title": "Registraties van de installatie",
         "description": "De warmtepomp registreert energie, starts en bedrijfstijd per uur. De integratie toont ze als entiteiten en kan de uurwaarden in de langetermijnstatistieken overnemen (energiedashboard, statistiekkaarten). Gevonden reeksen: {series}, overgenomen: {imported}.",
         "data": {
           "recordings_import": "Uurwaarden importeren in de langetermijnstatistieken",
-          "delete_statistics": "Geïmporteerde statistieken verwijderen"
+          "delete_statistics": "Geïmporteerde statistieken verwijderen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
           "recordings_import": "Gebruik in het energiedashboard deze statistieken of de entiteiten van de tellers, niet allebei. Bij uitschakelen blijft het overgenomene behouden.",
-          "delete_statistics": "De volgende pagina vraagt om een bevestiging."
+          "delete_statistics": "De volgende pagina vraagt om een bevestiging.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "recordings_delete": {
         "title": "Geïmporteerde statistieken verwijderen",
         "description": "Verwijdert alle statistieken die uit de registraties van de installatie van deze vermelding zijn overgenomen en schakelt het overnemen uit. De entiteiten en de eigen registraties van de installatie blijven. Dit kan niet ongedaan worden gemaakt.",
         "data": {
-          "confirm": "Ja, geïmporteerde statistieken verwijderen"
+          "confirm": "Ja, geïmporteerde statistieken verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "components": {
         "title": "Componenten van de installatie",
         "description": "De installaties van deze vermelding melden deze componenten:\n\n{components}\n\nMet **Componenten als apparaten tonen** ingeschakeld krijgt elke component een eigen apparaat, verbonden via het apparaat van de gateway. Deze apparaten hebben geen entiteiten; elke entiteit blijft bij het apparaat van de gateway. Uitschakelen verwijdert deze apparaten weer; binnen 30 dagen opnieuw ingeschakeld, behouden ze hun namen en ruimtes. De lijst en de apparaatnamen volgen de taal van de Home Assistant-server.",
         "data": {
-          "component_devices": "Componenten als apparaten tonen"
+          "component_devices": "Componenten als apparaten tonen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
-          "component_devices": "Standaard uit. Een component die later wordt gemeld, krijgt zijn apparaat zodra hij verschijnt. Een apparaat dat je verwijdert, komt bij de volgende start terug zolang dit is ingeschakeld."
+          "component_devices": "Standaard uit. Een component die later wordt gemeld, krijgt zijn apparaat zodra hij verschijnt. Een apparaat dat je verwijdert, komt bij de volgende start terug zolang dit is ingeschakeld.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Warmwatertijdprogramma terugzetten",
         "description": "**{program}**\n\nHet warmwaterprogramma wordt vervangen door het standaardprogramma van de kamerregelaar; de regelaar bepaalt wat het bevat. Wijzigingen die nog niet zijn opgeslagen, worden verworpen. Het verzoek wordt één keer verzonden, daarna wordt het tijdprogramma teruggelezen.",
         "data": {
-          "confirm": "Het tijdprogramma vervangen door het standaardprogramma"
+          "confirm": "Het tijdprogramma vervangen door het standaardprogramma",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Tijd",
           "value": "Temperatuur",
           "off": "Uit in plaats van een temperatuur",
-          "delete": "Dit schakelpunt verwijderen"
+          "delete": "Dit schakelpunt verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nKies een tijd in stappen van vijf minuten en een temperatuur van 5 tot 30 °C in stappen van 0,5 °C. De tijd herhaalt zich wekelijks in de lokale tijd van de verwarmingsinstallatie. Wijzigingen gelden voor alle toegewezen zones.",
         "data": {
           "time": "Tijd",
-          "temperature": "Temperatuur"
+          "temperature": "Temperatuur",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Authenticatie vóór een start toestaan",
           "wallbox_authentication_name": "Authenticatienaam (optioneel)",
-          "wallbox_history": "Laadgeschiedenis lezen"
+          "wallbox_history": "Laadgeschiedenis lezen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
           "wallbox_authentication": "Standaard uit. Vanaf software 5.1.0 authenticeert een start eerst; bij oudere software wordt de start alleen verzonden.",
           "wallbox_authentication_name": "De naam die de app van de fabrikant voor authenticatie gebruikt; mag leeg blijven.",
-          "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen."
+          "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "Volgende stap",
           "day": "Weekdag",
-          "week_view": "Weekoverzicht"
+          "week_view": "Weekoverzicht",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Modus",
           "value": "Temperatuur",
           "fan": "Ventilatorsnelheid",
-          "delete": "Dit schakelpunt verwijderen"
+          "delete": "Dit schakelpunt verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Verloopt als",
           "name": "Naam",
           "start": "Eerste dag",
-          "end": "Laatste dag"
+          "end": "Laatste dag",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Bijzondere dag opslaan",
-        "description": "**Voor:** {before}\n\n**Na:** {after}\n\nDe bijzondere dag wordt één keer verzonden en daarna teruggelezen uit de gebeurtenislijsten van de kamerregelaar."
+        "description": "**Voor:** {before}\n\n**Na:** {after}\n\nDe bijzondere dag wordt één keer verzonden en daarna teruggelezen uit de gebeurtenislijsten van de kamerregelaar.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultaat",
@@ -1300,28 +1476,44 @@
         "title": "Nieuw verwarmingstijdprogramma",
         "description": "Voer een naam in voor het nieuwe verwarmingstijdprogramma. Een naam langer dan 32 bytes (minder tekens met umlauts of emoji) wordt net als in de app ingekort, nooit midden in een teken; de opgeslagen naam wordt daarna getoond. Het tijdprogramma wordt één keer aangemaakt en bevestigd door de lijst met tijdprogramma's te lezen.",
         "data": {
-          "name": "Naam"
+          "name": "Naam",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_program_rename": {
         "title": "Verwarmingstijdprogramma hernoemen",
         "description": "**{program}**\n\nVoer de nieuwe naam in. Een naam langer dan 32 bytes wordt net als in de app ingekort, nooit midden in een teken. De naam wordt één keer verzonden en teruggelezen.",
         "data": {
-          "name": "Naam"
+          "name": "Naam",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_program_copy": {
         "title": "Verwarmingstijdprogramma kopiëren",
         "description": "**{program}**\n\nEr wordt een nieuw verwarmingstijdprogramma met de schakelpunten van dit programma aangemaakt. Voer de naam ervan in; een naam langer dan 32 bytes wordt net als in de app ingekort. Als de schakelpunten niet kunnen worden gekopieerd, blijft het nieuwe tijdprogramma leeg; er wordt niets verwijderd of opnieuw verzonden.",
         "data": {
-          "name": "Naam"
+          "name": "Naam",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rrc_program_delete": {
         "title": "Verwarmingstijdprogramma verwijderen",
         "description": "**{program}**\n\nZones die dit tijdprogramma gebruiken: {zones}\n\nHet tijdprogramma wordt op de kamerregelaar verwijderd. De toewijzing van deze zones wordt niet gewijzigd; wat de regelaar daarna met deze zones doet, is niet bevestigd. Het verzoek wordt één keer verzonden en de lijst met tijdprogramma's wordt teruggelezen.",
         "data": {
-          "confirm": "Dit tijdprogramma verwijderen"
+          "confirm": "Dit tijdprogramma verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Terug",
         "add": "Schakelpunt toevoegen",
         "delete": "Meerdere schakelpunten verwijderen"
       }

@@ -278,6 +278,7 @@ async def test_two_wallboxes_get_their_own_settings(hass, two_wallboxes):
             OPTION_AUTHENTICATE: False,
             OPTION_AUTHENTICATION_NAME: "",
             OPTION_WALLBOX_HISTORY: False,
+            "back": False,
         }
         invalid = await flows.async_configure(
             form["flow_id"],
@@ -367,6 +368,7 @@ async def test_two_wallboxes_get_their_own_settings(hass, two_wallboxes):
             OPTION_AUTHENTICATE: False,
             OPTION_AUTHENTICATION_NAME: "Carport",
             OPTION_WALLBOX_HISTORY: True,
+            "back": False,
         }
         flows.async_abort(form["flow_id"])
 
@@ -426,6 +428,7 @@ async def test_a_single_wallbox_saves_its_own_block(hass, one_wallbox):
             OPTION_AUTHENTICATE: False,
             OPTION_AUTHENTICATION_NAME: "",
             OPTION_WALLBOX_HISTORY: False,
+            "back": False,
         }
         saved = await flows.async_configure(
             form["flow_id"],
@@ -507,6 +510,7 @@ async def test_a_wallbox_added_later_starts_with_the_defaults(hass, two_wallboxe
             OPTION_AUTHENTICATE: False,
             OPTION_AUTHENTICATION_NAME: "",
             OPTION_WALLBOX_HISTORY: False,
+            "back": False,
         }
         flows.async_abort(form["flow_id"])
     assert await hass.config_entries.async_unload(config.entry_id)
@@ -659,3 +663,55 @@ async def test_a_failing_move_never_stops_the_entry(hass, one_wallbox):
     assert coordinator_settings(by_gateway(config)[GW_A]) == {}
     assert await hass.config_entries.async_unload(config.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_the_way_back_leads_to_the_list_or_the_menu_and_saves_nothing(
+    hass, two_wallboxes
+):
+    config = entry(
+        hass,
+        (GW_A, GW_B),
+        {OPTION_WALLBOXES: {wallbox_key(GW_A): {OPTION_AUTHENTICATE: True}}},
+    )
+    assert await hass.config_entries.async_setup(config.entry_id)
+    await wait_for_sources(hass, config, 2)
+    await hass.async_block_till_done()
+    before = copy.deepcopy(dict(config.options))
+    flows = hass.config_entries.options
+    with patch.object(hass.config_entries, "async_schedule_reload"):
+        menu = await flows.async_init(config.entry_id)
+        choice = await flows.async_configure(
+            menu["flow_id"], {"next_step_id": "wallbox"}
+        )
+        form = await flows.async_configure(
+            choice["flow_id"], {"wallbox": wallbox_key(GW_B)}
+        )
+        assert form["step_id"] == "wallbox"
+        # With two wallboxes, one step back is the list they were chosen from.
+        back = await flows.async_configure(
+            form["flow_id"],
+            {OPTION_AUTHENTICATE: True, OPTION_WALLBOX_HISTORY: True, "back": True},
+        )
+        assert back["step_id"] == "wallbox_choice"
+        assert dict(config.options) == before
+        back = await flows.async_configure(back["flow_id"], {"wallbox": "back"})
+        assert back["type"] is FlowResultType.MENU and back["step_id"] == "init"
+        flows.async_abort(back["flow_id"])
+
+
+async def test_a_single_wallbox_leads_back_to_the_menu(hass, one_wallbox):
+    config = entry(hass, (GW_A,))
+    assert await hass.config_entries.async_setup(config.entry_id)
+    await wait_for_sources(hass, config, 1)
+    await hass.async_block_till_done()
+    before = copy.deepcopy(dict(config.options))
+    flows = hass.config_entries.options
+    with patch.object(hass.config_entries, "async_schedule_reload"):
+        menu = await flows.async_init(config.entry_id)
+        form = await flows.async_configure(menu["flow_id"], {"next_step_id": "wallbox"})
+        back = await flows.async_configure(
+            form["flow_id"], {OPTION_AUTHENTICATE: True, "back": True}
+        )
+        assert back["type"] is FlowResultType.MENU and back["step_id"] == "init"
+        flows.async_abort(back["flow_id"])
+    assert dict(config.options) == before
