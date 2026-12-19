@@ -1016,6 +1016,20 @@ class DiscoveryRecovery:
             self._next_due = min(self._next_due, now + HOURLY_RECOVERY_SECONDS)
             self._next_due = self._sooner(now, self._next_due)
 
+    def found_by_read(self, paths: Iterable[str]) -> tuple[str, ...]:
+        """K2: missing parts a regular or targeted read answered with a value
+        are found again at once, not only by the next search; a later failed
+        read of them is no longer counted from the time they went missing."""
+        found = tuple(path for path in paths if path in self.missing)
+        for path in found:
+            del self.missing[path]
+            self.since.pop(path, None)
+        self.recovered += len(found)
+        if found and not self.missing and self.state in ("pending", "hourly"):
+            self.state = "recovered"
+            self._next_due = None
+        return found
+
     def _sooner(self, now: float, due: float) -> float:
         """RV095B2: the time due, or the next search a switch to cost brought
         forward if that comes first (never sooner than the minimum gap)."""
