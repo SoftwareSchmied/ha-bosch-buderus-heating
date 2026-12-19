@@ -180,8 +180,11 @@ LIST_PARENTS: Final[Mapping[str, str]] = MappingProxyType(
     {"controls": "init", "holidays": "init"}
 )
 # Selectors for which Home Assistant fills in a required field without a
-# value itself (the first choice, off, the lowest number, today).
-_FILLED_SELECTORS: Final = frozenset({"boolean", "date", "number", "select"})
+# value itself (the first choice, off, the lowest number). A date is not
+# among them: the frontend of Home Assistant 2026.5 fills it in with a time
+# (``YYYY-MM-DDT00:00:00``) that the date selector refuses, so a required
+# date without a value counts as empty, like a time.
+_FILLED_SELECTORS: Final = frozenset({"boolean", "number", "select"})
 
 StepHandler = Callable[..., Awaitable[ConfigFlowResult]]
 # Forms that always lead to another form: Home Assistant shows "Next"
