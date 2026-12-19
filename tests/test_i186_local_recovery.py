@@ -1054,3 +1054,69 @@ async def test_a_timeout_after_the_inspection_of_several_addresses_inspects_agai
         assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
         assert transport_client.metrics.tls_inspections == 2
 
+
+# ---------- B4: the probe starts when a pause ends, without due work (N4)
+
+
+async def test_a_pause_of_another_reader_ends_with_a_probe_without_due_work(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    """With a long interval nothing falls due when a short pause of another
+    reader ends. The single probe read still starts when the pause ends; the
+    access does not stand as paused until the next read is due."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    reads = Concurrency(client)
+    try:
+        service.inventory.interval = 900
+        await run.run(65)
+        records = [r for r in service.inventory.records.values() if r.confirmed]
+        due = min(r.due for r in records)
+        assert due > clock() + 100
+        await service.budget.pause(30, "connection")
+        await run.run(1)
+        assert service.condition is LocalCondition.PAUSED
+        reads.reset()
+        before = _answered_reads(gateway)
+        await run.run(service.budget.pause_seconds + 1)
+        assert reads.most == 1
+        assert _answered_reads(gateway) - before == 1
+        assert service.condition is LocalCondition.READY and not service._probing
+        # No further read until the records are due again.
+        await run.run(due - clock() - 1)
+        assert _answered_reads(gateway) - before == 1
+    finally:
+        await service.close()
+
+
+async def test_a_probe_without_due_work_is_one_read_per_pause(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    """A probe read without an answer that counts (408) brings no second
+    read forward: the next reads follow their own due times."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, AnsweringGateway
+    )
+    reads = Concurrency(client)
+    try:
+        service.inventory.interval = 900
+        await run.run(65)
+        records = [r for r in service.inventory.records.values() if r.confirmed]
+        assert min(r.due for r in records) > clock() + 100
+        await service.budget.pause(30, "connection")
+        await run.run(1)
+        gateway.status = 408
+        reads.reset()
+        at = clock()
+        await run.run(service.budget.pause_seconds + 5)
+        # One path probes (and retries on its own rules); no other reading is
+        # brought forward while the probe has no answer that counts.
+        read = {
+            path for path, times in gateway.reads.items() if times and times[-1] >= at
+        }
+        assert len(read) == 1
+        assert reads.most == 1
+        assert service.condition is LocalCondition.PAUSED and service._probing
+    finally:
+        await service.close()

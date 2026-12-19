@@ -266,6 +266,9 @@ class LocalPollingService:
         # gateway answered one of them.
         self._probing = False
         self._probe_reason: str | None = None
+        # The probe after the last pause has not started yet: without due
+        # work it brings the next reading forward (see ``PollPlanner.probe``).
+        self._probe_pending = False
         self._next_prune = 0.0
         # What the schedule file holds, without the time that passes.
         self._saved_state: tuple[object, object] | None = None
@@ -1038,8 +1041,15 @@ class LocalPollingService:
             # start check, a stored pause): one probe read when it ends.
             self._probing = True
             self._probe_reason = self.budget.pause_reason
+            self._probe_pending = True
         condition = self._read_condition
         if condition is LocalCondition.READY:
+            if self._probing and self._probe_pending and not self._workers:
+                # The probe starts when the pause ends, not only with the next
+                # due read: with a long interval the access stood as paused
+                # long after the pause of another reader. One read, under the
+                # usual spacing of the budget.
+                self.planner.probe(now)
             # LAT01: up to one read per track starts in a pass, each under
             # the spacing of its own track. #186: after a pause only one read
             # in all until a read succeeds.
@@ -1062,6 +1072,7 @@ class LocalPollingService:
                     )
                     self._workers[work.request.target] = task
                     task.add_done_callback(partial(self._read_done, work))
+                    self._probe_pending = False
         if self._blocked or self._fault:
             for task in tuple(self._workers.values()):
                 task.cancel()

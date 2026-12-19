@@ -1063,3 +1063,35 @@ def test_schema_keys_stay_byte_identical_and_are_worked_out_once(monkeypatch):
     restore(PollPlanner(ResourceInventory(CONTEXT.identity), 0), saved, 0)
     # Once per stored path; the schema keys of known templates are kept.
     assert len(parsed) == len(saved["records"]) == 50
+
+
+def test_the_probe_after_a_pause_brings_only_the_first_reading_forward():
+    """#186: without due work the confirmed reading due first is due now; a
+    due reading or explicit work moves nothing, and a reading not confirmed
+    yet is never brought forward."""
+    inventory = ResourceInventory(CONTEXT.identity, 600)
+    planner = PollPlanner(inventory, 0)
+    no_discovery(planner)
+    first, second, searched = (
+        request_for_path(f"/heatingCircuits/hc{number}/currentRoomSetpoint")
+        for number in (1, 2, 3)
+    )
+    for request in (first, second):
+        inventory.add(request, 0)
+        inventory.accept(success(request, 0), 0)
+    inventory.add(searched, 0)
+    records = inventory.records
+    records[first.target].due, records[second.target].due = 600, 605
+    records[searched.target].due = 300
+    planner.probe(200)
+    assert records[first.target].due == 200
+    assert (records[second.target].due, records[searched.target].due) == (605, 300)
+    # Something is due: nothing moves.
+    records[first.target].due = 600
+    planner.probe(300)
+    assert [r.due for r in records.values()] == [600, 605, 300]
+    # Explicit work comes first.
+    records[searched.target].due = 900
+    planner.explicit((second,), 400)
+    planner.probe(400)
+    assert [r.due for r in records.values()] == [600, 605, 900]
