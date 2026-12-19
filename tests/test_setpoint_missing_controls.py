@@ -588,19 +588,23 @@ COOLING_SETPOINTS = (
         ("manual", None, True),
         ("manual", ("rtcc_with_dewpoint", True), True),
         ("manual", ("constant", False), True),
-        # Unknown or unread cooling mode: as before.
-        ("eco", None, True),
-        ("stale", None, True),
-        (None, None, True),
+        # Unknown, unread or missing cooling mode: none, as in rule 1.
+        ("eco", None, False),
+        ("stale", None, False),
+        ("unavailable", None, False),
+        (None, None, False),
     ],
 )
 async def test_circuit_cooling_setpoints(hass, freezer, known, mode, control, named):
     """Rule 4: the cooling setpoints of a circuit are used only in the
-    cooling mode manual with room temperature control, in any season."""
+    cooling mode manual with room temperature control, in any season; an
+    unknown, unread or missing cooling mode uses none (rule 1)."""
     coordinator, controls = _setup(hass, COOLING_SETPOINTS, known=known)
     snapshots = {MODE: _mode_snapshot(HC1, "auto"), SU_WI: _snapshot(SU_WI, "off")}
     if mode == "stale":
-        snapshots[COOLING_MODE] = _mode_snapshot(COOLING, "off", fresh=False)
+        snapshots[COOLING_MODE] = _mode_snapshot(COOLING, "manual", fresh=False)
+    elif mode == "unavailable":
+        snapshots[COOLING_MODE] = _unavailable_mode(COOLING, "manual")
     elif mode is not None:
         snapshots[COOLING_MODE] = _mode_snapshot(COOLING, mode)
     if control is not None:
