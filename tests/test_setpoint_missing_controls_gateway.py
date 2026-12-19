@@ -575,6 +575,47 @@ async def test_circuit_cooling_setpoint_with_gateway(
         await _stop(coordinator)
 
 
+@pytest.mark.parametrize("unclear", ["eco", "unreadable", "missing"])
+async def test_circuit_cooling_unclear_mode_with_gateway(
+    hass, freezer, clock, monkeypatch, unclear
+):
+    """Rule 4 with rule 1: a cooling mode that is unknown, cannot be read or
+    is no longer offered uses no cooling setpoint; back in manual with room
+    temperature control, the setpoint is named an hour later."""
+    resources = _circuit_tree("auto", su_wi="off", cooling_mode="manual")
+    cloud, coordinator, control = await _start_missing(
+        hass, monkeypatch, resources, COOLING_SETPOINT
+    )
+    try:
+        if unclear == "unreadable":
+            cloud.down[COOLING_MODE] = 500
+        elif unclear == "missing":
+            cloud.down[COOLING_MODE] = 404
+        else:
+            cloud.tree[COOLING_MODE] = _string(
+                COOLING_MODE, unclear, "off", "manual", "auto"
+            )
+        await _refresh(coordinator, clock, freezer, 3 * 3600)
+        if unclear == "eco":
+            assert coordinator.data[COOLING_MODE].resource.value == "eco"
+        else:
+            assert not coordinator.data[COOLING_MODE].available
+        assert not _named(hass, control)
+
+        cloud.down.pop(COOLING_MODE, None)
+        cloud.tree[COOLING_MODE] = _string(
+            COOLING_MODE, "manual", "off", "manual", "auto"
+        )
+        await _refresh(coordinator, clock, freezer, 2700)
+        assert coordinator.data[COOLING_MODE].resource.value == "manual"
+        assert not _named(hass, control)
+
+        await _refresh(coordinator, clock, freezer, 1800)
+        assert _named(hass, control)
+    finally:
+        await _stop(coordinator)
+
+
 async def test_circuit_cooling_switch_to_manual_with_gateway(
     hass, freezer, clock, monkeypatch
 ):

@@ -31,9 +31,7 @@ _ZONE_COOLING: Final = re.compile(r"^/zones/zone[0-9]+/cooling$")
 _MANUAL: Final = "manualRoomSetpoint"
 _TEMPORARY: Final = "temporaryRoomSetpoint"
 _COOLING_SETPOINTS: Final = ("roomTempSetpoint", _MANUAL, _TEMPORARY)
-# A circuit's cooling mode that uses no cooling setpoint, and its control
-# type without room temperature control.
-_COOLING_WITHOUT_SETPOINT: Final = frozenset({"off", "auto", "on"})
+# A circuit's cooling control type without room temperature control.
 _COOLING_CONSTANT: Final = "constant"
 
 type Rule = tuple[tuple[str, ...], tuple[str, ...]]
@@ -60,9 +58,10 @@ def setpoint_gap_explanations(
     - A circuit in ``auto`` whose status is read for sure and is not
       heating (idle, cooling; ``circuit_season``) uses no temporary setpoint.
     - Cooling side of a zone: only ``manual`` uses a setpoint (the manual).
-    - Cooling side of a circuit: ``off``, ``auto``, ``on`` and the control
-      type ``constant`` (no room temperature control) use none; ``manual``
-      uses them; any other mode keeps them as they are.
+    - Cooling side of a circuit: only ``manual`` with room temperature
+      control uses its setpoints; ``off``, ``auto``, ``on``, the control
+      type ``constant`` and, as on the heating side, a cooling mode that is
+      unknown, not current or not reported use none.
     """
     roots = {
         match.group(1)
@@ -109,13 +108,11 @@ def _circuit_cooling_rule(
 ) -> Rule:
     control = fresh(f"{root}/controlType")
     value = mode.lower() if isinstance(mode, str) else None
-    if (
-        isinstance(control, str) and control.lower() == _COOLING_CONSTANT
-    ) or value in _COOLING_WITHOUT_SETPOINT:
-        return _COOLING_SETPOINTS, ()
-    if value == "manual":
+    constant = isinstance(control, str) and control.lower() == _COOLING_CONSTANT
+    if value == "manual" and not constant:
         return (), _COOLING_SETPOINTS
-    return (), ()
+    # off, auto, on, constant; unknown, not current or not reported (rule 1).
+    return _COOLING_SETPOINTS, ()
 
 
 def _not_heating(
