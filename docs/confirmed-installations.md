@@ -35,11 +35,10 @@ Last updated: 2026-12-18.
 | [Buderus Logatherm WLW MB AR](#buderus-logatherm-wlw-mb-ar) | heat pump in a hybrid system | BC400-FO, RC220 | MX400 (K40) | readings, local access |
 | [Buderus Logamax plus GB172](#buderus-logamax-plus-gb172) | gas condensing boiler | RC310 | KM200, MX400 (K40RF) | readings, local access, boost, temperatures |
 | [Buderus Logamax plus GB172i.2](#buderus-logamax-plus-gb172i2) | hybrid system | – | MX300 | readings, hybrid prices, energy |
+| [Buderus Logamax GB192](#buderus-logamax-gb192) | gas condensing boiler | RC310 | KM100 | cloud and local access, outdoor temperature, time programs |
 | [Buderus Logamax plus GBH192i.2](#buderus-logamax-plus-gbh192i2) | gas condensing boiler | – | MX300 | readings, energy, hot water, faults |
 | [Buderus Logano plus GB212](#buderus-logano-plus-gb212) | gas condensing boiler | TC100.2, RC310 | built-in Wi-Fi, KM200 | readings, zones, hot water, local access |
 | [Buderus Logano G125 BE](#buderus-logano-g125-be) | oil boiler | – | KM200 | start counter, holidays |
-| [Buderus Gas boiler with MC110](#buderus-gas-boiler-with-mc110) | gas boiler | – | iCom gateway | readings, local access, hot water, energy |
-| [Buderus Gas condensing boiler with solar](#buderus-gas-condensing-boiler-with-solar) | gas condensing boiler | – | MX300 (K30) | solar circuit readings |
 | [IVT Geo 600](#ivt-geo-600) | brine-to-water heat pump | – | K40RF | local access, readings |
 | [Junkers Supraeco T](#junkers-supraeco-t) | brine-to-water heat pump | HPC400 | iCom gateway | readings, local access |
 
@@ -171,6 +170,17 @@ Last updated: 2026-12-18.
   after the boiler, compressor power over the cloud (15 W with the heat pump in
   standby; a value while it runs was not yet reported)
 
+### Buderus Logamax GB192
+
+- **Variants:** GB192-15 iT150 H V2
+- **Type:** gas condensing boiler
+- **Controller:** Logamatic RC310
+- **Gateway:** KM100 (iCom, iCom_Low_NSC_v1), firmware 04.08.02
+- **Confirmed:** cloud and local access connected, gateway and heat generator
+  detected, outdoor temperature and heating time programs; most boiler,
+  heating circuit and hot water readings stayed unavailable (reported by
+  diverjb in discussion #111; the cause has not been found yet)
+
 ### Buderus Logamax plus GBH192i.2
 
 - **Variants:** GBH192i.2-25 H
@@ -207,26 +217,6 @@ Last updated: 2026-12-18.
   holidays taken worked, and the message that only five holidays can be added
   is correct)
 
-### Buderus gas boiler with MC110
-
-- **Variants:** model not stated, Logamatic MC110 boiler control
-- **Type:** gas boiler
-- **Gateway:** iCom gateway (iCom_Low_NSC_v1), firmware 04.08.02
-- **Confirmed:** cloud and local access at the same time, hot water control,
-  energy history and its hourly values in the long-term statistics, with
-  separate statistics for heating, hot water and the total (reported by
-  rainerblum in #179; the completeness of the history was still being checked)
-
-### Buderus gas condensing boiler with solar
-
-- **Variants:** model not stated, with solar thermal
-- **Type:** gas condensing boiler
-- **Gateway:** MX300 (K30)
-- **Confirmed:** solar circuit readings (collector temperature, cylinder bottom
-  temperature, maximum cylinder temperature, maximum temperature reached, pump
-  modulation, solar yield), still there after restarts (reported by ph15ch in
-  #48)
-
 ### IVT Geo 600
 
 - **Variants:** Geo 612C
@@ -249,18 +239,11 @@ Last updated: 2026-12-18.
 
 | Model | Type | Gateway | Confirmed |
 |---|---|---|---|
-| [Bosch Air conditioners](#bosch-air-conditioners) | air conditioner | cloud account | availability, room temperature |
 | [Bosch Dry 6000i](#bosch-dry-6000i) | dehumidifier | cloud account | controls |
 | [Bosch Power Charge 7000i S](#bosch-power-charge-7000i-s) | wallbox | cloud account | charging history, energy counter |
 | [Buderus Logawater Soft WE800i](#buderus-logawater-soft-we800i) | water softener | WX100 | readings, holiday mode state |
 | [Buderus Wireless room zones RT10RF/RC10RF](#buderus-wireless-room-zones-rt10rfrc10rf) | room thermostat zones | MX400 (K40) | readings, zone climate, child lock |
-
-### Bosch air conditioners
-
-- **Model:** not stated, two units
-- **Gateway:** cloud account (HomeCom Easy)
-- **Confirmed:** availability and room temperature (reported by mehball in
-  #136: stable for two days, with the temperature staying visible)
+| [IVT Aero 807 I](#ivt-aero-807-i) | air-to-air heat pump | cloud account | sign-in, detection, schedules |
 
 ### Bosch Dry 6000i
 
@@ -297,3 +280,11 @@ Last updated: 2026-12-18.
   and mode of the underfloor circuit), zone climate entities (reported to seem
   to work well), the child lock switch and the handling of the humidity
   placeholders (reported by petergoris-netizen in #131)
+
+### IVT Aero 807 I
+
+- **Model:** two units, one of them stated as Aero 807 I
+- **Type:** air-to-air heat pump
+- **Gateway:** cloud account
+- **Confirmed:** sign-in and detection of both units, their schedules read
+  (reported by vvyfvybtj6-sys in #187); readings and controls under test
