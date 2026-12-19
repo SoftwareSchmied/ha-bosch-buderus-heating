@@ -364,6 +364,24 @@ system with an iCom access the option is on as long as no choice is saved.
 Without the cloud, local readings are shown whatever this option says. Details
 are in [operation without the cloud](operation-without-cloud.md).
 
+### Load on the gateway
+
+The manufacturer's local API documentation names no load or rate limits, so
+the integration paces itself. It reads in two tracks, one for the controller
+signals and one for all other readings. Each track starts its next read only
+after the average answer time of its last reads plus a margin, at least 100 ms
+after the previous start. After a timeout or a server error the spacing
+doubles for five minutes (at most one second), and a pause the gateway asks for
+is kept (see [the local access pauses again and
+again](#the-local-access-pauses-again-and-again)).
+
+On my system (a K40RF with a heat pump) this came to about 9,400 requests per
+hour (about 157 per minute) over 88 hours, with three pauses the gateway asked
+for. Most of them are the regular readings (every 60 seconds up to once a day,
+depending on the kind of value), the controller signals, up to ten fast values
+every 10 seconds and the hourly recordings. The number depends on how many
+readings a system offers. Details are in [local polling](local-polling.md).
+
 ### Keep the gateway's address stable
 
 Many routers hand out a different IP address after a restart. The local access
