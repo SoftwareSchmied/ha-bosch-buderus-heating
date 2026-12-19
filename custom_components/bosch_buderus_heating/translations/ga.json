@@ -307,7 +307,11 @@
         "description": "Taispeántar lochtanna an chórais téimh faoin gclog in Home Assistant. Maidir le suiteálacha iolracha, roghnaigh na cinn ar mhaith leat fógraí dóibh. Roinntear fógraí agus a ndúnadh ar gach úsáideoir. Úsáideann a dtéacs teanga an chórais. Ní admhaíonn fógra a dhúnadh locht ar an trealamh. Taispeántar lochtanna nua nó níos criticiúla arís. Tagann athruithe i bhfeidhm láithreach.",
         "data": {
           "fault_notifications": "Taispeáin lochtanna an chórais téimh",
-          "notify_warnings_and_maintenance": "Taispeáin rabhaidh agus cothabháil freisin san fhógra faoin gcloigín"
+          "notify_warnings_and_maintenance": "Taispeáin rabhaidh agus cothabháil freisin san fhógra faoin gcloigín",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Cas air nó múch an rochtain",
         "description": "Ní théann díchumasú i bhfeidhm ach ar an rochtain seo. Leanann naisc eile ar aghaidh ag rith. Coinnítear córais agus aonáin. Nuair atá an rochtain néil múchta, léitear agus rialaítear córas iCom a bhfuil rochtain áitiúil chumasaithe aige go hiomlán tríthi.",
         "data": {
-          "enabled": "Rochtain ar siúl"
+          "enabled": "Rochtain ar siúl",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_forget": {
         "title": "Déan dearmad ar chórais dhíroghnaithe",
         "description": "Tá na córais seo múchta don rochtain seo. Ní liostaítear córais a ndearnadh dearmad orthu anseo a thuilleadh agus ní gá do shíniú isteach nua iad a aimsiú a thuilleadh. Fanann a ngléasanna agus a n-aonáin in Home Assistant go scriosfaidh tú iad. Má malartaíodh an geata, fág an córas ar siúl ina ionad: tairgeann nóta deisiúcháin ansin leanúint leis lena stair.",
         "data": {
-          "bindings": "Córais"
+          "bindings": "Córais",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_targets": {
         "title": "Córais agus gléasanna",
         "description": "Roghnaigh na spriocanna ar chóir dóibh an rochtain seo a úsáid. Leanann spriocanna eile ag úsáid a naisc go neamhspleách.",
         "data": {
-          "targets": "Úsáid do"
+          "targets": "Úsáid do",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Minicíocht fiosraithe",
         "description": "Léann **Caighdeánach** luachanna oibriúcháin reatha gach nóiméad agus socruithe agus luachanna fuinnimh gach 5 nóiméad. Déanann **Cneasta don néal** na heatraimh seo a dhúbailt. Seiceáiltear lochtanna gníomhacha gach nóiméad le **Caighdeánach** agus gach dhá nóiméad le **Cneasta don néal**; coinníonn teachtaireachtaí cothabhála agus faisnéise leo féin na 5 nóiméad.",
         "data": {
-          "polling_profile": "Próifíl fiosraithe"
+          "polling_profile": "Próifíl fiosraithe",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Roghnaigh na córais agus na gléasanna le húsáid tríd an nasc néil seo. Fanann gléasanna a cumraíodh roimhe seo ar an liosta fiú nuair nach bhfuil siad ar fáil go sealadach. Má dhíroghnaítear iad, stopann a gceisteanna agus coinnítear a n-aonáin.",
         "data": {
           "gateway_ids": "Geataí",
-          "bacon_device_ids": "Gléasanna breise néil"
+          "bacon_device_ids": "Gléasanna breise néil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Fiosrú áitiúil",
         "description": "Acmhainní deimhnithe: {known}, ar fáil anois: {available}. Is é an t-eatramh an sprioc do luachanna beo; léitear luachanna níos moille níos annaimhe. Déanann an doiciméadú cur síos ar na heatraimh bheachta.",
         "data": {
-          "interval": "Eatramh sprice do luachanna beo"
+          "interval": "Eatramh sprice do luachanna beo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Léitear suas le 10 luach ón rochtain seo gach 10 soicind in ionad an ghnátheatraimh; ní bhaineann eatramh an fhiosraithe áitiúil leo. Ní féidir ach aonáin chumasaithe a thaispeánann luach áitiúil luacha bheo a roghnú, gan comharthaí an rialaitheora. Ó ualach 80 % ar aghaidh tá dearbhú ag teastáil; os cionn 100 % diúltaítear don rogha. Fad a fhreagraíonn an geata go mall nó a bhíonn sos ann, nó a bhíonn na pointí sonraí faoi ualach iomlán, léitear na luachanna leis an ngnátheatramh. Sábhálann Home Assistant gach athrú ar luach: cuireann luachanna níos tapúla níos mó sraitheanna leis an mbunachar sonraí (recorder); ní théann sé i bhfeidhm ar na staitisticí fadtéarmacha.",
         "data": {
           "enabled": "Na luachanna roghnaithe a léamh gach 10 soicind",
-          "entities": "Luachanna (10 ar a mhéad)"
+          "entities": "Luachanna (10 ar a mhéad)",
+          "back": "← Siar gan sábháil"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Úsáid luachanna áitiúla d'aonáin atá ann cheana",
             "description": "Luachanna breise a d'fhéadfaí a roghnú leis an rogha seo casta air: {more_local}. Tá an rogha i roghchlár na rochtana seo."
           }
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Luachanna áitiúla d'aonáin atá ann cheana",
         "description": "Fad a bhíonn an néal ag rith, socraíonn an rogha seo an úsáideann braiteoirí atá ann cheana luach áitiúil tomhais a sholáthraíonn an dá rochtain. Gan an néal, úsáidtear na luachanna áitiúla i gcónaí. Téann socruithe agus rialú fós tríd an néal, ach amháin ar gheata iCom: leis an rogha seo téann athrú tríd an rochtain áitiúil ar dtús, nó tríd an néal ar dtús murab amhlaidh, agus glacann an bealach eile leis nuair nach féidir leis an gcéad cheann glacadh leis. Ní athraíonn aitheantais aonán, ainmneacha ná stair.",
         "data": {
-          "enabled": "Úsáid luachanna áitiúla"
+          "enabled": "Úsáid luachanna áitiúla",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rescan": {
         "title": "Cuardaigh an córas arís",
-        "description": "Cuardaíonn sé seo an córas uair amháin eile le haghaidh páirteanna agus léamh, tríd an rochtain néil agus an rochtain áitiúil. Úsáid é tar éis comhpháirteanna a chur leis nó a athrú. Ritheann an cuardach leis an gcéad nuashonrú rialta eile agus laistigh de na teorainneacha is gnách d'iarratais; ní bhaineann sé aonán riamh, agus fanann léamh nach bhfaigheann sé arís mar atá siad."
+        "description": "Cuardaíonn sé seo an córas uair amháin eile le haghaidh páirteanna agus léamh, tríd an rochtain néil agus an rochtain áitiúil. Úsáid é tar éis comhpháirteanna a chur leis nó a athrú. Ritheann an cuardach leis an gcéad nuashonrú rialta eile agus laistigh de na teorainneacha is gnách d'iarratais; ní bhaineann sé aonán riamh, agus fanann léamh nach bhfaigheann sé arís mar atá siad.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "recordings": {
         "title": "Taifeadtaí an chórais",
         "description": "Taifeadann an teaschaidéal an fuinneamh, na tosuithe agus an t-am oibríochta in aghaidh na huaire. Taispeánann an comhtháthú iad mar aonáin agus is féidir leis na luachanna in aghaidh na huaire a iompórtáil isteach sna staitisticí fadtéarmacha (painéal fuinnimh, cártaí staitisticí). Sraitheanna aimsithe: {series}, iompórtáilte: {imported}.",
         "data": {
           "recordings_import": "Iompórtáil na luachanna in aghaidh na huaire isteach sna staitisticí fadtéarmacha",
-          "delete_statistics": "Scrios na staitisticí iompórtáilte"
+          "delete_statistics": "Scrios na staitisticí iompórtáilte",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
           "recordings_import": "Úsáid na staitisticí seo nó aonáin na n-áiritheoirí sa phainéal fuinnimh, ní an dá rud. Nuair a mhúchtar é, fanann an méid a iompórtáladh.",
-          "delete_statistics": "Iarrann an chéad leathanach eile dearbhú."
+          "delete_statistics": "Iarrann an chéad leathanach eile dearbhú.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Comhpháirteanna an chórais",
         "description": "Tuairiscíonn córais na hiontrála seo na comhpháirteanna seo:\n\n{components}\n\nNuair atá **Taispeáin comhpháirteanna mar ghléasanna** ar siúl, faigheann gach comhpháirt a gléas féin, ceangailte trí ghléas an gheata. Níl aonáin ar bith ag na gléasanna seo; fanann gach aonán ar ghléas an gheata. Baineann múchadh na gléasanna seo arís; má chuirtear ar siúl arís é laistigh de 30 lá, coinníonn siad a n-ainmneacha agus a limistéir. Leanann an liosta agus ainmneacha na ngléasanna teanga fhreastalaí Home Assistant.",
         "data": {
-          "component_devices": "Taispeáin comhpháirteanna mar ghléasanna"
+          "component_devices": "Taispeáin comhpháirteanna mar ghléasanna",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
-          "component_devices": "Múchta de réir réamhshocraithe. Faigheann comhpháirt a thuairiscítear níos déanaí a gléas nuair a thagann sí chun solais. Tagann gléas a scriosann tú ar ais ag an gcéad tosú eile fad atá sé seo ar siúl."
+          "component_devices": "Múchta de réir réamhshocraithe. Faigheann comhpháirt a thuairiscítear níos déanaí a gléas nuair a thagann sí chun solais. Tagann gléas a scriosann tú ar ais ag an gcéad tosú eile fad atá sé seo ar siúl.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Ceadaigh fíordheimhniú roimh thosú",
           "wallbox_authentication_name": "Ainm fíordheimhnithe (roghnach)",
-          "wallbox_history": "Léigh stair an luchtaithe"
+          "wallbox_history": "Léigh stair an luchtaithe",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
           "wallbox_authentication": "As de réir réamhshocraithe. Ó bhogearraí 5.1.0 ar aghaidh, fíordheimhníonn tosú ar dtús; le bogearraí níos sine seoltar an tosú leis féin.",
           "wallbox_authentication_name": "An t-ainm a úsáideann aip an mhonaróra le haghaidh fíordheimhnithe; féadfaidh sé fanacht folamh.",
-          "wallbox_history": "As de réir réamhshocraithe. Thart ar gach 30 nóiméad (gach 60 nóiméad sa phróifíl chairdiúil don scamall) léitear an luchtú deireanach (tús, deireadh, fad, fuinneamh) agus fuinneamh na míosa seo ón ngréasán agus ón ngrian. Ní léitear ainmneacha cártaí, úsáideoirí ná fíordheimhnithe choíche."
+          "wallbox_history": "As de réir réamhshocraithe. Thart ar gach 30 nóiméad (gach 60 nóiméad sa phróifíl chairdiúil don scamall) léitear an luchtú deireanach (tús, deireadh, fad, fuinneamh) agus fuinneamh na míosa seo ón ngréasán agus ón ngrian. Ní léitear ainmneacha cártaí, úsáideoirí ná fíordheimhnithe choíche.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "wallbox_choice": {

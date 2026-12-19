@@ -307,7 +307,11 @@
         "description": "Storingen van de verwarmingsinstallatie verschijnen onder de bel in Home Assistant. Selecteer bij meerdere installaties degene waarvoor je notificaties wilt. Notificaties en het negeren ervan gelden voor alle gebruikers. De tekst gebruikt de systeemtaal. Een notificatie negeren bevestigt een storing op het apparaat niet. Nieuwe of kritiekere storingen verschijnen opnieuw. Wijzigingen worden direct van kracht.",
         "data": {
           "fault_notifications": "Storingen van de verwarmingsinstallatie tonen",
-          "notify_warnings_and_maintenance": "Ook waarschuwingen en onderhoud tonen in de notificatie onder de bel"
+          "notify_warnings_and_maintenance": "Ook waarschuwingen en onderhoud tonen in de notificatie onder de bel",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Toegang in- of uitschakelen",
         "description": "Uitschakelen heeft alleen invloed op deze toegang. Andere verbindingen blijven actief. Installaties en entiteiten blijven behouden. Met de cloudtoegang uitgeschakeld wordt een iCom-installatie met een ingeschakelde lokale toegang volledig via die toegang uitgelezen en bediend.",
         "data": {
-          "enabled": "Toegang ingeschakeld"
+          "enabled": "Toegang ingeschakeld",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_forget": {
         "title": "Niet-geselecteerde installaties vergeten",
         "description": "Deze installaties zijn voor deze toegang uitgeschakeld. Vergeten installaties worden hier niet meer vermeld en een nieuwe aanmelding hoeft ze niet meer te vinden. Hun apparaten en entiteiten blijven in Home Assistant staan totdat je ze verwijdert. Als de gateway is vervangen, laat de installatie dan ingeschakeld: een reparatiemelding biedt dan aan om haar met haar geschiedenis voort te zetten.",
         "data": {
-          "bindings": "Installaties"
+          "bindings": "Installaties",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_targets": {
         "title": "Installaties en apparaten",
         "description": "Kies de doelen die deze toegang moeten gebruiken. Andere doelen blijven hun verbindingen onafhankelijk gebruiken.",
         "data": {
-          "targets": "Gebruiken voor"
+          "targets": "Gebruiken voor",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Opvraagfrequentie",
         "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden met **Standaard** elke minuut en met **Cloudvriendelijk** elke twee minuten gecontroleerd; alleen onderhouds- en informatiemeldingen houden de 5 minuten aan.",
         "data": {
-          "polling_profile": "Opvraagprofiel"
+          "polling_profile": "Opvraagprofiel",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Selecteer de installaties en apparaten die via deze cloudverbinding moeten worden gebruikt. Eerder geconfigureerde apparaten blijven vermeld, ook als ze tijdelijk niet beschikbaar zijn. Deselecteren stopt hun opvragingen en behoudt hun entiteiten.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Extra cloudapparaten"
+          "bacon_device_ids": "Extra cloudapparaten",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Lokale opvraging",
         "description": "Bevestigde resources: {known}, nu beschikbaar: {available}. Het interval is het doel voor livewaarden; tragere waarden worden minder vaak gelezen. De documentatie beschrijft de exacte intervallen.",
         "data": {
-          "interval": "Streefinterval voor livewaarden"
+          "interval": "Streefinterval voor livewaarden",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Tot 10 waarden van deze toegang worden elke 10 seconden gelezen in plaats van met het gebruikelijke interval; het interval van de lokale opvraging geldt niet voor ze. Alleen ingeschakelde entiteiten die de lokale waarde van een livewaarde tonen kunnen worden gekozen, geen signalen van de regelaar. Vanaf 80 % belasting is een bevestiging nodig; boven 100 % wordt de keuze geweigerd. Zolang de gateway traag antwoordt of pauzeert, of de datapunten volledig belast zijn, worden de waarden met het gebruikelijke interval gelezen. Home Assistant slaat elke wijziging van een waarde op: snellere waarden voegen meer rijen toe aan de database (recorder); de langetermijnstatistieken veranderen niet.",
         "data": {
           "enabled": "Gekozen waarden elke 10 seconden lezen",
-          "entities": "Waarden (maximaal 10)"
+          "entities": "Waarden (maximaal 10)",
+          "back": "← Terug zonder opslaan"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Lokale waarden gebruiken voor bestaande entiteiten",
             "description": "Extra waarden die met deze optie ingeschakeld gekozen kunnen worden: {more_local}. De optie staat in het menu van deze toegang."
           }
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Lokale waarden voor bestaande entiteiten",
         "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt. Instellingen en bediening blijven via de cloud lopen, behalve bij een iCom-gateway: met deze optie gaat een wijziging eerst via de lokale toegang, anders eerst via de cloud, en de andere weg neemt het over als de eerste haar niet kan aannemen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",
         "data": {
-          "enabled": "Lokale waarden gebruiken"
+          "enabled": "Lokale waarden gebruiken",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "rescan": {
         "title": "De installatie opnieuw zoeken",
-        "description": "Zoekt de installatie nog eens naar onderdelen en meetwaarden, via de cloudtoegang en de lokale toegang. Gebruik dit na het toevoegen of wijzigen van componenten. Het zoeken gebeurt bij de volgende reguliere update en binnen de gebruikelijke limieten voor verzoeken; er wordt nooit een entiteit verwijderd en meetwaarden die niet opnieuw worden gevonden, blijven zoals ze zijn."
+        "description": "Zoekt de installatie nog eens naar onderdelen en meetwaarden, via de cloudtoegang en de lokale toegang. Gebruik dit na het toevoegen of wijzigen van componenten. Het zoeken gebeurt bij de volgende reguliere update en binnen de gebruikelijke limieten voor verzoeken; er wordt nooit een entiteit verwijderd en meetwaarden die niet opnieuw worden gevonden, blijven zoals ze zijn.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "recordings": {
         "title": "Registraties van de installatie",
         "description": "De warmtepomp registreert energie, starts en bedrijfstijd per uur. De integratie toont ze als entiteiten en kan de uurwaarden in de langetermijnstatistieken overnemen (energiedashboard, statistiekkaarten). Gevonden reeksen: {series}, overgenomen: {imported}.",
         "data": {
           "recordings_import": "Uurwaarden importeren in de langetermijnstatistieken",
-          "delete_statistics": "Geïmporteerde statistieken verwijderen"
+          "delete_statistics": "Geïmporteerde statistieken verwijderen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
           "recordings_import": "Gebruik in het energiedashboard deze statistieken of de entiteiten van de tellers, niet allebei. Bij uitschakelen blijft het overgenomene behouden.",
-          "delete_statistics": "De volgende pagina vraagt om een bevestiging."
+          "delete_statistics": "De volgende pagina vraagt om een bevestiging.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Componenten van de installatie",
         "description": "De installaties van deze vermelding melden deze componenten:\n\n{components}\n\nMet **Componenten als apparaten tonen** ingeschakeld krijgt elke component een eigen apparaat, verbonden via het apparaat van de gateway. Deze apparaten hebben geen entiteiten; elke entiteit blijft bij het apparaat van de gateway. Uitschakelen verwijdert deze apparaten weer; binnen 30 dagen opnieuw ingeschakeld, behouden ze hun namen en ruimtes. De lijst en de apparaatnamen volgen de taal van de Home Assistant-server.",
         "data": {
-          "component_devices": "Componenten als apparaten tonen"
+          "component_devices": "Componenten als apparaten tonen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
-          "component_devices": "Standaard uit. Een component die later wordt gemeld, krijgt zijn apparaat zodra hij verschijnt. Een apparaat dat je verwijdert, komt bij de volgende start terug zolang dit is ingeschakeld."
+          "component_devices": "Standaard uit. Een component die later wordt gemeld, krijgt zijn apparaat zodra hij verschijnt. Een apparaat dat je verwijdert, komt bij de volgende start terug zolang dit is ingeschakeld.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Authenticatie vóór een start toestaan",
           "wallbox_authentication_name": "Authenticatienaam (optioneel)",
-          "wallbox_history": "Laadgeschiedenis lezen"
+          "wallbox_history": "Laadgeschiedenis lezen",
+          "back": "← Terug zonder opslaan"
         },
         "data_description": {
           "wallbox_authentication": "Standaard uit. Vanaf software 5.1.0 authenticeert een start eerst; bij oudere software wordt de start alleen verzonden.",
           "wallbox_authentication_name": "De naam die de app van de fabrikant voor authenticatie gebruikt; mag leeg blijven.",
-          "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen."
+          "wallbox_history": "Standaard uit. Ongeveer elke 30 minuten (elke 60 minuten in het cloudvriendelijke profiel) worden de laatste lading (start, einde, laadtijd, energie) en de energie van deze maand van het net en van zonne-energie gelezen. Namen van kaarten, gebruikers of authenticatie worden nooit gelezen.",
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "wallbox_choice": {

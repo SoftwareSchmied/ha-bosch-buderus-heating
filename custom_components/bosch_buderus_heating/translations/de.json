@@ -307,7 +307,11 @@
         "description": "Anlagenstörungen erscheinen unter der Glocke in Home Assistant. Bei mehreren Anlagen wähle diejenigen aus, für die du Meldungen erhalten möchtest. Die Meldungen und ihr Entfernen gelten für alle Benutzer. Die Texte verwenden die Systemsprache. Das Entfernen quittiert keine Störung an der Anlage. Neue oder kritischere Störungen werden erneut angezeigt. Änderungen gelten sofort.",
         "data": {
           "fault_notifications": "Anlagenstörungen anzeigen",
-          "notify_warnings_and_maintenance": "Warnungen und Wartungsmeldungen auch in der Glocken-Benachrichtigung anzeigen"
+          "notify_warnings_and_maintenance": "Warnungen und Wartungsmeldungen auch in der Glocken-Benachrichtigung anzeigen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Zugang ein- oder ausschalten",
         "description": "Das Abschalten betrifft nur diesen Zugang. Andere Verbindungen laufen weiter. Anlagen und Entitäten bleiben erhalten. Ist der Cloud-Zugang ausgeschaltet, wird eine iCom-Anlage mit eingeschaltetem lokalem Zugang vollständig über diesen gelesen und bedient.",
         "data": {
-          "enabled": "Zugang eingeschaltet"
+          "enabled": "Zugang eingeschaltet",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_forget": {
         "title": "Abgewählte Anlagen vergessen",
         "description": "Diese Anlagen sind für diesen Zugang abgeschaltet. Vergessene Anlagen stehen hier nicht mehr, und eine neue Anmeldung muss sie nicht mehr finden. Ihre Geräte und Entitäten bleiben in Home Assistant, bis du sie löschst. Wurde das Gateway getauscht, lass die Anlage stattdessen eingeschaltet: Ein Reparaturhinweis bietet dann an, sie mit ihrem Verlauf weiterzuführen.",
         "data": {
-          "bindings": "Anlagen"
+          "bindings": "Anlagen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_targets": {
         "title": "Anlagen und Geräte",
         "description": "Wähle die Ziele, für die dieser Zugang verwendet werden soll. Andere Ziele nutzen ihre Zugänge unabhängig weiter.",
         "data": {
-          "targets": "Verwenden für"
+          "targets": "Verwenden für",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Abfragehäufigkeit",
         "description": "**Standard** liest aktuelle Betriebswerte jede Minute sowie Einstellungen und Energiewerte alle 5 Minuten. **Cloud-schonend** verdoppelt diese Abstände. Aktive Störungen werden mit **Standard** jede Minute und mit **Cloud-schonend** alle zwei Minuten geprüft; Wartungs- und Infomeldungen allein ändern die 5 Minuten nicht.",
         "data": {
-          "polling_profile": "Abfrageprofil"
+          "polling_profile": "Abfrageprofil",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Wähle die Anlagen und Geräte für diesen Cloud-Zugang aus. Bereits konfigurierte Geräte bleiben auch bei vorübergehender Nichterreichbarkeit aufgelistet. Abwählen beendet ihre Abfragen und erhält ihre Entitäten.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Weitere Cloud-Geräte"
+          "bacon_device_ids": "Weitere Cloud-Geräte",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Lokale Abfragen",
         "description": "Bestätigte Ressourcen: {known}, aktuell verfügbar: {available}. Das Intervall ist das Ziel für Livewerte; langsamere Werte werden seltener gelesen. Die genauen Abstände beschreibt die Dokumentation.",
         "data": {
-          "interval": "Zielintervall für Livewerte"
+          "interval": "Zielintervall für Livewerte",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Bis zu 10 Werte dieses Zugangs werden alle 10 Sekunden statt im normalen Intervall gelesen; das Intervall der lokalen Abfrage gilt für sie nicht. Wählbar sind nur aktivierte Entitäten, die den lokalen Wert eines Livewerts zeigen, keine Signale des Reglers. Ab 80 % Auslastung ist eine Bestätigung nötig, über 100 % wird die Auswahl abgelehnt. Solange das Gateway langsam antwortet oder pausiert oder die Datenpunkte voll ausgelastet sind, werden die Werte im normalen Intervall gelesen. Home Assistant speichert jede Änderung eines Werts: schnellere Werte erzeugen mehr Zeilen in der Datenbank (Recorder); die Langzeitstatistik ist nicht betroffen.",
         "data": {
           "enabled": "Gewählte Werte alle 10 Sekunden lesen",
-          "entities": "Werte (höchstens 10)"
+          "entities": "Werte (höchstens 10)",
+          "back": "← Zurück, ohne zu speichern"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Lokale Werte für vorhandene Entitäten",
             "description": "Mit eingeschalteter Option zusätzlich wählbare Werte: {more_local}. Die Option steht im Menü dieses Zugangs."
           }
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Lokale Werte für vorhandene Entitäten",
         "description": "Solange die Cloud läuft, entscheidet diese Option, ob vorhandene Sensoren den lokalen Wert einer Messgröße verwenden, die beide Zugänge liefern. Ohne Cloud werden immer die lokalen Werte verwendet. Einstellungen und Bedienung laufen weiter über die Cloud, außer bei einem iCom-Gateway: Mit dieser Option geht eine Änderung zuerst über den lokalen Zugang, sonst zuerst über die Cloud, und der andere Weg übernimmt, wenn der erste sie nicht annehmen kann. Entitäts-IDs, Namen und Verläufe bleiben unverändert.",
         "data": {
-          "enabled": "Lokale Werte verwenden"
+          "enabled": "Lokale Werte verwenden",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rescan": {
         "title": "Anlage neu durchsuchen",
-        "description": "Durchsucht die Anlage noch einmal nach Bauteilen und Messwerten, über den Cloud-Zugang und den lokalen Zugang. Sinnvoll, nachdem Komponenten hinzugekommen sind oder sich geändert haben. Die Suche läuft mit der nächsten regulären Aktualisierung und innerhalb der üblichen Grenzen für Anfragen; sie entfernt keine Entität, und Messwerte, die sie nicht erneut findet, bleiben erhalten."
+        "description": "Durchsucht die Anlage noch einmal nach Bauteilen und Messwerten, über den Cloud-Zugang und den lokalen Zugang. Sinnvoll, nachdem Komponenten hinzugekommen sind oder sich geändert haben. Die Suche läuft mit der nächsten regulären Aktualisierung und innerhalb der üblichen Grenzen für Anfragen; sie entfernt keine Entität, und Messwerte, die sie nicht erneut findet, bleiben erhalten.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "recordings": {
         "title": "Anlagenaufzeichnung",
         "description": "Die Wärmepumpe zeichnet Energie, Starts und Laufzeit stündlich auf. Die Integration zeigt sie als Entitäten und kann die Stundenwerte in die Langzeitstatistik übernehmen (Energie-Dashboard, Statistikkarten). Gefundene Reihen: {series}, übernommen: {imported}.",
         "data": {
           "recordings_import": "Stundenwerte in die Langzeitstatistik übernehmen",
-          "delete_statistics": "Übernommene Statistik löschen"
+          "delete_statistics": "Übernommene Statistik löschen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
           "recordings_import": "Im Energie-Dashboard entweder diese Statistik oder die Zähler-Entitäten verwenden, nicht beide. Beim Ausschalten bleibt Übernommenes erhalten.",
-          "delete_statistics": "Die nächste Seite fragt nach einer Bestätigung."
+          "delete_statistics": "Die nächste Seite fragt nach einer Bestätigung.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Anlagenkomponenten",
         "description": "Die Anlagen dieses Eintrags melden diese Komponenten:\n\n{components}\n\nMit **Komponenten als Geräte anzeigen** erhält jede Komponente ein eigenes Gerät, verbunden über das Gerät des Gateways. Diese Geräte haben keine Entitäten; jede Entität bleibt am Gerät des Gateways. Ausschalten entfernt diese Geräte wieder; innerhalb von 30 Tagen wieder eingeschaltet, behalten sie ihre Namen und Bereiche. Liste und Gerätenamen folgen der Sprache des Home-Assistant-Servers.",
         "data": {
-          "component_devices": "Komponenten als Geräte anzeigen"
+          "component_devices": "Komponenten als Geräte anzeigen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
-          "component_devices": "Standardmäßig aus. Eine später gemeldete Komponente erhält ihr Gerät, sobald sie erscheint. Ein gelöschtes Gerät kommt beim nächsten Start wieder, solange dies eingeschaltet ist."
+          "component_devices": "Standardmäßig aus. Eine später gemeldete Komponente erhält ihr Gerät, sobald sie erscheint. Ein gelöschtes Gerät kommt beim nächsten Start wieder, solange dies eingeschaltet ist.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Authentifizierung vor einem Start erlauben",
           "wallbox_authentication_name": "Authentifizierungsname (optional)",
-          "wallbox_history": "Ladeverlauf lesen"
+          "wallbox_history": "Ladeverlauf lesen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
           "wallbox_authentication": "Standardmäßig aus. Ab Software 5.1.0 authentifiziert ein Start zuerst; bei älterer Software wird der Start allein gesendet.",
           "wallbox_authentication_name": "Der Name, den die Hersteller-App zur Authentifizierung verwendet; darf leer bleiben.",
-          "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen."
+          "wallbox_history": "Standardmäßig aus. Etwa alle 30 Minuten (alle 60 Minuten im Cloud-schonenden Profil) wird die letzte Ladung (Beginn, Ende, Ladezeit, Energie) sowie die Energie dieses Monats aus dem Netz und aus Solarenergie gelesen. Namen von Karten, Nutzern oder Authentifizierung werden nie gelesen.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "wallbox_choice": {

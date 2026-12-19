@@ -307,7 +307,11 @@
         "description": "Smetnje sustava grijanja prikazuju se pod zvonom u Home Assistantu. Za više instalacija odaberite one za koje želite obavijesti. Obavijesti i njihovo odbacivanje dijele svi korisnici. Njihov tekst koristi jezik sustava. Odbacivanje obavijesti ne potvrđuje smetnju na uređaju. Nove ili kritičnije smetnje ponovno se prikazuju. Promjene stupaju na snagu odmah.",
         "data": {
           "fault_notifications": "Prikaži smetnje sustava grijanja",
-          "notify_warnings_and_maintenance": "Prikaži i upozorenja i održavanje u obavijesti ispod zvona"
+          "notify_warnings_and_maintenance": "Prikaži i upozorenja i održavanje u obavijesti ispod zvona",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Uključi ili isključi pristup",
         "description": "Isključivanje utječe samo na ovaj pristup. Ostale veze nastavljaju raditi. Sustavi i entiteti se zadržavaju. Kada je pristup putem oblaka isključen, iCom sustav s uključenim lokalnim pristupom u potpunosti se čita i upravlja preko njega.",
         "data": {
-          "enabled": "Pristup uključen"
+          "enabled": "Pristup uključen",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_forget": {
         "title": "Zaboravi isključene sustave",
         "description": "Ovi su sustavi isključeni za ovaj pristup. Zaboravljeni sustavi više se ovdje ne navode i nova prijava ne mora ih pronaći. Njihovi uređaji i entiteti ostaju u Home Assistantu dok ih ne izbrišete. Ako je pristupnik zamijenjen, umjesto toga ostavite sustav uključenim: popravak tada nudi nastavak sa spremljenom poviješću.",
         "data": {
-          "bindings": "Sustavi"
+          "bindings": "Sustavi",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_targets": {
         "title": "Sustavi i uređaji",
         "description": "Odaberite ciljeve koji trebaju koristiti ovaj pristup. Ostali ciljevi nastavljaju neovisno koristiti svoje veze.",
         "data": {
-          "targets": "Koristi za"
+          "targets": "Koristi za",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Učestalost dohvaćanja",
         "description": "**Standardno** čita trenutne radne vrijednosti svake minute, a postavke i energetske vrijednosti svakih 5 minuta. **Štedljivo prema oblaku** udvostručuje te razmake. Aktivni kvarovi provjeravaju se svake minute uz **Standardno** i svake dvije minute uz **Štedljivo prema oblaku**; same poruke o održavanju i informativne poruke zadržavaju 5 minuta.",
         "data": {
-          "polling_profile": "Profil dohvaćanja"
+          "polling_profile": "Profil dohvaćanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Odaberite sustave i uređaje koji će se koristiti putem ove veze s oblakom. Prethodno konfigurirani uređaji ostaju na popisu čak i kada su privremeno nedostupni. Poništavanje odabira zaustavlja njihove upite i zadržava njihove entitete.",
         "data": {
           "gateway_ids": "Pristupnici",
-          "bacon_device_ids": "Dodatni uređaji u oblaku"
+          "bacon_device_ids": "Dodatni uređaji u oblaku",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Lokalno dohvaćanje",
         "description": "Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Interval je cilj za trenutne vrijednosti; sporije vrijednosti čitaju se rjeđe. Točne razmake opisuje dokumentacija.",
         "data": {
-          "interval": "Ciljni interval za vrijednosti uživo"
+          "interval": "Ciljni interval za vrijednosti uživo",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Do 10 vrijednosti ovog pristupa čita se svakih 10 sekundi umjesto u uobičajenom intervalu; interval lokalnog dohvaćanja za njih ne vrijedi. Mogu se odabrati samo uključeni entiteti koji prikazuju lokalnu vrijednost vrijednosti uživo, bez signala regulatora. Od 80 % opterećenja potrebna je potvrda; iznad 100 % odabir se odbija. Dok pristupnik odgovara sporo ili pauzira, ili su podatkovne točke potpuno opterećene, vrijednosti se čitaju u uobičajenom intervalu. Home Assistant sprema svaku promjenu vrijednosti: brže vrijednosti dodaju više redaka u bazu podataka (recorder); dugoročna statistika nije pogođena.",
         "data": {
           "enabled": "Čitanje odabranih vrijednosti svakih 10 sekundi",
-          "entities": "Vrijednosti (najviše 10)"
+          "entities": "Vrijednosti (najviše 10)",
+          "back": "← Natrag bez spremanja"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Koristi lokalne vrijednosti za postojeće entitete",
             "description": "Dodatne vrijednosti koje bi se mogle odabrati s uključenom opcijom: {more_local}. Opcija je u izborniku ovog pristupa."
           }
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Lokalne vrijednosti za postojeće entitete",
         "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti. Postavke i upravljanje i dalje idu preko oblaka, osim kod iCom pristupnika: s ovom opcijom promjena ide najprije preko lokalnog pristupa, inače najprije preko oblaka, a drugi put je preuzima kada je prvi ne može prihvatiti. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",
         "data": {
-          "enabled": "Koristi lokalne vrijednosti"
+          "enabled": "Koristi lokalne vrijednosti",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rescan": {
         "title": "Ponovno pretraživanje sustava",
-        "description": "Još jednom pretražuje sustav u potrazi za dijelovima i mjernim vrijednostima, putem pristupa putem oblaka i lokalnog pristupa. Koristite to nakon dodavanja ili promjene komponenti. Pretraživanje se izvodi pri sljedećem redovitom ažuriranju i unutar uobičajenih ograničenja zahtjeva; nikada ne uklanja entitet, a mjerne vrijednosti koje ponovno ne pronađe ostaju kakve jesu."
+        "description": "Još jednom pretražuje sustav u potrazi za dijelovima i mjernim vrijednostima, putem pristupa putem oblaka i lokalnog pristupa. Koristite to nakon dodavanja ili promjene komponenti. Pretraživanje se izvodi pri sljedećem redovitom ažuriranju i unutar uobičajenih ograničenja zahtjeva; nikada ne uklanja entitet, a mjerne vrijednosti koje ponovno ne pronađe ostaju kakve jesu.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "recordings": {
         "title": "Zapisi sustava",
         "description": "Dizalica topline bilježi energiju, pokretanja i vrijeme rada po satima. Integracija ih prikazuje kao entitete i može satne vrijednosti prenijeti u dugoročnu statistiku (energetska nadzorna ploča, kartice statistike). Pronađeni nizovi: {series}, preneseni: {imported}.",
         "data": {
           "recordings_import": "Prenesi satne vrijednosti u dugoročnu statistiku",
-          "delete_statistics": "Izbriši prenesenu statistiku"
+          "delete_statistics": "Izbriši prenesenu statistiku",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
           "recordings_import": "Na energetskoj nadzornoj ploči koristite ili ovu statistiku ili entitete brojila, ne oboje. Pri isključivanju preneseno ostaje.",
-          "delete_statistics": "Sljedeća stranica traži potvrdu."
+          "delete_statistics": "Sljedeća stranica traži potvrdu.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Komponente sustava",
         "description": "Sustavi ovog unosa prijavljuju ove komponente:\n\n{components}\n\nKad je **Prikaži komponente kao uređaje** uključeno, svaka komponenta dobiva vlastiti uređaj, povezan preko uređaja pristupnika. Ti uređaji nemaju entitete; svaki entitet ostaje na uređaju pristupnika. Isključivanje ponovno uklanja te uređaje; ako se ponovno uključi u roku od 30 dana, zadržavaju svoje nazive i područja. Popis i nazivi uređaja slijede jezik poslužitelja Home Assistant.",
         "data": {
-          "component_devices": "Prikaži komponente kao uređaje"
+          "component_devices": "Prikaži komponente kao uređaje",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
-          "component_devices": "Zadano isključeno. Komponenta prijavljena kasnije dobiva svoj uređaj kad se pojavi. Uređaj koji izbrišete vraća se pri sljedećem pokretanju dok je ovo uključeno."
+          "component_devices": "Zadano isključeno. Komponenta prijavljena kasnije dobiva svoj uređaj kad se pojavi. Uređaj koji izbrišete vraća se pri sljedećem pokretanju dok je ovo uključeno.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Dopusti autentifikaciju prije pokretanja",
           "wallbox_authentication_name": "Naziv za autentifikaciju (neobavezno)",
-          "wallbox_history": "Čitaj povijest punjenja"
+          "wallbox_history": "Čitaj povijest punjenja",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
           "wallbox_authentication": "Zadano isključeno. Od softvera 5.1.0 pokretanje se najprije autentificira; sa starijim softverom pokretanje se šalje samo.",
           "wallbox_authentication_name": "Naziv koji aplikacija proizvođača koristi za autentifikaciju; može ostati prazan.",
-          "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju."
+          "wallbox_history": "Prema zadanim postavkama isključeno. Otprilike svakih 30 minuta (svakih 60 minuta u profilu prilagođenom oblaku) čitaju se zadnje punjenje (početak, kraj, trajanje, energija) te energija ovog mjeseca iz mreže i iz sunca. Imena kartica, korisnika ili autentifikacije nikada se ne čitaju.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "wallbox_choice": {

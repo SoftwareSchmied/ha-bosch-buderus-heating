@@ -307,7 +307,11 @@
         "description": "Fel i värmesystemet visas under klockan i Home Assistant. Om du har flera installationer väljer du de du vill ha aviseringar för. Aviseringar och borttagningar delas av alla användare. Texten följer systemspråket. Att stänga en avisering kvitterar inte ett fel på apparaten. Nya eller allvarligare fel visas igen. Ändringar träder i kraft direkt.",
         "data": {
           "fault_notifications": "Visa fel i värmesystemet",
-          "notify_warnings_and_maintenance": "Visa även varningar och underhållsmeddelanden i aviseringen under klockan"
+          "notify_warnings_and_maintenance": "Visa även varningar och underhållsmeddelanden i aviseringen under klockan",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Slå på eller av åtkomst",
         "description": "Inaktivering påverkar bara den här åtkomsten. Andra anslutningar fortsätter att köra. Anläggningar och entiteter behålls. När molnåtkomsten är avstängd läses och styrs en iCom-anläggning med aktiverad lokal åtkomst fullt ut via den.",
         "data": {
-          "enabled": "Åtkomst påslagen"
+          "enabled": "Åtkomst påslagen",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_forget": {
         "title": "Glöm bortvalda anläggningar",
         "description": "De här anläggningarna är avstängda för den här åtkomsten. Bortglömda anläggningar visas inte längre här och en ny inloggning behöver inte längre hitta dem. Deras enheter och entiteter finns kvar i Home Assistant tills du tar bort dem. Om gatewayen har bytts ut, låt anläggningen i stället vara aktiverad: en reparationsnotis erbjuder då att fortsätta den med dess historik.",
         "data": {
-          "bindings": "Anläggningar"
+          "bindings": "Anläggningar",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_targets": {
         "title": "Anläggningar och enheter",
         "description": "Välj de mål som ska använda den här åtkomsten. Andra mål fortsätter att använda sina anslutningar oberoende av den.",
         "data": {
-          "targets": "Använd för"
+          "targets": "Använd för",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Förfrågningsfrekvens",
         "description": "**Standard** läser aktuella driftvärden varje minut och inställningar och energivärden var 5:e minut. **Molnskonsam** fördubblar dessa intervall. Aktiva fel kontrolleras varje minut med **Standard** och varannan minut med **Molnskonsam**; underhålls- och informationsmeddelanden ensamma behåller de 5 minuterna.",
         "data": {
-          "polling_profile": "Förfrågningsprofil"
+          "polling_profile": "Förfrågningsprofil",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Välj de anläggningar och enheter som ska användas via den här molnanslutningen. Tidigare konfigurerade enheter förblir listade även när de tillfälligt är otillgängliga. Om du avmarkerar dem upphör förfrågningarna till dem och deras entiteter behålls.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Ytterligare molnenheter"
+          "bacon_device_ids": "Ytterligare molnenheter",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Lokala förfrågningar",
         "description": "Bekräftade resurser: {known}, tillgängliga nu: {available}. Intervallet är målet för livevärden; långsammare värden läses mer sällan. Dokumentationen beskriver de exakta intervallen.",
         "data": {
-          "interval": "Målintervall för livevärden"
+          "interval": "Målintervall för livevärden",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Upp till 10 värden från den här åtkomsten läses var 10:e sekund i stället för med det vanliga intervallet; intervallet för den lokala förfrågan gäller inte för dem. Bara aktiverade entiteter som visar det lokala värdet av ett livevärde kan väljas, inga signaler från regulatorn. Från 80 % belastning krävs en bekräftelse; över 100 % avvisas valet. Så länge gatewayen svarar långsamt eller pausar, eller datapunkterna är fullt belastade, läses värdena med det vanliga intervallet. Home Assistant sparar varje ändring av ett värde: snabbare värden ger fler rader i databasen (recorder); långtidsstatistiken påverkas inte.",
         "data": {
           "enabled": "Läs de valda värdena var 10:e sekund",
-          "entities": "Värden (högst 10)"
+          "entities": "Värden (högst 10)",
+          "back": "← Tillbaka utan att spara"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Använd lokala värden för befintliga entiteter",
             "description": "Fler värden som kunde väljas med det här alternativet påslaget: {more_local}. Alternativet finns i menyn för den här åtkomsten."
           }
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Lokala värden för befintliga entiteter",
         "description": "Så länge molnet körs avgör det här valet om befintliga sensorer använder det lokala värdet för en mätning som båda åtkomsterna levererar. Utan molnet används alltid de lokala värdena. Inställningar och styrning går fortfarande via molnet, utom för en iCom-gateway: med det här valet går en ändring först via den lokala åtkomsten, annars först via molnet, och den andra vägen tar över när den första inte kan ta emot den. Entitets-ID:n, namn och historik förblir oförändrade.",
         "data": {
-          "enabled": "Använd lokala värden"
+          "enabled": "Använd lokala värden",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rescan": {
         "title": "Sök igen i anläggningen",
-        "description": "Söker i anläggningen en gång till efter delar och mätvärden, via molnåtkomsten och den lokala åtkomsten. Använd den efter att du har lagt till eller ändrat komponenter. Sökningen körs vid nästa regelbundna uppdatering och inom de vanliga gränserna för förfrågningar. Den tar aldrig bort en entitet, och mätvärden som den inte hittar igen förblir som de är."
+        "description": "Söker i anläggningen en gång till efter delar och mätvärden, via molnåtkomsten och den lokala åtkomsten. Använd den efter att du har lagt till eller ändrat komponenter. Sökningen körs vid nästa regelbundna uppdatering och inom de vanliga gränserna för förfrågningar. Den tar aldrig bort en entitet, och mätvärden som den inte hittar igen förblir som de är.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "recordings": {
         "title": "Anläggningens registrering",
         "description": "Värmepumpen registrerar energi, starter och drifttid per timme. Integrationen visar dem som entiteter och kan överföra timvärdena till långtidsstatistiken (energipanel, statistikkort). Hittade serier: {series}, överförda: {imported}.",
         "data": {
           "recordings_import": "Överför timvärdena till långtidsstatistiken",
-          "delete_statistics": "Radera den överförda statistiken"
+          "delete_statistics": "Radera den överförda statistiken",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
           "recordings_import": "Använd antingen denna statistik eller räknarentiteterna i energipanelen, inte båda. När den stängs av finns det överförda kvar.",
-          "delete_statistics": "Nästa sida ber om en bekräftelse."
+          "delete_statistics": "Nästa sida ber om en bekräftelse.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Anläggningens komponenter",
         "description": "Anläggningarna i den här posten rapporterar dessa komponenter:\n\n{components}\n\nMed **Visa komponenter som enheter** påslaget får varje komponent en egen enhet, ansluten via gatewayens enhet. Dessa enheter har inga entiteter; varje entitet stannar på gatewayens enhet. När det stängs av tas enheterna bort igen; slås det på igen inom 30 dagar behåller de sina namn och områden. Listan och enhetsnamnen följer språket på Home Assistant-servern.",
         "data": {
-          "component_devices": "Visa komponenter som enheter"
+          "component_devices": "Visa komponenter som enheter",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
-          "component_devices": "Avstängt som standard. En komponent som rapporteras senare får sin enhet när den dyker upp. En enhet som du tar bort kommer tillbaka vid nästa start så länge detta är påslaget."
+          "component_devices": "Avstängt som standard. En komponent som rapporteras senare får sin enhet när den dyker upp. En enhet som du tar bort kommer tillbaka vid nästa start så länge detta är påslaget.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Tillåt autentisering före en start",
           "wallbox_authentication_name": "Autentiseringsnamn (valfritt)",
-          "wallbox_history": "Läs laddhistorik"
+          "wallbox_history": "Läs laddhistorik",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
           "wallbox_authentication": "Avstängt som standard. Från programvara 5.1.0 autentiserar en start först; med äldre programvara skickas starten ensam.",
           "wallbox_authentication_name": "Namnet som tillverkarens app använder för autentisering; får vara tomt.",
-          "wallbox_history": "Av som standard. Ungefär var 30:e minut (var 60:e minut i molnvänlig profil) läses den senaste laddningen (start, slut, laddtid, energi) samt denna månads energi från nätet och från solenergi. Namn på kort, användare eller autentisering läses aldrig."
+          "wallbox_history": "Av som standard. Ungefär var 30:e minut (var 60:e minut i molnvänlig profil) läses den senaste laddningen (start, slut, laddtid, energi) samt denna månads energi från nätet och från solenergi. Namn på kort, användare eller autentisering läses aldrig.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "wallbox_choice": {

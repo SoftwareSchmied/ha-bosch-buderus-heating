@@ -1225,6 +1225,12 @@ class BoschBuderusOptionsFlow(
         except ConfigurationError:
             return False
 
+    def _form_left(self, step_id: str) -> None:
+        if step_id == "notifications":
+            # Opened again, the form reads the current installations.
+            self._notification_gateway_keys = None
+        super()._form_left(step_id)
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:

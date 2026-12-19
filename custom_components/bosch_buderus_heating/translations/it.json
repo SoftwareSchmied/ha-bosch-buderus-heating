@@ -307,7 +307,11 @@
         "description": "Le anomalie dell'impianto di riscaldamento compaiono sotto la campanella di Home Assistant. Con più installazioni, seleziona quelle per cui vuoi ricevere le notifiche. Notifiche ed eliminazioni sono condivise da tutti gli utenti. Il loro testo usa la lingua del sistema. Eliminare una notifica non conferma un'anomalia sull'apparecchio. Le anomalie nuove o più critiche compaiono di nuovo. Le modifiche hanno effetto immediato.",
         "data": {
           "fault_notifications": "Mostra le anomalie dell'impianto di riscaldamento",
-          "notify_warnings_and_maintenance": "Mostra anche avvisi e manutenzione nella notifica della campanella"
+          "notify_warnings_and_maintenance": "Mostra anche avvisi e manutenzione nella notifica della campanella",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Abilita o disabilita l'accesso",
         "description": "La disabilitazione riguarda solo questo accesso. Le altre connessioni continuano a funzionare. Impianti ed entità vengono conservati. Con l'accesso cloud disattivato, un impianto iCom con un accesso locale abilitato viene letto e comandato completamente tramite esso.",
         "data": {
-          "enabled": "Accesso abilitato"
+          "enabled": "Accesso abilitato",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_forget": {
         "title": "Dimentica gli impianti deselezionati",
         "description": "Questi impianti sono disattivati per questo accesso. Gli impianti dimenticati non vengono più elencati qui e un nuovo login non deve più trovarli. I loro dispositivi e le loro entità restano in Home Assistant finché non li elimini. Se il gateway è stato sostituito, mantieni invece l'impianto attivo: una nota di riparazione propone allora di proseguirlo con la sua cronologia.",
         "data": {
-          "bindings": "Impianti"
+          "bindings": "Impianti",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_targets": {
         "title": "Impianti e dispositivi",
         "description": "Scegli i destinatari che devono usare questo accesso. Gli altri continuano a usare le proprie connessioni in modo indipendente.",
         "data": {
-          "targets": "Usa per"
+          "targets": "Usa per",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Frequenza di interrogazione",
         "description": "**Standard** legge i valori di esercizio attuali ogni minuto e le impostazioni e i valori energetici ogni 5 minuti. **Leggero per il cloud** raddoppia questi intervalli. I guasti attivi vengono controllati ogni minuto con **Standard** e ogni due minuti con **Leggero per il cloud**; i soli messaggi di manutenzione e informativi mantengono i 5 minuti.",
         "data": {
-          "polling_profile": "Profilo di interrogazione"
+          "polling_profile": "Profilo di interrogazione",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Seleziona gli impianti e i dispositivi da usare tramite questa connessione cloud. I dispositivi già configurati restano elencati anche quando temporaneamente non disponibili. Deselezionarli interrompe le loro interrogazioni e conserva le loro entità.",
         "data": {
           "gateway_ids": "Gateway",
-          "bacon_device_ids": "Dispositivi cloud aggiuntivi"
+          "bacon_device_ids": "Dispositivi cloud aggiuntivi",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Interrogazione locale",
         "description": "Risorse confermate: {known}, disponibili ora: {available}. L'intervallo è l'obiettivo per i valori in tempo reale; i valori più lenti vengono letti meno spesso. La documentazione descrive gli intervalli esatti.",
         "data": {
-          "interval": "Intervallo desiderato per i valori in tempo reale"
+          "interval": "Intervallo desiderato per i valori in tempo reale",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Fino a 10 valori di questo accesso vengono letti ogni 10 secondi invece che con l'intervallo abituale; l'intervallo dell'interrogazione locale non vale per essi. Si possono scegliere solo entità attivate che mostrano il valore locale di un valore in tempo reale, nessun segnale del regolatore. Da un carico dell'80 % serve una conferma; oltre il 100 % la scelta viene rifiutata. Finché il gateway risponde lentamente o è in pausa, oppure i punti dati sono a pieno carico, i valori vengono letti con l'intervallo abituale. Home Assistant salva ogni variazione di un valore: valori più rapidi aggiungono più righe al database (recorder); le statistiche a lungo termine non sono interessate.",
         "data": {
           "enabled": "Leggi i valori scelti ogni 10 secondi",
-          "entities": "Valori (al massimo 10)"
+          "entities": "Valori (al massimo 10)",
+          "back": "← Indietro senza salvare"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Usa i valori locali per le entità esistenti",
             "description": "Altri valori selezionabili con questa opzione attivata: {more_local}. L'opzione si trova nel menu di questo accesso."
           }
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Valori locali per le entità esistenti",
         "description": "Finché il cloud è attivo, questa opzione stabilisce se i sensori esistenti usano il valore locale di una grandezza fornita da entrambi gli accessi. Senza cloud vengono sempre usati i valori locali. Impostazioni e comandi passano ancora dal cloud, tranne che per un gateway iCom: con questa opzione una modifica passa prima dall'accesso locale, altrimenti prima dal cloud, e l'altra via subentra quando la prima non può accettarla. ID delle entità, nomi e cronologia restano invariati.",
         "data": {
-          "enabled": "Usa i valori locali"
+          "enabled": "Usa i valori locali",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "rescan": {
         "title": "Cerca di nuovo nell'impianto",
-        "description": "Cerca ancora una volta nell'impianto componenti e valori, tramite l'accesso cloud e l'accesso locale. Usalo dopo aver aggiunto o modificato dei componenti. La ricerca viene eseguita con il prossimo aggiornamento regolare e nei limiti consueti per le richieste; non rimuove mai un'entità e i valori che non vengono ritrovati restano come sono."
+        "description": "Cerca ancora una volta nell'impianto componenti e valori, tramite l'accesso cloud e l'accesso locale. Usalo dopo aver aggiunto o modificato dei componenti. La ricerca viene eseguita con il prossimo aggiornamento regolare e nei limiti consueti per le richieste; non rimuove mai un'entità e i valori che non vengono ritrovati restano come sono.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "recordings": {
         "title": "Registrazioni dell'impianto",
         "description": "La pompa di calore registra energia, avvii e tempo di funzionamento ora per ora. L'integrazione li mostra come entità e può importare i valori orari nelle statistiche a lungo termine (dashboard energia, schede statistiche). Serie trovate: {series}, importate: {imported}.",
         "data": {
           "recordings_import": "Importa i valori orari nelle statistiche a lungo termine",
-          "delete_statistics": "Elimina le statistiche importate"
+          "delete_statistics": "Elimina le statistiche importate",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
           "recordings_import": "Nella dashboard energia usa queste statistiche oppure le entità dei contatori, non entrambe. Disattivando, quanto importato resta.",
-          "delete_statistics": "La pagina successiva chiede una conferma."
+          "delete_statistics": "La pagina successiva chiede una conferma.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Componenti dell'impianto",
         "description": "Gli impianti di questa voce segnalano questi componenti:\n\n{components}\n\nCon **Mostra i componenti come dispositivi** attivo, ogni componente riceve un proprio dispositivo, collegato tramite il dispositivo del gateway. Questi dispositivi non hanno entità; ogni entità resta sul dispositivo del gateway. La disattivazione rimuove di nuovo questi dispositivi; se riattivata entro 30 giorni, mantengono i loro nomi e le loro aree. L'elenco e i nomi dei dispositivi seguono la lingua del server di Home Assistant.",
         "data": {
-          "component_devices": "Mostra i componenti come dispositivi"
+          "component_devices": "Mostra i componenti come dispositivi",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
-          "component_devices": "Disattivato per impostazione predefinita. Un componente segnalato in seguito riceve il suo dispositivo quando compare. Un dispositivo eliminato torna al prossimo avvio finché questa opzione è attiva."
+          "component_devices": "Disattivato per impostazione predefinita. Un componente segnalato in seguito riceve il suo dispositivo quando compare. Un dispositivo eliminato torna al prossimo avvio finché questa opzione è attiva.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Consenti l'autenticazione prima di un avvio",
           "wallbox_authentication_name": "Nome di autenticazione (facoltativo)",
-          "wallbox_history": "Leggi la cronologia di ricarica"
+          "wallbox_history": "Leggi la cronologia di ricarica",
+          "back": "← Indietro senza salvare"
         },
         "data_description": {
           "wallbox_authentication": "Disattivato per impostazione predefinita. Dal software 5.1.0 un avvio si autentica prima; con software meno recente l'avvio viene inviato da solo.",
           "wallbox_authentication_name": "Il nome che l'app del produttore usa per l'autenticazione; può restare vuoto.",
-          "wallbox_history": "Disattivato per impostazione predefinita. Circa ogni 30 minuti (ogni 60 minuti nel profilo leggero per il cloud) vengono letti l'ultima ricarica (inizio, fine, durata, energia) e l'energia di questo mese dalla rete e dal solare. Nomi di schede, utenti o autenticazione non vengono mai letti."
+          "wallbox_history": "Disattivato per impostazione predefinita. Circa ogni 30 minuti (ogni 60 minuti nel profilo leggero per il cloud) vengono letti l'ultima ricarica (inizio, fine, durata, energia) e l'energia di questo mese dalla rete e dal solare. Nomi di schede, utenti o autenticazione non vengono mai letti.",
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "wallbox_choice": {

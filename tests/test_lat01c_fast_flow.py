@@ -233,7 +233,12 @@ async def test_saving_keeps_a_saved_value_the_gateway_does_not_give_now(
     assert _notes(result) == ["load", "unread"]
     assert result["description_placeholders"]["unread"] == modulation
     defaults = result["data_schema"]({})
-    assert defaults == {"enabled": True, "entities": [power, modulation]}
+    assert defaults == {
+        "enabled": True,
+        "entities": [power, modulation],
+        "back": False,
+    }
+    # Submitted with the way back off: saved as before.
     result = await submit(hass, manager, result, defaults)
     assert result["step_id"] == "result_connection_saved"
     saved = management.current().to_options()["connections"][connection]
@@ -269,7 +274,11 @@ async def test_a_declined_confirmation_shows_the_choice_just_made(
     assert result["step_id"] == "local_fast_confirm"
     result = await submit(hass, manager, result, {"confirm": False})
     assert result["step_id"] == "local_fast"
-    assert result["data_schema"]({}) == {"enabled": True, "entities": [modulation]}
+    assert result["data_schema"]({}) == {
+        "enabled": True,
+        "entities": [modulation],
+        "back": False,
+    }
     saved = management.current().to_options()["connections"][connection]
     assert saved["local_fast"] == {"enabled": False, "paths": [POWER, MODULATION]}
     # Submitted again and confirmed: saved.
@@ -480,3 +489,24 @@ async def test_the_page_follows_the_profile_language_not_the_server(
     assert "(0/10)" not in page
     for english in ("Load of", "Not read fast", "entity disabled", "Fast reads"):
         assert english not in page
+
+
+async def test_fast_reads_left_unsaved_return_to_the_access_menu(
+    hass, running_local_owner, monkeypatch
+):
+    """The wish of 13.12.: from *Fast reads (10 s)* one step back to the
+    menu of the access, without saving and without closing the dialog."""
+    entry, management, connection, _driver, power, _modulation = await _two_saved(
+        hass, running_local_owner, monkeypatch
+    )
+    before = management.current().to_options()["connections"][connection]
+    manager, result = await _open(hass, entry, connection)
+    result = await submit(hass, manager, result, {"next_step_id": "local_fast_on"})
+    assert result["step_id"] == "local_fast"
+    assert [str(key) for key in result["data_schema"].schema][-1] == "back"
+    result = await submit(
+        hass, manager, result, {"enabled": False, "entities": [power], "back": True}
+    )
+    assert result["type"] == "menu" and result["step_id"] == "connection"
+    assert management.current().to_options()["connections"][connection] == before
+    manager.async_abort(result["flow_id"])

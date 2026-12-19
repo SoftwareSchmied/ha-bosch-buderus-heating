@@ -10,6 +10,18 @@ the dialog behaves.
   under the main menu (holiday periods, schedules, room controller schedules,
   operating the appliance, the token list of a gateway) offers **← Back** as
   its first choice, so the whole dialog does not have to be closed with X.
+- Every settings form opened from a menu (for example **Connections →** an
+  access **→ Fast reads (10 s)**, **Notifications**, **Search the system
+  again** or **Wallbox**) ends with the switch **← Back without saving**.
+  Switched on, the button of the form goes one step back, to that menu (with
+  several wallboxes to their list), and nothing is saved. A confirmation left
+  off, such as removing an access, leads back as well. The pages of a setup
+  or a sign-in keep their own way through and end with X as before.
+- Home Assistant's dialog has no back button of its own, and Esc belongs
+  to Home Assistant, not to the integration: it never goes one step back.
+  Depending on the Home Assistant version it does nothing or, in the main
+  menu, closes the dialog. X always closes the whole dialog; what was
+  saved before stays saved.
 - Forms after which another form follows show **Next**; the form that saves
   shows the button that ends the step.
 - A finished action (a saved setting, a written holiday or schedule, a

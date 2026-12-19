@@ -307,7 +307,11 @@
         "description": "As avarias do sistema de aquecimento aparecem sob o sino no Home Assistant. Com várias instalações, selecione aquelas para as quais pretende receber notificações. As notificações e as dispensas são partilhadas por todos os utilizadores. O texto utiliza o idioma do sistema. Dispensar uma notificação não confirma uma avaria no equipamento. As avarias novas ou mais críticas voltam a aparecer. As alterações têm efeito imediato.",
         "data": {
           "fault_notifications": "Mostrar avarias do sistema de aquecimento",
-          "notify_warnings_and_maintenance": "Mostrar também avisos e manutenção na notificação do sino"
+          "notify_warnings_and_maintenance": "Mostrar também avisos e manutenção na notificação do sino",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Ativar ou desativar o acesso",
         "description": "Desativar afeta apenas este acesso. As outras ligações continuam em funcionamento. As instalações e as entidades são mantidas. Com o acesso à cloud desativado, uma instalação iCom com um acesso local ativado é lida e controlada por completo através dele.",
         "data": {
-          "enabled": "Acesso ativado"
+          "enabled": "Acesso ativado",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "connection_forget": {
         "title": "Esquecer instalações desselecionadas",
         "description": "Estas instalações estão desativadas para este acesso. As instalações esquecidas deixam de ser listadas aqui e um novo início de sessão já não precisa de as encontrar. Os respetivos dispositivos e entidades permanecem no Home Assistant até os eliminar. Se o gateway foi substituído, mantenha antes a instalação ativada: uma nota de reparação oferece então a possibilidade de a continuar com o seu histórico.",
         "data": {
-          "bindings": "Instalações"
+          "bindings": "Instalações",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "connection_targets": {
         "title": "Instalações e dispositivos",
         "description": "Escolha os destinos que devem utilizar este acesso. Os outros destinos continuam a utilizar as suas ligações de forma independente.",
         "data": {
-          "targets": "Utilizar para"
+          "targets": "Utilizar para",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Frequência de consulta",
         "description": "**Padrão** lê os valores de funcionamento atuais a cada minuto e as definições e os valores de energia a cada 5 minutos. **Poupar a nuvem** duplica estes intervalos. As avarias ativas são verificadas a cada minuto com **Padrão** e a cada dois minutos com **Poupar a nuvem**; as mensagens de manutenção e de informação, por si só, mantêm os 5 minutos.",
         "data": {
-          "polling_profile": "Perfil de consulta"
+          "polling_profile": "Perfil de consulta",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Selecione as instalações e os dispositivos a utilizar através desta ligação à cloud. Os dispositivos configurados anteriormente permanecem listados mesmo quando temporariamente indisponíveis. Ao desselecioná-los, as respetivas consultas param e as entidades são mantidas.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Dispositivos adicionais na cloud"
+          "bacon_device_ids": "Dispositivos adicionais na cloud",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Consulta local",
         "description": "Recursos confirmados: {known}, disponíveis agora: {available}. O intervalo é o objetivo para os valores em direto; os valores mais lentos são lidos com menos frequência. A documentação descreve os intervalos exatos.",
         "data": {
-          "interval": "Intervalo pretendido para valores em tempo real"
+          "interval": "Intervalo pretendido para valores em tempo real",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Até 10 valores deste acesso são lidos a cada 10 segundos em vez de no intervalo habitual; o intervalo da consulta local não se aplica a eles. Só podem ser escolhidas entidades ativadas que mostrem o valor local de um valor em direto, nenhum sinal do controlador. A partir de uma carga de 80 % é necessária uma confirmação; acima de 100 % a escolha é recusada. Enquanto o gateway responder lentamente ou estiver em pausa, ou os pontos de dados estiverem totalmente carregados, os valores são lidos no intervalo habitual. O Home Assistant guarda cada alteração de um valor: valores mais rápidos acrescentam mais linhas à base de dados (recorder); as estatísticas de longo prazo não são afetadas.",
         "data": {
           "enabled": "Ler os valores escolhidos a cada 10 segundos",
-          "entities": "Valores (no máximo 10)"
+          "entities": "Valores (no máximo 10)",
+          "back": "← Voltar sem guardar"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Utilizar valores locais para entidades existentes",
             "description": "Valores adicionais que poderiam ser escolhidos com esta opção ligada: {more_local}. A opção está no menu deste acesso."
           }
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Valores locais para entidades existentes",
         "description": "Enquanto a nuvem funciona, esta opção decide se os sensores existentes usam o valor local de uma grandeza fornecida pelos dois acessos. Sem a nuvem, são sempre usados os valores locais. As definições e o comando continuam a passar pela nuvem, exceto num gateway iCom: com esta opção, uma alteração passa primeiro pelo acesso local, caso contrário primeiro pela nuvem, e a outra via assume-a quando a primeira não a pode aceitar. Os IDs de entidade, os nomes e o histórico permanecem inalterados.",
         "data": {
-          "enabled": "Utilizar valores locais"
+          "enabled": "Utilizar valores locais",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "rescan": {
         "title": "Pesquisar a instalação novamente",
-        "description": "Pesquisa novamente na instalação por componentes e valores, através do acesso à cloud e do acesso local. Utilize esta opção depois de adicionar ou alterar componentes. A pesquisa decorre na próxima atualização regular e dentro dos limites habituais de pedidos; nunca remove uma entidade e os valores que não voltar a encontrar mantêm-se como estão."
+        "description": "Pesquisa novamente na instalação por componentes e valores, através do acesso à cloud e do acesso local. Utilize esta opção depois de adicionar ou alterar componentes. A pesquisa decorre na próxima atualização regular e dentro dos limites habituais de pedidos; nunca remove uma entidade e os valores que não voltar a encontrar mantêm-se como estão.",
+        "data": {
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
       },
       "recordings": {
         "title": "Registos da instalação",
         "description": "A bomba de calor regista a energia, os arranques e o tempo de funcionamento por hora. A integração mostra-os como entidades e pode importar os valores horários para as estatísticas de longo prazo (painel de energia, cartões de estatísticas). Séries encontradas: {series}, importadas: {imported}.",
         "data": {
           "recordings_import": "Importar os valores horários para as estatísticas de longo prazo",
-          "delete_statistics": "Eliminar as estatísticas importadas"
+          "delete_statistics": "Eliminar as estatísticas importadas",
+          "back": "← Voltar sem guardar"
         },
         "data_description": {
           "recordings_import": "No painel de energia use estas estatísticas ou as entidades dos contadores, não ambas. Ao desativar, o que foi importado mantém-se.",
-          "delete_statistics": "A página seguinte pede uma confirmação."
+          "delete_statistics": "A página seguinte pede uma confirmação.",
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Componentes da instalação",
         "description": "As instalações desta entrada comunicam estes componentes:\n\n{components}\n\nCom **Mostrar componentes como dispositivos** ativado, cada componente recebe um dispositivo próprio, ligado através do dispositivo do gateway. Estes dispositivos não têm entidades; cada entidade permanece no dispositivo do gateway. Desativar remove novamente estes dispositivos; se for reativado no prazo de 30 dias, mantêm os seus nomes e áreas. A lista e os nomes dos dispositivos seguem o idioma do servidor do Home Assistant.",
         "data": {
-          "component_devices": "Mostrar componentes como dispositivos"
+          "component_devices": "Mostrar componentes como dispositivos",
+          "back": "← Voltar sem guardar"
         },
         "data_description": {
-          "component_devices": "Desativado por predefinição. Um componente comunicado mais tarde recebe o seu dispositivo quando aparecer. Um dispositivo que eliminar volta no próximo arranque enquanto isto estiver ativado."
+          "component_devices": "Desativado por predefinição. Um componente comunicado mais tarde recebe o seu dispositivo quando aparecer. Um dispositivo que eliminar volta no próximo arranque enquanto isto estiver ativado.",
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Permitir a autenticação antes de um início",
           "wallbox_authentication_name": "Nome de autenticação (opcional)",
-          "wallbox_history": "Ler o histórico de carregamento"
+          "wallbox_history": "Ler o histórico de carregamento",
+          "back": "← Voltar sem guardar"
         },
         "data_description": {
           "wallbox_authentication": "Desativado por predefinição. A partir do software 5.1.0 um arranque autentica-se primeiro; com software mais antigo o arranque é enviado sozinho.",
           "wallbox_authentication_name": "O nome que a aplicação do fabricante usa para a autenticação; pode ficar vazio.",
-          "wallbox_history": "Desativado por predefinição. Aproximadamente a cada 30 minutos (a cada 60 minutos no perfil económico para a nuvem) são lidos o último carregamento (início, fim, duração, energia) e a energia deste mês da rede e do solar. Nomes de cartões, utilizadores ou de autenticação nunca são lidos."
+          "wallbox_history": "Desativado por predefinição. Aproximadamente a cada 30 minutos (a cada 60 minutos no perfil económico para a nuvem) são lidos o último carregamento (início, fim, duração, energia) e a energia deste mês da rede e do solar. Nomes de cartões, utilizadores ou de autenticação nunca são lidos.",
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "wallbox_choice": {

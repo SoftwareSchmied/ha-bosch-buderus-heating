@@ -673,6 +673,12 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             },
         )
 
+    def _form_left(self, step_id: str) -> None:
+        if step_id == "connection_discover":
+            # The next search asks the cloud again.
+            self._selection_discovery = None
+        super()._form_left(step_id)
+
     async def async_step_connection_discover_retry(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
