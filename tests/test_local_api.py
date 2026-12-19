@@ -98,9 +98,9 @@ def test_catalog_matches_pinned_independent_source_inventory():
     assert FIXTURE["source_commit"] == SOURCE_COMMIT
     assert FIXTURE["source_sha256"] == SOURCE_SHA256
     assert {d.template for d in CATALOG} == set(FIXTURE["templates"])
-    assert len(CATALOG) == 261
-    assert len({s for d in CATALOG for s in d.response_schemas}) == 21
-    assert sum(len(row) for row in _address_domains()) == 1287
+    assert len(CATALOG) == 264
+    assert len({s for d in CATALOG for s in d.response_schemas}) == 22
+    assert sum(len(row) for row in _address_domains()) == 1289
 
 
 def _address_domains():
@@ -153,7 +153,8 @@ def test_official_response_variants_preserve_source_and_metadata(row):
     assert observation.can_write is False
     assert observation.context == CONTEXT
     assert observation.observed_at == NOW and observation.observed_monotonic == 4.25
-    assert observation.reported_writeable == bool(row["response"]["writeable"])
+    # v16 leaves the flag out on a folder (refEnum): not writeable.
+    assert observation.reported_writeable == bool(row["response"].get("writeable", 0))
     assert row["response"]["id"] not in repr(observation)
     assert isinstance(observation.document, dict) is False
 
@@ -609,56 +610,90 @@ def test_mismatched_or_forged_request_contract_is_rejected():
         )
 
 
+def test_every_operation_has_a_source_example():
+    # v16 documents an example for every read operation (v15 lacked eight,
+    # which this module answered synthetically).
+    assert {row["template"] for row in EXAMPLES} == {d.template for d in CATALOG}
+
+
+def test_the_first_refrigerant_circuit_has_its_own_template():
+    # v16: hs1 is a path of its own with the states of the gateways; the
+    # template of the other circuits no longer lists hs1.
+    request = request_for_path("/heatSources/hs1/refrigerant/status")
+    assert request.definition.template == "/heatSources/hs1/refrigerant/status"
+    other = request_for_path("/heatSources/hs2/refrigerant/status")
+    assert other.definition.template == (
+        "/heatSources/{heatSourceId}/refrigerant/status"
+    )
+
+
 @pytest.mark.parametrize(
-    "template,path,value",
+    "state",
     [
-        ("/gateway/eth/mac", "/gateway/eth/mac", "00:00:00:00:00:00"),
-        ("/gateway/wifi/mac", "/gateway/wifi/mac", "00:00:00:00:00:00"),
-        (
-            "/heatingCircuits/{heatingCircuitId}/openWindowDetection/status",
-            "/heatingCircuits/hc4/openWindowDetection/status",
-            "closed",
-        ),
-        (
-            "/zones/{zoneId}/cooling/manualRoomSetpoint",
-            "/zones/zone16/cooling/manualRoomSetpoint",
-            24,
-        ),
-        (
-            "/zones/{zoneId}/cooling/temporaryRoomSetpoint",
-            "/zones/zone16/cooling/temporaryRoomSetpoint",
-            24,
-        ),
-        (
-            "/zones/{zoneId}/currentRoomSetpoint",
-            "/zones/zone16/currentRoomSetpoint",
-            20,
-        ),
-        (
-            "/zones/{zoneId}/heating/manualRoomSetpoint",
-            "/zones/zone16/heating/manualRoomSetpoint",
-            20,
-        ),
-        (
-            "/zones/{zoneId}/heating/temporaryRoomSetpoint",
-            "/zones/zone16/heating/temporaryRoomSetpoint",
-            20,
-        ),
+        {"OFF_COOL": 90, "OFF_HEAT": 0},
+        [{"OFF_COOL": 90}, {"OFF_HEAT": 0}],
+        [{"OFF_COOL": 90, "OFF_HEAT": 0}],
     ],
+    ids=["map", "list", "list_of_one_map"],
 )
-def test_operations_without_source_examples_have_explicit_synthetic_responses(
-    template, path, value
-):
-    assert template not in {row["template"] for row in EXAMPLES}
-    raw = {
-        "id": path,
-        "type": "stringValue" if isinstance(value, str) else "floatValue",
-        "writeable": 0,
-        "value": value,
-    }
-    observation = read(raw)
-    assert observation.request.definition.template == template
-    assert observation.data.value == value
+def test_signal_states_are_read_as_one_map_or_as_a_list(state):
+    # v16 documents one map (SignalValue); gateways that send the list of v15
+    # keep their signals.
+    raw = scalar(
+        "/signals/SC.HC1.FlowTempSetp", type="integerValue", value=90, state=state
+    )
+    result = read(raw).data
+    assert result.matched_states == ("OFF_COOL",)
+    assert DataIssue.UNDECLARED_VALUE not in result.issues
+
+
+def test_duplicate_signal_states_in_a_list_stay_rejected():
+    raw = scalar(
+        "/signals/SC.HC1.FlowTempSetp",
+        type="integerValue",
+        value=1,
+        state=[{"OFF": 0}, {"OFF": 1}],
+    )
+    with pytest.raises(LocalResourceError, match="invalid_metadata"):
+        read(raw)
+
+
+def test_allowed_values_in_another_spelling_keep_a_readable_value():
+    # v16 lists activeDhw where v15 listed activeDHW; a gateway that still
+    # reports the old spelling keeps its reading, marked as undeclared.
+    raw = example("/heatSources/emStatus")
+    raw["allowedValues"] = ["notConnected", "inactive", "activeCh", "activeDHW"]
+    raw["value"] = "activeCh"
+    result = read(raw).data
+    assert result.value == "activeCh"
+    assert result.issues == (DataIssue.UNDECLARED_VALUE,)
+
+
+def test_an_unlisted_device_assignment_is_read_and_marked():
+    # v16 lists the circuits a radio device may be assigned to; the
+    # assignment is no setting of this integration, so a further value is
+    # read as before and marked.
+    raw = example("/devices/rhc/assignedTo")
+    raw["value"] = "hc5"
+    result = read(raw).data
+    assert result.value == "hc5"
+    assert result.issues == (DataIssue.UNDECLARED_VALUE,)
+
+
+def test_an_unlisted_value_of_a_setting_stays_rejected():
+    raw = example("/zones/zone1/heating/operationMode")
+    raw["value"] = "future-mode"
+    with pytest.raises(LocalResourceError, match="invalid_schema"):
+        read(raw)
+
+
+def test_a_numeric_update_module_id_is_still_read():
+    # v15 allowed a number, v16 documents text.
+    raw = example("/gateway/update/report")
+    raw["values"][0]["moduleId"] = 7
+    result = read(raw).data
+    assert isinstance(result, UpdateReport)
+    assert result.modules[0].module_id == 7
 
 
 @pytest.mark.parametrize(

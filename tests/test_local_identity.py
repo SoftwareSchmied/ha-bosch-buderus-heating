@@ -668,11 +668,19 @@ VENDOR_ROUNDED = 5.703731019068751e21
 def test_the_vendor_example_number_compares_alike_on_both_sides():
     """Local (Decimal, then a whole number) and cloud (float) both leave it
     out: a rounded number neither proves nor contradicts."""
+    import json
     from decimal import Decimal
 
     from tests.test_local_api import example, read
 
-    local = read(example("/system/basicInfo")).data
+    # The number as the v15 example sent it (v16 gives all digits as text).
+    raw = example("/system/basicInfo")
+    row = next(r for r in raw["values"] if (r["Tok"], r["Id"]) == ("8", "8"))
+    row["ModuleSerialNumber"] = "REPLACE_SERIAL"
+    body = (
+        json.dumps(raw).encode().replace(b'"REPLACE_SERIAL"', b"5.703731019068751e+21")
+    )
+    local = read(body, path="/system/basicInfo").data
     assert isinstance(local, SystemInfo)
     indoor = next(m for m in local.modules if (m.token, m.id) == ("8", "8"))
     assert indoor.serial_number == int(Decimal("5.703731019068751e+21"))

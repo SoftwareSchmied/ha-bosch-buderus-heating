@@ -23,23 +23,17 @@ EXAMPLES = json.loads(
         encoding="utf-8"
     )
 )["examples"]
-VENTILATION = "/ventilation/{ventilationZoneId}/sensors/"
 
-# Deviations of the pinned specification (commit 78e36b3) and their handling.
+# Deviations of the pinned specification (commit 9b27821, v16.00.01) and their
+# handling. v16 corrected the misspelled unit of the supply fan speed and
+# declares the markers of the ventilation temperatures, so they are no longer
+# listed here (tests/test_local_api.py keeps a misspelled unit unused).
 KNOWN = {
-    # Misspelled unit; kept on the reading but never used as a measurement.
-    ("unit", VENTILATION + "supplyFanRotation", 'rpm"'),
     # Example value outside its own allowedValues; text is shown as reported.
     ("allowed_value", "/devices/{deviceId}/type", "XLOW_RF"),
     # A tenth of the declared marker -32768: recognized as a marker.
     ("temperature", "/heatSources/returnTemperature", "tenth_of_marker"),
     ("temperature", "/heatSources/{heatSourceId}/returnFlowTemp", "tenth_of_marker"),
-    # Marker without a declared state; the local-only ventilation sensors
-    # treat it as a marker and show no value (tests/test_local_only.py).
-    ("temperature", VENTILATION + "exhaustTemp", "undeclared_marker"),
-    ("temperature", VENTILATION + "extractTemp", "undeclared_marker"),
-    ("temperature", VENTILATION + "outdoorTemp", "undeclared_marker"),
-    ("temperature", VENTILATION + "supplyTemp", "undeclared_marker"),
 }
 
 
@@ -56,7 +50,30 @@ def test_tenth_of_marker_examples_are_never_shown_as_temperatures(template) -> N
     assert local(row["response"]).status is ValueStatus.STATE_MARKER
 
 
-def test_misspelled_unit_is_never_used_as_a_measurement() -> None:
-    ((_, template, _),) = [item for item in KNOWN if item[0] == "unit"]
-    (row,) = [r for r in EXAMPLES if r["template"] == template]
-    assert local(row["response"]).status is ValueStatus.UNKNOWN_UNIT
+@pytest.mark.parametrize(
+    ("name", "marker"),
+    [
+        ("sensors/exhaustTemp", -32768),
+        ("sensors/extractTemp", 32767),
+        ("sensors/outdoorTemp", -32768),
+        ("sensors/supplyTemp", 32767),
+        ("sensors/internalHumidity", 255),
+        ("sensors/externalHumidity", 255),
+        ("maxRelativeHumidity", 255),
+        ("sensors/internalAirQuality", 65535),
+        ("sensors/externalAirQuality", 65535),
+        ("maxIndoorAirQuality", 65535),
+    ],
+)
+def test_declared_ventilation_markers_are_error_values(name, marker) -> None:
+    """v16 declares the markers of the ventilation readings (open/short,
+    invalid): a reading of the marker is an error value, never a number."""
+    (row,) = [
+        r
+        for r in EXAMPLES
+        if r["template"] == "/ventilation/{ventilationZoneId}/" + name
+    ]
+    assert marker in [v for state in row["response"]["state"] for v in state.values()]
+    assert local(row["response"]).status is ValueStatus.VALID
+    reading = {**row["response"], "value": marker}
+    assert local(reading).status is ValueStatus.STATE_MARKER

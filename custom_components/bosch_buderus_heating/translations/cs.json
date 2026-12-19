@@ -3891,6 +3891,13 @@
           "completed": "Dokončeno"
         }
       },
+      "internet_time_status": {
+        "name": "Stav internetového času",
+        "state": {
+          "not_available": "Není k dispozici",
+          "available": "K dispozici"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Aktuální stav topení/chlazení",
         "state": {

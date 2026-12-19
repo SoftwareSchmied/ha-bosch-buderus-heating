@@ -3891,6 +3891,13 @@
           "completed": "Valmis"
         }
       },
+      "internet_time_status": {
+        "name": "Internet-ajan tila",
+        "state": {
+          "not_available": "Ei saatavilla",
+          "available": "Saatavilla"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Nykyinen lämmitys-/jäähdytystila",
         "state": {

@@ -3891,6 +3891,13 @@
           "completed": "Slutförd"
         }
       },
+      "internet_time_status": {
+        "name": "Status för internettid",
+        "state": {
+          "not_available": "Inte tillgänglig",
+          "available": "Tillgänglig"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Aktuell värme-/kylstatus",
         "state": {

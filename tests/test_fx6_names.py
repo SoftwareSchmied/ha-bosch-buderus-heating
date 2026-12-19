@@ -54,6 +54,9 @@ SPEC_PATHS = (
     "/devices/device1/actuatorModulation",
     "/devices/device1/actuatorPower",
 )
+# Documented readings named after 0.9.4 (v16 of the specification): no names
+# of before.
+NEW_SPEC_PATHS = ("/gateway/dataProcessing/progress", "/gateway/internetTimeStatus")
 AUXILIARY_HEATER_MODE = "/heatSources/additionalHeater/operationMode"
 # The cloud names of these paths in 0.9.3 and 0.9.4, per language.
 NAMES_BEFORE = json.loads(
@@ -66,14 +69,14 @@ NAMES_BEFORE = json.loads(
 def test_every_documented_reading_is_listed() -> None:
     covered = {
         definition.key
-        for path in SPEC_PATHS
+        for path in (*SPEC_PATHS, *NEW_SPEC_PATHS)
         if (definition := local_only.named_spec(path)) is not None
     }
     assert covered == {definition.key for definition in local_only.NAMED_SPEC_READINGS}
 
 
 @pytest.mark.parametrize("language", sorted(i18n.LANGUAGES))
-@pytest.mark.parametrize("path", SPEC_PATHS)
+@pytest.mark.parametrize("path", (*SPEC_PATHS, *NEW_SPEC_PATHS))
 def test_cloud_and_local_access_name_a_reading_alike(path: str, language: str) -> None:
     definition = local_only.named_spec(path)
     assert definition is not None

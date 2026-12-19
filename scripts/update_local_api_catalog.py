@@ -1,4 +1,9 @@
-"""Extract reviewed K40 API facts and examples from the pinned OpenAPI source."""
+"""Extract reviewed K40 API facts and examples from the pinned OpenAPI source.
+
+The source is ``openapi/k40-local.yaml`` of bosch-home-comfort/api-docs at the
+pinned commit (Open Local API, ``info.version`` v16.00.01). Before v16 the
+file was ``openapi/k-40-rf.yaml`` (v15.00.01, commit 78e36b3).
+"""
 
 from __future__ import annotations
 
@@ -11,8 +16,28 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMIT = "78e36b3b57e11ac6266558acba96c13bee88ceff"
-SOURCE_SHA256 = "ee7f17d9b783e4722b82e9c141dd63f1bc717c13c04bb435bfb2a7989323fb93"
+COMMIT = "9b278213c8bdde530615a903338874babcdb5d71"
+SOURCE_SHA256 = "e0ee6627aee16b7a6ebcb56cd79723a4c8d2deb43cbf22d19a35946f7cf825b5"
+SOURCE_FILE = "openapi/k40-local.yaml"
+# Read operations of the pinned source (folders excluded, see _folder).
+OPERATION_COUNT = 264
+# v16 renamed the tags; the reviewed group names stay, so the schema keys of
+# stored local schedules keep matching (tests/test_local_polling.py).
+GROUPS = {
+    "Devices": "devices",
+    "Domestic Hot Water Circuits": "dhw circuits",
+    "Gateway": "gateway",
+    "Heat Sources": "heat sources",
+    "Heating Circuits": "heating circuits",
+    "Notifications": "notifications",
+    "Pool": "pool",
+    "Recordings": "recordings",
+    "Signals": "signals",
+    "Solar Circuits": "solar circuits",
+    "System": "system",
+    "Ventilation": "ventilation",
+    "Zones": "zones",
+}
 ANNOTATIONS = {"description", "example", "readOnly", "title"}
 FACETS = {
     "$ref",
@@ -89,6 +114,20 @@ _OPERATION_KEYS |= {"parameters", "externalDocs"}
 # Kept only when present, so the pinned facts stay unchanged.
 _OPTIONAL_PARAMETER_FACTS = ("style", "explode", "allowEmptyValue", "deprecated")
 _OPTIONAL_OPERATION_FACTS = ("deprecated", "security")
+
+
+def _folder(content):
+    """A folder: its only answer is the reference list of its children.
+
+    v16 documents every folder (``refEnum``) of the resource tree. The
+    integration reads leaves only and finds them with its own candidates,
+    never by walking folders, so folders are no read operations of the
+    catalog.
+    """
+    schema = content.get("schema") if isinstance(content, dict) else None
+    return isinstance(schema, dict) and schema == {
+        "$ref": "#/components/schemas/RefEnum"
+    }
 
 
 def _check_known(schema):
@@ -174,6 +213,12 @@ def _extract(spec, unknown):
                 f"path {path} parameter {facts.get('name')}",
             )
             parameters.append(facts)
+        if _folder(
+            ((get.get("responses") or {}).get("200") or {})
+            .get("content", {})
+            .get("application/json")
+        ):
+            continue
         if tolerant:
             content = (
                 ((get.get("responses") or {}).get("200") or {}).get("content") or {}
@@ -188,7 +233,7 @@ def _extract(spec, unknown):
             content = get["responses"]["200"]["content"]["application/json"]
             tags = get["tags"]
         operations[path] = {
-            "group": tags[0],
+            "group": GROUPS.get(tags[0], tags[0]),
             "parameters": parameters,
             "response": schema_facts(
                 content["schema"], unknown, f"path {path} response"
@@ -223,7 +268,7 @@ def main():
     )
     spec = yaml.safe_load(raw)
     schemas, operations, examples = extract(spec)
-    assert len(operations) == 261
+    assert len(operations) == OPERATION_COUNT
     header = (
         '"""Reviewed API facts. Rebuild with scripts/update_local_api_catalog.py.\n\n'
         "Adapted from Bosch Thermotechnik GmbH (2026), Apache-2.0.\n"

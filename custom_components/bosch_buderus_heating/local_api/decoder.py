@@ -49,7 +49,7 @@ from .models import (
     UpdateStatus,
     ValueArray,
 )
-from .schema import is_number, iso_datetime, matches, read_only
+from .schema import is_number, iso_datetime, matches, setting
 
 # Preserve the reported unit; normalization/conversion belongs to later adapters.
 _UNITS = frozenset(
@@ -378,14 +378,15 @@ def decode_resource(
     document = response_for_validation(payload)
     undeclared = False
     if not matches(document, schema):
-        # A value of a readable resource that the pinned schema does not list
-        # yet (a later firmware): read and marked, as by the cloud. A setting
-        # keeps the strict list.
+        # A value of a resource that is no setting and that the pinned schema
+        # does not list yet (a later firmware, or a list the specification
+        # added later, such as the radio device assignment in v16): read and
+        # marked, as by the cloud. A setting keeps the strict list.
         kind = payload.get("type")
         if (
             not isinstance(kind, str)
             or kind not in _SCALAR_TYPES
-            or not read_only(schema)
+            or setting(schema)
             or not matches(document, schema, open_value=True)
         ):
             raise LocalResourceError(Problem.INVALID_SCHEMA)
@@ -399,7 +400,8 @@ def decode_resource(
         observed_at,
         observed_monotonic,
         payload["type"],
-        bool(payload["writeable"]),
+        # v16 no longer requires the flag on a folder (refEnum): not writeable.
+        bool(payload.get("writeable", 0)),
         bool(payload["recordable"]) if "recordable" in payload else None,
         data,
         _object(payload),

@@ -3891,6 +3891,13 @@
           "completed": "Dovršeno"
         }
       },
+      "internet_time_status": {
+        "name": "Stanje internetskog vremena",
+        "state": {
+          "not_available": "Nije dostupno",
+          "available": "Dostupno"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Trenutno stanje grijanja/hlađenja",
         "state": {

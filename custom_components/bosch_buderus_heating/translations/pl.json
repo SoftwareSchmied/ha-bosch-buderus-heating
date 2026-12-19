@@ -3891,6 +3891,13 @@
           "completed": "Zakończono"
         }
       },
+      "internet_time_status": {
+        "name": "Stan czasu z internetu",
+        "state": {
+          "not_available": "Niedostępny",
+          "available": "Dostępny"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Bieżący stan grzania/chłodzenia",
         "state": {

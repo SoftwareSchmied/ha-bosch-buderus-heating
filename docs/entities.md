@@ -1590,6 +1590,12 @@ keeps the cloud's entity, as before, and has the same name from the cloud and
 from the local access (*Power Guard* and *Smart Function* stay product names
 in every language). Existing entities keep their entity IDs.
 
+Two readings of the gateway are disabled diagnostic entities of the local
+access, only where the gateway answers them: *Data processing progress* (in
+percent) and *Internet time status* (*Available* or *Not available*: whether
+the gateway has the time from the internet). The cloud refuses the internet
+time status; where the cloud offers one of them, its entity stays.
+
 Two refrigerant circuit names say what the sensors measure,
 also where the controller's wording differs. The Info menu calls TR3 and
 TR4 *Verflüssigertemp. Heizung* and *Verflüssigertemp. Kühlung*; the API
