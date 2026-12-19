@@ -164,8 +164,8 @@ def _signal_state(payload: dict[str, Any]) -> dict[str, Any]:
 
     v16 describes the states of a signal as one map (``SignalValue``), v15
     as a list of single entries, as for every other number. Both forms are
-    read; the validation copy joins a list into one map. Duplicate names stay
-    for the decoder, which rejects them.
+    read, for number and text signals alike; the validation copy joins a list
+    into one map. Duplicate names stay for the decoder, which rejects them.
     """
     state = payload.get("state")
     if not isinstance(state, list) or not all(isinstance(row, dict) for row in state):
@@ -208,8 +208,8 @@ def response_for_validation(payload: dict[str, Any]) -> dict[str, Any]:
     """Return a schema-shaped copy without changing the received document.
 
     Numeric state maps occur both directly and inside the documented list;
-    a controller signal is checked with one map (v16), every other number
-    with the list.
+    a controller signal (number or text) is checked with one map (v16),
+    every other number with the list.
     Update reports may spell moduleId as module_id. Rows of reference lists,
     system information and fault lists may carry fields a later firmware adds;
     those fields are left out of the validation copy only. A module row may
@@ -221,7 +221,7 @@ def response_for_validation(payload: dict[str, Any]) -> dict[str, Any]:
         return _without_extra_row_keys(payload)
     if payload.get("type") == "yRecordingExtended":
         return _recording_for_validation(payload)
-    if payload.get("type") in ("floatValue", "integerValue") and str(
+    if payload.get("type") in ("floatValue", "integerValue", "stringValue") and str(
         payload.get("id", "")
     ).startswith("/signals/"):
         return _signal_state(payload)

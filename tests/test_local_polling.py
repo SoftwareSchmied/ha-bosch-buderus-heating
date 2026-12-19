@@ -35,6 +35,8 @@ from custom_components.bosch_buderus_heating.local_polling.planner import (
     PollPlanner,
 )
 from custom_components.bosch_buderus_heating.local_polling.policy import (
+    SLICE_PAUSE,
+    SLICE_SECONDS,
     PollClass,
     candidates,
     category,
@@ -1088,12 +1090,56 @@ def test_the_probe_after_a_pause_brings_only_the_first_reading_forward():
     planner.probe(200)
     assert records[first.target].due == 200
     assert (records[second.target].due, records[searched.target].due) == (605, 300)
-    # Something is due: nothing moves.
+    # Something is due that a pick can start (here a search read, the
+    # search does not pause): nothing moves.
     records[first.target].due = 600
     planner.probe(300)
     assert [r.due for r in records.values()] == [600, 605, 300]
+    assert planner.pick(300).request == searched
+    planner.abandon(planner.inflight[searched.target])
     # Explicit work comes first.
     records[searched.target].due = 900
     planner.explicit((second,), 400)
     planner.probe(400)
     assert [r.due for r in records.values()] == [600, 605, 900]
+
+
+@pytest.mark.parametrize("slice_ran_out", [False, True])
+def test_the_probe_ignores_a_search_read_while_the_search_pauses(slice_ran_out):
+    """Review B4: a reading not confirmed yet that falls due while the search
+    pauses between two slices (for example the retry of a search read that
+    ran into a timeout and paused the access) cannot start; the probe still
+    brings the confirmed reading forward, so the access does not stay paused
+    until the search pause ends. A slice whose time ran out counts as
+    paused, as the next pick finds."""
+    inventory = ResourceInventory(CONTEXT.identity, 900)
+    planner = PollPlanner(inventory, 0)
+    no_discovery(planner)
+    confirmed, searched = (
+        request_for_path(f"/heatingCircuits/hc{number}/currentRoomSetpoint")
+        for number in (1, 2)
+    )
+    inventory.add(confirmed, 0)
+    inventory.accept(success(confirmed, 0), 0)
+    inventory.add(searched, 0)
+    records = inventory.records
+    records[confirmed.target].due, records[searched.target].due = 900, 100
+    now = 200.0
+    if slice_ran_out:
+        planner.slice_started = now - SLICE_SECONDS - 1
+    else:
+        planner.discovery_pause_until = 400
+    planner.probe(now)
+    assert records[confirmed.target].due == now
+    assert records[searched.target].due == 100
+    assert now < planner.discovery_pause_until <= now + SLICE_PAUSE
+    work = planner.pick(now)
+    assert work is not None and work.request == confirmed
+    assert work.lane is Lane.REGULAR
+    # When the search pause ends, the search read can start again: the probe
+    # brings nothing forward.
+    planner.abandon(work)
+    records[confirmed.target].due = 900
+    end = planner.discovery_pause_until
+    planner.probe(end)
+    assert records[confirmed.target].due == 900
