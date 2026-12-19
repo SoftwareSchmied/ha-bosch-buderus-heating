@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Configure dialog: one step back from a settings form:** every settings form opened from a menu of **Configure** now ends with the switch **← Back without saving**: **Notifications**, **Search the system again**, **Plant recordings**, **System components**, **Wallbox** and, under **Connections →** an access, **Switch access on or off**, **Use for systems and devices**, **Polling frequency**, **Forget deselected systems**, **Search and select devices**, **Local polling frequency and status**, **Fast reads (10 s)** and **Use local values for existing entities**. Switched on, the button of the form returns to the menu it was opened from (with several wallboxes to their list), and nothing is saved; before, a form could only be saved or the whole dialog closed with X. Home Assistant's dialog has no back button of its own, and Esc is handled by Home Assistant itself: it never goes one step back, and depending on the version it does nothing or closes the dialog in the main menu. The pages of a setup or a sign-in keep their own way through. The switch is translated into all languages of the integration. I tested this with simulated answers.
+
 ## [0.9.5-beta.3] - 2026-12-18
 
 > [!IMPORTANT]

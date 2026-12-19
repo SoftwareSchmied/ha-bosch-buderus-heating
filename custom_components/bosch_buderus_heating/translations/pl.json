@@ -307,7 +307,11 @@
         "description": "Usterki instalacji grzewczej pojawiają się pod dzwonkiem w Home Assistant. Przy wielu instalacjach wybierz te, dla których chcesz otrzymywać powiadomienia. Powiadomienia i ich odrzucenia są wspólne dla wszystkich użytkowników. Ich tekst używa języka systemu. Odrzucenie powiadomienia nie potwierdza usterki na urządzeniu. Nowe lub poważniejsze usterki pojawiają się ponownie. Zmiany obowiązują natychmiast.",
         "data": {
           "fault_notifications": "Pokazuj usterki instalacji grzewczej",
-          "notify_warnings_and_maintenance": "Pokazuj także ostrzeżenia i konserwację w powiadomieniu pod dzwonkiem"
+          "notify_warnings_and_maintenance": "Pokazuj także ostrzeżenia i konserwację w powiadomieniu pod dzwonkiem",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Włącz lub wyłącz dostęp",
         "description": "Wyłączenie dotyczy tylko tego dostępu. Pozostałe połączenia nadal działają. Instalacje i encje są zachowane. Gdy dostęp przez chmurę jest wyłączony, instalacja iCom z włączonym dostępem lokalnym jest w pełni odczytywana i sterowana przez niego.",
         "data": {
-          "enabled": "Dostęp włączony"
+          "enabled": "Dostęp włączony",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_forget": {
         "title": "Zapomnij odznaczone instalacje",
         "description": "Te instalacje są wyłączone dla tego dostępu. Zapomniane instalacje nie są już tu wymieniane, a nowe logowanie nie musi ich już znajdować. Ich urządzenia i encje pozostają w Home Assistant, dopóki ich nie usuniesz. Jeśli bramka została wymieniona, pozostaw instalację włączoną: naprawa zaproponuje wtedy kontynuowanie jej z historią.",
         "data": {
-          "bindings": "Instalacje"
+          "bindings": "Instalacje",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_targets": {
         "title": "Instalacje i urządzenia",
         "description": "Wybierz cele, które mają używać tego dostępu. Pozostałe cele nadal używają swoich połączeń niezależnie.",
         "data": {
-          "targets": "Używaj dla"
+          "targets": "Używaj dla",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Częstotliwość odpytywania",
         "description": "**Standardowy** odczytuje bieżące wartości pracy co minutę, a ustawienia i wartości energii co 5 minut. **Oszczędny dla chmury** podwaja te odstępy. Aktywne usterki są sprawdzane co minutę w profilu **Standardowy** i co dwie minuty w profilu **Oszczędny dla chmury**; same komunikaty konserwacyjne i informacyjne zachowują 5 minut.",
         "data": {
-          "polling_profile": "Profil odpytywania"
+          "polling_profile": "Profil odpytywania",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Wybierz instalacje i urządzenia, które mają być używane przez to połączenie z chmurą. Wcześniej skonfigurowane urządzenia pozostają na liście, nawet gdy są tymczasowo niedostępne. Odznaczenie zatrzymuje ich odpytywanie i zachowuje ich encje.",
         "data": {
           "gateway_ids": "Bramki",
-          "bacon_device_ids": "Dodatkowe urządzenia w chmurze"
+          "bacon_device_ids": "Dodatkowe urządzenia w chmurze",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Odpytywanie lokalne",
         "description": "Potwierdzone zasoby: {known}, obecnie dostępne: {available}. Interwał jest celem dla bieżących wartości; wolniejsze wartości są odczytywane rzadziej. Dokładne odstępy opisuje dokumentacja.",
         "data": {
-          "interval": "Docelowy odstęp dla wartości bieżących"
+          "interval": "Docelowy odstęp dla wartości bieżących",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Do 10 wartości tego dostępu jest odczytywanych co 10 sekund zamiast w zwykłym odstępie; odstęp lokalnego odpytywania ich nie dotyczy. Można wybrać tylko włączone encje, które pokazują lokalną wartość bieżącego odczytu, bez sygnałów regulatora. Od 80 % obciążenia potrzebne jest potwierdzenie; powyżej 100 % wybór jest odrzucany. Dopóki bramka odpowiada wolno lub robi przerwę albo punkty danych są w pełni obciążone, wartości są odczytywane w zwykłym odstępie. Home Assistant zapisuje każdą zmianę wartości: szybsze wartości dodają więcej wierszy do bazy danych (recorder); statystyki długoterminowe się nie zmieniają.",
         "data": {
           "enabled": "Odczytuj wybrane wartości co 10 sekund",
-          "entities": "Wartości (najwyżej 10)"
+          "entities": "Wartości (najwyżej 10)",
+          "back": "← Wstecz bez zapisywania"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Używaj wartości lokalnych dla istniejących encji",
             "description": "Dodatkowe wartości do wyboru po włączeniu tej opcji: {more_local}. Opcja znajduje się w menu tego dostępu."
           }
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Wartości lokalne dla istniejących encji",
         "description": "Dopóki chmura działa, ta opcja decyduje, czy istniejące czujniki używają lokalnej wartości wielkości dostarczanej przez oba dostępy. Bez chmury zawsze używane są wartości lokalne. Ustawienia i sterowanie nadal przechodzą przez chmurę, z wyjątkiem bramy iCom: przy tej opcji zmiana idzie najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę, a druga droga przejmuje ją, gdy pierwsza nie może jej przyjąć. Identyfikatory encji, nazwy i historia pozostają bez zmian.",
         "data": {
-          "enabled": "Używaj wartości lokalnych"
+          "enabled": "Używaj wartości lokalnych",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "rescan": {
         "title": "Wyszukaj instalację ponownie",
-        "description": "Wyszukuje w instalacji jeszcze raz części i odczyty, przez dostęp przez chmurę i dostęp lokalny. Użyj tego po dodaniu lub zmianie komponentów. Wyszukiwanie odbywa się przy następnej regularnej aktualizacji i w zwykłych limitach żądań; nigdy nie usuwa encji, a odczyty, których nie znajdzie ponownie, pozostają bez zmian."
+        "description": "Wyszukuje w instalacji jeszcze raz części i odczyty, przez dostęp przez chmurę i dostęp lokalny. Użyj tego po dodaniu lub zmianie komponentów. Wyszukiwanie odbywa się przy następnej regularnej aktualizacji i w zwykłych limitach żądań; nigdy nie usuwa encji, a odczyty, których nie znajdzie ponownie, pozostają bez zmian.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "recordings": {
         "title": "Zapisy instalacji",
         "description": "Pompa ciepła zapisuje energię, uruchomienia i czas pracy co godzinę. Integracja pokazuje je jako encje i może przenieść wartości godzinowe do statystyk długoterminowych (panel energii, karty statystyk). Znalezione serie: {series}, przeniesione: {imported}.",
         "data": {
           "recordings_import": "Przenieś wartości godzinowe do statystyk długoterminowych",
-          "delete_statistics": "Usuń przeniesione statystyki"
+          "delete_statistics": "Usuń przeniesione statystyki",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
           "recordings_import": "W panelu energii używaj albo tych statystyk, albo encji liczników, nie obu. Po wyłączeniu przeniesione dane pozostają.",
-          "delete_statistics": "Następna strona prosi o potwierdzenie."
+          "delete_statistics": "Następna strona prosi o potwierdzenie.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Komponenty instalacji",
         "description": "Instalacje tego wpisu zgłaszają następujące komponenty:\n\n{components}\n\nGdy **Pokaż komponenty jako urządzenia** jest włączone, każdy komponent otrzymuje własne urządzenie, połączone przez urządzenie bramki. Te urządzenia nie mają encji; każda encja pozostaje przy urządzeniu bramki. Wyłączenie ponownie usuwa te urządzenia; po ponownym włączeniu w ciągu 30 dni zachowują swoje nazwy i obszary. Lista i nazwy urządzeń są w języku serwera Home Assistant.",
         "data": {
-          "component_devices": "Pokaż komponenty jako urządzenia"
+          "component_devices": "Pokaż komponenty jako urządzenia",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
-          "component_devices": "Domyślnie wyłączone. Komponent zgłoszony później otrzymuje swoje urządzenie, gdy się pojawi. Usunięte urządzenie wraca przy następnym uruchomieniu, dopóki to jest włączone."
+          "component_devices": "Domyślnie wyłączone. Komponent zgłoszony później otrzymuje swoje urządzenie, gdy się pojawi. Usunięte urządzenie wraca przy następnym uruchomieniu, dopóki to jest włączone.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Zezwól na uwierzytelnienie przed startem",
           "wallbox_authentication_name": "Nazwa do uwierzytelnienia (opcjonalna)",
-          "wallbox_history": "Odczytuj historię ładowania"
+          "wallbox_history": "Odczytuj historię ładowania",
+          "back": "← Wstecz bez zapisywania"
         },
         "data_description": {
           "wallbox_authentication": "Domyślnie wyłączone. Od oprogramowania 5.1.0 start najpierw się uwierzytelnia; przy starszym oprogramowaniu start jest wysyłany sam.",
           "wallbox_authentication_name": "Nazwa, której aplikacja producenta używa do uwierzytelnienia; może pozostać pusta.",
-          "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane."
+          "wallbox_history": "Domyślnie wyłączone. Co ok. 30 minut (co 60 minut w profilu oszczędnym dla chmury) odczytywane jest ostatnie ładowanie (początek, koniec, czas, energia) oraz energia z sieci i ze słońca z bieżącego miesiąca. Nazwy kart, użytkowników ani uwierzytelniania nie są nigdy odczytywane.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "wallbox_choice": {

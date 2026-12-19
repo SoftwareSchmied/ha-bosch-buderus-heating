@@ -307,7 +307,11 @@
         "description": "Las averías de la instalación de calefacción aparecen bajo la campana de Home Assistant. Si tienes varias instalaciones, selecciona aquellas de las que quieres recibir notificaciones. Las notificaciones y su descarte son compartidos por todos los usuarios. Su texto usa el idioma de la instalación. Descartar una notificación no confirma una avería en el equipo. Las averías nuevas o más críticas vuelven a aparecer. Los cambios se aplican de inmediato.",
         "data": {
           "fault_notifications": "Mostrar las averías de la instalación de calefacción",
-          "notify_warnings_and_maintenance": "Mostrar también advertencias y mantenimiento en la notificación de la campana"
+          "notify_warnings_and_maintenance": "Mostrar también advertencias y mantenimiento en la notificación de la campana",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Activar o desactivar el acceso",
         "description": "Desactivarlo afecta solo a este acceso. Las demás conexiones siguen funcionando. Se conservan las instalaciones y las entidades. Con el acceso a la nube desactivado, una instalación iCom con un acceso local activado se lee y controla por completo a través de él.",
         "data": {
-          "enabled": "Acceso activado"
+          "enabled": "Acceso activado",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "connection_forget": {
         "title": "Olvidar las instalaciones desmarcadas",
         "description": "Estas instalaciones están desactivadas para este acceso. Las instalaciones olvidadas ya no aparecen aquí y un nuevo inicio de sesión ya no necesita encontrarlas. Sus dispositivos y entidades permanecen en Home Assistant hasta que los elimines. Si se cambió la pasarela, mantén la instalación activada: una nota de reparación ofrecerá entonces continuarla con su historial.",
         "data": {
-          "bindings": "Instalaciones"
+          "bindings": "Instalaciones",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "connection_targets": {
         "title": "Instalaciones y dispositivos",
         "description": "Elige los destinos que deben usar este acceso. Los demás destinos siguen usando sus conexiones de forma independiente.",
         "data": {
-          "targets": "Usar para"
+          "targets": "Usar para",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Frecuencia de consulta",
         "description": "**Estándar** lee los valores de funcionamiento actuales cada minuto y los ajustes y valores de energía cada 5 minutos. **Moderado con la nube** duplica estos intervalos. Las averías activas se comprueban cada minuto con **Estándar** y cada dos minutos con **Moderado con la nube**; los mensajes de mantenimiento e información por sí solos mantienen los 5 minutos.",
         "data": {
-          "polling_profile": "Perfil de consulta"
+          "polling_profile": "Perfil de consulta",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Selecciona las instalaciones y los dispositivos que se usarán a través de esta conexión a la nube. Los dispositivos configurados anteriormente siguen en la lista aunque no estén disponibles temporalmente. Al desmarcarlos se detienen sus consultas y se conservan sus entidades.",
         "data": {
           "gateway_ids": "Pasarelas",
-          "bacon_device_ids": "Dispositivos adicionales en la nube"
+          "bacon_device_ids": "Dispositivos adicionales en la nube",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Consulta local",
         "description": "Recursos confirmados: {known}, disponibles ahora: {available}. El intervalo es el objetivo para los valores en vivo; los valores más lentos se leen con menos frecuencia. La documentación describe los intervalos exactos.",
         "data": {
-          "interval": "Intervalo objetivo para los valores en tiempo real"
+          "interval": "Intervalo objetivo para los valores en tiempo real",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Hasta 10 valores de este acceso se leen cada 10 segundos en lugar de con el intervalo habitual; el intervalo de la consulta local no se aplica a ellos. Solo se pueden elegir entidades activadas que muestren el valor local de un valor en vivo, no señales del regulador. A partir de una carga del 80 % se necesita una confirmación; por encima del 100 % la elección se rechaza. Mientras la pasarela responda lentamente o esté en pausa, o los puntos de datos estén totalmente cargados, los valores se leen con el intervalo habitual. Home Assistant guarda cada cambio de un valor: los valores más rápidos añaden más filas a la base de datos (recorder); las estadísticas a largo plazo no se ven afectadas.",
         "data": {
           "enabled": "Leer los valores elegidos cada 10 segundos",
-          "entities": "Valores (como máximo 10)"
+          "entities": "Valores (como máximo 10)",
+          "back": "← Atrás sin guardar"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Usar valores locales para las entidades existentes",
             "description": "Valores adicionales que se podrían elegir con esta opción activada: {more_local}. La opción está en el menú de este acceso."
           }
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Valores locales para las entidades existentes",
         "description": "Mientras la nube funciona, esta opción decide si los sensores existentes usan el valor local de una magnitud que ofrecen ambos accesos. Sin la nube se usan siempre los valores locales. Los ajustes y el manejo siguen pasando por la nube, salvo en una pasarela iCom: con esta opción, un cambio pasa primero por el acceso local y, si no, primero por la nube, y la otra vía lo asume cuando la primera no puede aceptarlo. Los ID de entidad, los nombres y el historial no cambian.",
         "data": {
-          "enabled": "Usar valores locales"
+          "enabled": "Usar valores locales",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rescan": {
         "title": "Volver a buscar en la instalación",
-        "description": "Vuelve a buscar en la instalación componentes y valores, a través del acceso a la nube y del acceso local. Úsalo después de añadir o cambiar componentes. La búsqueda se ejecuta con la siguiente actualización periódica y dentro de los límites habituales de consultas; nunca elimina una entidad y los valores que no vuelva a encontrar se quedan como están."
+        "description": "Vuelve a buscar en la instalación componentes y valores, a través del acceso a la nube y del acceso local. Úsalo después de añadir o cambiar componentes. La búsqueda se ejecuta con la siguiente actualización periódica y dentro de los límites habituales de consultas; nunca elimina una entidad y los valores que no vuelva a encontrar se quedan como están.",
+        "data": {
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "recordings": {
         "title": "Registros de la instalación",
         "description": "La bomba de calor registra la energía, los arranques y el tiempo de funcionamiento por horas. La integración los muestra como entidades y puede importar los valores horarios a las estadísticas a largo plazo (panel de energía, tarjetas de estadísticas). Series encontradas: {series}, importadas: {imported}.",
         "data": {
           "recordings_import": "Importar los valores horarios a las estadísticas a largo plazo",
-          "delete_statistics": "Eliminar las estadísticas importadas"
+          "delete_statistics": "Eliminar las estadísticas importadas",
+          "back": "← Atrás sin guardar"
         },
         "data_description": {
           "recordings_import": "En el panel de energía usa estas estadísticas o las entidades de los contadores, no ambas. Al desactivarlo, lo importado se conserva.",
-          "delete_statistics": "La página siguiente pide una confirmación."
+          "delete_statistics": "La página siguiente pide una confirmación.",
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Componentes de la instalación",
         "description": "Las instalaciones de esta entrada informan de estos componentes:\n\n{components}\n\nCon **Mostrar los componentes como dispositivos** activado, cada componente obtiene un dispositivo propio, conectado a través del dispositivo de la pasarela. Estos dispositivos no tienen entidades; cada entidad permanece en el dispositivo de la pasarela. Al desactivarlo se eliminan de nuevo estos dispositivos; si se vuelve a activar en un plazo de 30 días, conservan sus nombres y áreas. La lista y los nombres de los dispositivos siguen el idioma del servidor de Home Assistant.",
         "data": {
-          "component_devices": "Mostrar los componentes como dispositivos"
+          "component_devices": "Mostrar los componentes como dispositivos",
+          "back": "← Atrás sin guardar"
         },
         "data_description": {
-          "component_devices": "Desactivado por defecto. Un componente del que se informe más tarde obtiene su dispositivo cuando aparece. Un dispositivo que elimines vuelve en el siguiente inicio mientras esto esté activado."
+          "component_devices": "Desactivado por defecto. Un componente del que se informe más tarde obtiene su dispositivo cuando aparece. Un dispositivo que elimines vuelve en el siguiente inicio mientras esto esté activado.",
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Permitir la autenticación antes de un inicio",
           "wallbox_authentication_name": "Nombre de autenticación (opcional)",
-          "wallbox_history": "Leer el historial de carga"
+          "wallbox_history": "Leer el historial de carga",
+          "back": "← Atrás sin guardar"
         },
         "data_description": {
           "wallbox_authentication": "Desactivado por defecto. Desde el software 5.1.0 un inicio se autentica primero; con software anterior el inicio se envía solo.",
           "wallbox_authentication_name": "El nombre que usa la aplicación del fabricante para la autenticación; puede quedar vacío.",
-          "wallbox_history": "Desactivado por defecto. Aproximadamente cada 30 minutos (cada 60 minutos en el perfil respetuoso con la nube) se lee la última carga (inicio, fin, duración, energía) y la energía de este mes procedente de la red y de la solar. Nunca se leen nombres de tarjetas, usuarios ni de autenticación."
+          "wallbox_history": "Desactivado por defecto. Aproximadamente cada 30 minutos (cada 60 minutos en el perfil respetuoso con la nube) se lee la última carga (inicio, fin, duración, energía) y la energía de este mes procedente de la red y de la solar. Nunca se leen nombres de tarjetas, usuarios ni de autenticación.",
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "wallbox_choice": {

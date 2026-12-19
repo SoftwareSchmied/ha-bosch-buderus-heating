@@ -307,7 +307,11 @@
         "description": "Poruchy topné soustavy se zobrazují pod zvonkem v Home Assistantu. Při více instalacích vyberte ty, pro které chcete oznámení. Oznámení a jejich skrytí jsou společné pro všechny uživatele. Jejich text používá jazyk systému. Skrytí oznámení nepotvrzuje poruchu na spotřebiči. Nové nebo závažnější poruchy se zobrazí znovu. Změny se projeví okamžitě.",
         "data": {
           "fault_notifications": "Zobrazovat poruchy topné soustavy",
-          "notify_warnings_and_maintenance": "Zobrazovat v oznámení pod zvonkem také varování a údržbu"
+          "notify_warnings_and_maintenance": "Zobrazovat v oznámení pod zvonkem také varování a údržbu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Zapnout nebo vypnout přístup",
         "description": "Vypnutí se týká pouze tohoto přístupu. Ostatní připojení nadále běží. Soustavy a entity zůstávají zachovány. Je-li cloudový přístup vypnutý, soustava iCom se zapnutým místním přístupem se přes něj plně čte i ovládá.",
         "data": {
-          "enabled": "Přístup zapnut"
+          "enabled": "Přístup zapnut",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_forget": {
         "title": "Zapomenout nevybrané soustavy",
         "description": "Tyto soustavy jsou pro tento přístup vypnuty. Zapomenuté soustavy se zde již nezobrazují a nové přihlášení je již nemusí najít. Jejich zařízení a entity zůstávají v Home Assistantu, dokud je neodstraníte. Pokud byla brána vyměněna, ponechte soustavu raději zapnutou: oznámení o opravě pak nabídne její pokračování i s historií.",
         "data": {
-          "bindings": "Soustavy"
+          "bindings": "Soustavy",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_targets": {
         "title": "Soustavy a zařízení",
         "description": "Vyberte cíle, které mají tento přístup používat. Ostatní cíle nadále používají svá připojení nezávisle.",
         "data": {
-          "targets": "Použít pro"
+          "targets": "Použít pro",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Frekvence dotazování",
         "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se kontrolují každou minutu u profilu **Standardní** a každé dvě minuty u profilu **Šetrný ke cloudu**; samotná hlášení údržby a informační hlášení ponechávají 5 minut.",
         "data": {
-          "polling_profile": "Profil dotazování"
+          "polling_profile": "Profil dotazování",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Vyberte soustavy a zařízení, která se mají používat prostřednictvím tohoto cloudového připojení. Dříve nakonfigurovaná zařízení zůstávají uvedena, i když jsou dočasně nedostupná. Zrušením výběru se zastaví jejich dotazování a entity zůstanou zachovány.",
         "data": {
           "gateway_ids": "Brány",
-          "bacon_device_ids": "Další cloudová zařízení"
+          "bacon_device_ids": "Další cloudová zařízení",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Místní dotazování",
         "description": "Potvrzené prostředky: {known}, nyní dostupné: {available}. Interval je cílem pro aktuální hodnoty; pomalejší hodnoty se čtou méně často. Přesné intervaly popisuje dokumentace.",
         "data": {
-          "interval": "Cílový interval pro aktuální hodnoty"
+          "interval": "Cílový interval pro aktuální hodnoty",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Až 10 hodnot tohoto přístupu se čte každých 10 sekund místo v obvyklém intervalu; interval místního dotazování se na ně nevztahuje. Vybrat lze jen zapnuté entity, které zobrazují místní hodnotu aktuální hodnoty, žádné signály regulátoru. Od 80 % vytížení je nutné potvrzení; nad 100 % je výběr odmítnut. Dokud brána odpovídá pomalu nebo je přístup pozastaven, nebo jsou datové body plně vytížené, čtou se hodnoty v obvyklém intervalu. Home Assistant ukládá každou změnu hodnoty: rychlejší hodnoty přidávají do databáze více řádků (recorder); dlouhodobé statistiky to neovlivní.",
         "data": {
           "enabled": "Číst vybrané hodnoty každých 10 sekund",
-          "entities": "Hodnoty (nejvýše 10)"
+          "entities": "Hodnoty (nejvýše 10)",
+          "back": "← Zpět bez uložení"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Použít místní hodnoty pro existující entity",
             "description": "Další hodnoty, které by šlo vybrat se zapnutou volbou: {more_local}. Volba je v nabídce tohoto přístupu."
           }
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Místní hodnoty pro existující entity",
         "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom: s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",
         "data": {
-          "enabled": "Použít místní hodnoty"
+          "enabled": "Použít místní hodnoty",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rescan": {
         "title": "Znovu vyhledat soustavu",
-        "description": "Znovu prohledá soustavu kvůli součástem a hodnotám, přes cloudový i místní přístup. Použijte po přidání nebo změně komponent. Vyhledávání proběhne při příští pravidelné aktualizaci a v rámci obvyklých omezení počtu dotazů; nikdy neodstraní žádnou entitu a hodnoty, které znovu nenajde, zůstanou, jak jsou."
+        "description": "Znovu prohledá soustavu kvůli součástem a hodnotám, přes cloudový i místní přístup. Použijte po přidání nebo změně komponent. Vyhledávání proběhne při příští pravidelné aktualizaci a v rámci obvyklých omezení počtu dotazů; nikdy neodstraní žádnou entitu a hodnoty, které znovu nenajde, zůstanou, jak jsou.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "recordings": {
         "title": "Záznam systému",
         "description": "Tepelné čerpadlo zaznamenává energii, starty a dobu provozu po hodinách. Integrace je zobrazuje jako entity a může hodinové hodnoty převzít do dlouhodobé statistiky (energetický panel, karty statistiky). Nalezené řady: {series}, převzaté: {imported}.",
         "data": {
           "recordings_import": "Převzít hodinové hodnoty do dlouhodobé statistiky",
-          "delete_statistics": "Smazat převzatou statistiku"
+          "delete_statistics": "Smazat převzatou statistiku",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "recordings_import": "V energetickém panelu použijte buď tuto statistiku, nebo entity počítadel, ne obojí. Po vypnutí převzaté hodnoty zůstanou.",
-          "delete_statistics": "Další stránka si vyžádá potvrzení."
+          "delete_statistics": "Další stránka si vyžádá potvrzení.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Komponenty soustavy",
         "description": "Soustavy této položky hlásí tyto komponenty:\n\n{components}\n\nKdyž je zapnuto **Zobrazit komponenty jako zařízení**, každá komponenta dostane vlastní zařízení připojené přes zařízení brány. Tato zařízení nemají žádné entity; každá entita zůstává u zařízení brány. Vypnutí tato zařízení opět odstraní; po opětovném zapnutí do 30 dnů si zachovají své názvy a oblasti. Seznam i názvy zařízení se řídí jazykem serveru Home Assistant.",
         "data": {
-          "component_devices": "Zobrazit komponenty jako zařízení"
+          "component_devices": "Zobrazit komponenty jako zařízení",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
-          "component_devices": "Ve výchozím stavu vypnuto. Komponenta nahlášená později dostane své zařízení, jakmile se objeví. Smazané zařízení se vrátí při příštím spuštění, dokud je toto zapnuto."
+          "component_devices": "Ve výchozím stavu vypnuto. Komponenta nahlášená později dostane své zařízení, jakmile se objeví. Smazané zařízení se vrátí při příštím spuštění, dokud je toto zapnuto.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Povolit ověření před spuštěním",
           "wallbox_authentication_name": "Název pro ověření (volitelný)",
-          "wallbox_history": "Číst historii nabíjení"
+          "wallbox_history": "Číst historii nabíjení",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "wallbox_authentication": "Ve výchozím stavu vypnuto. Od softwaru 5.1.0 se při startu nejprve provede ověření; u staršího softwaru se odešle jen start.",
           "wallbox_authentication_name": "Název, který aplikace výrobce používá k ověření; může zůstat prázdný.",
-          "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou."
+          "wallbox_history": "Standardně vypnuto. Přibližně každých 30 minut (60 minut v profilu šetrném k cloudu) se čte poslední nabíjení (začátek, konec, doba, energie) a energie za tento měsíc ze sítě a ze solárních zdrojů. Jména karet, uživatelů ani ověření se nikdy nečtou.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "wallbox_choice": {

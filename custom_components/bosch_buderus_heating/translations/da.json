@@ -307,7 +307,11 @@
         "description": "Fejl i varmeanlægget vises under klokken i Home Assistant. Hvis du har flere anlæg, skal du vælge dem, du vil have notifikationer for. Notifikationer og afvisninger deles af alle brugere. Deres tekst bruger systemsproget. Når du afviser en notifikation, kvitteres der ikke for en fejl på apparatet. Nye eller mere kritiske fejl vises igen. Ændringer træder i kraft med det samme.",
         "data": {
           "fault_notifications": "Vis fejl i varmeanlægget",
-          "notify_warnings_and_maintenance": "Vis også advarsler og vedligeholdelsesmeddelelser i notifikationen under klokken"
+          "notify_warnings_and_maintenance": "Vis også advarsler og vedligeholdelsesmeddelelser i notifikationen under klokken",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Tænd eller sluk for adgang",
         "description": "Hvis du deaktiverer, påvirker det kun denne adgang. Andre forbindelser kører videre. Anlæg og entiteter bevares. Når cloudadgangen er slået fra, læses og styres et iCom-anlæg med en aktiveret lokal adgang fuldt ud via den.",
         "data": {
-          "enabled": "Adgang tændt"
+          "enabled": "Adgang tændt",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "connection_forget": {
         "title": "Glem fravalgte anlæg",
         "description": "Disse anlæg er slået fra for denne adgang. Glemte anlæg vises ikke længere her, og et nyt login behøver ikke længere finde dem. Deres enheder og entiteter bliver i Home Assistant, indtil du sletter dem. Hvis gatewayen blev udskiftet, skal du i stedet beholde anlægget aktiveret: en reparationsnote tilbyder så at fortsætte det med dets historik.",
         "data": {
-          "bindings": "Anlæg"
+          "bindings": "Anlæg",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "connection_targets": {
         "title": "Anlæg og enheder",
         "description": "Vælg de mål, der skal bruge denne adgang. Andre mål bruger fortsat deres forbindelser uafhængigt.",
         "data": {
-          "targets": "Brug til"
+          "targets": "Brug til",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Forespørgselsfrekvens",
         "description": "**Standard** læser aktuelle driftsværdier hvert minut og indstillinger og energiværdier hvert 5. minut. **Skånsom mod skyen** fordobler disse intervaller. Aktive fejl kontrolleres hvert minut med **Standard** og hvert andet minut med **Skånsom mod skyen**; vedligeholdelses- og informationsmeddelelser alene beholder de 5 minutter.",
         "data": {
-          "polling_profile": "Forespørgselsprofil"
+          "polling_profile": "Forespørgselsprofil",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Vælg de anlæg og enheder, der skal bruges via denne cloudforbindelse. Tidligere konfigurerede enheder forbliver på listen, selv når de er midlertidigt utilgængelige. Hvis du fravælger dem, stopper deres forespørgsler, men deres entiteter bevares.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Yderligere cloudenheder"
+          "bacon_device_ids": "Yderligere cloudenheder",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Lokale forespørgsler",
         "description": "Bekræftede ressourcer: {known}, tilgængelige nu: {available}. Intervallet er målet for liveværdier; langsommere værdier læses sjældnere. Dokumentationen beskriver de nøjagtige intervaller.",
         "data": {
-          "interval": "Måleinterval for liveværdier"
+          "interval": "Måleinterval for liveværdier",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Op til 10 værdier fra denne adgang læses hvert 10. sekund i stedet for med det sædvanlige interval; intervallet for den lokale forespørgsel gælder ikke for dem. Kun aktiverede entiteter, der viser den lokale værdi af en liveværdi, kan vælges, ingen signaler fra regulatoren. Fra 80 % belastning kræves en bekræftelse; over 100 % afvises valget. Så længe gatewayen svarer langsomt eller holder pause, eller datapunkterne er fuldt belastede, læses værdierne med det sædvanlige interval. Home Assistant gemmer hver ændring af en værdi: hurtigere værdier giver flere rækker i databasen (recorder); langtidsstatistikken påvirkes ikke.",
         "data": {
           "enabled": "Læs de valgte værdier hvert 10. sekund",
-          "entities": "Værdier (højst 10)"
+          "entities": "Værdier (højst 10)",
+          "back": "← Tilbage uden at gemme"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Brug lokale værdier til eksisterende entiteter",
             "description": "Yderligere værdier, der kunne vælges med denne indstilling slået til: {more_local}. Indstillingen findes i menuen for denne adgang."
           }
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Lokale værdier til eksisterende entiteter",
         "description": "Så længe skyen kører, afgør denne indstilling, om eksisterende sensorer bruger den lokale værdi af en måling, som begge adgange leverer. Uden skyen bruges altid de lokale værdier. Indstillinger og betjening går fortsat via skyen, undtagen ved en iCom-gateway: med denne indstilling går en ændring først via den lokale adgang, ellers først via skyen, og den anden vej overtager, når den første ikke kan modtage den. Entitets-id'er, navne og historik forbliver uændrede.",
         "data": {
-          "enabled": "Brug lokale værdier"
+          "enabled": "Brug lokale værdier",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rescan": {
         "title": "Søg i anlægget igen",
-        "description": "Søger igen i anlægget efter dele og måleværdier via cloudadgangen og den lokale adgang. Brug det, når du har tilføjet eller ændret komponenter. Søgningen kører ved næste almindelige opdatering og inden for de sædvanlige grænser for forespørgsler; den fjerner aldrig en entitet, og måleværdier, den ikke finder igen, forbliver, som de er."
+        "description": "Søger igen i anlægget efter dele og måleværdier via cloudadgangen og den lokale adgang. Brug det, når du har tilføjet eller ændret komponenter. Søgningen kører ved næste almindelige opdatering og inden for de sædvanlige grænser for forespørgsler; den fjerner aldrig en entitet, og måleværdier, den ikke finder igen, forbliver, som de er.",
+        "data": {
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "recordings": {
         "title": "Anlæggets registreringer",
         "description": "Varmepumpen registrerer energi, starter og driftstid pr. time. Integrationen viser dem som entiteter og kan overføre timeværdierne til langtidsstatistikken (energidashboard, statistikkort). Fundne serier: {series}, overført: {imported}.",
         "data": {
           "recordings_import": "Overfør timeværdierne til langtidsstatistikken",
-          "delete_statistics": "Slet den overførte statistik"
+          "delete_statistics": "Slet den overførte statistik",
+          "back": "← Tilbage uden at gemme"
         },
         "data_description": {
           "recordings_import": "Brug enten denne statistik eller tællerentiteterne i energidashboardet, ikke begge. Når den slås fra, bevares det overførte.",
-          "delete_statistics": "Den næste side beder om en bekræftelse."
+          "delete_statistics": "Den næste side beder om en bekræftelse.",
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Anlæggets komponenter",
         "description": "Anlæggene i denne post melder disse komponenter:\n\n{components}\n\nMed **Vis komponenter som enheder** slået til får hver komponent sin egen enhed, forbundet via gatewayens enhed. Disse enheder har ingen entiteter; hver entitet bliver på gatewayens enhed. Når det slås fra, fjernes enhederne igen; slås det til igen inden for 30 dage, beholder de deres navne og områder. Listen og enhedsnavnene følger sproget på Home Assistant-serveren.",
         "data": {
-          "component_devices": "Vis komponenter som enheder"
+          "component_devices": "Vis komponenter som enheder",
+          "back": "← Tilbage uden at gemme"
         },
         "data_description": {
-          "component_devices": "Slået fra som standard. En komponent, der meldes senere, får sin enhed, når den dukker op. En enhed, du sletter, kommer tilbage ved næste start, så længe dette er slået til."
+          "component_devices": "Slået fra som standard. En komponent, der meldes senere, får sin enhed, når den dukker op. En enhed, du sletter, kommer tilbage ved næste start, så længe dette er slået til.",
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Tillad godkendelse før en start",
           "wallbox_authentication_name": "Godkendelsesnavn (valgfrit)",
-          "wallbox_history": "Læs ladehistorik"
+          "wallbox_history": "Læs ladehistorik",
+          "back": "← Tilbage uden at gemme"
         },
         "data_description": {
           "wallbox_authentication": "Slået fra som standard. Fra software 5.1.0 godkender en start først; med ældre software sendes starten alene.",
           "wallbox_authentication_name": "Navnet, som producentens app bruger til godkendelse; må være tomt.",
-          "wallbox_history": "Fra som standard. Cirka hvert 30. minut (hvert 60. minut i den cloudvenlige profil) læses den seneste opladning (start, slut, ladetid, energi) samt denne måneds energi fra nettet og fra solenergi. Navne på kort, brugere eller godkendelse læses aldrig."
+          "wallbox_history": "Fra som standard. Cirka hvert 30. minut (hvert 60. minut i den cloudvenlige profil) læses den seneste opladning (start, slut, ladetid, energi) samt denne måneds energi fra nettet og fra solenergi. Navne på kort, brugere eller godkendelse læses aldrig.",
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "wallbox_choice": {

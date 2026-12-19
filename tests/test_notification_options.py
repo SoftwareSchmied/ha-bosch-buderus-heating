@@ -54,6 +54,7 @@ async def test_offline_options_preserve_existing_settings(
         assert result["data_schema"]({}) == {
             CONF_FAULT_NOTIFICATIONS: True,
             CONF_NOTIFY_NOTICES: False,
+            "back": False,
         }
         # An independent setting changed while the form was open.
         hass.config_entries.async_update_entry(
@@ -176,8 +177,9 @@ async def test_warnings_and_maintenance_option_is_kept_and_shown_again(
         result["data_schema"]({CONF_FAULT_NOTIFICATIONS: []})[CONF_NOTIFY_NOTICES]
         is False
     )
-    keys = [key for key in result["data_schema"]({CONF_FAULT_NOTIFICATIONS: []})]
-    assert keys == [CONF_FAULT_NOTIFICATIONS, CONF_NOTIFY_NOTICES]
+    # The fields in the order the form shows them; the way back is the last.
+    keys = [str(key) for key in result["data_schema"].schema]
+    assert keys == [CONF_FAULT_NOTIFICATIONS, CONF_NOTIFY_NOTICES, "back"]
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {CONF_FAULT_NOTIFICATIONS: [], CONF_NOTIFY_NOTICES: True},
@@ -189,3 +191,34 @@ async def test_warnings_and_maintenance_option_is_kept_and_shown_again(
         result["data_schema"]({CONF_FAULT_NOTIFICATIONS: []})[CONF_NOTIFY_NOTICES]
         is True
     )
+
+
+async def test_notifications_left_unsaved_return_to_the_menu(
+    hass, enable_custom_integrations
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_GATEWAY_IDS: ["one"]},
+        options={CONF_POLLING_PROFILE: "cloud_friendly"},
+    )
+    entry.add_to_hass(hass)
+    before = dict(entry.options)
+    result = await _start(hass, entry)
+    flow_id = result["flow_id"]
+    result = await hass.config_entries.options.async_configure(
+        flow_id,
+        {CONF_FAULT_NOTIFICATIONS: False, CONF_NOTIFY_NOTICES: True, "back": True},
+    )
+    assert result["type"] is FlowResultType.MENU and result["step_id"] == "init"
+    assert dict(entry.options) == before
+    flow = hass.config_entries.options._progress[flow_id]
+    assert flow._notification_gateway_keys is None
+    # Opened again, the form saves as before.
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {"next_step_id": "notifications"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {CONF_FAULT_NOTIFICATIONS: False, CONF_NOTIFY_NOTICES: True}
+    )
+    assert await outcome(hass, result) == "notifications_saved"
+    assert entry.options[CONF_NOTIFY_NOTICES] is True

@@ -9,9 +9,11 @@ without a cloud joins a cloud added later after a comparison of its values.
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
+from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.bosch_buderus_heating import local_identity
 from custom_components.bosch_buderus_heating.bacon.models import BaconError
@@ -125,6 +127,31 @@ def _bacon_bindings(entry, cloud):
     }
 
 
+async def test_a_device_search_left_unsaved_searches_again_next_time(
+    hass, backend
+) -> None:
+    entry, cloud, _ = existing(hass)
+    before = (deepcopy(dict(entry.data)), deepcopy(dict(entry.options)))
+    result = await _discover(hass, entry, cloud)
+    assert result["step_id"] == "connection_discover"
+    flow_id = result["flow_id"]
+    flow = hass.config_entries.options._progress[flow_id]
+    assert flow._selection_discovery is not None
+    searched = backend.devices.await_count
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {"gateway_ids": [], "back": True}
+    )
+    assert result["type"] is FlowResultType.MENU and result["step_id"] == "connection"
+    assert (dict(entry.data), dict(entry.options)) == before
+    assert flow._selection_discovery is None
+    result = await hass.config_entries.options.async_configure(
+        flow_id, {"next_step_id": "connection_discover"}
+    )
+    assert result["step_id"] == "connection_discover"
+    assert backend.devices.await_count == searched + 1
+    hass.config_entries.options.async_abort(flow_id)
+
+
 @pytest.mark.parametrize("error", [*OUTAGES, "paused"], ids=str)
 async def test_the_device_search_keeps_the_selection_of_the_additional_cloud(
     hass, backend, error
@@ -139,7 +166,7 @@ async def test_the_device_search_keeps_the_selection_of_the_additional_cloud(
     result = await _discover(hass, entry, cloud)
     assert result["step_id"] == "connection_discover"
     assert result["errors"] == {"base": "bacon_selection_unavailable"}
-    assert _offered_fields(result) == {"gateway_ids"}
+    assert _offered_fields(result) == {"gateway_ids", "back"}
     if error == "paused":
         backend.devices.assert_not_awaited()  # its own pause sends nothing
     result = await hass.config_entries.options.async_configure(

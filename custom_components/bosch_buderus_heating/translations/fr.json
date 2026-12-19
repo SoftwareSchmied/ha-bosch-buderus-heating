@@ -307,7 +307,11 @@
         "description": "Les défauts de l'installation de chauffage apparaissent sous la cloche dans Home Assistant. Pour plusieurs installations, sélectionnez celles pour lesquelles vous souhaitez des notifications. Les notifications et leur fermeture sont partagées par tous les utilisateurs. Leur texte utilise la langue du système. Fermer une notification n'acquitte pas un défaut sur l'appareil. Les défauts nouveaux ou plus critiques apparaissent à nouveau. Les modifications prennent effet immédiatement.",
         "data": {
           "fault_notifications": "Afficher les défauts de l'installation de chauffage",
-          "notify_warnings_and_maintenance": "Afficher aussi les avertissements et la maintenance dans la notification de la cloche"
+          "notify_warnings_and_maintenance": "Afficher aussi les avertissements et la maintenance dans la notification de la cloche",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Activer ou désactiver l'accès",
         "description": "La désactivation n'affecte que cet accès. Les autres connexions continuent de fonctionner. Les installations et les entités sont conservées. Lorsque l'accès cloud est désactivé, une installation iCom dotée d'un accès local activé est lue et commandée entièrement via celui-ci.",
         "data": {
-          "enabled": "Accès activé"
+          "enabled": "Accès activé",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_forget": {
         "title": "Oublier les installations désélectionnées",
         "description": "Ces installations sont désactivées pour cet accès. Les installations oubliées ne sont plus listées ici et une nouvelle connexion n'a plus besoin de les trouver. Leurs appareils et entités restent dans Home Assistant jusqu'à ce que vous les supprimiez. Si la passerelle a été remplacée, laissez plutôt l'installation activée : une note de réparation propose alors de la poursuivre avec son historique.",
         "data": {
-          "bindings": "Installations"
+          "bindings": "Installations",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_targets": {
         "title": "Installations et appareils",
         "description": "Choisissez les cibles qui doivent utiliser cet accès. Les autres cibles continuent d'utiliser leurs connexions de façon indépendante.",
         "data": {
-          "targets": "Utiliser pour"
+          "targets": "Utiliser pour",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Fréquence d'interrogation",
         "description": "**Standard** lit les valeurs de fonctionnement actuelles chaque minute et les réglages et valeurs d'énergie toutes les 5 minutes. **Économe pour le cloud** double ces intervalles. Les défauts actifs sont vérifiés chaque minute avec **Standard** et toutes les deux minutes avec **Économe pour le cloud** ; les seuls messages de maintenance et d'information conservent les 5 minutes.",
         "data": {
-          "polling_profile": "Profil d'interrogation"
+          "polling_profile": "Profil d'interrogation",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Sélectionnez les installations et appareils à utiliser via cette connexion cloud. Les appareils précédemment configurés restent listés même lorsqu'ils sont temporairement indisponibles. Les désélectionner arrête leurs requêtes et conserve leurs entités.",
         "data": {
           "gateway_ids": "Passerelles",
-          "bacon_device_ids": "Appareils cloud supplémentaires"
+          "bacon_device_ids": "Appareils cloud supplémentaires",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Interrogation locale",
         "description": "Ressources confirmées : {known}, disponibles actuellement : {available}. L'intervalle est la cible pour les valeurs en direct ; les valeurs plus lentes sont lues moins souvent. La documentation décrit les intervalles exacts.",
         "data": {
-          "interval": "Intervalle cible des valeurs en direct"
+          "interval": "Intervalle cible des valeurs en direct",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Jusqu'à 10 valeurs de cet accès sont lues toutes les 10 secondes au lieu de l'intervalle habituel ; l'intervalle de l'interrogation locale ne s'applique pas à elles. Seules les entités activées qui affichent la valeur locale d'une valeur en direct peuvent être choisies, pas les signaux du régulateur. À partir d'une charge de 80 %, une confirmation est nécessaire ; au-delà de 100 %, le choix est refusé. Tant que la passerelle répond lentement ou fait une pause, ou que les points de données sont entièrement chargés, les valeurs sont lues à l'intervalle habituel. Home Assistant enregistre chaque changement d'une valeur : des valeurs plus rapides ajoutent davantage de lignes à la base de données (recorder) ; les statistiques à long terme ne sont pas concernées.",
         "data": {
           "enabled": "Lire les valeurs choisies toutes les 10 secondes",
-          "entities": "Valeurs (10 au maximum)"
+          "entities": "Valeurs (10 au maximum)",
+          "back": "← Retour sans enregistrer"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Utiliser les valeurs locales pour les entités existantes",
             "description": "Valeurs supplémentaires qui pourraient être choisies avec cette option activée : {more_local}. L'option se trouve dans le menu de cet accès."
           }
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Valeurs locales pour les entités existantes",
         "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées. Les réglages et les commandes passent toujours par le cloud, sauf pour une passerelle iCom : avec cette option, une modification passe d'abord par l'accès local, sinon d'abord par le cloud, et l'autre voie prend le relais lorsque la première ne peut pas l'accepter. Les identifiants d'entité, les noms et l'historique restent inchangés.",
         "data": {
-          "enabled": "Utiliser les valeurs locales"
+          "enabled": "Utiliser les valeurs locales",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "rescan": {
         "title": "Rechercher à nouveau dans l'installation",
-        "description": "Recherche à nouveau dans l'installation les composants et les valeurs, via l'accès cloud et l'accès local. Utilisez cette option après l'ajout ou la modification de composants. La recherche s'exécute lors de la prochaine mise à jour régulière et dans les limites habituelles de requêtes ; elle ne supprime jamais d'entité, et les valeurs qu'elle ne retrouve pas restent telles quelles."
+        "description": "Recherche à nouveau dans l'installation les composants et les valeurs, via l'accès cloud et l'accès local. Utilisez cette option après l'ajout ou la modification de composants. La recherche s'exécute lors de la prochaine mise à jour régulière et dans les limites habituelles de requêtes ; elle ne supprime jamais d'entité, et les valeurs qu'elle ne retrouve pas restent telles quelles.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "recordings": {
         "title": "Enregistrements de l'installation",
         "description": "La pompe à chaleur enregistre l'énergie, les démarrages et la durée de fonctionnement heure par heure. L'intégration les affiche comme entités et peut importer les valeurs horaires dans les statistiques à long terme (tableau de bord énergie, cartes de statistiques). Séries trouvées : {series}, importées : {imported}.",
         "data": {
           "recordings_import": "Importer les valeurs horaires dans les statistiques à long terme",
-          "delete_statistics": "Supprimer les statistiques importées"
+          "delete_statistics": "Supprimer les statistiques importées",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
           "recordings_import": "Dans le tableau de bord énergie, utilisez soit ces statistiques, soit les entités des compteurs, pas les deux. À la désactivation, ce qui a été importé est conservé.",
-          "delete_statistics": "La page suivante demande une confirmation."
+          "delete_statistics": "La page suivante demande une confirmation.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Composants de l'installation",
         "description": "Les installations de cette entrée signalent ces composants :\n\n{components}\n\nAvec **Afficher les composants comme appareils** activé, chaque composant obtient son propre appareil, relié par l'appareil de la passerelle. Ces appareils n'ont aucune entité ; chaque entité reste sur l'appareil de la passerelle. La désactivation supprime à nouveau ces appareils ; réactivés dans les 30 jours, ils conservent leurs noms et leurs pièces. La liste et les noms des appareils suivent la langue du serveur Home Assistant.",
         "data": {
-          "component_devices": "Afficher les composants comme appareils"
+          "component_devices": "Afficher les composants comme appareils",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
-          "component_devices": "Désactivé par défaut. Un composant signalé plus tard obtient son appareil dès qu'il apparaît. Un appareil que vous supprimez revient au prochain démarrage tant que cette option est activée."
+          "component_devices": "Désactivé par défaut. Un composant signalé plus tard obtient son appareil dès qu'il apparaît. Un appareil que vous supprimez revient au prochain démarrage tant que cette option est activée.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Autoriser l'authentification avant un démarrage",
           "wallbox_authentication_name": "Nom d'authentification (facultatif)",
-          "wallbox_history": "Lire l'historique de charge"
+          "wallbox_history": "Lire l'historique de charge",
+          "back": "← Retour sans enregistrer"
         },
         "data_description": {
           "wallbox_authentication": "Désactivé par défaut. À partir du logiciel 5.1.0, un démarrage s'authentifie d'abord ; avec un logiciel plus ancien, le démarrage est envoyé seul.",
           "wallbox_authentication_name": "Le nom que l'application du fabricant utilise pour l'authentification ; peut rester vide.",
-          "wallbox_history": "Désactivé par défaut. Environ toutes les 30 minutes (60 minutes dans le profil économe pour le cloud), la dernière charge (début, fin, durée, énergie) et l'énergie de ce mois provenant du réseau et du solaire sont lues. Les noms de cartes, d'utilisateurs ou d'authentification ne sont jamais lus."
+          "wallbox_history": "Désactivé par défaut. Environ toutes les 30 minutes (60 minutes dans le profil économe pour le cloud), la dernière charge (début, fin, durée, énergie) et l'énergie de ce mois provenant du réseau et du solaire sont lues. Les noms de cartes, d'utilisateurs ou d'authentification ne sont jamais lus.",
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "wallbox_choice": {

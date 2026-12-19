@@ -307,7 +307,11 @@
         "description": "Heating system faults appear under the bell in Home Assistant. For multiple installations, select those you want notifications for. Notifications and dismissals are shared by all users. Their text uses the system language. Dismissing a notification does not acknowledge a fault on the appliance. New or more critical faults appear again. Changes take effect immediately.",
         "data": {
           "fault_notifications": "Show heating system faults",
-          "notify_warnings_and_maintenance": "Also show warnings and maintenance in the bell notification"
+          "notify_warnings_and_maintenance": "Also show warnings and maintenance in the bell notification",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Switch access on or off",
         "description": "Disabling affects only this access. Other connections continue running. Systems and entities are retained. With the cloud access switched off, an iCom system with an enabled local access is read and controlled in full through it.",
         "data": {
-          "enabled": "Access switched on"
+          "enabled": "Access switched on",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_forget": {
         "title": "Forget deselected systems",
         "description": "These systems are switched off for this access. Forgotten systems are no longer listed here and a new sign-in no longer needs to find them. Their devices and entities stay in Home Assistant until you delete them. If the gateway was exchanged, keep the system switched on instead: a repair note then offers to continue it with its history.",
         "data": {
-          "bindings": "Systems"
+          "bindings": "Systems",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_targets": {
         "title": "Systems and devices",
         "description": "Choose the targets that should use this access. Other targets continue using their connections independently.",
         "data": {
-          "targets": "Use for"
+          "targets": "Use for",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Polling frequency",
         "description": "**Standard** reads current operating values every minute and settings and energy values every 5 minutes. **Cloud-friendly** doubles these intervals. Active faults are checked every minute with **Standard** and every two minutes with **Cloud-friendly**; maintenance and information messages alone keep the 5 minutes.",
         "data": {
-          "polling_profile": "Polling profile"
+          "polling_profile": "Polling profile",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Select the systems and devices to use through this cloud connection. Previously configured devices remain listed even when temporarily unavailable. Deselecting stops their queries and keeps their entities.",
         "data": {
           "gateway_ids": "Gateways",
-          "bacon_device_ids": "Additional cloud devices"
+          "bacon_device_ids": "Additional cloud devices",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Local polling",
         "description": "Confirmed resources: {known}, available now: {available}. The interval is the target for live values; slower values are read less often. The documentation describes the exact timing.",
         "data": {
-          "interval": "Target interval for live values"
+          "interval": "Target interval for live values",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Up to 10 values of this access are read every 10 seconds instead of at the usual interval; the interval of the local polling does not apply to them. Only enabled entities that show the local value of a live reading can be chosen, no controller signals. From a load of 80 % a confirmation is needed, above 100 % the choice is refused. While the gateway answers slowly or pauses, or while the data points are fully loaded, the values are read at the usual interval. Home Assistant stores every change of a value: faster values add more rows to the database (recorder); long-term statistics are not affected.",
         "data": {
           "enabled": "Read the chosen values every 10 seconds",
-          "entities": "Values (at most 10)"
+          "entities": "Values (at most 10)",
+          "back": "← Back without saving"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Use local values for existing entities",
             "description": "More values that could be chosen with this option switched on: {more_local}. The option is in the menu of this access."
           }
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Local values for existing entities",
         "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used. Settings and controls keep using the cloud, except on an iCom gateway: with this option on, a change goes through the local access first, otherwise through the cloud first, and the other way takes over when the first cannot take it. Entity IDs, names and history stay unchanged.",
         "data": {
-          "enabled": "Use local values"
+          "enabled": "Use local values",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "rescan": {
         "title": "Search the system again",
-        "description": "Searches the system once more for parts and readings, through the cloud access and the local access. Use it after adding or changing components. The search runs with the next regular update and within the usual limits for requests; it never removes an entity, and readings it does not find again stay as they are."
+        "description": "Searches the system once more for parts and readings, through the cloud access and the local access. Use it after adding or changing components. The search runs with the next regular update and within the usual limits for requests; it never removes an entity, and readings it does not find again stay as they are.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "recordings": {
         "title": "Plant recordings",
         "description": "The heat pump records its energy, starts and working time per hour. The integration shows them as entities and can import the hourly values into the long-term statistics (energy dashboard, statistics cards). Series found: {series}, imported: {imported}.",
         "data": {
           "recordings_import": "Import the hourly values into the long-term statistics",
-          "delete_statistics": "Delete the imported statistics"
+          "delete_statistics": "Delete the imported statistics",
+          "back": "← Back without saving"
         },
         "data_description": {
           "recordings_import": "Use either these statistics or the counter entities in the energy dashboard, not both. Switching off keeps what was imported.",
-          "delete_statistics": "The next page asks for a confirmation."
+          "delete_statistics": "The next page asks for a confirmation.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "System components",
         "description": "The systems of this entry report these components:\n\n{components}\n\nWith **Show components as devices** on, each component gets a device of its own, connected through the gateway's device. These devices hold no entities; every entity stays on the gateway's device. Switching it off removes these devices again; switched on again within 30 days, they keep their names and areas. The list and the device names follow the language of the Home Assistant server.",
         "data": {
-          "component_devices": "Show components as devices"
+          "component_devices": "Show components as devices",
+          "back": "← Back without saving"
         },
         "data_description": {
-          "component_devices": "Off by default. A component reported later gets its device when it appears. A device you delete comes back at the next start while this is on."
+          "component_devices": "Off by default. A component reported later gets its device when it appears. A device you delete comes back at the next start while this is on.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Allow authentication before a start",
           "wallbox_authentication_name": "Authentication name (optional)",
-          "wallbox_history": "Read charging history"
+          "wallbox_history": "Read charging history",
+          "back": "← Back without saving"
         },
         "data_description": {
           "wallbox_authentication": "Off by default. From software 5.1.0 a start authenticates first; with older software the start is sent alone.",
           "wallbox_authentication_name": "The name the vendor app uses for authentication; may stay empty.",
-          "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read."
+          "wallbox_history": "Off by default. About every 30 minutes (60 minutes in the cloud-friendly profile) this reads the last charging session (start, end, charging time, energy) and this month's grid and solar energy. Names of cards, users or authentication are never read.",
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "wallbox_choice": {

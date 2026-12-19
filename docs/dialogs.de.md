@@ -11,6 +11,20 @@ Dialog verhält.
   Zeitprogramme der Raumregler, die Bedienung der Anlage, die Token-Liste eines
   Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht der
   ganze Dialog mit X geschlossen werden muss.
+- Jedes Einstellungsformular, das aus einem Menü geöffnet wird (zum Beispiel
+  **Verbindungen →** ein Zugang **→ Schnell lesen (10 s)**,
+  **Benachrichtigungen**, **Anlage neu durchsuchen** oder **Wallbox**),
+  endet mit dem Schalter **← Zurück, ohne zu speichern**. Eingeschaltet führt
+  die Schaltfläche des Formulars einen Schritt zurück, zu diesem Menü (bei
+  mehreren Wallboxen zu ihrer Liste), und nichts wird gespeichert. Eine nicht
+  gesetzte Bestätigung, etwa beim Entfernen eines Zugangs, führt ebenfalls
+  zurück. Die Seiten einer Einrichtung oder Anmeldung behalten ihren eigenen
+  Weg und enden wie bisher mit X.
+- Der Dialog von Home Assistant hat keine eigene Zurück-Schaltfläche, und
+  Esc gehört zu Home Assistant, nicht zur Integration: Es geht nie einen
+  Schritt zurück. Je nach Home-Assistant-Version bewirkt es nichts oder
+  schließt im Hauptmenü den Dialog. X schließt immer den ganzen Dialog;
+  was vorher gespeichert wurde, bleibt gespeichert.
 - Formulare, auf die ein weiteres Formular folgt, zeigen „Weiter“; das Formular,
   das speichert, zeigt die Schaltfläche, die den Schritt beendet.
 - Eine abgeschlossene Aktion (eine gespeicherte Einstellung, ein geschriebener

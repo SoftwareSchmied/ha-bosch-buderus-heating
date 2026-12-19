@@ -1,10 +1,16 @@
 """Back navigation and result pages in the options dialog.
 
 Every menu below the main menu (``init``) ends with a "Back" entry
-(``back``) that leads to its parent menu. A finished action (a saved
-setting, a written holiday or program, a planned search) shows its outcome
-on a short page of its own and then returns to its menu with **OK**, so
-several things can be done in one session.
+(``back``) that leads to its parent menu. A settings form opened from a
+menu ends with the switch "Back without saving" (field ``back``): switched
+on, the button of the form leads back to that menu and nothing is saved.
+Home Assistant's dialog has no back button of its own, and what Esc does is
+up to its frontend (it sends nothing to the integration), so the way back
+has to be part of the form.
+
+A finished action (a saved setting, a written holiday or program, a planned
+search) shows its outcome on a short page of its own and then returns to its
+menu with **OK**, so several things can be done in one session.
 
 The outcome is a fixed translation (``options.step.result_<reason>``), so
 Home Assistant shows it in the language of the user's profile; only values
@@ -19,10 +25,11 @@ just stays open.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
+from types import MappingProxyType
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
-from homeassistant.helpers.selector import SelectOptionDict
+from homeassistant.helpers.selector import BooleanSelector, SelectOptionDict
 
 from .ha_schema import validation as vol
 
@@ -82,6 +89,27 @@ RESULT_REASONS: Final = frozenset(
     }
 )
 
+# The settings forms opened from a menu and the menu "Back without saving"
+# leads to. A form whose way back depends on the dialog (a wallbox chosen
+# from a list) names it with ``back_to`` when it is shown.
+FORM_PARENTS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "components": "init",
+        "connection_discover": "connection",
+        "connection_enabled": "connection",
+        "connection_forget": "connection",
+        "connection_polling": "connection",
+        "connection_targets": "connection",
+        "local_fast": "connection",
+        "local_polling": "connection",
+        "local_values": "connection",
+        "notifications": "init",
+        "recordings": "init",
+        "rescan": "init",
+        "wallbox": "init",
+    }
+)
+
 StepHandler = Callable[..., Awaitable[ConfigFlowResult]]
 # Forms that always lead to another form: Home Assistant shows "Next"
 # instead of the button that ends a dialog.
@@ -131,10 +159,49 @@ class NavigatingOptionsFlow(OptionsFlow):
     _page_steps: dict[str, StepHandler] | None = None
 
     def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
-        """An intermediate form says "Next" (its own choice stays)."""
-        if kwargs.get("step_id") in NEXT_STEPS:
+        """An intermediate form says "Next" (its own choice stays); a
+        settings form gets its way back to the menu it was opened from."""
+        step_id = kwargs.get("step_id")
+        back_to = kwargs.pop("back_to", None)
+        if back_to is None and isinstance(step_id, str):
+            back_to = FORM_PARENTS.get(step_id)
+        if (
+            back_to is not None
+            and isinstance(step_id, str)
+            and self._offer_back(step_id, back_to)
+        ):
+            kwargs["data_schema"] = _with_back(kwargs.get("data_schema"))
+        if step_id in NEXT_STEPS:
             kwargs.setdefault("last_step", False)
         return super().async_show_form(**kwargs)
+
+    def _offer_back(self, step_id: str, menu: str) -> bool:
+        """The answer of ``step_id`` leads to ``menu`` when the switch is on.
+
+        Otherwise the step gets the answer without the switch, so no step
+        has to know about it and nothing of it is ever saved. False for a
+        flow without this step (nothing to lead back from).
+        """
+        name = f"async_step_{step_id}"
+        handler = getattr(type(self), name, None)
+        if handler is None:
+            return False
+
+        async def step(user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+            if user_input is not None and BACK in user_input:
+                user_input = dict(user_input)
+                if user_input.pop(BACK) is True:
+                    self._form_left(step_id)
+                    return await self._show_menu(menu)
+            result: ConfigFlowResult = await handler(self, user_input)
+            return result
+
+        # Found before the class's own step (an instance attribute).
+        self.__dict__[name] = step
+        return True
+
+    def _form_left(self, step_id: str) -> None:
+        """Forget what a form kept for its answer; it was left unsaved."""
 
     def __getattr__(self, name: str) -> Any:
         """A step that exists only while its form or menu is shown."""
@@ -193,3 +260,12 @@ class NavigatingOptionsFlow(OptionsFlow):
         if reason not in RESULT_REASONS:
             raise ValueError(f"unknown outcome {reason}")
         return self.show_page(RESULT_PREFIX + reason, menu, placeholders)
+
+
+def _with_back(schema: Any) -> Any:
+    """The form's fields and, last, the switch "Back without saving"."""
+    fields = dict(schema.schema) if schema is not None else {}
+    if any(str(key) == BACK for key in fields):
+        raise ValueError("a form field is already called back")
+    fields[vol.Optional(BACK, default=False)] = BooleanSelector()
+    return (type(schema) if schema is not None else vol.Schema)(fields)

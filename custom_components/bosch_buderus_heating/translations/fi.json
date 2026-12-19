@@ -307,7 +307,11 @@
         "description": "Lämmitysjärjestelmän viat näkyvät Home Assistantin kellon alla. Jos asennuksia on useita, valitse ne, joista haluat ilmoituksia. Ilmoitukset ja niiden sulkemiset ovat kaikkien käyttäjien yhteisiä. Niiden teksti käyttää järjestelmän kieltä. Ilmoituksen sulkeminen ei kuittaa laitteen vikaa. Uudet tai vakavammat viat tulevat uudelleen näkyviin. Muutokset tulevat voimaan heti.",
         "data": {
           "fault_notifications": "Näytä lämmitysjärjestelmän viat",
-          "notify_warnings_and_maintenance": "Näytä myös varoitukset ja huoltoilmoitukset kellon ilmoituksessa"
+          "notify_warnings_and_maintenance": "Näytä myös varoitukset ja huoltoilmoitukset kellon ilmoituksessa",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "holidays": {
@@ -697,21 +701,33 @@
         "title": "Ota yhteys käyttöön tai poista käytöstä",
         "description": "Käytöstä poistaminen koskee vain tätä yhteyttä. Muut yhteydet jatkavat toimintaansa. Järjestelmät ja entiteetit säilyvät. Kun pilviyhteys on pois päältä, iCom-järjestelmää, jolla on käytössä oleva paikallinen yhteys, luetaan ja ohjataan kokonaan sen kautta.",
         "data": {
-          "enabled": "Yhteys käytössä"
+          "enabled": "Yhteys käytössä",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_forget": {
         "title": "Unohda valitsemattomat järjestelmät",
         "description": "Nämä järjestelmät on kytketty pois tältä yhteydeltä. Unohdettuja järjestelmiä ei enää luetella tässä, eikä uuden kirjautumisen tarvitse löytää niitä. Niiden laitteet ja entiteetit pysyvät Home Assistantissa, kunnes poistat ne. Jos yhdyskäytävä vaihdettiin, pidä järjestelmä käytössä: korjausilmoitus tarjoaa silloin mahdollisuuden jatkaa sitä historian kanssa.",
         "data": {
-          "bindings": "Järjestelmät"
+          "bindings": "Järjestelmät",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_targets": {
         "title": "Järjestelmät ja laitteet",
         "description": "Valitse kohteet, joiden tulee käyttää tätä yhteyttä. Muut kohteet käyttävät edelleen omia yhteyksiään itsenäisesti.",
         "data": {
-          "targets": "Käytä kohteille"
+          "targets": "Käytä kohteille",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +749,11 @@
         "title": "Kyselytiheys",
         "description": "**Vakio** lukee nykyiset käyttöarvot minuutin välein sekä asetukset ja energia-arvot 5 minuutin välein. **Pilveä säästävä** kaksinkertaistaa nämä välit. Aktiiviset viat tarkistetaan minuutin välein profiililla **Vakio** ja kahden minuutin välein profiililla **Pilveä säästävä**; pelkät huolto- ja tiedotusviestit pitävät 5 minuutin välin.",
         "data": {
-          "polling_profile": "Kyselyprofiili"
+          "polling_profile": "Kyselyprofiili",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +787,11 @@
         "description": "Valitse järjestelmät ja laitteet, joita käytetään tämän pilviyhteyden kautta. Aiemmin määritetyt laitteet pysyvät luettelossa, vaikka ne olisivat tilapäisesti poissa. Valinnan poistaminen lopettaa niiden kyselyt ja säilyttää niiden entiteetit.",
         "data": {
           "gateway_ids": "Yhdyskäytävät",
-          "bacon_device_ids": "Muut pilvilaitteet"
+          "bacon_device_ids": "Muut pilvilaitteet",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +883,11 @@
         "title": "Paikallinen kysely",
         "description": "Vahvistetut resurssit: {known}, nyt saatavilla: {available}. Väli on reaaliaikaisten arvojen tavoite; hitaammat arvot luetaan harvemmin. Tarkat välit kuvataan dokumentaatiossa.",
         "data": {
-          "interval": "Reaaliaikaisten arvojen tavoiteväli"
+          "interval": "Reaaliaikaisten arvojen tavoiteväli",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "local_polling_tree": {
@@ -871,7 +899,8 @@
         "description": "Enintään 10 tämän yhteyden arvoa luetaan 10 sekunnin välein tavallisen välin sijaan; paikallisen kyselyn väli ei koske niitä. Valittavissa ovat vain käytössä olevat entiteetit, jotka näyttävät reaaliaikaisen arvon paikallisen arvon, eivät säätimen signaalit. 80 %:n kuormituksesta alkaen tarvitaan vahvistus; yli 100 %:n valinta hylätään. Niin kauan kuin yhdyskäytävä vastaa hitaasti tai pitää taukoa tai datapisteet ovat täysin kuormitettuja, arvot luetaan tavallisella välillä. Home Assistant tallentaa jokaisen arvon muutoksen: nopeammat arvot lisäävät tietokantaan enemmän rivejä (recorder); pitkän aikavälin tilastoihin tämä ei vaikuta.",
         "data": {
           "enabled": "Lue valitut arvot 10 sekunnin välein",
-          "entities": "Arvot (enintään 10)"
+          "entities": "Arvot (enintään 10)",
+          "back": "← Takaisin tallentamatta"
         },
         "sections": {
           "load": {
@@ -918,6 +947,9 @@
             "name": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
             "description": "Lisää arvoja, jotka voisi valita tämän asetuksen ollessa päällä: {more_local}. Asetus on tämän yhteyden valikossa."
           }
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "local_fast_confirm": {
@@ -931,23 +963,35 @@
         "title": "Paikalliset arvot olemassa oleville entiteeteille",
         "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja. Asetukset ja ohjaus kulkevat edelleen pilven kautta, paitsi iCom-yhdyskäytävällä: tällä valinnalla muutos kulkee ensin paikallisen yhteyden kautta, muuten ensin pilven kautta, ja toinen reitti ottaa sen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",
         "data": {
-          "enabled": "Käytä paikallisia arvoja"
+          "enabled": "Käytä paikallisia arvoja",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "rescan": {
         "title": "Etsi järjestelmä uudelleen",
-        "description": "Etsii järjestelmästä osat ja mittausarvot vielä kerran pilviyhteyden ja paikallisen yhteyden kautta. Käytä tätä komponenttien lisäämisen tai muuttamisen jälkeen. Etsintä suoritetaan seuraavan säännöllisen päivityksen yhteydessä ja pyyntöjen tavanomaisissa rajoissa; se ei koskaan poista entiteettiä, ja mittausarvot, joita se ei löydä uudelleen, pysyvät ennallaan."
+        "description": "Etsii järjestelmästä osat ja mittausarvot vielä kerran pilviyhteyden ja paikallisen yhteyden kautta. Käytä tätä komponenttien lisäämisen tai muuttamisen jälkeen. Etsintä suoritetaan seuraavan säännöllisen päivityksen yhteydessä ja pyyntöjen tavanomaisissa rajoissa; se ei koskaan poista entiteettiä, ja mittausarvot, joita se ei löydä uudelleen, pysyvät ennallaan.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "recordings": {
         "title": "Järjestelmän tallenteet",
         "description": "Lämpöpumppu tallentaa energian, käynnistykset ja käyntiajan tunneittain. Integraatio näyttää ne entiteetteinä ja voi siirtää tuntiarvot pitkän aikavälin tilastoihin (energianäkymä, tilastokortit). Löydetyt sarjat: {series}, siirretyt: {imported}.",
         "data": {
           "recordings_import": "Siirrä tuntiarvot pitkän aikavälin tilastoihin",
-          "delete_statistics": "Poista siirretyt tilastot"
+          "delete_statistics": "Poista siirretyt tilastot",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
           "recordings_import": "Käytä energianäkymässä joko näitä tilastoja tai laskurientiteettejä, ei molempia. Kun siirto kytketään pois, siirretyt arvot säilyvät.",
-          "delete_statistics": "Seuraava sivu pyytää vahvistusta."
+          "delete_statistics": "Seuraava sivu pyytää vahvistusta.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "recordings_delete": {
@@ -961,10 +1005,12 @@
         "title": "Järjestelmän komponentit",
         "description": "Tämän merkinnän järjestelmät ilmoittavat nämä komponentit:\n\n{components}\n\nKun **Näytä komponentit laitteina** on päällä, jokainen komponentti saa oman laitteen, joka on liitetty yhdyskäytävän laitteen kautta. Näillä laitteilla ei ole entiteettejä; jokainen entiteetti pysyy yhdyskäytävän laitteessa. Pois kytkeminen poistaa nämä laitteet jälleen; jos se kytketään uudelleen päälle 30 päivän kuluessa, laitteet säilyttävät nimensä ja alueensa. Luettelo ja laitteiden nimet noudattavat Home Assistant -palvelimen kieltä.",
         "data": {
-          "component_devices": "Näytä komponentit laitteina"
+          "component_devices": "Näytä komponentit laitteina",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
-          "component_devices": "Oletuksena pois päältä. Myöhemmin ilmoitettu komponentti saa laitteensa, kun se ilmestyy. Poistamasi laite palaa seuraavassa käynnistyksessä, kun tämä on päällä."
+          "component_devices": "Oletuksena pois päältä. Myöhemmin ilmoitettu komponentti saa laitteensa, kun se ilmestyy. Poistamasi laite palaa seuraavassa käynnistyksessä, kun tämä on päällä.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "local_tokens": {
@@ -1180,12 +1226,14 @@
         "data": {
           "wallbox_authentication": "Salli tunnistautuminen ennen käynnistystä",
           "wallbox_authentication_name": "Tunnistautumisnimi (valinnainen)",
-          "wallbox_history": "Lue lataushistoria"
+          "wallbox_history": "Lue lataushistoria",
+          "back": "← Takaisin tallentamatta"
         },
         "data_description": {
           "wallbox_authentication": "Oletuksena pois. Ohjelmistosta 5.1.0 alkaen käynnistys tunnistautuu ensin; vanhemmalla ohjelmistolla käynnistys lähetetään yksin.",
           "wallbox_authentication_name": "Nimi, jota valmistajan sovellus käyttää tunnistautumiseen; voi jäädä tyhjäksi.",
-          "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan."
+          "wallbox_history": "Oletuksena pois päältä. Noin 30 minuutin välein (60 minuutin välein pilviystävällisessä profiilissa) luetaan viimeinen lataus (alku, loppu, kesto, energia) sekä tämän kuun verkosta ja aurinkoenergialla ladattu energia. Korttien, käyttäjien tai tunnistautumisen nimiä ei lueta koskaan.",
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "wallbox_choice": {
