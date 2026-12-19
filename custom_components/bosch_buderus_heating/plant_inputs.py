@@ -836,6 +836,18 @@ class PlantTracker:
         return self._stored is not None or self._row is not None
 
     @property
+    def previous(self) -> PlantResult | None:
+        """The result of the run before: the one in the stored row read at
+        the start of this run (never replaced by a result of this run);
+        ``None`` without a stored row."""
+        stored = self._stored
+        if stored is None:
+            return None
+        return PlantResult(
+            stored.kind, stored.fuel, stored.cascade, stored.evidence, stored.conflicts
+        )
+
+    @property
     def restored(self) -> bool:
         """The result depends on a stored input."""
         return bool(self.inputs_restored)
@@ -1292,6 +1304,16 @@ def current_plant(coordinator: object) -> PlantResult | None:
     if tracker is None or not tracker.loaded:
         return None
     return tracker.safe_current()
+
+
+def previous_plant(coordinator: object) -> PlantResult | None:
+    """The plant kind of a gateway in the run before (its stored row as read
+    at the start of this run); ``None`` without a stored row or before it
+    is read."""
+    tracker = existing_tracker(coordinator)
+    if tracker is None or not tracker.loaded:
+        return None
+    return tracker.previous
 
 
 def plant_settled(coordinator: object) -> bool:

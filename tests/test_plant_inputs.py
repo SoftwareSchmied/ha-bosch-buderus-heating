@@ -54,6 +54,7 @@ from custom_components.bosch_buderus_heating.plant_inputs import (
     gateway_class,
     parse_row,
     plant_diagnostics,
+    previous_plant,
     row_key,
     set_probe_results,
     track_plant,
@@ -557,6 +558,40 @@ async def test_a_fresh_contradicting_reading_changes_the_result(
     assert messages == ["The detected plant kind changed from heat_pump to hybrid"]
     assert derived_store(hass).get(row_key(GATEWAY))["changes"] == 1  # type: ignore[index]
     await coordinator.async_shutdown()
+
+
+async def test_the_plant_kind_of_the_run_before_stays_for_the_run(
+    hass: HomeAssistant,
+) -> None:
+    """CLOUD K2: ``previous_plant`` is the kind of the stored row as read at
+    the start of a run; a result of this run does not replace it."""
+    case = load_case("k40_own")
+    first = _coordinator(hass, case)
+    assert previous_plant(first) is None  # no tracker yet
+    await _start(hass, first)
+    assert current_plant(first).plant_kind == "heat_pump"  # type: ignore[union-attr]
+    assert previous_plant(first) is None  # a first run: no stored row
+    await first.async_shutdown()
+    await _restart(hass)
+
+    client = AsyncMock()
+    again = _coordinator(hass, case, client=client)
+    with clock() as now:
+        tracker = await _start(hass, again)
+        previous = previous_plant(again)
+        assert previous is not None and previous.plant_kind == "heat_pump"
+        hs2 = "/heatSources/hs2/type"
+        again.resources[hs2] = Resource(
+            hs2, value="GasBoiler", has_value=True, metadata=ResourceMetadata()
+        )
+        again._paths_by_group = {PollGroup.FAST: tuple(again.resources)}
+        client.get_resources_bulk.return_value = _answers(again)
+        await _cycle(again, now)
+    assert current_plant(again).plant_kind == "hybrid"  # type: ignore[union-attr]
+    assert tracker.changes == 1
+    previous = previous_plant(again)
+    assert previous is not None and previous.plant_kind == "heat_pump"
+    await again.async_shutdown()
 
 
 async def test_a_bus_still_detecting_keeps_the_known_kind(hass: HomeAssistant) -> None:
