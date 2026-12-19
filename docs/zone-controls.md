@@ -122,8 +122,9 @@ a temperature in one call is refused unsent when the target of the new mode is
 not known yet; set the mode first, then the temperature. The repair notice of
 missing controls names only the setpoint of the current mode (on the cooling
 side only the one of `manual`), none in `off` or while the mode is unknown or
-cannot be read; after a mode change it names a setpoint only if it is still
-missing an hour later.
+has not been read since the integration started (when a read of the mode fails
+later, the mode last read still counts); after a mode change it names a
+setpoint only if it is still missing an hour later.
 
 ## Child lock and humidity
 
@@ -405,9 +406,11 @@ einem Aufruf wird ungesendet abgelehnt, wenn das Ziel der neuen Betriebsart
 noch nicht bekannt ist; wähle dann zuerst die Betriebsart und danach die
 Temperatur. Der Reparaturhinweis fehlender Bedienelemente nennt nur den
 Sollwert der aktuellen Betriebsart (auf der Kühlseite nur den von `manual`),
-keinen in `off` oder solange die Betriebsart unbekannt ist oder nicht gelesen
-werden kann; nach einem Wechsel der Betriebsart nennt er einen Sollwert erst,
-wenn er eine Stunde danach noch fehlt.
+keinen in `off` oder solange die Betriebsart unbekannt ist oder seit dem Start
+der Integration noch nicht gelesen wurde (schlägt das Lesen der Betriebsart
+später fehl, gilt die zuletzt gelesene weiter); nach einem Wechsel der
+Betriebsart nennt er einen Sollwert erst, wenn er eine Stunde danach noch
+fehlt.
 
 ### Kindersicherung und Luftfeuchte
 

@@ -989,6 +989,46 @@ async def test_sensors_of_programs_3_to_9_are_removed_once(hass, caplog):
     assert registry.async_get(left) is None
 
 
+async def test_program_cleanup_skips_a_unit_without_first_data(hass):
+    """A unit whose first refresh failed has no data yet: it is skipped, and
+    the other units are still cleaned (before, the whole cleanup failed)."""
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import slugify
+
+    from custom_components.bosch_buderus_heating.aircon_program_sensor import (
+        remove_retired_programs,
+    )
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+    from tests.aircon_helpers import GATEWAY
+
+    coordinator, _, _ = await program_coordinator(hass)
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{GATEWAY}:airConditioning:switchPrograms:program3",
+        config_entry=coordinator.config_entry,
+        original_name="Schedule 3",
+        suggested_object_id=slugify("Schedule 3"),
+    ).entity_id
+    without_data = SimpleNamespace(
+        config_entry=coordinator.config_entry, data=None, hass=hass
+    )
+
+    # Only a unit without data: nothing happens, nothing fails.
+    scope = PlatformScope("", lambda _: None, aircons=(without_data,))
+    assert remove_retired_programs(scope) == 0
+    assert registry.async_get(entity_id) is not None
+
+    # The unit with data after it is still cleaned.
+    scope = PlatformScope("", lambda _: None, aircons=(without_data, coordinator))
+    assert remove_retired_programs(scope) == 1
+    assert registry.async_get(entity_id) is None
+
+
 async def test_a_failing_program_cleanup_never_stops_the_sensors(hass, monkeypatch):
     from custom_components.bosch_buderus_heating import aircon_program_sensor
     from custom_components.bosch_buderus_heating.platform_scope import (
