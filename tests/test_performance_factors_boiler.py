@@ -5,7 +5,8 @@ electricity, so a factor of them never had a value. Waiting while the plant
 kind is not known, factors once a heat pump shows, heat pumps and hybrid
 systems as before, and the removal of the entries earlier versions left on
 a boiler: only the integration's own, unchanged ones, only by current
-readings, never one in use.
+readings and only when the run before was a boiler as well, never one in
+use.
 """
 
 from __future__ import annotations
@@ -46,7 +47,10 @@ class Kind:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.result: PlantResult | None = None
         self.settled = True
+        # The plant kind of the run before (its stored row).
+        self.before: PlantResult | None = PlantResult("boiler")
         monkeypatch.setattr(ps, "current_plant", lambda _c: self.result)
+        monkeypatch.setattr(ps, "previous_plant", lambda _c: self.before)
         monkeypatch.setattr(PLANT, lambda _c: self.result)
         monkeypatch.setattr(
             ps, "plant_settled", lambda _c: self.result is not None and self.settled
@@ -356,6 +360,77 @@ async def test_the_tracker_removes_once_the_boiler_is_settled(
     tracked.update()  # once per run
     assert calls == [1, 1]
     assert tracked.factors == 0
+
+
+@pytest.mark.parametrize(
+    ("before", "conflicts", "removed"),
+    [
+        (None, (), 0),  # no stored row: a first run
+        ("hybrid", (), 0),  # one run told as a boiler by mistake
+        ("heat_pump", (), 0),
+        ("boiler", (ps.HEAT_PUMP_COMPONENT_ON_BOILER,), 0),
+        ("boiler", (), 21),
+    ],
+)
+async def test_removal_needs_a_boiler_in_the_run_before_as_well(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch,
+    before: str | None,
+    conflicts: tuple[str, ...],
+    removed: int,
+) -> None:
+    """CLOUD K2: a single run with a boiler result removes nothing; the stored
+    row of the run before has to be a boiler alone as well."""
+    kind = Kind(monkeypatch)
+    kind.set("boiler")
+    kind.before = None if before is None else PlantResult(before, conflicts=conflicts)
+    plant = boiler(hass, freezer)
+    registry = er.async_get(hass)
+    for mode in MODES:
+        for period in Period:
+            _entry_of(registry, plant.coordinator.config_entry, mode, period)
+    assert ps.boiler_before(plant.coordinator) is (removed > 0)
+    assert ps.remove_boiler_factors(plant.coordinator, ()) == removed
+    assert len(_registered(registry)) == 21 - removed
+
+
+async def test_the_tracker_gives_up_for_the_run_after_another_kind_before(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch
+) -> None:
+    """CLOUD K2: the run before was a hybrid system; this run's boiler result
+    removes nothing and is not checked again in this run (the stored row
+    stays the same for the run). The next run, with a boiler stored, removes."""
+    kind = Kind(monkeypatch)
+    kind.before = PlantResult("hybrid")
+    plant = boiler(hass, freezer)
+    registry = er.async_get(hass)
+    for mode in MODES:
+        for period in Period:
+            _entry_of(registry, plant.coordinator.config_entry, mode, period)
+    calls: list[int] = []
+    remove = ps.remove_boiler_factors
+
+    def counted(*args: Any) -> int:
+        calls.append(1)
+        return remove(*args)
+
+    monkeypatch.setattr(ps, "remove_boiler_factors", counted)
+    tracked = Tracked(plant)  # kind unknown: nothing
+    kind.set("boiler")
+    kind.settled = False
+    tracked.update()
+    assert len(_registered(registry)) == 21 and calls == [1]
+    kind.settled = True
+    tracked.update()
+    tracked.update()
+    assert len(_registered(registry)) == 21 and calls == [1]
+    # The next run: the stored row holds the boiler of this run.
+    kind.before = PlantResult("boiler")
+    again = Tracked(plant)
+    again.update()
+    assert _registered(registry) == set()
+    assert calls == [1, 1]
 
 
 async def test_a_failing_cleanup_never_stops_the_sensors(
