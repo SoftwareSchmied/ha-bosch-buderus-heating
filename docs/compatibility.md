@@ -23,6 +23,21 @@ gateway also work with a local access only, without the cloud.
 
 ## Supported systems at a glance
 
+**What works on which gateway:**
+
+| Gateway or device | Cloud | Local readings | Local changes | Without a cloud account |
+|---|:---:|:---:|:---:|:---:|
+| [**K40/K40RF**](systems/mx400-k40.md) – MX400 internet module, K40 RF Connect-Key | ✅ | ✅ | via the cloud | ✅ readings |
+| [**iCom**](systems/km200-icom.md) – KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module | ✅ | ✅ | ✅ | ✅ |
+| [**K30/K30RF**](systems/mx300-k30.md) – MX300 internet module, K30 RF Connect-Key | ✅ | – | – | – |
+| [**K21/K21RF**](systems/mx300-k30.md#what-about-the-mx210-and-mx220-k21k21rf) – MX210/MX220 internet module, K21 Connect-Key | ✅ | – | – | – |
+| [**Room controllers**](systems/room-controllers.md) – TC100.2, EasyControl CT200 | ✅ | – | – | – |
+| [**Wallboxes**](pointt-wallboxes.md) – Power Charge 7000i S | ✅ | – | – | – |
+| [**Air conditioners and air care**](systems/more-devices.md) – air conditioners, dehumidifiers, air purifiers | ✅ | – | – | – |
+| [**Water**](systems/more-devices.md) – water heaters, WE800i and other water softeners | ✅ | – | – | – |
+
+<sub>Local access on K40/K40RF needs gateway firmware 15.00.01 or newer.</sub>
+
 The integration uses the cloud interface shared by the heating apps of Bosch,
 Buderus and the other brands of the group. Compatibility depends on the
 resources exposed for the specific account, gateway, controller and heating
