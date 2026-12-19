@@ -37,31 +37,41 @@ _COOLING_CONSTANT: Final = "constant"
 type Rule = tuple[tuple[str, ...], tuple[str, ...]]
 
 
+def is_side_mode(path: str) -> bool:
+    """Whether a path is the operating mode of a side these rules follow."""
+    return _MODE.fullmatch(path) is not None
+
+
 def setpoint_gap_explanations(
     fresh: Callable[[str], object],
     reported: Collection[str],
     gaps: Iterable[str],
     *,
     icom: bool = False,
+    last_mode: Callable[[str], object] | None = None,
 ) -> tuple[set[str], set[str]]:
     """#182: the setpoints whose absence the current modes explain, and the
     setpoints the current modes use.
 
     ``fresh`` gives the value of a current reading (None: none), ``reported``
     holds every path with a reading and ``gaps`` the parts missing now.
+    ``last_mode`` gives, for an operating mode that is not current now, the
+    value last read since the start (None: never read, or no longer
+    offered): such a mode counts as unchanged, so a failed read neither
+    explains a setpoint nor starts its grace period again.
     These rules only explain: a setpoint neither explained nor used counts
     as before, and a used one counts from its last explanation.
 
     - Heating side of a circuit or of a zone: ``manual`` uses the manual
       setpoint, ``auto`` the temporary one; ``off`` and a mode that is
-      unknown, not current or not reported use none.
+      unknown, not reported or not read since the start use none.
     - A circuit in ``auto`` whose status is read for sure and is not
       heating (idle, cooling; ``circuit_season``) uses no temporary setpoint.
     - Cooling side of a zone: only ``manual`` uses a setpoint (the manual).
     - Cooling side of a circuit: only ``manual`` with room temperature
       control uses its setpoints; ``off``, ``auto``, ``on``, the control
       type ``constant`` and, as on the heating side, a cooling mode that is
-      unknown, not current or not reported use none.
+      unknown, not reported or not read since the start use none.
     """
     roots = {
         match.group(1)
@@ -74,7 +84,7 @@ def setpoint_gap_explanations(
     explained: set[str] = set()
     required: set[str] = set()
     for root in roots:
-        hidden, used = _side_rule(root, fresh, reported, icom=icom)
+        hidden, used = _side_rule(root, fresh, reported, icom=icom, last=last_mode)
         explained.update(f"{root}/{leaf}" for leaf in hidden)
         required.update(f"{root}/{leaf}" for leaf in used)
     return explained, required
@@ -86,9 +96,14 @@ def _side_rule(
     reported: Collection[str],
     *,
     icom: bool,
+    last: Callable[[str], object] | None = None,
 ) -> Rule:
     """The setpoints of one side its mode hides and the ones it uses."""
-    mode = fresh(f"{root}/operationMode")
+    path = f"{root}/operationMode"
+    mode = fresh(path)
+    if mode is None and last is not None:
+        # Not current now: the mode last read since the start still holds.
+        mode = last(path)
     if _CIRCUIT_COOLING.fullmatch(root):
         return _circuit_cooling_rule(root, mode, fresh)
     if mode == "manual":
@@ -99,7 +114,8 @@ def _side_rule(
         ):
             return (_MANUAL, _TEMPORARY), ()
         return (_MANUAL,), (_TEMPORARY,)
-    # off, unknown, not current or not reported; a zone's cooling in auto.
+    # off, unknown, not reported or not read since the start; a zone's
+    # cooling in auto.
     return (_MANUAL, _TEMPORARY), ()
 
 
@@ -111,7 +127,8 @@ def _circuit_cooling_rule(
     constant = isinstance(control, str) and control.lower() == _COOLING_CONSTANT
     if value == "manual" and not constant:
         return (), _COOLING_SETPOINTS
-    # off, auto, on, constant; unknown, not current or not reported (rule 1).
+    # off, auto, on, constant; unknown, not reported or not read since the
+    # start (rule 1).
     return _COOLING_SETPOINTS, ()
 
 

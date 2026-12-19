@@ -646,7 +646,9 @@ What removal does and does not do:
   not while its status reads idle or cooling; on a cooling side only the
   setpoint of the cooling mode `manual`, for a heating circuit only with room
   temperature control, also outside the cooling season. A side in `off`, or
-  whose mode is unknown or cannot be read, names none. After a switch to a
+  whose mode is unknown or has not been read since the integration started,
+  names none; when a read of the mode fails later, the mode last read still
+  counts. After a switch to a
   mode that uses a setpoint, it is named only if it is still missing an hour
   later. Each heating circuit and each side of a zone follows its own mode.
 
