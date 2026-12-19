@@ -130,7 +130,10 @@ untested on a real installation.
   the unit on or off later without anyone present.
 - **Frost-protection heating** keeps heating while the unit is otherwise off.
 - **Schedules:** switching the schedule on or off, choosing the active
-  program and ending a temporary change. The switch points of the active
+  program and ending a temporary change. The Active schedule select offers
+  program 1 and program 2, the two programs the apps show, when the unit
+  offers them; a program 3 to 9 the unit reports as active is shown there
+  while it is active. The switch points of the active
   program (day, time, mode, setpoint, fan) are shown in the attribute
   `switch_points` of the Active schedule select (kept out of the recorder);
   a malformed program shows none. Program names are not stored on the unit,
@@ -378,7 +381,10 @@ echten Anlage ungetestet.
   anwesend ist.
 - **Frostschutz-Heizen** heizt weiter, während das Gerät sonst aus ist.
 - **Zeitprogramme:** das Zeitprogramm ein- oder ausschalten, das aktive
-  Programm wählen und eine temporäre Abweichung beenden. Die Schaltpunkte des
+  Programm wählen und eine temporäre Abweichung beenden. Die Auswahl Aktives
+  Zeitprogramm bietet Programm 1 und Programm 2 an, die beiden Programme der
+  Apps, wenn das Gerät sie anbietet; ein Programm 3 bis 9, das das Gerät als
+  aktiv meldet, wird dort gezeigt, solange es aktiv ist. Die Schaltpunkte des
   aktiven Programms (Tag, Uhrzeit, Betriebsart, Sollwert, Lüfter) stehen im
   Attribut `switch_points` der Auswahl Aktives Zeitprogramm (vom Recorder
   ausgenommen); ein fehlerhaftes Programm zeigt keine. Programmnamen sind nicht

@@ -43,6 +43,7 @@ from .aircon_policies import (
     PV_ENABLE,
     QUICK_AIR_FLOWS,
     QUICK_AIR_FLOWS_POLICY,
+    READ_PROGRAM_IDS,
     SCHEDULE_ENABLED,
     SCHEDULE_ENABLED_POLICY,
     SETBACK_MODE,
@@ -149,7 +150,7 @@ class AirconSelect(AirconControl, SelectEntity):
         self._attr_translation_key = translation_key
 
     def _offered(self) -> dict[str, str]:
-        return options(self.coordinator, self._path, self._order)
+        return select_options(self.coordinator, self._path, self._order)
 
     @property
     def options(self) -> list[str]:
@@ -174,6 +175,28 @@ class AirconSelect(AirconControl, SelectEntity):
         if token is None:
             raise invalid_command()
         await self._write(self._path, token, self._policy)
+
+
+def select_options(
+    coordinator: AirconCoordinator, path: str, order: Iterable[str] | None
+) -> dict[str, str]:
+    """The options of a select: HA option -> wire.
+
+    RAC-CHECK K5: the active program offers only the programs the apps show
+    and the integration reads (program 1 and program 2) among those the unit
+    offers. A program the unit reports as active outside them, but among its
+    offered values, is kept as an option so that the select shows it; a
+    reported value outside the unit's offered values shows no option, as
+    before."""
+    offered = options(coordinator, path, order)
+    if path != ACTIVE_PROGRAM:
+        return offered
+    active = coordinator.value(path)
+    return {
+        key: token
+        for key, token in offered.items()
+        if token in READ_PROGRAM_IDS or token == active
+    }
 
 
 def timer_valid(coordinator: AirconCoordinator, path: str) -> bool:
@@ -306,7 +329,7 @@ def _selects(coordinator: AirconCoordinator) -> Iterable[Factory]:
         (QUICK_AIR_FLOWS, QUICK_AIR_FLOWS_POLICY, "aircon_quick_air_flow", QUICK_ORDER),
         (ACTIVE_PROGRAM, ACTIVE_PROGRAM_POLICY, "aircon_active_schedule", None),
     ):
-        if len(options(coordinator, path, order)) >= 2:
+        if len(select_options(coordinator, path, order)) >= 2:
             yield (
                 _key(path),
                 partial(AirconSelect, coordinator, path, policy, key, order),
