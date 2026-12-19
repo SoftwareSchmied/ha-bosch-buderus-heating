@@ -781,7 +781,8 @@ that the clock is not writable and sends nothing. With firmware 16.00.01 they
 also report the system time (`/system/dateTime`) read-only and list an
 internet time status (`/gateway/internetTimeStatus`) that the cloud refuses.
 The integration only reads the clocks, never writes them, and the refused
-status gives no entity and no repair notice.
+status gives no repair notice; with the local access it is a disabled
+diagnostic entity (*Internet time status*).
 
 The value is the local time of Home Assistant in its time zone, in the same
 form. It is sent once and read back; the clock counts as set when it then
@@ -2313,7 +2314,8 @@ dass die Uhr nicht beschreibbar ist, und sendet nichts. Mit Firmware 16.00.01
 melden sie auch die Systemzeit (`/system/dateTime`) als nur lesbar und
 nennen einen Status der Internetzeit (`/gateway/internetTimeStatus`), den
 die Cloud verweigert. Die Integration liest die Uhren nur und schreibt sie
-nie; der verweigerte Status ergibt keine Entität und keinen Reparaturhinweis.
+nie; der verweigerte Status ergibt keinen Reparaturhinweis; mit dem lokalen
+Zugang ist er eine deaktivierte Diagnose-Entität (*Status Internetzeit*).
 
 Gesendet wird die Ortszeit von Home Assistant in seiner Zeitzone in derselben
 Form, genau einmal, danach wird zurückgelesen; die Uhr gilt als gestellt, wenn

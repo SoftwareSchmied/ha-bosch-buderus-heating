@@ -10,6 +10,10 @@ CLASSES: dict[str, str] = {
     "/devices/uhc/assignedTo": "metadata",
     "/gateway/brand": "static",
     "/gateway/dataProcessing/status": "system_metadata",
+    # v16: the progress of the data processing and whether the gateway has
+    # the time from the internet; diagnostic values, hourly.
+    "/gateway/dataProcessing/progress": "system_metadata",
+    "/gateway/internetTimeStatus": "system_metadata",
     "/gateway/eth/ip/ipv4": "administration",
     "/gateway/eth/mac": "administration",
     "/gateway/tzInfo/timeZone": "system_metadata",
@@ -191,6 +195,8 @@ CLASSES: dict[str, str] = {
     "/heatSources/{heatSourceId}/numberOfStarts": "counters",
     "/heatSources/{heatSourceId}/oduFanSpeed": "live",
     "/heatSources/{heatSourceId}/pumpVolumeFlow": "live",
+    # v16 documents the first refrigerant circuit as a path of its own.
+    "/heatSources/hs1/refrigerant/status": "live",
     "/heatSources/{heatSourceId}/refrigerant/status": "live",
     "/heatSources/{heatSourceId}/refrigerant/compressorElecPowerActual": "live",
     "/heatSources/{heatSourceId}/refrigerant/compressorTemp": "live",

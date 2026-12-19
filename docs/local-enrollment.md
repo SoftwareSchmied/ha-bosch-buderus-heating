@@ -250,4 +250,4 @@ changed before the revocation, a lost answer, a failed read-back, a refused
 revocation and the revocation of the access's own token. They have not been run
 against a real gateway yet.
 
-Protocol reference: [official K40/MX400 documentation](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/docs/k-40-rf.md).
+Protocol reference: [authentication of the Open Local API in the Developer Portal](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/authentication/).

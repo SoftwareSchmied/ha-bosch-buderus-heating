@@ -1431,6 +1431,8 @@ _GERMAN_NAMES = {
 # the return of a heating circuit.
 _GERMAN_PATH_NAMES = {
     "/gateway/dataProcessing/status": "Datenverarbeitungsstatus",
+    "/gateway/dataProcessing/progress": "Fortschritt Datenverarbeitung",
+    "/gateway/internetTimeStatus": "Status Internetzeit",
     "/heatSources/actualSupplyTemperature": "Vorlauftemperatur Anlage",
     "/heatSources/returnTemperature": "Rücklauf zum Wärmeerzeuger",
     "/heatSources/Source/eHeater/status": "Status elektrischer Zuheizer",
@@ -1611,6 +1613,8 @@ _ENGLISH_NAMES = {
 
 _ENGLISH_PATH_NAMES = {
     "/gateway/dataProcessing/status": "Data processing status",
+    "/gateway/dataProcessing/progress": "Data processing progress",
+    "/gateway/internetTimeStatus": "Internet time status",
     "/heatSources/actualSupplyTemperature": "System supply temperature",
     "/heatSources/returnTemperature": "Return to the heat source",
     "/heatSources/Source/eHeater/status": "Auxiliary heater status",

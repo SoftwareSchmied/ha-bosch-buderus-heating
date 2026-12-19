@@ -59,9 +59,11 @@ def _format(value: str, format_name: str | None) -> bool:
 def matches(value: Any, schema: dict[str, Any], *, open_value: bool = False) -> bool:
     """Check source facets without inferring transport rights from writeable.
 
-    With ``open_value``, the enum of a document's ``value`` is not checked
-    (every other facet is): a reading of a value the pinned schema does not
-    list yet.
+    With ``open_value``, the enum of a document's ``value`` and of its
+    ``allowedValues`` is not checked (every other facet is): a reading of a
+    value the pinned schema does not list yet, or of a list of allowed values
+    in another spelling (v16 lists ``activeDhw`` where v15 listed
+    ``activeDHW``).
     """
     if "$ref" in schema:
         name = schema["$ref"].rsplit("/", 1)[-1]
@@ -107,6 +109,18 @@ def matches(value: Any, schema: dict[str, Any], *, open_value: bool = False) -> 
                     facets = {
                         name: item for name, item in facets.items() if name != "enum"
                     }
+                elif (
+                    open_value
+                    and key == "allowedValues"
+                    and isinstance(facets.get("items"), dict)
+                    and "enum" in facets["items"]
+                ):
+                    items = {
+                        name: item
+                        for name, item in facets["items"].items()
+                        if name != "enum"
+                    }
+                    facets = {**facets, "items": items}
                 if not matches(child, facets):
                     return False
             elif additional is False or (
@@ -152,13 +166,11 @@ def validate(value: object, schema: dict[str, Any]) -> None:
         raise LocalResourceError(Problem.INVALID_SCHEMA)
 
 
-def read_only(schema: dict[str, Any]) -> bool:
-    """The response contract of a resource the gateway reports as readable
-    only (never one of a setting)."""
-    parts = schema.get("allOf", ())
-    refs = {
-        str(part.get("$ref", "")).rsplit("/", 1)[-1]
-        for part in parts
-        if isinstance(part, dict)
-    }
-    return "ReadableResource" in refs and "WriteableResource" not in refs
+def setting(schema: dict[str, Any]) -> bool:
+    """The response contract of a setting (one the specification marks
+    writeable). Only a setting keeps the strict list of its values."""
+    return any(
+        isinstance(part, dict)
+        and str(part.get("$ref", "")).rsplit("/", 1)[-1] == "WriteableResource"
+        for part in schema.get("allOf", ())
+    )

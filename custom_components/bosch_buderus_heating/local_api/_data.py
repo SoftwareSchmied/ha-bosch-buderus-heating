@@ -6,8 +6,8 @@ See LICENSE in this directory. Descriptions and examples are omitted.
 
 from typing import Any
 
-SOURCE_COMMIT = "78e36b3b57e11ac6266558acba96c13bee88ceff"
-SOURCE_SHA256 = "ee7f17d9b783e4722b82e9c141dd63f1bc717c13c04bb435bfb2a7989323fb93"
+SOURCE_COMMIT = "9b278213c8bdde530615a903338874babcdb5d71"
+SOURCE_SHA256 = "e0ee6627aee16b7a6ebcb56cd79723a4c8d2deb43cbf22d19a35946f7cf825b5"
 
 SCHEMAS: dict[str, Any] = {
     "BaseResource": {
@@ -18,6 +18,24 @@ SCHEMAS: dict[str, Any] = {
             "type": {"type": "string"},
             "writeable": {"type": "integer", "enum": [0, 1]},
             "recordable": {"type": "integer", "enum": [0, 1]},
+        },
+    },
+    "Reference": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["id", "uri"],
+        "properties": {"id": {"type": "string"}, "uri": {"type": "string"}},
+    },
+    "RefEnum": {
+        "type": "object",
+        "required": ["id", "type", "references"],
+        "properties": {
+            "id": {"type": "string"},
+            "type": {"type": "string", "enum": ["refEnum"]},
+            "references": {
+                "type": "array",
+                "items": {"$ref": "#/components/schemas/Reference"},
+            },
         },
     },
     "StringValue": {
@@ -143,15 +161,6 @@ SCHEMAS: dict[str, Any] = {
                 },
             },
         ]
-    },
-    "Reference": {
-        "type": "object",
-        "additionalProperties": False,
-        "required": ["id", "uri"],
-        "properties": {
-            "id": {"type": "string"},
-            "uri": {"type": "string", "format": "uri"},
-        },
     },
     "IntegerValue": {
         "allOf": [
@@ -295,9 +304,7 @@ SCHEMAS: dict[str, Any] = {
                             "type": "object",
                             "required": ["moduleId", "status", "timeStamp"],
                             "properties": {
-                                "moduleId": {
-                                    "oneOf": [{"type": "string"}, {"type": "number"}]
-                                },
+                                "moduleId": {"type": "string"},
                                 "distributionSetId": {"type": "string"},
                                 "status": {
                                     "type": "string",
@@ -356,10 +363,10 @@ SCHEMAS: dict[str, Any] = {
                 "required": ["value"],
                 "properties": {
                     "type": {"enum": ["stringValue"]},
-                    "value": {"oneOf": [{"type": "boolean"}, {"type": "string"}]},
+                    "value": {"type": "string", "enum": ["OFF", "WPS", "HOTSPOT"]},
                     "allowedValues": {
                         "type": "array",
-                        "items": {"oneOf": [{"type": "boolean"}, {"type": "string"}]},
+                        "items": {"type": "string", "enum": ["OFF", "WPS", "HOTSPOT"]},
                     },
                 },
             },
@@ -471,7 +478,7 @@ SCHEMAS: dict[str, Any] = {
                         "required": ["id", "uri"],
                         "properties": {
                             "id": {"type": "string"},
-                            "uri": {"type": "string", "format": "uri"},
+                            "uri": {"type": "string"},
                         },
                     },
                     "recordingType": {"type": "string", "enum": ["actual"]},
@@ -510,19 +517,42 @@ SCHEMAS: dict[str, Any] = {
             },
         ]
     },
-    "RefEnum": {
+    "SignalValue": {
         "allOf": [
             {"$ref": "#/components/schemas/BaseResource"},
             {
                 "type": "object",
-                "required": ["references"],
+                "required": ["value"],
                 "properties": {
-                    "type": {"enum": ["refEnum"]},
-                    "references": {
-                        "type": "array",
-                        "items": {"$ref": "#/components/schemas/Reference"},
+                    "unitOfMeasure": {"type": "string"},
+                    "state": {
+                        "type": "object",
+                        "additionalProperties": {"type": "number"},
                     },
                 },
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "type": {"enum": ["integerValue"]},
+                            "value": {"type": "integer"},
+                        },
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "type": {"enum": ["floatValue"]},
+                            "value": {"type": "number", "format": "float"},
+                        },
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "type": {"enum": ["stringValue"]},
+                            "value": {"type": "string"},
+                        },
+                    },
+                ],
             },
         ]
     },
@@ -542,20 +572,12 @@ SCHEMAS: dict[str, Any] = {
                         "items": {
                             "type": "object",
                             "additionalProperties": False,
-                            "required": [
-                                "Tok",
-                                "Id",
-                                "Ver",
-                                "ModuleSerialNumber",
-                                "ModuleHwIdentStr",
-                            ],
+                            "required": ["Tok", "Id", "Ver"],
                             "properties": {
                                 "Tok": {"type": "string"},
                                 "Id": {"type": "string"},
                                 "Ver": {"type": "string"},
-                                "ModuleSerialNumber": {
-                                    "oneOf": [{"type": "string"}, {"type": "number"}]
-                                },
+                                "ModuleSerialNumber": {"type": "string"},
                                 "ProductSerialNumber": {"type": "string"},
                                 "ModuleHwIdentStr": {"type": "string"},
                                 "ProductName": {"type": "string"},
@@ -641,12 +663,38 @@ OPERATIONS: dict[str, Any] = {
     "/devices/rhc/assignedTo": {
         "group": "devices",
         "parameters": [],
-        "response": {"$ref": "#/components/schemas/StringValue"},
+        "response": {
+            "allOf": [
+                {"$ref": "#/components/schemas/StringValue"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "type": "string",
+                            "enum": ["unassigned", "hc1", "hc2", "hc3", "hc4"],
+                        }
+                    },
+                },
+            ]
+        },
     },
     "/devices/uhc/assignedTo": {
         "group": "devices",
         "parameters": [],
-        "response": {"$ref": "#/components/schemas/StringValue"},
+        "response": {
+            "allOf": [
+                {"$ref": "#/components/schemas/StringValue"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "type": "string",
+                            "enum": ["unassigned", "hc1", "hc2", "hc3", "hc4"],
+                        }
+                    },
+                },
+            ]
+        },
     },
     "/gateway/brand": {
         "group": "gateway",
@@ -654,6 +702,16 @@ OPERATIONS: dict[str, Any] = {
         "response": {
             "allOf": [
                 {"$ref": "#/components/schemas/StringValue"},
+                {"$ref": "#/components/schemas/ReadableResource"},
+            ]
+        },
+    },
+    "/gateway/dataProcessing/progress": {
+        "group": "gateway",
+        "parameters": [],
+        "response": {
+            "allOf": [
+                {"$ref": "#/components/schemas/IntegerValue"},
                 {"$ref": "#/components/schemas/ReadableResource"},
             ]
         },
@@ -688,6 +746,16 @@ OPERATIONS: dict[str, Any] = {
         },
     },
     "/gateway/eth/mac": {
+        "group": "gateway",
+        "parameters": [],
+        "response": {
+            "allOf": [
+                {"$ref": "#/components/schemas/StringValue"},
+                {"$ref": "#/components/schemas/ReadableResource"},
+            ]
+        },
+    },
+    "/gateway/internetTimeStatus": {
         "group": "gateway",
         "parameters": [],
         "response": {
@@ -971,6 +1039,31 @@ OPERATIONS: dict[str, Any] = {
             "allOf": [
                 {"$ref": "#/components/schemas/StringValue"},
                 {"$ref": "#/components/schemas/ReadableResource"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "enum": [
+                                "notConnected",
+                                "inactive",
+                                "activeCh",
+                                "activeDhw",
+                            ]
+                        },
+                        "allowedValues": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "notConnected",
+                                    "inactive",
+                                    "activeCh",
+                                    "activeDhw",
+                                ],
+                            },
+                        },
+                    },
+                },
             ]
         },
     },
@@ -2044,13 +2137,7 @@ OPERATIONS: dict[str, Any] = {
                 "schema": {"type": "string"},
             }
         ],
-        "response": {
-            "oneOf": [
-                {"$ref": "#/components/schemas/FloatValue"},
-                {"$ref": "#/components/schemas/IntegerValue"},
-                {"$ref": "#/components/schemas/StringValue"},
-            ]
-        },
+        "response": {"$ref": "#/components/schemas/SignalValue"},
     },
     "/system/basicInfo": {
         "group": "system",
@@ -4132,6 +4219,59 @@ OPERATIONS: dict[str, Any] = {
             ]
         },
     },
+    "/heatSources/hs1/refrigerant/status": {
+        "group": "heat sources",
+        "parameters": [],
+        "response": {
+            "allOf": [
+                {"$ref": "#/components/schemas/StringValue"},
+                {"$ref": "#/components/schemas/ReadableResource"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "enum": [
+                                "off",
+                                "heating",
+                                "cooling",
+                                "dhw",
+                                "pool",
+                                "pool_heat",
+                                "defrost",
+                                "alarm",
+                                "idle",
+                                "startup",
+                                "passive_defrost",
+                                "shutoff",
+                                "test_mode",
+                            ]
+                        },
+                        "allowedValues": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "off",
+                                    "heating",
+                                    "cooling",
+                                    "dhw",
+                                    "pool",
+                                    "pool_heat",
+                                    "defrost",
+                                    "alarm",
+                                    "idle",
+                                    "startup",
+                                    "passive_defrost",
+                                    "shutoff",
+                                    "test_mode",
+                                ],
+                            },
+                        },
+                    },
+                },
+            ]
+        },
+    },
     "/heatSources/{heatSourceId}/refrigerant/status": {
         "group": "heat sources",
         "parameters": [
@@ -4141,7 +4281,7 @@ OPERATIONS: dict[str, Any] = {
                 "required": True,
                 "schema": {
                     "type": "string",
-                    "enum": ["hs1", "hs2", "hs3", "hs4", "hs5", "hs6"],
+                    "enum": ["hs2", "hs3", "hs4", "hs5", "hs6"],
                 },
             }
         ],
@@ -4149,6 +4289,41 @@ OPERATIONS: dict[str, Any] = {
             "allOf": [
                 {"$ref": "#/components/schemas/StringValue"},
                 {"$ref": "#/components/schemas/ReadableResource"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "value": {
+                            "enum": [
+                                "idle",
+                                "startup",
+                                "heating",
+                                "cooling",
+                                "defrost",
+                                "passive_defrost",
+                                "shutoff",
+                                "alarm",
+                                "test_mode",
+                            ]
+                        },
+                        "allowedValues": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "idle",
+                                    "startup",
+                                    "heating",
+                                    "cooling",
+                                    "defrost",
+                                    "passive_defrost",
+                                    "shutoff",
+                                    "alarm",
+                                    "test_mode",
+                                ],
+                            },
+                        },
+                    },
+                },
             ]
         },
     },

@@ -117,6 +117,6 @@ dialog and resource discovery. Local appliance access remains read-only even
 when another resource advertises `writeable: 1`. Functional cloud/local mapping
 is a later layer and is not inferred from equal resource paths.
 
-The contract follows the official [K40/MX400 guide](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/docs/k-40-rf.md)
-and [OpenAPI specification](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/openapi/k-40-rf.yaml).
+The contract follows the official [Open Local API guide](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/)
+and [OpenAPI specification](https://github.com/bosch-home-comfort/api-docs/blob/9b278213c8bdde530615a903338874babcdb5d71/openapi/k40-local.yaml).
 See also the [gateway identity contract](gateway-identity.md).

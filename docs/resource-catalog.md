@@ -405,7 +405,8 @@ exported. Temporary failures recover automatically; see the
 | `/gateway` | Gateway resources | R | Internal: discovery |
 | `/gateway/brand` | Gateway brand | R | Device information |
 | `/gateway/dateTime` | Gateway time | R | Diagnostic |
-| `/gateway/internetTimeStatus` | Internet time status | – | Listed by K30/K40 with firmware 16.00.01 and refused (403); no entity, no repair notice |
+| `/gateway/internetTimeStatus` | Internet time status | – | Listed by K30/K40 with firmware 16.00.01 and refused (403) by the cloud; no cloud entity, no repair notice. Read by the local access: disabled diagnostic entity |
+| `/gateway/dataProcessing/progress` | Data processing progress | R | Diagnostic value in percent, disabled by default |
 | `/gateway/dataProcessing/status` | Data processing status | R | Static diagnostic status, disabled by default |
 | `/gateway/serialId` | Serial number | R | Device information and diagnostic entity disabled by default |
 | `/gateway/swPrefix` | Software family | R | Diagnostic |

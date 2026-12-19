@@ -3891,6 +3891,13 @@
           "completed": "Ολοκληρώθηκε"
         }
       },
+      "internet_time_status": {
+        "name": "Κατάσταση ώρας διαδικτύου",
+        "state": {
+          "not_available": "Μη διαθέσιμη",
+          "available": "Διαθέσιμη"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Τρέχουσα κατάσταση θέρμανσης/ψύξης",
         "state": {

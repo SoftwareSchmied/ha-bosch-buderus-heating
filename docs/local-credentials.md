@@ -96,4 +96,4 @@ transition and runtime activation remain separate work.
 No live token was created, imported or revoked for these tests, and no real
 installation was changed.
 
-Protocol reference: [official K40/MX400 documentation](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/docs/k-40-rf.md).
+Protocol reference: [authentication of the Open Local API in the Developer Portal](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/authentication/).
