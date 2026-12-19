@@ -33,8 +33,8 @@ cloud](operation-without-cloud.md).
 The MX300 and MX400 internet modules and the K30/K30RF and K40/K40RF gateways
 work through the cloud, K40/K40RF also locally. The iCom gateways KM200, KM100,
 KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module work through the
-cloud and locally. Room controllers of the RRC 2.0 platform (TC100.2; CT200
-expected, untested) work through the cloud. See [supported
+cloud and locally. Room controllers of the RRC 2.0 platform (TC100.2, CT200) work
+through the cloud. See [supported
 systems](compatibility.md) and [confirmed
 installations](confirmed-installations.md).
 

@@ -18,7 +18,6 @@ CT200 uses the same platform and the same functions.
 | Boost, away mode, hot water mode | confirmed |
 | Radio devices with battery and valve state | look right |
 | Editing switch points, heating circuit settings, fault and maintenance sensors, energy history | expected, untested |
-| CT200 (every function) | expected, untested |
 
 The integration recognises these controllers by their resources, never by a
 model name. Every change is checked against the controller's limits, sent once

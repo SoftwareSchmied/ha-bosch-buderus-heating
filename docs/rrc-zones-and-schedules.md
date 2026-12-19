@@ -338,7 +338,7 @@ temporary setpoint with its clear button, advancing the next switch point,
 the open window detection of a zone, a one-day absence, the hot water mode,
 the boost and the away mode, and its radio devices appear with their battery
 and valve state (issue 122); [room controllers](room-controllers.md) lists each function
-with its status. The other functions and every CT200 are untested: they are
+with its status. The other functions are untested: they are
 built on constructed data and the anonymized device tree of a TC100.2. The
 diagnostics report `rrc_profile.confirmation: partly_confirmed` and mark
 every function group without a confirmed function
@@ -710,7 +710,7 @@ Vorziehen des nächsten Schaltpunkts, die Fenster-offen-Erkennung einer Zone,
 eine eintägige Abwesenheit, die Warmwasser-Betriebsart, den Boost und den
 Abwesenheitsmodus bestätigt, und seine Funkgeräte erscheinen mit ihrem Batterie- und
 Ventilzustand (Issue 122); [Raumregler](room-controllers.md) nennt
-jede Funktion mit ihrem Stand. Die übrigen Funktionen und jeder CT200 sind
+jede Funktion mit ihrem Stand. Die übrigen Funktionen sind
 ungetestet: Sie beruhen auf konstruierten Daten und dem anonymisierten
 Gerätebaum eines TC100.2. Die Diagnose meldet
 `rrc_profile.confirmation: partly_confirmed` und kennzeichnet jede

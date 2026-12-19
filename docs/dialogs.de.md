@@ -20,7 +20,7 @@ Dialog verhält.
   mehreren Wallboxen zu ihrer Liste), und nichts wird gespeichert. Eine nicht
   gesetzte Bestätigung, etwa beim Entfernen eines Zugangs, führt ebenfalls
   zurück. Die Seiten einer Einrichtung oder Anmeldung behalten ihren eigenen
-  Weg und enden wie bisher mit X.
+  Weg und enden mit X.
 - Ein Formular, das aus einer Auswahl geöffnet wird, endet mit demselben
   Schalter: ein Urlaub oder der Urlaubsmodus unter **Urlaubszeiten
   verwalten**; die Woche, ein Schaltpunkt, das Kopieren eines Tages, die Art
@@ -36,9 +36,12 @@ Dialog verhält.
   diesen sofort (eine einzige Anlage zum Bedienen, ein einziger
   Urlaubsmodus); der Weg zurück führt dann zum Hauptmenü. Ein Formular mit
   einem Feld, das leer beginnt und ausgefüllt werden muss (ein neuer Urlaub,
-  ein neuer Schaltpunkt, ein neuer Sondertag), hat keinen Schalter, weil Home
-  Assistant ein Formular nur mit ausgefüllten Pflichtfeldern absendet; X
-  schließt es.
+  ein neuer Schaltpunkt, ein neuer Sondertag), hat beim Öffnen keinen
+  Schalter, weil Home Assistant ein Formular nur mit ausgefüllten
+  Pflichtfeldern absendet; X schließt es. Sobald das Formular ausgefüllt
+  zurückkommt, erscheint der Schalter: nach einem Eingabefehler, bei einem
+  neuen Schaltpunkt nach der Wahl einer Temperatur statt einer Stufe und bei
+  einem neuen Sondertag zurück von seiner Bestätigung.
 - Eine Seite, die eine Änderung vor dem Senden zeigt (ein Zeitprogramm, ein
   Schaltpunkt eines Raumreglers, kopierte Tage oder ein Sondertag vorher und
   nachher, die Art des Zeitprogramms, das Löschen der importierten
