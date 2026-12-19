@@ -1772,6 +1772,12 @@ anbietet, behält wie bisher die Entität der Cloud und heißt aus der Cloud und
 über den lokalen Zugang gleich (*Power Guard* und *Smart Function* bleiben in
 jeder Sprache Produktnamen). Vorhandene Entitäten behalten ihre Entity-IDs.
 
+Zwei Werte des Gateways sind deaktivierte Diagnose-Entitäten des lokalen
+Zugangs, nur wo das Gateway sie beantwortet: *Fortschritt Datenverarbeitung*
+(in Prozent) und *Status Internetzeit* (*Verfügbar* oder *Nicht verfügbar*: ob
+das Gateway die Zeit aus dem Internet hat). Die Cloud verweigert den Status der
+Internetzeit; wo die Cloud einen der beiden anbietet, bleibt ihre Entität.
+
 Zwei Namen des Kältekreises sagen, was die Sensoren messen, auch
 wo der Wortlaut des Reglers abweicht. Das Info-Menü nennt TR3 und TR4
 *Verflüssigertemp. Heizung* und *Verflüssigertemp. Kühlung*; die

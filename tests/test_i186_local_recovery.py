@@ -200,7 +200,9 @@ class SignalGateway(Gateway):
         path = raw.split(b" ", 2)[1].decode()
         if path == SIGNAL.path and not self.down:
             self.reads[path].append(self.clock())
-            body = json.dumps(example("/signals/" + SIGNAL_ID)).encode()
+            # The answer form of the documented signal example.
+            answer = {**example("/signals/SRC.RelativeTime"), "id": SIGNAL.path}
+            body = json.dumps(answer).encode()
             writer.write(wire_reply(body, headers=dict(KEEP)))
             return
         await super().__call__(raw, writer, number)

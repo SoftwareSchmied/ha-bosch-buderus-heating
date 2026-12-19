@@ -3891,6 +3891,13 @@
           "completed": "Críochnaithe"
         }
       },
+      "internet_time_status": {
+        "name": "Stádas am idirlín",
+        "state": {
+          "not_available": "Níl sé ar fáil",
+          "available": "Ar fáil"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Stádas reatha téimh/fuaraithe",
         "state": {

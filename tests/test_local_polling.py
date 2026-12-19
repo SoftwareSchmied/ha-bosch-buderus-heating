@@ -119,13 +119,13 @@ def no_discovery(planner):
 def test_complete_classification_and_bounded_domains_have_no_admin_or_history():
     assert set(CLASSES) == {d.template for d in CATALOG}
     assert Counter(CLASSES.values()) == {
-        "live": 143,
+        "live": 144,
         "settings": 9,
         "energy": 9,
         "diagnostics": 4,
         "counters": 6,
         "metadata": 13,
-        "system_metadata": 8,
+        "system_metadata": 10,
         "firmware": 1,
         "static": 3,
         "history": 49,
@@ -133,7 +133,7 @@ def test_complete_classification_and_bounded_domains_have_no_admin_or_history():
         "discovery": 1,
     }
     requests = list(candidates())
-    assert len(requests) == len({r.target for r in requests}) == 1140
+    assert len(requests) == len({r.target for r in requests}) == 1142
     assert all(
         not r.query and category(r) not in {PollClass.HISTORY, PollClass.ADMINISTRATION}
         for r in requests
@@ -410,7 +410,7 @@ def test_discovery_reaches_late_hc2_solar_and_every_fixed_candidate_despite_erro
             now = max(now + 0.25, planner.next_wake(now))
     assert planner.exhausted
     assert {path for _, path in starts} == {r.path for r in candidates()}
-    assert len(planner.inventory.records) == 1140
+    assert len(planner.inventory.records) == 1142
     assert all(not r.confirmed for r in planner.inventory.records.values())
     assert any(path == "/heatingCircuits/hc2/maxFlowTemp" for _, path in starts)
     batches = []
@@ -1025,9 +1025,11 @@ def test_schema_keys_stay_byte_identical_and_are_worked_out_once(monkeypatch):
         storage.schema_key(REQUEST)
         == "d38338bb0ed24522235538dd0e9bad6d8cfb2a6d9df8a2cb34b5fc1908147991"
     )
+    # v16 describes a signal answer with SignalValue: a new key once, so a
+    # stored signal is asked again soon after the update.
     assert (
         storage.schema_key(signal_request("SC.InstallationDate.Day"))
-        == "269cdf738e77f7e9a0a6f8dda0bf0114e58c2de2908648385708b557f23fb9ea"
+        == "53f75cd138eaa91efbe905d92974e7502efcccca8a6230f92e1d7af192c6d132"
     )
     assert (
         storage.schema_key(request_for_path("/heatSources/hs1/workingTime"))

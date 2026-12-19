@@ -203,6 +203,8 @@ Namen N ist.
 | `/gateway/hmip/versionOS` | HmIP-Betriebssystemversion | HmIP OS version |
 | `/gateway/hmip/versionApplication` | HmIP-Anwendungsversion | HmIP application version |
 | `/gateway/dataProcessing/status` | Datenverarbeitungsstatus | Data processing status |
+| `/gateway/dataProcessing/progress` | Fortschritt Datenverarbeitung | Data processing progress |
+| `/gateway/internetTimeStatus` | Status Internetzeit | Internet time status |
 | `/heatSources/actualSupplyTemperature` | Vorlauftemperatur Anlage; mit Wärmepumpe: Vorlauftemperatur Anlage (T0) | System supply temperature; with a heat pump: System supply temperature (T0) |
 | `/heatSources/returnTemperature` | Rücklauf zum Wärmeerzeuger | Return to the heat source |
 | `/heatSources/Source/eHeater/status` | Status elektrischer Zuheizer | Auxiliary heater status |

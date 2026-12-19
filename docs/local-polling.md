@@ -8,7 +8,7 @@ acceptance remain separate steps.
 
 ## Scheduling and freshness
 
-The reviewed policy assigns every one of the 261 GET templates to a class.
+The reviewed policy assigns every one of the 264 GET templates to a class.
 Live values, current operating modes and manual room setpoints use 60 seconds.
 Other settings, energy values and radio diagnostics use 300 seconds. Counters
 and the gateway firmware use 900 seconds, as do room-device and zone metadata

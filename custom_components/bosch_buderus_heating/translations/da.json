@@ -3891,6 +3891,13 @@
           "completed": "Afsluttet"
         }
       },
+      "internet_time_status": {
+        "name": "Status for internettid",
+        "state": {
+          "not_available": "Ikke tilgængelig",
+          "available": "Tilgængelig"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Aktuel status for opvarmning/køling",
         "state": {

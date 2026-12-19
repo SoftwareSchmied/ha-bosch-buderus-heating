@@ -100,4 +100,4 @@ between inspection and HTTP, disconnects, redirects, bounded responses,
 timeouts, cancellation and stale contexts. These tests are separate from earlier
 gateway experiments and do not confirm this transport on a real appliance.
 
-Protocol reference: [official K40/MX400 API documentation](https://github.com/bosch-home-comfort/api-docs/blob/78e36b3b57e11ac6266558acba96c13bee88ceff/docs/k-40-rf.md).
+Protocol reference: [Open Local API in the Developer Portal](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/) and the [official K40/MX400 specification](https://github.com/bosch-home-comfort/api-docs/blob/9b278213c8bdde530615a903338874babcdb5d71/openapi/k40-local.yaml).

@@ -105,6 +105,16 @@ _MAX_STATE_LENGTH = 64
 _TEMPERATURE_MARKERS = frozenset(
     Decimal(marker) for marker in ("32767", "-32768", "3276.7", "-3276.8")
 )
+# The "invalid" markers v16 declares for the humidity and the air quality of
+# a ventilation unit; a reading of an older firmware may send them without
+# declaring them. Neither is a possible value (above 100 % or the sensor range).
+_UNDECLARED_MARKERS: Mapping[str, frozenset[Decimal]] = MappingProxyType(
+    {
+        TEMPERATURE: _TEMPERATURE_MARKERS,
+        HUMIDITY: frozenset({Decimal(255)}),
+        CONCENTRATION: frozenset({Decimal(65535)}),
+    }
+)
 # Kinds whose documented unit has no device class of its own.
 _KIND_UNITS = {ROTATION: "rpm", CONCENTRATION: "ppm"}
 # Identifiers, addresses and secrets of the controller or its links: never
@@ -2144,6 +2154,25 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
+    # v16: the progress of the gateway's data processing and whether the
+    # gateway has the time from the internet (the cloud refuses the latter).
+    # Disabled diagnostic entities, only where the gateway answers.
+    _define(
+        "/gateway/dataProcessing/progress",
+        "data_processing_progress",
+        PERCENT,
+        ("Fortschritt Datenverarbeitung", "Data processing progress"),
+        diagnostic_entity=True,
+    ),
+    _define(
+        "/gateway/internetTimeStatus",
+        "internet_time_status",
+        STATE,
+        ("Status Internetzeit", "Internet time status"),
+        translation_key="internet_time_status",
+        options=("not_available", "available"),
+        diagnostic_entity=True,
+    ),
     # Valve actuators of radio devices: disabled, like the other device
     # details.
     *(
@@ -2892,12 +2921,12 @@ def native_value(
         return key if key in state_options(definition, observation) else None
     if definition.kind == FLAG:
         return _flag_of(definition, value)
-    # Some documented examples report the error marker without declaring it as
-    # a state; like the cloud readings, never show it as a value.
+    # Some readings report the error marker without declaring it as a state;
+    # like the cloud readings, never show it as a value.
     if (
-        definition.kind == TEMPERATURE
+        definition.kind in _UNDECLARED_MARKERS
         and isinstance(value, int | float | Decimal)
-        and Decimal(str(value)) in _TEMPERATURE_MARKERS
+        and Decimal(str(value)) in _UNDECLARED_MARKERS[definition.kind]
     ):
         return None
     if isinstance(value, Decimal):

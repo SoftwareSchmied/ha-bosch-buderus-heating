@@ -3891,6 +3891,13 @@
           "completed": "Завършено"
         }
       },
+      "internet_time_status": {
+        "name": "Състояние на интернет времето",
+        "state": {
+          "not_available": "Не е налично",
+          "available": "Налично"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Текущо състояние на отопление/охлаждане",
         "state": {
