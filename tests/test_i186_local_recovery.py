@@ -988,3 +988,69 @@ async def test_a_ready_connection_without_a_sent_request_is_a_request_timeout(
         result = await _read(transport_client, budget, clock)
         assert result.problem == TransportFailure.TIMEOUT
         assert transport_client.health()["failure_stages"] == {"request_timeout": 1}
+
+
+# ------------- B4: a timeout right after the inspection keeps the peer (N2)
+
+
+@pytest.mark.parametrize("mode", ["tls_hang", "tcp_timeout"])
+async def test_a_timeout_right_after_the_inspection_needs_no_second_inspection(
+    keepalive_gateway, clock, front, monkeypatch, mode
+) -> None:
+    """The first read inspects the certificate at the only address; its own
+    request then gets no answer in time. The next read pins the same
+    certificate without inspecting it again, and the inspection resolved the
+    address only once."""
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    inspect = transport._inspect
+    resolved = AsyncMock(wraps=transport._resolve)
+    monkeypatch.setattr(transport, "_resolve", resolved)
+
+    async def then_lost(*args, **kwargs):
+        observation = await inspect(*args, **kwargs)
+        front.set(mode)
+        return observation
+
+    monkeypatch.setattr(transport, "_inspect", then_lost)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.ACCESS_ERROR
+        assert result.problem == TransportFailure.TIMEOUT
+        assert transport_client.metrics.tls_inspections == 1
+        assert resolved.await_count == 1
+        monkeypatch.setattr(transport, "_inspect", inspect)
+        front.set("up")
+        attempts = front.attempts()
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        # One connection for the request only, no inspection before it.
+        assert transport_client.metrics.tls_inspections == 1
+        assert front.attempts() - attempts == 1
+        assert len(state.requests) == 1
+
+
+async def test_a_timeout_after_the_inspection_of_several_addresses_inspects_again(
+    keepalive_gateway, clock, front, monkeypatch
+) -> None:
+    """With a second address the next read inspects again, so that another
+    address can answer."""
+    transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
+    monkeypatch.setattr(
+        transport, "_resolve", AsyncMock(return_value=("127.0.0.1", "127.0.0.2"))
+    )
+    inspect = transport._inspect
+
+    async def then_lost(*args, **kwargs):
+        observation = await inspect(*args, **kwargs)
+        front.set("tls_hang")
+        return observation
+
+    monkeypatch.setattr(transport, "_inspect", then_lost)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TIMEOUT
+        assert transport_client.metrics.tls_inspections == 1
+        monkeypatch.setattr(transport, "_inspect", inspect)
+        front.set("up")
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        assert transport_client.metrics.tls_inspections == 2
+
