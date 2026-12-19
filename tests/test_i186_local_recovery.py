@@ -988,3 +988,135 @@ async def test_a_ready_connection_without_a_sent_request_is_a_request_timeout(
         result = await _read(transport_client, budget, clock)
         assert result.problem == TransportFailure.TIMEOUT
         assert transport_client.health()["failure_stages"] == {"request_timeout": 1}
+
+
+# ------------- B4: a timeout right after the inspection keeps the peer (N2)
+
+
+@pytest.mark.parametrize("mode", ["tls_hang", "tcp_timeout"])
+async def test_a_timeout_right_after_the_inspection_needs_no_second_inspection(
+    keepalive_gateway, clock, front, monkeypatch, mode
+) -> None:
+    """The first read inspects the certificate at the only address; its own
+    request then gets no answer in time. The next read pins the same
+    certificate without inspecting it again, and the inspection resolved the
+    address only once."""
+    transport_client, budget, state = await _client(keepalive_gateway, clock, front)
+    inspect = transport._inspect
+    resolved = AsyncMock(wraps=transport._resolve)
+    monkeypatch.setattr(transport, "_resolve", resolved)
+
+    async def then_lost(*args, **kwargs):
+        observation = await inspect(*args, **kwargs)
+        front.set(mode)
+        return observation
+
+    monkeypatch.setattr(transport, "_inspect", then_lost)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.state is ReadState.ACCESS_ERROR
+        assert result.problem == TransportFailure.TIMEOUT
+        assert transport_client.metrics.tls_inspections == 1
+        assert resolved.await_count == 1
+        monkeypatch.setattr(transport, "_inspect", inspect)
+        front.set("up")
+        attempts = front.attempts()
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        # One connection for the request only, no inspection before it.
+        assert transport_client.metrics.tls_inspections == 1
+        assert front.attempts() - attempts == 1
+        assert len(state.requests) == 1
+
+
+async def test_a_timeout_after_the_inspection_of_several_addresses_inspects_again(
+    keepalive_gateway, clock, front, monkeypatch
+) -> None:
+    """With a second address the next read inspects again, so that another
+    address can answer."""
+    transport_client, budget, _state = await _client(keepalive_gateway, clock, front)
+    monkeypatch.setattr(
+        transport, "_resolve", AsyncMock(return_value=("127.0.0.1", "127.0.0.2"))
+    )
+    inspect = transport._inspect
+
+    async def then_lost(*args, **kwargs):
+        observation = await inspect(*args, **kwargs)
+        front.set("tls_hang")
+        return observation
+
+    monkeypatch.setattr(transport, "_inspect", then_lost)
+    async with transport_client:
+        result = await _read(transport_client, budget, clock)
+        assert result.problem == TransportFailure.TIMEOUT
+        assert transport_client.metrics.tls_inspections == 1
+        monkeypatch.setattr(transport, "_inspect", inspect)
+        front.set("up")
+        assert (await _read(transport_client, budget, clock)).state is ReadState.SUCCESS
+        assert transport_client.metrics.tls_inspections == 2
+
+
+# ---------- B4: the probe starts when a pause ends, without due work (N4)
+
+
+async def test_a_pause_of_another_reader_ends_with_a_probe_without_due_work(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    """With a long interval nothing falls due when a short pause of another
+    reader ends. The single probe read still starts when the pause ends; the
+    access does not stand as paused until the next read is due."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+    )
+    reads = Concurrency(client)
+    try:
+        service.inventory.interval = 900
+        await run.run(65)
+        records = [r for r in service.inventory.records.values() if r.confirmed]
+        due = min(r.due for r in records)
+        assert due > clock() + 100
+        await service.budget.pause(30, "connection")
+        await run.run(1)
+        assert service.condition is LocalCondition.PAUSED
+        reads.reset()
+        before = _answered_reads(gateway)
+        await run.run(service.budget.pause_seconds + 1)
+        assert reads.most == 1
+        assert _answered_reads(gateway) - before == 1
+        assert service.condition is LocalCondition.READY and not service._probing
+        # No further read until the records are due again.
+        await run.run(due - clock() - 1)
+        assert _answered_reads(gateway) - before == 1
+    finally:
+        await service.close()
+
+
+async def test_a_probe_without_due_work_is_one_read_per_pause(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, front
+) -> None:
+    """A probe read without an answer that counts (408) brings no second
+    read forward: the next reads follow their own due times."""
+    service, client, gateway, run = await _started(
+        hass, keepalive_gateway, clock, tmp_path, monkeypatch, front, AnsweringGateway
+    )
+    reads = Concurrency(client)
+    try:
+        service.inventory.interval = 900
+        await run.run(65)
+        records = [r for r in service.inventory.records.values() if r.confirmed]
+        assert min(r.due for r in records) > clock() + 100
+        await service.budget.pause(30, "connection")
+        await run.run(1)
+        gateway.status = 408
+        reads.reset()
+        at = clock()
+        await run.run(service.budget.pause_seconds + 5)
+        # One path probes (and retries on its own rules); no other reading is
+        # brought forward while the probe has no answer that counts.
+        read = {
+            path for path, times in gateway.reads.items() if times and times[-1] >= at
+        }
+        assert len(read) == 1
+        assert reads.most == 1
+        assert service.condition is LocalCondition.PAUSED and service._probing
+    finally:
+        await service.close()

@@ -17,7 +17,7 @@ Before the first GET, and again after an address change, a TLS failure or a
 connection failure at an endpoint with several addresses, anonymous TLS
 inspection checks the entire leaf certificate and selects a numerical peer. A
 timeout or a refused connection at the only address keeps the inspected peer
-(#186): the next request goes to the same address and its own pin refuses any
+(#186), also right after the inspection: the next request goes to the same address and its own pin refuses any
 other certificate before the token is written. The inspection connects TCP and
 then starts TLS as two steps; with several addresses they share the read's
 time, a single address gets all of it. Every new credentialed connection checks that same SHA-256

@@ -390,6 +390,30 @@ class PollPlanner:
                 self.operations.remove(operation)
         self._advance_slice(now)
 
+    def probe(self, now: float) -> None:
+        """#186: the probe read after a pause, when nothing is due.
+
+        Without explicit work and without a due reading, the confirmed
+        reading due first is due now: one read shows whether the gateway
+        answers again. Its next read then counts from this one.
+        """
+        if any(
+            request.target not in operation.results
+            for operation in self.operations
+            for request in operation.requests
+        ):
+            return
+        waiting = [
+            (r.due, r.created, target, r)
+            for target, r in self.inventory.records.items()
+            if r.active and target not in self.inflight
+        ]
+        if any(item[0] <= now for item in waiting):
+            return
+        confirmed = [item for item in waiting if item[3].confirmed]
+        if confirmed:
+            min(confirmed, key=lambda item: item[:3])[3].due = now
+
     def abandon(self, work: Work) -> None:
         if self.inflight.get(work.request.target) is work:
             del self.inflight[work.request.target]
