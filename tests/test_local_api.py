@@ -647,6 +647,27 @@ def test_signal_states_are_read_as_one_map_or_as_a_list(state):
     assert DataIssue.UNDECLARED_VALUE not in result.issues
 
 
+@pytest.mark.parametrize("form", ["map", "list"])
+@pytest.mark.parametrize(
+    ("kind", "value"),
+    [("stringValue", "on"), ("integerValue", 1)],
+    ids=["text", "number"],
+)
+def test_text_and_number_signals_keep_their_states_in_both_forms(form, kind, value):
+    # Review B4: v16 describes every signal with SignalValue, a text signal
+    # too; one that sends its states as the list of v15 stays readable as in
+    # beta.3 instead of failing as an invalid answer.
+    states = {"off": 0, "on": 1}
+    state = (
+        states if form == "map" else [{name: number} for name, number in states.items()]
+    )
+    raw = scalar("/signals/SC.HC1.Mode", type=kind, value=value, state=state)
+    result = read(raw).data
+    assert result.value == value
+    assert DataIssue.UNDECLARED_VALUE not in result.issues
+    assert result.matched_states == (("on",) if kind == "integerValue" else ())
+
+
 def test_duplicate_signal_states_in_a_list_stay_rejected():
     raw = scalar(
         "/signals/SC.HC1.FlowTempSetp",
