@@ -120,8 +120,10 @@ setpoint. The climate shows the program target of `auto` from
 `currentRoomSetpoint` while no temporary setpoint exists. A mode together with
 a temperature in one call is refused unsent when the target of the new mode is
 not known yet; set the mode first, then the temperature. The repair notice of
-missing controls does not name the setpoint of the other mode; after a mode
-change it names a setpoint only if it is still missing an hour later.
+missing controls names only the setpoint of the current mode (on the cooling
+side only the one of `manual`), none in `off` or while the mode is unknown or
+cannot be read; after a mode change it names a setpoint only if it is still
+missing an hour later.
 
 ## Child lock and humidity
 
@@ -401,9 +403,11 @@ Sollwert existiert, zeigt das Klima im Automatikbetrieb das Programmziel aus
 `currentRoomSetpoint`. Eine Betriebsart zusammen mit einer Temperatur in
 einem Aufruf wird ungesendet abgelehnt, wenn das Ziel der neuen Betriebsart
 noch nicht bekannt ist; wähle dann zuerst die Betriebsart und danach die
-Temperatur. Den Sollwert der anderen Betriebsart nennt der Reparaturhinweis
-fehlender Bedienelemente nicht; nach einem Wechsel der Betriebsart nennt er
-einen Sollwert erst, wenn er eine Stunde danach noch fehlt.
+Temperatur. Der Reparaturhinweis fehlender Bedienelemente nennt nur den
+Sollwert der aktuellen Betriebsart (auf der Kühlseite nur den von `manual`),
+keinen in `off` oder solange die Betriebsart unbekannt ist oder nicht gelesen
+werden kann; nach einem Wechsel der Betriebsart nennt er einen Sollwert erst,
+wenn er eine Stunde danach noch fehlt.
 
 ### Kindersicherung und Luftfeuchte
 

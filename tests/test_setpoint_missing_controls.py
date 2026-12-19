@@ -134,25 +134,41 @@ async def test_setpoint_returns_after_mode_change(hass, freezer, known):
     assert _issues(hass) == []
 
 
+def _unavailable_mode(root, value):
+    path = f"{root}/operationMode"
+    return ResourceSnapshot(
+        Resource(path, value=value, has_value=True),
+        False,
+        datetime.now(UTC),
+        freshness=Freshness.FRESH,
+    )
+
+
+def _unclear(root, kind):
+    """The mode snapshots of a side whose mode is off, unknown or unread."""
+    if kind is None:
+        return {}
+    if kind == "stale":
+        return {f"{root}/operationMode": _mode_snapshot(root, "auto", fresh=False)}
+    if kind == "unavailable":
+        return {f"{root}/operationMode": _unavailable_mode(root, "manual")}
+    return {f"{root}/operationMode": _mode_snapshot(root, kind)}
+
+
 @pytest.mark.parametrize("known", [True, False])
-@pytest.mark.parametrize("mode", ["unknown", "stale", None])
-async def test_unknown_mode_does_not_hide_missing_control(hass, freezer, known, mode):
-    """Only a confirmed operating mode explains a missing setpoint."""
-    coordinator, _ = _setup(hass, (MANUAL,), known=known)
+@pytest.mark.parametrize("mode", ["off", "unknown", "stale", "unavailable", None])
+async def test_off_or_unclear_mode_explains_both_setpoints(hass, freezer, known, mode):
+    """Rule 1: off, an unknown mode or one that cannot be read or is not
+    reported uses no setpoint of the circuit; nothing is named."""
+    coordinator, _ = _setup(hass, (MANUAL, TEMPORARY), known=known)
 
-    if mode is None:
-        snapshots = {}
-    elif mode == "stale":
-        snapshots = {MODE: _mode_snapshot(HC1, "auto", fresh=False)}
-    else:
-        snapshots = {MODE: _mode_snapshot(HC1, mode)}
-
+    snapshots = _unclear(HC1, mode)
     coordinator._sync_missing_controls(snapshots)
 
-    freezer.tick(3600)
+    freezer.tick(3 * 3600)
     coordinator._sync_missing_controls(snapshots)
 
-    assert len(_issues(hass)) == 1
+    assert _issues(hass) == []
 
 
 @pytest.mark.parametrize("known", [True, False])
@@ -291,11 +307,9 @@ async def test_crossed_heating_circuits_are_judged_separately(hass, freezer, kno
 
 @pytest.mark.parametrize("known", [True, False])
 @pytest.mark.parametrize("after", ["off", "eco", "stale", "unavailable", None])
-async def test_off_or_unknown_mode_names_the_setpoint_after_an_hour(
-    hass, freezer, known, after
-):
-    """Off, an unknown mode or one that cannot be read explains nothing: the
-    manual setpoint is named an hour after auto last explained it."""
+async def test_off_or_unknown_mode_keeps_the_grace_period(hass, freezer, known, after):
+    """Rule 1 with the grace period: after auto, off or an unclear mode
+    names nothing; a switch to manual names the setpoint an hour later."""
     coordinator, _ = _setup(hass, (MANUAL,), known=known)
 
     coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "auto")})
@@ -303,25 +317,15 @@ async def test_off_or_unknown_mode_names_the_setpoint_after_an_hour(
     coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "auto")})
 
     freezer.tick(300)
-    if after is None:
-        snapshots = {}
-    elif after == "stale":
-        snapshots = {MODE: _mode_snapshot(HC1, "auto", fresh=False)}
-    elif after == "unavailable":
-        snapshots = {
-            MODE: ResourceSnapshot(
-                Resource(MODE, value="auto", has_value=True),
-                False,
-                datetime.now(UTC),
-                freshness=Freshness.FRESH,
-            )
-        }
-    else:
-        snapshots = {MODE: _mode_snapshot(HC1, after)}
+    snapshots = _unclear(HC1, after)
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3 * 3600)
     coordinator._sync_missing_controls(snapshots)
     assert _issues(hass) == []
 
-    freezer.tick(3299)
+    snapshots = {MODE: _mode_snapshot(HC1, "manual")}
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3599)
     coordinator._sync_missing_controls(snapshots)
     assert _issues(hass) == []
 
@@ -352,12 +356,14 @@ ZONE2 = "/zones/zone2/heating"
 
 
 @pytest.mark.parametrize("known", [True, False])
-@pytest.mark.parametrize("side", [ZONE1, ZONE1_COOLING])
 @pytest.mark.parametrize(
-    ("leaf", "inactive_mode", "active_mode"),
+    ("side", "leaf", "inactive_mode", "active_mode"),
     [
-        ("manualRoomSetpoint", "auto", "manual"),
-        ("temporaryRoomSetpoint", "manual", "auto"),
+        (ZONE1, "manualRoomSetpoint", "auto", "manual"),
+        (ZONE1, "temporaryRoomSetpoint", "manual", "auto"),
+        # Rule 4: the cooling side of a zone uses a setpoint only in manual.
+        (ZONE1_COOLING, "manualRoomSetpoint", "auto", "manual"),
+        (ZONE1_COOLING, "manualRoomSetpoint", "off", "manual"),
     ],
 )
 async def test_zone_mode_dependent_notice(
@@ -421,29 +427,209 @@ async def test_zones_and_their_sides_are_judged_separately(hass, freezer, known)
 
 
 @pytest.mark.parametrize("known", [True, False])
-@pytest.mark.parametrize("after", ["off", "eco", "stale", None])
-async def test_zone_off_or_unknown_mode_names_the_setpoint_after_an_hour(
-    hass, freezer, known, after
+@pytest.mark.parametrize("side", [ZONE1, ZONE1_COOLING])
+@pytest.mark.parametrize("after", ["off", "eco", "stale", "unavailable", None])
+async def test_zone_off_or_unknown_mode_explains_the_setpoints(
+    hass, freezer, known, side, after
 ):
-    """As for a circuit: off or an unclear mode of a zone explains nothing."""
-    path = f"{ZONE1}/manualRoomSetpoint"
-    mode = f"{ZONE1}/operationMode"
-    coordinator, _ = _setup(hass, (path,), known=known)
+    """Rule 3: each zone side in off, or with a mode that is unknown or
+    cannot be read, uses no setpoint; manual names it an hour later."""
+    paths = (f"{side}/manualRoomSetpoint", f"{side}/temporaryRoomSetpoint")
+    mode = f"{side}/operationMode"
+    coordinator, controls = _setup(hass, paths, known=known)
 
-    coordinator._sync_missing_controls({mode: _mode_snapshot(ZONE1, "auto")})
+    coordinator._sync_missing_controls({mode: _mode_snapshot(side, "auto")})
     freezer.tick(300)
-    if after is None:
-        snapshots = {}
-    elif after == "stale":
-        snapshots = {mode: _mode_snapshot(ZONE1, "auto", fresh=False)}
-    else:
-        snapshots = {mode: _mode_snapshot(ZONE1, after)}
+    snapshots = _unclear(side, after)
     coordinator._sync_missing_controls(snapshots)
-
-    freezer.tick(3299)
+    freezer.tick(3 * 3600)
     coordinator._sync_missing_controls(snapshots)
     assert _issues(hass) == []
 
+    snapshots = {mode: _mode_snapshot(side, "manual")}
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3599)
+    coordinator._sync_missing_controls(snapshots)
+    assert _issues(hass) == []
+
+    freezer.tick(1)
+    coordinator._sync_missing_controls(snapshots)
+    entities = (_issues(hass)[0].translation_placeholders or {})["entities"]
+    assert [control.entity_id in entities for control in controls] == [True, False]
+
+
+@pytest.mark.parametrize("known", [True, False])
+async def test_zone_cooling_auto_explains_both_setpoints(hass, freezer, known):
+    """Rule 4: the cooling side of a zone in auto uses no setpoint, while
+    the heating side in auto still uses its temporary setpoint (rule 5)."""
+    paths = (
+        f"{ZONE1_COOLING}/manualRoomSetpoint",
+        f"{ZONE1_COOLING}/temporaryRoomSetpoint",
+        f"{ZONE1}/temporaryRoomSetpoint",
+    )
+    coordinator, controls = _setup(hass, paths, known=known)
+    snapshots = {
+        f"{ZONE1_COOLING}/operationMode": _mode_snapshot(ZONE1_COOLING, "auto"),
+        f"{ZONE1}/operationMode": _mode_snapshot(ZONE1, "auto"),
+    }
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3600)
+    coordinator._sync_missing_controls(snapshots)
+    entities = (_issues(hass)[0].translation_placeholders or {})["entities"]
+    assert [control.entity_id in entities for control in controls] == [
+        False,
+        False,
+        True,
+    ]
+
+
+# Status of a circuit in auto (rule 2) ----------------------------------
+
+SU_WI = f"{HC1}/currentSuWiMode"
+HEAT_COOL = f"{HC1}/heatCoolMode"
+
+
+def _snapshot(path, value, *, fresh=True):
+    return ResourceSnapshot(
+        Resource(path, value=value, has_value=True),
+        True,
+        datetime.now(UTC),
+        freshness=Freshness.FRESH if fresh else Freshness.STALE,
+    )
+
+
+@pytest.mark.parametrize("known", [True, False])
+@pytest.mark.parametrize(
+    ("status", "named"),
+    [
+        # Read for sure and not heating: idle or cooling.
+        ({SU_WI: ("off", True)}, False),
+        ({SU_WI: ("off", True), HEAT_COOL: ("heat", True)}, False),
+        ({SU_WI: ("cooling", True), HEAT_COOL: ("cool", True)}, False),
+        ({SU_WI: ("forced", True), HEAT_COOL: ("cool", True)}, False),
+        # Heating (rule 5): the temporary setpoint is named.
+        ({SU_WI: ("forced", True)}, True),
+        ({SU_WI: ("forced", True), HEAT_COOL: ("heatCool", True)}, True),
+        # Not read for sure: as before.
+        ({}, True),
+        ({SU_WI: ("off", False)}, True),
+        ({SU_WI: ("off", True), HEAT_COOL: ("heat", False)}, True),
+        ({SU_WI: ("cooling", True), HEAT_COOL: ("heat", True)}, True),
+        ({SU_WI: ("summer", True)}, True),
+        ({SU_WI: (None, True)}, True),
+    ],
+)
+async def test_auto_status_explains_the_temporary_setpoint(
+    hass, freezer, known, status, named
+):
+    """Rule 2: in auto, only a status read for sure that is not heating
+    explains the temporary setpoint; the manual one stays explained."""
+    coordinator, controls = _setup(hass, (TEMPORARY, MANUAL), known=known)
+    snapshots = {MODE: _mode_snapshot(HC1, "auto")}
+    snapshots.update(
+        {
+            path: _snapshot(path, value, fresh=fresh)
+            for path, (value, fresh) in status.items()
+        }
+    )
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3600)
+    coordinator._sync_missing_controls(snapshots)
+
+    issues = _issues(hass)
+    entities = (issues[0].translation_placeholders or {})["entities"] if issues else ""
+    assert [control.entity_id in entities for control in controls] == [named, False]
+
+
+async def test_status_change_to_heating_starts_the_grace_period(hass, freezer):
+    """Rule 2 keeps the hour: from idle to heating, the temporary setpoint is
+    named an hour after the change."""
+    coordinator, _ = _setup(hass, (TEMPORARY,), known=True)
+    snapshots = {MODE: _mode_snapshot(HC1, "auto"), SU_WI: _snapshot(SU_WI, "off")}
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(7200)
+    coordinator._sync_missing_controls(snapshots)
+    assert _issues(hass) == []
+
+    snapshots[SU_WI] = _snapshot(SU_WI, "forced")
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3599)
+    coordinator._sync_missing_controls(snapshots)
+    assert _issues(hass) == []
+    freezer.tick(1)
+    coordinator._sync_missing_controls(snapshots)
+    assert len(_issues(hass)) == 1
+
+
+# Cooling side of a circuit (rule 4) -----------------------------------
+
+COOLING = f"{HC1}/cooling"
+COOLING_MODE = f"{COOLING}/operationMode"
+COOLING_CONTROL = f"{COOLING}/controlType"
+COOLING_SETPOINTS = (
+    f"{COOLING}/roomTempSetpoint",
+    f"{COOLING}/manualRoomSetpoint",
+    f"{COOLING}/temporaryRoomSetpoint",
+)
+
+
+@pytest.mark.parametrize("known", [True, False])
+@pytest.mark.parametrize(
+    ("mode", "control", "named"),
+    [
+        ("off", None, False),
+        ("auto", None, False),
+        ("on", None, False),
+        ("On", None, False),
+        ("manual", ("constant", True), False),
+        ("manual", ("CONSTANT", True), False),
+        ("off", ("rtcc_with_dewpoint", True), False),
+        # Manual with room temperature control, or not known without it.
+        ("manual", None, True),
+        ("manual", ("rtcc_with_dewpoint", True), True),
+        ("manual", ("constant", False), True),
+        # Unknown or unread cooling mode: as before.
+        ("eco", None, True),
+        ("stale", None, True),
+        (None, None, True),
+    ],
+)
+async def test_circuit_cooling_setpoints(hass, freezer, known, mode, control, named):
+    """Rule 4: the cooling setpoints of a circuit are used only in the
+    cooling mode manual with room temperature control, in any season."""
+    coordinator, controls = _setup(hass, COOLING_SETPOINTS, known=known)
+    snapshots = {MODE: _mode_snapshot(HC1, "auto"), SU_WI: _snapshot(SU_WI, "off")}
+    if mode == "stale":
+        snapshots[COOLING_MODE] = _mode_snapshot(COOLING, "off", fresh=False)
+    elif mode is not None:
+        snapshots[COOLING_MODE] = _mode_snapshot(COOLING, mode)
+    if control is not None:
+        snapshots[COOLING_CONTROL] = _snapshot(
+            COOLING_CONTROL, control[0], fresh=control[1]
+        )
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3600)
+    coordinator._sync_missing_controls(snapshots)
+
+    issues = _issues(hass)
+    entities = (issues[0].translation_placeholders or {})["entities"] if issues else ""
+    assert [control.entity_id in entities for control in controls] == [named] * 3
+
+
+async def test_cooling_switch_to_manual_starts_the_grace_period(hass, freezer):
+    """Rule 4 keeps the hour after the switch to manual."""
+    coordinator, _ = _setup(hass, COOLING_SETPOINTS[:1], known=True)
+    snapshots = {COOLING_MODE: _mode_snapshot(COOLING, "off")}
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(7200)
+    coordinator._sync_missing_controls(snapshots)
+    assert _issues(hass) == []
+
+    snapshots = {COOLING_MODE: _mode_snapshot(COOLING, "manual")}
+    coordinator._sync_missing_controls(snapshots)
+    freezer.tick(3599)
+    coordinator._sync_missing_controls(snapshots)
+    assert _issues(hass) == []
     freezer.tick(1)
     coordinator._sync_missing_controls(snapshots)
     assert len(_issues(hass)) == 1
