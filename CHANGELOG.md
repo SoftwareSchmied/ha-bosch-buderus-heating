@@ -5,6 +5,10 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Heating circuits: no repair notice for a manual setpoint the operating mode hides (#182):** some gateways (seen on a KM200 with iCom) do not offer a heating circuit's manual setpoint while the circuit runs in automatic mode. The repair notice of missing controls no longer names it then; after a switch to manual mode it is named only if it is still missing an hour later. Each heating circuit follows its own mode. Thanks to CHLINDE for the analysis, pull request #184 and the test on a Logano G125 with KM200.
+
 ## [0.9.5-beta.3] - 2026-12-18
 
 > [!IMPORTANT]

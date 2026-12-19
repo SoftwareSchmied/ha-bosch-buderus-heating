@@ -93,6 +93,7 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
+from .control_gaps import gaps_from
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
@@ -861,6 +862,9 @@ class BoschBuderusDataUpdateCoordinator(
         # #138: the last time the hybrid strategy explained missing prices.
         self._prices_explained_at: datetime | None = None
         self._prices_were_explained = False
+        # #182: the last time the operating mode explained missing setpoints.
+        self._setpoints_explained_at: dict[str, datetime] = {}
+        self._setpoints_were_explained: set[str] = set()
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -6407,6 +6411,43 @@ class BoschBuderusDataUpdateCoordinator(
         notice = self._missing_controls
         return notice.count if notice is not None else 0
 
+    def _update_setpoint_gap_explanations(
+        self,
+        snapshots: Mapping[str, ResourceSnapshot],
+        now: datetime,
+    ) -> None:
+        """#182: account for setpoints not offered in the current mode."""
+        explained: set[str] = set()
+        required: set[str] = set()
+
+        for mode_path, snapshot in snapshots.items():
+            if not mode_path.startswith("/heatingCircuits/"):
+                continue
+            if not _snapshot_is_fresh(snapshot):
+                continue
+
+            targets = _mode_target_paths(mode_path)
+            if not targets:
+                continue
+
+            manual, temporary = targets
+            mode = snapshot.resource.value
+
+            if mode == "auto":
+                explained.add(manual)
+                required.add(temporary)
+            elif mode == "manual":
+                explained.add(temporary)
+                required.add(manual)
+
+        # Start a new grace period when a setpoint becomes required again.
+        for path in explained | (required & self._setpoints_were_explained):
+            self._setpoints_explained_at[path] = now
+
+        # Keep the last confirmed mode across unavailable or unknown readings.
+        self._setpoints_were_explained.difference_update(required)
+        self._setpoints_were_explained.update(explained)
+
     def _sync_missing_controls(
         self, snapshots: Mapping[str, ResourceSnapshot] | None = None
     ) -> None:
@@ -6441,6 +6482,24 @@ class BoschBuderusDataUpdateCoordinator(
         self._prices_were_explained = explained
         missing = price_gaps_from(missing, self._prices_explained_at)
         unoffered = price_gaps_from(self._unoffered_since, self._prices_explained_at)
+
+        # #182: the operating mode may explain missing setpoints.
+        current = snapshots if snapshots is not None else (self.data or {})
+        self._update_setpoint_gap_explanations(current, now)
+
+        missing = gaps_from(missing, self._setpoints_explained_at)
+        unoffered = gaps_from(unoffered, self._setpoints_explained_at)
+
+        # A targeted read may recover a setpoint before the next discovery.
+        for path in tuple(missing):
+            if not path.startswith("/heatingCircuits/"):
+                continue
+            mode_path = f"{path.rsplit('/', 1)[0]}/operationMode"
+            if path in _mode_target_paths(mode_path) and _snapshot_is_fresh(
+                current.get(path)
+            ):
+                del missing[path]
+
         notice = self._missing_controls
         if not missing and not unoffered and (notice is None or not notice.count):
             return
