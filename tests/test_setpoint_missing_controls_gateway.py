@@ -421,9 +421,10 @@ def _circuit_tree(
     return resources
 
 
-async def _start_missing(hass, monkeypatch, resources, target):
+async def _start_missing(hass, monkeypatch, resources, target, *, down=None):
     """Restart while the gateway no longer offers a setpoint an earlier start
-    read; its control is still registered."""
+    read; its control is still registered. ``down``: paths that fail from
+    the restart on."""
     monkeypatch.setattr(
         coordinator_module, "MANUAL_SETPOINT_RETRY_DELAYS", (0.0, 0.0, 0.0)
     )
@@ -443,6 +444,7 @@ async def _start_missing(hass, monkeypatch, resources, target):
 
     cloud = Cloud(resources)
     cloud.down[target] = 404
+    cloud.down.update(down or {})
     coordinator = _coordinator(hass, cloud, inventory, entry)
     await coordinator.async_refresh()
     assert coordinator.last_update_success
@@ -457,6 +459,23 @@ async def _stop(coordinator) -> None:
     await coordinator.async_shutdown()
 
 
+def _fresh(coordinator, path) -> bool:
+    """Whether a reading is current (False also when it has none)."""
+    snapshot = coordinator.data.get(path)
+    return snapshot is not None and snapshot.available
+
+
+async def _until_read(coordinator, clock, freezer, path, value) -> None:
+    """Refresh until a reading is current with a value (at most two hours):
+    the cycle that reads it starts the hour of a setpoint its mode uses."""
+    for _ in range(24):
+        await _refresh(coordinator, clock, freezer, 300)
+        snapshot = coordinator.data.get(path)
+        if _fresh(coordinator, path) and snapshot.resource.value == value:
+            return
+    raise AssertionError(f"{path} not read as {value}")
+
+
 def _named(hass, control) -> bool:
     issues = _issues(hass)
     return bool(issues) and control.entity_id in (
@@ -468,15 +487,17 @@ def _named(hass, control) -> bool:
 async def test_circuit_off_or_unclear_mode_explains_with_gateway(
     hass, freezer, clock, monkeypatch, unclear
 ):
-    """Rule 1: a circuit in off, or whose mode is unknown or cannot be read,
-    uses no setpoint; after the switch to manual the hour starts."""
+    """Rule 1: a circuit in off, or whose mode is unknown or has not been read
+    since the start, uses no setpoint; after the switch to manual the hour
+    starts."""
     resources = _circuit_tree("manual")
+    unreadable = unclear == "unreadable"
     cloud, coordinator, control = await _start_missing(
-        hass, monkeypatch, resources, MANUAL
+        hass, monkeypatch, resources, MANUAL, down={MODE: 500} if unreadable else None
     )
     try:
-        if unclear == "unreadable":
-            cloud.down[MODE] = 500
+        if unreadable:
+            assert not _fresh(coordinator, MODE)
         else:
             cloud.tree[MODE] = _string(MODE, unclear, "off", "manual", "auto")
         await _refresh(coordinator, clock, freezer, 3 * 3600)
@@ -484,8 +505,8 @@ async def test_circuit_off_or_unclear_mode_explains_with_gateway(
 
         cloud.down.pop(MODE, None)
         cloud.tree[MODE] = _string(MODE, "manual", "off", "manual", "auto")
+        await _until_read(coordinator, clock, freezer, MODE, "manual")
         await _refresh(coordinator, clock, freezer, 2700)
-        assert coordinator.data[MODE].resource.value == "manual"
         assert not _named(hass, control)
 
         # Rule 5: the setpoint of the current mode is named after the hour.
@@ -579,16 +600,21 @@ async def test_circuit_cooling_setpoint_with_gateway(
 async def test_circuit_cooling_unclear_mode_with_gateway(
     hass, freezer, clock, monkeypatch, unclear
 ):
-    """Rule 4 with rule 1: a cooling mode that is unknown, cannot be read or
-    is no longer offered uses no cooling setpoint; back in manual with room
-    temperature control, the setpoint is named an hour later."""
+    """Rule 4 with rule 1: a cooling mode that is unknown, has not been read
+    since the start or is no longer offered uses no cooling setpoint; back in
+    manual with room temperature control, the setpoint is named an hour
+    later."""
     resources = _circuit_tree("auto", su_wi="off", cooling_mode="manual")
     cloud, coordinator, control = await _start_missing(
-        hass, monkeypatch, resources, COOLING_SETPOINT
+        hass,
+        monkeypatch,
+        resources,
+        COOLING_SETPOINT,
+        down={COOLING_MODE: 500} if unclear == "unreadable" else None,
     )
     try:
         if unclear == "unreadable":
-            cloud.down[COOLING_MODE] = 500
+            assert not _fresh(coordinator, COOLING_MODE)
         elif unclear == "missing":
             cloud.down[COOLING_MODE] = 404
         else:
@@ -599,15 +625,15 @@ async def test_circuit_cooling_unclear_mode_with_gateway(
         if unclear == "eco":
             assert coordinator.data[COOLING_MODE].resource.value == "eco"
         else:
-            assert not coordinator.data[COOLING_MODE].available
+            assert not _fresh(coordinator, COOLING_MODE)
         assert not _named(hass, control)
 
         cloud.down.pop(COOLING_MODE, None)
         cloud.tree[COOLING_MODE] = _string(
             COOLING_MODE, "manual", "off", "manual", "auto"
         )
+        await _until_read(coordinator, clock, freezer, COOLING_MODE, "manual")
         await _refresh(coordinator, clock, freezer, 2700)
-        assert coordinator.data[COOLING_MODE].resource.value == "manual"
         assert not _named(hass, control)
 
         await _refresh(coordinator, clock, freezer, 1800)
@@ -646,14 +672,20 @@ async def test_circuit_cooling_switch_to_manual_with_gateway(
 async def test_zone_off_or_unclear_mode_explains_with_gateway(
     hass, freezer, clock, monkeypatch, unclear
 ):
-    """Rule 3: a zone side in off, or whose mode is unknown or cannot be
-    read, uses no setpoint; manual again names it an hour later."""
+    """Rule 3: a zone side in off, or whose mode is unknown or has not been
+    read since the start, uses no setpoint; manual again names it an hour
+    later."""
+    unreadable = unclear == "unreadable"
     cloud, coordinator, control = await _start_missing(
-        hass, monkeypatch, _zone_tree("manual"), ZONE_MANUAL
+        hass,
+        monkeypatch,
+        _zone_tree("manual"),
+        ZONE_MANUAL,
+        down={ZONE_MODE: 500} if unreadable else None,
     )
     try:
-        if unclear == "unreadable":
-            cloud.down[ZONE_MODE] = 500
+        if unreadable:
+            assert not _fresh(coordinator, ZONE_MODE)
         else:
             cloud.tree[ZONE_MODE] = _zone_mode(unclear)
         await _refresh(coordinator, clock, freezer, 3 * 3600)
@@ -661,9 +693,120 @@ async def test_zone_off_or_unclear_mode_explains_with_gateway(
 
         cloud.down.pop(ZONE_MODE, None)
         cloud.tree[ZONE_MODE] = _zone_mode("manual")
+        await _until_read(coordinator, clock, freezer, ZONE_MODE, "manual")
         await _refresh(coordinator, clock, freezer, 2700)
         assert not _named(hass, control)
         await _refresh(coordinator, clock, freezer, 1800)
         assert _named(hass, control)
+    finally:
+        await _stop(coordinator)
+
+
+# A mode whose read fails counts as unchanged (review of beta.4, finding 1).
+
+
+def _sides():
+    def circuit(value):
+        return _string(MODE, value, "off", "manual", "auto")
+
+    def cooling(value):
+        return _string(COOLING_MODE, value, "off", "manual", "auto")
+
+    return {
+        "circuit": (_circuit_tree("manual"), MANUAL, MODE, circuit),
+        "zone": (_zone_tree("manual"), ZONE_MANUAL, ZONE_MODE, _zone_mode),
+        "cooling": (
+            _circuit_tree("auto", su_wi="off", cooling_mode="manual"),
+            COOLING_SETPOINT,
+            COOLING_MODE,
+            cooling,
+        ),
+    }
+
+
+@pytest.mark.parametrize("side", ["circuit", "zone", "cooling"])
+async def test_failed_mode_read_keeps_the_notice_with_gateway(
+    hass, freezer, clock, monkeypatch, side
+):
+    """A shown notice stays when a read of the mode fails: the mode last read
+    counts as unchanged. A real switch to off hides it at once; back in
+    manual, the setpoint is named an hour later again.
+
+    Before, the failed read explained the setpoint and the next manual
+    started the hour again: the notice was gone for 65 minutes."""
+    resources, target, mode, value = _sides()[side]
+    cloud, coordinator, control = await _start_missing(
+        hass, monkeypatch, resources, target
+    )
+    try:
+        await _refresh(coordinator, clock, freezer, 7200)
+        assert _named(hass, control)
+
+        cloud.down[mode] = 500
+        failed = False
+        for _ in range(6):
+            await _refresh(coordinator, clock, freezer, 300)
+            failed = failed or not coordinator.data[mode].available
+            assert _named(hass, control)
+        assert failed
+
+        del cloud.down[mode]
+        for _ in range(18):
+            await _refresh(coordinator, clock, freezer, 300)
+            assert coordinator.data[mode].resource.value == "manual"
+            assert _named(hass, control)
+
+        # A real switch to off explains the setpoint at once.
+        cloud.tree[mode] = value("off")
+        await _refresh(coordinator, clock, freezer, 900)
+        assert coordinator.data[mode].resource.value == "off"
+        assert not _named(hass, control)
+
+        # Back in manual: the hour starts again.
+        cloud.tree[mode] = value("manual")
+        await _refresh(coordinator, clock, freezer, 2700)
+        assert not _named(hass, control)
+        await _refresh(coordinator, clock, freezer, 1800)
+        assert _named(hass, control)
+    finally:
+        await _stop(coordinator)
+
+
+async def test_failed_mode_read_keeps_off_and_the_hour_with_gateway(
+    hass, freezer, clock, monkeypatch
+):
+    """Unchanged works both ways: a circuit in off whose mode cannot be read
+    for hours names nothing, and failed reads during the hour after the
+    switch to manual do not start it again."""
+    resources, target, mode, value = _sides()["circuit"]
+    cloud, coordinator, control = await _start_missing(
+        hass, monkeypatch, resources, target
+    )
+    try:
+        cloud.tree[mode] = value("off")
+        await _until_read(coordinator, clock, freezer, mode, "off")
+        await _refresh(coordinator, clock, freezer, 3600)
+
+        cloud.down[mode] = 500
+        await _refresh(coordinator, clock, freezer, 3 * 3600)
+        assert not _fresh(coordinator, mode)
+        assert not _named(hass, control)
+        del cloud.down[mode]
+
+        # Switch to manual: the hour counts from the first read of manual,
+        # also when the reads of the mode fail for a while in between.
+        cloud.tree[mode] = value("manual")
+        await _until_read(coordinator, clock, freezer, mode, "manual")
+        failed = False
+        for cycle in range(1, 13):
+            if cycle == 3:
+                cloud.down[mode] = 500
+            elif cycle == 6:
+                del cloud.down[mode]
+            await _refresh(coordinator, clock, freezer, 300)
+            failed = failed or not _fresh(coordinator, mode)
+            assert _named(hass, control) is (cycle == 12)
+        assert failed
+        assert _fresh(coordinator, mode)
     finally:
         await _stop(coordinator)

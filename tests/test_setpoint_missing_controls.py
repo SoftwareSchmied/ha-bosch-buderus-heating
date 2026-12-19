@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -144,6 +145,12 @@ def _unavailable_mode(root, value):
     )
 
 
+# A mode read since the start keeps its value while its reads fail
+# (test_failed_mode_read_keeps_the_mode); these kinds stand for a mode not
+# read since the start.
+_NOT_READ = ("stale", "unavailable")
+
+
 def _unclear(root, kind):
     """The mode snapshots of a side whose mode is off, unknown or unread."""
     if kind is None:
@@ -158,8 +165,9 @@ def _unclear(root, kind):
 @pytest.mark.parametrize("known", [True, False])
 @pytest.mark.parametrize("mode", ["off", "unknown", "stale", "unavailable", None])
 async def test_off_or_unclear_mode_explains_both_setpoints(hass, freezer, known, mode):
-    """Rule 1: off, an unknown mode or one that cannot be read or is not
-    reported uses no setpoint of the circuit; nothing is named."""
+    """Rule 1: off, an unknown mode or one that is not reported or has not
+    been read since the start uses no setpoint of the circuit; nothing is
+    named."""
     coordinator, _ = _setup(hass, (MANUAL, TEMPORARY), known=known)
 
     snapshots = _unclear(HC1, mode)
@@ -312,9 +320,10 @@ async def test_off_or_unknown_mode_keeps_the_grace_period(hass, freezer, known, 
     names nothing; a switch to manual names the setpoint an hour later."""
     coordinator, _ = _setup(hass, (MANUAL,), known=known)
 
-    coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "auto")})
-    freezer.tick(7200)
-    coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "auto")})
+    if after not in _NOT_READ:
+        coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "auto")})
+        freezer.tick(7200)
+        coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "auto")})
 
     freezer.tick(300)
     snapshots = _unclear(HC1, after)
@@ -432,13 +441,15 @@ async def test_zones_and_their_sides_are_judged_separately(hass, freezer, known)
 async def test_zone_off_or_unknown_mode_explains_the_setpoints(
     hass, freezer, known, side, after
 ):
-    """Rule 3: each zone side in off, or with a mode that is unknown or
-    cannot be read, uses no setpoint; manual names it an hour later."""
+    """Rule 3: each zone side in off, or with a mode that is unknown or has
+    not been read since the start, uses no setpoint; manual names it an hour
+    later."""
     paths = (f"{side}/manualRoomSetpoint", f"{side}/temporaryRoomSetpoint")
     mode = f"{side}/operationMode"
     coordinator, controls = _setup(hass, paths, known=known)
 
-    coordinator._sync_missing_controls({mode: _mode_snapshot(side, "auto")})
+    if after not in _NOT_READ:
+        coordinator._sync_missing_controls({mode: _mode_snapshot(side, "auto")})
     freezer.tick(300)
     snapshots = _unclear(side, after)
     coordinator._sync_missing_controls(snapshots)
@@ -637,3 +648,95 @@ async def test_cooling_switch_to_manual_starts_the_grace_period(hass, freezer):
     freezer.tick(1)
     coordinator._sync_missing_controls(snapshots)
     assert len(_issues(hass)) == 1
+
+
+# A failed read of a mode read since the start (review of beta.4, finding 1)
+
+
+def _failed(snapshot, category="http_500"):
+    return replace(
+        snapshot,
+        available=False,
+        freshness=Freshness.STALE,
+        last_error_category=category,
+    )
+
+
+_SIDES = (HC1, f"{HC1}/cooling", "/zones/zone1/heating", "/zones/zone1/cooling")
+
+
+@pytest.mark.parametrize("known", [True, False])
+@pytest.mark.parametrize("side", _SIDES)
+async def test_failed_mode_read_keeps_the_mode(hass, freezer, known, side):
+    """A mode read since the start whose read fails counts as unchanged: a
+    shown notice stays, and the next read of the same mode does not start
+    the hour again."""
+    coordinator, _ = _setup(hass, (f"{side}/manualRoomSetpoint",), known=known)
+    mode = f"{side}/operationMode"
+    manual = _mode_snapshot(side, "manual")
+    coordinator._sync_missing_controls({mode: manual})
+    freezer.tick(3600)
+    coordinator._sync_missing_controls({mode: manual})
+    assert len(_issues(hass)) == 1
+
+    for failed in (
+        _failed(manual),
+        _failed(manual, "no_answer_requesttimeout"),
+        _failed(manual, "poll_deferred"),
+        replace(manual, available=False),
+    ):
+        coordinator._sync_missing_controls({mode: failed})
+        assert len(_issues(hass)) == 1
+        freezer.tick(600)
+        coordinator._sync_missing_controls({mode: failed})
+        assert len(_issues(hass)) == 1
+        coordinator._sync_missing_controls({mode: manual})
+        assert len(_issues(hass)) == 1
+
+
+@pytest.mark.parametrize("known", [True, False])
+@pytest.mark.parametrize("side", _SIDES)
+@pytest.mark.parametrize("gone", ["http_404", "not_found", "removed"])
+async def test_mode_no_longer_offered_explains(hass, freezer, known, side, gone):
+    """Rule 1: a mode no longer offered (not found, or without a reading)
+    uses no setpoint, also after it was read; read again in manual, the
+    setpoint is named an hour later."""
+    coordinator, _ = _setup(hass, (f"{side}/manualRoomSetpoint",), known=known)
+    mode = f"{side}/operationMode"
+    manual = _mode_snapshot(side, "manual")
+    coordinator._sync_missing_controls({mode: manual})
+    freezer.tick(3600)
+    coordinator._sync_missing_controls({mode: manual})
+    assert len(_issues(hass)) == 1
+
+    snapshots = {} if gone == "removed" else {mode: _failed(manual, gone)}
+    coordinator._sync_missing_controls(snapshots)
+    assert _issues(hass) == []
+    if gone == "removed":
+        # Without a reading the last read is forgotten: a reading that comes
+        # back without a current value is not read since the start.
+        freezer.tick(300)
+        coordinator._sync_missing_controls({mode: _failed(manual)})
+        assert _issues(hass) == []
+
+    freezer.tick(300)
+    coordinator._sync_missing_controls({mode: manual})
+    freezer.tick(3599)
+    coordinator._sync_missing_controls({mode: manual})
+    assert _issues(hass) == []
+    freezer.tick(1)
+    coordinator._sync_missing_controls({mode: manual})
+    assert len(_issues(hass)) == 1
+
+
+@pytest.mark.parametrize("known", [True, False])
+async def test_failed_mode_read_keeps_off(hass, freezer, known):
+    """A circuit read in off whose mode reads fail for hours names nothing;
+    the last mode read, not the stale value, decides."""
+    coordinator, _ = _setup(hass, (MANUAL, TEMPORARY), known=known)
+    coordinator._sync_missing_controls({MODE: _mode_snapshot(HC1, "off")})
+    failed = _failed(_mode_snapshot(HC1, "manual"))
+    for _ in range(4):
+        freezer.tick(3600)
+        coordinator._sync_missing_controls({MODE: failed})
+    assert _issues(hass) == []

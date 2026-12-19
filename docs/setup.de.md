@@ -716,8 +716,10 @@ Was das Entfernen bewirkt und was nicht:
   `auto`, bei einem Heizkreis nicht, solange sein Status Leerlauf oder Kühlen
   meldet; auf einer Kühlseite nur den Sollwert der Kühl-Betriebsart `manual`,
   bei einem Heizkreis nur mit Raumtemperaturregelung, auch außerhalb der
-  Kühlsaison. Eine Seite in `off` oder mit unbekannter oder nicht lesbarer
-  Betriebsart nennt keinen. Nach dem Wechsel in eine Betriebsart, die einen
+  Kühlsaison. Eine Seite in `off` oder mit unbekannter oder seit dem Start
+  der Integration noch nicht gelesener Betriebsart nennt keinen; schlägt das
+  Lesen der Betriebsart später fehl, gilt die zuletzt gelesene weiter. Nach
+  dem Wechsel in eine Betriebsart, die einen
   Sollwert nutzt, nennt er ihn erst, wenn er eine Stunde danach noch fehlt.
   Jeder Heizkreis und jede Seite einer Zone folgt der eigenen Betriebsart.
 
