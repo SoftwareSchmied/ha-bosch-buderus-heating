@@ -5,6 +5,11 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local access (K40/MX400): the single read after a pause starts when the pause ends (#186):** after a pause that another reader of the gateway started (the start check, a pause stored before a restart), the access waited for the next due read before it checked the gateway, and until then it still showed as paused; with long intervals that could be minutes after the end of the pause. When nothing is due as the pause ends, the reading due next is now read at once as that single read, under the usual spacing; nothing else is read early, and a read without a counting answer brings no further read forward. I tested this with real polling cycles against a simulated gateway on the loopback interface.
+- **Local access (K40/MX400): no second certificate check after a timeout right after the first one (#186):** when the request right after a certificate check got no answer in time at the gateway's only address, the next read checked the certificate again, an extra handshake on a weak link. It now goes straight to the same address, as after any other timeout there; the certificate check resolves the address once, as before, and every new connection still checks the full certificate's SHA-256 before the token is sent. I tested this against a simulated gateway on the loopback interface.
+
 ## [0.9.5-beta.3] - 2026-12-18
 
 > [!IMPORTANT]

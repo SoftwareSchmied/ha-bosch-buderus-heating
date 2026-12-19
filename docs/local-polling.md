@@ -320,7 +320,10 @@ reset the growing pause, only a successful read does. No answer in time (also
 408), an answer that broke off, a server error, 429, 401 and 403 do not end
 the probe. While the probe runs, the reads the recordings and the system
 information request directly wait for it like for a busy access.
-The same holds after a pause another reader of the gateway started. A longer Retry-After is kept up to 24 hours (see
+The same holds after a pause another reader of the gateway started. When no
+read is due as such a pause ends, the reading due next is read at once as that
+single read, under the usual spacing of its track; the access no longer stays
+`paused` until a read falls due. A longer Retry-After is kept up to 24 hours (see
 [cloud pauses](cloud-pauses.md)); a short or zero one does not stop the
 growing pause. When both running reads fail together (an
 unreachable gateway), the read that started before the pause counts as the
