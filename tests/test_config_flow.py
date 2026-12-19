@@ -2069,7 +2069,8 @@ async def test_new_holiday_routes_to_explicit_gateway(
     assert result["step_id"] == "holiday_gateway"
     options = next(iter(result["data_schema"].schema.values())).config["options"]
     selected = "create:" + hashlib.sha256(b"gateway-two").hexdigest()[:24]
-    assert len(options) == 2
+    # The first choice leads back to the holiday list.
+    assert len(options) == 3 and options[0]["value"] == "back"
     assert next(
         option["label"] for option in options if option["value"] == selected
     ).startswith("MX400")

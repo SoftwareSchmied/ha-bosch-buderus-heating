@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Schakelpunt opslaan",
-        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}"
+        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "rrc_day": {
         "title": "Schakelpunt kiezen",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Gekopieerde dagen opslaan",
-        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}"
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones.\n\n{note}",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "switch_programs": {
         "title": "Tijdprogramma selecteren",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Tijdprogramma opslaan",
-        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten."
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Tijdprogramma opslaan",
-        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\n**Bij het opslaan:**\n\n{notes}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten."
+        "description": "**{program}**\n\n**Voor:**\n\n{before}\n\n**Na:**\n\n{after}\n\n**Bij het opslaan:**\n\n{notes}\n\nDe hele week wordt één keer verzonden en daarna teruggelezen. Noteer de vorige schakelpunten voor het geval je ze wilt terugzetten.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "switch_program_mode": {
         "title": "Programmatype wijzigen",
@@ -622,7 +646,11 @@
         "title": "Programmatype bevestigen",
         "description": "**{circuit}**\n\n{current} → {target}\n\nDe verwarmingsinstallatie leest daarna elk schakelpunt van de programma's A en B met het nieuwe type; de schakelpunten worden niet omgezet. Totdat je de programma's opnieuw instelt, kan het circuit verwarmen volgens schakelpunten die op deze nieuwe manier worden gelezen. Alleen het programmatype wordt verzonden, één keer, en daarna teruggelezen; daarna wordt programma A getoond zoals de verwarmingsinstallatie het meldt. Deze wijziging werkt naar verwachting, maar is nog niet getest met een echte installatie.",
         "data": {
-          "confirm": "Ik begrijp dat de schakelpunten met het nieuwe type worden gelezen"
+          "confirm": "Ik begrijp dat de schakelpunten met het nieuwe type worden gelezen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Geïmporteerde statistieken verwijderen",
         "description": "Verwijdert alle statistieken die uit de registraties van de installatie van deze vermelding zijn overgenomen en schakelt het overnemen uit. De entiteiten en de eigen registraties van de installatie blijven. Dit kan niet ongedaan worden gemaakt.",
         "data": {
-          "confirm": "Ja, geïmporteerde statistieken verwijderen"
+          "confirm": "Ja, geïmporteerde statistieken verwijderen",
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Bijzondere dag opslaan",
-        "description": "**Voor:** {before}\n\n**Na:** {after}\n\nDe bijzondere dag wordt één keer verzonden en daarna teruggelezen uit de gebeurtenislijsten van de kamerregelaar."
+        "description": "**Voor:** {before}\n\n**Na:** {after}\n\nDe bijzondere dag wordt één keer verzonden en daarna teruggelezen uit de gebeurtenislijsten van de kamerregelaar.",
+        "data": {
+          "back": "← Terug zonder opslaan"
+        },
+        "data_description": {
+          "back": "Schakel in en druk op de knop hieronder: het venster gaat een stap terug en wijzigt niets."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultaat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Terug",
         "add": "Schakelpunt toevoegen",
         "delete": "Meerdere schakelpunten verwijderen"
       }

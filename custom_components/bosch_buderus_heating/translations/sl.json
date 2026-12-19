@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Shrani preklopno točko",
-        "description": "**{program}**\n\n**Prej:** {before}\n\n**Potem:** {after}\n\nSprememba se pošlje enkrat in nato znova prebere. Velja za vse dodeljene cone.\n\n{note}"
+        "description": "**{program}**\n\n**Prej:** {before}\n\n**Potem:** {after}\n\nSprememba se pošlje enkrat in nato znova prebere. Velja za vse dodeljene cone.\n\n{note}",
+        "data": {
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
       },
       "rrc_day": {
         "title": "Izbira preklopne točke",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Shranjevanje kopiranih dni",
-        "description": "**{program}**\n\n**Prej:**\n\n{before}\n\n**Potem:**\n\n{after}\n\nCel teden se pošlje enkrat in nato znova prebere. Velja za vse dodeljene cone.\n\n{note}"
+        "description": "**{program}**\n\n**Prej:**\n\n{before}\n\n**Potem:**\n\n{after}\n\nCel teden se pošlje enkrat in nato znova prebere. Velja za vse dodeljene cone.\n\n{note}",
+        "data": {
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
       },
       "switch_programs": {
         "title": "Izbira časovnega programa",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Shranjevanje časovnega programa",
-        "description": "**{program}**\n\n**Prej:**\n\n{before}\n\n**Potem:**\n\n{after}\n\nCel teden se pošlje enkrat in nato znova prebere. Zapišite si dosedanje preklopne točke, če jih boste želeli vrniti."
+        "description": "**{program}**\n\n**Prej:**\n\n{before}\n\n**Potem:**\n\n{after}\n\nCel teden se pošlje enkrat in nato znova prebere. Zapišite si dosedanje preklopne točke, če jih boste želeli vrniti.",
+        "data": {
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Shranjevanje časovnega programa",
-        "description": "**{program}**\n\n**Prej:**\n\n{before}\n\n**Potem:**\n\n{after}\n\n**Pri shranjevanju:**\n\n{notes}\n\nCel teden se pošlje enkrat in nato znova prebere. Zapišite si dosedanje preklopne točke, če jih boste želeli vrniti."
+        "description": "**{program}**\n\n**Prej:**\n\n{before}\n\n**Potem:**\n\n{after}\n\n**Pri shranjevanju:**\n\n{notes}\n\nCel teden se pošlje enkrat in nato znova prebere. Zapišite si dosedanje preklopne točke, če jih boste želeli vrniti.",
+        "data": {
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
       },
       "switch_program_mode": {
         "title": "Sprememba vrste programa",
@@ -622,7 +646,11 @@
         "title": "Potrditev vrste programa",
         "description": "**{circuit}**\n\n{current} → {target}\n\nOgrevalni sistem nato vse preklopne točke programov A in B bere z novo vrsto; preklopne točke se ne pretvorijo. Dokler programov ne nastavite na novo, lahko krog ogreva po preklopnih točkah, prebranih na ta novi način. Pošlje se samo vrsta programa, enkrat, in se nato znova prebere; nato je program A prikazan tako, kot ga sporoča ogrevalni sistem. Pričakuje se, da ta sprememba deluje, vendar še ni bila preizkušena na pravi napeljavi.",
         "data": {
-          "confirm": "Razumem, da se preklopne točke berejo z novo vrsto"
+          "confirm": "Razumem, da se preklopne točke berejo z novo vrsto",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Izbriši preneseno statistiko",
         "description": "Izbriše vso statistiko, preneseno iz zapisov sistema tega vnosa, in izklopi prenos. Entitete in lastni zapisi sistema ostanejo. Tega ni mogoče razveljaviti.",
         "data": {
-          "confirm": "Da, izbriši preneseno statistiko"
+          "confirm": "Da, izbriši preneseno statistiko",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Shranjevanje posebnega dneva",
-        "description": "**Prej:** {before}\n\n**Potem:** {after}\n\nPosebni dan se pošlje enkrat in nato znova prebere s seznamov dogodkov sobnega regulatorja."
+        "description": "**Prej:** {before}\n\n**Potem:** {after}\n\nPosebni dan se pošlje enkrat in nato znova prebere s seznamov dogodkov sobnega regulatorja.",
+        "data": {
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Rezultat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Nazaj",
         "add": "Dodaj preklopno točko",
         "delete": "Izbriši več preklopnih točk"
       }

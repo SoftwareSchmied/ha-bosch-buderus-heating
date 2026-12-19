@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Tallenna kytkentäpiste",
-        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}"
+        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "rrc_day": {
         "title": "Valitse kytkentäpiste",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Tallenna kopioidut päivät",
-        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}"
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Se koskee kaikkia liitettyjä vyöhykkeitä.\n\n{note}",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "switch_programs": {
         "title": "Valitse aikaohjelma",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Tallenna aikaohjelma",
-        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne."
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Tallenna aikaohjelma",
-        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\n**Tallennettaessa:**\n\n{notes}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne."
+        "description": "**{program}**\n\n**Ennen:**\n\n{before}\n\n**Jälkeen:**\n\n{after}\n\n**Tallennettaessa:**\n\n{notes}\n\nKoko viikko lähetetään kerran ja luetaan sen jälkeen takaisin. Kirjaa aiemmat kytkentäpisteet muistiin siltä varalta, että haluat palauttaa ne.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "switch_program_mode": {
         "title": "Muuta ohjelmatyyppiä",
@@ -622,7 +646,11 @@
         "title": "Vahvista ohjelmatyyppi",
         "description": "**{circuit}**\n\n{current} → {target}\n\nLämmitysjärjestelmä lukee sen jälkeen ohjelmien A ja B kaikki kytkentäpisteet uuden tyypin mukaisesti; kytkentäpisteitä ei muunneta. Kunnes asetat ohjelmat uudelleen, piiri voi lämmittää näin uudella tavalla luettujen kytkentäpisteiden mukaan. Vain ohjelmatyyppi lähetetään, kerran, ja luetaan sen jälkeen takaisin; sen jälkeen ohjelma A näytetään sellaisena kuin lämmitysjärjestelmä sen ilmoittaa. Tämän muutoksen odotetaan toimivan, mutta sitä ei ole testattu oikeassa asennuksessa.",
         "data": {
-          "confirm": "Ymmärrän, että kytkentäpisteet luetaan uuden tyypin mukaisesti"
+          "confirm": "Ymmärrän, että kytkentäpisteet luetaan uuden tyypin mukaisesti",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Poista siirretyt tilastot",
         "description": "Poistaa kaikki tämän merkinnän järjestelmän tallenteista siirretyt tilastot ja kytkee siirron pois. Entiteetit ja järjestelmän omat tallenteet säilyvät. Toimintoa ei voi perua.",
         "data": {
-          "confirm": "Kyllä, poista siirretyt tilastot"
+          "confirm": "Kyllä, poista siirretyt tilastot",
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Tallenna erikoispäivä",
-        "description": "**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nErikoispäivä lähetetään kerran ja luetaan sen jälkeen takaisin huonesäätimen tapahtumaluetteloista."
+        "description": "**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nErikoispäivä lähetetään kerran ja luetaan sen jälkeen takaisin huonesäätimen tapahtumaluetteloista.",
+        "data": {
+          "back": "← Takaisin tallentamatta"
+        },
+        "data_description": {
+          "back": "Ota käyttöön ja paina alla olevaa painiketta: ikkuna palaa yhden vaiheen taaksepäin eikä muuta mitään."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Tulos",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Takaisin",
         "add": "Lisää kytkentäpiste",
         "delete": "Poista useita kytkentäpisteitä"
       }

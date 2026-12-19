@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Gem koblingspunkt",
-        "description": "**{program}**\n\n**Før:** {before}\n\n**Efter:** {after}\n\nÆndringen sendes én gang og læses derefter igen. Den gælder for alle tilknyttede zoner.\n\n{note}"
+        "description": "**{program}**\n\n**Før:** {before}\n\n**Efter:** {after}\n\nÆndringen sendes én gang og læses derefter igen. Den gælder for alle tilknyttede zoner.\n\n{note}",
+        "data": {
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "rrc_day": {
         "title": "Vælg koblingspunkt",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Gem de kopierede dage",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHele ugen sendes én gang og læses derefter igen. Den gælder for alle tilknyttede zoner.\n\n{note}"
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHele ugen sendes én gang og læses derefter igen. Den gælder for alle tilknyttede zoner.\n\n{note}",
+        "data": {
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "switch_programs": {
         "title": "Vælg tidsprogram",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Gem tidsprogram",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHele ugen sendes én gang og læses derefter igen. Notér de tidligere koblingspunkter, hvis du vil sætte dem tilbage."
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHele ugen sendes én gang og læses derefter igen. Notér de tidligere koblingspunkter, hvis du vil sætte dem tilbage.",
+        "data": {
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Gem tidsprogram",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Ved gemning:**\n\n{notes}\n\nHele ugen sendes én gang og læses derefter igen. Notér de tidligere koblingspunkter, hvis du vil sætte dem tilbage."
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Ved gemning:**\n\n{notes}\n\nHele ugen sendes én gang og læses derefter igen. Notér de tidligere koblingspunkter, hvis du vil sætte dem tilbage.",
+        "data": {
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "switch_program_mode": {
         "title": "Skift programtype",
@@ -622,7 +646,11 @@
         "title": "Bekræft programtype",
         "description": "**{circuit}**\n\n{current} → {target}\n\nVarmeanlægget læser derefter alle koblingspunkter i program A og B med den nye type; koblingspunkterne konverteres ikke. Indtil du indstiller programmerne på ny, kan kredsen varme efter koblingspunkter, der læses på denne nye måde. Kun programtypen sendes, én gang, og læses derefter igen; bagefter vises program A, som varmeanlægget melder det. Denne ændring forventes at fungere, men er ikke testet på et rigtigt anlæg.",
         "data": {
-          "confirm": "Jeg forstår, at koblingspunkterne læses med den nye type"
+          "confirm": "Jeg forstår, at koblingspunkterne læses med den nye type",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Slet den overførte statistik",
         "description": "Sletter al statistik, der er overført fra anlæggets registrering for denne post, og slår overførslen fra. Entiteterne og anlæggets egen registrering bevares. Det kan ikke fortrydes.",
         "data": {
-          "confirm": "Ja, slet den overførte statistik"
+          "confirm": "Ja, slet den overførte statistik",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Gem særlig dag",
-        "description": "**Før:** {before}\n\n**Efter:** {after}\n\nDen særlige dag sendes én gang og læses derefter igen fra rumregulatorens hændelseslister."
+        "description": "**Før:** {before}\n\n**Efter:** {after}\n\nDen særlige dag sendes én gang og læses derefter igen fra rumregulatorens hændelseslister.",
+        "data": {
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Tilbage",
         "add": "Tilføj koblingspunkt",
         "delete": "Slet flere koblingspunkter"
       }

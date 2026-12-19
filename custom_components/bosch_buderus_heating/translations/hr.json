@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Spremi točku uklapanja",
-        "description": "**{program}**\n\n**Prije:** {before}\n\n**Poslije:** {after}\n\nPromjena se šalje jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}"
+        "description": "**{program}**\n\n**Prije:** {before}\n\n**Poslije:** {after}\n\nPromjena se šalje jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "rrc_day": {
         "title": "Odabir točke uklapanja",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Spremanje kopiranih dana",
-        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}"
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "switch_programs": {
         "title": "Odabir vremenskog programa",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Spremanje vremenskog programa",
-        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti."
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Spremanje vremenskog programa",
-        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\n**Pri spremanju:**\n\n{notes}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti."
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\n**Pri spremanju:**\n\n{notes}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "switch_program_mode": {
         "title": "Promjena vrste programa",
@@ -622,7 +646,11 @@
         "title": "Potvrda vrste programa",
         "description": "**{circuit}**\n\n{current} → {target}\n\nSustav grijanja zatim čita svaku točku uklapanja programa A i B prema novoj vrsti; točke uklapanja se ne pretvaraju. Dok ponovno ne postavite programe, krug može grijati prema točkama uklapanja pročitanima na taj novi način. Šalje se samo vrsta programa, jednom, i zatim se ponovno čita; nakon toga program A prikazuje se onako kako ga prijavljuje sustav grijanja. Očekuje se da ova promjena radi, ali još nije isprobana na pravoj instalaciji.",
         "data": {
-          "confirm": "Razumijem da se točke uklapanja čitaju prema novoj vrsti"
+          "confirm": "Razumijem da se točke uklapanja čitaju prema novoj vrsti",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Izbriši prenesenu statistiku",
         "description": "Briše svu statistiku prenesenu iz zapisa sustava ovog unosa i isključuje prijenos. Entiteti i vlastiti zapisi sustava ostaju. To se ne može poništiti.",
         "data": {
-          "confirm": "Da, izbriši prenesenu statistiku"
+          "confirm": "Da, izbriši prenesenu statistiku",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Spremanje posebnog dana",
-        "description": "**Prije:** {before}\n\n**Poslije:** {after}\n\nPoseban dan šalje se jednom i zatim ponovno čita iz popisa događaja sobnog regulatora."
+        "description": "**Prije:** {before}\n\n**Poslije:** {after}\n\nPoseban dan šalje se jednom i zatim ponovno čita iz popisa događaja sobnog regulatora.",
+        "data": {
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Rezultat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Natrag",
         "add": "Dodaj točku uklapanja",
         "delete": "Izbriši više točaka uklapanja"
       }

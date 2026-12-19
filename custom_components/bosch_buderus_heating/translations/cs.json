@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Uložit spínací bod",
-        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
+        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "rrc_day": {
         "title": "Výběr spínacího bodu",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Uložení zkopírovaných dnů",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_programs": {
         "title": "Výběr časového programu",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Uložení časového programu",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Uložení časového programu",
-        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "switch_program_mode": {
         "title": "Změna typu programu",
@@ -622,7 +646,11 @@
         "title": "Potvrzení typu programu",
         "description": "**{circuit}**\n\n{current} → {target}\n\nTopná soustava pak čte všechny spínací body programů A a B podle nového typu; spínací body se nepřevádějí. Dokud programy znovu nenastavíte, může okruh topit podle spínacích bodů čtených tímto novým způsobem. Odešle se pouze typ programu, a to jednou, a poté se zpětně načte; následně se program A zobrazí tak, jak ho hlásí topná soustava. Očekává se, že tato změna funguje, ale na skutečné instalaci zatím nebyla vyzkoušena.",
         "data": {
-          "confirm": "Rozumím, že spínací body se budou číst podle nového typu"
+          "confirm": "Rozumím, že spínací body se budou číst podle nového typu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Smazat převzatou statistiku",
         "description": "Smaže všechny statistiky převzaté ze záznamu systému tohoto záznamu a vypne převzetí. Entity a vlastní záznam systému zůstanou. Tuto akci nelze vrátit.",
         "data": {
-          "confirm": "Ano, smazat převzatou statistiku"
+          "confirm": "Ano, smazat převzatou statistiku",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Uložení zvláštního dne",
-        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru."
+        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru.",
+        "data": {
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Výsledek",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Zpět",
         "add": "Přidat spínací bod",
         "delete": "Smazat několik spínacích bodů"
       }

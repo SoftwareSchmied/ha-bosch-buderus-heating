@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Guardar ponto de comutação",
-        "description": "**{program}**\n\n**Antes:** {before}\n\n**Depois:** {after}\n\nA alteração é enviada uma vez e depois lida novamente. Aplica-se a todas as zonas atribuídas.\n\n{note}"
+        "description": "**{program}**\n\n**Antes:** {before}\n\n**Depois:** {after}\n\nA alteração é enviada uma vez e depois lida novamente. Aplica-se a todas as zonas atribuídas.\n\n{note}",
+        "data": {
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
       },
       "rrc_day": {
         "title": "Escolher ponto de comutação",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Guardar os dias copiados",
-        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Depois:**\n\n{after}\n\nA semana inteira é enviada uma vez e depois lida novamente. Aplica-se a todas as zonas atribuídas.\n\n{note}"
+        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Depois:**\n\n{after}\n\nA semana inteira é enviada uma vez e depois lida novamente. Aplica-se a todas as zonas atribuídas.\n\n{note}",
+        "data": {
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
       },
       "switch_programs": {
         "title": "Selecionar programa horário",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Guardar programa horário",
-        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Depois:**\n\n{after}\n\nA semana inteira é enviada uma vez e depois lida novamente. Anote os pontos de comutação anteriores caso os queira repor."
+        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Depois:**\n\n{after}\n\nA semana inteira é enviada uma vez e depois lida novamente. Anote os pontos de comutação anteriores caso os queira repor.",
+        "data": {
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Guardar programa horário",
-        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Depois:**\n\n{after}\n\n**Ao guardar:**\n\n{notes}\n\nA semana inteira é enviada uma vez e depois lida novamente. Anote os pontos de comutação anteriores caso os queira repor."
+        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Depois:**\n\n{after}\n\n**Ao guardar:**\n\n{notes}\n\nA semana inteira é enviada uma vez e depois lida novamente. Anote os pontos de comutação anteriores caso os queira repor.",
+        "data": {
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
       },
       "switch_program_mode": {
         "title": "Alterar tipo de programa",
@@ -622,7 +646,11 @@
         "title": "Confirmar tipo de programa",
         "description": "**{circuit}**\n\n{current} → {target}\n\nO sistema de aquecimento passa então a ler todos os pontos de comutação dos programas A e B com o novo tipo; os pontos de comutação não são convertidos. Até voltar a definir os programas, o circuito pode aquecer segundo pontos de comutação lidos desta nova forma. Apenas o tipo de programa é enviado, uma vez, e depois lido novamente; em seguida, o programa A é apresentado tal como o sistema de aquecimento o comunica. Espera-se que esta alteração funcione, mas ainda não foi testada numa instalação real.",
         "data": {
-          "confirm": "Compreendo que os pontos de comutação são lidos com o novo tipo"
+          "confirm": "Compreendo que os pontos de comutação são lidos com o novo tipo",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Eliminar as estatísticas importadas",
         "description": "Elimina todas as estatísticas importadas dos registos da instalação desta entrada e desativa a importação. As entidades e os registos próprios da instalação mantêm-se. Não é possível anular.",
         "data": {
-          "confirm": "Sim, eliminar as estatísticas importadas"
+          "confirm": "Sim, eliminar as estatísticas importadas",
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Guardar dia especial",
-        "description": "**Antes:** {before}\n\n**Depois:** {after}\n\nO dia especial é enviado uma vez e depois lido novamente a partir das listas de eventos do regulador de ambiente."
+        "description": "**Antes:** {before}\n\n**Depois:** {after}\n\nO dia especial é enviado uma vez e depois lido novamente a partir das listas de eventos do regulador de ambiente.",
+        "data": {
+          "back": "← Voltar sem guardar"
+        },
+        "data_description": {
+          "back": "Ative e prima o botão abaixo: a caixa de diálogo volta um passo atrás sem alterar nada."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultado",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Voltar",
         "add": "Adicionar um ponto de comutação",
         "delete": "Eliminar vários pontos de comutação"
       }

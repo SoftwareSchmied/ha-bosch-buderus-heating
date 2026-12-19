@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Lagre koblingspunkt",
-        "description": "**{program}**\n\n**Før:** {before}\n\n**Etter:** {after}\n\nEndringen sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}"
+        "description": "**{program}**\n\n**Før:** {before}\n\n**Etter:** {after}\n\nEndringen sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "rrc_day": {
         "title": "Velg koblingspunkt",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Lagre de kopierte dagene",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}"
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "switch_programs": {
         "title": "Velg tidsprogram",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Lagre tidsprogram",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake."
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Lagre tidsprogram",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\n**Ved lagring:**\n\n{notes}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake."
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\n**Ved lagring:**\n\n{notes}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "switch_program_mode": {
         "title": "Endre programtype",
@@ -622,7 +646,11 @@
         "title": "Bekreft programtype",
         "description": "**{circuit}**\n\n{current} → {target}\n\nVarmeanlegget leser deretter alle koblingspunktene i program A og B med den nye typen; koblingspunktene konverteres ikke. Inntil du stiller inn programmene på nytt, kan kretsen varme etter koblingspunkter som leses på denne nye måten. Bare programtypen sendes, én gang, og leses deretter tilbake; etterpå vises program A slik varmeanlegget melder det. Denne endringen forventes å fungere, men er ikke testet på et ekte anlegg.",
         "data": {
-          "confirm": "Jeg forstår at koblingspunktene leses med den nye typen"
+          "confirm": "Jeg forstår at koblingspunktene leses med den nye typen",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Slett den overførte statistikken",
         "description": "Sletter all statistikk som er overført fra anleggets registrering for denne oppføringen, og slår av overføringen. Entitetene og anleggets egen registrering beholdes. Dette kan ikke angres.",
         "data": {
-          "confirm": "Ja, slett den overførte statistikken"
+          "confirm": "Ja, slett den overførte statistikken",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Lagre spesialdag",
-        "description": "**Før:** {before}\n\n**Etter:** {after}\n\nSpesialdagen sendes én gang og leses deretter tilbake fra hendelseslistene til romregulatoren."
+        "description": "**Før:** {before}\n\n**Etter:** {after}\n\nSpesialdagen sendes én gang og leses deretter tilbake fra hendelseslistene til romregulatoren.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Tilbake",
         "add": "Legg til koblingspunkt",
         "delete": "Slett flere koblingspunkter"
       }

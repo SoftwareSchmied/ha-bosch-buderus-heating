@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Schaltpunkt speichern",
-        "description": "**{program}**\n\n**Vorher:** {before}\n\n**Nachher:** {after}\n\nDie Änderung wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}"
+        "description": "**{program}**\n\n**Vorher:** {before}\n\n**Nachher:** {after}\n\nDie Änderung wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "rrc_day": {
         "title": "Schaltpunkt auswählen",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Kopierte Tage speichern",
-        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}"
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "switch_programs": {
         "title": "Zeitprogramm auswählen",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Zeitprogramm speichern",
-        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Zeitprogramm speichern",
-        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\n**Beim Speichern:**\n\n{notes}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\n**Beim Speichern:**\n\n{notes}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "switch_program_mode": {
         "title": "Programmart ändern",
@@ -622,7 +646,11 @@
         "title": "Programmart bestätigen",
         "description": "**{circuit}**\n\n{current} → {target}\n\nDie Heizungsanlage liest danach jeden Schaltpunkt der Programme A und B mit der neuen Art; die Schaltpunkte werden nicht umgerechnet. Bis du die Programme neu setzt, kann der Kreis nach so neu gelesenen Schaltpunkten heizen. Gesendet wird nur die Programmart, einmal, danach wird sie zurückgelesen; anschließend wird Programm A so gezeigt, wie die Heizungsanlage es meldet. Diese Änderung ist erwartet, aber an keiner echten Anlage getestet.",
         "data": {
-          "confirm": "Mir ist klar, dass die Schaltpunkte mit der neuen Art gelesen werden"
+          "confirm": "Mir ist klar, dass die Schaltpunkte mit der neuen Art gelesen werden",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Übernommene Statistik löschen",
         "description": "Löscht alle aus der Anlagenaufzeichnung dieses Eintrags übernommenen Statistiken und schaltet die Übernahme aus. Die Entitäten und die Aufzeichnung der Anlage bleiben. Das lässt sich nicht rückgängig machen.",
         "data": {
-          "confirm": "Ja, übernommene Statistik löschen"
+          "confirm": "Ja, übernommene Statistik löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Sondertag speichern",
-        "description": "**Vorher:** {before}\n\n**Nachher:** {after}\n\nDer Sondertag wird einmal gesendet und danach aus den Ereignislisten des Raumreglers zurückgelesen."
+        "description": "**Vorher:** {before}\n\n**Nachher:** {after}\n\nDer Sondertag wird einmal gesendet und danach aus den Ereignislisten des Raumreglers zurückgelesen.",
+        "data": {
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Ergebnis",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Zurück",
         "add": "Schaltpunkt hinzufügen",
         "delete": "Mehrere Schaltpunkte löschen"
       }

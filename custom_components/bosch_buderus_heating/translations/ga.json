@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Sábháil an pointe lasctha",
-        "description": "**{program}**\n\n**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an t-athrú uair amháin agus léitear arís é ina dhiaidh sin. Bíonn feidhm aige ar gach crios sannta.\n\n{note}"
+        "description": "**{program}**\n\n**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an t-athrú uair amháin agus léitear arís é ina dhiaidh sin. Bíonn feidhm aige ar gach crios sannta.\n\n{note}",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "rrc_day": {
         "title": "Roghnaigh pointe lasctha",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Sábháil na laethanta cóipeáilte",
-        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Bíonn feidhm aici ar gach crios sannta.\n\n{note}"
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Bíonn feidhm aici ar gach crios sannta.\n\n{note}",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "switch_programs": {
         "title": "Roghnaigh sceideal",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Sábháil an sceideal",
-        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais."
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Sábháil an sceideal",
-        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\n**Agus á shábháil:**\n\n{notes}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais."
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\n**Agus á shábháil:**\n\n{notes}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "switch_program_mode": {
         "title": "Athraigh cineál an chláir",
@@ -622,7 +646,11 @@
         "title": "Deimhnigh cineál an chláir",
         "description": "**{circuit}**\n\n{current} → {target}\n\nLéann an córas téimh ansin gach pointe lasctha de chláir A agus B leis an gcineál nua; ní thiontaítear na pointí lasctha. Go dtí go socraíonn tú na cláir as an nua, féadfaidh an ciorcad téamh de réir pointí lasctha a léitear ar an mbealach nua seo. Ní sheoltar ach cineál an chláir, uair amháin, agus léitear arís é ina dhiaidh sin; ansin taispeántar clár A mar a thuairiscíonn an córas téimh é. Tá súil leis go n-oibreoidh an t-athrú seo, ach níor tástáladh é ar shuiteáil fhíor.",
         "data": {
-          "confirm": "Tuigim go léitear na pointí lasctha leis an gcineál nua"
+          "confirm": "Tuigim go léitear na pointí lasctha leis an gcineál nua",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Scrios na staitisticí iompórtáilte",
         "description": "Scriosann sé gach staitistic a iompórtáladh ó thaifeadtaí an chórais don iontráil seo agus múchann sé an iompórtáil. Fanann na haonáin agus taifeadtaí an chórais féin. Ní féidir é seo a chealú.",
         "data": {
-          "confirm": "Is ea, scrios na staitisticí iompórtáilte"
+          "confirm": "Is ea, scrios na staitisticí iompórtáilte",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Sábháil an lá speisialta",
-        "description": "**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an lá speisialta uair amháin agus léitear arís é ina dhiaidh sin ó liostaí imeachtaí an rialaitheora seomra."
+        "description": "**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an lá speisialta uair amháin agus léitear arís é ina dhiaidh sin ó liostaí imeachtaí an rialaitheora seomra.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Toradh",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Siar",
         "add": "Cuir pointe lasctha leis",
         "delete": "Scrios roinnt pointí lasctha"
       }

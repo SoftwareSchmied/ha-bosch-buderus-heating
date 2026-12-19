@@ -465,7 +465,7 @@ async def test_an_empty_day_and_an_empty_week_stay_editable(hass, gateway):
     options = [
         item["value"] for item in day["data_schema"].schema["point"].config["options"]
     ]
-    assert options == ["add"]
+    assert options == ["back", "add"]
     await flow.async_step_rrc_day({"point": "add"})
     await flow.async_step_rrc_add({"time": "06:00", "temperature": 21})
     result = await flow.async_step_rrc_confirm({})
