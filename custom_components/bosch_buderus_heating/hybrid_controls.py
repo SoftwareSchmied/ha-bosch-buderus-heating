@@ -40,6 +40,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Final
 
+from .control_gaps import gaps_from
 from .pointt import Resource, WriteValidationError
 from .rrc_energy import HEAT_SOURCE_TYPE_PATH
 from .write_policies import EnumWritePolicy, NumberWritePolicy
@@ -142,15 +143,13 @@ def counts_as_price(path: str) -> bool:
 def price_gaps_from(
     gaps: Mapping[str, datetime], explained: datetime | None
 ) -> dict[str, datetime]:
-    """#138: the gaps with each price (and the section of the prices) counted
-    from ``explained`` at the earliest, the last time the strategy explained
-    it; other paths keep their time."""
+    """#138: count price gaps from the last time they were explained."""
     if explained is None:
         return dict(gaps)
-    return {
-        path: max(since, explained) if counts_as_price(path) else since
-        for path, since in gaps.items()
-    }
+    return gaps_from(
+        gaps,
+        {path: explained for path in gaps if counts_as_price(path)},
+    )
 
 
 # P11.10: the date of the energy price reminder counts only while the
