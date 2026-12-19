@@ -751,6 +751,8 @@ class LocalReadClient:
         attempt.inspecting = None
         self._extend(attempt)
         self._peer = observation.peer
+        # #186: the addresses of the inspection, no further resolution.
+        attempt.sole_peer = observation.peers == (observation.peer,)
         return observation.peer
 
     def _extend(self, attempt: _Attempt, margin: float = 0.0) -> None:
