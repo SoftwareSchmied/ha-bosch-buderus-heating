@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Spara växlingspunkt",
-        "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
+        "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "rrc_day": {
         "title": "Välj växlingspunkt",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Spara de kopierade dagarna",
-        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "switch_programs": {
         "title": "Välj tidsprogram",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Spara tidsprogram",
-        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem."
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Spara tidsprogram",
-        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Vid sparande:**\n\n{notes}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem."
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Vid sparande:**\n\n{notes}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "switch_program_mode": {
         "title": "Ändra programtyp",
@@ -622,7 +646,11 @@
         "title": "Bekräfta programtyp",
         "description": "**{circuit}**\n\n{current} → {target}\n\nVärmesystemet läser därefter alla växlingspunkter i program A och B med den nya typen; växlingspunkterna konverteras inte. Tills du ställer in programmen på nytt kan kretsen värma enligt växlingspunkter som tolkas på det nya sättet. Endast programtypen skickas, en gång, och läses sedan tillbaka; därefter visas program A så som värmesystemet rapporterar det. Den här ändringen förväntas fungera men har inte testats på en riktig anläggning.",
         "data": {
-          "confirm": "Jag förstår att växlingspunkterna läses med den nya typen"
+          "confirm": "Jag förstår att växlingspunkterna läses med den nya typen",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Radera den överförda statistiken",
         "description": "Raderar all statistik som överförts från anläggningens registrering för denna post och stänger av överföringen. Entiteterna och anläggningens egen registrering finns kvar. Det går inte att ångra.",
         "data": {
-          "confirm": "Ja, radera den överförda statistiken"
+          "confirm": "Ja, radera den överförda statistiken",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Spara specialdag",
-        "description": "**Före:** {before}\n\n**Efter:** {after}\n\nSpecialdagen skickas en gång och läses sedan tillbaka från rumsregulatorns händelselistor."
+        "description": "**Före:** {before}\n\n**Efter:** {after}\n\nSpecialdagen skickas en gång och läses sedan tillbaka från rumsregulatorns händelselistor.",
+        "data": {
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Tillbaka",
         "add": "Lägg till en växlingspunkt",
         "delete": "Ta bort flera växlingspunkter"
       }

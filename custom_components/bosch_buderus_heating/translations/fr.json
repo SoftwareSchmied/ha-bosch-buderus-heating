@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Enregistrer le point de commutation",
-        "description": "**{program}**\n\n**Avant :** {before}\n\n**Après :** {after}\n\nLa modification est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}"
+        "description": "**{program}**\n\n**Avant :** {before}\n\n**Après :** {after}\n\nLa modification est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "rrc_day": {
         "title": "Choisir le point de commutation",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Enregistrer les jours copiés",
-        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}"
+        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Elle s'applique à toutes les zones associées.\n\n{note}",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "switch_programs": {
         "title": "Sélectionner le programme horaire",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Enregistrer le programme horaire",
-        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir."
+        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Enregistrer le programme horaire",
-        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\n**Lors de l'enregistrement :**\n\n{notes}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir."
+        "description": "**{program}**\n\n**Avant :**\n\n{before}\n\n**Après :**\n\n{after}\n\n**Lors de l'enregistrement :**\n\n{notes}\n\nToute la semaine est envoyée une seule fois puis relue. Notez les points de commutation précédents au cas où vous voudriez les rétablir.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "switch_program_mode": {
         "title": "Modifier le type de programme",
@@ -622,7 +646,11 @@
         "title": "Confirmer le type de programme",
         "description": "**{circuit}**\n\n{current} → {target}\n\nL'installation de chauffage lit alors chaque point de commutation des programmes A et B avec le nouveau type ; les points de commutation ne sont pas convertis. Tant que vous n'avez pas redéfini les programmes, le circuit peut chauffer selon des points de commutation lus de cette nouvelle manière. Seul le type de programme est envoyé, une seule fois, puis relu ; ensuite, le programme A est affiché tel que l'installation de chauffage le signale. Fonctionnement attendu de cette modification, mais pas encore testé sur une vraie installation.",
         "data": {
-          "confirm": "Je comprends que les points de commutation sont lus avec le nouveau type"
+          "confirm": "Je comprends que les points de commutation sont lus avec le nouveau type",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Supprimer les statistiques importées",
         "description": "Supprime toutes les statistiques importées des enregistrements de l'installation de cette entrée et désactive l'importation. Les entités et les enregistrements propres de l'installation restent. Cette action est irréversible.",
         "data": {
-          "confirm": "Oui, supprimer les statistiques importées"
+          "confirm": "Oui, supprimer les statistiques importées",
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Enregistrer le jour spécial",
-        "description": "**Avant :** {before}\n\n**Après :** {after}\n\nLe jour spécial est envoyé une seule fois puis relu dans les listes d'événements du régulateur d'ambiance."
+        "description": "**Avant :** {before}\n\n**Après :** {after}\n\nLe jour spécial est envoyé une seule fois puis relu dans les listes d'événements du régulateur d'ambiance.",
+        "data": {
+          "back": "← Retour sans enregistrer"
+        },
+        "data_description": {
+          "back": "Activez puis appuyez sur le bouton ci-dessous : la boîte de dialogue revient d’une étape en arrière sans rien modifier."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Résultat",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Retour",
         "add": "Ajouter un point de commutation",
         "delete": "Supprimer plusieurs points de commutation"
       }

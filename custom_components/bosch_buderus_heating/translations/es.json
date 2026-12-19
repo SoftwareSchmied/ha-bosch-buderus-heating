@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Guardar punto de conmutación",
-        "description": "**{program}**\n\n**Antes:** {before}\n\n**Después:** {after}\n\nEl cambio se envía una vez y después se vuelve a leer. Se aplica a todas las zonas asignadas.\n\n{note}"
+        "description": "**{program}**\n\n**Antes:** {before}\n\n**Después:** {after}\n\nEl cambio se envía una vez y después se vuelve a leer. Se aplica a todas las zonas asignadas.\n\n{note}",
+        "data": {
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "rrc_day": {
         "title": "Elegir punto de conmutación",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Guardar los días copiados",
-        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Después:**\n\n{after}\n\nToda la semana se envía una vez y después se vuelve a leer. Se aplica a todas las zonas asignadas.\n\n{note}"
+        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Después:**\n\n{after}\n\nToda la semana se envía una vez y después se vuelve a leer. Se aplica a todas las zonas asignadas.\n\n{note}",
+        "data": {
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "switch_programs": {
         "title": "Seleccionar programa horario",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Guardar programa horario",
-        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Después:**\n\n{after}\n\nToda la semana se envía una vez y luego se vuelve a leer. Anota los puntos de conmutación anteriores por si quieres restablecerlos."
+        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Después:**\n\n{after}\n\nToda la semana se envía una vez y luego se vuelve a leer. Anota los puntos de conmutación anteriores por si quieres restablecerlos.",
+        "data": {
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Guardar programa horario",
-        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Después:**\n\n{after}\n\n**Al guardar:**\n\n{notes}\n\nToda la semana se envía una vez y después se vuelve a leer. Anota los puntos de conmutación anteriores por si quieres restablecerlos."
+        "description": "**{program}**\n\n**Antes:**\n\n{before}\n\n**Después:**\n\n{after}\n\n**Al guardar:**\n\n{notes}\n\nToda la semana se envía una vez y después se vuelve a leer. Anota los puntos de conmutación anteriores por si quieres restablecerlos.",
+        "data": {
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "switch_program_mode": {
         "title": "Cambiar el tipo de programa",
@@ -622,7 +646,11 @@
         "title": "Confirmar el tipo de programa",
         "description": "**{circuit}**\n\n{current} → {target}\n\nA continuación, la instalación de calefacción lee todos los puntos de conmutación de los programas A y B con el nuevo tipo; los puntos de conmutación no se convierten. Hasta que vuelvas a definir los programas, el circuito puede calentar según puntos de conmutación leídos de esta nueva forma. Solo se envía el tipo de programa, una vez, y después se vuelve a leer; luego el programa A se muestra tal como lo comunica la instalación de calefacción. Se espera que este cambio funcione, pero aún no se ha probado en una instalación real.",
         "data": {
-          "confirm": "Entiendo que los puntos de conmutación se leen con el nuevo tipo"
+          "confirm": "Entiendo que los puntos de conmutación se leen con el nuevo tipo",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Eliminar las estadísticas importadas",
         "description": "Elimina todas las estadísticas importadas de los registros de la instalación de esta entrada y desactiva la importación. Las entidades y los registros propios de la instalación se conservan. No se puede deshacer.",
         "data": {
-          "confirm": "Sí, eliminar las estadísticas importadas"
+          "confirm": "Sí, eliminar las estadísticas importadas",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Guardar día especial",
-        "description": "**Antes:** {before}\n\n**Después:** {after}\n\nEl día especial se envía una vez y después se vuelve a leer de las listas de eventos del regulador de ambiente."
+        "description": "**Antes:** {before}\n\n**Después:** {after}\n\nEl día especial se envía una vez y después se vuelve a leer de las listas de eventos del regulador de ambiente.",
+        "data": {
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultado",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Atrás",
         "add": "Añadir un punto de conmutación",
         "delete": "Eliminar varios puntos de conmutación"
       }

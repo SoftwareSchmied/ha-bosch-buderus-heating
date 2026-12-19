@@ -7,8 +7,9 @@ Dialog verhält.
 ## Durch den Dialog bewegen
 
 - Jedes Menü unterhalb des Hauptmenüs endet mit **← Zurück**. Jedes
-  Auswahlformular unter dem Hauptmenü (Urlaubszeiten, Zeitprogramme,
-  Zeitprogramme der Raumregler, die Bedienung der Anlage, die Token-Liste eines
+  Auswahlformular unter dem Hauptmenü (Urlaubszeiten und die Anlage für einen
+  neuen Urlaub, Zeitprogramme, Zeitprogramme der Raumregler und die
+  Schaltpunkte ihrer Tage, die Bedienung der Anlage, die Token-Liste eines
   Gateways) bietet **← Zurück** als erste Auswahl an, sodass nicht der
   ganze Dialog mit X geschlossen werden muss.
 - Jedes Einstellungsformular, das aus einem Menü geöffnet wird (zum Beispiel
@@ -38,6 +39,15 @@ Dialog verhält.
   ein neuer Schaltpunkt, ein neuer Sondertag), hat keinen Schalter, weil Home
   Assistant ein Formular nur mit ausgefüllten Pflichtfeldern absendet; X
   schließt es.
+- Eine Seite, die eine Änderung vor dem Senden zeigt (ein Zeitprogramm, ein
+  Schaltpunkt eines Raumreglers, kopierte Tage oder ein Sondertag vorher und
+  nachher, die Art des Zeitprogramms, das Löschen der importierten
+  Statistiken), endet mit demselben Schalter. Eingeschaltet führt die
+  Schaltfläche zurück zu dem Formular, in dem die Änderung eingegeben wurde,
+  weiterhin mit dieser Änderung ausgefüllt, sodass sie sich korrigieren
+  lässt; nichts wird gesendet. Das Löschen eines Urlaubs und Schnell lesen
+  nahe der Lastgrenze führen schon mit nicht gesetzter Bestätigung zurück zu
+  ihrem ausgefüllten Formular.
 - Der Dialog von Home Assistant hat keine eigene Zurück-Schaltfläche, und
   Esc gehört zu Home Assistant, nicht zur Integration: Es geht nie einen
   Schritt zurück. Je nach Home-Assistant-Version bewirkt es nichts oder

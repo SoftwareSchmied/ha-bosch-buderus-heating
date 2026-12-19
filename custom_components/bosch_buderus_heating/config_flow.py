@@ -150,7 +150,7 @@ from .notifications import (
     notification_includes_notices,
     notification_policy,
 )
-from .options_navigation import BACK, BACK_CHOICE
+from .options_navigation import BACK, BACK_CHOICE, NAVIGATION
 from .pointt import (
     AuthenticationError,
     AuthTokens,
@@ -1580,6 +1580,8 @@ class BoschBuderusOptionsFlow(
         if not choices:
             return self.async_abort(reason="no_writable_holidays")
         selected = (user_input or {}).get("holiday_gateway")
+        if selected == BACK:
+            return await self._leave_form("holidays")
         if user_input is None and len(choices) == 1:
             selected = next(iter(choices))
         if isinstance(selected, str) and selected in choices:
@@ -1594,10 +1596,14 @@ class BoschBuderusOptionsFlow(
                     vol.Required("holiday_gateway"): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                SelectOptionDict(value=key, label=choice.label)
-                                for key, choice in choices.items()
+                                BACK_CHOICE,
+                                *(
+                                    SelectOptionDict(value=key, label=choice.label)
+                                    for key, choice in choices.items()
+                                ),
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
+                            translation_key=NAVIGATION,
                         )
                     )
                 }

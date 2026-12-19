@@ -8,7 +8,10 @@ form opened from a list (a holiday, a schedule, a room controller program,
 the controls of a system) leads back to that list the same way; a list that
 opens its single entry at once is skipped, so the way back leads to the menu
 the list was opened from. A form with a required field that starts empty
-gets no switch: it could not be sent with the field left empty.
+gets no switch: it could not be sent with the field left empty. A page that
+shows a change before it is sent has the switch as well: it leads back to
+the form the change was entered in, filled in with that change, and sends
+nothing.
 Home Assistant's dialog has no back button of its own, and what Esc does is
 up to its frontend (it sends nothing to the integration), so the way back
 has to be part of the form.
@@ -154,6 +157,22 @@ FORM_PARENTS: Final[Mapping[str, str]] = MappingProxyType(
         "rrc_point": "rrc_day",
     }
 )
+# The pages that show a change before it is sent, and the form the change
+# was entered in: "Back without saving" leads back to that form, filled in
+# with the change (the draft). A page whose form depends on the change (a
+# room controller point changed, added or deleted) names it with
+# ``back_to`` when it is shown.
+CONFIRM_FORMS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "recordings_delete": "recordings",
+        "rrc_copy_confirm": "rrc_copy",
+        "rrc_special_day_confirm": "rrc_special_day",
+        "switch_program_confirm": "switch_program_week",
+        "switch_program_confirm_notes": "switch_program_week",
+        "switch_program_mode_confirm": "switch_program_mode",
+    }
+)
+CONFIRM_PAGES: Final = frozenset({*CONFIRM_FORMS, "rrc_confirm"})
 # The lists that open their single entry at once, and the menu they were
 # opened from: leaving that entry leads to the menu instead (the list would
 # only open the same form again).
@@ -208,6 +227,9 @@ class NavigatingOptionsFlow(OptionsFlow):
     """The menu a ``back`` entry leads to and the page of a finished action."""
 
     _back_target: str = "init"
+    # True while a form is shown again from the page of its change: it shows
+    # that change (the draft) instead of the values read or saved.
+    _with_draft: bool = False
     # Steps that exist only while their form or menu is shown: an entry of
     # the connections menu, the page of an outcome.
     _page_steps: dict[str, StepHandler] | None = None
@@ -219,7 +241,7 @@ class NavigatingOptionsFlow(OptionsFlow):
         step_id = kwargs.get("step_id")
         back_to = kwargs.pop("back_to", None)
         if back_to is None and isinstance(step_id, str):
-            back_to = FORM_PARENTS.get(step_id)
+            back_to = FORM_PARENTS.get(step_id) or CONFIRM_FORMS.get(step_id)
         if (
             back_to is not None
             and isinstance(step_id, str)
@@ -248,6 +270,8 @@ class NavigatingOptionsFlow(OptionsFlow):
                 user_input = dict(user_input)
                 if user_input.pop(BACK) is True:
                     self._form_left(step_id)
+                    if step_id in CONFIRM_PAGES:
+                        return await self._back_to_draft(target)
                     return await self._leave_form(target)
             result: ConfigFlowResult = await handler(self, user_input)
             return result
@@ -258,6 +282,14 @@ class NavigatingOptionsFlow(OptionsFlow):
 
     def _form_left(self, step_id: str) -> None:
         """Forget what a form kept for its answer; it was left unsaved."""
+
+    async def _back_to_draft(self, form: str) -> ConfigFlowResult:
+        """``form`` again, filled in with the change its page showed."""
+        self._with_draft = True
+        try:
+            return await self._show_menu(form)
+        finally:
+            self._with_draft = False
 
     async def _leave_form(self, target: str) -> ConfigFlowResult:
         """``target`` again; a list that is not shown (it opens its single

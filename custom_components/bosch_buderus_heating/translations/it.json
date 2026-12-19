@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Salva punto di commutazione",
-        "description": "**{program}**\n\n**Prima:** {before}\n\n**Dopo:** {after}\n\nLa modifica viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}"
+        "description": "**{program}**\n\n**Prima:** {before}\n\n**Dopo:** {after}\n\nLa modifica viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "rrc_day": {
         "title": "Scegli il punto di commutazione",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Salva i giorni copiati",
-        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}"
+        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Vale per tutte le zone assegnate.\n\n{note}",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "switch_programs": {
         "title": "Seleziona programma orario",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Salva programma orario",
-        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli."
+        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Salva programma orario",
-        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\n**Al salvataggio:**\n\n{notes}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli."
+        "description": "**{program}**\n\n**Prima:**\n\n{before}\n\n**Dopo:**\n\n{after}\n\n**Al salvataggio:**\n\n{notes}\n\nL'intera settimana viene inviata una volta e poi riletta. Annota i punti di commutazione precedenti nel caso volessi ripristinarli.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "switch_program_mode": {
         "title": "Modifica tipo di programma",
@@ -622,7 +646,11 @@
         "title": "Conferma tipo di programma",
         "description": "**{circuit}**\n\n{current} → {target}\n\nL'impianto di riscaldamento legge poi ogni punto di commutazione dei programmi A e B con il nuovo tipo; i punti di commutazione non vengono convertiti. Finché non reimposti i programmi, il circuito può riscaldare in base ai punti di commutazione letti in questo nuovo modo. Viene inviato solo il tipo di programma, una volta, e poi riletto; in seguito il programma A viene mostrato come lo segnala l'impianto di riscaldamento. Questa modifica dovrebbe funzionare, ma non è ancora stata provata su un impianto reale.",
         "data": {
-          "confirm": "Ho capito che i punti di commutazione vengono letti con il nuovo tipo"
+          "confirm": "Ho capito che i punti di commutazione vengono letti con il nuovo tipo",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Elimina le statistiche importate",
         "description": "Elimina tutte le statistiche importate dalle registrazioni dell'impianto di questa voce e disattiva l'importazione. Le entità e le registrazioni proprie dell'impianto restano. L'operazione non può essere annullata.",
         "data": {
-          "confirm": "Sì, elimina le statistiche importate"
+          "confirm": "Sì, elimina le statistiche importate",
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Salva giorno speciale",
-        "description": "**Prima:** {before}\n\n**Dopo:** {after}\n\nIl giorno speciale viene inviato una volta e poi riletto dagli elenchi di eventi del regolatore ambiente."
+        "description": "**Prima:** {before}\n\n**Dopo:** {after}\n\nIl giorno speciale viene inviato una volta e poi riletto dagli elenchi di eventi del regolatore ambiente.",
+        "data": {
+          "back": "← Indietro senza salvare"
+        },
+        "data_description": {
+          "back": "Attivare e premere il pulsante qui sotto: la finestra torna indietro di un passo senza modificare nulla."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Risultato",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Indietro",
         "add": "Aggiungi un punto di commutazione",
         "delete": "Elimina più punti di commutazione"
       }

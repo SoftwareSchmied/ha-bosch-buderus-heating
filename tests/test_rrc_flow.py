@@ -178,7 +178,7 @@ async def test_an_empty_week_can_be_filled_again(hass, environment):
     options = [
         item["value"] for item in day["data_schema"].schema["point"].config["options"]
     ]
-    assert options == ["add"]
+    assert options == ["back", "add"]
 
 
 @pytest.mark.parametrize("empty", [False])

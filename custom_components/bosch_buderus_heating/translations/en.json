@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Save switch point",
-        "description": "**{program}**\n\n**Before:** {before}\n\n**After:** {after}\n\nThe change is sent once and then read back. It applies to all assigned zones.\n\n{note}"
+        "description": "**{program}**\n\n**Before:** {before}\n\n**After:** {after}\n\nThe change is sent once and then read back. It applies to all assigned zones.\n\n{note}",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "rrc_day": {
         "title": "Choose switch point",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Save the copied days",
-        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. It applies to all assigned zones.\n\n{note}"
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. It applies to all assigned zones.\n\n{note}",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "switch_programs": {
         "title": "Select schedule",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Save schedule",
-        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Save schedule",
-        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\n**When saving:**\n\n{notes}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\n**When saving:**\n\n{notes}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "switch_program_mode": {
         "title": "Change program type",
@@ -622,7 +646,11 @@
         "title": "Confirm program type",
         "description": "**{circuit}**\n\n{current} → {target}\n\nThe heating system then reads every switch point of the programs A and B with the new type; the switch points are not converted. Until you set the programs anew, the circuit can heat by switch points read in this new way. Only the program type is sent, once, and then read back; afterwards program A is shown as the heating system reports it. This change is expected to work but has not been tested on a real installation.",
         "data": {
-          "confirm": "I understand that the switch points are read with the new type"
+          "confirm": "I understand that the switch points are read with the new type",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Delete the imported statistics",
         "description": "Deletes every statistic imported from the plant recordings of this entry and switches the import off. The entities and the plant's own recordings stay. This cannot be undone.",
         "data": {
-          "confirm": "Yes, delete the imported statistics"
+          "confirm": "Yes, delete the imported statistics",
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Save special day",
-        "description": "**Before:** {before}\n\n**After:** {after}\n\nThe special day is sent once and then read back from the event lists of the room controller."
+        "description": "**Before:** {before}\n\n**After:** {after}\n\nThe special day is sent once and then read back from the event lists of the room controller.",
+        "data": {
+          "back": "← Back without saving"
+        },
+        "data_description": {
+          "back": "Switch on and press the button below: the dialog goes back one step and changes nothing."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Result",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Back",
         "add": "Add a switch point",
         "delete": "Delete several switch points"
       }

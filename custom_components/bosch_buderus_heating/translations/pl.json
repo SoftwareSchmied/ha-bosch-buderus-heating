@@ -467,7 +467,13 @@
       },
       "rrc_confirm": {
         "title": "Zapisz punkt przełączenia",
-        "description": "**{program}**\n\n**Przed:** {before}\n\n**Po:** {after}\n\nZmiana jest wysyłana raz, a następnie odczytywana ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}"
+        "description": "**{program}**\n\n**Przed:** {before}\n\n**Po:** {after}\n\nZmiana jest wysyłana raz, a następnie odczytywana ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "rrc_day": {
         "title": "Wybierz punkt przełączenia",
@@ -500,7 +506,13 @@
       },
       "rrc_copy_confirm": {
         "title": "Zapisz skopiowane dni",
-        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}"
+        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "switch_programs": {
         "title": "Wybierz program czasowy",
@@ -601,11 +613,23 @@
       },
       "switch_program_confirm": {
         "title": "Zapisz program czasowy",
-        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić."
+        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Zapisz program czasowy",
-        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Przy zapisie:**\n\n{notes}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić."
+        "description": "**{program}**\n\n**Przed:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Przy zapisie:**\n\n{notes}\n\nCały tydzień jest wysyłany raz, a następnie odczytywany ponownie. Zanotuj dotychczasowe punkty przełączenia na wypadek, gdybyś chciał je przywrócić.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "switch_program_mode": {
         "title": "Zmień typ programu",
@@ -622,7 +646,11 @@
         "title": "Potwierdź typ programu",
         "description": "**{circuit}**\n\n{current} → {target}\n\nInstalacja grzewcza odczyta wtedy każdy punkt przełączenia programów A i B zgodnie z nowym typem; punkty przełączenia nie są przeliczane. Dopóki nie ustawisz programów na nowo, obieg może grzać według punktów przełączenia odczytanych w ten nowy sposób. Wysyłany jest tylko typ programu, jeden raz, a następnie jest odczytywany ponownie; potem program A jest wyświetlany tak, jak zgłasza go instalacja grzewcza. Oczekuje się, że ta zmiana działa, ale nie została sprawdzona na prawdziwej instalacji.",
         "data": {
-          "confirm": "Rozumiem, że punkty przełączenia są odczytywane zgodnie z nowym typem"
+          "confirm": "Rozumiem, że punkty przełączenia są odczytywane zgodnie z nowym typem",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "controls": {
@@ -1056,7 +1084,11 @@
         "title": "Usuń przeniesione statystyki",
         "description": "Usuwa wszystkie statystyki przeniesione z zapisów instalacji tego wpisu i wyłącza przenoszenie. Encje i własne zapisy instalacji pozostają. Tej operacji nie można cofnąć.",
         "data": {
-          "confirm": "Tak, usuń przeniesione statystyki"
+          "confirm": "Tak, usuń przeniesione statystyki",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
       "components": {
@@ -1428,7 +1460,13 @@
       },
       "rrc_special_day_confirm": {
         "title": "Zapisz dzień specjalny",
-        "description": "**Przed:** {before}\n\n**Po:** {after}\n\nDzień specjalny jest wysyłany raz, a następnie odczytywany ponownie z list wydarzeń regulatora pokojowego."
+        "description": "**Przed:** {before}\n\n**Po:** {after}\n\nDzień specjalny jest wysyłany raz, a następnie odczytywany ponownie z list wydarzeń regulatora pokojowego.",
+        "data": {
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Wynik",
@@ -2814,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Wstecz",
         "add": "Dodaj punkt przełączenia",
         "delete": "Usuń kilka punktów przełączenia"
       }

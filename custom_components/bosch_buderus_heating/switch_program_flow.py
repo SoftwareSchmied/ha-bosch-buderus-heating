@@ -822,23 +822,29 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             errors["target"] = "switch_program_mode_changed"
         labels = await self._sp_mode_labels()
         current = str(choice.resource.value)
+        schema = vol.Schema(
+            {
+                vol.Required("target"): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(
+                                value=target, label=labels.get(target, target)
+                            )
+                            for target in choice.targets
+                        ],
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+            }
+        )
+        if self._with_draft and self._sp_mode_target in choice.targets:
+            # Back from its confirmation: the type chosen there.
+            schema = self.add_suggested_values_to_schema(
+                schema, {"target": self._sp_mode_target}
+            )
         return self.async_show_form(
             step_id="switch_program_mode",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("target"): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[
-                                SelectOptionDict(
-                                    value=target, label=labels.get(target, target)
-                                )
-                                for target in choice.targets
-                            ],
-                            mode=SelectSelectorMode.LIST,
-                        )
-                    ),
-                }
-            ),
+            data_schema=schema,
             errors=errors,
             description_placeholders={
                 "circuit": markdown_literal(choice.label),

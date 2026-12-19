@@ -7,7 +7,8 @@ the dialog behaves.
 ## Moving through the dialog
 
 - Every menu below the main menu ends with **← Back**. Every selection form
-  under the main menu (holiday periods, schedules, room controller schedules,
+  under the main menu (holiday periods and the system for a new holiday,
+  schedules, room controller schedules and the switch points of their days,
   operating the appliance, the token list of a gateway) offers **← Back** as
   its first choice, so the whole dialog does not have to be closed with X.
 - Every settings form opened from a menu (for example **Connections →** an
@@ -31,6 +32,14 @@ the dialog behaves.
   A form with a field that starts empty and has to be filled in (a new
   holiday, a new switch point, a new special day) has no switch, because
   Home Assistant sends a form only with such fields filled in; X closes it.
+- A page that shows a change before it is sent (a schedule, a room
+  controller switch point, copied days or a special day before and after,
+  the program type, deleting the imported statistics) ends with the same
+  switch. Switched on, the button leads back to the form the change was
+  entered in, still filled in with that change, so it can be corrected;
+  nothing is sent. Deleting a holiday and fast reads near the load limit
+  already lead back to their filled-in form when the confirmation is left
+  off.
 - Home Assistant's dialog has no back button of its own, and Esc belongs
   to Home Assistant, not to the integration: it never goes one step back.
   Depending on the Home Assistant version it does nothing or, in the main

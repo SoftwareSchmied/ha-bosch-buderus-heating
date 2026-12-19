@@ -163,8 +163,13 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     # points of ``_rrc_delete`` (P07.2: one or several).
     _rrc_action: str = "edit"
     _rrc_delete: frozenset[int] = frozenset()
-    # P07.3: the week after a copied day, shown before it is sent.
+    # The form a change of a day was entered in (a point, a new point,
+    # several points deleted): its page leads back to it.
+    _rrc_form: str = "rrc_point"
+    # P07.3: the week after a copied day, shown before it is sent, and the
+    # days chosen for the copy.
     _rrc_week: tuple[SwitchPoint, ...] | None = None
+    _rrc_copy_days: tuple[str, ...] = ()
     # P07.5: the controller whose special days are changed, the event shown
     # (``None`` for a new one) and the checked fields before sending.
     _rrc_events_of: BoschBuderusDataUpdateCoordinator | None = None
@@ -522,6 +527,11 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                     else:
                         self._rrc_event_fields = fields
                         return await self._rrc_special_day_confirm_form(coordinator)
+        if user_input is None and self._with_draft and self._rrc_event_fields:
+            # Back from its confirmation: the special day as entered.
+            return self._rrc_special_day_form(
+                today, errors, _event_values(self._rrc_event_fields)
+            )
         return self._rrc_special_day_form(today, errors, user_input)
 
     def _rrc_special_day_form(
@@ -1013,6 +1023,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             index = user_input.get("point")
+            if index == BACK:
+                return await self.async_step_rrc_schedule()
             if index == "add":
                 if len(points) >= APP_MAX_POINTS_PER_DAY:
                     errors["base"] = "rrc_point_limit"
@@ -1028,8 +1040,11 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 self._rrc_point = int(index)
                 return await self.async_step_rrc_point()
         options = [
-            SelectOptionDict(value=index, label=_point_label(point))
-            for index, point in points.items()
+            BACK_CHOICE,
+            *(
+                SelectOptionDict(value=index, label=_point_label(point))
+                for index, point in points.items()
+            ),
         ]
         if points:
             options.append(SelectOptionDict(value="delete", label="-"))
@@ -1089,22 +1104,27 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             else:
                 self._rrc_action = "delete"
                 self._rrc_delete = chosen
+                self._rrc_form = "rrc_delete"
                 return await self._rrc_day_confirm_form(choice)
         return self.async_show_form(
             step_id="rrc_delete",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("points"): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[
-                                SelectOptionDict(value=key, label=_point_label(point))
-                                for key, point in points.items()
-                            ],
-                            multiple=True,
-                            mode=SelectSelectorMode.LIST,
-                        )
-                    ),
-                }
+            data_schema=self._rrc_with_draft(
+                vol.Schema(
+                    {
+                        vol.Required("points"): SelectSelector(
+                            SelectSelectorConfig(
+                                options=[
+                                    SelectOptionDict(
+                                        value=key, label=_point_label(point)
+                                    )
+                                    for key, point in points.items()
+                                ],
+                                multiple=True,
+                                mode=SelectSelectorMode.LIST,
+                            )
+                        ),
+                    }
+                )
             ),
             errors=errors,
             description_placeholders=self._rrc_day_placeholders(choice),
@@ -1143,20 +1163,24 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                         errors["base"] = "switch_program_no_changes"
                     else:
                         self._rrc_week = week
+                        self._rrc_copy_days = tuple(other.lower() for other in chosen)
                         return await self._rrc_copy_confirm_form(choice)
         return self.async_show_form(
             step_id="rrc_copy",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("days"): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[other.lower() for other in targets],
-                            translation_key="rrc_weekday",
-                            multiple=True,
-                            mode=SelectSelectorMode.LIST,
-                        )
-                    ),
-                }
+            data_schema=self._rrc_with_draft(
+                vol.Schema(
+                    {
+                        vol.Required("days"): SelectSelector(
+                            SelectSelectorConfig(
+                                options=[other.lower() for other in targets],
+                                translation_key="rrc_weekday",
+                                multiple=True,
+                                mode=SelectSelectorMode.LIST,
+                            )
+                        ),
+                    }
+                ),
+                {"days": list(self._rrc_copy_days)} if self._with_draft else None,
             ),
             errors=errors,
             description_placeholders={
@@ -1296,6 +1320,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 if not errors:
                     self._rrc_action = "add"
                     self._rrc_pending = (minute, temperature)
+                    self._rrc_form = "rrc_add"
                     return await self._rrc_day_confirm_form(choice)
         taken = {point.minute for point in choice.schedule.day_points(day)}
         minute = _NEW_MINUTE
@@ -1320,7 +1345,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         )
         return self.async_show_form(
             step_id="rrc_add",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=self._rrc_with_draft(schema, user_input),
             errors=errors,
             description_placeholders=self._rrc_day_placeholders(choice),
             last_step=False,
@@ -1352,6 +1377,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         )
         return self.async_show_form(
             step_id="rrc_confirm",
+            back_to=self._rrc_form,
             data_schema=vol.Schema({}),
             errors=errors or {},
             description_placeholders={
@@ -1398,6 +1424,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 self._rrc_action = "delete"
                 self._rrc_delete = frozenset((index,))
                 self._rrc_day = original.day
+                self._rrc_form = "rrc_point"
                 return await self._rrc_day_confirm_form(choice)
         elif user_input is not None:
             minute, temperature = _entered(user_input, errors)
@@ -1411,8 +1438,32 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 # nothing is sent before it is confirmed.
                 self._rrc_action = "edit"
                 self._rrc_pending = (minute, temperature)
+                self._rrc_form = "rrc_point"
                 return await self._rrc_confirm_form(choice, original)
         return self._rrc_point_form(choice, original, errors, user_input)
+
+    def _rrc_with_draft(
+        self, schema: vol.Schema, values: dict[str, Any] | None = None
+    ) -> vol.Schema:
+        """``schema`` filled in with ``values``; back from the page of a
+        change, with that change (the draft)."""
+        if values is None and self._with_draft:
+            values = self._rrc_draft()
+        return self.add_suggested_values_to_schema(schema, values)
+
+    def _rrc_draft(self) -> dict[str, Any]:
+        """The change shown before sending, as the values of its form."""
+        if self._rrc_action == "delete":
+            if self._rrc_form == "rrc_point":
+                return {"delete": True}
+            return {"points": [str(index) for index in sorted(self._rrc_delete)]}
+        if self._rrc_pending is None:
+            return {}
+        minute, temperature = self._rrc_pending
+        return {
+            "time": f"{minute // 60:02d}:{minute % 60:02d}",
+            "temperature": temperature,
+        }
 
     def _rrc_point_form(
         self,
@@ -1443,7 +1494,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         )
         return self.async_show_form(
             step_id="rrc_point",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=self._rrc_with_draft(schema, user_input),
             errors=errors,
             description_placeholders={"program": markdown_literal(choice.label)},
             last_step=False,
@@ -1463,6 +1514,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         note = await self._rrc_notes(self._rrc_setback(choice, week))
         return self.async_show_form(
             step_id="rrc_confirm",
+            back_to="rrc_point",
             data_schema=vol.Schema({}),
             description_placeholders={
                 "program": markdown_literal(choice.label),
