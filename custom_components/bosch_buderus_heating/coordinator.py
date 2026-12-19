@@ -6444,7 +6444,10 @@ class BoschBuderusDataUpdateCoordinator(
         for path in explained | (required & self._setpoints_were_explained):
             self._setpoints_explained_at[path] = now
 
-        # Keep the last confirmed mode across unavailable or unknown readings.
+        # The mode off or a mode that is unknown or cannot be read explains
+        # nothing: a setpoint still missing then is reported an hour after its
+        # mode last explained it. The remembered set only marks the setpoints
+        # whose grace period starts again once their mode requires them.
         self._setpoints_were_explained.difference_update(required)
         self._setpoints_were_explained.update(explained)
 
