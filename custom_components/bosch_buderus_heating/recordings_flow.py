@@ -23,6 +23,9 @@ CONFIRM = "confirm"
 
 class RecordingsOptionsFlow(NavigatingOptionsFlow):
     _entry: ConfigEntry[Any]
+    # The import switch as entered with the choice to delete: back from the
+    # confirmation, the form shows that choice again.
+    _recordings_import: bool | None = None
 
     def _recording_status(self) -> dict[str, str]:
         managers = managers_of(self.hass, self._entry.entry_id)
@@ -39,6 +42,7 @@ class RecordingsOptionsFlow(NavigatingOptionsFlow):
     ) -> ConfigFlowResult:
         if user_input is not None:
             if user_input.get(DELETE) is True:
+                self._recordings_import = user_input.get(OPTION_IMPORT) is True
                 return await self.async_step_recordings_delete()
             enabled = user_input.get(OPTION_IMPORT) is True
             was = import_enabled(self._entry)
@@ -51,16 +55,19 @@ class RecordingsOptionsFlow(NavigatingOptionsFlow):
             return await self.async_return_to_menu(
                 "init", "recordings_import_on" if enabled else "recordings_import_off"
             )
+        schema = vol.Schema(
+            {
+                vol.Required(OPTION_IMPORT, default=import_enabled(self._entry)): bool,
+                vol.Optional(DELETE, default=False): bool,
+            }
+        )
+        if self._with_draft and self._recordings_import is not None:
+            schema = self.add_suggested_values_to_schema(
+                schema, {OPTION_IMPORT: self._recordings_import, DELETE: True}
+            )
         return self.async_show_form(
             step_id="recordings",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        OPTION_IMPORT, default=import_enabled(self._entry)
-                    ): bool,
-                    vol.Optional(DELETE, default=False): bool,
-                }
-            ),
+            data_schema=schema,
             description_placeholders=self._recording_status(),
         )
 

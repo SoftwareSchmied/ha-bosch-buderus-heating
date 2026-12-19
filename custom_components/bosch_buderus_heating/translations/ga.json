@@ -307,7 +307,11 @@
         "description": "Taispeántar lochtanna an chórais téimh faoin gclog in Home Assistant. Maidir le suiteálacha iolracha, roghnaigh na cinn ar mhaith leat fógraí dóibh. Roinntear fógraí agus a ndúnadh ar gach úsáideoir. Úsáideann a dtéacs teanga an chórais. Ní admhaíonn fógra a dhúnadh locht ar an trealamh. Taispeántar lochtanna nua nó níos criticiúla arís. Tagann athruithe i bhfeidhm láithreach.",
         "data": {
           "fault_notifications": "Taispeáin lochtanna an chórais téimh",
-          "notify_warnings_and_maintenance": "Taispeáin rabhaidh agus cothabháil freisin san fhógra faoin gcloigín"
+          "notify_warnings_and_maintenance": "Taispeáin rabhaidh agus cothabháil freisin san fhógra faoin gcloigín",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
           "holiday_fix_temperature": "Teocht sheasmhach",
-          "holiday_delete": "Scrios an tréimhse saoire go hiomlán"
+          "holiday_delete": "Scrios an tréimhse saoire go hiomlán",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
           "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid.",
-          "holiday_end": "Le laethanta iomlána, an lá deireanach den saoire; le ham, an nóiméad a atosaíonn gnáthoibriú."
+          "holiday_end": "Le laethanta iomlána, an lá deireanach den saoire; le ham, an nóiméad a atosaíonn gnáthoibriú.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
           "holiday_fix_temperature": "Teocht sheasmhach",
-          "holiday_delete": "Scrios an tréimhse saoire go hiomlán"
+          "holiday_delete": "Scrios an tréimhse saoire go hiomlán",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Cumraigh saoire",
         "description": "Cuireann an gléas seo mód saoire ar fáil ar féidir é a chasadh air agus as. Ní stórálann sé tréimhsí saoire.",
         "data": {
-          "holiday_mode": "Mód saoire"
+          "holiday_mode": "Mód saoire",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Lá den tseachtain",
           "week_view": "Amharc seachtainiúil",
-          "action": "Gníomh"
+          "action": "Gníomh",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Am",
           "temperature": "Teocht",
-          "delete": "Scrios an pointe lasctha seo"
+          "delete": "Scrios an pointe lasctha seo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_confirm": {
         "title": "Sábháil an pointe lasctha",
-        "description": "**{program}**\n\n**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an t-athrú uair amháin agus léitear arís é ina dhiaidh sin. Bíonn feidhm aige ar gach crios sannta.\n\n{note}"
+        "description": "**{program}**\n\n**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an t-athrú uair amháin agus léitear arís é ina dhiaidh sin. Bíonn feidhm aige ar gach crios sannta.\n\n{note}",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "rrc_day": {
         "title": "Roghnaigh pointe lasctha",
@@ -458,19 +486,33 @@
         "title": "Scrios pointí lasctha",
         "description": "**{program}**\n\n{points}\n\nRoghnaigh na pointí lasctha atá le scriosadh; is féidir iad uile a scriosadh. Taispeántar an lá roimh agus i ndiaidh an athraithe sa chéad chéim eile; ní sheoltar aon rud roimhe sin.",
         "data": {
-          "points": "Pointí lasctha"
+          "points": "Pointí lasctha",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_copy": {
         "title": "Cóipeáil lá",
         "description": "**{program}**\n\n**{day}:** {points}\n\nRoghnaigh na laethanta a gheobhaidh pointí lasctha {day}; cuirtear iad seo in ionad a bpointí lasctha féin. Taispeántar na laethanta athraithe roimh agus i ndiaidh an athraithe sa chéad chéim eile; ní sheoltar aon rud roimhe sin.",
         "data": {
-          "days": "Laethanta"
+          "days": "Laethanta",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_copy_confirm": {
         "title": "Sábháil na laethanta cóipeáilte",
-        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Bíonn feidhm aici ar gach crios sannta.\n\n{note}"
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Bíonn feidhm aici ar gach crios sannta.\n\n{note}",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "switch_programs": {
         "title": "Roghnaigh sceideal",
@@ -485,7 +527,11 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Am",
           "level": "Leibhéal",
-          "delete": "Scrios an pointe lasctha seo"
+          "delete": "Scrios an pointe lasctha seo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_copy": {
         "title": "Cóipeáil lá",
         "description": "**{program}**\n\n**{day}:** {points}\n\nRoghnaigh na laethanta a gheobhaidh na pointí lasctha céanna. Cuirfear pointí lasctha nua in ionad na bpointí atá acu faoi láthair.",
         "data": {
-          "days": "Laethanta"
+          "days": "Laethanta",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_confirm": {
         "title": "Sábháil an sceideal",
-        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais."
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Sábháil an sceideal",
-        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\n**Agus á shábháil:**\n\n{notes}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais."
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\n**Agus á shábháil:**\n\n{notes}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "switch_program_mode": {
         "title": "Athraigh cineál an chláir",
         "description": "**{circuit}**\n\nCineál reatha an chláir: {current}. Roghnaigh cineál nua an chláir don chiorcad téimh seo. Míníonn an chéad chéim eile cad is brí leis an athrú sula seoltar aon rud.",
         "data": {
-          "target": "Cineál nua an chláir"
+          "target": "Cineál nua an chláir",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Deimhnigh cineál an chláir",
         "description": "**{circuit}**\n\n{current} → {target}\n\nLéann an córas téimh ansin gach pointe lasctha de chláir A agus B leis an gcineál nua; ní thiontaítear na pointí lasctha. Go dtí go socraíonn tú na cláir as an nua, féadfaidh an ciorcad téamh de réir pointí lasctha a léitear ar an mbealach nua seo. Ní sheoltar ach cineál an chláir, uair amháin, agus léitear arís é ina dhiaidh sin; ansin taispeántar clár A mar a thuairiscíonn an córas téimh é. Tá súil leis go n-oibreoidh an t-athrú seo, ach níor tástáladh é ar shuiteáil fhíor.",
         "data": {
-          "confirm": "Tuigim go léitear na pointí lasctha leis an gcineál nua"
+          "confirm": "Tuigim go léitear na pointí lasctha leis an gcineál nua",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Oibrigh an trealamh",
         "description": "Roghnaigh cuid agus coigeartaigh na socruithe. Seolann **Cuir i bhfeidhm** na hathruithe a rinne tú amháin, ceann i ndiaidh a chéile, agus seiceálann sé gach ceann trí é a léamh ar ais.",
         "data": {
-          "controls": "Rialuithe"
+          "controls": "Rialuithe",
+          "back": "← Siar gan sábháil"
         },
-        "submit": "Cuir i bhfeidhm"
+        "submit": "Cuir i bhfeidhm",
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "connections": {
         "title": "Naisc",
@@ -697,21 +787,33 @@
         "title": "Cas air nó múch an rochtain",
         "description": "Ní théann díchumasú i bhfeidhm ach ar an rochtain seo. Leanann naisc eile ar aghaidh ag rith. Coinnítear córais agus aonáin. Nuair atá an rochtain néil múchta, léitear agus rialaítear córas iCom a bhfuil rochtain áitiúil chumasaithe aige go hiomlán tríthi.",
         "data": {
-          "enabled": "Rochtain ar siúl"
+          "enabled": "Rochtain ar siúl",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_forget": {
         "title": "Déan dearmad ar chórais dhíroghnaithe",
         "description": "Tá na córais seo múchta don rochtain seo. Ní liostaítear córais a ndearnadh dearmad orthu anseo a thuilleadh agus ní gá do shíniú isteach nua iad a aimsiú a thuilleadh. Fanann a ngléasanna agus a n-aonáin in Home Assistant go scriosfaidh tú iad. Má malartaíodh an geata, fág an córas ar siúl ina ionad: tairgeann nóta deisiúcháin ansin leanúint leis lena stair.",
         "data": {
-          "bindings": "Córais"
+          "bindings": "Córais",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_targets": {
         "title": "Córais agus gléasanna",
         "description": "Roghnaigh na spriocanna ar chóir dóibh an rochtain seo a úsáid. Leanann spriocanna eile ag úsáid a naisc go neamhspleách.",
         "data": {
-          "targets": "Úsáid do"
+          "targets": "Úsáid do",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Minicíocht fiosraithe",
         "description": "Léann **Caighdeánach** luachanna oibriúcháin reatha gach nóiméad agus socruithe agus luachanna fuinnimh gach 5 nóiméad. Déanann **Cneasta don néal** na heatraimh seo a dhúbailt. Seiceáiltear lochtanna gníomhacha gach nóiméad le **Caighdeánach** agus gach dhá nóiméad le **Cneasta don néal**; coinníonn teachtaireachtaí cothabhála agus faisnéise leo féin na 5 nóiméad.",
         "data": {
-          "polling_profile": "Próifíl fiosraithe"
+          "polling_profile": "Próifíl fiosraithe",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Roghnaigh na córais agus na gléasanna le húsáid tríd an nasc néil seo. Fanann gléasanna a cumraíodh roimhe seo ar an liosta fiú nuair nach bhfuil siad ar fáil go sealadach. Má dhíroghnaítear iad, stopann a gceisteanna agus coinnítear a n-aonáin.",
         "data": {
           "gateway_ids": "Geataí",
-          "bacon_device_ids": "Gléasanna breise néil"
+          "bacon_device_ids": "Gléasanna breise néil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Fiosrú áitiúil",
         "description": "Acmhainní deimhnithe: {known}, ar fáil anois: {available}. Is é an t-eatramh an sprioc do luachanna beo; léitear luachanna níos moille níos annaimhe. Déanann an doiciméadú cur síos ar na heatraimh bheachta.",
         "data": {
-          "interval": "Eatramh sprice do luachanna beo"
+          "interval": "Eatramh sprice do luachanna beo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Léitear suas le 10 luach ón rochtain seo gach 10 soicind in ionad an ghnátheatraimh; ní bhaineann eatramh an fhiosraithe áitiúil leo. Ní féidir ach aonáin chumasaithe a thaispeánann luach áitiúil luacha bheo a roghnú, gan comharthaí an rialaitheora. Ó ualach 80 % ar aghaidh tá dearbhú ag teastáil; os cionn 100 % diúltaítear don rogha. Fad a fhreagraíonn an geata go mall nó a bhíonn sos ann, nó a bhíonn na pointí sonraí faoi ualach iomlán, léitear na luachanna leis an ngnátheatramh. Sábhálann Home Assistant gach athrú ar luach: cuireann luachanna níos tapúla níos mó sraitheanna leis an mbunachar sonraí (recorder); ní théann sé i bhfeidhm ar na staitisticí fadtéarmacha.",
         "data": {
           "enabled": "Na luachanna roghnaithe a léamh gach 10 soicind",
-          "entities": "Luachanna (10 ar a mhéad)"
+          "entities": "Luachanna (10 ar a mhéad)",
+          "back": "← Siar gan sábháil"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Úsáid luachanna áitiúla d'aonáin atá ann cheana",
             "description": "Luachanna breise a d'fhéadfaí a roghnú leis an rogha seo casta air: {more_local}. Tá an rogha i roghchlár na rochtana seo."
           }
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Luachanna áitiúla d'aonáin atá ann cheana",
         "description": "Fad a bhíonn an néal ag rith, socraíonn an rogha seo an úsáideann braiteoirí atá ann cheana luach áitiúil tomhais a sholáthraíonn an dá rochtain. Gan an néal, úsáidtear na luachanna áitiúla i gcónaí. Téann socruithe agus rialú fós tríd an néal, ach amháin ar gheata iCom: leis an rogha seo téann athrú tríd an rochtain áitiúil ar dtús, nó tríd an néal ar dtús murab amhlaidh, agus glacann an bealach eile leis nuair nach féidir leis an gcéad cheann glacadh leis. Ní athraíonn aitheantais aonán, ainmneacha ná stair.",
         "data": {
-          "enabled": "Úsáid luachanna áitiúla"
+          "enabled": "Úsáid luachanna áitiúla",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rescan": {
         "title": "Cuardaigh an córas arís",
-        "description": "Cuardaíonn sé seo an córas uair amháin eile le haghaidh páirteanna agus léamh, tríd an rochtain néil agus an rochtain áitiúil. Úsáid é tar éis comhpháirteanna a chur leis nó a athrú. Ritheann an cuardach leis an gcéad nuashonrú rialta eile agus laistigh de na teorainneacha is gnách d'iarratais; ní bhaineann sé aonán riamh, agus fanann léamh nach bhfaigheann sé arís mar atá siad."
+        "description": "Cuardaíonn sé seo an córas uair amháin eile le haghaidh páirteanna agus léamh, tríd an rochtain néil agus an rochtain áitiúil. Úsáid é tar éis comhpháirteanna a chur leis nó a athrú. Ritheann an cuardach leis an gcéad nuashonrú rialta eile agus laistigh de na teorainneacha is gnách d'iarratais; ní bhaineann sé aonán riamh, agus fanann léamh nach bhfaigheann sé arís mar atá siad.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "recordings": {
         "title": "Taifeadtaí an chórais",
         "description": "Taifeadann an teaschaidéal an fuinneamh, na tosuithe agus an t-am oibríochta in aghaidh na huaire. Taispeánann an comhtháthú iad mar aonáin agus is féidir leis na luachanna in aghaidh na huaire a iompórtáil isteach sna staitisticí fadtéarmacha (painéal fuinnimh, cártaí staitisticí). Sraitheanna aimsithe: {series}, iompórtáilte: {imported}.",
         "data": {
           "recordings_import": "Iompórtáil na luachanna in aghaidh na huaire isteach sna staitisticí fadtéarmacha",
-          "delete_statistics": "Scrios na staitisticí iompórtáilte"
+          "delete_statistics": "Scrios na staitisticí iompórtáilte",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
           "recordings_import": "Úsáid na staitisticí seo nó aonáin na n-áiritheoirí sa phainéal fuinnimh, ní an dá rud. Nuair a mhúchtar é, fanann an méid a iompórtáladh.",
-          "delete_statistics": "Iarrann an chéad leathanach eile dearbhú."
+          "delete_statistics": "Iarrann an chéad leathanach eile dearbhú.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "recordings_delete": {
         "title": "Scrios na staitisticí iompórtáilte",
         "description": "Scriosann sé gach staitistic a iompórtáladh ó thaifeadtaí an chórais don iontráil seo agus múchann sé an iompórtáil. Fanann na haonáin agus taifeadtaí an chórais féin. Ní féidir é seo a chealú.",
         "data": {
-          "confirm": "Is ea, scrios na staitisticí iompórtáilte"
+          "confirm": "Is ea, scrios na staitisticí iompórtáilte",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "components": {
         "title": "Comhpháirteanna an chórais",
         "description": "Tuairiscíonn córais na hiontrála seo na comhpháirteanna seo:\n\n{components}\n\nNuair atá **Taispeáin comhpháirteanna mar ghléasanna** ar siúl, faigheann gach comhpháirt a gléas féin, ceangailte trí ghléas an gheata. Níl aonáin ar bith ag na gléasanna seo; fanann gach aonán ar ghléas an gheata. Baineann múchadh na gléasanna seo arís; má chuirtear ar siúl arís é laistigh de 30 lá, coinníonn siad a n-ainmneacha agus a limistéir. Leanann an liosta agus ainmneacha na ngléasanna teanga fhreastalaí Home Assistant.",
         "data": {
-          "component_devices": "Taispeáin comhpháirteanna mar ghléasanna"
+          "component_devices": "Taispeáin comhpháirteanna mar ghléasanna",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
-          "component_devices": "Múchta de réir réamhshocraithe. Faigheann comhpháirt a thuairiscítear níos déanaí a gléas nuair a thagann sí chun solais. Tagann gléas a scriosann tú ar ais ag an gcéad tosú eile fad atá sé seo ar siúl."
+          "component_devices": "Múchta de réir réamhshocraithe. Faigheann comhpháirt a thuairiscítear níos déanaí a gléas nuair a thagann sí chun solais. Tagann gléas a scriosann tú ar ais ag an gcéad tosú eile fad atá sé seo ar siúl.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Athshocraigh sceideal an uisce te",
         "description": "**{program}**\n\nCuirtear clár réamhshocraithe an rialaitheora seomra in ionad sceideal an uisce te; is é an rialaitheoir a chinneann cad atá ann. Caitear amach athruithe nach bhfuil sábháilte fós. Seoltar an t-iarratas uair amháin, ansin léitear an sceideal arís.",
         "data": {
-          "confirm": "Cuir an clár réamhshocraithe in ionad an sceidil"
+          "confirm": "Cuir an clár réamhshocraithe in ionad an sceidil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Am",
           "value": "Teocht",
           "off": "As in ionad teochta",
-          "delete": "Scrios an pointe lasctha seo"
+          "delete": "Scrios an pointe lasctha seo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nRoghnaigh am i gcéimeanna cúig nóiméad agus teocht ó 5 go 30 °C i gcéimeanna 0.5 °C. Athdhéantar an t-am gach seachtain in am áitiúil an chórais téimh. Beidh tionchar ag athruithe ar na criosanna sannta uile.",
         "data": {
           "time": "Am",
-          "temperature": "Teocht"
+          "temperature": "Teocht",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Ceadaigh fíordheimhniú roimh thosú",
           "wallbox_authentication_name": "Ainm fíordheimhnithe (roghnach)",
-          "wallbox_history": "Léigh stair an luchtaithe"
+          "wallbox_history": "Léigh stair an luchtaithe",
+          "back": "← Siar gan sábháil"
         },
         "data_description": {
           "wallbox_authentication": "As de réir réamhshocraithe. Ó bhogearraí 5.1.0 ar aghaidh, fíordheimhníonn tosú ar dtús; le bogearraí níos sine seoltar an tosú leis féin.",
           "wallbox_authentication_name": "An t-ainm a úsáideann aip an mhonaróra le haghaidh fíordheimhnithe; féadfaidh sé fanacht folamh.",
-          "wallbox_history": "As de réir réamhshocraithe. Thart ar gach 30 nóiméad (gach 60 nóiméad sa phróifíl chairdiúil don scamall) léitear an luchtú deireanach (tús, deireadh, fad, fuinneamh) agus fuinneamh na míosa seo ón ngréasán agus ón ngrian. Ní léitear ainmneacha cártaí, úsáideoirí ná fíordheimhnithe choíche."
+          "wallbox_history": "As de réir réamhshocraithe. Thart ar gach 30 nóiméad (gach 60 nóiméad sa phróifíl chairdiúil don scamall) léitear an luchtú deireanach (tús, deireadh, fad, fuinneamh) agus fuinneamh na míosa seo ón ngréasán agus ón ngrian. Ní léitear ainmneacha cártaí, úsáideoirí ná fíordheimhnithe choíche.",
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "An chéad chéim eile",
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Modh",
           "value": "Teocht",
           "fan": "Luas an fhean",
-          "delete": "Scrios an pointe lasctha seo"
+          "delete": "Scrios an pointe lasctha seo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Ritheann sé cosúil le",
           "name": "Ainm",
           "start": "An chéad lá",
-          "end": "An lá deireanach"
+          "end": "An lá deireanach",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Sábháil an lá speisialta",
-        "description": "**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an lá speisialta uair amháin agus léitear arís é ina dhiaidh sin ó liostaí imeachtaí an rialaitheora seomra."
+        "description": "**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an lá speisialta uair amháin agus léitear arís é ina dhiaidh sin ó liostaí imeachtaí an rialaitheora seomra.",
+        "data": {
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Toradh",
@@ -1300,28 +1476,44 @@
         "title": "Sceideal téimh nua",
         "description": "Cuir isteach ainm don sceideal téimh nua. Giorraítear ainm atá níos faide ná 32 beart mar a dhéantar san aip, ach ní riamh i lár carachtair (níos lú carachtar má bhíonn umlaut nó emoji ann); taispeántar an t-ainm stóráilte ina dhiaidh sin. Cruthaítear an sceideal uair amháin agus deimhnítear é trí liosta na sceideal a léamh.",
         "data": {
-          "name": "Ainm"
+          "name": "Ainm",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_program_rename": {
         "title": "Athainmnigh an sceideal téimh",
         "description": "**{program}**\n\nCuir isteach an t-ainm nua. Giorraítear ainm atá níos faide ná 32 beart mar a dhéantar san aip, ach ní riamh i lár carachtair. Seoltar an t-ainm uair amháin agus léitear arís é.",
         "data": {
-          "name": "Ainm"
+          "name": "Ainm",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_program_copy": {
         "title": "Cóipeáil an sceideal téimh",
         "description": "**{program}**\n\nCruthaítear sceideal téimh nua le pointí lasctha an sceidil seo. Cuir isteach a ainm; giorraítear ainm atá níos faide ná 32 beart mar a dhéantar san aip. Murar féidir na pointí lasctha a chóipeáil, fanann an sceideal nua folamh; ní scriostar aon rud agus ní sheoltar aon rud arís.",
         "data": {
-          "name": "Ainm"
+          "name": "Ainm",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "rrc_program_delete": {
         "title": "Scrios an sceideal téimh",
         "description": "**{program}**\n\nCriosanna a úsáideann an sceideal seo: {zones}\n\nScriostar an sceideal ar an rialaitheoir seomra. Ní athraítear sannadh na gcriosanna seo; ní dheimhnítear cad a dhéanann an rialaitheoir leo ina dhiaidh sin. Seoltar an t-iarratas uair amháin agus léitear liosta na sceideal arís.",
         "data": {
-          "confirm": "Scrios an sceideal seo"
+          "confirm": "Scrios an sceideal seo",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Siar",
         "add": "Cuir pointe lasctha leis",
         "delete": "Scrios roinnt pointí lasctha"
       }

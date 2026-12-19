@@ -307,7 +307,11 @@
         "description": "Feil i varmeanlegget vises under bjellen i Home Assistant. Ved flere anlegg velger du de du vil ha varsler for. Varsler og avvisninger deles av alle brukere. Teksten bruker systemspråket. Å avvise et varsel kvitterer ikke ut en feil på apparatet. Nye eller mer kritiske feil vises igjen. Endringer trer i kraft umiddelbart.",
         "data": {
           "fault_notifications": "Vis feil i varmeanlegget",
-          "notify_warnings_and_maintenance": "Vis også advarsler og vedlikeholdsmeldinger i varselet under bjellen"
+          "notify_warnings_and_maintenance": "Vis også advarsler og vedlikeholdsmeldinger i varselet under bjellen",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "holidays": {
@@ -340,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Slett ferieperioden helt"
+          "holiday_delete": "Slett ferieperioden helt",
+          "back": "← Tilbake uten å lagre"
         },
         "data_description": {
           "holiday_name": "La feltet stå tomt for å bruke standardnavnet.",
-          "holiday_end": "Med hele dager den siste feriedagen; med klokkeslett tidspunktet da normal drift gjenopptas."
+          "holiday_end": "Med hele dager den siste feriedagen; med klokkeslett tidspunktet da normal drift gjenopptas.",
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "holiday_gateway": {
@@ -386,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Slett ferieperioden helt"
+          "holiday_delete": "Slett ferieperioden helt",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "new_legacy_holiday": {
@@ -408,7 +418,11 @@
         "title": "Konfigurer ferie",
         "description": "Denne enheten har en feriemodus som kan slås på og av. Den lagrer ikke ferieperioder.",
         "data": {
-          "holiday_mode": "Feriemodus"
+          "holiday_mode": "Feriemodus",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_programs": {
@@ -424,7 +438,11 @@
         "data": {
           "day": "Ukedag",
           "week_view": "Ukevisning",
-          "action": "Handling"
+          "action": "Handling",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_readonly": {
@@ -440,12 +458,22 @@
         "data": {
           "time": "Tidspunkt",
           "temperature": "Temperatur",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_confirm": {
         "title": "Lagre koblingspunkt",
-        "description": "**{program}**\n\n**Før:** {before}\n\n**Etter:** {after}\n\nEndringen sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}"
+        "description": "**{program}**\n\n**Før:** {before}\n\n**Etter:** {after}\n\nEndringen sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "rrc_day": {
         "title": "Velg koblingspunkt",
@@ -458,19 +486,33 @@
         "title": "Slett koblingspunkter",
         "description": "**{program}**\n\n{points}\n\nVelg koblingspunktene som skal slettes; alle kan slettes. Dagen før og etter vises deretter; ingenting sendes før det.",
         "data": {
-          "points": "Koblingspunkter"
+          "points": "Koblingspunkter",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_copy": {
         "title": "Kopier en dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVelg dagene som skal få koblingspunktene fra {day}; deres egne koblingspunkter erstattes. De endrede dagene vises deretter før og etter; ingenting sendes før det.",
         "data": {
-          "days": "Dager"
+          "days": "Dager",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_copy_confirm": {
         "title": "Lagre de kopierte dagene",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}"
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter tilbake. Den gjelder alle tilordnede soner.\n\n{note}",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "switch_programs": {
         "title": "Velg tidsprogram",
@@ -485,7 +527,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_inactive": {
@@ -494,7 +540,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_dhw": {
@@ -503,7 +553,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -512,7 +566,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_read_only": {
@@ -535,36 +593,64 @@
         "data": {
           "time": "Tidspunkt",
           "level": "Nivå",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_copy": {
         "title": "Kopier dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVelg dagene som skal få de samme koblingspunktene. Deres nåværende koblingspunkter erstattes.",
         "data": {
-          "days": "Dager"
+          "days": "Dager",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_confirm": {
         "title": "Lagre tidsprogram",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake."
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "switch_program_confirm_notes": {
         "title": "Lagre tidsprogram",
-        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\n**Ved lagring:**\n\n{notes}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake."
+        "description": "**{program}**\n\n**Før:**\n\n{before}\n\n**Etter:**\n\n{after}\n\n**Ved lagring:**\n\n{notes}\n\nHele uken sendes én gang og leses deretter på nytt. Noter de tidligere koblingspunktene i tilfelle du vil sette dem tilbake.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "switch_program_mode": {
         "title": "Endre programtype",
         "description": "**{circuit}**\n\nGjeldende programtype: {current}. Velg den nye programtypen for denne varmekretsen. Neste trinn forklarer hva endringen innebærer, før noe sendes.",
         "data": {
-          "target": "Ny programtype"
+          "target": "Ny programtype",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_mode_confirm": {
         "title": "Bekreft programtype",
         "description": "**{circuit}**\n\n{current} → {target}\n\nVarmeanlegget leser deretter alle koblingspunktene i program A og B med den nye typen; koblingspunktene konverteres ikke. Inntil du stiller inn programmene på nytt, kan kretsen varme etter koblingspunkter som leses på denne nye måten. Bare programtypen sendes, én gang, og leses deretter tilbake; etterpå vises program A slik varmeanlegget melder det. Denne endringen forventes å fungere, men er ikke testet på et ekte anlegg.",
         "data": {
-          "confirm": "Jeg forstår at koblingspunktene leses med den nye typen"
+          "confirm": "Jeg forstår at koblingspunktene leses med den nye typen",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "controls": {
@@ -577,9 +663,13 @@
         "title": "Betjen apparatet",
         "description": "Velg en seksjon og juster innstillingene. **Bruk** sender bare endringene dine, én etter én, og kontrollerer hver av dem ved å lese den tilbake.",
         "data": {
-          "controls": "Betjening"
+          "controls": "Betjening",
+          "back": "← Tilbake uten å lagre"
         },
-        "submit": "Bruk"
+        "submit": "Bruk",
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "connections": {
         "title": "Tilkoblinger",
@@ -697,21 +787,33 @@
         "title": "Slå tilgang på eller av",
         "description": "Deaktivering gjelder bare denne tilgangen. Andre tilkoblinger fortsetter å kjøre. Anlegg og entiteter beholdes. Når skytilgangen er slått av, leses og styres et iCom-anlegg med aktivert lokal tilgang fullt ut via den.",
         "data": {
-          "enabled": "Tilgang slått på"
+          "enabled": "Tilgang slått på",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "connection_forget": {
         "title": "Glem fravalgte anlegg",
         "description": "Disse anleggene er slått av for denne tilgangen. Glemte anlegg vises ikke lenger her, og en ny pålogging trenger ikke lenger å finne dem. Enhetene og entitetene deres blir værende i Home Assistant til du sletter dem. Hvis gatewayen ble byttet ut, la anlegget heller være slått på: en reparasjonsmelding tilbyr da å fortsette det med historikken.",
         "data": {
-          "bindings": "Anlegg"
+          "bindings": "Anlegg",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "connection_targets": {
         "title": "Anlegg og enheter",
         "description": "Velg målene som skal bruke denne tilgangen. Andre mål fortsetter å bruke sine tilkoblinger uavhengig.",
         "data": {
-          "targets": "Bruk for"
+          "targets": "Bruk for",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "connection_remove_cloud": {
@@ -733,7 +835,11 @@
         "title": "Forespørselsfrekvens",
         "description": "**Standard** leser gjeldende driftsverdier hvert minutt og innstillinger og energiverdier hvert 5. minutt. **Skyvennlig** dobler disse intervallene. Aktive feil kontrolleres hvert minutt med **Standard** og annethvert minutt med **Skyvennlig**; vedlikeholds- og informasjonsmeldinger alene beholder de 5 minuttene.",
         "data": {
-          "polling_profile": "Forespørselsprofil"
+          "polling_profile": "Forespørselsprofil",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "connection_add_cloud": {
@@ -767,7 +873,11 @@
         "description": "Velg anleggene og enhetene som skal brukes via denne skytilkoblingen. Tidligere konfigurerte enheter blir stående i listen selv om de midlertidig er utilgjengelige. Fravalg stopper forespørslene deres og beholder entitetene.",
         "data": {
           "gateway_ids": "Gatewayer",
-          "bacon_device_ids": "Flere skyenheter"
+          "bacon_device_ids": "Flere skyenheter",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "connection_discover_retry": {
@@ -859,7 +969,11 @@
         "title": "Lokale forespørsler",
         "description": "Bekreftede ressurser: {known}, tilgjengelige nå: {available}. Intervallet er målet for liveverdier; tregere verdier leses sjeldnere. Dokumentasjonen beskriver de nøyaktige intervallene.",
         "data": {
-          "interval": "Målintervall for sanntidsverdier"
+          "interval": "Målintervall for sanntidsverdier",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "local_polling_tree": {
@@ -871,7 +985,8 @@
         "description": "Opptil 10 verdier fra denne tilgangen leses hvert 10. sekund i stedet for med det vanlige intervallet; intervallet for den lokale forespørselen gjelder ikke for dem. Bare aktiverte entiteter som viser den lokale verdien av en liveverdi, kan velges, ingen signaler fra regulatoren. Fra 80 % belastning kreves en bekreftelse; over 100 % avvises valget. Så lenge gatewayen svarer sakte eller tar pause, eller datapunktene er fullt belastet, leses verdiene med det vanlige intervallet. Home Assistant lagrer hver endring av en verdi: raskere verdier gir flere rader i databasen (recorder); langtidsstatistikken påvirkes ikke.",
         "data": {
           "enabled": "Les de valgte verdiene hvert 10. sekund",
-          "entities": "Verdier (høyst 10)"
+          "entities": "Verdier (høyst 10)",
+          "back": "← Tilbake uten å lagre"
         },
         "sections": {
           "load": {
@@ -918,6 +1033,9 @@
             "name": "Bruk lokale verdier for eksisterende entiteter",
             "description": "Flere verdier som kunne velges med dette alternativet slått på: {more_local}. Alternativet finnes i menyen for denne tilgangen."
           }
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "local_fast_confirm": {
@@ -931,40 +1049,58 @@
         "title": "Lokale verdier for eksisterende entiteter",
         "description": "Så lenge skyen kjører, avgjør dette valget om eksisterende sensorer bruker den lokale verdien av en måling som begge tilgangene leverer. Uten skyen brukes alltid de lokale verdiene. Innstillinger og betjening går fortsatt via skyen, unntatt ved en iCom-gateway: med dette valget går en endring først via den lokale tilgangen, ellers først via skyen, og den andre veien tar over når den første ikke kan ta imot den. Entitets-ID-er, navn og historikk forblir uendret.",
         "data": {
-          "enabled": "Bruk lokale verdier"
+          "enabled": "Bruk lokale verdier",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rescan": {
         "title": "Søk i anlegget på nytt",
-        "description": "Søker i anlegget en gang til etter deler og måleverdier, via skytilgangen og den lokale tilgangen. Bruk det etter at du har lagt til eller endret komponenter. Søket kjøres ved neste vanlige oppdatering og innenfor de vanlige grensene for forespørsler; det fjerner aldri en entitet, og måleverdier som ikke finnes igjen, blir som de er."
+        "description": "Søker i anlegget en gang til etter deler og måleverdier, via skytilgangen og den lokale tilgangen. Bruk det etter at du har lagt til eller endret komponenter. Søket kjøres ved neste vanlige oppdatering og innenfor de vanlige grensene for forespørsler; det fjerner aldri en entitet, og måleverdier som ikke finnes igjen, blir som de er.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "recordings": {
         "title": "Anleggets registreringer",
         "description": "Varmepumpen registrerer energi, starter og driftstid per time. Integrasjonen viser dem som entiteter og kan overføre timeverdiene til langtidsstatistikken (energidashbord, statistikkort). Serier funnet: {series}, overført: {imported}.",
         "data": {
           "recordings_import": "Overfør timeverdiene til langtidsstatistikken",
-          "delete_statistics": "Slett den overførte statistikken"
+          "delete_statistics": "Slett den overførte statistikken",
+          "back": "← Tilbake uten å lagre"
         },
         "data_description": {
           "recordings_import": "Bruk enten denne statistikken eller telleentitetene i energidashbordet, ikke begge. Når den slås av, beholdes det som er overført.",
-          "delete_statistics": "Neste side ber om en bekreftelse."
+          "delete_statistics": "Neste side ber om en bekreftelse.",
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "recordings_delete": {
         "title": "Slett den overførte statistikken",
         "description": "Sletter all statistikk som er overført fra anleggets registrering for denne oppføringen, og slår av overføringen. Entitetene og anleggets egen registrering beholdes. Dette kan ikke angres.",
         "data": {
-          "confirm": "Ja, slett den overførte statistikken"
+          "confirm": "Ja, slett den overførte statistikken",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "components": {
         "title": "Anleggets komponenter",
         "description": "Anleggene i denne oppføringen melder disse komponentene:\n\n{components}\n\nMed **Vis komponenter som enheter** slått på får hver komponent sin egen enhet, koblet via gatewayens enhet. Disse enhetene har ingen entiteter; hver entitet blir værende på gatewayens enhet. Når det slås av, fjernes enhetene igjen; slås det på igjen innen 30 dager, beholder de navn og områder. Listen og enhetsnavnene følger språket på Home Assistant-serveren.",
         "data": {
-          "component_devices": "Vis komponenter som enheter"
+          "component_devices": "Vis komponenter som enheter",
+          "back": "← Tilbake uten å lagre"
         },
         "data_description": {
-          "component_devices": "Av som standard. En komponent som meldes senere, får sin enhet når den dukker opp. En enhet du sletter, kommer tilbake ved neste start så lenge dette er slått på."
+          "component_devices": "Av som standard. En komponent som meldes senere, får sin enhet når den dukker opp. En enhet du sletter, kommer tilbake ved neste start så lenge dette er slått på.",
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "local_tokens": {
@@ -1146,14 +1282,22 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Tilbakestill tidsprogram for varmtvann",
         "description": "**{program}**\n\nTidsprogrammet for varmtvann erstattes av romregulatorens standardprogram; regulatoren bestemmer hva det inneholder. Endringer som ikke er lagret ennå, forkastes. Forespørselen sendes én gang, deretter leses tidsprogrammet tilbake.",
         "data": {
-          "confirm": "Erstatt tidsprogrammet med standardprogrammet"
+          "confirm": "Erstatt tidsprogrammet med standardprogrammet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_point_value": {
@@ -1163,7 +1307,11 @@
           "time": "Tidspunkt",
           "value": "Temperatur",
           "off": "Av i stedet for en temperatur",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_add": {
@@ -1171,7 +1319,11 @@
         "description": "**{program}**\n\n{points}\n\nVelg et tidspunkt i femminutters trinn og en temperatur fra 5 til 30 °C i trinn på 0,5 °C. Tidspunktet gjentas ukentlig i varmeanleggets lokale tid. Endringer gjelder alle tilordnede soner.",
         "data": {
           "time": "Tidspunkt",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "wallbox": {
@@ -1180,12 +1332,14 @@
         "data": {
           "wallbox_authentication": "Tillat autentisering før en start",
           "wallbox_authentication_name": "Autentiseringsnavn (valgfritt)",
-          "wallbox_history": "Les ladehistorikk"
+          "wallbox_history": "Les ladehistorikk",
+          "back": "← Tilbake uten å lagre"
         },
         "data_description": {
           "wallbox_authentication": "Av som standard. Fra programvare 5.1.0 autentiserer en start først; med eldre programvare sendes starten alene.",
           "wallbox_authentication_name": "Navnet produsentens app bruker til autentisering; kan stå tomt.",
-          "wallbox_history": "Av som standard. Omtrent hvert 30. minutt (hvert 60. minutt i den skyvennlige profilen) leses den siste ladingen (start, slutt, ladetid, energi) og denne månedens energi fra nettet og fra solenergi. Navn på kort, brukere eller autentisering leses aldri."
+          "wallbox_history": "Av som standard. Omtrent hvert 30. minutt (hvert 60. minutt i den skyvennlige profilen) leses den siste ladingen (start, slutt, ladetid, energi) og denne månedens energi fra nettet og fra solenergi. Navn på kort, brukere eller autentisering leses aldri.",
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "wallbox_choice": {
@@ -1205,7 +1359,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1214,7 +1372,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_point_aircon": {
@@ -1225,7 +1387,11 @@
           "mode": "Driftsmodus",
           "value": "Temperatur",
           "fan": "Viftehastighet",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "icom_setup": {
@@ -1285,12 +1451,22 @@
           "type": "Kjøres som",
           "name": "Navn",
           "start": "Første dag",
-          "end": "Siste dag"
+          "end": "Siste dag",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_special_day_confirm": {
         "title": "Lagre spesialdag",
-        "description": "**Før:** {before}\n\n**Etter:** {after}\n\nSpesialdagen sendes én gang og leses deretter tilbake fra hendelseslistene til romregulatoren."
+        "description": "**Før:** {before}\n\n**Etter:** {after}\n\nSpesialdagen sendes én gang og leses deretter tilbake fra hendelseslistene til romregulatoren.",
+        "data": {
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "result_rrc_special_day_saved": {
         "title": "Resultat",
@@ -1300,28 +1476,44 @@
         "title": "Nytt tidsprogram for oppvarming",
         "description": "Skriv inn et navn for det nye tidsprogrammet for oppvarming. Et navn som er lengre enn 32 byte (færre tegn med æ, ø, å eller emoji), forkortes som i appen, aldri midt i et tegn; det lagrede navnet vises etterpå. Tidsprogrammet opprettes én gang og bekreftes ved å lese listen over tidsprogrammer.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_program_rename": {
         "title": "Gi nytt navn til tidsprogram for oppvarming",
         "description": "**{program}**\n\nSkriv inn det nye navnet. Et navn som er lengre enn 32 byte, forkortes som i appen, aldri midt i et tegn. Navnet sendes én gang og leses tilbake.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_program_copy": {
         "title": "Kopier tidsprogram for oppvarming",
         "description": "**{program}**\n\nEt nytt tidsprogram for oppvarming med koblingspunktene fra dette opprettes. Skriv inn navnet; et navn som er lengre enn 32 byte, forkortes som i appen. Hvis koblingspunktene ikke kan kopieres, forblir det nye tidsprogrammet tomt; ingenting slettes eller sendes på nytt.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_program_delete": {
         "title": "Slett tidsprogram for oppvarming",
         "description": "**{program}**\n\nSoner som bruker dette tidsprogrammet: {zones}\n\nTidsprogrammet slettes på romregulatoren. Tilordningen av disse sonene endres ikke; hva regulatoren gjør med dem etterpå, er ikke bekreftet. Forespørselen sendes én gang, og listen over tidsprogrammer leses tilbake.",
         "data": {
-          "confirm": "Slett dette tidsprogrammet"
+          "confirm": "Slett dette tidsprogrammet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "result_rrc_program_created": {
@@ -2660,6 +2852,7 @@
     },
     "rrc_point_choice": {
       "options": {
+        "back": "← Tilbake",
         "add": "Legg til koblingspunkt",
         "delete": "Slett flere koblingspunkter"
       }

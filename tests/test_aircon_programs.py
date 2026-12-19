@@ -824,7 +824,8 @@ async def test_dialog_changes_a_point_and_sends_once(hass):
     point = await flow.async_step_switch_program_day({"point": "0"})
     assert point["step_id"] == "switch_program_point_aircon"
     fields = {str(key): key for key in point["data_schema"].schema}
-    assert set(fields) == {"time", "mode", "value", "fan", "delete"}
+    # The point of a day's list leads back to it (the last field).
+    assert set(fields) == {"time", "mode", "value", "fan", "delete", "back"}
     assert fields["mode"].default() == "cool"
     assert fields["value"].default() == 24.0
     assert "16-30 °C" in point["description_placeholders"]["settings"]

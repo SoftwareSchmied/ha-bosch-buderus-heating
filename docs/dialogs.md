@@ -7,9 +7,44 @@ the dialog behaves.
 ## Moving through the dialog
 
 - Every menu below the main menu ends with **← Back**. Every selection form
-  under the main menu (holiday periods, schedules, room controller schedules,
+  under the main menu (holiday periods and the system for a new holiday,
+  schedules, room controller schedules and the switch points of their days,
   operating the appliance, the token list of a gateway) offers **← Back** as
   its first choice, so the whole dialog does not have to be closed with X.
+- Every settings form opened from a menu (for example **Connections →** an
+  access **→ Fast reads (10 s)**, **Notifications**, **Search the system
+  again** or **Wallbox**) ends with the switch **← Back without saving**.
+  Switched on, the button of the form goes one step back, to that menu (with
+  several wallboxes to their list), and nothing is saved. A confirmation left
+  off, such as removing an access, leads back as well. The pages of a setup
+  or a sign-in keep their own way through and end with X as before.
+- A form opened from a selection ends with the same switch: a holiday or
+  the holiday mode under **Manage holiday periods**; the week, a switch
+  point, copying a day, the program type and resetting a room controller's
+  hot water week under **Heating and hot water schedules**; the week of a
+  program, a switch point, copying a day, a new, renamed, copied or deleted
+  program and a special day under **Room controller schedules**; and
+  **Operate appliance**. Switched on, the button leads back to the selection the form
+  was opened from (from a switch point to its day, from copying a day or
+  from a program action to the week), and nothing is saved or sent. A
+  selection with a single entry opens that entry at once (one system to
+  operate, a single holiday mode); leaving it then leads to the main menu.
+  A form with a field that starts empty and has to be filled in (a new
+  holiday, a new switch point, a new special day) has no switch, because
+  Home Assistant sends a form only with such fields filled in; X closes it.
+- A page that shows a change before it is sent (a schedule, a room
+  controller switch point, copied days or a special day before and after,
+  the program type, deleting the imported statistics) ends with the same
+  switch. Switched on, the button leads back to the form the change was
+  entered in, still filled in with that change, so it can be corrected;
+  nothing is sent. Deleting a holiday and fast reads near the load limit
+  already lead back to their filled-in form when the confirmation is left
+  off.
+- Home Assistant's dialog has no back button of its own, and Esc belongs
+  to Home Assistant, not to the integration: it never goes one step back.
+  Depending on the Home Assistant version it does nothing or, in the main
+  menu, closes the dialog. X always closes the whole dialog; what was
+  saved before stays saved.
 - Forms after which another form follows show **Next**; the form that saves
   shows the button that ends the step.
 - A finished action (a saved setting, a written holiday or schedule, a

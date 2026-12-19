@@ -816,7 +816,10 @@ async def test_wddw2_options_dialog_has_only_mode(hass, enable_custom_integratio
     coordinator.async_write_control = AsyncMock()
     result = await _start_holiday_options(hass, entry)
     assert result["step_id"] == "holiday_mode"
-    assert [m.schema for m in result["data_schema"].schema] == ["holiday_mode"]
+    assert [m.schema for m in result["data_schema"].schema] == [
+        "holiday_mode",
+        "back",
+    ]
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"holiday_mode": "on"}
     )
