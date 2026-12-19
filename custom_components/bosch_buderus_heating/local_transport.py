@@ -129,6 +129,9 @@ class CertificateObservation:
     sha256: bytes = field(repr=False)
     peer: str = field(repr=False)
     tls_version: str | None
+    # The endpoint's addresses the inspection resolved (#186: whether
+    # ``peer`` is the only one).
+    peers: tuple[str, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,7 +273,7 @@ async def _inspect(
                         TransportFailure.TLS_CHANGED, FailureStage.CERTIFICATE
                     )
                 observation = CertificateObservation(
-                    context, role, digest, peer, session.version()
+                    context, role, digest, peer, session.version(), peers
                 )
         except ssl.SSLError:
             raise LocalTransportError(TransportFailure.TLS, step) from None
