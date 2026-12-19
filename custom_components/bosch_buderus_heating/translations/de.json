@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Lüftung",
           "holiday_thermal_disinfection": "Thermische Desinfektion",
           "holiday_fix_temperature": "Konstante Temperatur",
-          "holiday_delete": "Urlaubszeit vollständig löschen"
+          "holiday_delete": "Urlaubszeit vollständig löschen",
+          "back": "← Zurück, ohne zu speichern"
         },
         "data_description": {
           "holiday_name": "Leer lassen, um den Standardnamen zu verwenden.",
-          "holiday_end": "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, ab dem wieder der normale Betrieb gilt."
+          "holiday_end": "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, ab dem wieder der normale Betrieb gilt.",
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Lüftung",
           "holiday_thermal_disinfection": "Thermische Desinfektion",
           "holiday_fix_temperature": "Konstante Temperatur",
-          "holiday_delete": "Urlaubszeit vollständig löschen"
+          "holiday_delete": "Urlaubszeit vollständig löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Urlaub konfigurieren",
         "description": "Dieses Gerät bietet einen Urlaubsmodus zum Ein- und Ausschalten. Es speichert dafür keine Urlaubszeiträume.",
         "data": {
-          "holiday_mode": "Urlaubsmodus"
+          "holiday_mode": "Urlaubsmodus",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Wochentag",
           "week_view": "Wochenansicht",
-          "action": "Aktion"
+          "action": "Aktion",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Uhrzeit",
           "temperature": "Temperatur",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Schaltpunkte löschen",
         "description": "**{program}**\n\n{points}\n\nWähle die Schaltpunkte, die gelöscht werden sollen; es dürfen auch alle sein. Als Nächstes wird der Tag vorher und nachher gezeigt; vorher wird nichts gesendet.",
         "data": {
-          "points": "Schaltpunkte"
+          "points": "Schaltpunkte",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_copy": {
         "title": "Tag kopieren",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWähle die Tage, die die Schaltpunkte von {day} bekommen; ihre eigenen Schaltpunkte werden ersetzt. Als Nächstes werden die geänderten Tage vorher und nachher gezeigt; vorher wird nichts gesendet.",
         "data": {
-          "days": "Tage"
+          "days": "Tage",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Uhrzeit",
           "level": "Stufe",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_copy": {
         "title": "Tag kopieren",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWähle die Tage, die dieselben Schaltpunkte bekommen sollen. Ihre bisherigen Schaltpunkte werden ersetzt.",
         "data": {
-          "days": "Tage"
+          "days": "Tage",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Programmart ändern",
         "description": "**{circuit}**\n\nAktuelle Programmart: {current}. Wähle die neue Programmart dieses Heizkreises. Der nächste Schritt erklärt, was die Änderung bedeutet, bevor etwas gesendet wird.",
         "data": {
-          "target": "Neue Programmart"
+          "target": "Neue Programmart",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Anlage bedienen",
         "description": "Wähle einen Bereich und passe die gewünschten Einstellungen an. **Übernehmen** sendet nur deine Änderungen, nacheinander, und prüft jede durch Zurücklesen.",
         "data": {
-          "controls": "Bedienung"
+          "controls": "Bedienung",
+          "back": "← Zurück, ohne zu speichern"
         },
-        "submit": "Übernehmen"
+        "submit": "Übernehmen",
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
+        }
       },
       "connections": {
         "title": "Verbindungen",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Warmwasserprogramm zurücksetzen",
         "description": "**{program}**\n\nDas Warmwasserprogramm wird durch das Standardprogramm des Raumreglers ersetzt; was es enthält, bestimmt der Regler. Noch nicht gespeicherte Änderungen werden verworfen. Die Anfrage wird einmal gesendet, danach wird das Programm zurückgelesen.",
         "data": {
-          "confirm": "Zeitprogramm durch das Standardprogramm ersetzen"
+          "confirm": "Zeitprogramm durch das Standardprogramm ersetzen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Uhrzeit",
           "value": "Temperatur",
           "off": "Aus statt einer Temperatur",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nWähle eine Uhrzeit in Schritten von fünf Minuten und eine Temperatur von 5 bis 30 °C in Schritten von 0,5 °C. Die Zeit gilt jede Woche in der Ortszeit der Heizungsanlage. Änderungen gelten für alle zugeordneten Zonen.",
         "data": {
           "time": "Uhrzeit",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Nächster Schritt",
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Betriebsart",
           "value": "Temperatur",
           "fan": "Lüfterstufe",
-          "delete": "Diesen Schaltpunkt löschen"
+          "delete": "Diesen Schaltpunkt löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Geregelt wie",
           "name": "Name",
           "start": "Erster Tag",
-          "end": "Letzter Tag"
+          "end": "Letzter Tag",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Neues Zeitprogramm",
         "description": "Gib einen Namen für das neue Zeitprogramm ein. Ein Name mit mehr als 32 Byte (weniger Zeichen mit Umlauten oder Emoji) wird wie in der App gekürzt, nie mitten in einem Zeichen; danach wird der gespeicherte Name angezeigt. Das Programm wird einmal angelegt und durch Lesen der Programmliste bestätigt.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_program_rename": {
         "title": "Zeitprogramm umbenennen",
         "description": "**{program}**\n\nGib den neuen Namen ein. Ein Name mit mehr als 32 Byte wird wie in der App gekürzt, nie mitten in einem Zeichen. Der Name wird einmal gesendet und zurückgelesen.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_program_copy": {
         "title": "Zeitprogramm kopieren",
         "description": "**{program}**\n\nEs wird ein neues Zeitprogramm mit den Schaltpunkten dieses Programms angelegt. Gib seinen Namen ein; ein Name mit mehr als 32 Byte wird wie in der App gekürzt. Können die Schaltpunkte nicht kopiert werden, bleibt das neue Programm ohne sie; es wird nichts gelöscht oder erneut gesendet.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "rrc_program_delete": {
         "title": "Zeitprogramm löschen",
         "description": "**{program}**\n\nZonen, die dieses Programm verwenden: {zones}\n\nDas Programm wird im Raumregler gelöscht. Die Zuordnung dieser Zonen wird nicht geändert; was der Regler danach mit ihnen tut, ist nicht bestätigt. Die Anfrage wird einmal gesendet und die Programmliste zurückgelesen.",
         "data": {
-          "confirm": "Dieses Zeitprogramm löschen"
+          "confirm": "Dieses Zeitprogramm löschen",
+          "back": "← Zurück, ohne zu speichern"
+        },
+        "data_description": {
+          "back": "Einschalten und unten die Schaltfläche drücken: Der Dialog geht einen Schritt zurück und ändert nichts."
         }
       },
       "result_rrc_program_created": {

@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Ta bort semesterperioden helt"
+          "holiday_delete": "Ta bort semesterperioden helt",
+          "back": "← Tillbaka utan att spara"
         },
         "data_description": {
           "holiday_name": "Lämna tomt för att använda standardnamnet.",
-          "holiday_end": "Med hela dagar den sista semesterdagen; med klockslag tidpunkten då normal drift återupptas."
+          "holiday_end": "Med hela dagar den sista semesterdagen; med klockslag tidpunkten då normal drift återupptas.",
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Ta bort semesterperioden helt"
+          "holiday_delete": "Ta bort semesterperioden helt",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Konfigurera semester",
         "description": "Den här enheten har ett semesterläge som kan slås på och av. Den lagrar inga semesterperioder.",
         "data": {
-          "holiday_mode": "Semesterläge"
+          "holiday_mode": "Semesterläge",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Veckodag",
           "week_view": "Veckovy",
-          "action": "Åtgärd"
+          "action": "Åtgärd",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Tid",
           "temperature": "Temperatur",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Ta bort växlingspunkter",
         "description": "**{program}**\n\n{points}\n\nVälj de växlingspunkter som ska tas bort; alla får tas bort. Dagen före och efter visas sedan; inget skickas innan dess.",
         "data": {
-          "points": "Växlingspunkter"
+          "points": "Växlingspunkter",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_copy": {
         "title": "Kopiera en dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVälj de dagar som ska få växlingspunkterna från {day}; deras egna växlingspunkter ersätts. De ändrade dagarna visas sedan före och efter; inget skickas innan dess.",
         "data": {
-          "days": "Dagar"
+          "days": "Dagar",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Tid",
           "level": "Nivå",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_copy": {
         "title": "Kopiera dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVälj de dagar som ska få samma växlingspunkter. Deras nuvarande växlingspunkter ersätts.",
         "data": {
-          "days": "Dagar"
+          "days": "Dagar",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Ändra programtyp",
         "description": "**{circuit}**\n\nAktuell programtyp: {current}. Välj den nya programtypen för den här värmekretsen. Nästa steg förklarar vad ändringen innebär innan något skickas.",
         "data": {
-          "target": "Ny programtyp"
+          "target": "Ny programtyp",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Styr apparaten",
         "description": "Välj ett avsnitt och justera inställningarna. **Tillämpa** skickar bara dina ändringar, en efter en, och kontrollerar varje ändring genom att läsa tillbaka den.",
         "data": {
-          "controls": "Styrning"
+          "controls": "Styrning",
+          "back": "← Tillbaka utan att spara"
         },
-        "submit": "Tillämpa"
+        "submit": "Tillämpa",
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
+        }
       },
       "connections": {
         "title": "Anslutningar",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Återställ varmvattenprogram",
         "description": "**{program}**\n\nVarmvattenprogrammet ersätts med rumsregulatorns standardprogram; regulatorn bestämmer vad det innehåller. Ändringar som ännu inte sparats förkastas. Begäran skickas en gång, sedan läses programmet tillbaka.",
         "data": {
-          "confirm": "Ersätt programmet med standardprogrammet"
+          "confirm": "Ersätt programmet med standardprogrammet",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Tid",
           "value": "Temperatur",
           "off": "Av i stället för en temperatur",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nVälj en tid i femminutersteg och en temperatur från 5 till 30 °C i steg om 0,5 °C. Tiden upprepas varje vecka i värmesystemets lokala tid. Ändringar påverkar alla tilldelade zoner.",
         "data": {
           "time": "Tid",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Nästa steg",
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Läge",
           "value": "Temperatur",
           "fan": "Fläkthastighet",
-          "delete": "Ta bort den här växlingspunkten"
+          "delete": "Ta bort den här växlingspunkten",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Körs som",
           "name": "Namn",
           "start": "Första dagen",
-          "end": "Sista dagen"
+          "end": "Sista dagen",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nytt värmeprogram",
         "description": "Ange ett namn för det nya värmeprogrammet. Ett namn längre än 32 byte (färre tecken med å, ä, ö eller emoji) kortas som i appen, aldrig mitt i ett tecken; det sparade namnet visas efteråt. Programmet skapas en gång och bekräftas genom att listan över program läses.",
         "data": {
-          "name": "Namn"
+          "name": "Namn",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_program_rename": {
         "title": "Byt namn på värmeprogram",
         "description": "**{program}**\n\nAnge det nya namnet. Ett namn längre än 32 byte kortas som i appen, aldrig mitt i ett tecken. Namnet skickas en gång och läses tillbaka.",
         "data": {
-          "name": "Namn"
+          "name": "Namn",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiera värmeprogram",
         "description": "**{program}**\n\nEtt nytt värmeprogram med växlingspunkterna från det här skapas. Ange dess namn; ett namn längre än 32 byte kortas som i appen. Om växlingspunkterna inte kan kopieras förblir det nya programmet tomt; inget tas bort eller skickas igen.",
         "data": {
-          "name": "Namn"
+          "name": "Namn",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "rrc_program_delete": {
         "title": "Ta bort värmeprogram",
         "description": "**{program}**\n\nZoner som använder det här programmet: {zones}\n\nProgrammet tas bort i rumsregulatorn. Tilldelningen av dessa zoner ändras inte; vad regulatorn gör med dem efteråt är inte bekräftat. Begäran skickas en gång och listan över program läses tillbaka.",
         "data": {
-          "confirm": "Ta bort det här programmet"
+          "confirm": "Ta bort det här programmet",
+          "back": "← Tillbaka utan att spara"
+        },
+        "data_description": {
+          "back": "Slå på och tryck på knappen nedan: dialogen går ett steg tillbaka och ändrar ingenting."
         }
       },
       "result_rrc_program_created": {

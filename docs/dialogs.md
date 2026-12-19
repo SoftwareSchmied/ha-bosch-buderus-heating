@@ -17,6 +17,20 @@ the dialog behaves.
   several wallboxes to their list), and nothing is saved. A confirmation left
   off, such as removing an access, leads back as well. The pages of a setup
   or a sign-in keep their own way through and end with X as before.
+- A form opened from a selection ends with the same switch: a holiday or
+  the holiday mode under **Manage holiday periods**; the week, a switch
+  point, copying a day, the program type and resetting a room controller's
+  hot water week under **Heating and hot water schedules**; the week of a
+  program, a switch point, copying a day, a new, renamed, copied or deleted
+  program and a special day under **Room controller schedules**; and
+  **Operate appliance**. Switched on, the button leads back to the selection the form
+  was opened from (from a switch point to its day, from copying a day or
+  from a program action to the week), and nothing is saved or sent. A
+  selection with a single entry opens that entry at once (one system to
+  operate, a single holiday mode); leaving it then leads to the main menu.
+  A form with a field that starts empty and has to be filled in (a new
+  holiday, a new switch point, a new special day) has no switch, because
+  Home Assistant sends a form only with such fields filled in; X closes it.
 - Home Assistant's dialog has no back button of its own, and Esc belongs
   to Home Assistant, not to the integration: it never goes one step back.
   Depending on the Home Assistant version it does nothing or, in the main

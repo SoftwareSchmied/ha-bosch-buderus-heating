@@ -350,7 +350,7 @@ async def test_dialog_adds_a_point_after_before_and_after(hass, gateway):
     add = await flow.async_step_rrc_day({"point": "add"})
     assert add["step_id"] == "rrc_add"
     defaults = {str(key): key.default() for key in add["data_schema"].schema}
-    assert defaults == {"time": "12:00", "temperature": 15.0}
+    assert defaults == {"time": "12:00", "temperature": 15.0, "back": False}
     confirm = await flow.async_step_rrc_add({"time": "12:00", "temperature": 15.0})
     assert confirm["step_id"] == "rrc_confirm"
     assert "12:00" in confirm["description_placeholders"]["after"]

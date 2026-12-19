@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilación",
           "holiday_thermal_disinfection": "Desinfección térmica",
           "holiday_fix_temperature": "Temperatura constante",
-          "holiday_delete": "Eliminar el período de vacaciones por completo"
+          "holiday_delete": "Eliminar el período de vacaciones por completo",
+          "back": "← Atrás sin guardar"
         },
         "data_description": {
           "holiday_name": "Déjalo vacío para usar el nombre predeterminado.",
-          "holiday_end": "Con días completos, el último día de las vacaciones; con hora, el momento en que se reanuda el funcionamiento normal."
+          "holiday_end": "Con días completos, el último día de las vacaciones; con hora, el momento en que se reanuda el funcionamiento normal.",
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilación",
           "holiday_thermal_disinfection": "Desinfección térmica",
           "holiday_fix_temperature": "Temperatura constante",
-          "holiday_delete": "Eliminar el período de vacaciones por completo"
+          "holiday_delete": "Eliminar el período de vacaciones por completo",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Configurar vacaciones",
         "description": "Este dispositivo ofrece un modo vacaciones que se puede activar y desactivar. No guarda períodos de vacaciones.",
         "data": {
-          "holiday_mode": "Modo vacaciones"
+          "holiday_mode": "Modo vacaciones",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Día de la semana",
           "week_view": "Vista semanal",
-          "action": "Acción"
+          "action": "Acción",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Hora",
           "temperature": "Temperatura",
-          "delete": "Eliminar este punto de conmutación"
+          "delete": "Eliminar este punto de conmutación",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Eliminar puntos de conmutación",
         "description": "**{program}**\n\n{points}\n\nElige los puntos de conmutación que quieres eliminar; se pueden eliminar todos. A continuación se muestra el día antes y después; hasta entonces no se envía nada.",
         "data": {
-          "points": "Puntos de conmutación"
+          "points": "Puntos de conmutación",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_copy": {
         "title": "Copiar un día",
         "description": "**{program}**\n\n**{day}:** {points}\n\nElige los días que reciben los puntos de conmutación de {day}; sus propios puntos de conmutación se sustituyen. A continuación se muestran los días modificados antes y después; hasta entonces no se envía nada.",
         "data": {
-          "days": "Días"
+          "days": "Días",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Hora",
           "level": "Nivel",
-          "delete": "Eliminar este punto de conmutación"
+          "delete": "Eliminar este punto de conmutación",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_copy": {
         "title": "Copiar día",
         "description": "**{program}**\n\n**{day}:** {points}\n\nElige los días que reciben los mismos puntos de conmutación. Sus puntos de conmutación actuales se sustituyen.",
         "data": {
-          "days": "Días"
+          "days": "Días",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Cambiar el tipo de programa",
         "description": "**{circuit}**\n\nTipo de programa actual: {current}. Elige el nuevo tipo de programa de este circuito de calefacción. El siguiente paso explica qué significa el cambio antes de enviar nada.",
         "data": {
-          "target": "Nuevo tipo de programa"
+          "target": "Nuevo tipo de programa",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Manejar el equipo",
         "description": "Elige una sección y ajusta los valores. **Aplicar** envía solo tus cambios, uno tras otro, y comprueba cada uno volviendo a leerlo.",
         "data": {
-          "controls": "Controles"
+          "controls": "Controles",
+          "back": "← Atrás sin guardar"
         },
-        "submit": "Aplicar"
+        "submit": "Aplicar",
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
+        }
       },
       "connections": {
         "title": "Conexiones",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Restablecer el programa del agua caliente",
         "description": "**{program}**\n\nEl programa del agua caliente se sustituye por el programa predeterminado del regulador de ambiente; el regulador decide qué contiene. Los cambios aún no guardados se descartan. La solicitud se envía una vez y después se vuelve a leer el programa horario.",
         "data": {
-          "confirm": "Sustituir el programa horario por el programa predeterminado"
+          "confirm": "Sustituir el programa horario por el programa predeterminado",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Hora",
           "value": "Temperatura",
           "off": "Apagado en lugar de una temperatura",
-          "delete": "Eliminar este punto de conmutación"
+          "delete": "Eliminar este punto de conmutación",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nElige una hora en pasos de cinco minutos y una temperatura de 5 a 30 °C en pasos de 0,5 °C. La hora se repite cada semana en la hora local de la instalación de calefacción. Los cambios afectan a todas las zonas asignadas.",
         "data": {
           "time": "Hora",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Siguiente paso",
           "day": "Día de la semana",
-          "week_view": "Vista semanal"
+          "week_view": "Vista semanal",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Modo",
           "value": "Temperatura",
           "fan": "Velocidad del ventilador",
-          "delete": "Eliminar este punto de conmutación"
+          "delete": "Eliminar este punto de conmutación",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Funciona como",
           "name": "Nombre",
           "start": "Primer día",
-          "end": "Último día"
+          "end": "Último día",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nuevo programa horario de calefacción",
         "description": "Introduce un nombre para el nuevo programa horario de calefacción. Un nombre de más de 32 bytes (menos caracteres si hay tildes o emojis) se acorta como en la aplicación, nunca en medio de un carácter; después se muestra el nombre guardado. El programa horario se crea una vez y se confirma leyendo la lista de programas horarios.",
         "data": {
-          "name": "Nombre"
+          "name": "Nombre",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_program_rename": {
         "title": "Cambiar el nombre del programa horario de calefacción",
         "description": "**{program}**\n\nIntroduce el nuevo nombre. Un nombre de más de 32 bytes se acorta como en la aplicación, nunca en medio de un carácter. El nombre se envía una vez y se vuelve a leer.",
         "data": {
-          "name": "Nombre"
+          "name": "Nombre",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_program_copy": {
         "title": "Copiar programa horario de calefacción",
         "description": "**{program}**\n\nSe crea un nuevo programa horario de calefacción con los puntos de conmutación de este. Introduce su nombre; un nombre de más de 32 bytes se acorta como en la aplicación. Si no se pueden copiar los puntos de conmutación, el nuevo programa horario queda vacío; no se elimina ni se vuelve a enviar nada.",
         "data": {
-          "name": "Nombre"
+          "name": "Nombre",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "rrc_program_delete": {
         "title": "Eliminar programa horario de calefacción",
         "description": "**{program}**\n\nZonas que usan este programa horario: {zones}\n\nEl programa horario se elimina en el regulador de ambiente. La asignación de estas zonas no se cambia; no está confirmado qué hace el regulador con ellas después. La solicitud se envía una vez y se vuelve a leer la lista de programas horarios.",
         "data": {
-          "confirm": "Eliminar este programa horario"
+          "confirm": "Eliminar este programa horario",
+          "back": "← Atrás sin guardar"
+        },
+        "data_description": {
+          "back": "Actívelo y pulse el botón de abajo: el diálogo vuelve un paso atrás sin cambiar nada."
         }
       },
       "result_rrc_program_created": {

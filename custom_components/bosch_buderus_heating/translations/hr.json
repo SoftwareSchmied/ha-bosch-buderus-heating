@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
-          "holiday_delete": "Obriši razdoblje odmora u potpunosti"
+          "holiday_delete": "Obriši razdoblje odmora u potpunosti",
+          "back": "← Natrag bez spremanja"
         },
         "data_description": {
           "holiday_name": "Ostavite prazno za korištenje zadanog naziva.",
-          "holiday_end": "Kod cijelih dana posljednji dan odmora, s vremenom trenutak od kojeg se nastavlja normalan rad."
+          "holiday_end": "Kod cijelih dana posljednji dan odmora, s vremenom trenutak od kojeg se nastavlja normalan rad.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
-          "holiday_delete": "Obriši razdoblje odmora u potpunosti"
+          "holiday_delete": "Obriši razdoblje odmora u potpunosti",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Konfiguracija odmora",
         "description": "Ovaj uređaj nudi način odmora koji se može uključiti i isključiti. Ne sprema razdoblja odmora.",
         "data": {
-          "holiday_mode": "Način odmora"
+          "holiday_mode": "Način odmora",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Dan u tjednu",
           "week_view": "Tjedni prikaz",
-          "action": "Radnja"
+          "action": "Radnja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Vrijeme",
           "temperature": "Temperatura",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Brisanje točaka uklapanja",
         "description": "**{program}**\n\n{points}\n\nOdaberite točke uklapanja koje želite izbrisati; mogu se izbrisati i sve. Zatim se prikazuje dan prije i poslije; prije toga ništa se ne šalje.",
         "data": {
-          "points": "Točke uklapanja"
+          "points": "Točke uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_copy": {
         "title": "Kopiranje dana",
         "description": "**{program}**\n\n**{day}:** {points}\n\nOdaberite dane koji dobivaju točke uklapanja dana {day}; njihove vlastite točke uklapanja zamjenjuju se. Zatim se prikazuju promijenjeni dani prije i poslije; prije toga ništa se ne šalje.",
         "data": {
-          "days": "Dani"
+          "days": "Dani",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Vrijeme",
           "level": "Razina",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_copy": {
         "title": "Kopiranje dana",
         "description": "**{program}**\n\n**{day}:** {points}\n\nOdaberite dane koji dobivaju iste točke uklapanja. Njihove dosadašnje točke uklapanja bit će zamijenjene.",
         "data": {
-          "days": "Dani"
+          "days": "Dani",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Promjena vrste programa",
         "description": "**{circuit}**\n\nTrenutačna vrsta programa: {current}. Odaberite novu vrstu programa ovog kruga grijanja. Sljedeći korak objašnjava što promjena znači prije nego što se išta pošalje.",
         "data": {
-          "target": "Nova vrsta programa"
+          "target": "Nova vrsta programa",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Upravljanje uređajem",
         "description": "Odaberite odjeljak i prilagodite postavke. **Primijeni** šalje samo vaše promjene, jednu za drugom, i provjerava svaku ponovnim čitanjem.",
         "data": {
-          "controls": "Upravljanje"
+          "controls": "Upravljanje",
+          "back": "← Natrag bez spremanja"
         },
-        "submit": "Primijeni"
+        "submit": "Primijeni",
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
+        }
       },
       "connections": {
         "title": "Veze",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Vraćanje vremenskog programa tople vode",
         "description": "**{program}**\n\nVremenski program tople vode zamjenjuje se zadanim programom sobnog regulatora; regulator određuje što on sadrži. Još nespremljene promjene odbacuju se. Zahtjev se šalje jednom, a zatim se vremenski program ponovno čita.",
         "data": {
-          "confirm": "Zamijeni vremenski program zadanim programom"
+          "confirm": "Zamijeni vremenski program zadanim programom",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Vrijeme",
           "value": "Temperatura",
           "off": "Isključeno umjesto temperature",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nOdaberite vrijeme u koracima od pet minuta i temperaturu od 5 do 30 °C u koracima od 0,5 °C. Vrijeme se ponavlja tjedno u lokalnom vremenu sustava grijanja. Promjene utječu na sve dodijeljene zone.",
         "data": {
           "time": "Vrijeme",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Način rada",
           "value": "Temperatura",
           "fan": "Brzina ventilatora",
-          "delete": "Izbriši ovu točku uklapanja"
+          "delete": "Izbriši ovu točku uklapanja",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Odvija se kao",
           "name": "Naziv",
           "start": "Prvi dan",
-          "end": "Zadnji dan"
+          "end": "Zadnji dan",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Novi vremenski program grijanja",
         "description": "Unesite naziv novog vremenskog programa grijanja. Naziv dulji od 32 bajta (manje znakova s dijakritičkim znakovima ili emojijima) skraćuje se kao u aplikaciji, nikada usred znaka; spremljeni naziv prikazuje se nakon toga. Vremenski program stvara se jednom i potvrđuje čitanjem popisa vremenskih programa.",
         "data": {
-          "name": "Naziv"
+          "name": "Naziv",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_program_rename": {
         "title": "Preimenovanje vremenskog programa grijanja",
         "description": "**{program}**\n\nUnesite novi naziv. Naziv dulji od 32 bajta skraćuje se kao u aplikaciji, nikada usred znaka. Naziv se šalje jednom i ponovno čita.",
         "data": {
-          "name": "Naziv"
+          "name": "Naziv",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiranje vremenskog programa grijanja",
         "description": "**{program}**\n\nStvara se novi vremenski program grijanja s točkama uklapanja ovog programa. Unesite njegov naziv; naziv dulji od 32 bajta skraćuje se kao u aplikaciji. Ako se točke uklapanja ne mogu kopirati, novi vremenski program ostaje prazan; ništa se ne briše niti ponovno šalje.",
         "data": {
-          "name": "Naziv"
+          "name": "Naziv",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "rrc_program_delete": {
         "title": "Brisanje vremenskog programa grijanja",
         "description": "**{program}**\n\nZone koje koriste ovaj vremenski program: {zones}\n\nVremenski program briše se na sobnom regulatoru. Dodjela tih zona ne mijenja se; što regulator nakon toga radi s njima, nije potvrđeno. Zahtjev se šalje jednom, a popis vremenskih programa ponovno se čita.",
         "data": {
-          "confirm": "Izbriši ovaj vremenski program"
+          "confirm": "Izbriši ovaj vremenski program",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
       "result_rrc_program_created": {

@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Prezračevanje",
           "holiday_thermal_disinfection": "Termična dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
-          "holiday_delete": "Popolnoma izbriši obdobje počitnic"
+          "holiday_delete": "Popolnoma izbriši obdobje počitnic",
+          "back": "← Nazaj brez shranjevanja"
         },
         "data_description": {
           "holiday_name": "Pustite prazno, če želite uporabiti privzeto ime.",
-          "holiday_end": "Pri celih dnevih zadnji dan počitnic, s časom trenutek, od katerega se nadaljuje običajno delovanje."
+          "holiday_end": "Pri celih dnevih zadnji dan počitnic, s časom trenutek, od katerega se nadaljuje običajno delovanje.",
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Prezračevanje",
           "holiday_thermal_disinfection": "Termična dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
-          "holiday_delete": "Popolnoma izbriši obdobje počitnic"
+          "holiday_delete": "Popolnoma izbriši obdobje počitnic",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Konfiguracija počitnic",
         "description": "Ta naprava ponuja način počitnic, ki ga je mogoče vklopiti in izklopiti. Obdobij počitnic ne shranjuje.",
         "data": {
-          "holiday_mode": "Način počitnic"
+          "holiday_mode": "Način počitnic",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Dan v tednu",
           "week_view": "Tedenski pogled",
-          "action": "Dejanje"
+          "action": "Dejanje",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Čas",
           "temperature": "Temperatura",
-          "delete": "Izbriši to preklopno točko"
+          "delete": "Izbriši to preklopno točko",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Brisanje preklopnih točk",
         "description": "**{program}**\n\n{points}\n\nIzberite preklopne točke, ki jih želite izbrisati; izbrišete lahko tudi vse. Nato se prikaže dan pred spremembo in po njej; pred tem se nič ne pošlje.",
         "data": {
-          "points": "Preklopne točke"
+          "points": "Preklopne točke",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_copy": {
         "title": "Kopiranje dneva",
         "description": "**{program}**\n\n**{day}:** {points}\n\nIzberite dneve, ki naj dobijo preklopne točke dneva {day}; njihove lastne preklopne točke bodo zamenjane. Nato se prikažejo spremenjeni dnevi pred spremembo in po njej; pred tem se nič ne pošlje.",
         "data": {
-          "days": "Dnevi"
+          "days": "Dnevi",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Čas",
           "level": "Stopnja",
-          "delete": "Izbriši to preklopno točko"
+          "delete": "Izbriši to preklopno točko",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_copy": {
         "title": "Kopiranje dneva",
         "description": "**{program}**\n\n**{day}:** {points}\n\nIzberite dneve, ki dobijo enake preklopne točke. Njihove dosedanje preklopne točke bodo zamenjane.",
         "data": {
-          "days": "Dnevi"
+          "days": "Dnevi",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Sprememba vrste programa",
         "description": "**{circuit}**\n\nTrenutna vrsta programa: {current}. Izberite novo vrsto programa za ta ogrevalni krog. Naslednji korak pojasni, kaj sprememba pomeni, preden se karkoli pošlje.",
         "data": {
-          "target": "Nova vrsta programa"
+          "target": "Nova vrsta programa",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Upravljanje naprave",
         "description": "Izberite razdelek in prilagodite nastavitve. **Uporabi** pošlje le vaše spremembe, eno za drugo, in vsako preveri s ponovnim branjem.",
         "data": {
-          "controls": "Upravljanje"
+          "controls": "Upravljanje",
+          "back": "← Nazaj brez shranjevanja"
         },
-        "submit": "Uporabi"
+        "submit": "Uporabi",
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
       },
       "connections": {
         "title": "Povezave",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Ponastavitev časovnega programa tople vode",
         "description": "**{program}**\n\nČasovni program tople vode se zamenja s privzetim programom sobnega regulatorja; kaj vsebuje, določi regulator. Še neshranjene spremembe se zavržejo. Zahteva se pošlje enkrat, nato se časovni program znova prebere.",
         "data": {
-          "confirm": "Zamenjaj časovni program s privzetim programom"
+          "confirm": "Zamenjaj časovni program s privzetim programom",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Čas",
           "value": "Temperatura",
           "off": "Izklopljeno namesto temperature",
-          "delete": "Izbriši to preklopno točko"
+          "delete": "Izbriši to preklopno točko",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nIzberite čas v korakih po pet minut in temperaturo od 5 do 30 °C v korakih po 0,5 °C. Čas se tedensko ponavlja po lokalnem času ogrevalnega sistema. Spremembe vplivajo na vse dodeljene cone.",
         "data": {
           "time": "Čas",
-          "temperature": "Temperatura"
+          "temperature": "Temperatura",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Naslednji korak",
           "day": "Dan v tednu",
-          "week_view": "Tedenski pogled"
+          "week_view": "Tedenski pogled",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Način",
           "value": "Temperatura",
           "fan": "Hitrost ventilatorja",
-          "delete": "Izbriši to preklopno točko"
+          "delete": "Izbriši to preklopno točko",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Poteka kot",
           "name": "Ime",
           "start": "Prvi dan",
-          "end": "Zadnji dan"
+          "end": "Zadnji dan",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nov časovni program ogrevanja",
         "description": "Vnesite ime novega časovnega programa ogrevanja. Ime, daljše od 32 bajtov (manj znakov z diakritičnimi znaki ali emojiji), se skrajša kot v aplikaciji, nikoli sredi znaka; shranjeno ime se nato prikaže. Časovni program se ustvari enkrat in potrdi z branjem seznama časovnih programov.",
         "data": {
-          "name": "Ime"
+          "name": "Ime",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_program_rename": {
         "title": "Preimenovanje časovnega programa ogrevanja",
         "description": "**{program}**\n\nVnesite novo ime. Ime, daljše od 32 bajtov, se skrajša kot v aplikaciji, nikoli sredi znaka. Ime se pošlje enkrat in znova prebere.",
         "data": {
-          "name": "Ime"
+          "name": "Ime",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiranje časovnega programa ogrevanja",
         "description": "**{program}**\n\nUstvari se nov časovni program ogrevanja s preklopnimi točkami tega programa. Vnesite njegovo ime; ime, daljše od 32 bajtov, se skrajša kot v aplikaciji. Če preklopnih točk ni mogoče kopirati, ostane nov časovni program prazen; nič se ne izbriše in nič se ne pošlje znova.",
         "data": {
-          "name": "Ime"
+          "name": "Ime",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "rrc_program_delete": {
         "title": "Brisanje časovnega programa ogrevanja",
         "description": "**{program}**\n\nCone, ki uporabljajo ta časovni program: {zones}\n\nČasovni program se izbriše na sobnem regulatorju. Dodelitev teh con se ne spremeni; kaj regulator nato stori z njimi, ni potrjeno. Zahteva se pošlje enkrat, nato se seznam časovnih programov znova prebere.",
         "data": {
-          "confirm": "Izbriši ta časovni program"
+          "confirm": "Izbriši ta časovni program",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
       "result_rrc_program_created": {

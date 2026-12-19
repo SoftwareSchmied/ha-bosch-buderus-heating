@@ -254,6 +254,7 @@ def test_holiday_options_are_translated_and_structurally_aligned() -> None:
         "holiday_thermal_disinfection": "Thermische Desinfektion",
         "holiday_fix_temperature": "Konstante Temperatur",
         "holiday_delete": "Urlaubszeit vollständig löschen",
+        "back": "← Zurück, ohne zu speichern",
     }
     # Whole days end on the last holiday day, a time on the exclusive end.
     assert german["options"]["step"]["holiday"]["data_description"]["holiday_end"] == (

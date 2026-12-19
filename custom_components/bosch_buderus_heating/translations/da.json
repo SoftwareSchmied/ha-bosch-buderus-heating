@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Slet ferieperioden helt"
+          "holiday_delete": "Slet ferieperioden helt",
+          "back": "← Tilbage uden at gemme"
         },
         "data_description": {
           "holiday_name": "Lad feltet være tomt for at bruge standardnavnet.",
-          "holiday_end": "Ved hele dage den sidste feriedag; med klokkeslæt det tidspunkt, hvor normal drift genoptages."
+          "holiday_end": "Ved hele dage den sidste feriedag; med klokkeslæt det tidspunkt, hvor normal drift genoptages.",
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Slet ferieperioden helt"
+          "holiday_delete": "Slet ferieperioden helt",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Konfigurer ferie",
         "description": "Denne enhed har en ferietilstand, der kan slås til og fra. Den gemmer ikke ferieperioder.",
         "data": {
-          "holiday_mode": "Ferietilstand"
+          "holiday_mode": "Ferietilstand",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Ugedag",
           "week_view": "Ugevisning",
-          "action": "Handling"
+          "action": "Handling",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Tidspunkt",
           "temperature": "Temperatur",
-          "delete": "Slet dette koblingspunkt"
+          "delete": "Slet dette koblingspunkt",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Slet koblingspunkter",
         "description": "**{program}**\n\n{points}\n\nVælg de koblingspunkter, der skal slettes; alle må gerne slettes. Derefter vises dagen før og efter; der sendes intet inden da.",
         "data": {
-          "points": "Koblingspunkter"
+          "points": "Koblingspunkter",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_copy": {
         "title": "Kopiér en dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVælg de dage, der skal have koblingspunkterne fra {day}; deres egne koblingspunkter erstattes. Derefter vises de ændrede dage før og efter; der sendes intet inden da.",
         "data": {
-          "days": "Dage"
+          "days": "Dage",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Tidspunkt",
           "level": "Niveau",
-          "delete": "Slet dette koblingspunkt"
+          "delete": "Slet dette koblingspunkt",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_copy": {
         "title": "Kopiér dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVælg de dage, der skal have de samme koblingspunkter. Deres nuværende koblingspunkter erstattes.",
         "data": {
-          "days": "Dage"
+          "days": "Dage",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Skift programtype",
         "description": "**{circuit}**\n\nAktuel programtype: {current}. Vælg den nye programtype for denne varmekreds. Næste trin forklarer, hvad ændringen betyder, før der sendes noget.",
         "data": {
-          "target": "Ny programtype"
+          "target": "Ny programtype",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Betjen apparat",
         "description": "Vælg et afsnit, og justér indstillingerne. **Anvend** sender kun dine ændringer, én efter én, og kontrollerer hver enkelt ved at læse den tilbage.",
         "data": {
-          "controls": "Styring"
+          "controls": "Styring",
+          "back": "← Tilbage uden at gemme"
         },
-        "submit": "Anvend"
+        "submit": "Anvend",
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
       },
       "connections": {
         "title": "Forbindelser",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Nulstil tidsprogram for varmt brugsvand",
         "description": "**{program}**\n\nTidsprogrammet for varmt brugsvand erstattes af rumregulatorens standardprogram; regulatoren bestemmer, hvad det indeholder. Ændringer, der endnu ikke er gemt, kasseres. Anmodningen sendes én gang, og derefter læses tidsprogrammet igen.",
         "data": {
-          "confirm": "Erstat tidsprogrammet med standardprogrammet"
+          "confirm": "Erstat tidsprogrammet med standardprogrammet",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Tidspunkt",
           "value": "Temperatur",
           "off": "Fra i stedet for en temperatur",
-          "delete": "Slet dette koblingspunkt"
+          "delete": "Slet dette koblingspunkt",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nVælg et tidspunkt i trin på fem minutter og en temperatur fra 5 til 30 °C i trin på 0,5 °C. Tidspunktet gentages hver uge i varmeanlæggets lokale tid. Ændringer gælder for alle tilknyttede zoner.",
         "data": {
           "time": "Tidspunkt",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Næste trin",
           "day": "Ugedag",
-          "week_view": "Ugevisning"
+          "week_view": "Ugevisning",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Tilstand",
           "value": "Temperatur",
           "fan": "Blæserhastighed",
-          "delete": "Slet dette koblingspunkt"
+          "delete": "Slet dette koblingspunkt",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Kører som",
           "name": "Navn",
           "start": "Første dag",
-          "end": "Sidste dag"
+          "end": "Sidste dag",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nyt varmeprogram",
         "description": "Indtast et navn til det nye varmeprogram. Et navn på mere end 32 bytes (færre tegn med æ, ø, å eller emoji) forkortes som i appen, aldrig midt i et tegn; det gemte navn vises bagefter. Programmet oprettes én gang og bekræftes ved at læse listen over programmer.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_program_rename": {
         "title": "Omdøb varmeprogram",
         "description": "**{program}**\n\nIndtast det nye navn. Et navn på mere end 32 bytes forkortes som i appen, aldrig midt i et tegn. Navnet sendes én gang og læses igen.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_program_copy": {
         "title": "Kopiér varmeprogram",
         "description": "**{program}**\n\nDer oprettes et nyt varmeprogram med koblingspunkterne fra dette. Indtast dets navn; et navn på mere end 32 bytes forkortes som i appen. Hvis koblingspunkterne ikke kan kopieres, forbliver det nye program tomt; intet slettes eller sendes igen.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "rrc_program_delete": {
         "title": "Slet varmeprogram",
         "description": "**{program}**\n\nZoner, der bruger dette program: {zones}\n\nProgrammet slettes på rumregulatoren. Disse zoners tilknytning ændres ikke; hvad regulatoren derefter gør med dem, er ikke bekræftet. Anmodningen sendes én gang, og listen over programmer læses igen.",
         "data": {
-          "confirm": "Slet dette program"
+          "confirm": "Slet dette program",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
       "result_rrc_program_created": {

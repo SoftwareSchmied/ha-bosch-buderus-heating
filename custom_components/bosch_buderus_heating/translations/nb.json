@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Slett ferieperioden helt"
+          "holiday_delete": "Slett ferieperioden helt",
+          "back": "← Tilbake uten å lagre"
         },
         "data_description": {
           "holiday_name": "La feltet stå tomt for å bruke standardnavnet.",
-          "holiday_end": "Med hele dager den siste feriedagen; med klokkeslett tidspunktet da normal drift gjenopptas."
+          "holiday_end": "Med hele dager den siste feriedagen; med klokkeslett tidspunktet da normal drift gjenopptas.",
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
           "holiday_fix_temperature": "Konstant temperatur",
-          "holiday_delete": "Slett ferieperioden helt"
+          "holiday_delete": "Slett ferieperioden helt",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Konfigurer ferie",
         "description": "Denne enheten har en feriemodus som kan slås på og av. Den lagrer ikke ferieperioder.",
         "data": {
-          "holiday_mode": "Feriemodus"
+          "holiday_mode": "Feriemodus",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Ukedag",
           "week_view": "Ukevisning",
-          "action": "Handling"
+          "action": "Handling",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Tidspunkt",
           "temperature": "Temperatur",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Slett koblingspunkter",
         "description": "**{program}**\n\n{points}\n\nVelg koblingspunktene som skal slettes; alle kan slettes. Dagen før og etter vises deretter; ingenting sendes før det.",
         "data": {
-          "points": "Koblingspunkter"
+          "points": "Koblingspunkter",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_copy": {
         "title": "Kopier en dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVelg dagene som skal få koblingspunktene fra {day}; deres egne koblingspunkter erstattes. De endrede dagene vises deretter før og etter; ingenting sendes før det.",
         "data": {
-          "days": "Dager"
+          "days": "Dager",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Tidspunkt",
           "level": "Nivå",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_copy": {
         "title": "Kopier dag",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVelg dagene som skal få de samme koblingspunktene. Deres nåværende koblingspunkter erstattes.",
         "data": {
-          "days": "Dager"
+          "days": "Dager",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Endre programtype",
         "description": "**{circuit}**\n\nGjeldende programtype: {current}. Velg den nye programtypen for denne varmekretsen. Neste trinn forklarer hva endringen innebærer, før noe sendes.",
         "data": {
-          "target": "Ny programtype"
+          "target": "Ny programtype",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Betjen apparatet",
         "description": "Velg en seksjon og juster innstillingene. **Bruk** sender bare endringene dine, én etter én, og kontrollerer hver av dem ved å lese den tilbake.",
         "data": {
-          "controls": "Betjening"
+          "controls": "Betjening",
+          "back": "← Tilbake uten å lagre"
         },
-        "submit": "Bruk"
+        "submit": "Bruk",
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
+        }
       },
       "connections": {
         "title": "Tilkoblinger",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Tilbakestill tidsprogram for varmtvann",
         "description": "**{program}**\n\nTidsprogrammet for varmtvann erstattes av romregulatorens standardprogram; regulatoren bestemmer hva det inneholder. Endringer som ikke er lagret ennå, forkastes. Forespørselen sendes én gang, deretter leses tidsprogrammet tilbake.",
         "data": {
-          "confirm": "Erstatt tidsprogrammet med standardprogrammet"
+          "confirm": "Erstatt tidsprogrammet med standardprogrammet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Tidspunkt",
           "value": "Temperatur",
           "off": "Av i stedet for en temperatur",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nVelg et tidspunkt i femminutters trinn og en temperatur fra 5 til 30 °C i trinn på 0,5 °C. Tidspunktet gjentas ukentlig i varmeanleggets lokale tid. Endringer gjelder alle tilordnede soner.",
         "data": {
           "time": "Tidspunkt",
-          "temperature": "Temperatur"
+          "temperature": "Temperatur",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Neste trinn",
           "day": "Ukedag",
-          "week_view": "Ukevisning"
+          "week_view": "Ukevisning",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Driftsmodus",
           "value": "Temperatur",
           "fan": "Viftehastighet",
-          "delete": "Slett dette koblingspunktet"
+          "delete": "Slett dette koblingspunktet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Kjøres som",
           "name": "Navn",
           "start": "Første dag",
-          "end": "Siste dag"
+          "end": "Siste dag",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nytt tidsprogram for oppvarming",
         "description": "Skriv inn et navn for det nye tidsprogrammet for oppvarming. Et navn som er lengre enn 32 byte (færre tegn med æ, ø, å eller emoji), forkortes som i appen, aldri midt i et tegn; det lagrede navnet vises etterpå. Tidsprogrammet opprettes én gang og bekreftes ved å lese listen over tidsprogrammer.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_program_rename": {
         "title": "Gi nytt navn til tidsprogram for oppvarming",
         "description": "**{program}**\n\nSkriv inn det nye navnet. Et navn som er lengre enn 32 byte, forkortes som i appen, aldri midt i et tegn. Navnet sendes én gang og leses tilbake.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_program_copy": {
         "title": "Kopier tidsprogram for oppvarming",
         "description": "**{program}**\n\nEt nytt tidsprogram for oppvarming med koblingspunktene fra dette opprettes. Skriv inn navnet; et navn som er lengre enn 32 byte, forkortes som i appen. Hvis koblingspunktene ikke kan kopieres, forblir det nye tidsprogrammet tomt; ingenting slettes eller sendes på nytt.",
         "data": {
-          "name": "Navn"
+          "name": "Navn",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "rrc_program_delete": {
         "title": "Slett tidsprogram for oppvarming",
         "description": "**{program}**\n\nSoner som bruker dette tidsprogrammet: {zones}\n\nTidsprogrammet slettes på romregulatoren. Tilordningen av disse sonene endres ikke; hva regulatoren gjør med dem etterpå, er ikke bekreftet. Forespørselen sendes én gang, og listen over tidsprogrammer leses tilbake.",
         "data": {
-          "confirm": "Slett dette tidsprogrammet"
+          "confirm": "Slett dette tidsprogrammet",
+          "back": "← Tilbake uten å lagre"
+        },
+        "data_description": {
+          "back": "Slå på og trykk på knappen nedenfor: dialogen går ett trinn tilbake og endrer ingenting."
         }
       },
       "result_rrc_program_created": {

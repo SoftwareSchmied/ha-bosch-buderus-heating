@@ -344,11 +344,13 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
-          "holiday_delete": "Odstranit období dovolené úplně"
+          "holiday_delete": "Odstranit období dovolené úplně",
+          "back": "← Zpět bez uložení"
         },
         "data_description": {
           "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název.",
-          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz."
+          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "holiday_gateway": {
@@ -390,7 +392,11 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
-          "holiday_delete": "Odstranit období dovolené úplně"
+          "holiday_delete": "Odstranit období dovolené úplně",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "new_legacy_holiday": {
@@ -412,7 +418,11 @@
         "title": "Nastavení dovolené",
         "description": "Toto zařízení nabízí režim dovolené, který lze zapnout a vypnout. Neukládá období dovolené.",
         "data": {
-          "holiday_mode": "Režim dovolené"
+          "holiday_mode": "Režim dovolené",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_programs": {
@@ -428,7 +438,11 @@
         "data": {
           "day": "Den v týdnu",
           "week_view": "Týdenní přehled",
-          "action": "Akce"
+          "action": "Akce",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_readonly": {
@@ -444,7 +458,11 @@
         "data": {
           "time": "Čas",
           "temperature": "Teplota",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_confirm": {
@@ -462,14 +480,22 @@
         "title": "Smazání spínacích bodů",
         "description": "**{program}**\n\n{points}\n\nZvolte spínací body, které chcete smazat; smazat lze i všechny. Následně se zobrazí den před změnou a po ní; do té doby se nic neodesílá.",
         "data": {
-          "points": "Spínací body"
+          "points": "Spínací body",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_copy": {
         "title": "Kopírování dne",
         "description": "**{program}**\n\n**{day}:** {points}\n\nZvolte dny, které převezmou spínací body dne {day}; jejich vlastní spínací body budou nahrazeny. Změněné dny se poté zobrazí před změnou a po ní; do té doby se nic neodesílá.",
         "data": {
-          "days": "Dny"
+          "days": "Dny",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_copy_confirm": {
@@ -489,7 +515,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_inactive": {
@@ -498,7 +528,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_dhw": {
@@ -507,7 +541,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_dhw_inactive": {
@@ -516,7 +554,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_read_only": {
@@ -539,14 +581,22 @@
         "data": {
           "time": "Čas",
           "level": "Stupeň",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_copy": {
         "title": "Kopírování dne",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVyberte dny, které dostanou stejné spínací body. Jejich dosavadní spínací body budou nahrazeny.",
         "data": {
-          "days": "Dny"
+          "days": "Dny",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_confirm": {
@@ -561,7 +611,11 @@
         "title": "Změna typu programu",
         "description": "**{circuit}**\n\nAktuální typ programu: {current}. Zvolte nový typ programu tohoto topného okruhu. Další krok vysvětlí, co změna znamená, ještě než se cokoli odešle.",
         "data": {
-          "target": "Nový typ programu"
+          "target": "Nový typ programu",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_mode_confirm": {
@@ -581,9 +635,13 @@
         "title": "Obsluha spotřebiče",
         "description": "Vyberte sekci a upravte nastavení. **Použít** odešle pouze vaše změny, jednu po druhé, a každou ověří zpětným přečtením.",
         "data": {
-          "controls": "Ovládání"
+          "controls": "Ovládání",
+          "back": "← Zpět bez uložení"
         },
-        "submit": "Použít"
+        "submit": "Použít",
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
       },
       "connections": {
         "title": "Připojení",
@@ -1192,14 +1250,22 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_reset_rrc_dhw": {
         "title": "Obnovení časového programu teplé vody",
         "description": "**{program}**\n\nČasový program teplé vody se nahradí výchozím programem prostorového regulátoru; jeho obsah určuje regulátor. Dosud neuložené změny se zahodí. Požadavek se odešle jednou, poté se časový program zpětně načte.",
         "data": {
-          "confirm": "Nahradit časový program výchozím programem"
+          "confirm": "Nahradit časový program výchozím programem",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_point_value": {
@@ -1209,7 +1275,11 @@
           "time": "Čas",
           "value": "Teplota",
           "off": "Vypnuto místo teploty",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_add": {
@@ -1217,7 +1287,11 @@
         "description": "**{program}**\n\n{points}\n\nZvolte čas v pětiminutových krocích a teplotu od 5 do 30 °C v krocích po 0,5 °C. Čas se opakuje každý týden v místním čase topné soustavy. Změny se týkají všech přiřazených zón.",
         "data": {
           "time": "Čas",
-          "temperature": "Teplota"
+          "temperature": "Teplota",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "wallbox": {
@@ -1253,7 +1327,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_week_aircon_inactive": {
@@ -1262,7 +1340,11 @@
         "data": {
           "action": "Další krok",
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "switch_program_point_aircon": {
@@ -1273,7 +1355,11 @@
           "mode": "Režim",
           "value": "Teplota",
           "fan": "Rychlost ventilátoru",
-          "delete": "Smazat tento spínací bod"
+          "delete": "Smazat tento spínací bod",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "icom_setup": {
@@ -1333,7 +1419,11 @@
           "type": "Probíhá jako",
           "name": "Název",
           "start": "První den",
-          "end": "Poslední den"
+          "end": "Poslední den",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_special_day_confirm": {
@@ -1348,28 +1438,44 @@
         "title": "Nový časový program topení",
         "description": "Zadejte název nového časového programu topení. Název delší než 32 bajtů (s diakritikou nebo emoji je to méně znaků) se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku; uložený název se poté zobrazí. Časový program se vytvoří jednou a potvrdí se načtením seznamu časových programů.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_rename": {
         "title": "Přejmenování časového programu topení",
         "description": "**{program}**\n\nZadejte nový název. Název delší než 32 bajtů se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku. Název se odešle jednou a zpětně načte.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_copy": {
         "title": "Kopírování časového programu topení",
         "description": "**{program}**\n\nVytvoří se nový časový program topení se spínacími body tohoto programu. Zadejte jeho název; název delší než 32 bajtů se zkrátí stejně jako v aplikaci. Pokud spínací body nelze zkopírovat, nový časový program zůstane prázdný; nic se nesmaže ani znovu neodešle.",
         "data": {
-          "name": "Název"
+          "name": "Název",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "rrc_program_delete": {
         "title": "Smazání časového programu topení",
         "description": "**{program}**\n\nZóny, které tento časový program používají: {zones}\n\nČasový program se na prostorovém regulátoru smaže. Přiřazení těchto zón se nemění; co s nimi regulátor poté udělá, není potvrzeno. Požadavek se odešle jednou a seznam časových programů se zpětně načte.",
         "data": {
-          "confirm": "Smazat tento časový program"
+          "confirm": "Smazat tento časový program",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
       "result_rrc_program_created": {
