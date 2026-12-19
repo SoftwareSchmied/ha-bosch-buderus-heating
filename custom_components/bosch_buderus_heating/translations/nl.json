@@ -3891,6 +3891,13 @@
           "completed": "Voltooid"
         }
       },
+      "internet_time_status": {
+        "name": "Status internettijd",
+        "state": {
+          "not_available": "Niet beschikbaar",
+          "available": "Beschikbaar"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Actuele status verwarmen/koelen",
         "state": {

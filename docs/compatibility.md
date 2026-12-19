@@ -163,13 +163,28 @@ its details.
 
 | Source | Version | Used for |
 | --- | --- | --- |
-| Official local API documentation, `openapi/k-40-rf.yaml` | commit `78e36b3` of 2026-09-11, `info.version` `v15.00.01` (pinned with its SHA-256 in `local_api/_data.py`) | paths, response schemas and parameters of the local access |
-| Official guide for creating and revoking the local token | same commit | sign-in of the local access; checked by hand, see below |
+| Official Open Local API specification, `openapi/k40-local.yaml` | commit `9b27821` of 2026-12-16, `info.version` `v16.00.01` (pinned with its SHA-256 in `local_api/_data.py`) | paths, response schemas and parameters of the local access |
+| Official guide for creating and revoking the local token | [Developer Portal, Open Local API, authentication](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/authentication/) | sign-in of the local access; checked by hand, see below |
 
 The catalog is generated with `scripts/update_local_api_catalog.py`. A newer
 specification is never loaded at runtime: the script refuses a source with a
 different checksum until the new version has been reviewed and the pin is
-changed deliberately. As of 2026-11-05 no newer version has been published.
+changed deliberately.
+
+v16 also lists the folders of the resource tree (`refEnum`); the catalog leaves
+them out, because the integration reads leaves only and finds them with its own
+candidates. v16 renamed the groups of the paths; the catalog keeps the reviewed
+group names, so saved local schedules keep their keys. Where v16 states a
+stricter contract than real gateways send, the reading stays as before:
+
+| v16 | Handling |
+| --- | --- |
+| allowed values listed for the energy management status, the refrigerant circuit status and the radio device assignment (`activeDhw` where v15 listed `activeDHW`) | a value or allowed value outside the list is read and counted as undeclared; only a setting keeps the strict list |
+| one state map for a controller signal (`SignalValue`) | the map and the list of v15 are both read |
+| module serial number and update module ID as text | a whole number is read as before |
+| folders without the `writeable` flag | read as not writeable |
+| markers of the ventilation readings declared (`open`, `short`, `invalid` 255 and 65535) | shown as unknown; also without a declaration |
+| `/heatSources/hs1/refrigerant/status` as a path of its own | same polling class and entity as before |
 
 ### Reviewing a new specification version
 
@@ -177,7 +192,7 @@ changed deliberately. As of 2026-11-05 no newer version has been published.
    catalog and changes nothing:
 
    ```bash
-   python -m scripts.compare_local_api_spec path/to/k-40-rf.yaml
+   python -m scripts.compare_local_api_spec path/to/k40-local.yaml
    ```
 
    It compares the read contract: the successful JSON response, parameters,
@@ -212,15 +227,20 @@ questions about a contract are first documented here.
 
 ### Sign-in checklist
 
-The resource specification describes only the 261 read operations. Token
-creation and revocation are described in the separate guide; for a new
-version, check by hand:
+The resource specification describes only the read operations (264 without the
+folders). Token creation and revocation are described in the separate guide;
+for a new version, check by hand:
 
 - the address and method of the token request and of the revocation;
 - the confirmation on the device (button or presence confirmation) and its
   time limit;
 - the format and lifetime of the token and how a revoked token is answered;
 - whether the token remains read-only.
+
+For v16 the sign-in is unchanged. According to the guide, a revocation now
+ends only the token it is sent with; the token dialog already reports the
+refusal for another token as a refusal
+([local enrollment](local-enrollment.md)), so nothing changes.
 
 Any change here is a change of `local_auth.py`, `local_enrollment.py` and their
 tests, never a silent update.
@@ -233,8 +253,6 @@ The examples are checked against their meaning, not only against the schema
 | Example | Deviation | Handling |
 | --- | --- | --- |
 | return temperatures (`/heatSources/returnTemperature`, `…/returnFlowTemp`) | `-3276.8`, a tenth of the declared marker `-32768` | treated as an error marker, never as a temperature |
-| ventilation temperatures | `-32768` without a declared marker | treated as an error marker (also `32767` and the tenth forms); the disabled local-only sensors show no value |
-| `/ventilation/…/supplyFanRotation` | misspelled unit `rpm"` | kept on the reading, never used as a measurement |
 | `/devices/{deviceId}/type` | value outside its own allowed values | text shown as reported |
 
 ### Known deviations of real firmware

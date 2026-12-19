@@ -1,6 +1,6 @@
 {
-  "source_commit": "78e36b3b57e11ac6266558acba96c13bee88ceff",
-  "source_sha256": "ee7f17d9b783e4722b82e9c141dd63f1bc717c13c04bb435bfb2a7989323fb93",
+  "source_commit": "9b278213c8bdde530615a903338874babcdb5d71",
+  "source_sha256": "e0ee6627aee16b7a6ebcb56cd79723a4c8d2deb43cbf22d19a35946f7cf825b5",
   "copyright": "Bosch Thermotechnik GmbH 2026",
   "license": "Apache-2.0",
   "templates": [
@@ -9,9 +9,11 @@
     "/devices/rhc/assignedTo",
     "/devices/uhc/assignedTo",
     "/gateway/brand",
+    "/gateway/dataProcessing/progress",
     "/gateway/dataProcessing/status",
     "/gateway/eth/ip/ipv4",
     "/gateway/eth/mac",
+    "/gateway/internetTimeStatus",
     "/gateway/tzInfo/timeZone",
     "/gateway/update/status",
     "/gateway/update/report",
@@ -191,6 +193,7 @@
     "/heatSources/{heatSourceId}/numberOfStarts",
     "/heatSources/{heatSourceId}/oduFanSpeed",
     "/heatSources/{heatSourceId}/pumpVolumeFlow",
+    "/heatSources/hs1/refrigerant/status",
     "/heatSources/{heatSourceId}/refrigerant/status",
     "/heatSources/{heatSourceId}/refrigerant/compressorElecPowerActual",
     "/heatSources/{heatSourceId}/refrigerant/compressorTemp",
@@ -351,6 +354,17 @@
       }
     },
     {
+      "template": "/gateway/dataProcessing/progress",
+      "name": "default",
+      "response": {
+        "id": "/gateway/dataProcessing/progress",
+        "type": "integerValue",
+        "writeable": 0,
+        "value": 20,
+        "unitOfMeasure": "%"
+      }
+    },
+    {
       "template": "/gateway/dataProcessing/status",
       "name": "default",
       "response": {
@@ -372,6 +386,30 @@
         "type": "stringValue",
         "writeable": 0,
         "value": "192.0.2.10"
+      }
+    },
+    {
+      "template": "/gateway/eth/mac",
+      "name": "default",
+      "response": {
+        "id": "/gateway/eth/mac",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": "48:F1:7F:59:E3:36"
+      }
+    },
+    {
+      "template": "/gateway/internetTimeStatus",
+      "name": "default",
+      "response": {
+        "id": "/gateway/internetTimeStatus",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": "available",
+        "allowedValues": [
+          "not_available",
+          "available"
+        ]
       }
     },
     {
@@ -505,17 +543,27 @@
       }
     },
     {
+      "template": "/gateway/wifi/mac",
+      "name": "default",
+      "response": {
+        "id": "/gateway/wifi/mac",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": "48:F1:7F:59:E3:36"
+      }
+    },
+    {
       "template": "/gateway/wifi/pairingStatus",
       "name": "default",
       "response": {
         "id": "/gateway/wifi/pairingStatus",
         "type": "stringValue",
         "writeable": 0,
-        "value": false,
+        "value": "OFF",
         "allowedValues": [
-          false,
-          "hotspot",
-          "wps"
+          "OFF",
+          "WPS",
+          "HOTSPOT"
         ]
       }
     },
@@ -825,7 +873,7 @@
           "notConnected",
           "inactive",
           "activeCh",
-          "activeDHW"
+          "activeDhw"
         ]
       }
     },
@@ -1160,7 +1208,7 @@
         "unitOfMeasure": "C",
         "recordedResource": {
           "id": "/heatSources/actualSupplyTemperature",
-          "uri": "http://192.0.2.10/heatSources/actualSupplyTemperature"
+          "uri": "{baseUrl}/heatSources/actualSupplyTemperature"
         },
         "values": [
           {
@@ -1226,7 +1274,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/ch/burner",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/burner"
+          "uri": "{baseUrl}/heatSources/emon/ch/burner"
         },
         "values": [
           {
@@ -1292,7 +1340,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/ch/compressor",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/compressor"
+          "uri": "{baseUrl}/heatSources/emon/ch/compressor"
         },
         "values": [
           {
@@ -1358,7 +1406,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/ch/eheater",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/eheater"
+          "uri": "{baseUrl}/heatSources/emon/ch/eheater"
         },
         "values": [
           {
@@ -1424,7 +1472,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/ch/electricity",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/electricity"
+          "uri": "{baseUrl}/heatSources/emon/ch/electricity"
         },
         "values": [
           {
@@ -1487,10 +1535,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/emon/ch/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/emon/ch/numberOfStarts"
         },
         "values": [
           {
@@ -1556,7 +1603,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/ch/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/outputProduced"
+          "uri": "{baseUrl}/heatSources/emon/ch/outputProduced"
         },
         "values": [
           {
@@ -1622,7 +1669,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/emon/ch/workingTime",
-          "uri": "http://192.0.2.10/heatSources/emon/ch/workingTime"
+          "uri": "{baseUrl}/heatSources/emon/ch/workingTime"
         },
         "values": [
           {
@@ -1688,7 +1735,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/cooling/compressor",
-          "uri": "http://192.0.2.10/heatSources/emon/cooling/compressor"
+          "uri": "{baseUrl}/heatSources/emon/cooling/compressor"
         },
         "values": [
           {
@@ -1751,10 +1798,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/emon/cooling/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/emon/cooling/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/emon/cooling/numberOfStarts"
         },
         "values": [
           {
@@ -1820,7 +1866,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/cooling/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/emon/cooling/outputProduced"
+          "uri": "{baseUrl}/heatSources/emon/cooling/outputProduced"
         },
         "values": [
           {
@@ -1886,7 +1932,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/emon/cooling/workingTime",
-          "uri": "http://192.0.2.10/heatSources/emon/cooling/workingTime"
+          "uri": "{baseUrl}/heatSources/emon/cooling/workingTime"
         },
         "values": [
           {
@@ -1952,7 +1998,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/burner",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/burner"
+          "uri": "{baseUrl}/heatSources/emon/dhw/burner"
         },
         "values": [
           {
@@ -2018,7 +2064,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/compressor",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/compressor"
+          "uri": "{baseUrl}/heatSources/emon/dhw/compressor"
         },
         "values": [
           {
@@ -2084,7 +2130,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/eheater",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/eheater"
+          "uri": "{baseUrl}/heatSources/emon/dhw/eheater"
         },
         "values": [
           {
@@ -2150,7 +2196,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/electricity",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/electricity"
+          "uri": "{baseUrl}/heatSources/emon/dhw/electricity"
         },
         "values": [
           {
@@ -2213,10 +2259,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/emon/dhw/numberOfStarts"
         },
         "values": [
           {
@@ -2282,7 +2327,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/outputProduced"
+          "uri": "{baseUrl}/heatSources/emon/dhw/outputProduced"
         },
         "values": [
           {
@@ -2348,7 +2393,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/emon/dhw/workingTime",
-          "uri": "http://192.0.2.10/heatSources/emon/dhw/workingTime"
+          "uri": "{baseUrl}/heatSources/emon/dhw/workingTime"
         },
         "values": [
           {
@@ -2414,7 +2459,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/pool/compressor",
-          "uri": "http://192.0.2.10/heatSources/emon/pool/compressor"
+          "uri": "{baseUrl}/heatSources/emon/pool/compressor"
         },
         "values": [
           {
@@ -2480,7 +2525,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/pool/eheater",
-          "uri": "http://192.0.2.10/heatSources/emon/pool/eheater"
+          "uri": "{baseUrl}/heatSources/emon/pool/eheater"
         },
         "values": [
           {
@@ -2543,10 +2588,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/emon/pool/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/emon/pool/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/emon/pool/numberOfStarts"
         },
         "values": [
           {
@@ -2612,7 +2656,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/pool/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/emon/pool/outputProduced"
+          "uri": "{baseUrl}/heatSources/emon/pool/outputProduced"
         },
         "values": [
           {
@@ -2678,7 +2722,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/emon/pool/workingTime",
-          "uri": "http://192.0.2.10/heatSources/emon/pool/workingTime"
+          "uri": "{baseUrl}/heatSources/emon/pool/workingTime"
         },
         "values": [
           {
@@ -2744,7 +2788,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/burner",
-          "uri": "http://192.0.2.10/heatSources/emon/total/burner"
+          "uri": "{baseUrl}/heatSources/emon/total/burner"
         },
         "values": [
           {
@@ -2810,7 +2854,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/compressor",
-          "uri": "http://192.0.2.10/heatSources/emon/total/compressor"
+          "uri": "{baseUrl}/heatSources/emon/total/compressor"
         },
         "values": [
           {
@@ -2876,7 +2920,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/eheater",
-          "uri": "http://192.0.2.10/heatSources/emon/total/eheater"
+          "uri": "{baseUrl}/heatSources/emon/total/eheater"
         },
         "values": [
           {
@@ -2942,7 +2986,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/electricity",
-          "uri": "http://192.0.2.10/heatSources/emon/total/electricity"
+          "uri": "{baseUrl}/heatSources/emon/total/electricity"
         },
         "values": [
           {
@@ -3005,10 +3049,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/emon/total/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/emon/total/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/emon/total/numberOfStarts"
         },
         "values": [
           {
@@ -3074,7 +3117,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/emon/total/outputProduced"
+          "uri": "{baseUrl}/heatSources/emon/total/outputProduced"
         },
         "values": [
           {
@@ -3140,7 +3183,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/emon/total/workingTime",
-          "uri": "http://192.0.2.10/heatSources/emon/total/workingTime"
+          "uri": "{baseUrl}/heatSources/emon/total/workingTime"
         },
         "values": [
           {
@@ -3206,7 +3249,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/solar",
-          "uri": "http://192.0.2.10/heatSources/emon/total/solar"
+          "uri": "{baseUrl}/heatSources/emon/total/solar"
         },
         "values": [
           {
@@ -3272,7 +3315,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/total/ventilation",
-          "uri": "http://192.0.2.10/heatSources/emon/total/ventilation"
+          "uri": "{baseUrl}/heatSources/emon/total/ventilation"
         },
         "values": [
           {
@@ -3338,7 +3381,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/emon/ventilation/heatRecovered",
-          "uri": "http://192.0.2.10/heatSources/emon/ventilation/heatRecovered"
+          "uri": "{baseUrl}/heatSources/emon/ventilation/heatRecovered"
         },
         "values": [
           {
@@ -3404,7 +3447,7 @@
         "unitOfMeasure": "C",
         "recordedResource": {
           "id": "/system/sensors/temperatures/outdoor_t1",
-          "uri": "http://192.0.2.10/system/sensors/temperatures/outdoor_t1"
+          "uri": "{baseUrl}/system/sensors/temperatures/outdoor_t1"
         },
         "values": [
           {
@@ -3465,23 +3508,10 @@
       "response": {
         "id": "/signals",
         "type": "refEnum",
-        "writeable": 0,
         "references": [
           {
             "id": "/signals/SRC.RelativeTime",
-            "uri": "http://192.0.2.10/signals/SRC.RelativeTime"
-          },
-          {
-            "id": "/signals/SRC.RuntimeAfterConversion",
-            "uri": "http://192.0.2.10/signals/SRC.RuntimeAfterConversion"
-          },
-          {
-            "id": "/signals/SC.IntRoomTemp",
-            "uri": "http://192.0.2.10/signals/SC.IntRoomTemp"
-          },
-          {
-            "id": "/signals/HC1ROOMREMOTESECOND.IntRoomTemp",
-            "uri": "http://192.0.2.10/signals/HC1ROOMREMOTESECOND.IntRoomTemp"
+            "uri": "{baseUrl}/signals/SRC.RelativeTime"
           }
         ]
       }
@@ -3490,19 +3520,11 @@
       "template": "/signals/{signalId}",
       "name": "default",
       "response": {
-        "id": "/signals/SC.HC1.FlowTempSetp",
+        "id": "/signals/SRC.RelativeTime",
         "type": "integerValue",
         "writeable": 0,
-        "value": 25,
-        "unitOfMeasure": "C",
-        "state": [
-          {
-            "OFF_COOL": 90
-          },
-          {
-            "OFF_HEAT": 0
-          }
-        ]
+        "value": 1546696,
+        "unitOfMeasure": "mins"
       }
     },
     {
@@ -3521,7 +3543,7 @@
             "Id": "8",
             "Ver": "23.06.02-5.33-d510f849",
             "ProductName": "Compress CS6800iAW 12 E",
-            "ModuleSerialNumber": 5.703731019068751e+21,
+            "ModuleSerialNumber": "05703731019068750767801",
             "ProductSerialNumber": "83703740000878738215205",
             "ModuleHwIdentStr": "XCU_THH"
           },
@@ -3530,7 +3552,7 @@
             "Id": "65281",
             "Ver": "3.06.02-5.33-d510f849",
             "ProductName": "AW 4 OR-S",
-            "ModuleSerialNumber": 5.703731009168751e+21,
+            "ModuleSerialNumber": "05703731009168750767802",
             "ProductSerialNumber": "83703740000968738215209",
             "ModuleHwIdentStr": "XCU_SRH"
           },
@@ -4060,7 +4082,7 @@
         ],
         "values": [
           {
-            "moduleId": 5.714518173668752e+21,
+            "moduleId": "05714518173668751467100",
             "distributionSetId": "1532123",
             "status": "SUCCESS",
             "previousSwVersion": "4.0.0-charlie",
@@ -4847,6 +4869,20 @@
       }
     },
     {
+      "template": "/heatingCircuits/{heatingCircuitId}/openWindowDetection/status",
+      "name": "default",
+      "response": {
+        "id": "/heatingCircuits/hc1/openWindowDetection/status",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": "closed",
+        "allowedValues": [
+          "closed",
+          "opened"
+        ]
+      }
+    },
+    {
       "template": "/heatingCircuits/{heatingCircuitId}/overallStatus",
       "name": "default",
       "response": {
@@ -4919,7 +4955,7 @@
             "dhw": 30
           },
           {
-            "total": 30
+            "total": 169
           }
         ]
       }
@@ -4952,10 +4988,30 @@
       }
     },
     {
-      "template": "/heatSources/{heatSourceId}/refrigerant/status",
+      "template": "/heatSources/hs1/refrigerant/status",
       "name": "default",
       "response": {
         "id": "/heatSources/hs1/refrigerant/status",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": "off",
+        "allowedValues": [
+          "off",
+          "heating",
+          "cooling",
+          "dhw",
+          "pool",
+          "pool_heat",
+          "defrost",
+          "alarm"
+        ]
+      }
+    },
+    {
+      "template": "/heatSources/{heatSourceId}/refrigerant/status",
+      "name": "default",
+      "response": {
+        "id": "/heatSources/hs2/refrigerant/status",
         "type": "stringValue",
         "writeable": 0,
         "value": "idle",
@@ -5006,7 +5062,7 @@
       "template": "/heatSources/{heatSourceId}/refrigerant/heatCarrierPumpSpeed",
       "name": "default",
       "response": {
-        "id": "/heatSources/hs${hs_id}/refrigerant/heatCarrierPumpSpeed",
+        "id": "/heatSources/hs1/refrigerant/heatCarrierPumpSpeed",
         "writeable": 0,
         "type": "integerValue",
         "value": 60,
@@ -5183,6 +5239,7 @@
         "id": "/heatSources/hs1/workingTime",
         "type": "emonValue",
         "writeable": 0,
+        "unit": "s",
         "values": [
           {
             "ch": 139
@@ -5197,7 +5254,7 @@
             "cooling": 10
           },
           {
-            "total": 30
+            "total": 189
           }
         ]
       }
@@ -5381,7 +5438,7 @@
         "unitOfMeasure": "C",
         "recordedResource": {
           "id": "/dhwCircuits/dhw1/actualTemp",
-          "uri": "http://192.0.2.10/dhwCircuits/dhw1/actualTemp"
+          "uri": "{baseUrl}/dhwCircuits/dhw1/actualTemp"
         },
         "values": [
           {
@@ -5447,7 +5504,7 @@
         "unitOfMeasure": "C",
         "recordedResource": {
           "id": "/heatingCircuits/hc1/roomtemperature",
-          "uri": "http://192.0.2.10/heatingCircuits/hc1/roomtemperature"
+          "uri": "{baseUrl}/heatingCircuits/hc1/roomtemperature"
         },
         "values": [
           {
@@ -5513,7 +5570,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/ch/compressor",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/ch/compressor"
+          "uri": "{baseUrl}/heatSources/hs2/emon/ch/compressor"
         },
         "values": [
           {
@@ -5576,10 +5633,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/ch/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/ch/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/hs2/emon/ch/numberOfStarts"
         },
         "values": [
           {
@@ -5645,7 +5701,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/ch/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/ch/outputProduced"
+          "uri": "{baseUrl}/heatSources/hs2/emon/ch/outputProduced"
         },
         "values": [
           {
@@ -5711,7 +5767,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/ch/workingTime",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/ch/workingTime"
+          "uri": "{baseUrl}/heatSources/hs2/emon/ch/workingTime"
         },
         "values": [
           {
@@ -5777,7 +5833,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/dhw/compressor",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/dhw/compressor"
+          "uri": "{baseUrl}/heatSources/hs2/emon/dhw/compressor"
         },
         "values": [
           {
@@ -5840,10 +5896,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/dhw/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/dhw/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/hs2/emon/dhw/numberOfStarts"
         },
         "values": [
           {
@@ -5909,7 +5964,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/dhw/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/dhw/outputProduced"
+          "uri": "{baseUrl}/heatSources/hs2/emon/dhw/outputProduced"
         },
         "values": [
           {
@@ -5975,7 +6030,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/dhw/workingTime",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/dhw/workingTime"
+          "uri": "{baseUrl}/heatSources/hs2/emon/dhw/workingTime"
         },
         "values": [
           {
@@ -6041,7 +6096,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/total/compressor",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/total/compressor"
+          "uri": "{baseUrl}/heatSources/hs2/emon/total/compressor"
         },
         "values": [
           {
@@ -6104,10 +6159,9 @@
         "type": "yRecordingExtended",
         "writeable": 0,
         "recordingType": "actual",
-        "unitOfMeasure": "count",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/total/numberOfStarts",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/total/numberOfStarts"
+          "uri": "{baseUrl}/heatSources/hs2/emon/total/numberOfStarts"
         },
         "values": [
           {
@@ -6173,7 +6227,7 @@
         "unitOfMeasure": "kWh",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/total/outputProduced",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/total/outputProduced"
+          "uri": "{baseUrl}/heatSources/hs2/emon/total/outputProduced"
         },
         "values": [
           {
@@ -6239,7 +6293,7 @@
         "unitOfMeasure": "s",
         "recordedResource": {
           "id": "/heatSources/hs2/emon/total/workingTime",
-          "uri": "http://192.0.2.10/heatSources/hs2/emon/total/workingTime"
+          "uri": "{baseUrl}/heatSources/hs2/emon/total/workingTime"
         },
         "values": [
           {
@@ -6446,7 +6500,12 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 100,
-        "unitOfMeasure": "ppm"
+        "unitOfMeasure": "ppm",
+        "state": [
+          {
+            "invalid": 65535
+          }
+        ]
       }
     },
     {
@@ -6457,7 +6516,12 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 100,
-        "unitOfMeasure": "%"
+        "unitOfMeasure": "%",
+        "state": [
+          {
+            "invalid": 255
+          }
+        ]
       }
     },
     {
@@ -6467,8 +6531,16 @@
         "id": "/ventilation/zone1/sensors/exhaustTemp",
         "type": "floatValue",
         "writeable": 0,
-        "value": -32768,
-        "unitOfMeasure": "C"
+        "value": 12.5,
+        "unitOfMeasure": "C",
+        "state": [
+          {
+            "open": -32768
+          },
+          {
+            "short": 32767
+          }
+        ]
       }
     },
     {
@@ -6479,7 +6551,12 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 10,
-        "unitOfMeasure": "ppm"
+        "unitOfMeasure": "ppm",
+        "state": [
+          {
+            "invalid": 65535
+          }
+        ]
       }
     },
     {
@@ -6490,7 +6567,12 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 10,
-        "unitOfMeasure": "%"
+        "unitOfMeasure": "%",
+        "state": [
+          {
+            "invalid": 255
+          }
+        ]
       }
     },
     {
@@ -6500,8 +6582,16 @@
         "id": "/ventilation/zone1/sensors/extractTemp",
         "type": "floatValue",
         "writeable": 0,
-        "value": -32768,
-        "unitOfMeasure": "C"
+        "value": 22.5,
+        "unitOfMeasure": "C",
+        "state": [
+          {
+            "open": -32768
+          },
+          {
+            "short": 32767
+          }
+        ]
       }
     },
     {
@@ -6512,7 +6602,12 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 10,
-        "unitOfMeasure": "ppm"
+        "unitOfMeasure": "ppm",
+        "state": [
+          {
+            "invalid": 65535
+          }
+        ]
       }
     },
     {
@@ -6523,7 +6618,12 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 50,
-        "unitOfMeasure": "%"
+        "unitOfMeasure": "%",
+        "state": [
+          {
+            "invalid": 255
+          }
+        ]
       }
     },
     {
@@ -6533,8 +6633,16 @@
         "id": "/ventilation/zone1/sensors/outdoorTemp",
         "type": "floatValue",
         "writeable": 0,
-        "value": -32768,
-        "unitOfMeasure": "C"
+        "value": 7.5,
+        "unitOfMeasure": "C",
+        "state": [
+          {
+            "open": -32768
+          },
+          {
+            "short": 32767
+          }
+        ]
       }
     },
     {
@@ -6545,7 +6653,7 @@
         "type": "floatValue",
         "writeable": 0,
         "value": 200,
-        "unitOfMeasure": "rpm\""
+        "unitOfMeasure": "rpm"
       }
     },
     {
@@ -6555,8 +6663,16 @@
         "id": "/ventilation/zone1/sensors/supplyTemp",
         "type": "floatValue",
         "writeable": 0,
-        "value": -32768,
-        "unitOfMeasure": "C"
+        "value": 19.5,
+        "unitOfMeasure": "C",
+        "state": [
+          {
+            "open": -32768
+          },
+          {
+            "short": 32767
+          }
+        ]
       }
     },
     {
@@ -6634,6 +6750,32 @@
       }
     },
     {
+      "template": "/zones/{zoneId}/cooling/manualRoomSetpoint",
+      "name": "default",
+      "response": {
+        "id": "/zones/zone1/cooling/manualRoomSetpoint",
+        "type": "floatValue",
+        "writeable": 1,
+        "value": 21.5,
+        "unitOfMeasure": "C",
+        "minValue": 5,
+        "maxValue": 30
+      }
+    },
+    {
+      "template": "/zones/{zoneId}/cooling/temporaryRoomSetpoint",
+      "name": "default",
+      "response": {
+        "id": "/zones/zone1/cooling/temporaryRoomSetpoint",
+        "type": "floatValue",
+        "writeable": 1,
+        "value": 21.5,
+        "unitOfMeasure": "C",
+        "minValue": 5,
+        "maxValue": 30
+      }
+    },
+    {
       "template": "/zones/{zoneId}/cooling/operationMode",
       "name": "default",
       "response": {
@@ -6649,6 +6791,30 @@
       }
     },
     {
+      "template": "/zones/{zoneId}/currentRoomSetpoint",
+      "name": "default",
+      "response": {
+        "id": "/zones/zone1/currentRoomSetpoint",
+        "type": "floatValue",
+        "writeable": 0,
+        "value": 10,
+        "unitOfMeasure": "C"
+      }
+    },
+    {
+      "template": "/zones/{zoneId}/heating/manualRoomSetpoint",
+      "name": "default",
+      "response": {
+        "id": "/zones/zone1/heating/manualRoomSetpoint",
+        "type": "floatValue",
+        "writeable": 1,
+        "value": 21.5,
+        "unitOfMeasure": "C",
+        "minValue": 5,
+        "maxValue": 30
+      }
+    },
+    {
       "template": "/zones/{zoneId}/heating/operationMode",
       "name": "default",
       "response": {
@@ -6660,6 +6826,27 @@
           "auto",
           "manual",
           "off"
+        ]
+      }
+    },
+    {
+      "template": "/zones/{zoneId}/heating/temporaryRoomSetpoint",
+      "name": "default",
+      "response": {
+        "id": "/zones/zone1/heating/temporaryRoomSetpoint",
+        "type": "floatValue",
+        "writeable": 1,
+        "value": 21.5,
+        "unitOfMeasure": "C",
+        "minValue": 5,
+        "maxValue": 30,
+        "state": [
+          {
+            "off": 0
+          },
+          {
+            "na": -1
+          }
         ]
       }
     },

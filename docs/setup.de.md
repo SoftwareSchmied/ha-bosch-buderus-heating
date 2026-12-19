@@ -399,6 +399,26 @@ eingeschaltet, solange keine Auswahl gespeichert ist. Ohne die Cloud werden
 lokale Werte angezeigt, egal was diese Option sagt. Details stehen unter
 [Betrieb ohne Cloud](operation-without-cloud.de.md).
 
+### Last auf dem Gateway
+
+Die lokale API-Dokumentation des Herstellers nennt keine Last- oder
+Ratengrenzen, deshalb taktet sich die Integration selbst. Sie liest in zwei
+Spuren, eine für die Reglersignale und eine für alle anderen Werte. Jede Spur
+startet den nächsten Lesevorgang erst nach der mittleren Antwortzeit ihrer
+letzten Lesevorgänge plus einem Zuschlag, mindestens 100 ms nach dem vorigen
+Start. Nach einem Timeout oder einem Serverfehler verdoppelt sich der Abstand
+für fünf Minuten (höchstens eine Sekunde), und eine Pause, die das Gateway
+verlangt, wird eingehalten (siehe [der lokale Zugang pausiert immer
+wieder](#the-local-access-pauses-again-and-again)).
+
+An meiner Anlage (K40RF mit Wärmepumpe) waren das über 88 Stunden etwa 9.400
+Anfragen pro Stunde (rund 157 pro Minute), mit drei vom Gateway verlangten
+Pausen. Den größten Teil machen die regelmäßigen Werte aus (je nach Art alle
+60 Sekunden bis einmal am Tag), dazu die Reglersignale, bis zu zehn schnelle
+Werte alle 10 Sekunden und die stündlichen Aufzeichnungen. Die Zahl hängt davon
+ab, wie viele Werte eine Anlage anbietet. Einzelheiten stehen unter [lokale
+Abfrage](local-polling.md) (englisch).
+
 ### Die Adresse des Gateways stabil halten
 
 Viele Router vergeben nach einem Neustart eine andere IP-Adresse. Der lokale

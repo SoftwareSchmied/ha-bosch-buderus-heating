@@ -3891,6 +3891,13 @@
           "completed": "Completed"
         }
       },
+      "internet_time_status": {
+        "name": "Internet time status",
+        "state": {
+          "not_available": "Not available",
+          "available": "Available"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Current heating/cooling status",
         "state": {

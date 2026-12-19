@@ -3891,6 +3891,13 @@
           "completed": "Abgeschlossen"
         }
       },
+      "internet_time_status": {
+        "name": "Status Internetzeit",
+        "state": {
+          "not_available": "Nicht verfügbar",
+          "available": "Verfügbar"
+        }
+      },
       "season_optimizer_mode": {
         "name": "Aktueller Heiz-/Kühlstatus",
         "state": {
