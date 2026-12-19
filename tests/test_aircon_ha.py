@@ -544,6 +544,138 @@ async def test_no_active_schedule_select_with_one_program_of_the_apps(hass):
     )
 
 
+@pytest.mark.parametrize(
+    ("allowed", "active", "created"),
+    [
+        # A program 3 to 9 active now does not count: once the unit switches
+        # to program 1 the select would keep a single option.
+        (["program1", "program3"], "program3", False),
+        (["program2", "program3", "program4"], "program4", False),
+        (["program1", "program2", "program3"], "program3", True),
+        (["program1", "program2"], "program2", True),
+    ],
+)
+async def test_active_schedule_select_needs_program_1_and_program_2(
+    hass, allowed, active, created
+):
+    unit = FakeUnit()
+    unit.set(ACTIVE_PROGRAM, value=active, allowedValues=allowed)
+    coordinator, _, _ = await make_coordinator(hass, unit)
+    assert (
+        "airConditioning:switchPrograms:activeProgram" in dict(_selects(coordinator))
+    ) is created
+
+
+async def test_a_single_program_select_of_an_earlier_version_is_removed_once(
+    hass, caplog
+):
+    """A unit with fewer than two of program 1 and program 2 gets no select,
+    so the entry an earlier version created goes, unless customised, with an
+    entity ID set in Home Assistant, of another config entry, or while the
+    unit's active program is not read."""
+    import logging
+
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bosch_buderus_heating import aircon_entities
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+    from tests.ha_test_helpers import MockConfigEntry
+
+    caplog.set_level(logging.INFO)
+    registry = er.async_get(hass)
+    unique_id = f"{GATEWAY}:airConditioning:switchPrograms:activeProgram"
+
+    def add(config_entry):
+        return registry.async_get_or_create(
+            "select",
+            DOMAIN,
+            unique_id,
+            config_entry=config_entry,
+            original_name="Active schedule",
+            suggested_object_id="active_schedule",
+        ).entity_id
+
+    async def scope_of(allowed, active="program3", **changes):
+        unit = FakeUnit()
+        unit.set(ACTIVE_PROGRAM, value=active, allowedValues=allowed, **changes)
+        coordinator, _, _ = await make_coordinator(hass, unit)
+        return coordinator, PlatformScope("", lambda _: None, aircons=(coordinator,))
+
+    def removals():
+        return [
+            record.getMessage()
+            for record in caplog.records
+            if record.name.endswith("aircon_entities")
+            and record.levelno == logging.INFO
+        ]
+
+    # Program 1 and program 2 offered: the select stays.
+    coordinator, scope = await scope_of(["program1", "program2", "program3"])
+    entity_id = add(coordinator.config_entry)
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    # The active program not writable: not read as a control, the entry stays.
+    coordinator, scope = await scope_of(["program1", "program3"], writeable=0)
+    registry.async_update_entity(
+        entity_id, config_entry_id=coordinator.config_entry.entry_id
+    )
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    # Customised, an own entity ID, another config entry: it stays.
+    coordinator, scope = await scope_of(["program1", "program3"])
+    other = MockConfigEntry(domain=DOMAIN)
+    other.add_to_hass(hass)
+    registry.async_update_entity(entity_id, config_entry_id=other.entry_id)
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    registry.async_update_entity(
+        entity_id, config_entry_id=coordinator.config_entry.entry_id, name="Mine"
+    )
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    registry.async_update_entity(
+        entity_id, name=None, new_entity_id="select.my_schedule"
+    )
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    registry.async_update_entity("select.my_schedule", new_entity_id=entity_id)
+    assert registry.async_get(entity_id) is not None
+    assert removals() == []
+    # Only one of the two offered: the entry goes, once.
+    assert aircon_entities.remove_single_program_select(scope) == 1
+    assert registry.async_get(entity_id) is None
+    assert aircon_entities.remove_single_program_select(scope) == 0
+    assert removals() == [
+        "Removed 1 air conditioner active schedule selects; the unit offers "
+        "fewer than two of program 1 and program 2"
+    ]
+    # The select platform runs the cleanup before it adds its selects.
+    entity_id = add(coordinator.config_entry)
+    added = []
+    aircon_entities.track_aircon_selects(scope, added.extend)
+    assert registry.async_get(entity_id) is None
+    assert not any(entity.unique_id == unique_id for entity in added)
+
+
+async def test_a_failing_select_cleanup_never_stops_the_selects(hass, monkeypatch):
+    from custom_components.bosch_buderus_heating import aircon_entities
+    from custom_components.bosch_buderus_heating.platform_scope import (
+        PlatformScope,
+    )
+
+    coordinator, _, _ = await make_coordinator(hass)
+    calls = []
+
+    def fail(_scope):
+        calls.append(1)
+        raise RuntimeError("registry")
+
+    monkeypatch.setattr(aircon_entities, "remove_single_program_select", fail)
+    scope = PlatformScope("", lambda _: None, aircons=(coordinator,))
+    added = []
+    aircon_entities.track_aircon_selects(scope, added.extend)
+    assert calls == [1]
+    assert added
+
+
 async def test_timer_number(hass):
     coordinator, unit, _ = await make_coordinator(hass)
     timer = dict(_timers(coordinator))["airConditioning:timers:off"]()

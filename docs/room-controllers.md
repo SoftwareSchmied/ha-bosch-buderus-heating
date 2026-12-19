@@ -46,7 +46,7 @@ confirmed with this integration (issues 113 and 122):
 Everything else on this page is **expected, untested**: it is built and
 tested with simulated data in the shapes of the observed TC100.2 answers and
 of constructed controller data, but nobody has tried it on a real controller
-yet. The CT200 as a whole is expected, untested. The diagnostics name the
+yet. The diagnostics name the
 changes confirmed above for their function group
 (`confirmation: partly_confirmed`, `confirmed_functions`,
 `confirmed_on: tc100_2`); every other group stays
@@ -79,7 +79,6 @@ diagnostics download (see [diagnostics](diagnostics.md)).
 | Energy history in the statistics | Expected, untested |
 | Radio devices | Devices, areas, battery and valve state look right on a TC100.2 |
 | Settings of the radio devices | Expected, untested |
-| CT200 (every function) | Expected, untested; no local access |
 
 ## How changes are written
 
@@ -972,7 +971,7 @@ mit dieser Integration bestätigt (Issues 113 und 122):
 Alles andere auf dieser Seite ist **erwartet, ungetestet**: Es ist gebaut und
 mit simulierten Daten geprüft, in der Form der beobachteten Antworten des
 TC100.2 und konstruierter Reglerdaten, aber noch niemand hat es an einem
-echten Regler ausprobiert. Der CT200 ist insgesamt erwartet, ungetestet. Die
+echten Regler ausprobiert. Die
 Diagnose nennt die oben bestätigten Änderungen für ihre Funktionsgruppe
 (`confirmation: partly_confirmed`, `confirmed_functions`,
 `confirmed_on: tc100_2`); jede andere Gruppe bleibt bei
@@ -1005,7 +1004,6 @@ Diagnose-Download (siehe [Diagnose](diagnostics.de.md)).
 | Energiehistorie in den Statistiken | Erwartet, ungetestet |
 | Funkgeräte | Geräte, Bereiche, Batterie- und Ventilzustand sehen an einem TC100.2 stimmig aus |
 | Einstellungen der Funkgeräte | Erwartet, ungetestet |
-| CT200 (jede Funktion) | Erwartet, ungetestet; kein lokaler Zugang |
 
 ### Wie Änderungen geschrieben werden
 

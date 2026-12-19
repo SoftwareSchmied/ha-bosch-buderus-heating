@@ -12,11 +12,14 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.data_entry_flow import FlowResultType, section
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    DateSelector,
     NumberSelector,
     NumberSelectorConfig,
     SelectSelector,
     SelectSelectorConfig,
     TextSelector,
+    TimeSelector,
 )
 
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
@@ -135,12 +138,22 @@ async def test_back_leads_to_the_list_or_past_a_list_of_one(hass) -> None:
         (vol.Required("a", default="x"), TextSelector(), True),
         (vol.Required("a", description={"suggested_value": "x"}), TextSelector(), True),
         (vol.Optional("a"), TextSelector(), True),
+        (vol.Required("a"), BooleanSelector(), True),
+        (
+            vol.Required("a", description={"suggested_value": "2026-12-20"}),
+            DateSelector(),
+            True,
+        ),
         # Empty: the form could not be sent without an entry.
         (vol.Required("a"), TextSelector(), False),
         (vol.Required("a", default=""), TextSelector(), False),
         (vol.Required("a", description={"suggested_value": ""}), TextSelector(), False),
         (vol.Required("a"), SelectSelector(SelectSelectorConfig(options=[])), False),
         (vol.Required("a"), str, False),
+        # A time and a date: the frontend fills them in with values the
+        # selector of Home Assistant 2026.5 refuses (a date with a time).
+        (vol.Required("a"), TimeSelector(), False),
+        (vol.Required("a"), DateSelector(), False),
         # The fields of a section count as the form's own.
         (vol.Optional("s"), section(vol.Schema({vol.Optional("a"): str})), True),
         (
@@ -158,6 +171,15 @@ async def test_a_required_field_that_starts_empty_leaves_no_way_back(
         step_id="operate", data_schema=vol.Schema({field: selector})
     )
     assert (BACK in fields(shown)) is offered
+
+
+def test_a_date_filled_in_with_a_time_is_refused() -> None:
+    """What the frontend of Home Assistant 2026.5 puts into a required date
+    without a value: the date selector refuses it, so such a date counts as
+    empty and its form gets no switch."""
+    with pytest.raises(vol.Invalid):
+        DateSelector()("2026-12-20T00:00:00")
+    assert DateSelector()("2026-12-20") == "2026-12-20"
 
 
 # Holidays -------------------------------------------------------------------

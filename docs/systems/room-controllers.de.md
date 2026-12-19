@@ -18,7 +18,6 @@ TC100.2 bestätigt; der CT200 nutzt dieselbe Plattform und dieselben Funktionen.
 | Boost, Abwesenheitsmodus, Warmwasser-Betriebsart | bestätigt |
 | Funkgeräte mit Batterie- und Ventilzustand | sehen richtig aus |
 | Schaltpunkte bearbeiten, Heizkreis-Einstellungen, Störungs- und Wartungssensoren, Energiehistorie | erwartet, ungetestet |
-| CT200 (jede Funktion) | erwartet, ungetestet |
 
 Die Integration erkennt diese Regler an ihren Ressourcen, nie an einem
 Modellnamen. Jede Änderung wird gegen die Grenzen des Reglers geprüft, einmal

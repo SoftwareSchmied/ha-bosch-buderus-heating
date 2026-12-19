@@ -24,7 +24,7 @@ answers, and a new writing path is expected, untested on a real installation.
 | Energy and calculated values | Direct counters, calculated environmental energy, COP and performance factors, defrosts, the system's own recordings with their import into the statistics (see [calculated values](calculated-values.md)) | Long-term observation on more systems |
 | Controls | Checked against the reported limits, sent once and read back; everyday controls enabled by default | Write and read-back evidence on real equipment for every control |
 | Schedules and holidays | Weekly schedule editor, holiday calendar, older holiday formats of iCom and WDDW2 (see [holiday periods](holiday-periods.md)) | Editing switch points on a real room controller |
-| Room controllers | Everyday functions confirmed on a TC100.2 (see [room controllers](room-controllers.md)) | CT200 and the other functions on real controllers |
+| Room controllers | Everyday functions confirmed on a TC100.2 (see [room controllers](room-controllers.md)) | The other functions on real controllers |
 | Further devices | Wallboxes, air conditioners, dehumidifiers, air purifiers, water heaters and water softeners (see [device families](device-support-plan.md)) | Several controls are untested on real devices |
 | Diagnostics | Automatically redacted download per entry and per device, schema 54 (see [diagnostics](diagnostics.md)) | Observe more real support cases |
 | Tests and checks | At least 95 percent coverage; HACS, hassfest and CodeQL; the full suite on Home Assistant 2026.5.4, 2026.9.2 and the current release | – |

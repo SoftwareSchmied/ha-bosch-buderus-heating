@@ -25,7 +25,7 @@ erwartet, aber an keiner echten Anlage getestet.
 | Energie und berechnete Werte | Direkte Zähler, berechnete Umweltenergie, Leistungszahl und Arbeitszahlen, Abtauungen, die eigenen Aufzeichnungen der Anlage mit ihrem Import in die Statistik (siehe [berechnete Werte](calculated-values.de.md)) | Langzeitbeobachtung an weiteren Anlagen |
 | Bedienelemente | Gegen die gemeldeten Grenzen geprüft, einmal gesendet und zurückgelesen; Bedienelemente für den Alltag standardmäßig aktiviert | Nachweise für Schreiben und Rücklesen an echten Geräten für jedes Bedienelement |
 | Zeitprogramme und Urlaub | Editor für Wochenprogramme, Urlaubskalender, ältere Urlaubsformate von iCom und WDDW2 (siehe [Urlaubszeiträume](holiday-periods.de.md)) | Bearbeiten von Schaltpunkten an einem echten Raumregler |
-| Raumregler | Alltagsfunktionen an einem TC100.2 bestätigt (siehe [Raumregler](room-controllers.md)) | CT200 und die übrigen Funktionen an echten Reglern |
+| Raumregler | Alltagsfunktionen an einem TC100.2 bestätigt (siehe [Raumregler](room-controllers.md)) | Die übrigen Funktionen an echten Reglern |
 | Weitere Geräte | Wallboxen, Klimageräte, Luftentfeuchter, Luftreiniger, Warmwasserbereiter und Wasserenthärter (siehe [Gerätefamilien](device-support-plan.de.md)) | Mehrere Bedienelemente sind an echten Geräten ungetestet |
 | Diagnose | Automatisch geschwärzter Download je Eintrag und je Gerät, Schema 54 (siehe [Diagnose](diagnostics.de.md)) | Weitere echte Supportfälle beobachten |
 | Tests und Prüfungen | Mindestens 95 Prozent Abdeckung; HACS, hassfest und CodeQL; die vollständige Testreihe unter Home Assistant 2026.5.4, 2026.9.2 und der aktuellen Version | – |

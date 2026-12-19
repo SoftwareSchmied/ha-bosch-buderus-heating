@@ -131,9 +131,11 @@ untested on a real installation.
 - **Frost-protection heating** keeps heating while the unit is otherwise off.
 - **Schedules:** switching the schedule on or off, choosing the active
   program and ending a temporary change. The Active schedule select offers
-  program 1 and program 2, the two programs the apps show, when the unit
-  offers them; a program 3 to 9 the unit reports as active is shown there
-  while it is active. The switch points of the active
+  program 1 and program 2, the two programs the apps show, and exists only
+  when the unit offers both; a program 3 to 9 the unit reports as active is
+  shown there while it is active. A select an earlier version created for a
+  unit that offers only one of the two is removed once, unless it was
+  changed in Home Assistant. The switch points of the active
   program (day, time, mode, setpoint, fan) are shown in the attribute
   `switch_points` of the Active schedule select (kept out of the recorder);
   a malformed program shows none. Program names are not stored on the unit,
@@ -383,8 +385,11 @@ echten Anlage ungetestet.
 - **Zeitprogramme:** das Zeitprogramm ein- oder ausschalten, das aktive
   Programm wählen und eine temporäre Abweichung beenden. Die Auswahl Aktives
   Zeitprogramm bietet Programm 1 und Programm 2 an, die beiden Programme der
-  Apps, wenn das Gerät sie anbietet; ein Programm 3 bis 9, das das Gerät als
-  aktiv meldet, wird dort gezeigt, solange es aktiv ist. Die Schaltpunkte des
+  Apps, und gibt es nur, wenn das Gerät beide anbietet; ein Programm 3 bis 9,
+  das das Gerät als aktiv meldet, wird dort gezeigt, solange es aktiv ist.
+  Eine Auswahl, die eine frühere Version für ein Gerät mit nur einem der
+  beiden angelegt hat, wird einmal entfernt, außer sie wurde in Home
+  Assistant geändert. Die Schaltpunkte des
   aktiven Programms (Tag, Uhrzeit, Betriebsart, Sollwert, Lüfter) stehen im
   Attribut `switch_points` der Auswahl Aktives Zeitprogramm (vom Recorder
   ausgenommen); ein fehlerhaftes Programm zeigt keine. Programmnamen sind nicht
