@@ -93,7 +93,7 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
-from .control_gaps import gaps_from, setpoint_gap_explanations
+from .control_gaps import gaps_from, is_side_mode, setpoint_gap_explanations
 from .coordinator_figures import (
     _energy_decreases,
     _percentage,
@@ -644,6 +644,10 @@ _CONTROL_GUARDS: Final = frozenset(
 )
 
 
+# #182: a failed read of an operating mode that means it is no longer offered.
+_MODE_GONE: Final = frozenset({NOT_FOUND_CATEGORY, "not_found"})
+
+
 def _snapshot_is_fresh(snapshot: ResourceSnapshot | None) -> bool:
     return (
         snapshot is not None
@@ -865,6 +869,8 @@ class BoschBuderusDataUpdateCoordinator(
         # #182: the last time the operating mode explained missing setpoints.
         self._setpoints_explained_at: dict[str, datetime] = {}
         self._setpoints_were_explained: set[str] = set()
+        # #182: the operating mode of each side last read since the start.
+        self._setpoint_modes_read: dict[str, object] = {}
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -6448,8 +6454,29 @@ class BoschBuderusDataUpdateCoordinator(
                 return None
             return snapshot.resource.value
 
+        # A mode whose read fails keeps the value last read since the start:
+        # one failed read neither hides a notice nor starts the hour again.
+        # A mode not offered (any more) or never read since the start
+        # explains as before (rule 1).
+        read = self._setpoint_modes_read
+        for path in [path for path in read if path not in snapshots]:
+            del read[path]
+        for path, snapshot in snapshots.items():
+            if is_side_mode(path) and _snapshot_is_fresh(snapshot):
+                read[path] = snapshot.resource.value
+
+        def last_mode(path: str) -> object:
+            snapshot = snapshots.get(path)
+            if snapshot is None or snapshot.last_error_category in _MODE_GONE:
+                return None
+            return read.get(path)
+
         explained, required = setpoint_gap_explanations(
-            fresh, snapshots, gaps, icom=self.control_context().icom
+            fresh,
+            snapshots,
+            gaps,
+            icom=self.control_context().icom,
+            last_mode=last_mode,
         )
 
         # Start a new grace period when a setpoint becomes required again.
