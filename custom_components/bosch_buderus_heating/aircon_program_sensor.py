@@ -155,7 +155,9 @@ def remove_retired_programs(scope: PlatformScope) -> int:
     removed = 0
     for coordinator in scope.aircons:
         entry = coordinator.config_entry
-        if entry is None:
+        if entry is None or coordinator.data is None:
+            # No first data yet (its first refresh failed): which programs
+            # the unit provides is not known; the others are still cleaned.
             continue
         hass = coordinator.hass
         registry = er.async_get(hass)
