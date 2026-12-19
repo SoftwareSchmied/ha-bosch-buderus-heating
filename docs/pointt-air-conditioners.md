@@ -130,7 +130,10 @@ untested on a real installation.
   the unit on or off later without anyone present.
 - **Frost-protection heating** keeps heating while the unit is otherwise off.
 - **Schedules:** switching the schedule on or off, choosing the active
-  program and ending a temporary change. The switch points of the active
+  program and ending a temporary change. The Active schedule select offers
+  program 1 and program 2, the two programs the apps show, when the unit
+  offers them; a program 3 to 9 the unit reports as active is shown there
+  while it is active. The switch points of the active
   program (day, time, mode, setpoint, fan) are shown in the attribute
   `switch_points` of the Active schedule select (kept out of the recorder);
   a malformed program shows none. Program names are not stored on the unit,
@@ -140,7 +143,11 @@ untested on a real installation.
   the program sets now (`off` before the first switch point of a day),
   with the switch points, the scheduled temperature and fan
   speed, whether it is the active program and whether it can be changed.
-  A program with a point in an unknown form gets no sensor.
+  A program with a point in an unknown form gets no sensor. Sensors of
+  programs 3 to 9 that an earlier version created are removed once, unless
+  they were changed in Home Assistant (name, entity ID, icon, area, labels,
+  switched off or hidden); such a changed one stays as an unavailable entity
+  and can be deleted under **Settings → Devices & services → Entities**.
 
 ## Changing switch points
 
@@ -374,7 +381,10 @@ echten Anlage ungetestet.
   anwesend ist.
 - **Frostschutz-Heizen** heizt weiter, während das Gerät sonst aus ist.
 - **Zeitprogramme:** das Zeitprogramm ein- oder ausschalten, das aktive
-  Programm wählen und eine temporäre Abweichung beenden. Die Schaltpunkte des
+  Programm wählen und eine temporäre Abweichung beenden. Die Auswahl Aktives
+  Zeitprogramm bietet Programm 1 und Programm 2 an, die beiden Programme der
+  Apps, wenn das Gerät sie anbietet; ein Programm 3 bis 9, das das Gerät als
+  aktiv meldet, wird dort gezeigt, solange es aktiv ist. Die Schaltpunkte des
   aktiven Programms (Tag, Uhrzeit, Betriebsart, Sollwert, Lüfter) stehen im
   Attribut `switch_points` der Auswahl Aktives Zeitprogramm (vom Recorder
   ausgenommen); ein fehlerhaftes Programm zeigt keine. Programmnamen sind nicht
@@ -385,6 +395,11 @@ echten Anlage ungetestet.
   Schaltpunkt eines Tages), mit den Schaltpunkten, der geplanten Temperatur und
   Lüfterstufe, ob es das aktive Programm ist und ob es sich ändern lässt. Ein
   Programm mit einem Schaltpunkt in unbekannter Form erhält keinen Sensor.
+  Sensoren der Programme 3 bis 9, die eine frühere Version angelegt hat,
+  werden einmal entfernt, außer sie wurden in Home Assistant geändert (Name,
+  Entitäts-ID, Symbol, Bereich, Labels, ausgeschaltet oder ausgeblendet); ein
+  so geänderter bleibt als nicht verfügbare Entität und lässt sich unter
+  **Einstellungen → Geräte & Dienste → Entitäten** löschen.
 
 ### Schaltpunkte ändern
 

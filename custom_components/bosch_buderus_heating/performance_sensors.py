@@ -80,7 +80,7 @@ from .performance_history import (
     source_text,
 )
 from .performance_note import little_heat_attributes
-from .plant_inputs import current_plant, plant_settled
+from .plant_inputs import current_plant, plant_settled, previous_plant
 from .recordings.gating import heat_pump_source_basis
 from .update_gate import follow_clock
 from .writes import context_of
@@ -704,6 +704,19 @@ def _plant_kind(coordinator: BoschBuderusDataUpdateCoordinator) -> str | None:
     return plant.plant_kind
 
 
+def boiler_before(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """Whether the plant was a boiler alone in the run before as well (the
+    plant model's stored row as read at the start of this run): the plant
+    kind ``boiler`` without a heat pump component at the heat generator's
+    place. False without a stored row."""
+    previous = previous_plant(coordinator)
+    return (
+        previous is not None
+        and previous.plant_kind == PLANT_BOILER
+        and HEAT_PUMP_COMPONENT_ON_BOILER not in previous.conflicts
+    )
+
+
 def _gateway_factor(coordinator: BoschBuderusDataUpdateCoordinator, mode: str) -> bool:
     """Whether the gateway's collection of a mode gets performance factors.
 
@@ -749,7 +762,9 @@ def remove_boiler_factors(
     """B3 (#155): remove the registry entries earlier versions created for
     the performance factors of a boiler alone; they are no longer provided.
 
-    Only once the plant is a boiler alone by current readings, only this
+    Only once the plant is a boiler alone by current readings and was one
+    in the run before as well (``boiler_before``: one run told as a boiler
+    by mistake, for a hybrid system, removes nothing), only this
     gateway's factor entries of this integration and config entry, never
     one added in this run, never one of a read-only view, and never one the
     user customised: a name, icon, area, label, a switch-off or hiding of
@@ -768,6 +783,7 @@ def remove_boiler_factors(
         or getattr(coordinator, "read_only_view", False) is True
         or boiler_alone(coordinator) is not True
         or not plant_settled(coordinator)
+        or not boiler_before(coordinator)
     ):
         return 0
     hass = coordinator.hass
@@ -884,7 +900,10 @@ def track_performance_sensors(
     """Add each performance sensor once its inputs exist.
 
     B3 (#155): on a boiler alone the entries of its former performance
-    factors are removed once per run (``remove_boiler_factors``).
+    factors are removed once per run (``remove_boiler_factors``). The
+    check ends for the run once the result rests on current readings, or
+    when the plant was no boiler alone in the run before: that stays so for
+    the whole run (the stored row is read once at its start).
     """
     seen: set[str] = set()
     cleaned = False
@@ -906,7 +925,7 @@ def track_performance_sensors(
                 _LOGGER.debug("Performance factor entries not removed", exc_info=True)
                 cleaned = True
             else:
-                cleaned = plant_settled(coordinator)
+                cleaned = plant_settled(coordinator) or not boiler_before(coordinator)
 
     discover()
     entry.async_on_unload(coordinator.async_add_listener(discover))

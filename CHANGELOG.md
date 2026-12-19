@@ -5,11 +5,19 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+> [!IMPORTANT]
+> **Before you update**
+>
+> - **Air conditioners on a PointT gateway (#187):** the schedule sensors of programs 3 to 9 that an earlier version created are removed once; only the ones you renamed, gave another entity ID, icon, area or labels, switched off or hid stay as unavailable entities and can be deleted under **Settings → Devices & services → Entities**.
+
 ### Fixed
 
 - **Heating circuits: no repair notice for a manual setpoint the operating mode hides (#182):** some gateways (seen on a KM200 with iCom) do not offer a heating circuit's manual setpoint while the circuit runs in automatic mode. The repair notice of missing controls no longer names it then; after a switch to manual mode it is named only if it is still missing an hour later. Each heating circuit follows its own mode. Thanks to CHLINDE for the analysis, pull request #184 and the test on a Logano G125 with KM200.
 - **Local access (K40/MX400): the single read after a pause starts when the pause ends (#186):** after a pause that another reader of the gateway started (the start check, a pause stored before a restart), the access waited for the next due read before it checked the gateway, and until then it still showed as paused; with long intervals that could be minutes after the end of the pause. When nothing is due as the pause ends, the reading due next is now read at once as that single read, under the usual spacing; nothing else is read early, and a read without a counting answer brings no further read forward. I tested this with real polling cycles against a simulated gateway on the loopback interface.
 - **Local access (K40/MX400): no second certificate check after a timeout right after the first one (#186):** when the request right after a certificate check got no answer in time at the gateway's only address, the next read checked the certificate again, an extra handshake on a weak link. It now goes straight to the same address, as after any other timeout there; the certificate check resolves the address once, as before, and every new connection still checks the full certificate's SHA-256 before the token is sent. I tested this against a simulated gateway on the loopback interface.
+- **Air conditioners on a PointT gateway: no unavailable schedule sensors of programs 3 to 9 (#187):** the integration reads program 1 and program 2, like the apps, so the sensors of programs 3 to 9 that an earlier version created stayed unavailable. They are now removed once when the air conditioner's sensors are set up, found by their unique ID: only this integration's entries of that gateway and config entry, and only for a program the unit does not provide. Entries you changed in Home Assistant (name, entity ID, icon, area, labels, switched off or hidden) stay. The log names how many were removed. I tested this with simulated answers.
+- **Air conditioners on a PointT gateway: the active schedule offers program 1 and program 2 (#187):** the *Active schedule* select offered every program the unit lists, up to program 9, although only program 1 and program 2 are read and the apps show only these two. It now offers program 1 and program 2 when the unit offers them; a program 3 to 9 the unit reports as active is still shown while it is active, and a unit that offers only one of the two gets no select. I tested this with simulated answers.
+- **Boilers without a heat pump: performance factor entries removed only after two runs (#155):** the entries of former performance factors are now removed only when the plant is a boiler alone by its current readings and was one at the previous start of the integration as well, so a single wrong result for a hybrid system no longer removes them. Plants that were boilers before remove them at the first start as before. I tested this with simulated answers.
 
 ## [0.9.5-beta.3] - 2026-12-18
 
