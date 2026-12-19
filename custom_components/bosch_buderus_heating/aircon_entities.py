@@ -11,6 +11,7 @@ names the function, where it lists them).
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable, Iterable
 from functools import partial
@@ -22,6 +23,8 @@ from homeassistant.components.number import NumberDeviceClass, NumberEntity, Num
 from homeassistant.components.select import SelectEntity
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -55,9 +58,12 @@ from .aircon_policies import (
     TIMER_POLICY,
     TIMER_STEP_MIN,
 )
+from .const import DOMAIN
 from .platform_scope import PlatformScope
 from .unit_contracts import DURATION_UNITS
 from .writes import EnumWritePolicy, assess_control
+
+_LOGGER = logging.getLogger(__name__)
 
 type Factory = tuple[str, Callable[[], Entity]]
 
@@ -324,12 +330,31 @@ def _switches(coordinator: AirconCoordinator) -> Iterable[Factory]:
             yield _key(path), partial(AirconSwitch, coordinator, path, policy)
 
 
+def read_programs_offered(coordinator: AirconCoordinator) -> int:
+    """How many of program 1 and program 2 the unit offers as its active
+    program (0 while the control is not current and writable)."""
+    return sum(
+        token in READ_PROGRAM_IDS
+        for token in options(coordinator, ACTIVE_PROGRAM).values()
+    )
+
+
+def _select_offered(
+    coordinator: AirconCoordinator, path: str, order: Iterable[str] | None
+) -> bool:
+    if path == ACTIVE_PROGRAM:
+        # A program 3 to 9 active now does not count: the select would keep
+        # a single option once the unit switches to program 1 or 2.
+        return read_programs_offered(coordinator) >= 2
+    return len(select_options(coordinator, path, order)) >= 2
+
+
 def _selects(coordinator: AirconCoordinator) -> Iterable[Factory]:
     for path, policy, key, order in (
         (QUICK_AIR_FLOWS, QUICK_AIR_FLOWS_POLICY, "aircon_quick_air_flow", QUICK_ORDER),
         (ACTIVE_PROGRAM, ACTIVE_PROGRAM_POLICY, "aircon_active_schedule", None),
     ):
-        if len(select_options(coordinator, path, order)) >= 2:
+        if _select_offered(coordinator, path, order):
             yield (
                 _key(path),
                 partial(AirconSelect, coordinator, path, policy, key, order),
@@ -364,7 +389,72 @@ def _tracker(
 
 
 track_aircon_switches = _tracker(_switches)
-track_aircon_selects = _tracker(_selects)
+
+
+@callback
+def remove_single_program_select(scope: PlatformScope) -> int:
+    """#187: remove the *Active schedule* select an earlier version created
+    for a unit that offers fewer than two of program 1 and program 2.
+
+    Such a unit gets no select any more, so the entry would stay as an entity
+    that is no longer provided. It goes only while the unit's active program
+    is a current, writable control (so a unit not read yet keeps it), only
+    this integration's entry of that config entry and gateway, found by its
+    unique ID, and never one the user customised or gave an entity ID of
+    their own: the same rule as for the schedule sensors of programs 3 to 9.
+    Returns the number of entries removed.
+    """
+    from . import _user_customised
+    from .given_entity_ids import entity_id_given
+
+    removed = 0
+    for coordinator in scope.aircons:
+        entry = coordinator.config_entry
+        if (
+            entry is None
+            or not options(coordinator, ACTIVE_PROGRAM)
+            or read_programs_offered(coordinator) >= 2
+        ):
+            continue
+        hass = coordinator.hass
+        registry = er.async_get(hass)
+        entity_id = registry.async_get_entity_id(
+            "select",
+            DOMAIN,
+            f"{coordinator.gateway.gateway_id}:{_key(ACTIVE_PROGRAM)}",
+        )
+        found = registry.async_get(entity_id) if entity_id is not None else None
+        if (
+            found is None
+            or found.config_entry_id != entry.entry_id
+            or _user_customised(found)
+            or not entity_id_given(hass, registry, found)
+        ):
+            continue
+        registry.async_remove(found.entity_id)
+        removed += 1
+    if removed:
+        _LOGGER.info(
+            "Removed %d air conditioner active schedule selects; the unit "
+            "offers fewer than two of program 1 and program 2",
+            removed,
+        )
+    return removed
+
+
+def track_aircon_selects(
+    scope: PlatformScope, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    """Add the selects; once per setup, before that, remove an *Active
+    schedule* select the unit no longer gets (``remove_single_program_select``).
+    A failure there never stops the selects."""
+    try:
+        remove_single_program_select(scope)
+    except Exception:  # a cleanup never stops the selects
+        _LOGGER.debug("Active schedule select not removed", exc_info=True)
+    track_aircon_entities(scope, async_add_entities, _selects)
+
+
 track_aircon_numbers = _tracker(_timers)
 track_aircon_buttons = _tracker(_buttons)
 track_aircon_binary_sensors = _tracker(_binary_sensors)

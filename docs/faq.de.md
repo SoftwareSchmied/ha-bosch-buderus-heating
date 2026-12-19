@@ -33,8 +33,8 @@ und die Cloud übernimmt dieselben Entitäten, sobald sie zurück ist. Siehe
 Die Internetmodule MX300 und MX400 und die Gateways K30/K30RF und K40/K40RF
 funktionieren über die Cloud, K40/K40RF auch lokal. Die iCom-Gateways KM200,
 KM100, KM50, IP inside, MB LAN 2/LANi und das IVT/Bosch-IP-Modul funktionieren
-über die Cloud und lokal. Raumregler der Plattform RRC 2.0 (TC100.2; CT200
-erwartet, ungetestet) funktionieren über die Cloud. Siehe [unterstützte
+über die Cloud und lokal. Raumregler der Plattform RRC 2.0 (TC100.2, CT200)
+funktionieren über die Cloud. Siehe [unterstützte
 Systeme](compatibility.de.md) und [bestätigte
 Installationen](confirmed-installations.de.md).
 
