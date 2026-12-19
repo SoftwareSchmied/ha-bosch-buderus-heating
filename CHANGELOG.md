@@ -5,6 +5,24 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **K40/MX400 local access: data processing progress and internet time status:** two readings of the gateway that the official Open Local API specification v16.00.01 documents are disabled diagnostic entities, only where the gateway answers them: *Data processing progress* (percent) and *Internet time status* (*Available* or *Not available*). Both are read every hour. The cloud refuses the internet time status; where the cloud offers one of them, its entity stays. I tested this with the official examples and simulated answers.
+
+### Changed
+
+- **K40/MX400 local access: official specification v16.00.01:** the reviewed facts of the local access now come from the official Open Local API specification v16.00.01 (`openapi/k40-local.yaml`, commit `9b27821`) instead of v15.00.01. The comparison tool reported nothing that breaks. Where v16 states a stricter contract than gateways send, the reading stays as before: an allowed value in another spelling (`activeDHW` and `activeDhw`) or a further value of the radio device assignment is read and counted as undeclared, a controller signal with its states as one map or as a list is read, and a module serial number or update module ID as a number is read. Only a setting keeps the strict list of its values. The folders v16 lists as well are not read; the integration reads leaves only. Once after the update the local access searches its readings again from the beginning and reads the controller signals again soon, because the pinned specification changed. I tested this with the official examples and simulated answers.
+- **K40/MX400 local access: error markers of a ventilation unit:** humidity 255 % and air quality 65535 ppm show as unknown, as the error temperatures already did, also when a reading does not declare them (v16 declares them as *invalid*).
+
+### Documentation
+
+- **Load of the local access:** the setup guide describes how the local access paces its reads (two tracks, at least 100 ms between starts, a brake after timeouts and server errors, pauses the gateway asks for) and how many requests it sent on my system: about 9,400 per hour over 88 hours.
+- **Links to the official sources:** the developer pages link the Open Local API specification v16.00.01 and its guide in the Developer Portal.
+
+### Development
+
+- **Pinned specification:** `scripts/update_local_api_catalog.py` reads `openapi/k40-local.yaml`, leaves out folders (`refEnum`) and keeps the reviewed group names, so stored local schedules keep their keys. `scripts/compare_local_api_spec.py` reported 0 breaking, 50 adapt and 494 compatible changes against the old pin and none against the new one.
+
 ## [0.9.5-beta.3] - 2026-12-18
 
 > [!IMPORTANT]
