@@ -172,9 +172,14 @@ MODULE_VERSION_PATHS = (
     "/gateway/hmip/versionApplication",
 )
 
+# B-06: the away status of a user of the automatic absence is read for its
+# own binary sensor only: it never becomes a generic entity, and a stored
+# inventory keeps only its description.
+_AWAY_STATUS = re.compile(r"^/system/autoAway/users/us[1-9][0-9]?/awayStatus$")
 _PRIVATE_PATTERNS = (
     re.compile(r"^/devices/[^/]+/(?:inclusionTime|sgtin)$", re.IGNORECASE),
     re.compile(r"^/pv/commissioning(?:/.*)?$", re.IGNORECASE),
+    _AWAY_STATUS,
 )
 
 # C8 (CT-E07, CT-F05): resources of RRC controllers that hold device keys,
@@ -185,7 +190,8 @@ _PRIVATE_PATTERNS = (
 # addresses, phone numbers and e-mail addresses.
 _NEVER_READ_PATHS = frozenset({"/gateway/userPassword", "/system/autoAway/users/list"})
 # The user entries of the automatic absence (``users/us1/name`` holds a first
-# name, base64 coded) are personal data like the list.
+# name, base64 coded) are personal data like the list; only each user's away
+# status is read (B-06, ``_AWAY_STATUS``).
 _NEVER_READ_USERS = r"^/system/autoAway/users(?:/.*)?$"
 _NEVER_READ_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
@@ -2010,6 +2016,8 @@ _ENGLISH_SUBKEY_NAMES = {
 
 def is_never_read(path: str) -> bool:
     """C8: a resource with keys or personal data that is never requested."""
+    if _AWAY_STATUS.fullmatch(path):
+        return False
     return path in _NEVER_READ_PATHS or any(
         pattern.fullmatch(path) for pattern in _NEVER_READ_PATTERNS
     )

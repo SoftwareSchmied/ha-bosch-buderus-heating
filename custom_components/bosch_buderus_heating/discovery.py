@@ -86,6 +86,7 @@ from .rrc import (
 )
 from .rrc_contract_absence import EVENT_LISTS
 from .rrc_contract_energy import is_unread_energy_entry
+from .rrc_contract_extras import next_away_status
 from .rrc_service_values import hybrid_paths, modulation_fallback
 from .softener_log import SOFTENER_LOG_SUFFIX
 from .startup_data import LICENSE_PATH, StartupGatewayData, is_startup_path
@@ -1606,6 +1607,9 @@ async def _async_discover(
                 # P11.11: the low-noise mode, on any hybrid.
                 for child in hybrid_low_noise.probe_paths(resource):
                     schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
+                # B-06: the next user's away status once one answered.
+                if (following := next_away_status(result.path)) is not None:
+                    schedule(following, 4, DiscoveryPathSource.OPTIONAL)
             if resource.path == ZONE_LIST or rrc_enabled:
                 for child in listed_paths(resource):
                     schedule(child, depth + 1, DiscoveryPathSource.REFERENCE)

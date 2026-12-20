@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Očekává se návrat domů"
       },
+      "rrc_user_away": {
+        "name": "Uživatel {user} nepřítomen"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulické vyvážení"
       },

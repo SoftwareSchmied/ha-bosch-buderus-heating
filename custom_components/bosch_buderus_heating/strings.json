@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Coming home expected"
       },
+      "rrc_user_away": {
+        "name": "User {user} absent"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulic balancing"
       },

@@ -5295,6 +5295,9 @@
       "rrc_coming_home": {
         "name": "Hemkomst väntas"
       },
+      "rrc_user_away": {
+        "name": "Användare {user} borta"
+      },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulisk injustering"
       },

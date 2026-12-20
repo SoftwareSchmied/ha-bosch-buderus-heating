@@ -2965,6 +2965,14 @@ NAMED_EXCEPTIONS += (
         (Allow("requests", r"/heatSources/modulation"),),
         "The modulation list of the heat generator is read.",
     ),
+    # B-06: the away status of the first user of the automatic absence (the
+    # fixture has none: one probe, no entity); never a name or the list.
+    GoldenException(
+        "B-06",
+        frozenset({"rrc_ct200"}),
+        (Allow("requests", r"/system/autoAway/users/us1/awayStatus"),),
+        "The away status of each user is read without a name.",
+    ),
 )
 
 
