@@ -5,10 +5,19 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+## [0.9.5-beta.4] - 2026-12-20
+
 > [!IMPORTANT]
 > **Before you update**
 >
-> - **Air conditioners on a PointT gateway (#187):** the schedule sensors of programs 3 to 9 that an earlier version created are removed once; only the ones you renamed, gave another entity ID, icon, area or labels, switched off or hid stay as unavailable entities and can be deleted under **Settings → Devices & services → Entities**.
+> - Pre-release for testing; 0.9.4 stays the stable release. Make a backup before the update. The Marketplace offers this version once beta versions are shown for the integration (*Show beta versions*).
+> - **Air conditioners on a PointT gateway (#187):** the schedule sensors of programs 3 to 9 that an earlier version created are removed once, and so is an *Active schedule* select of a unit that offers only one of program 1 and program 2; only the ones you renamed, gave another entity ID, icon, area or labels, switched off or hid stay as unavailable entities and can be deleted under **Settings → Devices & services → Entities**.
+
+This beta answers reports and adds a way back in the settings: heating circuits and zones no longer get a repair notice for a setpoint their operating mode does not use (#182), every form of **Configure** can be left one step back without saving, the K40/MX400 local access follows the official Open Local API specification v16.00.01 and starts its single read as soon as a pause ends (#186), and air conditioners on a PointT gateway keep only the schedule entities of program 1 and program 2 (#187). The README shows which gateway works through the cloud, locally or both, and the confirmed installations are a compact table.
+
+**Where I would appreciate help:** if a repair notice of missing controls still names a setpoint that the current operating mode of your heating circuit or zone does not use, please tell me in #182 and attach the diagnostics of the entry (**⋮** next to the entry under "Hubs" → **Download diagnostics**). If the switch **← Back without saving** in **Configure** leads somewhere you did not expect, please open an issue and name the form.
+
+Unless an item says otherwise, I tested it with simulated gateways and answers only.
 
 ### Added
 
@@ -30,12 +39,14 @@ Versioning after its first tagged preview.
 - **Boilers without a heat pump: performance factor entries removed only after two runs (#155):** the entries of former performance factors are now removed only when the plant is a boiler alone by its current readings and was one at the previous start of the integration as well, so a single wrong result for a hybrid system no longer removes them. Plants that were boilers before remove them at the first start as before. I tested this with simulated answers.
 
 ### Documentation
+
 - **Gateway overview:** the README and the supported systems page (English and German) show which gateway or device group works through the cloud, with local readings, local changes and without a cloud account, including the K21/K21RF (MX210/MX220), wallboxes, air conditioners and air care and water devices, each linked to its page.
 - **Confirmed installations:** the page lists every reported installation with a concrete model in a compact table (model, type, controller, gateway, what was confirmed), with the full reports per installation below it.
 - **Load of the local access:** the setup guide describes how the local access paces its reads (two tracks, at least 100 ms between starts, a brake after timeouts and server errors, pauses the gateway asks for) and how many requests it sent on my system: about 9,400 per hour over 88 hours.
 - **Links to the official sources:** the developer pages link the Open Local API specification v16.00.01 and its guide in the Developer Portal.
 
 ### Development
+
 - **Pinned specification:** `scripts/update_local_api_catalog.py` reads `openapi/k40-local.yaml`, leaves out folders (`refEnum`) and keeps the reviewed group names, so stored local schedules keep their keys. `scripts/compare_local_api_spec.py` reported 0 breaking, 50 adapt and 494 compatible changes against the old pin and none against the new one.
 
 ## [0.9.5-beta.3] - 2026-12-18
