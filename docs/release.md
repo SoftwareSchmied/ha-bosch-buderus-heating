@@ -48,15 +48,21 @@ after the summary that asks for a star on GitHub, which the CHANGELOG itself
 does not carry. Storage format 4 and Home Assistant 2026.5.0 as the minimum
 stay; updating from 0.9.x needs no new setup. The diagnostics use schema 56.
 
-Automated checks on the release state (pending):
+Automated checks on the release state (2026-12-20, run locally unless noted).
+Since the last full suite (0.9.5-beta.4: 29905 passed, 10 skipped, coverage
+97.24 % on Home Assistant 2026.12.0) the integration code is unchanged; only
+the version, the CHANGELOG, the documentation and the test pins and CodeQL
+action merged from `main` changed.
 
 | Check | Environment | Result |
 |---|---|---|
-| Release, repository and documentation tests | Home Assistant 2026.12.0 and 2026.5.4, local | pending |
-| Strict Mypy, Ruff lint and formatting | local | pending |
-| Local API catalog against the pinned specification | local, `scripts/update_local_api_catalog.py --check` | pending |
-| Release archive and SHA-256 | local build | pending |
-| Full suites, compatibility suite and browser tests | CI of the pull request and the release workflow | pending: all required checks of the PR must pass before the merge |
+| Release tests | Home Assistant 2026.12.0, local, clean clone | release, repository, wording, workflow and CI selection tests: 185 passed, none skipped; the box test of stable release notes runs, the star line follows the summary, and the release notes from this version's CHANGELOG section have 67,844 characters |
+| Release tests | Home Assistant 2026.5.4, local | 182 passed, 3 skipped (the archive tests, which need Git in the copy) |
+| Documentation tests (`--docs-tests`) | Home Assistant 2026.12.0 and 2026.5.4, local | 1059 passed, 5 skipped on each version |
+| Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 427 files; Ruff clean, 1367 files formatted |
+| Local API catalog against the pinned specification | local, `scripts/update_local_api_catalog.py --check` with `openapi/k40-local.yaml` at commit `9b27821` | SHA-256 matches; 264 operations and 264 examples verified |
+| Release archive and SHA-256 | local build | built twice for version 0.9.5 without tests or bytecode, with the same result: 486 files, SHA-256 `b0657527084130936e77dd3f83f500afd79a1f821dfa0daea5a9c87c37b58496`; against 0.9.5-beta.4 only `manifest.json` differs |
+| Full suites, compatibility suite and browser tests | CI of the pull request and the release workflow, Home Assistant 2026.12.1, 2026.9.2 and 2026.5.4 | pending: all required checks of the PR must pass before the merge |
 
 Not yet confirmed on real hardware: air conditioners on a PointT gateway read
 from their function lists and the removal of their entities of programs 3 to 9
